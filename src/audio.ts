@@ -1,3 +1,4 @@
+import { LADDER_TOP, ladderStep } from './resonance';
 import type { Tier } from './strain';
 
 /**
@@ -5,6 +6,9 @@ import type { Tier } from './strain';
  * the rasp of brass on brass. A calm machine plays a plain triad. A strained
  * one adds fifths, arpeggios, a bass line, runs, and finally warbles like a
  * comb wound far too tight. Everything is synthesised; nothing is sampled.
+ *
+ * Mills that chain together are played on plucked strings instead: each link
+ * of the chain one step higher, with more of the band joining in.
  */
 
 let context: AudioContext | null = null;
@@ -135,12 +139,238 @@ function thunk(ctx: AudioContext, delay: number, frequency: number, gain: number
   osc.stop(t + 0.14);
 }
 
+/* ───────────── the strings: a plucked guitar for the Resonance chain ───────────── */
+
+/*
+ * Karplus–Strong: a burst of filtered noise circulates in a delay line one
+ * period long, losing a little treble every lap. The buffer is rendered once
+ * per note and replayed at the exact pitch. A small body EQ and a reverb make
+ * it sound like wood rather than a wire.
+ */
+
+interface StringBus {
+  ctx: AudioContext;
+  input: AudioNode;
+}
+
+let strings: StringBus | null = null;
+const plucks = new Map<string, { buffer: AudioBuffer; actual: number }>();
+
+function impulse(ctx: AudioContext, seconds: number): AudioBuffer {
+  const length = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+  const pre = Math.floor(ctx.sampleRate * 0.012);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    let smooth = 0;
+    for (let i = pre; i < length; i++) {
+      const t = (i - pre) / (length - pre);
+      smooth += 0.35 * ((Math.random() * 2 - 1) - smooth);
+      data[i] = smooth * (1 - t) ** 3.4;
+    }
+  }
+  return buffer;
+}
+
+function stringBus(ctx: AudioContext): AudioNode {
+  if (strings?.ctx === ctx) return strings.input;
+  const input = ctx.createGain();
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = 110;
+  body.Q.value = 1.1;
+  body.gain.value = 4;
+  const presence = ctx.createBiquadFilter();
+  presence.type = 'peaking';
+  presence.frequency.value = 2400;
+  presence.Q.value = 0.9;
+  presence.gain.value = 2.5;
+  const air = ctx.createBiquadFilter();
+  air.type = 'highshelf';
+  air.frequency.value = 6500;
+  air.gain.value = -7;
+  input.connect(body);
+  body.connect(presence);
+  presence.connect(air);
+  const dry = ctx.createGain();
+  dry.gain.value = 0.85;
+  air.connect(dry);
+  dry.connect(out(ctx));
+  const room = ctx.createConvolver();
+  room.buffer = impulse(ctx, 2.6);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.3;
+  air.connect(room);
+  room.connect(wet);
+  wet.connect(out(ctx));
+  strings = { ctx, input };
+  return input;
+}
+
+/** One plucked string, rendered: `bright` is how hard and near the bridge it was picked. */
+function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: number): { buffer: AudioBuffer; actual: number } {
+  const fs = ctx.sampleRate;
+  const period = Math.max(2, Math.round(fs / frequency - 0.5));
+  const actual = fs / (period + 0.5);
+  const variant = Math.floor(Math.random() * 3);
+  const key = `${period}|${bright.toFixed(2)}|${t60.toFixed(2)}|${variant}`;
+  const cached = plucks.get(key);
+  if (cached) return cached;
+
+  const seconds = Math.min(4.5, t60 + 0.25);
+  const length = Math.ceil(fs * seconds);
+  const buffer = ctx.createBuffer(1, length, fs);
+  const y = buffer.getChannelData(0);
+  // The pick: noise, softened by a one-pole filter. A softer pick is darker.
+  const a = 0.12 + 0.8 * bright;
+  let lp = 0;
+  for (let i = 0; i < period; i++) {
+    lp += a * ((Math.random() * 2 - 1) - lp);
+    y[i] = lp;
+  }
+  // Where on the string it was picked: a comb that removes some harmonics.
+  const pick = Math.max(1, Math.round(period * (0.11 + (1 - bright) * 0.08)));
+  for (let i = period - 1; i >= pick; i--) y[i] -= y[i - pick];
+  let mean = 0;
+  for (let i = 0; i < period; i++) mean += y[i];
+  mean /= period;
+  let peak = 0;
+  for (let i = 0; i < period; i++) {
+    y[i] -= mean;
+    peak = Math.max(peak, Math.abs(y[i]));
+  }
+  for (let i = 0; i < period; i++) y[i] /= peak || 1;
+  // The string itself: each lap averages neighbours (treble dies first) and loses a little.
+  const loss = 0.001 ** (1 / (t60 * actual));
+  y[period] = loss * y[0];
+  for (let n = period + 1; n < length; n++) y[n] = loss * 0.5 * (y[n - period] + y[n - period - 1]);
+  const fade = Math.floor(fs * 0.08);
+  for (let i = 0; i < fade; i++) y[length - 1 - i] *= i / fade;
+
+  const made = { buffer, actual };
+  plucks.set(key, made);
+  return made;
+}
+
+interface PluckOpts {
+  gain?: number;
+  bright?: number;
+  /** Seconds for the note to fall by 60 dB. */
+  t60?: number;
+  pan?: number;
+  /** Cents. */
+  detune?: number;
+  /** Cents to bend by over the first 0.7 s. */
+  bend?: number;
+  /** A palm on the strings: only the low end gets through. */
+  mute?: boolean;
+}
+
+function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: PluckOpts = {}): void {
+  const t = ctx.currentTime + delay;
+  const { buffer, actual } = pluckBuffer(ctx, frequency, opts.bright ?? 0.6, opts.t60 ?? 2.4);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = frequency / actual;
+  const detune = opts.detune ?? 0;
+  source.detune.setValueAtTime(detune, t);
+  if (opts.bend) source.detune.linearRampToValueAtTime(detune + opts.bend, t + 0.7);
+  const amp = ctx.createGain();
+  amp.gain.value = opts.gain ?? 0.3;
+  let node: AudioNode = source;
+  if (opts.mute) {
+    const palm = ctx.createBiquadFilter();
+    palm.type = 'lowpass';
+    palm.frequency.value = 800;
+    node.connect(palm);
+    node = palm;
+  }
+  node.connect(amp);
+  node = amp;
+  if (opts.pan && ctx.createStereoPanner) {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = Math.max(-1, Math.min(1, opts.pan));
+    node.connect(panner);
+    node = panner;
+  }
+  node.connect(stringBus(ctx));
+  source.start(t);
+  source.stop(t + buffer.duration / source.playbackRate.value + 0.05);
+}
+
+/** A natural harmonic: a finger barely touching the string over the fret. A pure chime. */
+function harmonic(ctx: AudioContext, frequency: number, delay: number, gain: number, decay = 1.8): void {
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = frequency;
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  osc.connect(amp);
+  amp.connect(stringBus(ctx));
+  osc.start(t);
+  osc.stop(t + decay + 0.05);
+}
+
+/** The amp, too close to the string: a slow swell that sings on. */
+function feedback(ctx: AudioContext, frequency: number, delay: number, gain: number): void {
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+  const lfo = ctx.createOscillator();
+  const depth = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = frequency;
+  lfo.frequency.value = 5.6;
+  depth.gain.value = frequency * (2 ** (12 / 1200) - 1);
+  lfo.connect(depth);
+  depth.connect(osc.frequency);
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.exponentialRampToValueAtTime(gain, t + 0.4);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+  osc.connect(amp);
+  amp.connect(stringBus(ctx));
+  osc.start(t);
+  lfo.start(t);
+  osc.stop(t + 1.65);
+  lfo.stop(t + 1.65);
+}
+
+function midi(note: number): number {
+  return 440 * 2 ** ((note - 69) / 12);
+}
+
+/** The chord under each step of the pentatonic ladder: D, A, Bm, D, G. */
+const CHORDS: { bass: number; notes: number[] }[] = [
+  { bass: 38, notes: [50, 57, 62, 66] },
+  { bass: 45, notes: [45, 52, 57, 61, 64] },
+  { bass: 47, notes: [47, 54, 59, 62, 66] },
+  { bass: 38, notes: [50, 57, 62, 66] },
+  { bass: 43, notes: [43, 47, 50, 55, 59, 67] },
+];
+
+const D3 = 50;
+
+function strum(ctx: AudioContext, notes: number[], delay: number, gain: number, down: boolean, spread = 0.016): void {
+  const order = down ? notes : notes.slice().reverse();
+  order.forEach((note, i) => pluckString(ctx, midi(note), delay + i * spread, {
+    gain: gain * (down ? 1 - i * 0.06 : 0.8 + i * 0.04),
+    bright: 0.42,
+    t60: 2.2,
+    pan: -0.3 + (i / Math.max(1, order.length - 1)) * 0.6,
+  }));
+}
+
 export interface MillSound {
   double: boolean;
   tier: Tier;
   /** Points of the action over the round target. */
   surge: number;
   count: number;
+  /** The strings carry the melody; the music box only adds its strain. */
+  strings?: boolean;
 }
 
 export interface Sounds {
@@ -148,6 +378,12 @@ export interface Sounds {
   move(tier?: Tier): void;
   discard(): void;
   mill(opts: MillSound): void;
+  /** One link of the Resonance chain (1-based), a step higher than the last. */
+  pluck(chain: number, tier?: Tier): void;
+  /** A run up the strings when the chain reaches a milestone. */
+  flourish(chain: number): void;
+  /** The chain breaks: a string let down, out of tune. */
+  slack(chain: number): void;
   rattle(intensity: number): void;
   buy(): void;
   win(tier?: Tier): void;
@@ -183,14 +419,17 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, 0.01, 110, 0.06);
       });
     },
-    mill({ double, tier, surge, count }) {
+    mill({ double, tier, surge, count, strings: withStrings = false }) {
       play((ctx) => {
         const root = (phrase++ % 3) * 2;
         const strained = tier >= 4 ? 28 : tier >= 3 ? 9 : 0;
-        const tineOpts = (gain: number, decay = 0.9): TineOpts => ({ gain, decay, warble: strained, sag: tier >= 4 ? -18 : 0 });
-        // Tier 0: a plain triad, picked out quickly.
-        [0, 2, 4].forEach((step, i) => tine(ctx, pitch(root + step), i * 0.055, tineOpts(0.07)));
-        if (double || count > 1) tine(ctx, pitch(root + 7), 0.2, tineOpts(0.06, 1.1));
+        const level = withStrings ? 0.6 : 1;
+        const tineOpts = (gain: number, decay = 0.9): TineOpts => ({ gain: gain * level, decay, warble: strained, sag: tier >= 4 ? -18 : 0 });
+        if (!withStrings) {
+          // Tier 0: a plain triad, picked out quickly.
+          [0, 2, 4].forEach((step, i) => tine(ctx, pitch(root + step), i * 0.055, tineOpts(0.07)));
+          if (double || count > 1) tine(ctx, pitch(root + 7), 0.2, tineOpts(0.06, 1.1));
+        }
         // Tier 1: a fifth above, held.
         if (tier >= 1) tine(ctx, pitch(root + 4, 1), 0.17, tineOpts(0.045, 1.2));
         // Tier 2: the arpeggio climbs and comes back.
@@ -207,6 +446,58 @@ export function createSounds(muted: () => boolean): Sounds {
           for (let i = 0; i < 8; i++) tine(ctx, pitch(root + 14 + (i % 2)), 0.75 + i * 0.045, { gain: 0.025, decay: 0.3, warble: 40 });
           tine(ctx, pitch(root + 7, -1), 1.15, { gain: 0.05, decay: 1.4, sag: -120 });
         }
+      });
+    },
+    pluck(chain, tier = 0) {
+      play((ctx) => {
+        const link = Math.max(1, chain);
+        const step = Math.min(link - 1, LADDER_TOP);
+        const lead = midi(D3 + ladderStep(link));
+        const chord = CHORDS[step % 5];
+        const beyond = Math.max(0, link - 1 - LADDER_TOP);
+        const bright = Math.min(0.95, 0.55 + step * 0.026);
+        const pan = -0.35 + (step / LADDER_TOP) * 0.7;
+        // A strained instrument cannot hold its tuning.
+        const wobble = tier >= 4 ? (Math.random() - 0.5) * 26 : tier >= 3 ? (Math.random() - 0.5) * 8 : 0;
+        pluckString(ctx, lead, 0, { gain: 0.42, bright, t60: Math.max(1.3, 2.9 - step * 0.09), pan, detune: wobble });
+        // Two links: the bass answers.
+        if (link >= 2) pluckString(ctx, midi(chord.bass), 0.012, { gain: 0.24, bright: 0.32, t60: 3, pan: -0.2 });
+        // Three: a harmonic rings over it.
+        if (link >= 3) harmonic(ctx, lead * 2, 0.02, 0.035 + Math.min(0.02, link * 0.002));
+        // Five: the chord is strummed, down and up by turns.
+        if (link >= 5) strum(ctx, chord.notes, 0.035, 0.085 + Math.min(0.05, (link - 5) * 0.007), link % 2 === 1);
+        // Eight: a grace note above the melody.
+        if (link >= 8) pluckString(ctx, midi(D3 + ladderStep(Math.min(link + 2, LADDER_TOP + 1))), 0.11, { gain: 0.2, bright, t60: 1.5, pan: pan + 0.15 });
+        // Twelve: tremolo picking, and the amp begins to howl.
+        if (link >= 12) {
+          for (let i = 1; i <= 3; i++) pluckString(ctx, lead, 0.15 + i * 0.065, { gain: 0.17 / i, bright, t60: 0.9, pan });
+          feedback(ctx, lead * 2, 0.25, 0.022 + Math.min(0.02, (link - 12) * 0.003));
+        }
+        // Past the top of the ladder: the strings sparkle instead of climbing.
+        if (beyond > 0) {
+          for (let i = 0; i < Math.min(5, beyond + 1); i++) {
+            pluckString(ctx, midi(D3 + ladderStep(11 + ((beyond + i) % 5))), 0.05 + i * 0.045, { gain: 0.1, bright: 0.92, t60: 1, pan: 0.4 - i * 0.15 });
+          }
+        }
+      });
+    },
+    flourish(chain) {
+      play((ctx) => {
+        const from = Math.max(1, Math.min(chain, LADDER_TOP + 1) - 4);
+        for (let i = 0; i < 7; i++) {
+          const link = Math.min(from + i, LADDER_TOP + 1);
+          pluckString(ctx, midi(D3 + ladderStep(link)), 0.18 + i * 0.05, { gain: 0.16, bright: 0.85, t60: 1.3, pan: -0.4 + i * 0.13 });
+        }
+        harmonic(ctx, midi(D3 + 24 + 12), 0.56, 0.04, 2.4);
+      });
+    },
+    slack(chain) {
+      play((ctx) => {
+        // The tuning peg slips: the string sags a fifth and goes dull.
+        const depth = -500 - Math.min(700, chain * 40);
+        pluckString(ctx, midi(D3 - 12), 0, { gain: 0.34, bright: 0.3, t60: 1.6, bend: depth, mute: true, pan: -0.1 });
+        if (chain >= 5) pluckString(ctx, midi(D3 - 5), 0.05, { gain: 0.16, bright: 0.25, t60: 1.2, bend: depth * 0.8, mute: true, pan: 0.15 });
+        noise(ctx, 0, 0.05, 0.05, 'bandpass', 900, 500, 2);
       });
     },
     rattle(intensity) {

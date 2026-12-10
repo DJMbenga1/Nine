@@ -8,7 +8,7 @@ import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import { installTextures } from './art';
 import { createSounds, unlockAudio } from './audio';
-import { RING_MILLS, emptyEngravings, millCenter, POSITIONS } from './game/board';
+import { MILLS, RING_MILLS, emptyEngravings, millCenter, POSITIONS } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
 import {
   buyEngraving,
@@ -36,9 +36,10 @@ import {
   upgradeStone,
 } from './game/game';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, EngravingId, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, Color, EngravingId, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
 import { quipFor, startingActions, strainOf, surgeOf, type Tier } from './strain';
 import { farewell, greeting, thanks } from './trader';
+import { hitStop, milestoneAt, slackLine } from './resonance';
 import { createView, type Model, type WareKind } from './view';
 
 interface Session {
@@ -69,6 +70,9 @@ interface Session {
   actionCount: number;
   purchases: number;
   leaving: boolean;
+  /** Mills and formations connected in a row: the Resonance chain. */
+  chain: number;
+  bestChain: number;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2 };
@@ -101,6 +105,8 @@ const session: Session = {
   actionCount: 0,
   purchases: 0,
   leaving: false,
+  chain: 0,
+  bestChain: 0,
 };
 
 installTextures();
@@ -300,6 +306,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.leaving = false;
       if (session.game !== game) return;
       session.game = leaveShop(game);
+      session.chain = 0;
       session.shownScore = 0;
       session.screen = 'play';
       paint();
@@ -340,8 +347,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   debugRestart() {
     if (!session.game || session.animating) return;
     session.shownScore = 0;
+    session.chain = 0;
     clearSelection();
     adopt(restartRound(session.game));
+  },
+  debugResonance() {
+    void resonanceDemo();
   },
   debugHold() {
     if (!session.game || session.animating) return;
@@ -362,11 +373,14 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('pointerdown', () => unlockAudio());
+if (session.debug) (window as unknown as { __ninefold?: unknown }).__ninefold = { sound };
 paint();
 
 function newRun(seed?: number) {
   unlockAudio();
   session.game = createRun(seed == null ? freshSeed() : seed >>> 0);
+  session.chain = 0;
+  session.bestChain = 0;
   session.screen = 'play';
   session.shownScore = 0;
   session.picking = null;
@@ -404,12 +418,15 @@ async function resolve(result: ActionResult) {
   paint();
   await wait(result.motion.kind === 'move' ? 200 : 170);
 
+  const hits = (result.score?.mills.length ?? 0) + (result.score?.achievements.length ?? 0);
+  if (hits === 0 && session.chain > 0) breakChain();
+
   const score = result.score;
   if (score && score.mills.length > 0) {
     const target = result.state.target;
     const surge = surgeOf(score.points, target);
     const tier = strain.tier;
-    sound.mill({ double: score.double || score.achievements.length > 0, tier, surge, count: score.mills.length });
+    sound.mill({ double: score.double || score.achievements.length > 0, tier, surge, count: score.mills.length, strings: true });
     if (tier >= 2) sound.rattle(Math.min(1, 0.3 + surge + tier * 0.1));
     view.notes(noteKind(tier, surge), Math.min(9, 1 + tier + Math.floor(surge * 4)));
     view.jolt(Math.min(1.3, tier * 0.18 + surge * 0.9 + (score.double ? 0.25 : 0)));
@@ -420,6 +437,7 @@ async function resolve(result: ActionResult) {
     let cursor = session.shownScore;
     const pace = tier >= 3 ? 0.85 : 1;
     for (const mill of score.mills) {
+      await connect([mill.millId], mill.color, tier);
       session.banner = FORMATION_DEFS[mill.formation].shout;
       session.shake = mill.formation === 'double';
       session.glow = [{ id: mill.millId, color: mill.color }];
@@ -443,6 +461,8 @@ async function resolve(result: ActionResult) {
       await wait((mill.total >= 120 ? 140 : 90) * pace);
     }
     for (const award of score.achievements) {
+      const lines = award.id === 'perfect-ring' && award.ring != null ? [...RING_MILLS[award.ring]] : score.mills.map((mill) => mill.millId);
+      await connect(lines, score.mills[0]?.color ?? 'red', tier);
       session.banner = award.id === 'spectrum' ? 'SPECTRUM' : 'PERFECT RING';
       session.shake = true;
       if (award.id === 'perfect-ring' && award.ring != null) {
@@ -451,7 +471,7 @@ async function resolve(result: ActionResult) {
       view.floatAt(50, 38, `${session.banner} +${award.points}`, 'surge');
       view.jolt(0.9);
       view.notes(noteKind(Math.max(3, tier) as Tier, 1), 6);
-      sound.mill({ double: true, tier: Math.max(3, tier) as Tier, surge: 1, count: 2 });
+      sound.mill({ double: true, tier: Math.max(3, tier) as Tier, surge: 1, count: 2, strings: true });
       paint();
       cursor += award.points;
       await animateScore(cursor);
@@ -500,6 +520,54 @@ async function resolve(result: ActionResult) {
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
   session.shownScore = session.game?.score ?? 0;
+  paint();
+}
+
+/** One more link in the Resonance chain: a string a step higher, and the screen answers. */
+async function connect(lines: number[], color: Color, tier: Tier) {
+  session.chain += 1;
+  session.bestChain = Math.max(session.bestChain, session.chain);
+  const chain = session.chain;
+  const milestone = milestoneAt(chain);
+  sound.pluck(chain, tier);
+  if (milestone) sound.flourish(chain);
+  view.resonate({ mills: lines, color, chain, milestone });
+  paint();
+  const pause = hitStop(chain);
+  if (pause) await wait(pause);
+}
+
+/** An action that connects nothing lets the strings go slack. */
+function breakChain() {
+  const held = session.chain;
+  session.chain = 0;
+  if (held >= 2) {
+    sound.slack(held);
+    view.slack(held, slackLine(session.actionCount + held));
+  }
+  paint();
+}
+
+/** Debug: play a whole chain on random lines, then let it go. */
+async function resonanceDemo() {
+  const game = session.game;
+  if (!game || game.phase !== 'playing' || session.animating) return;
+  session.animating = true;
+  session.chain = 0;
+  paint();
+  const tier = strainOf(game, session.strainOverride).tier;
+  const colors: Color[] = ['red', 'blue', 'green'];
+  for (let i = 0; i < 13; i++) {
+    const line = (i * 7) % MILLS.length;
+    session.glow = [{ id: line, color: colors[i % 3] }];
+    await connect([line], colors[i % 3], tier);
+    await wait(Math.max(260, 560 - i * 18));
+  }
+  session.glow = [];
+  await wait(500);
+  breakChain();
+  await wait(900);
+  session.animating = false;
   paint();
 }
 
@@ -572,6 +640,7 @@ function present(): Model {
     strainOverride: session.strainOverride,
     roundsKept: game ? Math.min(9, game.round - 1 + (game.phase === 'shop' || game.phase === 'victory' ? 1 : 0)) : 0,
     quip: session.quip,
+    chain: session.chain,
     greeting: game?.phase === 'shop' ? greeting(strain.tier, game.round * 7 + game.seed) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     relics: game?.relics ?? [],
@@ -612,7 +681,7 @@ function present(): Model {
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,
     scorePulse: session.scorePulse,
-    stats: game ? statsOf(game) : null,
+    stats: game ? { ...statsOf(game), chain: session.bestChain } : null,
     stones: game ? sortStones([...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone)]) : [],
   };
 }
@@ -670,7 +739,7 @@ function liftId(game: GameState | null): string | null {
   return game.board[session.selectedPos]?.id ?? null;
 }
 
-function statsOf(game: GameState): NonNullable<Model['stats']> {
+function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
   return {
     round: game.round,
     endless: game.endless,

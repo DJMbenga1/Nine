@@ -29,12 +29,13 @@ import {
   underline,
   wordmark,
 } from './art';
-import { rand, roughLine } from './art/rough';
+import { rand, roughCircle, roughLine } from './art/rough';
 import type { NoteKind } from './art/notes';
-import { MILLS, POSITIONS } from './game/board';
+import { MILLS, POSITIONS, millCenter } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
 import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
 import { MAKER_PLATE, TIER_NAMES, type Tier } from './strain';
+import { gradeOf, MILESTONES, type Grade } from './resonance';
 
 export interface RunStats {
   round: number;
@@ -47,6 +48,8 @@ export interface RunStats {
   money: number;
   seed: number;
   victory: boolean;
+  /** The longest Resonance chain of the run. */
+  chain: number;
 }
 
 export interface Model {
@@ -106,6 +109,8 @@ export interface Model {
   strainOverride: Tier | null;
   roundsKept: number;
   greeting: string | null;
+  /** The live Resonance chain. */
+  chain: number;
 }
 
 export interface Hooks {
@@ -148,6 +153,7 @@ export interface Hooks {
   debugActions(actions: number): void;
   debugRestart(): void;
   debugHold(): void;
+  debugResonance(): void;
   debugStrain(tier: Tier | null): void;
 }
 
@@ -166,6 +172,17 @@ export interface View {
   snatch(kind: WareKind, offer: number): void;
   /** The trader says something. */
   say(line: string, hold?: number): void;
+  /** A mill or formation connects: one more link in the Resonance chain. */
+  resonate(hit: ResonanceHit): void;
+  /** The chain breaks. */
+  slack(held: number, line: string): void;
+}
+
+export interface ResonanceHit {
+  mills: number[];
+  color: Color;
+  chain: number;
+  milestone: string | null;
 }
 
 export type WareKind = 'relic' | 'stone' | 'engraving' | 'mastery';
@@ -191,6 +208,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let denKey = '';
   let atDen = false;
   let panUntil = 0;
+  let slackTimer = 0;
+  let lastFlash = 0;
+  let ripplesSeed = 1;
   let speechTimer = 0;
   const pieces = new Map<string, HTMLButtonElement>();
 
@@ -249,6 +269,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
     else if (act === 'debug-restart') hooks.debugRestart();
     else if (act === 'debug-hold') hooks.debugHold();
+    else if (act === 'debug-resonance') hooks.debugResonance();
     else if (act === 'debug-strain') {
       const raw = actEl.dataset.tier ?? '';
       hooks.debugStrain(raw === 'auto' ? null : (Number(raw) as Tier));
@@ -409,6 +430,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updatePegs(next, playing);
     updatePurse(next);
     updateTier(next);
+    updateBridge(next);
     const ratio = next.target <= 0 ? 1 : next.shownScore / next.target;
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
@@ -560,6 +582,179 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       { transform: 'translate(0, -30px) rotate(-10deg)', offset: 0.28 },
       { transform: `translate(${(Math.random() - 0.5) * 80}px, ${fall}px) rotate(${(Math.random() - 0.5) * 140}deg)`, offset: 1 },
     ], { duration: 1100, delay: 380, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' }).onfinish = () => ghost.remove();
+  }
+
+  /* ───────────── Resonance: the combo on screen ───────────── */
+
+  function resonate(hit: ResonanceHit) {
+    const still = prefersStill();
+    const grade = gradeOf(hit.chain);
+    const standing = model ? standingMills(model.board) : [];
+    hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
+    if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
+    if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade);
+    const bridge = root.querySelector('#bridge') as HTMLElement | null;
+    if (bridge && hit.chain >= 2) {
+      bridge.hidden = false;
+      bridge.classList.remove('slack');
+      bridge.dataset.grade = String(grade);
+      (bridge.querySelector('#chain') as HTMLElement).textContent = `×${hit.chain}`;
+      restart(bridge, 'punch');
+    }
+    if (still) return;
+    ripples(hit.mills, grade, hit.milestone != null);
+    if (hit.chain >= 3) flash(grade, hit.milestone != null);
+    if (hit.chain >= 3) jolt(Math.min(1.25, 0.12 + grade * 0.2 + (hit.milestone ? 0.3 : 0)));
+    if (hit.milestone) notes(grade >= 4 ? 'flourish' : grade >= 3 ? 'run' : 'beamed', 4 + grade);
+  }
+
+  function slack(held: number, line: string) {
+    const bridge = root.querySelector('#bridge') as HTMLElement | null;
+    if (!bridge) return;
+    bridge.hidden = false;
+    bridge.classList.remove('punch');
+    restart(bridge, 'slack');
+    (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `held ×${held}. ${line}` : line;
+    window.clearTimeout(slackTimer);
+    slackTimer = window.setTimeout(() => {
+      bridge.classList.remove('slack');
+      if ((model?.chain ?? 0) < 2) bridge.hidden = true;
+    }, 1900);
+  }
+
+  /** The mill's groove rings like a string pinned at its three stones. */
+  function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
+    const layer = root.querySelector('.strings') as SVGSVGElement | null;
+    if (!layer) return;
+    const [a, , c] = MILLS[millId].map((id) => POSITIONS[id]);
+    const dx = c.x - a.x;
+    const dy = c.y - a.y;
+    const length = Math.hypot(dx, dy);
+    const nx = -dy / length;
+    const ny = dx / length;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `string${sympathetic ? ' sympathetic' : ''}`);
+    g.innerHTML = '<path class="ghost"/><path class="shadow"/><path class="wire"/><path class="glint"/>';
+    layer.appendChild(g);
+    const [ghost, shadow, wire, glint] = Array.from(g.children) as SVGPathElement[];
+    const level = Math.min(chain, 12);
+    const amp = (length / 2) * (0.075 + 0.006 * level) * strength;
+    const tau = 0.4 + 0.025 * Math.min(chain, 16);
+    const life = Math.min(2400, tau * 4200);
+    const base = 2 * Math.PI * (7 + level * 0.5);
+    const modes: [number, number, number][] = [[1, 1, 0]];
+    if (chain >= 4) modes.push([2, 0.45, 1.3]);
+    if (chain >= 8) modes.push([3, 0.3, 2.1]);
+    const steps = 44;
+    const point = (s: number, offset: number) => `${(a.x + dx * s + nx * offset).toFixed(2)} ${(a.y + dy * s + ny * offset).toFixed(2)}`;
+    const shape = (time: number, envelope: number) => {
+      let d = '';
+      for (let i = 0; i <= steps; i++) {
+        const s = i / steps;
+        const u = s < 0.5 ? s * 2 : (s - 0.5) * 2;
+        const side = s < 0.5 ? 1 : -1;
+        let offset = 0;
+        for (const [m, weight, phase] of modes) offset += weight * Math.sin(m * Math.PI * u) * Math.cos(m * base * time + phase);
+        d += `${i ? 'L' : 'M'}${point(s, side * offset * envelope)}`;
+      }
+      return d;
+    };
+    const lens = (envelope: number) => {
+      let up = '';
+      let down = '';
+      for (let i = 0; i <= steps; i++) {
+        const s = i / steps;
+        const u = s < 0.5 ? s * 2 : (s - 0.5) * 2;
+        const reach = Math.sin(Math.PI * u) * envelope;
+        up += `${i ? 'L' : 'M'}${point(s, reach)}`;
+        down = `L${point(s, -reach)}${down}`;
+      }
+      return `${up}${down}Z`;
+    };
+    if (prefersStill()) {
+      const flat = shape(0, 0);
+      [shadow, wire, glint].forEach((path) => path.setAttribute('d', flat));
+      window.setTimeout(() => g.remove(), 700);
+      return;
+    }
+    const start = performance.now();
+    const frame = (now: number) => {
+      const time = (now - start) / 1000;
+      const envelope = amp * Math.exp(-time / tau);
+      const d = shape(time, envelope);
+      shadow.setAttribute('d', d);
+      wire.setAttribute('d', d);
+      glint.setAttribute('d', d);
+      ghost.setAttribute('d', lens(envelope));
+      g.style.opacity = String(Math.min(1, 3.2 * (1 - (now - start) / life)));
+      if (now - start < life) requestAnimationFrame(frame);
+      else g.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+
+  /** "×5", stamped over the dial, louder as the chain grows. */
+  function callout(chain: number, milestone: string | null, grade: Grade) {
+    const layer = root.querySelector('.floats');
+    if (!layer) return;
+    layer.querySelectorAll('.hit').forEach((old) => old.remove());
+    const el = document.createElement('div');
+    el.className = `hit g${grade}${milestone ? ' milestone' : ''}`;
+    el.innerHTML = `<span class="hit-word">resonance</span><b>×${chain}</b>${milestone ? `<em>${milestone}</em>` : ''}`;
+    el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
+    layer.appendChild(el);
+    window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
+  }
+
+  /** Rings of sound spreading out from the line across the whole instrument. */
+  function ripples(lines: number[], grade: Grade, milestone: boolean) {
+    const layer = root.querySelector('#ripples') as HTMLElement | null;
+    const face = root.querySelector('.face') as HTMLElement | null;
+    if (!layer || !face || lines.length === 0) return;
+    const fr = face.getBoundingClientRect();
+    const lr = layer.getBoundingClientRect();
+    const centers = lines.map((id) => millCenter(id));
+    const cx = centers.reduce((sum, p) => sum + p.x, 0) / centers.length;
+    const cy = centers.reduce((sum, p) => sum + p.y, 0) / centers.length;
+    const x = fr.left - lr.left + (cx / 100) * fr.width;
+    const y = fr.top - lr.top + (cy / 100) * fr.height;
+    const count = Math.min(6, 1 + grade + (milestone ? 1 : 0));
+    const size = fr.width * (0.55 + grade * 0.28 + (milestone ? 0.4 : 0));
+    const inks = grade >= 4 || milestone ? ['var(--gilt)', 'var(--oxblood)', 'var(--lapis)', 'var(--verdigris)'] : ['var(--gilt)'];
+    for (let i = 0; i < count; i++) {
+      const ring = document.createElement('i');
+      ring.className = 'ripple';
+      ring.innerHTML = `<svg viewBox="0 0 100 100"><path d="${roughCircle(50, 50, 47, rand(ripplesSeed++), 1.4, 28)}"/></svg>`;
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      ring.style.width = `${size * (1 + i * 0.12)}px`;
+      ring.style.height = `${size * (1 + i * 0.12)}px`;
+      ring.style.color = inks[i % inks.length];
+      ring.style.animationDelay = `${i * 85}ms`;
+      layer.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 1100 + i * 85);
+    }
+  }
+
+  function flash(grade: Grade, milestone: boolean) {
+    const el = root.querySelector('#hitflash') as HTMLElement | null;
+    const now = performance.now();
+    if (!el || now - lastFlash < 300) return;
+    lastFlash = now;
+    el.style.setProperty('--peak', String(Math.min(0.32, 0.05 + grade * 0.04 + (milestone ? 0.1 : 0))));
+    el.classList.toggle('ink', grade >= 4);
+    restart(el, 'on');
+  }
+
+  function updateBridge(next: Model) {
+    const bridge = root.querySelector('#bridge') as HTMLElement | null;
+    if (!bridge || bridge.classList.contains('slack')) return;
+    const live = next.chain >= 2 && next.screen === 'play';
+    bridge.hidden = !live;
+    if (!live) return;
+    bridge.dataset.grade = String(gradeOf(next.chain));
+    const count = bridge.querySelector('#chain') as HTMLElement;
+    if (count.textContent !== `×${next.chain}`) count.textContent = `×${next.chain}`;
   }
 
   function updateTier(next: Model) {
@@ -889,7 +1084,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.style.top = `${Math.max(8, Math.min(y + 20, window.innerHeight - rect.height - 8))}px`;
   }
 
-  return { paint, floatAt, notes, jolt, spin, popRivet, snatch, say };
+  return { paint, floatAt, notes, jolt, spin, popRivet, snatch, say, resonate, slack };
 }
 
 function prefersStill(): boolean {
@@ -1022,6 +1217,8 @@ function playMarkup(): string {
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
   <div class="table" data-strain="0">
+    <div class="ripples" id="ripples" aria-hidden="true"></div>
+    <div class="hitflash" id="hitflash" aria-hidden="true"></div>
     <div class="instrument">
       <header class="pediment">
         <div class="gauge tally">
@@ -1052,8 +1249,10 @@ function playMarkup(): string {
         <div class="stage">
           <div class="frame">
             ${rivets}
+            ${bridgeMarkup()}
             <div class="face">
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt()}${millLines()}</svg>
+              <svg class="strings" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="seats">${seats}</div>
               <div class="marks" id="marks"></div>
               <div class="pieces"></div>
@@ -1086,6 +1285,34 @@ function playMarkup(): string {
   <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
 }
 
+function bridgeMarkup(): string {
+  const wires = [0, 1, 2, 3, 4, 5].map((i) => `<line class="bw" x1="0" x2="200" y1="${3 + i * 2.8}" y2="${3 + i * 2.8}" style="--k:${i}"/>`).join('');
+  return `<div class="bridge" id="bridge" data-grade="0" hidden>
+    <div class="bridge-plate">
+      <svg class="bridge-wires" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${wires}</svg>
+      <span class="bridge-label">Resonance</span><b class="bridge-count" id="chain">×2</b>
+    </div>
+    <span class="bridge-held" id="held"></span>
+  </div>`;
+}
+
+/** Mills standing on the board right now: three stones of one colour on a line. */
+function standingMills(board: (Stone | null)[]): number[] {
+  const out: number[] = [];
+  MILLS.forEach(([a, b, c], id) => {
+    const x = board[a];
+    const y = board[b];
+    const z = board[c];
+    if (x && y && z && x.color === y.color && y.color === z.color) out.push(id);
+  });
+  return out;
+}
+
+function chainTitle(chain: number): string {
+  const reached = MILESTONES.filter((milestone) => chain >= milestone.at);
+  return reached.length ? reached[reached.length - 1].name : 'Unplucked';
+}
+
 function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
@@ -1105,6 +1332,7 @@ function endMarkup(model: Model): string {
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
+      <p class="cert-resonance">Longest resonance <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}
       <div class="menu">
@@ -1350,5 +1578,6 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
     <button type="button" class="btn" data-act="debug-restart">Restart round</button>
     <button type="button" class="btn" data-act="debug-hold">Hold round</button>
+    <button type="button" class="btn" data-act="debug-resonance">Play a resonance chain</button>
     <p class="fine">Backtick toggles this panel. Strain overrides only the instrument's mood, never the rules.</p>`;
 }

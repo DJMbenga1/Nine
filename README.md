@@ -33,10 +33,18 @@ The art bible at `/bible.html` (run `npm run dev` and open http://localhost:5173
 
 As a build gets stronger, the instrument loses its composure through five tiers (Calm, Uneasy, Rattled, Alarmed, Beside itself): needles tremble and spin, rivets rattle, engravings glow, the music grows elaborate, letters come loose, and the trader's shelves shake. This is presentation only and does not change the rules. Add `?strain=0` to `?strain=4` to the address to force a tier.
 
+## Resonance
+
+Mills that connect on consecutive actions build a Resonance chain. Every mill and every formation scored adds one link. One action that scores nothing (a placement or slide that forms nothing, or a discard) lets the strings go slack and ends the chain. The chain is presentation only: it never changes a score.
+
+Each link plucks a guitar string one step higher on a D major pentatonic ladder, from D3 up to D6. Longer chains add layers: a bass note under the second link, an octave harmonic from the third, a strummed chord from the fifth, a grace note from the eighth, and tremolo with a feedback swell from the twelfth. The strings are a Karplus–Strong synth, so they need no samples.
+
+On the board the scored line vibrates like a string pinned at its three stones, a stamped ×N appears over the dial, and rings of sound spread across the instrument. From ×8 every other standing mill hums along. Named milestones at 3, 5, 8, 12, 16 and 21 ring out with a run up the neck. A brass bridge under the board keeps the live count, and the end certificate records the longest chain. To try it, set four stones of one color at both ends of two parallel lines and slide a fifth back and forth between their middles.
+
 ## Debug
 
-Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's type, set the target or the actions left, force a strain tier, and restart the round. The same seed and the same choices always produce the same run.
+Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's type, set the target or the actions left, force a strain tier, restart the round, and play a demonstration Resonance chain. The same seed and the same choices always produce the same run.
 
 ## Layout
 
-Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the table and the den. `src/art` draws everything (stones, sigils, the dial, the den, the notebook, the textures). `src/strain.ts` measures how strained the instrument is; `src/trader.ts` holds the trader's lines; `src/audio.ts` is the music-box synth. Stone, relic, and target tables are in `src/game/defs.ts`.
+Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the table and the den. `src/art` draws everything (stones, sigils, the dial, the den, the notebook, the textures). `src/strain.ts` measures how strained the instrument is; `src/trader.ts` holds the trader's lines; `src/resonance.ts` holds the chain's milestones and pitch ladder; `src/audio.ts` is the music-box and plucked-string synth. Stone, relic, and target tables are in `src/game/defs.ts`.
