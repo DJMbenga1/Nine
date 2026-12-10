@@ -2,6 +2,18 @@ import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import { allStones } from '../src/game/game';
 import type { Color, GameState, RelicId, Stone, StoneType } from '../src/game/types';
 
+export function asOrdinary(state: GameState): GameState {
+  const map = (stone: Stone): Stone => ({ ...stone, intrinsic: 'stone', rarity: 'common' });
+  return {
+    ...state,
+    bag: state.bag.map(map),
+    hand: state.hand.map(map),
+    discard: state.discard.map(map),
+    ashes: state.ashes.map(map),
+    board: state.board.map((entry) => (entry ? map(entry) : null)),
+  };
+}
+
 export function stone(partial: Partial<Stone> & Pick<Stone, 'id'>): Stone {
   return {
     color: 'red',
@@ -61,6 +73,7 @@ export function arrange(
     board,
     bag: allStones(state).filter((entry) => !used.has(entry.id)),
     discard: [],
+    ashes: [],
     completedMills: completeMillIds(board, state.engravings, geometry),
     relics: opts.relics ?? state.relics,
     relicsAcquired: opts.relics ?? state.relicsAcquired,

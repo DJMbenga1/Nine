@@ -1,4 +1,9 @@
-export type Color = 'red' | 'blue' | 'green';
+export type OrdinaryColor = 'red' | 'blue' | 'green';
+export type Color = OrdinaryColor | 'prismatic';
+
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal';
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
 
@@ -83,11 +88,15 @@ export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 export interface Stone {
   id: string;
   color: Color;
-  /** Primary face. Ordinary, or the first enhancement cut into the stone. */
+  /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
+  intrinsic?: IntrinsicId;
+  /** Omitted fixtures are common. Rarity never changes. */
+  rarity?: Rarity;
+  /** Primary inscription. Ordinary, or the first enhancement cut into the stone. */
   type: StoneType;
-  /** Further enhancements stacked on a stone that is already special. */
+  /** Further enhancements stacked on a stone that is already inscribed. */
   enhancements?: StoneType[];
-  /** Current base value. Ruby and Infusion raise this for the rest of the run. */
+  /** Current base value. Growth, Ruby, and Infusion raise this for the rest of the run. */
   baseValue: number;
 }
 
@@ -120,8 +129,16 @@ export interface ShopServiceOffer {
   sold: boolean;
 }
 
+export interface ShopStockOffer {
+  stone: Stone;
+  price: number;
+  sold: boolean;
+}
+
 export interface Shop {
   stones: ShopStoneOffer[];
+  /** Two stones for sale. They are not inscriptions. */
+  stock: ShopStockOffer[];
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
@@ -171,6 +188,8 @@ export interface GameState {
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];
+  /** Ember stones removed for the rest of this round. They return when the round ends. */
+  ashes: Stone[];
   board: (Stone | null)[];
   /** Mills currently formed on the board. */
   completedMills: number[];
@@ -266,6 +285,8 @@ export interface MoneyGain {
 export interface RubyGain {
   stoneId: string;
   amount: number;
+  /** Shown over the stone. Omitted growth is the acquired inscription. */
+  label?: string;
 }
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
@@ -284,6 +305,8 @@ export interface ActionScore {
   aftershock: number;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
+  /** Ember, and mirrors that copied Ember, leave the board after this action. */
+  removed: string[];
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
 }

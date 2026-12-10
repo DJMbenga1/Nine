@@ -10,7 +10,7 @@ import {
 } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Stone } from '../src/game/types';
-import { arrange, colorsBySize, stone } from './helpers';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
   const board = emptyBoard();
@@ -379,7 +379,7 @@ describe('scoring', () => {
   });
 
   it('matches previews to the action, including a reform', () => {
-    let state = createRun(7);
+    let state = asOrdinary(createRun(7));
     const reds = colorsBySize(state)[0].ids;
     state = upgradeStone(state, reds[0], 'ruby');
     state = arrange(state, {

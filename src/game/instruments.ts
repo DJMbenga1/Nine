@@ -72,7 +72,7 @@ export function emptyPulse(discovery = 0, chimes = 0): InstrumentPulse {
 export function balanceAmount(board: readonly (Stone | null)[]): number {
   const counts = { red: 0, blue: 0, green: 0 };
   for (const stone of board) {
-    if (stone) counts[stone.color] += 1;
+    if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
   }
   if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 10;
   return 0;

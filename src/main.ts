@@ -1,5 +1,6 @@
 import { createSounds, unlockAudio } from './audio';
 import { createMusic } from './music';
+import { revealOrder } from './view';
 import { boardOf, emptyEngravings, millCenter } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
 import { emptyInstrument } from './game/instruments';
@@ -10,6 +11,7 @@ import {
   buyRelic,
   buyService,
   buyStone,
+  buyStock,
   continueEndless,
   allStones,
   createRun,
@@ -64,7 +66,7 @@ interface Session {
   awake: boolean;
 }
 
-const COLOR_RANK = { red: 0, blue: 1, green: 2 };
+const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
 
 const session: Session = {
   screen: 'title',
@@ -210,6 +212,15 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
+    sound.buy();
+    paint();
+  },
+  buyStock(offer) {
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || session.animating) return;
+    const result = buyStock(game, offer);
+    if (!result.ok) return;
+    session.game = result.state;
     sound.buy();
     paint();
   },
@@ -458,9 +469,10 @@ function startRun() {
   const count = allStones(session.game).length;
   const start = 480;
   const step = 90;
-  for (let i = 0; i < count; i++) {
-    revealTimers.push(window.setTimeout(() => sound.clack(i), start + i * step));
-  }
+  const emerging = revealOrder(allStones(session.game));
+  emerging.forEach((stone, i) => {
+    revealTimers.push(window.setTimeout(() => sound.reveal(stone.rarity ?? 'common', i), start + i * step));
+  });
   revealTimers.push(window.setTimeout(() => settleReveal(), start + Math.max(0, count - 1) * step + 760));
 }
 
@@ -507,7 +519,8 @@ async function resolve(result: ActionResult) {
         session.hot = part.stoneId;
         const tone = part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
         const point = boardOf(session.game?.boardId ?? 'classic').points[part.position];
-        view.floatAt(point.x, point.y, `+${part.amount}`, tone);
+        const mark = part.notes.find((note) => note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger');
+        view.floatAt(point.x, point.y, mark ? `${mark} +${part.amount}` : `+${part.amount}`, tone);
         paint();
         await pace(70);
       }
@@ -580,6 +593,16 @@ async function resolve(result: ActionResult) {
       await pace(award.id === 'perfect-ring' ? 280 : 200);
     }
     showGrowth(score);
+    if (score.removed.length > 0) {
+      const board = session.snap?.board ?? [];
+      for (const id of score.removed) {
+        const pos = board.findIndex((stone) => stone?.id === id);
+        if (pos < 0) continue;
+        const point = boardOf(session.game?.boardId ?? 'classic').points[pos];
+        view.floatAt(point.x, point.y + 9, 'Spent', 'detail');
+      }
+      paint();
+    }
     if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
       paint();
       await pace(180);
@@ -685,6 +708,7 @@ function present(): Model {
     onBoard: board.filter(Boolean).length,
     bag,
     discard: sortStones(game?.discard ?? []),
+    ashes: sortStones(game?.ashes ?? []),
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
@@ -714,7 +738,7 @@ function present(): Model {
     roundScore: game?.score ?? 0,
     scorePulse: session.scorePulse,
     stats: game ? statsOf(game) : null,
-    stones: game ? sortStones([...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone)]) : [],
+    stones: game ? sortStones(allStones(game)) : [],
     reveal: session.screen === 'play' ? session.reveal : null,
     boardId: game?.boardId ?? session.choice.board,
     choice: session.choice,
@@ -771,6 +795,15 @@ function forecastLabel(score: ActionScore): string {
   for (const award of score.achievements) names.push(award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring');
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${score.instrument.bonus}`);
   if (score.instrument.note) names.push(score.instrument.note);
+  const copies = new Set<string>();
+  for (const mill of score.mills) {
+    for (const part of mill.parts) {
+      const copied = part.notes.find((note) => note.startsWith('Mirrors '));
+      if (copied) copies.add(copied);
+    }
+  }
+  for (const copied of copies) names.push(copied);
+  if (score.removed.length > 0) names.push('Ember leaves the board');
   const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
   if (resonance > 0) names.push(`Resonance +${resonance}`);
   return names.join('\n');
@@ -799,6 +832,7 @@ function statsOf(game: GameState): NonNullable<Model['stats']> {
 function sortStones(stones: Stone[]): Stone[] {
   return stones.slice().sort((a, b) => (
     COLOR_RANK[a.color] - COLOR_RANK[b.color]
+    || (a.intrinsic ?? 'stone').localeCompare(b.intrinsic ?? 'stone')
     || a.type.localeCompare(b.type)
     || a.id.localeCompare(b.id)
   ));
@@ -839,7 +873,7 @@ function showGrowth(score: ActionScore) {
   for (const gain of score.rubyGains) {
     const pos = board.findIndex((stone) => stone?.id === gain.stoneId);
     const point = pos >= 0 ? boardOf(session.game?.boardId ?? 'classic').points[pos] : { x: 50, y: 50 };
-    view.floatAt(point.x, Math.max(8, point.y - 8), `Ruby +${gain.amount}`, 'ruby');
+    view.floatAt(point.x, Math.max(8, point.y - 8), `${gain.label ?? 'Growth'} +${gain.amount}`, 'ruby');
   }
   for (const gain of score.infusionGains) {
     const pos = board.findIndex((stone) => stone?.id === gain.stoneId);
@@ -847,9 +881,9 @@ function showGrowth(score: ActionScore) {
     view.floatAt(point.x, point.y + 7, `Infusion +${gain.amount}`, 'ruby');
   }
   for (const gain of score.money) {
-    if (gain.source !== 'Gilded' || gain.position == null) continue;
+    if ((gain.source !== 'Gilded' && gain.source !== 'Gold') || gain.position == null) continue;
     const point = boardOf(session.game?.boardId ?? 'classic').points[gain.position];
-    view.floatAt(point.x, point.y + 8, `Gilded +$${gain.amount}`, 'purse');
+    view.floatAt(point.x, point.y + 8, `${gain.source} +$${gain.amount}`, 'purse');
   }
   const purse = score.money.reduce((sum, gain) => sum + gain.amount, 0);
   if (purse > 0) view.floatAt(50, 14, `+$${purse}`, 'purse');

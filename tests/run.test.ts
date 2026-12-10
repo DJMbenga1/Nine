@@ -18,7 +18,7 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import type { GameState } from '../src/game/types';
-import { arrange, colorsBySize, idsWhere } from './helpers';
+import { arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
 
 function census(state: GameState): string[] {
   const ids = allStones(state).map((stone) => stone.id);
@@ -97,7 +97,7 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('resolves the last action before defeat, and a scoring last action can still win', () => {
-    let state = createRun(11);
+    let state = asOrdinary(createRun(11));
     const [primary, other] = colorsBySize(state);
     const reds = primary.ids;
     const blue = other.ids[0];
@@ -114,7 +114,7 @@ describe('rounds, economy, and determinism', () => {
     expect(lost.snapshot?.board[2]?.id).toBe(reds[2]);
     expect(lost.state.money).toBe(state.money);
 
-    let winning = arrange(createRun(11), {
+    let winning = arrange(asOrdinary(createRun(11)), {
       hand: [reds[2], reds[3], reds[4], blue],
       board: { 0: reds[0], 1: reds[1] },
       actions: 1,
@@ -229,6 +229,7 @@ describe('rounds, economy, and determinism', () => {
         engravings: [],
         mastery: [],
         service: null,
+        stock: [],
       },
     };
     state = buyRelic(state, 0).state;

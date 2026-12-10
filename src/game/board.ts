@@ -41,7 +41,7 @@ export function areAdjacent(a: number, b: number, geometry: BoardGeometry = CLAS
  * A wild cannot bridge two different colors.
  */
 function isWild(stone: Stone, positional: boolean): boolean {
-  return positional || hasEnhancement(stone, 'prism');
+  return positional || stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
 }
 
 export function winningColor(

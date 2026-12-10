@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { STARTING_BAGS } from '../src/game/defs';
 import { allStones, buyService, createRun, leaveShop, restartRound, setTarget } from '../src/game/game';
-import type { Color, GameState } from '../src/game/types';
+import type { GameState, OrdinaryColor } from '../src/game/types';
 
-const COLORS: Color[] = ['red', 'blue', 'green'];
+const COLORS: OrdinaryColor[] = ['red', 'blue', 'green'];
 
-function counts(state: GameState): Record<Color, number> {
-  const tally: Record<Color, number> = { red: 0, blue: 0, green: 0 };
-  for (const stone of allStones(state)) tally[stone.color] += 1;
+function counts(state: GameState): Record<OrdinaryColor, number> {
+  const tally: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
+  for (const stone of allStones(state)) {
+    if (stone.color !== 'prismatic') tally[stone.color] += 1;
+  }
   return tally;
 }
 
@@ -18,8 +20,8 @@ function shape(state: GameState): string {
 describe('starting collections', () => {
   it('deals 15 ordinary stones, at least two of each color, from the weighted table', () => {
     const seen = new Map<string, number>();
-    const largest: Record<Color, number> = { red: 0, blue: 0, green: 0 };
-    const smallest: Record<Color, number> = { red: 0, blue: 0, green: 0 };
+    const largest: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
+    const smallest: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
     let uneven = 0;
     const sample = 10000;
     for (let seed = 0; seed < sample; seed += 1) {

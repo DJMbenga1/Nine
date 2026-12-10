@@ -1,4 +1,6 @@
-import type { Color, EngravingId, FormationId, InstrumentId, Stone, StoneType } from './game/types';
+import { enhancementsOf } from './game/defs';
+import { intrinsicOf, rarityOf } from './game/intrinsic';
+import type { Color, EngravingId, FormationId, InstrumentId, IntrinsicId, Stone, StoneType } from './game/types';
 
 export function gradientDefs(): string {
   return `
@@ -19,40 +21,60 @@ export function gradientDefs(): string {
           <stop offset="42%" stop-color="#1f7a45"/>
           <stop offset="100%" stop-color="#123822"/>
         </radialGradient>
+        <radialGradient id="grad-prismatic" cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="#f7f1e4"/>
+          <stop offset="42%" stop-color="#c4b4d4"/>
+          <stop offset="100%" stop-color="#2c2438"/>
+        </radialGradient>
       </defs>
     </svg>`;
 }
 
-export function stoneSvg(stone: Pick<Stone, 'color' | 'type'>): string {
-  return `<svg viewBox="0 0 64 64" class="stone-art" aria-hidden="true">${body(stone.color)}${glyph(stone.type)}${stone.type === 'prism' ? '<circle cx="32" cy="32" r="28" fill="none" stroke="#f6edd8" stroke-width="1.1" stroke-dasharray="2.4 2.2" opacity="0.85"/>' : ''}</svg>`;
+export function stoneSvg(stone: Pick<Stone, 'color' | 'type'> & Partial<Pick<Stone, 'intrinsic' | 'enhancements' | 'rarity'>>): string {
+  const innate = intrinsicOf(stone);
+  const wild = stone.color === 'prismatic' || (stone.type === 'prism') || (stone.enhancements ?? []).includes('prism');
+  const rarity = stone.rarity ?? rarityOf(innate);
+  const marks = enhancementsOf({ type: stone.type, enhancements: stone.enhancements });
+  return `<svg viewBox="0 0 64 64" class="stone-art rarity-${rarity}" aria-hidden="true">${body(stone.color)}${intrinsicGlyph(innate)}${pips(marks)}${wild ? '<circle cx="32" cy="32" r="28" fill="none" stroke="#f6edd8" stroke-width="1.1" stroke-dasharray="2.4 2.2" opacity="0.85"/>' : ''}</svg>`;
 }
 
 function body(color: Color): string {
   const fill = `url(#grad-${color})`;
-  const stroke = '#f4e7cf';
+  const stroke = color === 'prismatic' ? '#f6edd8' : '#f4e7cf';
   if (color === 'blue') {
     return `<rect x="8" y="10" width="48" height="48" rx="14" fill="rgba(0,0,0,.38)"/><rect x="8" y="8" width="48" height="48" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><ellipse cx="24" cy="20" rx="8" ry="4.5" fill="#fff" opacity="0.18"/>`;
   }
   if (color === 'green') {
     return `<polygon points="32,8 55,20 55,48 32,60 9,48 9,20" fill="rgba(0,0,0,.38)"/><polygon points="32,6 55,18 55,46 32,58 9,46 9,18" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="26" cy="22" rx="7" ry="4" fill="#fff" opacity="0.16"/>`;
   }
+  if (color === 'prismatic') {
+    return `<circle cx="32" cy="34" r="25" fill="rgba(0,0,0,.38)"/><circle cx="32" cy="32" r="25" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/><ellipse cx="25" cy="22" rx="8" ry="4.5" fill="#fff" opacity="0.28"/>`;
+  }
   return `<circle cx="32" cy="34" r="25" fill="rgba(0,0,0,.38)"/><circle cx="32" cy="32" r="25" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><ellipse cx="25" cy="22" rx="8" ry="4.5" fill="#fff" opacity="0.18"/>`;
 }
 
-function glyph(type: StoneType): string {
-  const mark = GLYPHS[type];
+function intrinsicGlyph(id: IntrinsicId): string {
+  const mark = INTRINSIC_GLYPHS[id];
   return `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#3a2212" stroke-width="2.6" opacity="0.45" transform="translate(0 0.7)">${mark}</g><g stroke="#f8f1e4" stroke-width="1.7">${mark}</g></g>`;
 }
 
-const GLYPHS: Record<StoneType, string> = {
-  ordinary: '<circle cx="32" cy="32" r="6.5"/>',
-  golden: '<circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="3" fill="#f8f1e4" stroke="none"/>',
-  ruby: '<path d="M32 19 L44 32 L32 45 L20 32 Z"/>',
-  mercury: '<path d="M22 42 L42 22 M42 22 H33 M42 22 V31"/>',
-  crown: '<path d="M18 42 H46 L43 28 L37 34 L32 21 L27 34 L21 28 Z" fill="#f8f1e4" fill-opacity="0.18"/>',
-  emerald: '<path d="M32 44 C32 44 20 34 23 24 C28 29 32 20 32 20 C32 20 36 29 41 24 C44 34 32 44 32 44 Z"/>',
-  sapphire: '<path d="M32 18 L35.2 28.8 L46 32 L35.2 35.2 L32 46 L28.8 35.2 L18 32 L28.8 28.8 Z" fill="#f8f1e4" fill-opacity="0.15"/>',
-  prism: '<path d="M32 18 L46 44 H18 Z"/>',
+function pips(marks: StoneType[]): string {
+  if (!marks.length) return '';
+  return marks.map((type, index) => {
+    const x = 32 + (index - (marks.length - 1) / 2) * 7;
+    return `<circle cx="${x}" cy="50" r="2" fill="#f8f1e4" opacity="0.9" data-mark="${type}"/>`;
+  }).join('');
+}
+
+const INTRINSIC_GLYPHS: Record<IntrinsicId, string> = {
+  stone: '<circle cx="32" cy="32" r="6.5"/>',
+  gold: '<circle cx="32" cy="31" r="9"/><circle cx="32" cy="31" r="3.2"/>',
+  ruby: '<path d="M32 18 L44 32 L32 46 L20 32 Z"/>',
+  ember: '<path d="M24 40 C28 28 30 36 32 22 C34 34 38 28 42 40"/><path d="M26 42 H40"/>',
+  mirror: '<rect x="22" y="20" width="20" height="24" rx="2"/><path d="M32 24 L37 32 L32 40 L27 32 Z"/>',
+  crown: '<path d="M18 42 H46 L43 28 L37 34 L32 21 L27 34 L21 28 Z"/>',
+  void: '<circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="3.2" fill="#1a120c" stroke="none"/>',
+  eternal: '<circle cx="26" cy="32" r="7"/><circle cx="38" cy="32" r="7"/>',
 };
 
 export function formationDiagram(id: FormationId): string {

@@ -1,6 +1,7 @@
 import { CLASSIC, completeMillIds, millsSharePosition, winningColor, type BoardGeometry } from './board';
 import { formationBonus, hasEnhancement, hasRelic, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
+import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
 import type {
   ActionScore,
   BoardAchievement,
@@ -21,6 +22,7 @@ import type {
   RubyGain,
   Stone,
   StonePart,
+  IntrinsicId,
 } from './types';
 
 export interface ScoreQuery {
@@ -71,7 +73,9 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];
   const rubyMap = new Map<string, number>();
+  const innateMap = new Map<string, number>();
   const infusionMap = new Map<string, number>();
+  const removed = new Set<string>();
 
   const astrolabe = astrolabeBonuses(query, fresh, already);
   const harmony = query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0;
@@ -85,9 +89,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
-    const parts = stones.map((stone, index) =>
-      stonePart(stone, line[index], query, double, reformed, hits),
-    );
+    const activated = activateMill(query, millId, line, stones, double, reformed, new Set(formed), hits);
     const formation = classifyMill(millId, fresh, formed, previous, already, geometry);
     const flats = flatBonuses(query, stones, occupied);
     const discovered = astrolabe.bonus.get(millId) ?? 0;
@@ -103,27 +105,24 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     }
     for (const mult of multipliers) relics.add(mult.relic);
 
+    const parts = activated.parts;
     const stoneSum = parts.reduce((sum, part) => sum + part.amount, 0);
     const flatSum = flats.reduce((sum, flat) => sum + flat.amount, 0);
     const factor = multipliers.reduce((product, mult) => product * mult.factor, 1);
     const raw = stoneSum + flatSum;
     const total = Math.floor(raw * factor);
 
-    for (const part of parts) {
-      const stone = stones.find((entry) => entry.id === part.stoneId);
-      if (stone && hasEnhancement(stone, 'golden')) {
-        money.push({ source: 'Golden', amount: 1, stoneId: part.stoneId, position: part.position });
-      }
-      if (stone && hasEnhancement(stone, 'ruby')) {
-        rubyMap.set(part.stoneId, (rubyMap.get(part.stoneId) ?? 0) + 2);
-      }
-      if (marksAt(query, part.position).includes('gilded')) {
-        money.push({ source: 'Gilded', amount: 1, stoneId: part.stoneId, position: part.position });
-      }
-      if (marksAt(query, part.position).includes('infusion')) {
-        infusionMap.set(part.stoneId, (infusionMap.get(part.stoneId) ?? 0) + 2);
-      }
+    money.push(...activated.money);
+    for (const [stoneId, amount] of activated.growth) {
+      rubyMap.set(stoneId, (rubyMap.get(stoneId) ?? 0) + amount);
     }
+    for (const [stoneId, amount] of activated.innate) {
+      innateMap.set(stoneId, (innateMap.get(stoneId) ?? 0) + amount);
+    }
+    for (const [stoneId, amount] of activated.infusion) {
+      infusionMap.set(stoneId, (infusionMap.get(stoneId) ?? 0) + amount);
+    }
+    for (const id of activated.removed) removed.add(id);
     if (hasRelic(query.relics, 'merchants-coin') && !reformed) {
       relics.add('merchants-coin');
       money.push({ source: "Merchant's Coin", amount: 1, relic: 'merchants-coin' });
@@ -162,10 +161,10 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     relics.add('opening-move');
   }
 
-  const rubyGains: RubyGain[] = [...rubyMap.entries()].map(([stoneId, amount]) => ({
-    stoneId,
-    amount,
-  }));
+  const rubyGains: RubyGain[] = [
+    ...[...rubyMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount })),
+    ...[...innateMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount, label: 'Ruby' })),
+  ];
   const infusionGains: RubyGain[] = [...infusionMap.entries()].map(([stoneId, amount]) => ({
     stoneId,
     amount,
@@ -191,6 +190,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     resonance,
     aftershock,
     instrument,
+    removed: [...removed],
   };
 }
 
@@ -357,25 +357,129 @@ function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
   return query.engravings?.[position] ?? [];
 }
 
-function stonePart(
-  stone: Stone,
-  position: number,
+interface MillActivation {
+  parts: StonePart[];
+  money: MoneyGain[];
+  /** Acquired Growth, +2 per scoring activation. */
+  growth: Map<string, number>;
+  /** Innate Ruby, +5 per scoring activation. */
+  innate: Map<string, number>;
+  infusion: Map<string, number>;
+  removed: string[];
+}
+
+function activateMill(
   query: ScoreQuery,
+  millId: number,
+  line: readonly number[],
+  stones: readonly Stone[],
   double: boolean,
   reformed: boolean,
+  formed: ReadonlySet<number>,
   hits: EngravingHit[],
-): StonePart {
+): MillActivation {
+  const geometry = geo(query);
+  const order = readingOrder(line, geometry.points);
+  const ordered = order.map((position) => ({
+    position,
+    stone: stones[line.indexOf(position)],
+  }));
+  const pending = ordered.map((_, index) => ({ index, retrigger: false }));
+  const parts: StonePart[] = [];
+  const money: MoneyGain[] = [];
+  const growth = new Map<string, number>();
+  const innate = new Map<string, number>();
+  const infusion = new Map<string, number>();
+  const removed: string[] = [];
+  const voids = ordered.filter((entry) => intrinsicOf(entry.stone) === 'void').length;
+
+  for (let cursor = 0; cursor < pending.length; cursor++) {
+    const act = pending[cursor];
+    const current = ordered[act.index];
+    const previous = act.index > 0 ? ordered[act.index - 1].stone : null;
+    const resolved = innateAbility(current.stone, previous);
+    const direct = contribute(query, current.stone, current.position, {
+      ability: resolved.ability,
+      copied: resolved.copied,
+      engravings: !act.retrigger,
+      double,
+      reformed,
+      formed,
+      voids,
+      retrigger: act.retrigger,
+      millId,
+    }, hits);
+    parts.push(direct.part);
+    money.push(...direct.money);
+    addGain(growth, current.stone.id, direct.growth);
+    addGain(innate, current.stone.id, direct.innate);
+    addGain(infusion, current.stone.id, direct.infusion);
+    if (resolved.ability === 'ember') {
+      const again = contribute(query, current.stone, current.position, {
+        ability: resolved.ability,
+        copied: resolved.copied,
+        engravings: false,
+        double,
+        reformed,
+        formed,
+        voids,
+        retrigger: act.retrigger,
+        millId,
+      }, hits);
+      again.part.notes.unshift('Ember again');
+      parts.push(again.part);
+      money.push(...again.money);
+      addGain(growth, current.stone.id, again.growth);
+      addGain(innate, current.stone.id, again.innate);
+      if (!removed.includes(current.stone.id)) removed.push(current.stone.id);
+    }
+    if (resolved.ability === 'eternal' && !act.retrigger) {
+      const extra = ordered
+        .map((_, index) => index)
+        .filter((index) => index !== act.index)
+        .map((index) => ({ index, retrigger: true }));
+      pending.splice(cursor + 1, 0, ...extra);
+    }
+  }
+
+  return { parts, money, growth, innate, infusion, removed };
+}
+
+function addGain(map: Map<string, number>, id: string, amount: number): void {
+  if (amount > 0) map.set(id, (map.get(id) ?? 0) + amount);
+}
+
+interface Contribution {
+  ability: IntrinsicId | null;
+  copied: boolean;
+  engravings: boolean;
+  double: boolean;
+  reformed: boolean;
+  formed: ReadonlySet<number>;
+  voids: number;
+  retrigger: boolean;
+  millId: number;
+}
+
+function contribute(
+  query: ScoreQuery,
+  stone: Stone,
+  position: number,
+  context: Contribution,
+  hits: EngravingHit[],
+): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number } {
   let amount = stone.baseValue;
   const notes: string[] = [`Base ${stone.baseValue}`];
   const marks = marksAt(query, position);
   const movedHere = query.action === 'move' && query.movedStoneId === stone.id;
   const placedHere = query.action === 'place' && query.placedStoneId === stone.id;
+  if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
+  if (context.retrigger) notes.push('Retrigger');
 
   if (hasEnhancement(stone, 'mercury') && movedHere) {
     amount += 30;
     notes.push('Moved +30');
   }
-
   if (hasEnhancement(stone, 'emerald')) {
     const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] == null).length;
     if (vacant > 0) {
@@ -383,56 +487,96 @@ function stonePart(
       notes.push(`Open sides +${5 * vacant}`);
     }
   }
-
-  if (hasEnhancement(stone, 'sapphire') && !reformed) {
+  if (hasEnhancement(stone, 'sapphire') && !reformedLine(context)) {
     amount += 15;
     notes.push('New line +15');
   }
 
-  if (marks.includes('empowered')) {
-    amount += 20;
-    notes.push('Empowered +20');
-    hits.push({ position, id: 'empowered' });
-  }
-  if (marks.includes('momentum') && movedHere) {
-    amount += 30;
-    notes.push('Momentum +30');
-    hits.push({ position, id: 'momentum' });
-  }
-  if (marks.includes('foundation') && placedHere) {
-    amount += 40;
-    notes.push('Foundation +40');
-    hits.push({ position, id: 'foundation' });
-  }
-  if (marks.includes('discovery') && !reformed) {
-    amount += 30;
-    notes.push('Discovery +30');
-    hits.push({ position, id: 'discovery' });
-  }
-  if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
-  if (marks.includes('infusion')) hits.push({ position, id: 'infusion' });
-  if (marks.includes('prismatic') && !hasEnhancement(stone, 'prism')) {
-    hits.push({ position, id: 'prismatic' });
+  if (context.engravings) {
+    if (marks.includes('empowered')) {
+      amount += 20;
+      notes.push('Empowered +20');
+      hits.push({ position, id: 'empowered' });
+    }
+    if (marks.includes('momentum') && movedHere) {
+      amount += 30;
+      notes.push('Momentum +30');
+      hits.push({ position, id: 'momentum' });
+    }
+    if (marks.includes('foundation') && placedHere) {
+      amount += 40;
+      notes.push('Foundation +40');
+      hits.push({ position, id: 'foundation' });
+    }
+    if (marks.includes('discovery') && !reformedLine(context)) {
+      amount += 30;
+      notes.push('Discovery +30');
+      hits.push({ position, id: 'discovery' });
+    }
+    if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
+    if (marks.includes('infusion')) hits.push({ position, id: 'infusion' });
+    if (marks.includes('prismatic') && !hasEnhancement(stone, 'prism') && stone.color !== 'prismatic') {
+      hits.push({ position, id: 'prismatic' });
+    }
   }
 
-  if (hasEnhancement(stone, 'crown') && double) {
+  if (context.ability === 'crown' && standingMills(query, position, context.formed) >= 2) {
     amount *= 2;
     notes.push('Crown ×2');
   }
-  if (marks.includes('royal')) {
+  if (context.ability === 'void' && voidAlone(stone, context.voids)) {
+    amount *= 3;
+    notes.push('Void ×3');
+  }
+  if (hasEnhancement(stone, 'crown') && context.double) {
+    amount *= 2;
+    notes.push('Sovereign ×2');
+  }
+  if (context.engravings && marks.includes('royal')) {
     amount *= 2;
     notes.push('Royal ×2');
     hits.push({ position, id: 'royal' });
   }
 
+  const money: MoneyGain[] = [];
+  if (context.ability === 'gold') {
+    money.push({ source: 'Gold', amount: 1, stoneId: stone.id, position });
+  }
+  if (hasEnhancement(stone, 'golden')) {
+    money.push({ source: 'Gilded', amount: 1, stoneId: stone.id, position });
+  }
+  let infusion = 0;
+  if (context.engravings && marks.includes('gilded')) {
+    money.push({ source: 'Gilded', amount: 1, stoneId: stone.id, position });
+  }
+  if (context.engravings && marks.includes('infusion')) infusion = 2;
+
   return {
-    stoneId: stone.id,
-    position,
-    type: stone.type,
-    color: stone.color,
-    amount,
-    notes,
+    part: {
+      stoneId: stone.id,
+      position,
+      type: stone.type,
+      color: stone.color,
+      amount,
+      notes,
+    },
+    money,
+    growth: hasEnhancement(stone, 'ruby') ? 2 : 0,
+    innate: context.ability === 'ruby' ? 5 : 0,
+    infusion,
   };
+}
+
+function reformedLine(context: Contribution): boolean {
+  return context.reformed;
+}
+
+function standingMills(query: ScoreQuery, position: number, formed: ReadonlySet<number>): number {
+  return (geo(query).millsAt[position] ?? []).filter((id) => formed.has(id)).length;
+}
+
+function voidAlone(stone: Stone, voids: number): boolean {
+  return intrinsicOf(stone) === 'void' ? voids === 1 : voids === 0;
 }
 
 function flatBonuses(query: ScoreQuery, stones: Stone[], occupied: number): FlatBonus[] {

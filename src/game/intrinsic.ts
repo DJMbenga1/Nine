@@ -1,0 +1,183 @@
+import { BASE_VALUE } from './defs';
+import { nextInt } from './rng';
+import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
+
+export interface IntrinsicDef {
+  id: IntrinsicId;
+  name: string;
+  rarity: Rarity;
+  ability: string;
+}
+
+export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
+  stone: {
+    id: 'stone',
+    name: 'Stone',
+    rarity: 'common',
+    ability: 'Scores its base value.',
+  },
+  gold: {
+    id: 'gold',
+    name: 'Gold',
+    rarity: 'common',
+    ability: 'Earns $1 whenever it scores. Resonance does not pay it.',
+  },
+  ruby: {
+    id: 'ruby',
+    name: 'Ruby',
+    rarity: 'uncommon',
+    ability: 'Gains +5 permanent base value whenever it completes a mill. The new value scores next time.',
+  },
+  ember: {
+    id: 'ember',
+    name: 'Ember',
+    rarity: 'uncommon',
+    ability: 'Scores twice, then leaves the board until the next round.',
+  },
+  mirror: {
+    id: 'mirror',
+    name: 'Mirror',
+    rarity: 'rare',
+    ability: 'Copies the innate ability of the preceding stone in the mill. It does not copy value, color, or inscriptions.',
+  },
+  crown: {
+    id: 'crown',
+    name: 'Crown',
+    rarity: 'rare',
+    ability: 'Doubles its own contribution when it stands in two or more completed mills. Three mills are still ×2.',
+  },
+  void: {
+    id: 'void',
+    name: 'Void',
+    rarity: 'rare',
+    ability: 'Triples its own contribution when it is the only Void in the mill.',
+  },
+  eternal: {
+    id: 'eternal',
+    name: 'Eternal',
+    rarity: 'legendary',
+    ability: 'Scores every other stone in a newly completed mill one more time. Those scores do not start another retrigger.',
+  },
+};
+
+export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
+
+/** Weights sum to 1000, so each point is 0.1%. */
+export const RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number }[] = [
+  { rarity: 'common', weight: 750 },
+  { rarity: 'uncommon', weight: 190 },
+  { rarity: 'rare', weight: 55 },
+  { rarity: 'legendary', weight: 5 },
+];
+
+export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; price: number }[] = [
+  { rarity: 'common', weight: 45, price: 3 },
+  { rarity: 'uncommon', weight: 35, price: 5 },
+  { rarity: 'rare', weight: 17, price: 8 },
+  { rarity: 'legendary', weight: 3, price: 12 },
+];
+
+/** Weights are relative inside one rarity. */
+export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: number }[]> = {
+  common: [
+    { id: 'stone', weight: 80 },
+    { id: 'gold', weight: 20 },
+  ],
+  uncommon: [
+    { id: 'ruby', weight: 1 },
+    { id: 'ember', weight: 1 },
+  ],
+  rare: [
+    { id: 'mirror', weight: 1 },
+    { id: 'crown', weight: 1 },
+    { id: 'void', weight: 1 },
+  ],
+  legendary: [{ id: 'eternal', weight: 1 }],
+};
+
+/** Shop stones are naturally prismatic this often, out of 100. */
+export const SHOP_PRISMATIC_PERCENT = 5;
+
+const ORDINARY: readonly Color[] = ['red', 'blue', 'green'];
+
+export function intrinsicOf(stone: Pick<Stone, 'intrinsic'>): IntrinsicId {
+  return stone.intrinsic ?? 'stone';
+}
+
+export function rarityOf(id: IntrinsicId): Rarity {
+  return INTRINSIC_DEFS[id].rarity;
+}
+
+export function rollIntrinsic(rng: Rng): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
+  const rarity = weighted(rng, RARITY_WEIGHTS);
+  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+  return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
+}
+
+export function rollStockStone(rng: Rng, id: string): { rng: Rng; stone: Stone; price: number } {
+  const rarity = weighted(rng, SHOP_RARITY_WEIGHTS);
+  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+  const color = rollShopColor(picked.rng);
+  return {
+    rng: color.rng,
+    price: rarity.item.price,
+    stone: {
+      id,
+      color: color.color,
+      intrinsic: picked.item.id,
+      rarity: rarity.item.rarity,
+      type: 'ordinary',
+      baseValue: BASE_VALUE,
+    },
+  };
+}
+
+function rollShopColor(rng: Rng): { rng: Rng; color: Color } {
+  const band = nextInt(rng, 100);
+  if (band.value < SHOP_PRISMATIC_PERCENT) return { rng: band.rng, color: 'prismatic' };
+  const color = nextInt(band.rng, ORDINARY.length);
+  return { rng: color.rng, color: ORDINARY[color.value] };
+}
+
+function weighted<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
+  const total = rows.reduce((sum, row) => sum + row.weight, 0);
+  const drawn = nextInt(rng, total);
+  let cursor = 0;
+  for (const row of rows) {
+    cursor += row.weight;
+    if (drawn.value < cursor) return { rng: drawn.rng, item: row };
+  }
+  return { rng: drawn.rng, item: rows[rows.length - 1] };
+}
+
+/**
+ * The order Mirror reads. Horizontal lines run left to right.
+ * Vertical lines run top to bottom. Diagonals run from the outside inward.
+ */
+export function readingOrder(mill: readonly number[], points: readonly { x: number; y: number }[]): number[] {
+  const placed = mill.map((pos) => ({ pos, x: points[pos].x, y: points[pos].y }));
+  const ys = placed.map((point) => point.y);
+  const xs = placed.map((point) => point.x);
+  const horizontal = Math.max(...ys) - Math.min(...ys) < 0.5;
+  const vertical = Math.max(...xs) - Math.min(...xs) < 0.5;
+  if (horizontal) placed.sort((a, b) => a.x - b.x || a.y - b.y);
+  else if (vertical) placed.sort((a, b) => a.y - b.y || a.x - b.x);
+  else {
+    placed.sort((a, b) => {
+      const da = (a.x - 50) ** 2 + (a.y - 50) ** 2;
+      const db = (b.x - 50) ** 2 + (b.y - 50) ** 2;
+      return db - da || a.y - b.y || a.x - b.x;
+    });
+  }
+  return placed.map((point) => point.pos);
+}
+
+/** The innate ability that fires for this stone. A Mirror copies only the stone before it. */
+export function innateAbility(stone: Stone, previous: Stone | null): { ability: IntrinsicId | null; copied: boolean } {
+  const own = intrinsicOf(stone);
+  if (own !== 'mirror') return { ability: own === 'stone' ? null : own, copied: false };
+  if (!previous) return { ability: null, copied: true };
+  const other = intrinsicOf(previous);
+  if (other === 'stone' || other === 'mirror') return { ability: null, copied: true };
+  return { ability: other, copied: true };
+}
