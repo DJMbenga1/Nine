@@ -50,6 +50,8 @@ export type FormationId =
   | 'spectrum'
   | 'perfect-ring';
 
+export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
+
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
@@ -89,11 +91,18 @@ export interface ShopMasteryOffer {
   sold: boolean;
 }
 
+export interface ShopServiceOffer {
+  id: ServiceId;
+  sold: boolean;
+}
+
 export interface Shop {
   stones: ShopStoneOffer[];
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
+  /** One workshop service, or none when every service lacks a valid target. */
+  service: ShopServiceOffer | null;
 }
 
 export type FormationLevels = Record<FormationId, number>;
@@ -128,6 +137,8 @@ export interface GameState {
   holdRound: boolean;
   relics: RelicId[];
   relicsAcquired: RelicId[];
+  /** Next persistent id number. Starting stones use s01 through s15. */
+  nextStoneId: number;
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];

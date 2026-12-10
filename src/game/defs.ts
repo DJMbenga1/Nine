@@ -1,4 +1,4 @@
-import type { EngravingId, FormationId, FormationLevels, RelicId, Stone, StoneType } from './types';
+import type { EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export interface StoneDef {
   type: StoneType;
@@ -170,7 +170,56 @@ export const PRICES = {
   stone: 3,
   relic: 5,
   mastery: 4,
+  carve: 3,
+  cull: 4,
+  dye: 3,
+  replicate: 7,
+  polish: 3,
 } as const;
+
+export const MIN_BAG = 6;
+
+export interface ServiceDef {
+  id: ServiceId;
+  name: string;
+  effect: string;
+  price: number;
+}
+
+export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
+  carve: {
+    id: 'carve',
+    name: 'Carve',
+    effect: 'Add an ordinary stone of a color you choose. It starts at 10.',
+    price: PRICES.carve,
+  },
+  cull: {
+    id: 'cull',
+    name: 'Cull',
+    effect: 'Remove a stone, and everything cut into it, for the rest of the run.',
+    price: PRICES.cull,
+  },
+  dye: {
+    id: 'dye',
+    name: 'Dye',
+    effect: 'Change a stone\'s color. Its value and enhancements stay.',
+    price: PRICES.dye,
+  },
+  replicate: {
+    id: 'replicate',
+    name: 'Replicate',
+    effect: 'Copy a stone, including its value and every enhancement.',
+    price: PRICES.replicate,
+  },
+  polish: {
+    id: 'polish',
+    name: 'Polish',
+    effect: 'Add 10 to a stone\'s base value. Its color and enhancements stay.',
+    price: PRICES.polish,
+  },
+};
+
+export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
 export const STARTING_MONEY = 6;
 export const STARTING_ACTIONS = 14;

@@ -6,8 +6,10 @@ import {
   FORMATION_IDS,
   HAND_SIZE,
   HOURGLASS_ACTIONS,
+  MIN_BAG,
   PRICES,
   RELIC_IDS,
+  SERVICE_IDS,
   SPECIAL_TYPES,
   STARTING_ACTIONS,
   STARTING_MONEY,
@@ -28,6 +30,7 @@ import type {
   FormationId,
   Motion,
   RelicId,
+  ServiceId,
   Shop,
   Snapshot,
   Stone,
@@ -59,6 +62,7 @@ export function createRun(seed: number): GameState {
     holdRound: false,
     relics: [],
     relicsAcquired: [],
+    nextStoneId: 16,
     bag,
     hand: [],
     discard: [],
@@ -257,6 +261,37 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
       shop,
     },
   };
+}
+
+export function buyService(state: GameState, stoneId: string | null, color: Color | null): ActionResult {
+  if (state.phase !== 'shop' || !state.shop?.service) return fail(state, 'bad-shop');
+  const offer = state.shop.service;
+  if (offer.sold) return fail(state, 'sold');
+  const price = PRICES[offer.id];
+  if (state.money < price) return fail(state, 'funds');
+  const target = stoneId ? allStones(state).find((stone) => stone.id === stoneId) ?? null : null;
+  if (offer.id !== 'carve' && !target) return fail(state, 'bad-hand');
+  if (offer.id === 'cull' && allStones(state).length <= MIN_BAG) return fail(state, 'bag-minimum');
+  if (offer.id === 'dye' && (!color || color === target?.color)) return fail(state, 'same-color');
+  if (offer.id === 'carve' && !color) return fail(state, 'bad-hand');
+
+  const shop = cloneShop(state.shop);
+  shop.service = { ...offer, sold: true };
+  let next: GameState = { ...state, money: state.money - price, shop };
+  if (offer.id === 'carve' && color) {
+    const minted = mintStone(next);
+    next = { ...minted.state, bag: [...minted.state.bag, ordinaryStone(minted.id, color)] };
+  } else if (offer.id === 'cull' && target) {
+    next = dropStone(next, target.id);
+  } else if (offer.id === 'dye' && target && color) {
+    next = replaceStone(next, { ...target, color });
+  } else if (offer.id === 'replicate' && target) {
+    const minted = mintStone(next);
+    next = { ...minted.state, bag: [...minted.state.bag, copyStone(target, minted.id)] };
+  } else if (offer.id === 'polish' && target) {
+    next = replaceStone(next, { ...target, baseValue: target.baseValue + 10 });
+  }
+  return { ok: true, state: next };
 }
 
 export function buyMastery(state: GameState, offerIndex: number): ActionResult {
@@ -547,14 +582,58 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   );
   const engraved = shuffle(relics.rng, openEngravings);
   const studies = shuffle(engraved.rng, FORMATION_IDS);
+  const openServices = SERVICE_IDS.filter((id) => serviceHasTarget(state, id));
+  const services = shuffle(studies.rng, openServices);
   return {
-    rng: studies.rng,
+    rng: services.rng,
     shop: {
       stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
       relics: relics.items.slice(0, 2).map((id) => ({ id, sold: false })),
       engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
       mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
+      service: services.items[0] ? { id: services.items[0], sold: false } : null,
     },
+  };
+}
+
+function serviceHasTarget(state: GameState, id: ServiceId): boolean {
+  const stones = allStones(state);
+  if (id === 'carve') return true;
+  if (stones.length === 0) return false;
+  if (id === 'cull') return stones.length > MIN_BAG;
+  return true;
+}
+
+function mintStone(state: GameState): { state: GameState; id: string } {
+  const id = `s${String(state.nextStoneId).padStart(2, '0')}`;
+  return { state: { ...state, nextStoneId: state.nextStoneId + 1 }, id };
+}
+
+function ordinaryStone(id: string, color: Color): Stone {
+  return { id, color, type: 'ordinary', baseValue: BASE_VALUE };
+}
+
+function copyStone(stone: Stone, id: string): Stone {
+  return {
+    id,
+    color: stone.color,
+    type: stone.type,
+    baseValue: stone.baseValue,
+    enhancements: stone.enhancements ? [...stone.enhancements] : undefined,
+  };
+}
+
+function replaceStone(state: GameState, stone: Stone): GameState {
+  return remap(state, (current) => (current.id === stone.id ? stone : current));
+}
+
+function dropStone(state: GameState, id: string): GameState {
+  return {
+    ...state,
+    bag: state.bag.filter((stone) => stone.id !== id),
+    hand: state.hand.filter((stone) => stone.id !== id),
+    discard: state.discard.filter((stone) => stone.id !== id),
+    board: state.board.map((stone) => (stone?.id === id ? null : stone)),
   };
 }
 
@@ -621,6 +700,7 @@ function cloneShop(shop: Shop): Shop {
     relics: shop.relics.map((offer) => ({ ...offer })),
     engravings: shop.engravings.map((offer) => ({ ...offer })),
     mastery: shop.mastery.map((offer) => ({ ...offer })),
+    service: shop.service ? { ...shop.service } : null,
   };
 }
 

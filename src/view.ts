@@ -1,7 +1,7 @@
 import { engravingMark, formationDiagram, gradientDefs, millMark, stoneSvg } from './art';
 import { MILLS, POSITIONS } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
-import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -37,6 +37,7 @@ export interface Model {
   discardCount: number;
   onBoard: number;
   bag: Stone[];
+  discard: Stone[];
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
@@ -60,7 +61,7 @@ export interface Model {
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -91,6 +92,10 @@ export interface Hooks {
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
   buyEngraving(offer: number): void;
+  buyService(): void;
+  chooseServiceStone(id: string): void;
+  chooseServiceColor(color: Color): void;
+  confirmService(): void;
   chooseEngraving(pos: number): void;
   confirmEngraving(): void;
   cancelPick(): void;
@@ -166,6 +171,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'buy-stone') hooks.buyStone(Number(actEl.dataset.offer));
     else if (act === 'buy-relic') hooks.buyRelic(Number(actEl.dataset.offer));
     else if (act === 'buy-engraving') hooks.buyEngraving(Number(actEl.dataset.offer));
+    else if (act === 'buy-service') hooks.buyService();
+    else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
+    else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
+    else if (act === 'confirm-service') hooks.confirmService();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
@@ -462,7 +471,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = [
       next.bagOpen ? 'bag' : '',
       next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}` : '',
-      next.picking ? `${next.picking.kind}:${next.picking.offer}:${'pos' in next.picking ? next.picking.pos : ''}` : '',
+      next.picking ? `${next.picking.kind}:${'offer' in next.picking ? next.picking.offer : ''}:${'pos' in next.picking ? next.picking.pos : ''}:${'stoneId' in next.picking ? next.picking.stoneId : ''}:${'color' in next.picking ? next.picking.color : ''}` : '',
       next.shop && !next.animating ? shopKey(next) : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
@@ -482,6 +491,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.picking?.kind === 'stone') {
       overlay.hidden = false;
       overlay.innerHTML = stonePickMarkup(next);
+      return;
+    }
+    if (next.picking?.kind === 'service') {
+      overlay.hidden = false;
+      overlay.innerHTML = servicePickMarkup(next);
       return;
     }
     if (next.picking?.kind === 'engraving') {
@@ -632,7 +646,7 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones.</p>
+    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
@@ -801,11 +815,71 @@ function shopMarkup(model: Model): string {
     <p>Scored ${model.roundScore} against ${model.target}. The table pays $${model.lastReward}. Purse $${model.money}.</p>
     ${kept}
     ${offerRow('Relics', relics)}
-    ${offerRow('Stone enhancements', stones)}
+    ${offerRow('Stones', `${stones}${serviceOffer(model)}`)}
     ${offerRow('Board engravings', engravings)}
     ${offerRow('Formation mastery', masteryOffers(model))}
     <div class="sheet-actions"><button type="button" class="btn primary" data-act="leave">Leave</button></div>
   </div>`;
+}
+
+function serviceOffer(model: Model): string {
+  const offer = model.shop?.service;
+  if (!offer) return '';
+  const def = SERVICE_DEFS[offer.id];
+  const disabled = offer.sold || model.money < def.price;
+  return `<article class="offer${offer.sold ? ' sold' : ''}" data-service="${offer.id}">
+    <h3>${def.name}</h3>
+    <p>${def.effect}</p>
+    <button type="button" class="btn" data-act="buy-service" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : `${def.name} · $${def.price}`}</button>
+  </article>`;
+}
+
+function servicePickMarkup(model: Model): string {
+  const picking = model.picking?.kind === 'service' ? model.picking : null;
+  const offer = model.shop?.service;
+  if (!picking || !offer) return '';
+  const def = SERVICE_DEFS[offer.id];
+  const chosen = model.stones.find((stone) => stone.id === picking.stoneId) ?? null;
+  const colors: Color[] = ['red', 'blue', 'green'];
+  const needsStone = offer.id !== 'carve';
+  const needsColor = offer.id === 'carve' || offer.id === 'dye';
+  const cards = needsStone
+    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}">
+        ${stoneSvg(stone)}
+        <strong>${stone.color}${hasEnhancement(stone, 'prism') ? ' · wild' : ''}</strong>
+        <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
+      </button>`).join('')
+    : colors.map((color) => `<button type="button" class="pick${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}">
+        <strong class="swatch ${color}">${color}</strong>
+        <span>Ordinary · 10</span>
+      </button>`).join('');
+  const dyes = needsColor && needsStone
+    ? `<div class="picker-grid">${colors.map((color) => `<button type="button" class="pick${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${chosen && chosen.color === color ? 'disabled' : ''}>
+        <strong class="swatch ${color}">${color}</strong>
+      </button>`).join('')}</div>`
+    : '';
+  const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
+  return `<div class="sheet" data-act="sheet">
+    <p class="eyebrow">${def.name} · $${def.price}</p>
+    <h2>${def.name}</h2>
+    <p>${def.effect}</p>
+    <p>${servicePreview(offer.id, chosen, picking.color)}</p>
+    <div class="picker-grid">${cards}</div>
+    ${dyes}
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" data-act="confirm-service" ${ready ? '' : 'disabled'}>Confirm · $${def.price}</button>
+      <button type="button" class="btn" data-act="cancel-pick">Cancel</button>
+    </div>
+  </div>`;
+}
+
+function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null): string {
+  if (id === 'carve') return color ? `A new ordinary ${color} stone joins the collection at 10.` : 'Choose red, blue, or green.';
+  if (!stone) return 'Choose a stone.';
+  if (id === 'cull') return `${stoneTitle(stone)} (${stone.color}, ${stone.baseValue}) is removed for the rest of the run.`;
+  if (id === 'dye') return color ? `${stoneTitle(stone)} becomes ${color}. It stays at ${stone.baseValue}.` : 'Choose a different color.';
+  if (id === 'replicate') return `A second ${stoneTitle(stone)} (${stone.color}, ${stone.baseValue}) joins the collection.`;
+  return `${stoneTitle(stone)} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
 }
 
 function stonePickMarkup(model: Model): string {
@@ -875,19 +949,37 @@ function shuttleMarkup(): string {
 }
 
 function bagMarkup(model: Model): string {
-  const cards = model.bag.length
-    ? model.bag.map((stone) => `<div class="pick" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
-        ${stoneSvg(stone)}
-        <strong>${stoneTitle(stone)}</strong>
-        <span class="swatch ${stone.color}">${stone.color} · ${stone.baseValue}</span>
-      </div>`).join('')
-    : '<p class="quiet">The bag is empty</p>';
+  const counts = { red: 0, blue: 0, green: 0, prism: 0 };
+  for (const stone of model.stones) {
+    counts[stone.color] += 1;
+    if (hasEnhancement(stone, 'prism')) counts.prism += 1;
+  }
+  const piles = model.phase === 'playing'
+    ? [
+        ['Waiting to draw', model.bag],
+        ['In hand', model.hand],
+        ['On the board', model.board.filter((stone): stone is Stone => !!stone)],
+        ['Set aside', model.discard],
+      ] as const
+    : [['Collection', model.stones] as const];
+  const sections = piles.map(([label, stones]) => stones.length
+    ? `<section class="pile"><h3>${label} · ${stones.length}</h3><div class="picker-grid">${stones.map(stoneCard).join('')}</div></section>`
+    : '').join('');
   return `<div class="sheet" data-act="sheet">
-    <p class="eyebrow">The bag</p>
-    <h2>${model.bagCount} waiting</h2>
-    <p>${model.hand.length} in hand · ${model.onBoard} on the board · ${model.discardCount} set aside</p>
-    <div class="picker-grid">${cards}</div>
+    <p class="eyebrow">The collection</p>
+    <h2>${model.stones.length} stones</h2>
+    <p>${counts.red} red · ${counts.blue} blue · ${counts.green} green · ${counts.prism} prism</p>
+    <p>${model.bagCount} waiting · ${model.hand.length} in hand · ${model.onBoard} on the board · ${model.discardCount} set aside</p>
+    ${sections}
     <div class="sheet-actions"><button type="button" class="btn" data-act="close-bag">Close</button></div>
+  </div>`;
+}
+
+function stoneCard(stone: Stone): string {
+  return `<div class="pick" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
+    ${stoneSvg(stone)}
+    <strong>${stoneTitle(stone)}</strong>
+    <span class="swatch ${stone.color}">${stone.color}${hasEnhancement(stone, 'prism') ? ' · wild' : ''} · ${stone.baseValue}</span>
   </div>`;
 }
 
@@ -902,6 +994,7 @@ function shopKey(model: Model): string {
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    shop.service ? `${shop.service.id}:${shop.service.sold}` : '',
     FORMATION_IDS.map((id) => model.mastery[id]).join(','),
     model.relics.join(','),
   ].join('|');

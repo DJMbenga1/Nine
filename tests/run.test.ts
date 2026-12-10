@@ -224,6 +224,7 @@ describe('rounds, economy, and determinism', () => {
         ],
         engravings: [],
         mastery: [],
+        service: null,
       },
     };
     state = buyRelic(state, 0).state;

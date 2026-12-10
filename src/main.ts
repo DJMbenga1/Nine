@@ -5,6 +5,7 @@ import {
   buyEngraving,
   buyMastery,
   buyRelic,
+  buyService,
   buyStone,
   continueEndless,
   createRun,
@@ -207,6 +208,35 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   cancelPick() {
     session.picking = null;
+    paint();
+  },
+  buyService() {
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || !game.shop?.service || game.shop.service.sold) return;
+    session.picking = { kind: 'service', stoneId: null, color: null };
+    paint();
+  },
+  chooseServiceStone(id) {
+    const picking = session.picking;
+    if (picking?.kind !== 'service') return;
+    session.picking = { kind: 'service', stoneId: id, color: picking.color };
+    paint();
+  },
+  chooseServiceColor(color) {
+    const picking = session.picking;
+    if (picking?.kind !== 'service') return;
+    session.picking = { kind: 'service', stoneId: picking.stoneId, color };
+    paint();
+  },
+  confirmService() {
+    const game = session.game;
+    const picking = session.picking;
+    if (!game || picking?.kind !== 'service') return;
+    const result = buyService(game, picking.stoneId, picking.color);
+    if (!result.ok) return;
+    session.game = result.state;
+    session.picking = null;
+    sound.buy();
     paint();
   },
   buyEngraving(offer) {
@@ -545,6 +575,7 @@ function present(): Model {
     discardCount: session.snap?.discardCount ?? game?.discard.length ?? 0,
     onBoard: board.filter(Boolean).length,
     bag,
+    discard: sortStones(game?.discard ?? []),
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
