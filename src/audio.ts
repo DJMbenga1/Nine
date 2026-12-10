@@ -51,7 +51,40 @@ function out(ctx: AudioContext): AudioNode {
 }
 
 export function unlockAudio(): void {
-  audio();
+  const ctx = audio();
+  if (ctx && !warmed) {
+    warmed = true;
+    warm(ctx);
+  }
+}
+
+let warmed = false;
+
+/**
+ * The strings' room (a 2.6 s reverb) and the first notes of the Crescendo are rendered sample by
+ * sample. Rendered on demand, they landed on the frame of the first Mill of the session. They are
+ * made here instead, a piece at a time while the page is idle, after the first touch.
+ */
+function warm(ctx: AudioContext): void {
+  const jobs: (() => void)[] = [() => { stringBus(ctx); }];
+  for (let link = 1; link <= 4; link++) {
+    const voice = ladderVoice(link);
+    for (let variant = 0; variant < 3; variant++) {
+      jobs.push(() => { pluckBuffer(ctx, voice.lead, voice.bright, voice.t60, variant); });
+      if (link >= 2) jobs.push(() => { pluckBuffer(ctx, midi(voice.chord.bass), 0.32, 3, variant); });
+    }
+  }
+  const idle = (fn: () => void) => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 4000 });
+    else setTimeout(fn, 120);
+  };
+  const next = () => {
+    const job = jobs.shift();
+    if (!job) return;
+    job();
+    idle(next);
+  };
+  idle(next);
 }
 
 /** D major, with a raised fourth for a little mischief. Semitones above D5. */
@@ -223,11 +256,10 @@ function stringBus(ctx: AudioContext): AudioNode {
 }
 
 /** One plucked string, rendered: `bright` is how hard and near the bridge it was picked. */
-function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: number): { buffer: AudioBuffer; actual: number } {
+function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: number, variant = Math.floor(Math.random() * 3)): { buffer: AudioBuffer; actual: number } {
   const fs = ctx.sampleRate;
   const period = Math.max(2, Math.round(fs / frequency - 0.5));
   const actual = fs / (period + 0.5);
-  const variant = Math.floor(Math.random() * 3);
   const key = `${period}|${bright.toFixed(2)}|${t60.toFixed(2)}|${variant}`;
   const cached = plucks.get(key);
   if (cached) return cached;
@@ -368,6 +400,18 @@ const CHORDS: { bass: number; notes: number[] }[] = [
 
 const D3 = 50;
 
+/** The lead note of one link of the Crescendo, how hard it is picked, how long it rings, and its chord. */
+function ladderVoice(link: number) {
+  const step = Math.min(link - 1, LADDER_TOP);
+  return {
+    step,
+    lead: midi(D3 + ladderStep(link)),
+    chord: CHORDS[step % 5],
+    bright: Math.min(0.95, 0.55 + step * 0.026),
+    t60: Math.max(1.3, 2.9 - step * 0.09),
+  };
+}
+
 function strum(ctx: AudioContext, notes: number[], delay: number, gain: number, down: boolean, spread = 0.016): void {
   const order = down ? notes : notes.slice().reverse();
   order.forEach((note, i) => pluckString(ctx, midi(note), delay + i * spread, {
@@ -483,15 +527,12 @@ export function createSounds(muted: () => boolean): Sounds {
     pluck(chain, tier = 0) {
       play((ctx) => {
         const link = Math.max(1, chain);
-        const step = Math.min(link - 1, LADDER_TOP);
-        const lead = midi(D3 + ladderStep(link));
-        const chord = CHORDS[step % 5];
+        const { step, lead, chord, bright, t60 } = ladderVoice(link);
         const beyond = Math.max(0, link - 1 - LADDER_TOP);
-        const bright = Math.min(0.95, 0.55 + step * 0.026);
         const pan = -0.35 + (step / LADDER_TOP) * 0.7;
         // A strained instrument cannot hold its tuning.
         const wobble = tier >= 4 ? (Math.random() - 0.5) * 26 : tier >= 3 ? (Math.random() - 0.5) * 8 : 0;
-        pluckString(ctx, lead, 0, { gain: 0.42, bright, t60: Math.max(1.3, 2.9 - step * 0.09), pan, detune: wobble });
+        pluckString(ctx, lead, 0, { gain: 0.42, bright, t60, pan, detune: wobble });
         // Two links: the bass answers.
         if (link >= 2) pluckString(ctx, midi(chord.bass), 0.012, { gain: 0.24, bright: 0.32, t60: 3, pan: -0.2 });
         // Three: a harmonic rings over it.
