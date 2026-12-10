@@ -1,8 +1,8 @@
 /**
- * Resonance: the combo.
+ * Crescendo: the combo.
  *
- * Every mill or formation that connects adds one to the chain, and each one
- * plucks a string a step higher than the last. An action that scores nothing
+ * Every mill, every resonance hop and every formation that connects adds one
+ * to the chain, and each one plucks a string a step higher than the last. An action that scores nothing
  * lets the strings go slack and the chain starts over. The chain is
  * presentation only: it never changes a score.
  */

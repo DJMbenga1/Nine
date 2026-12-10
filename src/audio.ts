@@ -1,4 +1,4 @@
-import { LADDER_TOP, ladderStep } from './resonance';
+import { LADDER_TOP, ladderStep } from './crescendo';
 import type { Tier } from './strain';
 
 /**
@@ -378,13 +378,19 @@ export interface Sounds {
   move(tier?: Tier): void;
   discard(): void;
   mill(opts: MillSound): void;
-  /** One link of the Resonance chain (1-based), a step higher than the last. */
+  /** One link of the Crescendo (1-based), a step higher than the last. */
   pluck(chain: number, tier?: Tier): void;
   /** A run up the strings when the chain reaches a milestone. */
   flourish(chain: number): void;
   /** The chain breaks: a string let down, out of tune. */
   slack(chain: number): void;
   rattle(intensity: number): void;
+  /** The instrument wakes: a low swell under the strings. Rising when something grows. */
+  pulse(step: number, rising: boolean): void;
+  /** A small mechanical clack, for counting. */
+  clack(step: number): void;
+  /** One stone tumbling out of the bag. Rarer stones ring longer. */
+  reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
   buy(): void;
   win(tier?: Tier): void;
   lose(): void;
@@ -505,6 +511,35 @@ export function createSounds(muted: () => boolean): Sounds {
         const clicks = Math.round(4 + intensity * 10);
         for (let i = 0; i < clicks; i++) {
           noise(ctx, 0.04 + i * (0.025 + Math.random() * 0.03), 0.012, 0.05 + intensity * 0.06, 'bandpass', 2200 + Math.random() * 1800, 2200, 3);
+        }
+      });
+    },
+    pulse(step, rising) {
+      play((ctx) => {
+        const root = pitch(Math.min(step, 7), -2);
+        tine(ctx, root, 0, { gain: rising ? 0.07 : 0.05, decay: rising ? 1.4 : 1, warble: rising ? 12 : 0, sag: rising ? 60 : 0 });
+        tine(ctx, root * 1.5, 0.03, { gain: 0.025, decay: 0.8 });
+        thunk(ctx, 0, 110, rising ? 0.08 : 0.05);
+      });
+    },
+    clack(step) {
+      play((ctx) => {
+        noise(ctx, 0, 0.018, 0.14, 'bandpass', 1500 + (step % 6) * 160, 1500, 3);
+        thunk(ctx, 0, 300 + (step % 6) * 40, 0.05);
+      });
+    },
+    reveal(rarity, step) {
+      play((ctx) => {
+        // Stones knock on the counter as they fall out of the bag; rare ones ring.
+        noise(ctx, 0, 0.016, 0.12, 'bandpass', 1300 + (step % 5) * 220, 1100, 2.4);
+        thunk(ctx, 0, 190 + (step % 4) * 22, 0.06);
+        if (rarity === 'uncommon') tine(ctx, pitch(4 + (step % 3)), 0.01, { gain: 0.035, decay: 0.7 });
+        else if (rarity === 'rare') {
+          tine(ctx, pitch(7 + (step % 3)), 0.01, { gain: 0.045, decay: 1.1 });
+          tine(ctx, pitch(11 + (step % 3)), 0.06, { gain: 0.03, decay: 1.2 });
+        } else if (rarity === 'legendary') {
+          [0, 4, 7, 11, 14].forEach((degree, i) => tine(ctx, pitch(degree + 7), i * 0.07, { gain: 0.045, decay: 1.6 }));
+          pluckString(ctx, midi(62), 0.02, { gain: 0.3, bright: 0.7, t60: 2.6 });
         }
       });
     },

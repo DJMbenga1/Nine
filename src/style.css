@@ -514,7 +514,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 0;
   background: none;
   z-index: 3;
-  transition: left 200ms cubic-bezier(0.3, 1.3, 0.5, 1), top 200ms cubic-bezier(0.3, 1.3, 0.5, 1), transform 140ms ease;
+  /* Slides are played on the compositor with the `translate` property (see updatePieces). */
+  transition: transform 140ms ease;
 }
 .piece.no-trans { transition: none; }
 .piece.lift { transform: translate(-50%, -66%) rotate(-3deg); z-index: 4; }
@@ -823,8 +824,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   100% { opacity: 0; transform: translate(-50%, -62%) rotate(var(--tilt, -3deg)) scale(0.96); }
 }
 @keyframes hit-jitter {
-  0% { margin-left: -2px; }
-  50% { margin-left: 2px; }
+  0% { translate: -2px 0; }
+  50% { translate: 2px 0; }
 }
 @keyframes ink-cycle {
   0% { color: var(--oxblood); }
@@ -1836,6 +1837,433 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 body.debug-on .table { padding-right: 264px; }
 body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px), 820px); }
 
+/* ───────────── boards: every dial is the same craft ───────────── */
+
+/* A path you may slide along but never score is scratched, not cut. */
+.board-svg .link, .mini-face .link, .board-plate .link {
+  fill: none;
+  stroke: var(--lacquer);
+  stroke-width: 0.32;
+  stroke-dasharray: 1.4 1.1;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+/* A severed groove keeps its cut, broken, with a crack across the gap. */
+.severed .groove { fill: none; stroke: var(--lacquer); stroke-width: 0.62; stroke-linecap: round; opacity: 0.55; }
+.severed .crack { fill: none; stroke: var(--oxblood); stroke-width: 0.42; stroke-linecap: round; stroke-linejoin: round; }
+/* With a point at the centre (the Nexus) the medallion becomes a collar around it. */
+.heart.collar .ray { opacity: 0.85; }
+.mill.glow.prismatic .groove { stroke: var(--gilt); }
+.mill.glow.prismatic .lamp { stroke: var(--bone); }
+
+.face.board-labyrinth .seat { width: 5%; }
+.face.board-labyrinth .piece, .face.board-labyrinth .preview-stone { width: 7.6%; }
+.face.board-ascetic .piece, .face.board-ascetic .preview-stone { width: 12%; }
+.face.board-ascetic .seat { width: 7.2%; }
+.install-face.board-labyrinth .pick-seat { width: 5.6%; }
+
+/* A stone made wild by the Prism: a gilt thread wound round it. */
+.piece.wild::after {
+  content: "";
+  position: absolute;
+  inset: -7%;
+  border-radius: 50%;
+  border: 1.5px dashed var(--gilt);
+  pointer-events: none;
+  animation: turn 9s steps(36) infinite;
+}
+.card.wild .name::after { content: " · wild"; color: var(--gilt); }
+
+/* Rarity, written as it would be on a dealer's card. */
+.rarity { font-style: normal; font-family: var(--hand); font-weight: 600; }
+.rarity.common { color: var(--umber); }
+.rarity.uncommon { color: var(--verdigris); }
+.rarity.rare { color: var(--lapis); }
+.rarity.legendary { color: var(--oxblood); }
+.tip .rarity { font-size: 19px; }
+/* A legendary stone's sunburst turns very slowly, a tick at a time. */
+.legend-rays { transform-origin: 32px 32px; animation: turn 40s steps(80) infinite; }
+.swatch.prismatic { color: var(--brass); }
+
+/* ───────────── the instrument fitted to the case ───────────── */
+
+.flank.left .cog { margin-top: 0; }
+.fitting-mount {
+  margin-top: auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 8px;
+  cursor: help;
+}
+.fitting {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(4px 5px 0 rgba(23, 18, 13, 0.7));
+}
+.fitting::before {
+  /* the brass bracket it is bolted to */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 54px;
+  height: 10px;
+  margin-left: -27px;
+  background-color: var(--brass);
+  background-image: var(--tex-gilt);
+  border: 1px solid var(--lacquer);
+  clip-path: polygon(0 100%, 12% 0, 88% 0, 100% 100%);
+}
+.fitting .instrument-art { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+.fitting-card {
+  padding: 5px 8px 6px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 3px 4px 0 var(--shade);
+  transform: rotate(-1.2deg);
+  clip-path: polygon(0 4%, 40% 0, 100% 3%, 98% 60%, 100% 100%, 50% 97%, 0 100%, 2% 50%);
+}
+.fitting-card b { display: block; font-family: var(--label); font-weight: 400; font-size: 13px; letter-spacing: 0.06em; }
+.fitting-status { display: block; font-family: var(--hand); font-size: 18px; line-height: 1.02; }
+.fitting-status.tick { animation: status-tick 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes status-tick { 0% { transform: translateY(-4px); color: var(--oxblood); } 100% { transform: none; } }
+.peal { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: 1px; }
+.peal i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--lacquer); }
+.peal i.rung { background: var(--gilt); }
+.fitting-mount.awake .fitting { animation: fitting-wake 520ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.fitting-mount.awake .fitting-card { box-shadow: 3px 4px 0 var(--shade), 0 0 0 2px var(--gilt); }
+@keyframes fitting-wake {
+  0% { transform: rotate(0); }
+  30% { transform: rotate(-7deg) scale(1.08); }
+  60% { transform: rotate(4deg); }
+  100% { transform: rotate(0); }
+}
+
+/* Each instrument has one small idle motion, ticked rather than smooth, and a bigger one when it acts. */
+.instrument-art .rete { transform-origin: 50px 56px; animation: turn 90s steps(180) infinite; }
+.instrument-art .alidade { transform-origin: 50px 56px; transform: rotate(-18deg); transition: transform 600ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.awake .instrument-art .alidade { transform: rotate(52deg); }
+.instrument-art .bell { animation: bell-idle 4.8s ease-in-out infinite; }
+.instrument-art .bell.b2 { animation-delay: -1.6s; }
+.instrument-art .bell.b3 { animation-delay: -3.2s; }
+.awake .instrument-art .bell { animation: bell-ring 0.34s ease-in-out 4; }
+@keyframes bell-idle { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes bell-ring { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+.instrument-art .beam { animation: beam-idle 6s ease-in-out infinite; }
+.awake .instrument-art .beam { animation: beam-swing 1.1s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes beam-idle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes beam-swing { 0% { transform: rotate(-12deg); } 40% { transform: rotate(9deg); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+.instrument-art .gear { animation: turn 12s steps(24) infinite; }
+.instrument-art .gear.right { animation-direction: reverse; }
+.instrument-art .gear.heart { animation-duration: 20s; }
+.instrument-art .key { animation: key-wind 5s steps(5) infinite; }
+.awake .instrument-art .gear { animation-duration: 1.2s; }
+@keyframes key-wind { to { transform: rotate(360deg); } }
+.instrument-art .ray { animation: ray-idle 3.6s steps(3) infinite; }
+.instrument-art .ray.r2 { animation-delay: -1.2s; }
+.instrument-art .ray.r3 { animation-delay: -2.4s; }
+.awake .instrument-art .ray { animation: none; opacity: 1; }
+@keyframes ray-idle { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.awake .instrument-art .bead:not(.rest) { transform: translateX(calc(14px - var(--i) * 2px)); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--row) * 60ms); }
+.instrument-art .bead { transition: transform 600ms ease; }
+
+/* ───────────── the cabinet: choosing a dial and an instrument ───────────── */
+
+.cabinet-screen { align-items: start; }
+.cabinet {
+  width: min(1120px, 100%);
+  padding: 26px 30px 24px;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  border: 1px solid var(--lacquer);
+  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), inset 0 0 0 9px var(--lacquer), 12px 16px 0 var(--shade);
+  animation: cabinet-open 520ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.cabinet.steady { animation: none; }
+@keyframes cabinet-open { from { opacity: 0; transform: translateY(18px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+.cabinet-head { text-align: center; margin-bottom: 14px; }
+.cabinet-head .hand-eyebrow { color: var(--gilt); }
+.cabinet-head .hand-note { color: var(--bone); max-width: 620px; margin: 6px auto 0; }
+.cabinet-title {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(34px, 4.4vw, 54px);
+  letter-spacing: 0.04em;
+  color: var(--gilt);
+  text-shadow: 3px 4px 0 var(--lacquer);
+}
+.cabinet-title .underline { position: absolute; left: 4%; width: 92%; bottom: -10px; height: 10px; color: var(--oxblood); }
+.cabinet-bay { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.drawer-col {
+  padding: 12px 14px 14px;
+  background-color: var(--oxblood);
+  background-image: var(--tex-felt);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), inset 4px 6px 0 3px rgba(23, 18, 13, 0.45);
+}
+.col-label { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.14em; color: var(--gilt); text-align: center; }
+.col-label span { display: inline-block; margin-right: 8px; padding: 0 7px; border: 1px solid var(--gilt); font-family: var(--figure); letter-spacing: 0; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px 7px;
+  border: 0;
+  background-color: rgba(23, 18, 13, 0.55);
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px rgba(23, 18, 13, 0.8), inset 3px 4px 0 rgba(23, 18, 13, 0.5);
+  transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), background-color 160ms ease;
+}
+.slot:hover { transform: translateY(-3px) rotate(calc((var(--i) - 2.5) * 0.6deg)); }
+.slot .slot-art { width: 78px; height: 78px; display: block; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.75)); }
+.slot .slot-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.slot b { font-family: var(--label); font-weight: 400; font-size: 14px; letter-spacing: 0.05em; }
+.slot-meta { font-family: var(--hand); font-size: 16px; color: var(--vellum); line-height: 1; }
+.slot.chosen { background-color: var(--gilt); background-image: var(--tex-gilt); color: var(--lacquer); box-shadow: 0 0 0 2px var(--lacquer), 4px 5px 0 2px var(--shade); }
+.slot.chosen .slot-meta { color: var(--umber); }
+.board-plate { background: none; }
+.board-plate .plate-rule { fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.8; }
+.slot.chosen .board-plate .plate-rule { fill: var(--vellum); }
+.board-plate .groove { fill: none; stroke: var(--lacquer); stroke-width: 1.5; stroke-linecap: round; }
+.board-plate .edge, .board-plate .lamp { display: none; }
+.board-plate .dot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.8; }
+.board-plate .severed .groove { stroke-width: 1.5; }
+.board-plate .severed .crack { stroke-width: 1; }
+.cabinet-card {
+  display: grid;
+  grid-template-columns: 150px 1fr 130px;
+  gap: 20px;
+  align-items: center;
+  margin: 18px 0 8px;
+  padding: 14px 20px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 6px 8px 0 var(--shade);
+  transform: rotate(-0.4deg);
+  clip-path: polygon(0 2%, 30% 0, 70% 2%, 100% 0, 99% 50%, 100% 100%, 64% 98%, 30% 100%, 0 99%, 1% 50%);
+}
+.card-face { position: relative; width: 150px; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
+.card-text .hand-eyebrow { font-size: 21px; }
+.card-blurb { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
+.card-rule { margin: 0; padding-top: 6px; border-top: 1px dashed var(--umber); font-family: var(--hand); font-size: 21px; line-height: 1.1; color: var(--oxblood); }
+.card-tool { width: 130px; height: 130px; filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.6)); }
+.card-tool .instrument-art { width: 100%; height: 100%; display: block; overflow: visible; }
+.cabinet .menu { justify-content: center; }
+
+/* ───────────── the reveal: the bag tipped out on the baize ───────────── */
+
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(23, 18, 13, 0.84);
+  cursor: pointer;
+}
+.reveal[hidden] { display: none; }
+.baize {
+  width: min(980px, 100%);
+  padding: 22px 28px 20px;
+  text-align: center;
+  background-color: var(--verdigris);
+  background-image: var(--tex-felt);
+  border: 1px solid var(--lacquer);
+  box-shadow: 0 0 0 7px var(--brass), 0 0 0 8px var(--lacquer), 12px 16px 0 8px var(--shade);
+  cursor: default;
+}
+.baize .hand-eyebrow { color: var(--gilt); }
+.baize .hand-title, .baize .hand-note { color: var(--bone); }
+.baize .menu { justify-content: center; opacity: 0; transition: opacity 300ms ease; }
+.reveal.settled .baize .menu { opacity: 1; }
+.spill { position: relative; height: clamp(250px, 42vh, 350px); margin: 4px 0; container-type: size; }
+/* The pouch, held mouth-down over the baize, shaken while it pours. */
+.upended {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 54px;
+  margin-left: -27px;
+  transform-origin: 50% 30%;
+  animation: upend 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both, pour 260ms steps(2) 520ms 7;
+}
+.upended svg { width: 100%; height: auto; display: block; transform: rotate(160deg); }
+.reveal.settled .upended { opacity: 0; transition: opacity 400ms ease; animation: none; }
+@keyframes upend { from { transform: translateY(-30px) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pour { 0% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateY(2px); } }
+/* Each stone leaves the pouch mouth, arcs out to its heap, and lands with a small bounce. */
+.spilled {
+  position: absolute;
+  width: clamp(46px, 6.2vw, 64px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  cursor: help;
+  animation: spill 640ms linear var(--delay) both;
+}
+.spilled svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.reveal.settled .spilled { animation: none; }
+.spilled.rare, .spilled.legendary { z-index: 1; }
+.spilled.legendary::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  border: 2px dotted var(--gilt);
+  animation: turn 12s steps(48) infinite;
+}
+@keyframes spill {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(calc((50 - var(--x)) * 1cqw), calc((12 - var(--y)) * 1cqh)) rotate(var(--spin)) scale(0.35); }
+  8% { opacity: 1; }
+  45% { transform: translate(-50%, -50%) translate(calc((50 - var(--x)) * 0.5cqw), calc((12 - var(--y)) * 0.75cqh - 10px)) rotate(calc(var(--spin) * 0.5)) scale(0.8); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  82% { opacity: 1; transform: translate(-50%, -50%) translateY(0) rotate(calc(var(--spin) * -0.15)) scale(1.04); animation-timing-function: ease-out; }
+  91% { transform: translate(-50%, -50%) translateY(-7px) rotate(0deg); animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
+.heap-count {
+  position: absolute;
+  bottom: -4px;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--hand);
+  color: var(--bone);
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.heap-count b { font-family: var(--figure); font-size: 26px; color: var(--gilt); margin-right: 4px; }
+.heap-count span { font-size: 20px; }
+.reveal.settled .heap-count { opacity: 1; }
+
+/* ───────────── the collection, the workshop tray ───────────── */
+
+.tray.collection { width: min(1000px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.piles { overflow: auto; padding-right: 6px; }
+.pile { border-top: 1px dashed rgba(232, 219, 189, 0.4); padding-top: 6px; }
+.pile:first-child { border-top: 0; }
+.pile-label { margin: 0; font-family: var(--hand); font-size: 22px; color: var(--gilt); }
+.pile-label b { font-family: var(--figure); font-size: 18px; color: var(--bone); margin-left: 4px; }
+.pile .felt-grid { margin: 6px 0 10px; }
+.tray .swatch { margin-right: 10px; font-family: var(--hand); font-size: 22px; }
+.tray .swatch.red { color: #e09a8c; }
+.tray .swatch.blue { color: #a9c1e0; }
+.tray .swatch.green { color: #a6d3bf; }
+.tray .swatch.prismatic { color: var(--gilt); }
+.pick.chosen { background-color: rgba(23, 18, 13, 0.45); box-shadow: inset 0 0 0 2px var(--gilt); }
+.service-tray { width: min(940px, 100%); }
+.service-tray .felt-grid { max-height: 42vh; overflow: auto; }
+.dye-pots { display: flex; gap: 14px; align-items: center; margin: 10px 0 4px; }
+.pot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 12px 4px;
+  border: 0;
+  background-color: rgba(23, 18, 13, 0.4);
+  color: var(--bone);
+  font-family: var(--hand);
+  font-size: 19px;
+  transition: transform 140ms ease;
+}
+.pot .stone-art { width: 46px; height: 46px; }
+.pot:hover:not(:disabled) { transform: translateY(-4px) rotate(-2deg); }
+.pot.chosen { box-shadow: inset 0 0 0 2px var(--gilt); }
+.pot:disabled { opacity: 0.35; cursor: default; }
+
+/* ───────────── the counter: trays, placards, tags ───────────── */
+
+.den-wares { --ware: clamp(46px, min(8vh, 4.2vw), 74px); --plac: 52px; }
+.wares-left, .wares-right {
+  gap: 10px;
+  margin-top: calc(-1 * (var(--ware) * 0.55 + var(--plac)));
+}
+.counter-tray { position: relative; padding-top: var(--plac); }
+/* The compartment: a brass-edged well let into the counter, one per tray. */
+.counter-tray::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: -5px;
+  right: -5px;
+  top: calc(var(--plac) + var(--ware) * 0.55 - 7px);
+  height: calc(var(--counter) * 0.3 - 4px);
+  background-color: rgba(23, 18, 13, 0.42);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.7), inset 3px 5px 0 2px rgba(23, 18, 13, 0.55);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+/* The placard stands on a brass rod stuck into the tray. It may be wider than its tray. */
+.placard {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+}
+.placard::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 100%;
+  width: 3px;
+  height: calc(var(--ware) * 0.4);
+  margin-left: -1.5px;
+  background: var(--brass);
+  box-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer);
+}
+.placard b {
+  padding: 4px 12px 3px;
+  background-color: var(--brass);
+  background-image: var(--tex-gilt);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
+  clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+}
+.placard span {
+  margin-top: -1px;
+  padding: 0 8px 1px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--oxblood);
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.05;
+  white-space: nowrap;
+  transform: rotate(calc(var(--tilt, 0deg) * -2));
+  box-shadow: 2px 3px 0 var(--shade);
+}
+.tray-wares { position: relative; z-index: 1; display: flex; gap: 6px; align-items: start; }
+.tray-empty { margin: calc(var(--ware) * 0.5) 0 0; font-family: var(--hand); font-size: 18px; color: var(--vellum); white-space: nowrap; }
+.ware { --size: var(--ware); width: calc(var(--size) + 20px); }
+.tag b { font-size: 12px; }
+.tag .rarity { display: block; margin-top: 1px; font-size: 14px; letter-spacing: 0; line-height: 1; }
+.price span { font-size: 17px; }
+.price.cannot { opacity: 1; color: var(--umber); }
+.price.cannot b { opacity: 0.6; }
+.price.cannot span { font-size: 15px; color: var(--oxblood); }
+.cushioned { position: relative; display: block; width: 100%; height: 100%; }
+.ware .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
+.ware .cushioned .stone-art { position: absolute; left: 14%; top: 2%; width: 72%; height: 72%; }
+.ticket { transform: rotate(-4deg); }
+
 /* ───────────── narrow and short screens ───────────── */
 
 @media (max-width: 1060px) {
@@ -1875,7 +2303,13 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .trader-hands-wrap { display: none; }
   .den-wares { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px; }
   .wares-left, .wares-right { display: contents; }
+  .counter-tray { margin-top: 8px; padding-top: 0; display: grid; justify-items: center; }
+  .placard { position: relative; left: auto; transform: rotate(var(--tilt, 0deg)); margin-bottom: 6px; }
+  .counter-tray::before { display: none; }
+  .placard::after { display: none; }
   .ware { margin-top: 0; }
+  .cabinet-bay { grid-template-columns: 1fr; }
+  .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .den-wares > .receipt, .den-purse, .den-leave { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
   .den-leave { display: flex; justify-content: center; }
   .notebook { grid-template-columns: 1fr; }

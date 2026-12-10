@@ -10,7 +10,7 @@ import {
 } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Stone } from '../src/game/types';
-import { arrange, idsWhere, stone } from './helpers';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
   const board = emptyBoard();
@@ -379,8 +379,8 @@ describe('scoring', () => {
   });
 
   it('matches previews to the action, including a reform', () => {
-    let state = createRun(7);
-    const reds = idsWhere(state, 'red');
+    let state = asOrdinary(createRun(7));
+    const reds = colorsBySize(state)[0].ids;
     state = upgradeStone(state, reds[0], 'ruby');
     state = arrange(state, {
       hand: [reds[0], reds[1], reds[2], reds[3]],
@@ -419,7 +419,7 @@ describe('scoring', () => {
 
   it('does not score a mill that is already standing', () => {
     let state = createRun(3);
-    const reds = idsWhere(state, 'red');
+    const reds = colorsBySize(state)[0].ids;
     state = arrange(state, {
       hand: [reds[3]],
       board: { 0: reds[0], 1: reds[1], 2: reds[2] },

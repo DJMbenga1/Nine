@@ -1,4 +1,4 @@
-import type { EngravingId, FormationId, FormationLevels, RelicId, Stone, StoneType } from './types';
+import type { EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export interface StoneDef {
   type: StoneType;
@@ -17,13 +17,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   },
   golden: {
     type: 'golden',
-    name: 'Golden',
+    name: 'Gilded',
     ability: 'Earn $1 whenever this stone scores. It still scores its base value.',
     special: true,
   },
   ruby: {
     type: 'ruby',
-    name: 'Ruby',
+    name: 'Growth',
     ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the run.',
     special: true,
   },
@@ -35,8 +35,8 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   },
   crown: {
     type: 'crown',
-    name: 'Crown',
-    ability: 'Doubles its own scoring contribution when the action completes two mills at once.',
+    name: 'Sovereign',
+    ability: 'Doubles its own scoring contribution when the action completes two or more mills at once.',
     special: true,
   },
   emerald: {
@@ -130,6 +130,36 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Master Mason',
     effect: 'Every mill gains 15 additional points.',
   },
+  perpetuity: {
+    id: 'perpetuity',
+    name: 'Perpetuity',
+    effect: 'Resonance retention cannot fall below 100%.',
+  },
+  amplifier: {
+    id: 'amplifier',
+    name: 'Amplifier',
+    effect: 'Resonance retention gains 20 percentage points.',
+  },
+  isolation: {
+    id: 'isolation',
+    name: 'Isolation',
+    effect: 'A mill with no connection to another completed mill scores ×2.',
+  },
+  aftershock: {
+    id: 'aftershock',
+    name: 'Aftershock',
+    effect: 'The farthest mill reached by resonance scores its resonance again.',
+  },
+  'ouroboric-echo': {
+    id: 'ouroboric-echo',
+    name: 'Ouroboric Echo',
+    effect: 'A mill that has already scored this round can send resonance at half its score.',
+  },
+  'the-hermit': {
+    id: 'the-hermit',
+    name: 'The Hermit',
+    effect: 'Every mill gains 3 points for each empty point on the board.',
+  },
 };
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
@@ -140,13 +170,71 @@ export const PRICES = {
   stone: 3,
   relic: 5,
   mastery: 4,
+  carve: 3,
+  cull: 4,
+  dye: 3,
+  replicate: 7,
+  polish: 3,
 } as const;
+
+export const MIN_BAG = 6;
+
+export interface ServiceDef {
+  id: ServiceId;
+  name: string;
+  effect: string;
+  price: number;
+}
+
+export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
+  carve: {
+    id: 'carve',
+    name: 'Carve',
+    effect: 'Add an ordinary Stone of a color you choose. It starts at 10.',
+    price: PRICES.carve,
+  },
+  cull: {
+    id: 'cull',
+    name: 'Cull',
+    effect: 'Remove a stone, and everything cut into it, for the rest of the run.',
+    price: PRICES.cull,
+  },
+  dye: {
+    id: 'dye',
+    name: 'Dye',
+    effect: 'Change a stone\'s color. Its value and enhancements stay.',
+    price: PRICES.dye,
+  },
+  replicate: {
+    id: 'replicate',
+    name: 'Replicate',
+    effect: 'Copy a stone, including its value and every enhancement.',
+    price: PRICES.replicate,
+  },
+  polish: {
+    id: 'polish',
+    name: 'Polish',
+    effect: 'Add 10 to a stone\'s base value. Its color and enhancements stay.',
+    price: PRICES.polish,
+  },
+};
+
+export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
 export const STARTING_MONEY = 6;
 export const STARTING_ACTIONS = 14;
 export const HOURGLASS_ACTIONS = 3;
 export const HAND_SIZE = 4;
 export const BASE_VALUE = 10;
+
+/** Starting color counts. Weights are relative and currently sum to 100. */
+export const STARTING_BAGS: readonly { counts: readonly [number, number, number]; weight: number }[] = [
+  { counts: [5, 5, 5], weight: 15 },
+  { counts: [7, 5, 3], weight: 25 },
+  { counts: [8, 5, 2], weight: 25 },
+  { counts: [7, 6, 2], weight: 20 },
+  { counts: [9, 4, 2], weight: 15 },
+];
 
 export interface EngravingDef {
   id: EngravingId;
@@ -203,6 +291,18 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     name: 'Discovery',
     effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this round.',
     price: 4,
+  },
+  conductor: {
+    id: 'conductor',
+    name: 'Conductor',
+    effect: 'Resonance passing through this point keeps an extra 15 percentage points.',
+    price: 5,
+  },
+  'amplifying-seal': {
+    id: 'amplifying-seal',
+    name: 'Amplifying Seal',
+    effect: 'Resonance passing through this point gains 30 points after retention.',
+    price: 5,
   },
 };
 

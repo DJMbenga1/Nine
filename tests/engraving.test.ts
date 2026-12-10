@@ -3,7 +3,7 @@ import { emptyBoard, emptyEngravings } from '../src/game/board';
 import { buyEngraving, createRun, grantEngraving, leaveShop, moveStone, previewMove, setTarget, upgradeStone } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { EngravingId, Stone } from '../src/game/types';
-import { arrange, idsWhere, stone } from './helpers';
+import { arrange, colorsBySize, stone } from './helpers';
 
 function score(
   entries: [number, Stone][],
@@ -167,8 +167,9 @@ describe('board engravings', () => {
   });
 
   it('matches a prismatic movement preview to the action', () => {
-    const reds = idsWhere(createRun(2), 'red');
-    const blues = idsWhere(createRun(2), 'blue');
+    const [primary, other] = colorsBySize(createRun(2));
+    const reds = primary.ids;
+    const blues = other.ids;
     const state = arrange(grantEngraving(createRun(2), 1, 'prismatic'), {
       hand: [reds[2], reds[3], reds[4], blues[1]],
       board: { 0: reds[0], 2: reds[1], 9: blues[0] },
@@ -178,7 +179,7 @@ describe('board engravings', () => {
     const moved = moveStone(state, 9, 1);
     expect(preview?.points).toBe(moved.score?.points);
     expect(moved.score?.points).toBe(30);
-    expect(moved.state.board[1]?.color).toBe('blue');
+    expect(moved.state.board[1]?.color).toBe(other.color);
     expect(moved.state.board[1]?.type).not.toBe('prism');
     expect(moved.state.completedMills).toEqual([0]);
   });

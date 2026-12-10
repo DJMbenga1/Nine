@@ -31,10 +31,12 @@ export const INK_NOTES: Record<InkName, string> = {
   verdigris: 'Green stones. Felt. Brass that has been loved too long.',
 };
 
+/** One ink per stone colour. A prismatic stone is all three; where one line must stand for it, gilt does. */
 export const STONE_INK: Record<Color, string> = {
   red: INK.oxblood,
   blue: INK.lapis,
   green: INK.verdigris,
+  prismatic: INK.gilt,
 };
 
 /** CSS custom properties so the stylesheet draws from the same nine pots. */

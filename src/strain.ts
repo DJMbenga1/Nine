@@ -82,7 +82,8 @@ export function surgeOf(points: number, target: number): number {
 }
 
 export function startingActions(game: GameState): number {
-  return STARTING_ACTIONS + (hasRelic(game.relics, 'hourglass') ? HOURGLASS_ACTIONS : 0);
+  const automaton = game.instrumentId === 'automaton' ? 2 : 0;
+  return STARTING_ACTIONS + (hasRelic(game.relics, 'hourglass') ? HOURGLASS_ACTIONS : 0) - automaton;
 }
 
 /** The instrument's remarks, scribbled on the dial under each shout. */

@@ -1,13 +1,14 @@
-import type { EngravingId, StoneType } from '../game/types';
+import type { EngravingId, ServiceId, StoneType } from '../game/types';
 import { INK } from './palette';
 import { hash, jit, rand, roughCircle, roughLine, roughPoly, type Pt } from './rough';
-import { ENGRAVING_SIGILS, STONE_SIGILS, drawSigil } from './sigils';
+import { ENGRAVING_SIGILS, SERVICE_SIGILS, STONE_SIGILS, drawSigil } from './sigils';
 
 /**
  * Objects on the workbench. Inscriptions are sold as punch dies: a turned
  * handle and a brass face with the mark raised on it. Engravings are brass
- * stencils with the mark cut clean through. Money is a stack of coins
- * that is never quite straight.
+ * stencils with the mark cut clean through. Stones for sale sit on a worn
+ * cushion. A workshop job is a wooden ticket with the tool burnt into it.
+ * Money is a stack of coins that is never quite straight.
  */
 
 export function punchDie(type: StoneType, seed = 0): string {
@@ -112,5 +113,45 @@ export function notebookIcon(seed = 0): string {
     <path d="${roughPoly([{ x: 22, y: 20 }, { x: 36, y: 19.5 }, { x: 36.5, y: 30 }, { x: 22.5, y: 30.5 }], r, 0.3)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.6"/>
     <path d="M25 24 H33 M25 27 H31" stroke="${INK.lacquer}" stroke-width="0.7"/>
     <path d="M38 4 L38 16 L40.5 13.5 L43 16 L43 4" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="0.5"/>
+  </svg>`;
+}
+
+/** A worn velvet cushion for a stone that is for sale. The stone is drawn on top of it by the caller. */
+export function cushion(seed = 0): string {
+  const r = rand(seed + 1201);
+  const body = roughPoly([{ x: 8, y: 30 }, { x: 18, y: 22 }, { x: 62, y: 22 }, { x: 72, y: 30 }, { x: 70, y: 44 }, { x: 60, y: 50 }, { x: 20, y: 50 }, { x: 10, y: 44 }], r, 1);
+  const tufts = [[20, 28], [60, 28], [16, 44], [64, 44]].map(([x, y]) => `<path d="${roughCircle(x, y, 1.6, r, 0.15, 8)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.5"/>`).join('');
+  let pile = '';
+  for (let i = 0; i < 9; i++) {
+    const y = 27 + i * 2.6;
+    pile += roughLine(16 + r() * 5, y, 64 - r() * 5, y + (r() - 0.5), r, 0.4, 4);
+  }
+  return `<svg class="cushion-art" viewBox="0 0 80 56" aria-hidden="true">
+    <path d="${body}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.5"/>
+    <path d="${body}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1"/>
+    <path d="${pile}" stroke="${INK.lacquer}" stroke-width="0.5" fill="none" opacity="0.35"/>
+    <path d="M14 30 Q40 24 66 30" stroke="${INK.bone}" stroke-width="1" fill="none" opacity="0.25"/>
+    ${tufts}
+  </svg>`;
+}
+
+/** A workshop ticket: a block of pale wood with the tool for the job burnt into it, and a brass eyelet. */
+export function serviceTicket(id: ServiceId, seed = 0): string {
+  const r = rand(hash(`ticket${id}`) + seed);
+  const block = roughPoly([{ x: 8, y: 10 }, { x: 64, y: 6 }, { x: 70, y: 62 }, { x: 12, y: 68 }], r, 0.8);
+  let grain = '';
+  for (let i = 0; i < 12; i++) {
+    const y = 14 + i * 4.4 + jit(r);
+    grain += roughLine(12, y, 64, y - 3 + jit(r), r, 0.8, 5);
+  }
+  const eyelet = roughCircle(18, 17, 3.2, r, 0.15, 10);
+  const mark = drawSigil(SERVICE_SIGILS[id], { seed: hash(id), weight: 2.3, amp: 0.25, ink: INK.lacquer, cut: INK.oxblood, depth: 0.6 });
+  return `<svg class="ware-art ticket" viewBox="0 0 76 76" aria-hidden="true">
+    <path d="${block}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.45"/>
+    <path d="${block}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1"/>
+    <path d="${grain}" stroke="${INK.umber}" stroke-width="0.6" fill="none" opacity="0.35"/>
+    <path d="${eyelet}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8"/>
+    <path d="${roughCircle(18, 17, 1.3, r, 0.05, 6)}" fill="${INK.lacquer}"/>
+    <g transform="translate(20 22) scale(1.55)">${mark}</g>
   </svg>`;
 }

@@ -1,6 +1,18 @@
-import { completeMillIds, emptyBoard } from '../src/game/board';
+import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import { allStones } from '../src/game/game';
 import type { Color, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+
+export function asOrdinary(state: GameState): GameState {
+  const map = (stone: Stone): Stone => ({ ...stone, intrinsic: 'stone', rarity: 'common' });
+  return {
+    ...state,
+    bag: state.bag.map(map),
+    hand: state.hand.map(map),
+    discard: state.discard.map(map),
+    ashes: state.ashes.map(map),
+    board: state.board.map((entry) => (entry ? map(entry) : null)),
+  };
+}
 
 export function stone(partial: Partial<Stone> & Pick<Stone, 'id'>): Stone {
   return {
@@ -15,6 +27,14 @@ export function idsWhere(state: GameState, color: Color, type?: StoneType): stri
   return allStones(state)
     .filter((entry) => entry.color === color && (type == null || entry.type === type))
     .map((entry) => entry.id);
+}
+
+/** Colors from the largest group to the smallest. Ties break by color name. */
+export function colorsBySize(state: GameState): { color: Color; ids: string[] }[] {
+  const colors: Color[] = ['red', 'blue', 'green'];
+  return colors
+    .map((color) => ({ color, ids: idsWhere(state, color) }))
+    .sort((a, b) => b.ids.length - a.ids.length || a.color.localeCompare(b.color));
 }
 
 /** Move specific stones into the hand and onto the board. Every stone stays in exactly one zone. */
@@ -42,7 +62,8 @@ export function arrange(
     return found;
   };
   const hand = (opts.hand ?? []).map(take);
-  const board = emptyBoard();
+  const geometry = boardOf(state.boardId);
+  const board = emptyBoard(geometry);
   for (const [pos, id] of Object.entries(opts.board ?? {})) {
     board[Number(pos)] = take(id);
   }
@@ -52,7 +73,8 @@ export function arrange(
     board,
     bag: allStones(state).filter((entry) => !used.has(entry.id)),
     discard: [],
-    completedMills: completeMillIds(board),
+    ashes: [],
+    completedMills: completeMillIds(board, state.engravings, geometry),
     relics: opts.relics ?? state.relics,
     relicsAcquired: opts.relics ?? state.relicsAcquired,
     millUpgrade: opts.millUpgrade ?? state.millUpgrade,

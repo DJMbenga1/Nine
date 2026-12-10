@@ -1,13 +1,17 @@
 import {
+  boardPlate,
   coinStack,
   cog,
   composureAngle,
   composureDial,
+  cushion,
   denScene,
   engravingMark,
   faceArt,
   formationSketch,
   grabHand,
+  instrumentArt,
+  intrinsicSigil,
   millLines,
   miniFace,
   musicNote,
@@ -19,6 +23,7 @@ import {
   rivet,
   roman,
   seatArt,
+  serviceTicket,
   stencilPlate,
   stoneSvg,
   tallyAngle,
@@ -31,11 +36,13 @@ import {
 } from './art';
 import { rand, roughCircle, roughLine } from './art/rough';
 import type { NoteKind } from './art/notes';
-import { MILLS, POSITIONS, millCenter } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
-import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
+import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 import { MAKER_PLATE, TIER_NAMES, type Tier } from './strain';
-import { gradeOf, MILESTONES, type Grade } from './resonance';
+import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
 export interface RunStats {
   round: number;
@@ -48,13 +55,14 @@ export interface RunStats {
   money: number;
   seed: number;
   victory: boolean;
-  /** The longest Resonance chain of the run. */
+  /** The longest crescendo of the run. */
   chain: number;
 }
 
 export interface Model {
-  screen: 'title' | 'howto' | 'play' | 'victory' | 'defeat';
+  screen: 'title' | 'select' | 'howto' | 'play' | 'victory' | 'defeat';
   muted: boolean;
+  fast: boolean;
   debug: boolean;
   seed: number;
   round: number;
@@ -73,6 +81,8 @@ export interface Model {
   discardCount: number;
   onBoard: number;
   bag: Stone[];
+  discard: Stone[];
+  ashes: Stone[];
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
@@ -97,7 +107,7 @@ export interface Model {
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -109,15 +119,26 @@ export interface Model {
   strainOverride: Tier | null;
   roundsKept: number;
   greeting: string | null;
-  /** The live Resonance chain. */
+  /** The live crescendo. */
   chain: number;
+  reveal: { id: number; settled: boolean } | null;
+  boardId: BoardId;
+  choice: { board: BoardId; instrument: InstrumentId };
+  instrumentId: InstrumentId;
+  instrument: InstrumentState;
+  /** The instrument fitted to the case did something this action. */
+  awake: boolean;
 }
 
 export interface Hooks {
   newRun(seed?: number): void;
+  chooseBoard(id: BoardId): void;
+  chooseInstrument(id: InstrumentId): void;
+  beginRun(): void;
   howTo(): void;
   title(): void;
   toggleMute(): void;
+  togglePace(): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -131,9 +152,14 @@ export interface Hooks {
   buyMastery(offer: number): void;
   endRound(): void;
   buyStone(offer: number): void;
+  buyStock(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
   buyEngraving(offer: number): void;
+  buyService(): void;
+  chooseServiceStone(id: string): void;
+  chooseServiceColor(color: Color): void;
+  confirmService(): void;
   chooseEngraving(pos: number): void;
   confirmEngraving(): void;
   cancelPick(): void;
@@ -153,8 +179,9 @@ export interface Hooks {
   debugActions(actions: number): void;
   debugRestart(): void;
   debugHold(): void;
-  debugResonance(): void;
+  debugCrescendo(): void;
   debugStrain(tier: Tier | null): void;
+  advanceReveal(): void;
 }
 
 export interface View {
@@ -172,20 +199,20 @@ export interface View {
   snatch(kind: WareKind, offer: number): void;
   /** The trader says something. */
   say(line: string, hold?: number): void;
-  /** A mill or formation connects: one more link in the Resonance chain. */
-  resonate(hit: ResonanceHit): void;
+  /** A mill, a resonance hop or a formation connects: one more note in the crescendo. */
+  crescendo(hit: CrescendoHit): void;
   /** The chain breaks. */
   slack(held: number, line: string): void;
 }
 
-export interface ResonanceHit {
+export interface CrescendoHit {
   mills: number[];
   color: Color;
   chain: number;
   milestone: string | null;
 }
 
-export type WareKind = 'relic' | 'stone' | 'engraving' | 'mastery';
+export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service';
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
   root.innerHTML = `<div id="screen"></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
@@ -195,7 +222,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   debug.innerHTML = debugMarkup();
 
   let mounted: Model['screen'] | null = null;
+  let mountKey = '';
   let model: Model | null = null;
+  let geometry: BoardGeometry = boardOf('classic');
+  let millEls: SVGGElement[] = [];
+  let millClass: string[] = [];
+  let bodyTier = '';
+  let bodyLevel = '';
+  let revealKey = '';
+  let instrumentKey = '';
+  let lookFrame = 0;
+  let lookX = 0;
+  let lookY = 0;
   let handKey = '';
   let relicKey = '';
   let markKey = '';
@@ -212,6 +250,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lastFlash = 0;
   let ripplesSeed = 1;
   let speechTimer = 0;
+  let wireSerial = 0;
+  let stringFrame = 0;
+  const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
 
   root.addEventListener('click', (event) => {
@@ -227,13 +268,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if ((actEl as HTMLButtonElement).disabled) return;
     const act = actEl.dataset.act;
     if (act === 'sheet') return;
-    if (act === 'new-run') {
+    if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
+    else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
+    else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'new-run') {
       const raw = (root.querySelector('#title-seed-input') as HTMLInputElement | null)?.value ?? '';
       const parsed = Number(raw);
       hooks.newRun(model.debug && raw.trim() !== '' && Number.isFinite(parsed) ? parsed : undefined);
     } else if (act === 'howto') hooks.howTo();
     else if (act === 'title') hooks.title();
     else if (act === 'mute') hooks.toggleMute();
+    else if (act === 'pace') hooks.togglePace();
     else if (act === 'hand') hooks.selectHand(Number(actEl.dataset.index));
     else if (act === 'seat') hooks.seat(Number(actEl.dataset.pos));
     else if (act === 'piece') hooks.piece(Number(actEl.dataset.pos));
@@ -245,8 +290,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'buy-mastery') hooks.buyMastery(Number(actEl.dataset.offer));
     else if (act === 'end-round') hooks.endRound();
     else if (act === 'buy-stone') hooks.buyStone(Number(actEl.dataset.offer));
+    else if (act === 'buy-stock') hooks.buyStock(Number(actEl.dataset.offer));
     else if (act === 'buy-relic') hooks.buyRelic(Number(actEl.dataset.offer));
     else if (act === 'buy-engraving') hooks.buyEngraving(Number(actEl.dataset.offer));
+    else if (act === 'buy-service') hooks.buyService();
+    else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
+    else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
+    else if (act === 'confirm-service') hooks.confirmService();
+    else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
@@ -269,7 +320,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
     else if (act === 'debug-restart') hooks.debugRestart();
     else if (act === 'debug-hold') hooks.debugHold();
-    else if (act === 'debug-resonance') hooks.debugResonance();
+    else if (act === 'debug-crescendo') hooks.debugCrescendo();
     else if (act === 'debug-strain') {
       const raw = actEl.dataset.tier ?? '';
       hooks.debugStrain(raw === 'auto' ? null : (Number(raw) as Tier));
@@ -351,8 +402,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!tip.hidden) placeTip(event.clientX, event.clientY);
   });
 
+  // The trader's eyes follow the pointer, at most once a frame.
   window.addEventListener('pointermove', (event) => {
-    if (atDen) lookAt(event.clientX, event.clientY);
+    if (!atDen) return;
+    lookX = event.clientX;
+    lookY = event.clientY;
+    if (lookFrame) return;
+    lookFrame = requestAnimationFrame(() => {
+      lookFrame = 0;
+      lookAt(lookX, lookY);
+    });
   });
 
   function lookAt(x: number, y: number) {
@@ -375,11 +434,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function paint(next: Model) {
     model = next;
     document.body.classList.toggle('debug-on', next.debug && next.screen === 'play');
-    document.body.dataset.strain = String(next.tier);
-    document.body.style.setProperty('--strain', next.level.toFixed(3));
+    // Body-wide custom properties restyle the whole document: write them only when they change.
+    const tierText = String(next.tier);
+    if (tierText !== bodyTier) {
+      bodyTier = tierText;
+      document.body.dataset.strain = tierText;
+    }
+    const levelText = next.level.toFixed(2);
+    if (levelText !== bodyLevel) {
+      bodyLevel = levelText;
+      document.body.style.setProperty('--strain', levelText);
+    }
     debug.hidden = !next.debug;
-    if (mounted !== next.screen) {
+    const key = next.screen === 'select'
+      ? `${next.choice.board}:${next.choice.instrument}`
+      : next.screen === 'play' ? next.boardId : '';
+    if (mounted !== next.screen || key !== mountKey) {
+      const fresh = mounted !== next.screen;
       mounted = next.screen;
+      mountKey = key;
       handKey = '';
       relicKey = '-';
       overlayKey = '';
@@ -387,14 +460,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       pegKey = '';
       purseKey = '';
       denKey = '';
+      revealKey = '';
+      instrumentKey = '';
       atDen = false;
       tierKey = -1;
       pieces.clear();
+      millEls = [];
+      millClass = [];
       tip.hidden = true;
+      geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
       if (next.screen === 'title') screen.innerHTML = titleMarkup();
+      else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'howto') screen.innerHTML = howMarkup();
-      else if (next.screen === 'play') screen.innerHTML = playMarkup();
-      else screen.innerHTML = endMarkup(next);
+      else if (next.screen === 'play') {
+        screen.innerHTML = playMarkup(next);
+        millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
+        millClass = millEls.map(() => 'mill');
+      } else screen.innerHTML = endMarkup(next);
+      if (!fresh && next.screen === 'select') screen.querySelector('.cabinet')?.classList.add('steady');
     }
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     if (endRound) endRound.hidden = !next.canEndRound;
@@ -406,13 +489,68 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     root.querySelectorAll<HTMLElement>('[data-act="mute"]').forEach((button) => {
       const label = button.querySelector('span') ?? button;
-      label.textContent = next.muted ? 'Sound off' : 'Sound on';
+      const text = next.muted ? 'Sound off' : 'Sound on';
+      if (label.textContent !== text) label.textContent = text;
       button.classList.toggle('off', next.muted);
+    });
+    root.querySelectorAll<HTMLElement>('[data-act="pace"]').forEach((button) => {
+      const label = button.querySelector('span') ?? button;
+      const text = next.fast ? 'Brisk' : 'Tempo';
+      if (label.textContent !== text) label.textContent = text;
+      button.classList.toggle('on', next.fast);
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     if (seedField) seedField.hidden = !next.debug;
-    if (next.screen === 'play') updatePlay(next);
+    if (next.screen === 'play') {
+      updatePlay(next);
+      updateReveal(next);
+      updateInstrument(next);
+    }
     updateDebug(next);
+  }
+
+  /** The bag is tipped out onto the baize at the start of a run, one colour to a heap. */
+  function updateReveal(next: Model) {
+    const host = root.querySelector('#reveal') as HTMLElement | null;
+    if (!host) return;
+    if (!next.reveal) {
+      if (!host.hidden) host.hidden = true;
+      revealKey = '';
+      return;
+    }
+    host.hidden = false;
+    const key = String(next.reveal.id);
+    if (key !== revealKey) {
+      revealKey = key;
+      host.classList.remove('settled');
+      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId);
+    }
+    host.classList.toggle('settled', next.reveal.settled);
+  }
+
+  /** The instrument fitted to the side of the case, and a little card of what it is doing. */
+  function updateInstrument(next: Model) {
+    const host = root.querySelector('#fitting') as HTMLElement | null;
+    if (!host) return;
+    host.classList.toggle('awake', next.awake);
+    const text = instrumentStatus(next);
+    const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
+    const key = `${next.instrumentId}:${text}:${chimes}`;
+    if (key === instrumentKey) return;
+    const first = !instrumentKey.startsWith(`${next.instrumentId}:`);
+    instrumentKey = key;
+    if (first) {
+      const def = INSTRUMENT_DEFS[next.instrumentId];
+      host.dataset.instrument = next.instrumentId;
+      host.innerHTML = `<div class="fitting">${instrumentArt(next.instrumentId, 7)}</div>
+        <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"></span></div>`;
+    }
+    const status = host.querySelector('.fitting-status') as HTMLElement;
+    const bells = chimes >= 0
+      ? `<span class="peal">${[0, 1, 2].map((index) => `<i class="${index < chimes ? 'rung' : ''}"></i>`).join('')}</span>`
+      : '';
+    status.innerHTML = `${bells}${text}`;
+    if (!first) restart(status, 'tick');
   }
 
   function updatePlay(next: Model) {
@@ -584,12 +722,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ], { duration: 1100, delay: 380, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' }).onfinish = () => ghost.remove();
   }
 
-  /* ───────────── Resonance: the combo on screen ───────────── */
+  /* ───────────── Crescendo: the combo on screen ───────────── */
 
-  function resonate(hit: ResonanceHit) {
+  function crescendo(hit: CrescendoHit) {
     const still = prefersStill();
     const grade = gradeOf(hit.chain);
-    const standing = model ? standingMills(model.board) : [];
+    const standing = model ? standingMills(model.board, geometry) : [];
     hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
     if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
     if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade);
@@ -622,21 +760,28 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }, 1900);
   }
 
-  /** The mill's groove rings like a string pinned at its three stones. */
+  /**
+   * The mill's groove rings like a string pinned at its three stones.
+   * Every live string shares one animation frame; each frame writes two path
+   * strings per string, and the shadow and glint reuse the wire by reference.
+   */
   function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
     const layer = root.querySelector('.strings') as SVGSVGElement | null;
-    if (!layer) return;
-    const [a, , c] = MILLS[millId].map((id) => POSITIONS[id]);
+    const mill = geometry.mills[millId];
+    if (!layer || !mill) return;
+    const [a, , c] = mill.map((id) => geometry.points[id]);
     const dx = c.x - a.x;
     const dy = c.y - a.y;
-    const length = Math.hypot(dx, dy);
+    const length = Math.hypot(dx, dy) || 1;
     const nx = -dy / length;
     const ny = dx / length;
+    const id = `wire-${wireSerial++}`;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', `string${sympathetic ? ' sympathetic' : ''}`);
-    g.innerHTML = '<path class="ghost"/><path class="shadow"/><path class="wire"/><path class="glint"/>';
+    g.innerHTML = `<path class="ghost"/><use class="shadow" href="#${id}"/><path class="wire" id="${id}"/><use class="glint" href="#${id}"/>`;
     layer.appendChild(g);
-    const [ghost, shadow, wire, glint] = Array.from(g.children) as SVGPathElement[];
+    const ghost = g.children[0] as SVGPathElement;
+    const wire = g.children[2] as SVGPathElement;
     const level = Math.min(chain, 12);
     const amp = (length / 2) * (0.075 + 0.006 * level) * strength;
     const tau = 0.4 + 0.025 * Math.min(chain, 16);
@@ -645,52 +790,55 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const modes: [number, number, number][] = [[1, 1, 0]];
     if (chain >= 4) modes.push([2, 0.45, 1.3]);
     if (chain >= 8) modes.push([3, 0.3, 2.1]);
-    const steps = 44;
-    const point = (s: number, offset: number) => `${(a.x + dx * s + nx * offset).toFixed(2)} ${(a.y + dy * s + ny * offset).toFixed(2)}`;
-    const shape = (time: number, envelope: number) => {
-      let d = '';
-      for (let i = 0; i <= steps; i++) {
-        const s = i / steps;
-        const u = s < 0.5 ? s * 2 : (s - 0.5) * 2;
-        const side = s < 0.5 ? 1 : -1;
-        let offset = 0;
-        for (const [m, weight, phase] of modes) offset += weight * Math.sin(m * Math.PI * u) * Math.cos(m * base * time + phase);
-        d += `${i ? 'L' : 'M'}${point(s, side * offset * envelope)}`;
+    if (prefersStill()) {
+      wire.setAttribute('d', `M${a.x} ${a.y}L${c.x} ${c.y}`);
+      window.setTimeout(() => g.remove(), 700);
+      return;
+    }
+    strings.push({ g, ghost, wire, a, dx, dy, nx, ny, amp, tau, life, base, modes, start: performance.now(), opacity: '' });
+    if (!stringFrame) stringFrame = requestAnimationFrame(ringStrings);
+  }
+
+  function ringStrings(now: number) {
+    stringFrame = 0;
+    const steps = STRING_STEPS;
+    for (let k = strings.length - 1; k >= 0; k--) {
+      const w = strings[k];
+      const elapsed = now - w.start;
+      if (elapsed >= w.life) {
+        w.g.remove();
+        strings.splice(k, 1);
+        continue;
       }
-      return d;
-    };
-    const lens = (envelope: number) => {
+      const time = elapsed / 1000;
+      const envelope = w.amp * Math.exp(-time / w.tau);
+      // Mode weights for this instant: cos(m·ω·t + φ), computed once per frame, not once per point.
+      const weights = w.modes.map(([m, weight, phase]) => weight * Math.cos(m * w.base * time + phase) * envelope);
+      let d = '';
       let up = '';
       let down = '';
       for (let i = 0; i <= steps; i++) {
         const s = i / steps;
-        const u = s < 0.5 ? s * 2 : (s - 0.5) * 2;
-        const reach = Math.sin(Math.PI * u) * envelope;
-        up += `${i ? 'L' : 'M'}${point(s, reach)}`;
-        down = `L${point(s, -reach)}${down}`;
+        const side = s < 0.5 ? 1 : -1;
+        let offset = 0;
+        for (let m = 0; m < weights.length; m++) offset += weights[m] * SINES[m][i];
+        const bx = w.a.x + w.dx * s;
+        const by = w.a.y + w.dy * s;
+        const o = side * offset;
+        d += `${i ? 'L' : 'M'}${(bx + w.nx * o).toFixed(2)} ${(by + w.ny * o).toFixed(2)}`;
+        const reach = SINES[0][i] * envelope;
+        up += `${i ? 'L' : 'M'}${(bx + w.nx * reach).toFixed(2)} ${(by + w.ny * reach).toFixed(2)}`;
+        down = `L${(bx - w.nx * reach).toFixed(2)} ${(by - w.ny * reach).toFixed(2)}${down}`;
       }
-      return `${up}${down}Z`;
-    };
-    if (prefersStill()) {
-      const flat = shape(0, 0);
-      [shadow, wire, glint].forEach((path) => path.setAttribute('d', flat));
-      window.setTimeout(() => g.remove(), 700);
-      return;
+      w.wire.setAttribute('d', d);
+      w.ghost.setAttribute('d', `${up}${down}Z`);
+      const opacity = Math.min(1, 3.2 * (1 - elapsed / w.life)).toFixed(2);
+      if (opacity !== w.opacity) {
+        w.opacity = opacity;
+        w.g.style.opacity = opacity;
+      }
     }
-    const start = performance.now();
-    const frame = (now: number) => {
-      const time = (now - start) / 1000;
-      const envelope = amp * Math.exp(-time / tau);
-      const d = shape(time, envelope);
-      shadow.setAttribute('d', d);
-      wire.setAttribute('d', d);
-      glint.setAttribute('d', d);
-      ghost.setAttribute('d', lens(envelope));
-      g.style.opacity = String(Math.min(1, 3.2 * (1 - (now - start) / life)));
-      if (now - start < life) requestAnimationFrame(frame);
-      else g.remove();
-    };
-    requestAnimationFrame(frame);
+    if (strings.length) stringFrame = requestAnimationFrame(ringStrings);
   }
 
   /** "×5", stamped over the dial, louder as the chain grows. */
@@ -700,7 +848,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     layer.querySelectorAll('.hit').forEach((old) => old.remove());
     const el = document.createElement('div');
     el.className = `hit g${grade}${milestone ? ' milestone' : ''}`;
-    el.innerHTML = `<span class="hit-word">resonance</span><b>×${chain}</b>${milestone ? `<em>${milestone}</em>` : ''}`;
+    el.innerHTML = `<span class="hit-word">crescendo</span><b>×${chain}</b>${milestone ? `<em>${milestone}</em>` : ''}`;
     el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
     layer.appendChild(el);
     window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
@@ -713,7 +861,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!layer || !face || lines.length === 0) return;
     const fr = face.getBoundingClientRect();
     const lr = layer.getBoundingClientRect();
-    const centers = lines.map((id) => millCenter(id));
+    const centers = lines.filter((id) => id < geometry.mills.length).map((id) => millCenter(id, geometry));
+    if (!centers.length) return;
     const cx = centers.reduce((sum, p) => sum + p.x, 0) / centers.length;
     const cy = centers.reduce((sum, p) => sum + p.y, 0) / centers.length;
     const x = fr.left - lr.left + (cx / 100) * fr.width;
@@ -829,14 +978,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateLines(next: Model) {
-    for (let id = 0; id < MILLS.length; id++) {
-      const line = root.querySelector(`#mill-${id}`) as SVGGElement;
+    for (let id = 0; id < millEls.length; id++) {
       const preview = next.preview.find((mill) => mill.id === id);
       const glow = next.glow.find((mill) => mill.id === id);
-      const classes = ['mill'];
-      if (preview) classes.push('preview', preview.color);
-      if (glow) classes.push('glow', glow.color);
-      line.setAttribute('class', classes.join(' '));
+      let classes = 'mill';
+      if (preview) classes += ` preview ${preview.color}`;
+      if (glow) classes += ` glow ${glow.color}`;
+      if (classes !== millClass[id]) {
+        millClass[id] = classes;
+        millEls[id]?.setAttribute('class', classes);
+      }
     }
   }
 
@@ -852,36 +1003,51 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updatePieces(next: Model) {
     const layer = root.querySelector('.pieces') as HTMLElement;
     const seen = new Set<string>();
+    const still = prefersStill();
+    let faceSize = 0;
     next.board.forEach((stone, pos) => {
       if (!stone) return;
       seen.add(stone.id);
       let node = pieces.get(stone.id);
-      const point = POSITIONS[pos];
+      const point = geometry.points[pos];
       if (!node) {
         node = document.createElement('button');
         node.type = 'button';
-        node.className = 'piece no-trans';
+        node.className = 'piece';
         node.dataset.act = 'piece';
         pieces.set(stone.id, node);
         layer.appendChild(node);
-        const created = node;
-        requestAnimationFrame(() => created.classList.remove('no-trans'));
       }
-      node.dataset.pos = String(pos);
+      const was = node.dataset.pos == null ? -1 : Number(node.dataset.pos);
+      if (was !== pos) {
+        node.dataset.pos = String(pos);
+        node.style.left = `${point.x}%`;
+        node.style.top = `${point.y}%`;
+        // A slide: jump to the new point, then glide there on the compositor.
+        if (was >= 0 && !still) {
+          const from = geometry.points[was];
+          if (!faceSize) faceSize = layer.clientWidth;
+          const dx = ((from.x - point.x) / 100) * faceSize;
+          const dy = ((from.y - point.y) / 100) * faceSize;
+          node.animate(
+            [{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }, { translate: '0px 0px' }],
+            { duration: 210, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' },
+          );
+        }
+      }
       if (next.phase === 'playing' && !next.animating) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
-      const stamp = `${stoneTitle(stone)}:${stone.color}:${stone.baseValue}:${(stone.enhancements ?? []).join(',')}`;
+      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}`;
       if (node.dataset.stamp !== stamp) {
         node.innerHTML = stoneSvg(stone);
         node.dataset.stamp = stamp;
+        node.setAttribute('aria-label', `${stoneLabel(stone)}, ${colorName(stone.color)}`);
       }
-      node.style.left = `${point.x}%`;
-      node.style.top = `${point.y}%`;
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
-      node.setAttribute('aria-label', `${stoneTitle(stone)}, ${stone.color}`);
+      node.classList.toggle('wild', isWildStone(stone, next.instrument.wilds));
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -896,11 +1062,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const forecast = root.querySelector('.forecast') as HTMLElement;
     if (!next.ghost) ghost.hidden = true;
     else {
-      const point = POSITIONS[next.ghost.pos];
+      const point = geometry.points[next.ghost.pos];
       ghost.hidden = false;
       ghost.style.left = `${point.x}%`;
       ghost.style.top = `${point.y}%`;
-      const stamp = `${next.ghost.stone.id}:${stoneTitle(next.ghost.stone)}`;
+      const stamp = `${next.ghost.stone.id}:${stoneLabel(next.ghost.stone)}:${next.ghost.stone.color}`;
       if (ghost.dataset.stamp !== stamp) {
         ghost.innerHTML = stoneSvg(next.ghost.stone);
         ghost.dataset.stamp = stamp;
@@ -908,7 +1074,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (!next.forecast) forecast.hidden = true;
     else {
-      const point = POSITIONS[next.forecast.pos];
+      const point = geometry.points[next.forecast.pos];
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
@@ -918,14 +1084,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}" style="--i:${index}">
+            <button type="button" class="card${isWildStone(stone, next.instrument.wilds) ? ' wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
               ${stoneSvg(stone)}
-              <span class="name">${stoneTitle(stone)}</span>
+              <span class="name">${stoneLabel(stone)}</span>
             </button>`).join('')
         : '<p class="quiet">The drawer is empty</p>';
     }
@@ -941,7 +1107,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = [
       next.bagOpen ? 'bag' : '',
       next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}` : '',
-      next.picking ? `${next.picking.kind}:${next.picking.offer}:${'pos' in next.picking ? next.picking.pos : ''}` : '',
+      next.picking ? pickingKey(next.picking) : '',
+      next.bagOpen ? `${next.phase}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}:${next.bag.length}:${next.hand.length}:${next.onBoard}:${next.discard.length}:${next.ashes.length}` : '',
+      next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
     ].join('#');
@@ -956,6 +1124,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.ledgerOpen && !next.shop && !next.picking) return show('book-mode', ledgerMarkup(next));
     if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
     if (next.picking?.kind === 'engraving') return show('tray-mode', engravingPickMarkup(next));
+    if (next.picking?.kind === 'service') return show('tray-mode', servicePickMarkup(next));
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -1055,7 +1224,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       markKey = key;
       host.innerHTML = next.engravings.map((marks, pos) => {
         if (!marks.length) return '';
-        const point = POSITIONS[pos];
+        const point = geometry.points[pos];
+        if (!point) return '';
         const icons = marks.map((id, index) => {
           const angle = ((-90 + 45 + (index * 360) / Math.max(4, marks.length)) * Math.PI) / 180;
           const x = 50 + Math.cos(angle) * 40;
@@ -1084,7 +1254,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.style.top = `${Math.max(8, Math.min(y + 20, window.innerHeight - rect.height - 8))}px`;
   }
 
-  return { paint, floatAt, notes, jolt, spin, popRivet, snatch, say, resonate, slack };
+  return { paint, floatAt, notes, jolt, spin, popRivet, snatch, say, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -1103,6 +1273,10 @@ function readNumber(selector: string): number {
 }
 
 function tipHtml(host: HTMLElement, model: Model | null): string {
+  if (host.dataset.tip === 'instrument' && model) {
+    const def = INSTRUMENT_DEFS[model.instrumentId];
+    return `<b>${def.name}</b><div class="meta">fitted to the case · for the whole run</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>`;
+  }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
@@ -1116,29 +1290,82 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   const type = host.dataset.type as StoneType;
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
-  const stone = { type, enhancements: extras };
+  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
   const color = host.dataset.color as Color;
-  const abilities = enhancementsOf(stone);
-  const body = abilities.length
-    ? abilities.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')
-    : `<p>${STONE_DEFS.ordinary.ability}</p>`;
-  return `<b>${stoneTitle(stone)}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · base ${host.dataset.base}</div>${body}`;
+  return stoneBlock(stone, color, Number(host.dataset.base));
+}
+
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number): string {
+  const innate = intrinsicOf(stone);
+  const def = INTRINSIC_DEFS[innate];
+  const cuts = enhancementsOf(stone);
+  const inscriptions = cuts.length
+    ? `<p class="meta">Inscribed</p>${cuts.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')}`
+    : '';
+  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${def.ability}</p>${inscriptions}`;
 }
 
 function colorName(color: Color): string {
-  return color === 'red' ? 'oxblood' : color === 'blue' ? 'lapis' : 'verdigris';
+  return color === 'red' ? 'oxblood' : color === 'blue' ? 'lapis' : color === 'green' ? 'verdigris' : 'prismatic';
 }
 
 function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
-  const stoneBlock = stone
-    ? `<b>${stoneTitle(stone)}</b><div class="meta"><i class="swatch ${stone.color}">${colorName(stone.color)}</i> · base ${stone.baseValue}</div>${enhancementsOf(stone).map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('') || '<p>Ordinary. Scores its base value of 10.</p>'}`
-    : `<b>Point ${roman(pos + 1)}</b><div class="meta">empty</div>`;
+  const head = stone ? stoneBlock(stone, stone.color, stone.baseValue) : `<b>Point ${roman(pos + 1)}</b><div class="meta">empty</div>`;
   const markBlock = marks.length
     ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}`
     : '';
-  return `${stoneBlock}${markBlock}`;
+  return `${head}${markBlock}`;
+}
+
+/** What the instrument on the case is counting, in a few words. */
+function instrumentStatus(model: Model): string {
+  const state = model.instrument ?? emptyInstrument();
+  if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
+  if (model.instrumentId === 'carillon') {
+    const left = 3 - state.chimes;
+    return left === 1 ? 'one scoring action to the peal' : `${left} scoring actions to the peal`;
+  }
+  if (model.instrumentId === 'balance') {
+    const counts = { red: 0, blue: 0, green: 0 };
+    for (const stone of model.board) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
+    const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
+    return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
+  }
+  if (model.instrumentId === 'automaton') {
+    const left = 4 - state.placements;
+    return left === 1 ? 'one placement to an action' : `${left} placements to an action`;
+  }
+  if (model.instrumentId === 'prism') {
+    const count = state.wilds.length;
+    if (count === 0) return 'no stone wild';
+    return count === 1 ? 'one stone wild' : `${count} stones wild`;
+  }
+  const known = state.known.length ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ') : 'nothing yet';
+  return `+${state.knowledge} · found ${known}`;
+}
+
+/** A stone's whole name: its innate type, then whatever has been cut into it. */
+function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): string {
+  const innate = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  const cuts = enhancementsOf(stone);
+  if (!cuts.length) return innate;
+  return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
+}
+
+function isWildStone(stone: Stone, wilds: readonly string[]): boolean {
+  return stone.color === 'prismatic' || hasEnhancement(stone, 'prism') || wilds.includes(stone.id);
+}
+
+function stoneAttrs(stone: Stone): string {
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
+}
+
+function pickingKey(picking: NonNullable<Model['picking']>): string {
+  if (picking.kind === 'service') return `service:${picking.stoneId}:${picking.color}`;
+  if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}`;
+  return `stone:${picking.offer}`;
 }
 
 /* ───────────────────────── screens ───────────────────────── */
@@ -1205,14 +1432,17 @@ function howMarkup(): string {
     <p>Three stones of one colour on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone, set it back. The line scores again.</figcaption></figure>
     <p>Drag a stone from the drawer onto an empty point, or drag a stone along a line onto a neighbouring point. A click works the same way. Five stones can run two mills: park four on the ends of two parallel lines and slide the fifth between their midpoints. One mill breaks and the other forms.</p>
-    <p>Between rounds the camera climbs to the trader who lives upstairs. He sells inscriptions cut into stones, relics kept on the case, engravings cut into points of the dial, and studies that raise a formation's worth. Pay him and he takes the coins himself. The instrument will tell you how it feels about all this. Its opinion does not change the rules.</p>
+    <p>Before the first round you choose a dial and an instrument. The dial is the geometry: more points, fewer, a point at the centre, a groove that has cracked. The instrument is bolted to the side of the case and keeps one rule for the whole run. Then the bag is tipped out so you can see what you are working with. Every stone has a colour and an innate nature of its own, and the rarer ones wear fancier bezels.</p>
+    <p>A mill that has not scored yet can ring along into the mills that share its stones. That is resonance, and the instrument hums when it happens.</p>
+    <p>Between rounds the camera climbs to the trader who lives upstairs. His counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, the workshop does one job on a stone, relics are kept on the case, engravings are cut into a point of the dial, and studies make a formation worth more. Pay him and he takes the coins himself. The instrument will tell you how it feels about all this. Its opinion does not change the rules.</p>
     <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>
     <div class="menu left">${keyButton('title', 'Close the book')}</div>
   </section></div>`;
 }
 
-function playMarkup(): string {
-  const seats = POSITIONS.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+function playMarkup(model: Model): string {
+  const geometry = boardOf(model.boardId);
+  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
@@ -1244,14 +1474,15 @@ function playMarkup(): string {
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">14</b></span><div class="pegs" id="pegs"></div></div>
           <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>
+          <div class="fitting-mount" id="fitting" data-tip="instrument"></div>
           <div class="cog" id="cog">${cog()}</div>
         </aside>
         <div class="stage">
           <div class="frame">
             ${rivets}
             ${bridgeMarkup()}
-            <div class="face">
-              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt()}${millLines()}</svg>
+            <div class="face board-${geometry.id}">
+              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}${millLines(geometry)}</svg>
               <svg class="strings" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="seats">${seats}</div>
               <div class="marks" id="marks"></div>
@@ -1275,6 +1506,7 @@ function playMarkup(): string {
           <div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
+            <button type="button" class="key quiet-key" data-act="pace" title="How fast the instrument works through a turn"><span>Tempo</span></button>
             <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End round</span></button>
           </div>
         </aside>
@@ -1282,7 +1514,121 @@ function playMarkup(): string {
     </div>
   </div>
   </div></div>
+  <div class="reveal" id="reveal" data-act="reveal" hidden></div>
   <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
+}
+
+/* ───────────────────────── the cabinet ───────────────────────── */
+
+/** Before a run: a cabinet of six board plates and six instruments, each in its own velvet slot. */
+function cabinetMarkup(model: Model): string {
+  const board = boardOf(model.choice.board);
+  const instrument = INSTRUMENT_DEFS[model.choice.instrument];
+  const plates = BOARD_IDS.map((id, i) => {
+    const geometry = boardOf(id);
+    const chosen = id === model.choice.board;
+    return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
+      <span class="slot-art">${boardPlate(geometry, i + 2)}</span>
+      <b>${geometry.name}</b>
+      <span class="slot-meta">${geometry.points.length} points · ${geometry.mills.length} lines</span>
+    </button>`;
+  }).join('');
+  const tools = INSTRUMENT_IDS.map((id, i) => {
+    const chosen = id === model.choice.instrument;
+    return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
+      <span class="slot-art">${instrumentArt(id, i + 3)}</span>
+      <b>${INSTRUMENT_DEFS[id].name}</b>
+    </button>`;
+  }).join('');
+  return `<div class="screen cabinet-screen"><section class="cabinet">
+    <header class="cabinet-head">
+      <p class="hand-eyebrow">Before the first stone</p>
+      <h1 class="cabinet-title">Fit the instrument${underline(21)}</h1>
+      <p class="hand-note">Choose a dial to play on and one instrument to bolt to its case. Both stay for the whole run.</p>
+    </header>
+    <div class="cabinet-bay">
+      <div class="drawer-col">
+        <p class="col-label"><span>I</span> The dial</p>
+        <div class="slots plates">${plates}</div>
+      </div>
+      <div class="drawer-col">
+        <p class="col-label"><span>II</span> The instrument</p>
+        <div class="slots tools">${tools}</div>
+      </div>
+    </div>
+    <div class="cabinet-card">
+      <div class="card-face board-${board.id}">${miniFace(board, 4)}</div>
+      <div class="card-text">
+        <p class="hand-eyebrow">${board.name}</p>
+        <p class="card-blurb">${board.blurb}</p>
+        <p class="hand-eyebrow">${instrument.name}</p>
+        <p class="card-blurb">${instrument.blurb}</p>
+        <p class="card-rule">${instrument.ability}</p>
+      </div>
+      <div class="card-tool inst-${model.choice.instrument}">${instrumentArt(model.choice.instrument, 11, 'instrument-art big')}</div>
+    </div>
+    <div class="menu">
+      ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
+      ${keyButton('title', 'Close the lid')}
+    </div>
+  </section></div>`;
+}
+
+/* ───────────────────────── the reveal ───────────────────────── */
+
+/** The order the stones tumble out: one colour after another, oxblood first. */
+export function revealOrder(stones: Stone[]): Stone[] {
+  return revealGroups(stones).flatMap((group) => group.placed.map((placed) => placed.stone));
+}
+
+function revealGroups(stones: Stone[]) {
+  const colors: Color[] = ['red', 'blue', 'green', 'prismatic'];
+  const anchors = [16, 38, 62, 84];
+  return colors.map((color, index) => {
+    const group = stones.filter((stone) => stone.color === color).sort((a, b) => a.id.localeCompare(b.id));
+    const columns = Math.min(3, Math.max(1, group.length));
+    const rows = Math.ceil(group.length / columns) || 1;
+    const placed = group.map((stone, slot) => {
+      const row = Math.floor(slot / columns);
+      const col = slot % columns;
+      const inRow = Math.min(columns, group.length - row * columns);
+      return {
+        stone,
+        x: anchors[index] + (col - (inRow - 1) / 2) * 7.2,
+        y: 60 + (row - (rows - 1) / 2) * 14,
+      };
+    });
+    return { color, count: group.length, anchor: anchors[index], placed };
+  }).filter((group) => group.count > 0);
+}
+
+/** The pouch is upended over the baize and the run's stones spill out in heaps. */
+function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId): string {
+  const groups = revealGroups(stones);
+  const sequence = revealOrder(stones);
+  const order = new Map(sequence.map((stone, index) => [stone.id, index]));
+  const chips = groups.flatMap((group) => group.placed.map(({ stone, x, y }) => {
+    const emerge = order.get(stone.id) ?? 0;
+    const spin = ((emerge % 7) - 3) * 16;
+    const rarity = stone.rarity ?? rarityOf(intrinsicOf(stone));
+    return `<span class="spilled ${rarity}" data-act="inspect" ${stoneAttrs(stone)} style="left:${x}%;top:${y}%;--x:${x.toFixed(1)};--y:${y.toFixed(1)};--spin:${spin}deg;--delay:${(0.52 + emerge * 0.09).toFixed(2)}s">${stoneSvg(stone)}</span>`;
+  })).join('');
+  const counts = groups.map((group) => `<p class="heap-count" style="left:${group.anchor}%"><b>${group.count}</b><span>${colorName(group.color)}</span></p>`).join('');
+  const rare = stones.filter((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) !== 'common');
+  const notable = rare.length
+    ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
+    : 'Nothing rare in this bag. Plain stones keep honest time.';
+  return `<div class="baize">
+    <p class="hand-eyebrow">${boardOf(boardId).name} · ${INSTRUMENT_DEFS[instrumentId].name}</p>
+    <h2 class="hand-title">The bag, tipped out${underline(31)}</h2>
+    <div class="spill">
+      <div class="upended">${pouch(9)}</div>
+      ${chips}
+      ${counts}
+    </div>
+    <p class="hand-note">${stones.length} stones. ${notable}</p>
+    <div class="menu">${keyButton('begin-run', 'Pour them back and begin', 'gilt')}</div>
+  </div>`;
 }
 
 function bridgeMarkup(): string {
@@ -1290,16 +1636,16 @@ function bridgeMarkup(): string {
   return `<div class="bridge" id="bridge" data-grade="0" hidden>
     <div class="bridge-plate">
       <svg class="bridge-wires" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${wires}</svg>
-      <span class="bridge-label">Resonance</span><b class="bridge-count" id="chain">×2</b>
+      <span class="bridge-label">Crescendo</span><b class="bridge-count" id="chain">×2</b>
     </div>
     <span class="bridge-held" id="held"></span>
   </div>`;
 }
 
 /** Mills standing on the board right now: three stones of one colour on a line. */
-function standingMills(board: (Stone | null)[]): number[] {
+function standingMills(board: (Stone | null)[], geometry: BoardGeometry): number[] {
   const out: number[] = [];
-  MILLS.forEach(([a, b, c], id) => {
+  geometry.mills.forEach(([a, b, c], id) => {
     const x = board[a];
     const y = board[b];
     const z = board[c];
@@ -1307,6 +1653,33 @@ function standingMills(board: (Stone | null)[]): number[] {
   });
   return out;
 }
+
+interface Wire {
+  g: SVGGElement;
+  ghost: SVGPathElement;
+  wire: SVGPathElement;
+  a: { x: number; y: number };
+  dx: number;
+  dy: number;
+  nx: number;
+  ny: number;
+  amp: number;
+  tau: number;
+  life: number;
+  base: number;
+  modes: [number, number, number][];
+  start: number;
+  opacity: string;
+}
+
+/** Points along a string. Fewer than before: the eye reads 28 segments as a curve at this size. */
+const STRING_STEPS = 28;
+/** sin(m·π·u) at each point for the first three modes, where u runs 0→1 over each half of the string. */
+const SINES: number[][] = [1, 2, 3].map((m) => Array.from({ length: STRING_STEPS + 1 }, (_, i) => {
+  const s = i / STRING_STEPS;
+  const u = s < 0.5 ? s * 2 : (s - 0.5) * 2;
+  return Math.sin(m * Math.PI * u);
+}));
 
 function chainTitle(chain: number): string {
   const reached = MILESTONES.filter((milestone) => chain >= milestone.at);
@@ -1332,7 +1705,7 @@ function endMarkup(model: Model): string {
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
-      <p class="cert-resonance">Longest resonance <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
+      <p class="cert-resonance">Longest crescendo <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}
       <div class="menu">
@@ -1396,9 +1769,22 @@ function tilt(seed: number, spread = 2.4): string {
   return `--tilt:${((r() - 0.5) * spread * 2).toFixed(2)}deg;--nudge:${((r() - 0.5) * 8).toFixed(1)}px`;
 }
 
-function priceButton(act: string, offer: number, price: number, sold: boolean, disabled: boolean, verb: string): string {
+/** The price on a tag: the sum, and the verb for what happens when you pay it. */
+function priceButton(act: string, offer: number, price: number, sold: boolean, money: number, verb: string, blocked: string | null = null): string {
   if (sold) return '<span class="sold-stamp">Sold</span>';
-  return `<button type="button" class="price" data-act="${act}" data-offer="${offer}" ${disabled ? 'disabled' : ''}><b>$${price}</b><span>${verb}</span></button>`;
+  const short = price - money;
+  const why = blocked ?? (short > 0 ? `short $${short}` : null);
+  return `<button type="button" class="price${why ? ' cannot' : ''}" data-act="${act}" data-offer="${offer}" ${why ? 'disabled' : ''}><b>$${price}</b><span>${why ?? verb}</span></button>`;
+}
+
+/** One compartment of the counter: a brass placard saying what it sells and where it goes. */
+function trayMarkup(kind: string, title: string, where: string, wares: string, seed: number, empty = ''): string {
+  const r = rand(seed);
+  const tilt = ((r() - 0.5) * 3).toFixed(2);
+  return `<section class="counter-tray tray-${kind}" aria-label="${title}: ${where}">
+    <header class="placard" style="--tilt:${tilt}deg"><b>${title}</b><span>${where}</span></header>
+    <div class="tray-wares">${wares || `<p class="tray-empty">${empty}</p>`}</div>
+  </section>`;
 }
 
 function denWaresMarkup(model: Model): string {
@@ -1412,24 +1798,37 @@ function denWaresMarkup(model: Model): string {
     </article>`;
   const attr = (title: string, meta: string, body: string) =>
     `data-tip="ware" data-title="${title}" data-meta="${meta}" data-body="${body.replace(/"/g, '&quot;')}"`;
-  const relics = shop.relics.map((offer, index) => {
-    const def = RELIC_DEFS[offer.id];
-    return ware('relic', index, offer.sold, tilt(seed + index), relicMedallion(offer.id, index),
-      `data-tip="relic" data-relic="${offer.id}"`, def.name,
-      priceButton('buy-relic', index, PRICES.relic, offer.sold, model.money < PRICES.relic, 'take it'));
+  const stock = (shop.stock ?? []).map((offer, index) => {
+    const innate = INTRINSIC_DEFS[intrinsicOf(offer.stone)];
+    const rarity = offer.stone.rarity ?? innate.rarity;
+    return ware('stock', index, offer.sold, tilt(seed + 10 + index), `<span class="cushioned">${cushion(seed + index)}${stoneSvg(offer.stone)}</span>`,
+      stoneAttrs(offer.stone), `${innate.name}<i class="rarity ${rarity}">${rarity}</i>`,
+      priceButton('buy-stock', index, offer.price, offer.sold, model.money, 'bag it'));
   }).join('');
   const dies = shop.stones.map((offer, index) => {
     const def = STONE_DEFS[offer.type];
     const noneLeft = model.bag.every((stone) => hasEnhancement(stone, offer.type));
     return ware('stone', index, offer.sold, tilt(seed + 20 + index), punchDie(offer.type, index),
-      attr(def.name, `Inscription for a stone · $${PRICES.stone}`, def.ability), def.name,
-      priceButton('buy-stone', index, PRICES.stone, offer.sold, model.money < PRICES.stone || noneLeft, noneLeft ? 'all cut' : 'inscribe'));
+      attr(def.name, `Inscription · cut into one of your stones · $${PRICES.stone}`, def.ability), def.name,
+      priceButton('buy-stone', index, PRICES.stone, offer.sold, model.money, 'inscribe', noneLeft ? 'all cut' : null));
+  }).join('');
+  const service = shop.service ? (() => {
+    const def = SERVICE_DEFS[shop.service.id];
+    return ware('service', 0, shop.service.sold, tilt(seed + 30, 3), serviceTicket(shop.service.id, seed),
+      attr(def.name, `Workshop · one job on one stone · $${def.price}`, def.effect), def.name,
+      priceButton('buy-service', 0, def.price, shop.service.sold, model.money, 'order'));
+  })() : '';
+  const relics = shop.relics.map((offer, index) => {
+    const def = RELIC_DEFS[offer.id];
+    return ware('relic', index, offer.sold, tilt(seed + index), relicMedallion(offer.id, index),
+      `data-tip="relic" data-relic="${offer.id}"`, def.name,
+      priceButton('buy-relic', index, PRICES.relic, offer.sold, model.money, 'keep it'));
   }).join('');
   const plates = shop.engravings.map((offer, index) => {
     const def = ENGRAVING_DEFS[offer.id];
     return ware('engraving', index, offer.sold, tilt(seed + 40 + index), stencilPlate(offer.id, index),
-      attr(def.name, `Engraving for a point · $${def.price}`, def.effect), def.name,
-      priceButton('buy-engraving', index, def.price, offer.sold, model.money < def.price, 'cut it'));
+      attr(def.name, `Engraving · cut into a point of the dial · $${def.price}`, def.effect), def.name,
+      priceButton('buy-engraving', index, def.price, offer.sold, model.money, 'cut it'));
   }).join('');
   const studyTaken = shop.mastery.some((offer) => offer.sold);
   const studies = shop.mastery.map((offer, index) => {
@@ -1437,12 +1836,20 @@ function denWaresMarkup(model: Model): string {
     const level = model.mastery[offer.id];
     const body = `${roman(level)} → ${roman(level + 1)}: ${bonusText(offer.id, level)} becomes ${bonusText(offer.id, level + 1)}.`;
     return ware('mastery', index, offer.sold, tilt(seed + 60 + index, 3), `<div class="page-scrap">${formationSketch(offer.id, index + 10)}</div>`,
-      attr(def.name, `A study · $${PRICES.mastery} · one per visit`, body), def.name,
-      priceButton('buy-mastery', index, PRICES.mastery, offer.sold, studyTaken || model.money < PRICES.mastery, studyTaken && !offer.sold ? 'one a visit' : 'study'));
+      attr(def.name, `Study · one a visit · $${PRICES.mastery}`, body), def.name,
+      priceButton('buy-mastery', index, PRICES.mastery, offer.sold, model.money, 'study', studyTaken && !offer.sold ? 'one a visit' : null));
   }).join('');
   const kept = model.millUpgrade > 0 ? `<p>An old mill cut still adds +${model.millUpgrade}.</p>` : '';
-  return `<div class="wares-left">${relics}${dies}</div>
-    <div class="wares-right">${plates}${studies}</div>
+  return `<div class="wares-left">
+      ${trayMarkup('stock', 'Stones', 'join your bag', stock, seed + 1)}
+      ${trayMarkup('service', 'Workshop', 'one job on a stone', service, seed + 3, 'Closed today')}
+      ${trayMarkup('stone', 'Inscriptions', 'cut into a stone', dies, seed + 2)}
+    </div>
+    <div class="wares-right">
+      ${trayMarkup('relic', 'Relics', 'kept on your case', relics, seed + 4, 'None left')}
+      ${trayMarkup('engraving', 'Engravings', 'cut into a point', plates, seed + 5, 'Every point is cut')}
+      ${trayMarkup('mastery', 'Studies', 'one a visit', studies, seed + 6)}
+    </div>
     <div class="receipt" style="${tilt(seed + 3, 2)}">
       <i class="nail" aria-hidden="true"></i>
       <p>Round ${roman(model.round)} — kept.</p>
@@ -1473,7 +1880,7 @@ function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}">
     ${stoneSvg(stone)}
-    <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
+    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
   return `<div class="tray" data-act="sheet">
     <header class="tray-head">
@@ -1492,7 +1899,8 @@ function engravingPickMarkup(model: Model): string {
   const offer = model.shop?.engravings[picking?.offer ?? -1];
   if (!picking || !offer) return '';
   const def = ENGRAVING_DEFS[offer.id];
-  const seats = POSITIONS.map((point) => {
+  const geometry = boardOf(model.boardId);
+  const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const taken = marks.includes(offer.id);
     const selected = picking.pos === point.id;
@@ -1509,7 +1917,7 @@ function engravingPickMarkup(model: Model): string {
       <h2 class="hand-title">${def.name}</h2>
       <p class="hand-note">${def.effect}</p></div>
     </header>
-    <div class="install-face">${miniFace()}${seats}</div>
+    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}</div>
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${picking.pos == null ? 'disabled' : ''}><span>Cut it here</span></button>
@@ -1518,23 +1926,89 @@ function engravingPickMarkup(model: Model): string {
   </div>`;
 }
 
+function stoneChip(stone: Stone): string {
+  return `<div class="pick" ${stoneAttrs(stone)}>
+    ${stoneSvg(stone)}
+    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+  </div>`;
+}
+
+/** The whole collection, tipped out and sorted into piles by where each stone is now. */
 function bagMarkup(model: Model): string {
-  const cards = model.bag.length
-    ? model.bag.map((stone) => `<div class="pick" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
-        ${stoneSvg(stone)}
-        <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
-      </div>`).join('')
-    : '<p class="hand-note">The bag is empty.</p>';
-  return `<div class="tray" data-act="sheet">
+  const counts: Record<Color, number> = { red: 0, blue: 0, green: 0, prismatic: 0 };
+  for (const stone of model.stones) counts[stone.color] += 1;
+  const tally = (['red', 'blue', 'green', 'prismatic'] as Color[])
+    .filter((color) => counts[color] > 0)
+    .map((color) => `<i class="swatch ${color}">${counts[color]} ${colorName(color)}</i>`).join(' ');
+  const piles: [string, Stone[]][] = model.phase === 'playing'
+    ? [
+        ['Waiting in the bag', model.bag],
+        ['In the drawer', model.hand],
+        ['On the dial', model.board.filter((stone): stone is Stone => !!stone)],
+        ['Set aside', model.discard],
+        ['Spent this round', model.ashes],
+      ]
+    : [['The collection', model.stones]];
+  const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
+    `<section class="pile"><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map(stoneChip).join('')}</div></section>`).join('');
+  return `<div class="tray collection" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, tipped out</p>
-      <h2 class="hand-title">${model.bagCount} waiting</h2>
-      <p class="hand-note">${model.hand.length} in the drawer · ${model.onBoard} on the dial · ${model.discardCount} set aside</p></div>
+      <h2 class="hand-title">${model.stones.length} stones</h2>
+      <p class="hand-note">${tally}</p></div>
     </header>
-    <div class="felt-grid">${cards}</div>
+    <div class="piles">${sections || '<p class="hand-note">The bag is empty.</p>'}</div>
     <div class="tray-actions">${keyButton('close-bag', 'Pour them back')}</div>
   </div>`;
+}
+
+/** The workshop: choose the stone (and the colour, for dye and carve), then pay for the job. */
+function servicePickMarkup(model: Model): string {
+  const picking = model.picking?.kind === 'service' ? model.picking : null;
+  const offer = model.shop?.service;
+  if (!picking || !offer) return '';
+  const def = SERVICE_DEFS[offer.id];
+  const chosen = model.stones.find((stone) => stone.id === picking.stoneId) ?? null;
+  const colors: Color[] = ['red', 'blue', 'green'];
+  const needsStone = offer.id !== 'carve';
+  const needsColor = offer.id === 'carve' || offer.id === 'dye';
+  const cards = needsStone
+    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}">
+        ${stoneSvg(stone)}
+        <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+      </button>`).join('')
+    : '';
+  const sample = (color: Color) => stoneSvg({ id: `dye-${color}`, color, type: 'ordinary', intrinsic: 'stone', baseValue: 10 });
+  const pots = needsColor
+    ? `<div class="dye-pots"><p class="pile-label">${offer.id === 'dye' ? 'Into which pot?' : 'Which colour?'}</p>${colors.map((color) => `<button type="button" class="pot${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${offer.id === 'dye' && chosen?.color === color ? 'disabled' : ''}>${sample(color)}<span>${colorName(color)}</span></button>`).join('')}</div>`
+    : '';
+  const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
+  return `<div class="tray service-tray" data-act="sheet">
+    <header class="tray-head">
+      <div class="tray-die">${serviceTicket(offer.id)}</div>
+      <div><p class="hand-eyebrow">Workshop · $${def.price}</p>
+      <h2 class="hand-title">${def.name}</h2>
+      <p class="hand-note">${def.effect}</p></div>
+    </header>
+    ${pots}
+    ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
+    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color)}</p>
+    <div class="tray-actions">
+      <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · $${def.price}</span></button>
+      ${keyButton('cancel-pick', 'Not today')}
+    </div>
+  </div>`;
+}
+
+function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null): string {
+  if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth 10.` : 'Choose a colour for the new stone.';
+  if (!stone) return 'Choose a stone.';
+  const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
+  if (id === 'cull') return `${name} leaves the run for good.`;
+  if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. It stays a ${INTRINSIC_DEFS[intrinsicOf(stone)].name}.` : 'Now choose a different colour.';
+  if (id === 'replicate') return `A second ${name} joins the bag.`;
+  return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
 }
 
 function shopKey(model: Model): string {
@@ -1545,11 +2019,14 @@ function shopKey(model: Model): string {
     model.millUpgrade,
     model.roundScore,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
+    (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.sold}`).join(','),
+    shop.service ? `${shop.service.id}:${shop.service.sold}` : '',
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     FORMATION_IDS.map((id) => model.mastery[id]).join(','),
     model.relics.join(','),
+    model.bag.map((stone) => stoneLabel(stone)).join(','),
   ].join('|');
 }
 
@@ -1578,6 +2055,6 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
     <button type="button" class="btn" data-act="debug-restart">Restart round</button>
     <button type="button" class="btn" data-act="debug-hold">Hold round</button>
-    <button type="button" class="btn" data-act="debug-resonance">Play a resonance chain</button>
+    <button type="button" class="btn" data-act="debug-crescendo">Play a crescendo</button>
     <p class="fine">Backtick toggles this panel. Strain overrides only the instrument's mood, never the rules.</p>`;
 }

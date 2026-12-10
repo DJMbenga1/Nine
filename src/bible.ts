@@ -37,6 +37,7 @@ import {
   type InkName,
 } from './art';
 import { ENGRAVING_SIGILS, STONE_SIGILS, sigilSvg } from './art/sigils';
+import { CLASSIC } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES } from './game/defs';
 import { MAKER_PLATE, QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { BOUGHT, FAREWELL, GREET } from './trader';
@@ -116,7 +117,7 @@ function engravings(): string {
 
 function instrument(): string {
   return `<div class="pair">
-    <div class="install-face">${miniFace(5)}</div>
+    <div class="install-face">${miniFace(CLASSIC, 5)}</div>
     <div class="fittings">
       <div class="plate">${tallyDial()}<span>Tally: the needle must pass the oxblood flag.</span></div>
       <div class="plate">${composureDial()}<span>Composure: how the machine is coping.</span></div>

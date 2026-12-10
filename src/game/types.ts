@@ -1,4 +1,33 @@
-export type Color = 'red' | 'blue' | 'green';
+export type OrdinaryColor = 'red' | 'blue' | 'green';
+export type Color = OrdinaryColor | 'prismatic';
+
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal';
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
+
+export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
+
+export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner';
+
+/** Round counters and the Reckoner's permanent score. Wild ids are temporary and never copied onto a stone. */
+export interface InstrumentState {
+  discovery: number;
+  chimes: number;
+  placements: number;
+  wilds: string[];
+  knowledge: number;
+  roundKnowledge: number;
+  known: FormationId[];
+}
+
+export interface InstrumentPulse {
+  bonus: number;
+  label: string;
+  mills: number[];
+  note: string;
+  discovery: number;
+  chimes: number;
+}
 
 export type StoneType =
   | 'ordinary'
@@ -18,7 +47,9 @@ export type EngravingId =
   | 'infusion'
   | 'momentum'
   | 'foundation'
-  | 'discovery';
+  | 'discovery'
+  | 'conductor'
+  | 'amplifying-seal';
 
 export type RelicId =
   | 'ouroboros'
@@ -32,7 +63,13 @@ export type RelicId =
   | 'merchants-coin'
   | 'alchemists-eye'
   | 'hourglass'
-  | 'master-mason';
+  | 'master-mason'
+  | 'perpetuity'
+  | 'amplifier'
+  | 'isolation'
+  | 'aftershock'
+  | 'ouroboric-echo'
+  | 'the-hermit';
 
 export type FormationId =
   | 'simple'
@@ -42,6 +79,8 @@ export type FormationId =
   | 'spectrum'
   | 'perfect-ring';
 
+export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
+
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
@@ -49,11 +88,15 @@ export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 export interface Stone {
   id: string;
   color: Color;
-  /** Primary face. Ordinary, or the first enhancement cut into the stone. */
+  /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
+  intrinsic?: IntrinsicId;
+  /** Omitted fixtures are common. Rarity never changes. */
+  rarity?: Rarity;
+  /** Primary inscription. Ordinary, or the first enhancement cut into the stone. */
   type: StoneType;
-  /** Further enhancements stacked on a stone that is already special. */
+  /** Further enhancements stacked on a stone that is already inscribed. */
   enhancements?: StoneType[];
-  /** Current base value. Ruby and Infusion raise this for the rest of the run. */
+  /** Current base value. Growth, Ruby, and Infusion raise this for the rest of the run. */
   baseValue: number;
 }
 
@@ -81,11 +124,26 @@ export interface ShopMasteryOffer {
   sold: boolean;
 }
 
+export interface ShopServiceOffer {
+  id: ServiceId;
+  sold: boolean;
+}
+
+export interface ShopStockOffer {
+  stone: Stone;
+  price: number;
+  sold: boolean;
+}
+
 export interface Shop {
   stones: ShopStoneOffer[];
+  /** Two stones for sale. They are not inscriptions. */
+  stock: ShopStockOffer[];
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
+  /** One workshop service, or none when every service lacks a valid target. */
+  service: ShopServiceOffer | null;
 }
 
 export type FormationLevels = Record<FormationId, number>;
@@ -114,15 +172,24 @@ export interface GameState {
   roundFormationCounts: FormationLevels;
   /** Spectrum has already paid its completion bonus this round. */
   spectrumAwarded: boolean;
-  /** Perfect Ring has already paid for this ring this round: outer, middle, inner. */
-  ringsAwarded: [boolean, boolean, boolean];
+  /** Which board this run is played on. */
+  boardId: BoardId;
+  /** The instrument carried for the whole run. It is not a relic. */
+  instrumentId: InstrumentId;
+  instrument: InstrumentState;
+  /** Perfect Ring has already paid for each of this board's squares, outside in. */
+  ringsAwarded: boolean[];
   /** Developer option. A reached target waits for the player to end the round. */
   holdRound: boolean;
   relics: RelicId[];
   relicsAcquired: RelicId[];
+  /** Next persistent id number. Starting stones use s01 through s15. */
+  nextStoneId: number;
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];
+  /** Ember stones removed for the rest of this round. They return when the round ends. */
+  ashes: Stone[];
   board: (Stone | null)[];
   /** Mills currently formed on the board. */
   completedMills: number[];
@@ -188,8 +255,23 @@ export interface LineHighlight {
 
 export interface BoardAchievement {
   id: 'spectrum' | 'perfect-ring';
-  ring?: 0 | 1 | 2;
+  ring?: number;
   points: number;
+}
+
+export interface ResonanceAward {
+  millId: number;
+  sourceId: number;
+  distance: number;
+  points: number;
+  /** Mill ids from the source to this recipient. */
+  path: number[];
+  /** Retention used on the last hop, in percentage points. */
+  retention: number;
+  position: number;
+  conductor: boolean;
+  seal: boolean;
+  color: Color;
 }
 
 export interface MoneyGain {
@@ -203,6 +285,8 @@ export interface MoneyGain {
 export interface RubyGain {
   stoneId: string;
   amount: number;
+  /** Shown over the stone. Omitted growth is the acquired inscription. */
+  label?: string;
 }
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
@@ -216,6 +300,13 @@ export interface ActionScore {
   relics: RelicId[];
   double: boolean;
   achievements: BoardAchievement[];
+  resonance: ResonanceAward[];
+  /** Extra copy of the farthest recipient's resonance, from Aftershock. */
+  aftershock: number;
+  /** Instrument contribution that is not folded into a mill total. */
+  instrument: InstrumentPulse;
+  /** Ember, and mirrors that copied Ember, leave the board after this action. */
+  removed: string[];
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
 }
@@ -245,4 +336,6 @@ export interface ActionResult {
   outcome?: 'win' | 'lose';
   snapshot?: Snapshot;
   motion?: Motion;
+  /** The Automaton gave this action back. */
+  refunded?: boolean;
 }
