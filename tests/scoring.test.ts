@@ -106,9 +106,9 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm' },
     );
-    expect(moved.points).toBe(80);
-    expect(moved.mills[0]?.flats).toEqual([{ label: 'Movement', amount: 10 }]);
-    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(50);
+    expect(moved.points).toBe(60);
+    expect(moved.mills[0]?.flats).toEqual([]);
+    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(40);
 
     const placed = line(
       [
@@ -128,7 +128,7 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'a' },
     );
-    expect(otherMoved.points).toBe(40);
+    expect(otherMoved.points).toBe(30);
     expect(otherMoved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(10);
   });
 
@@ -141,10 +141,10 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm', relics: ['traveler', 'ouroboros'], scoredLines: [0] },
     );
-    // 10 + 10 + 50, plus movement 10 and traveler 15, then Ouroboros ×2.
-    expect(stacked.mills[0]?.raw).toBe(95);
+    // 10 + 10 + 40, plus traveler 15, then Ouroboros ×2.
+    expect(stacked.mills[0]?.raw).toBe(75);
     expect(stacked.mills[0]?.factor).toBe(2);
-    expect(stacked.points).toBe(190);
+    expect(stacked.points).toBe(150);
     expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
     const engine = line(
@@ -160,11 +160,11 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + movement 10 + mason 15 = 55, then ×2 ×3 ×2.
-    expect(engine.mills[0]?.raw).toBe(55);
-    expect(engine.mills[0]?.factor).toBe(12);
-    expect(engine.points).toBe(660);
-    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 2, 3]);
+    // 30 + mason 15 = 45, then Brotherhood ×2, Ouroboros ×2, and Empty Throne ×2.
+    expect(engine.mills[0]?.raw).toBe(45);
+    expect(engine.mills[0]?.factor).toBe(8);
+    expect(engine.points).toBe(360);
+    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 2, 2]);
   });
 
   it('pays emerald for each empty neighbor after the action', () => {
@@ -217,8 +217,8 @@ describe('scoring', () => {
       [7, stone({ id: 'd' })],
     ];
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
-    expect(stacked.mills.every((mill) => mill.factor === 9)).toBe(true);
-    expect(stacked.points).toBe(720);
+    expect(stacked.mills.every((mill) => mill.factor === 6)).toBe(true);
+    expect(stacked.points).toBe(480);
 
     const first = line(
       [
@@ -274,8 +274,8 @@ describe('scoring', () => {
       ],
       { relics: ['traveler'], action: 'move', movedStoneId: 'a' },
     );
-    expect(walked.points).toBe(55);
-    expect(walked.mills[0]?.flats.map((flat) => flat.amount).sort()).toEqual([10, 15]);
+    expect(walked.points).toBe(45);
+    expect(walked.mills[0]?.flats.map((flat) => flat.amount)).toEqual([15]);
     const placed = line(
       [
         [0, stone({ id: 'a' })],
@@ -375,7 +375,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(sparse.points).toBe(240);
+    expect(sparse.points).toBe(160);
   });
 
   it('matches previews to the action, including a reform', () => {
@@ -410,9 +410,9 @@ describe('scoring', () => {
 
     const backPreview = previewMove(moved.state, 3, 2);
     const back = moveStone(moved.state, 3, 2);
-    expect(backPreview?.points).toBe(84);
-    expect(back.score?.points).toBe(84);
-    expect(back.state.score).toBe(114);
+    expect(backPreview?.points).toBe(64);
+    expect(back.score?.points).toBe(64);
+    expect(back.state.score).toBe(94);
     expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(14);
     expect(back.score?.mills[0]?.reformed).toBe(true);
   });

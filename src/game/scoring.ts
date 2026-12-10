@@ -1,7 +1,9 @@
 import { MILLS, NEIGHBORS, completeMillIds, winningColor } from './board';
-import { MOVEMENT_BONUS, hasRelic } from './defs';
+import { hasEnhancement, hasRelic, stoneSignature } from './defs';
 import type {
   ActionScore,
+  EngravingHit,
+  EngravingId,
   FlatBonus,
   MillBreakdown,
   MoneyGain,
@@ -21,6 +23,8 @@ export interface ScoreQuery {
   firstMillScored: boolean;
   action: 'place' | 'move';
   movedStoneId: string | null;
+  placedStoneId?: string | null;
+  engravings?: readonly (readonly EngravingId[])[];
 }
 
 /**
@@ -30,7 +34,7 @@ export interface ScoreQuery {
  * Opening Move is a flat +30 on the action, added after mill multipliers.
  */
 export function evaluateTransition(query: ScoreQuery): ActionScore {
-  const formed = completeMillIds(query.board);
+  const formed = completeMillIds(query.board, query.engravings);
   const previous = new Set(query.previousCompleted);
   const fresh = formed.filter((id) => !previous.has(id));
   const double = fresh.length >= 2;
@@ -39,15 +43,18 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];
   const rubyMap = new Map<string, number>();
+  const infusionMap = new Map<string, number>();
 
   const mills: MillBreakdown[] = fresh.map((millId) => {
     const line = MILLS[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
-    const color = winningColor(stones);
+    const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
+    const color = winningColor(stones, wilds);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
+    const hits: EngravingHit[] = [];
     const parts = stones.map((stone, index) =>
-      stonePart(stone, line[index], query, double, reformed),
+      stonePart(stone, line[index], query, double, reformed, hits),
     );
     const flats = flatBonuses(query, stones);
     const multipliers = multiplierList(query, stones, occupied, double, reformed);
@@ -63,11 +70,18 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     const total = Math.floor(raw * factor);
 
     for (const part of parts) {
-      if (part.type === 'golden') {
-        money.push({ source: 'Golden', amount: 1, stoneId: part.stoneId });
+      const stone = stones.find((entry) => entry.id === part.stoneId);
+      if (stone && hasEnhancement(stone, 'golden')) {
+        money.push({ source: 'Golden', amount: 1, stoneId: part.stoneId, position: part.position });
       }
-      if (part.type === 'ruby') {
+      if (stone && hasEnhancement(stone, 'ruby')) {
         rubyMap.set(part.stoneId, (rubyMap.get(part.stoneId) ?? 0) + 2);
+      }
+      if (marksAt(query, part.position).includes('gilded')) {
+        money.push({ source: 'Gilded', amount: 1, stoneId: part.stoneId, position: part.position });
+      }
+      if (marksAt(query, part.position).includes('infusion')) {
+        infusionMap.set(part.stoneId, (infusionMap.get(part.stoneId) ?? 0) + 2);
       }
     }
     if (hasRelic(query.relics, 'merchants-coin') && !reformed) {
@@ -82,6 +96,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
       flats,
       multipliers,
       factor,
+      hits,
       raw,
       total,
       reformed,
@@ -98,6 +113,10 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     stoneId,
     amount,
   }));
+  const infusionGains: RubyGain[] = [...infusionMap.entries()].map(([stoneId, amount]) => ({
+    stoneId,
+    amount,
+  }));
 
   return {
     mills,
@@ -105,9 +124,14 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     points: mills.reduce((sum, mill) => sum + mill.total, 0) + openingMove,
     money,
     rubyGains,
+    infusionGains,
     relics: [...relics],
     double,
   };
+}
+
+function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
+  return query.engravings?.[position] ?? [];
 }
 
 function stonePart(
@@ -116,16 +140,20 @@ function stonePart(
   query: ScoreQuery,
   double: boolean,
   reformed: boolean,
+  hits: EngravingHit[],
 ): StonePart {
   let amount = stone.baseValue;
   const notes: string[] = [`Base ${stone.baseValue}`];
+  const marks = marksAt(query, position);
+  const movedHere = query.action === 'move' && query.movedStoneId === stone.id;
+  const placedHere = query.action === 'place' && query.placedStoneId === stone.id;
 
-  if (stone.type === 'mercury' && query.action === 'move' && query.movedStoneId === stone.id) {
-    amount += 40;
-    notes.push('Moved +40');
+  if (hasEnhancement(stone, 'mercury') && movedHere) {
+    amount += 30;
+    notes.push('Moved +30');
   }
 
-  if (stone.type === 'emerald') {
+  if (hasEnhancement(stone, 'emerald')) {
     const vacant = NEIGHBORS[position].filter((neighbor) => query.board[neighbor] == null).length;
     if (vacant > 0) {
       amount += 5 * vacant;
@@ -133,14 +161,45 @@ function stonePart(
     }
   }
 
-  if (stone.type === 'sapphire' && !reformed) {
+  if (hasEnhancement(stone, 'sapphire') && !reformed) {
     amount += 15;
     notes.push('New line +15');
   }
 
-  if (stone.type === 'crown' && double) {
+  if (marks.includes('empowered')) {
+    amount += 20;
+    notes.push('Empowered +20');
+    hits.push({ position, id: 'empowered' });
+  }
+  if (marks.includes('momentum') && movedHere) {
+    amount += 30;
+    notes.push('Momentum +30');
+    hits.push({ position, id: 'momentum' });
+  }
+  if (marks.includes('foundation') && placedHere) {
+    amount += 40;
+    notes.push('Foundation +40');
+    hits.push({ position, id: 'foundation' });
+  }
+  if (marks.includes('discovery') && !reformed) {
+    amount += 30;
+    notes.push('Discovery +30');
+    hits.push({ position, id: 'discovery' });
+  }
+  if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
+  if (marks.includes('infusion')) hits.push({ position, id: 'infusion' });
+  if (marks.includes('prismatic') && !hasEnhancement(stone, 'prism')) {
+    hits.push({ position, id: 'prismatic' });
+  }
+
+  if (hasEnhancement(stone, 'crown') && double) {
     amount *= 2;
     notes.push('Crown ×2');
+  }
+  if (marks.includes('royal')) {
+    amount *= 2;
+    notes.push('Royal ×2');
+    hits.push({ position, id: 'royal' });
   }
 
   return {
@@ -158,16 +217,13 @@ function flatBonuses(query: ScoreQuery, stones: Stone[]): FlatBonus[] {
   if (query.millUpgrade > 0) {
     flats.push({ label: 'Mill cut', amount: query.millUpgrade });
   }
-  if (query.action === 'move') {
-    flats.push({ label: 'Movement', amount: MOVEMENT_BONUS });
-  }
   if (hasRelic(query.relics, 'master-mason')) {
     flats.push({ label: 'Master Mason', amount: 15, relic: 'master-mason' });
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') {
     flats.push({ label: 'Traveler', amount: 15, relic: 'traveler' });
   }
-  if (hasRelic(query.relics, 'alchemists-eye') && stones.some((stone) => stone.type === 'prism')) {
+  if (hasRelic(query.relics, 'alchemists-eye') && stones.some((stone) => hasEnhancement(stone, 'prism'))) {
     flats.push({ label: "Alchemist's Eye", amount: 20, relic: 'alchemists-eye' });
   }
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
@@ -194,7 +250,7 @@ function multiplierList(
   if (double && hasRelic(query.relics, 'twin-crown')) {
     multipliers.push({ label: 'Twin Crown', factor: 3, relic: 'twin-crown' });
   }
-  const kinds = new Set(stones.map((stone) => stone.type));
+  const kinds = new Set(stones.map((stone) => stoneSignature(stone)));
   if (kinds.size === 1 && hasRelic(query.relics, 'brotherhood')) {
     multipliers.push({ label: 'Brotherhood', factor: 2, relic: 'brotherhood' });
   }
@@ -202,7 +258,7 @@ function multiplierList(
     multipliers.push({ label: 'Communion', factor: 2, relic: 'communion' });
   }
   if (occupied <= 5 && hasRelic(query.relics, 'empty-throne')) {
-    multipliers.push({ label: 'Empty Throne', factor: 3, relic: 'empty-throne' });
+    multipliers.push({ label: 'Empty Throne', factor: 2, relic: 'empty-throne' });
   }
   return multipliers;
 }
