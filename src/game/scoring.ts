@@ -1,5 +1,5 @@
 import { MILLS, NEIGHBORS, completeMillIds, winningColor } from './board';
-import { hasRelic } from './defs';
+import { MOVEMENT_BONUS, hasRelic } from './defs';
 import type {
   ActionScore,
   FlatBonus,
@@ -121,8 +121,8 @@ function stonePart(
   const notes: string[] = [`Base ${stone.baseValue}`];
 
   if (stone.type === 'mercury' && query.action === 'move' && query.movedStoneId === stone.id) {
-    amount += 20;
-    notes.push('Moved +20');
+    amount += 40;
+    notes.push('Moved +40');
   }
 
   if (stone.type === 'emerald') {
@@ -158,6 +158,9 @@ function flatBonuses(query: ScoreQuery, stones: Stone[]): FlatBonus[] {
   if (query.millUpgrade > 0) {
     flats.push({ label: 'Mill cut', amount: query.millUpgrade });
   }
+  if (query.action === 'move') {
+    flats.push({ label: 'Movement', amount: MOVEMENT_BONUS });
+  }
   if (hasRelic(query.relics, 'master-mason')) {
     flats.push({ label: 'Master Mason', amount: 15, relic: 'master-mason' });
   }
@@ -170,7 +173,7 @@ function flatBonuses(query: ScoreQuery, stones: Stone[]): FlatBonus[] {
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
     flats.push({
       label: "Architect's Seal",
-      amount: 5 * query.scoredLines.length,
+      amount: 10 * query.scoredLines.length,
       relic: 'architects-seal',
     });
   }
@@ -186,20 +189,20 @@ function multiplierList(
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
   if (reformed && hasRelic(query.relics, 'ouroboros')) {
-    multipliers.push({ label: 'Ouroboros', factor: 1.5, relic: 'ouroboros' });
+    multipliers.push({ label: 'Ouroboros', factor: 2, relic: 'ouroboros' });
   }
   if (double && hasRelic(query.relics, 'twin-crown')) {
-    multipliers.push({ label: 'Twin Crown', factor: 2, relic: 'twin-crown' });
+    multipliers.push({ label: 'Twin Crown', factor: 3, relic: 'twin-crown' });
   }
   const kinds = new Set(stones.map((stone) => stone.type));
   if (kinds.size === 1 && hasRelic(query.relics, 'brotherhood')) {
-    multipliers.push({ label: 'Brotherhood', factor: 1.5, relic: 'brotherhood' });
+    multipliers.push({ label: 'Brotherhood', factor: 2, relic: 'brotherhood' });
   }
   if (kinds.size === 3 && hasRelic(query.relics, 'communion')) {
-    multipliers.push({ label: 'Communion', factor: 1.5, relic: 'communion' });
+    multipliers.push({ label: 'Communion', factor: 2, relic: 'communion' });
   }
   if (occupied <= 5 && hasRelic(query.relics, 'empty-throne')) {
-    multipliers.push({ label: 'Empty Throne', factor: 2, relic: 'empty-throne' });
+    multipliers.push({ label: 'Empty Throne', factor: 3, relic: 'empty-throne' });
   }
   return multipliers;
 }

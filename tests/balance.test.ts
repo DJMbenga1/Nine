@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest';
+import { MILLS, MILLS_AT } from '../src/game/board';
+import { PRICES } from '../src/game/defs';
+import {
+  allStones,
+  buyMill,
+  buyRelic,
+  buyStone,
+  createRun,
+  discardStone,
+  leaveShop,
+  moveStone,
+  moveTargets,
+  placeStone,
+  placementTargets,
+  previewMove,
+  previewPlace,
+} from '../src/game/game';
+import type { ActionResult, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+
+const SEEDS = [1, 2, 3, 4, 8, 15, 21, 42];
+
+interface Policy {
+  name: string;
+  relics: RelicId[];
+  stones: StoneType[];
+  buyMill: boolean;
+  choose(state: GameState): ActionResult | null;
+}
+
+function compatible(group: Stone[]): boolean {
+  const anchors = group.filter((stone) => stone.type !== 'prism');
+  if (anchors.length === 0) return false;
+  return anchors.every((stone) => stone.color === anchors[0].color);
+}
+
+function develop(state: GameState, stone: Stone, pos: number): number {
+  let score = 0;
+  for (const millId of MILLS_AT[pos]) {
+    const others = MILLS[millId].filter((point) => point !== pos).map((point) => state.board[point]).filter((entry): entry is Stone => !!entry);
+    if (others.length && !compatible([stone, ...others])) score -= 2;
+    else score += others.length === 0 ? 1 : 8;
+  }
+  return score;
+}
+
+function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
+  const occupied = state.board.filter(Boolean).length;
+  const options: { points: number; doubles: number; play: () => ActionResult }[] = [];
+  if (placeWhenFull || occupied < 5) {
+    for (let index = 0; index < state.hand.length; index++) {
+      for (const pos of placementTargets(state)) {
+        const preview = previewPlace(state, index, pos);
+        options.push({
+          points: preview?.points ?? -1,
+          doubles: preview?.double ? 1 : 0,
+          play: () => placeStone(state, index, pos),
+        });
+      }
+    }
+  }
+  for (let from = 0; from < 24; from++) {
+    if (!state.board[from]) continue;
+    for (const to of moveTargets(state, from)) {
+      const preview = previewMove(state, from, to);
+      options.push({
+        points: preview?.points ?? -1,
+        doubles: preview?.double ? 1 : 0,
+        play: () => moveStone(state, from, to),
+      });
+    }
+  }
+  options.sort((a, b) => b.doubles - a.doubles || b.points - a.points);
+  if (options[0] && options[0].points > 0) return options[0].play();
+  if (state.completedMills.length) {
+    for (const millId of state.completedMills) {
+      for (const pos of MILLS[millId]) {
+        const dest = moveTargets(state, pos)[0];
+        if (dest != null) return moveStone(state, pos, dest);
+      }
+    }
+  }
+  if (!placeWhenFull && occupied >= 5) {
+    for (let from = 0; from < 24; from++) {
+      const dest = moveTargets(state, from)[0];
+      if (dest != null) return moveStone(state, from, dest);
+    }
+    if (state.bag.length > 0 && state.hand.length > 0) return discardStone(state, 0);
+    return null;
+  }
+  let placement: { score: number; play: () => ActionResult } | null = null;
+  for (let index = 0; index < state.hand.length; index++) {
+    for (const pos of placementTargets(state)) {
+      const score = develop(state, state.hand[index], pos);
+      if (!placement || score > placement.score) {
+        placement = { score, play: () => placeStone(state, index, pos) };
+      }
+    }
+  }
+  if (placement && placement.score > 0) return placement.play();
+  if (state.bag.length > 0 && state.hand.length > 0) return discardStone(state, 0);
+  if (placement) return placement.play();
+  return null;
+}
+
+const POLICIES: Policy[] = [
+  {
+    name: 'greedy',
+    buyMill: true,
+    relics: ['empty-throne', 'ouroboros', 'twin-crown', 'master-mason', 'traveler', 'hourglass', 'brotherhood', 'architects-seal', 'alchemists-eye', 'merchants-coin', 'opening-move', 'communion'],
+    stones: ['ruby', 'mercury', 'crown', 'prism', 'sapphire', 'golden', 'emerald'],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'plain',
+    buyMill: false,
+    relics: [],
+    stones: [],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'movement',
+    buyMill: true,
+    relics: ['ouroboros', 'traveler', 'empty-throne', 'hourglass', 'master-mason'],
+    stones: ['mercury', 'ruby'],
+    choose: (state) => greedy(state, false),
+  },
+  {
+    name: 'double',
+    buyMill: false,
+    relics: ['twin-crown', 'ouroboros', 'empty-throne'],
+    stones: ['crown', 'prism'],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'ruby',
+    buyMill: true,
+    relics: ['ouroboros', 'hourglass', 'master-mason'],
+    stones: ['ruby'],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'economy',
+    buyMill: false,
+    relics: ['merchants-coin', 'opening-move'],
+    stones: ['golden'],
+    choose: (state) => greedy(state, true),
+  },
+];
+
+function shop(state: GameState, policy: Policy): GameState {
+  if (state.phase !== 'shop' || !state.shop) return state;
+  if (policy.buyMill && !state.shop.millSold && state.money >= PRICES.mill) {
+    const bought = buyMill(state);
+    if (bought.ok) state = bought.state;
+  }
+  for (const id of policy.relics) {
+    if (!state.shop) break;
+    const index = state.shop.relics.findIndex((offer) => offer.id === id && !offer.sold);
+    if (index < 0 || state.money < PRICES.relic) continue;
+    const bought = buyRelic(state, index);
+    if (bought.ok) state = bought.state;
+  }
+  for (const type of policy.stones) {
+    if (!state.shop) break;
+    const index = state.shop.stones.findIndex((offer) => offer.type === type && !offer.sold);
+    if (index < 0 || state.money < PRICES.stone) continue;
+    const ordinary = [...state.bag, ...state.hand, ...state.discard, ...state.board.filter((entry): entry is Stone => !!entry)]
+      .find((stone) => stone.type === 'ordinary');
+    if (!ordinary) break;
+    const bought = buyStone(state, index, ordinary.id);
+    if (bought.ok) state = bought.state;
+  }
+  return leaveShop(state);
+}
+
+function play(seed: number, policy: Policy) {
+  let state = createRun(seed);
+  let guard = 0;
+  while (state.phase !== 'victory' && state.phase !== 'defeat' && guard < 500) {
+    if (state.phase === 'shop') state = shop(state, policy);
+    else {
+      const result = policy.choose(state);
+      if (!result?.ok) break;
+      state = result.state;
+    }
+    guard += 1;
+  }
+  return state;
+}
+
+describe('balance survey', () => {
+  it('finishes every scripted build without losing a stone', () => {
+    const lines: string[] = [];
+    for (const policy of POLICIES) {
+      const results = SEEDS.map((seed) => {
+        const state = play(seed, policy);
+        expect(new Set(allStones(state).map((stone) => stone.id)).size).toBe(15);
+        expect(state.phase === 'victory' || state.phase === 'defeat').toBe(true);
+        return state;
+      });
+      const wins = results.filter((state) => state.phase === 'victory').length;
+      const worst = Math.min(...results.map((state) => state.round));
+      const bestScore = Math.max(...results.map((state) => state.highestAction));
+      const purse = Math.round(results.reduce((sum, state) => sum + state.money, 0) / results.length);
+      lines.push(`${policy.name}: ${wins}/8 wins, earliest end r${worst}, best action ${bestScore}, avg purse $${purse}`);
+    }
+    console.log(lines.join('\n'));
+    expect(lines).toHaveLength(POLICIES.length);
+  });
+});

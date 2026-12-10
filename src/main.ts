@@ -1,5 +1,6 @@
 import { createSounds, unlockAudio } from './audio';
 import { millCenter, POSITIONS } from './game/board';
+import { MOVEMENT_BONUS } from './game/defs';
 import {
   buyMill,
   buyRelic,
@@ -21,7 +22,7 @@ import {
   setTarget,
   upgradeStone,
 } from './game/game';
-import type { ActionResult, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
 import { createView, type Model } from './view';
 
 interface Session {
@@ -150,24 +151,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   buyRelic(offer) {
     const game = session.game;
     if (!game || game.phase !== 'shop') return;
-    if (game.relics.length >= 5) {
-      session.picking = { kind: 'relic', offer };
-      paint();
-      return;
-    }
     const result = buyRelic(game, offer);
     if (!result.ok) return;
     session.game = result.state;
-    sound.buy();
-    paint();
-  },
-  chooseRelic(id) {
-    const game = session.game;
-    if (!game || !session.picking || session.picking.kind !== 'relic') return;
-    const result = buyRelic(game, session.picking.offer, id);
-    if (!result.ok) return;
-    session.game = result.state;
-    session.picking = null;
     sound.buy();
     paint();
   },
@@ -295,14 +281,26 @@ async function resolve(result: ActionResult) {
       }
       session.hot = null;
       const center = millCenter(mill.millId);
-      view.floatAt(center.x, center.y, millLabel(mill), 'gold');
+      const movement = mill.flats.find((flat) => flat.label === 'Movement');
+      if (movement) {
+        view.floatAt(center.x, Math.max(8, center.y - 10), `Move +${movement.amount}`, 'move');
+      }
+      const detail = breakdownLabel(mill);
+      if (detail) view.floatAt(center.x, center.y - 4, detail, 'detail');
+      view.floatAt(center.x, center.y + (detail ? 7 : 0), String(mill.total), mill.total >= 120 ? 'surge' : 'gold');
+      paint();
       cursor += mill.total;
       await animateScore(cursor);
-      await wait(80);
+      await wait(mill.total >= 120 ? 120 : 70);
+    }
+    showGrowth(score);
+    if (score.rubyGains.length > 0 || score.money.length > 0) {
+      paint();
+      await wait(180);
     }
     if (score.openingMove) {
       session.flash = score.relics;
-      view.floatAt(50, 44, '+30', 'gold');
+      view.floatAt(50, 44, 'Opening +30', 'gold');
       paint();
       cursor += score.openingMove;
       await animateScore(cursor);
@@ -393,6 +391,7 @@ function present(): Model {
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
+    scoring: scoringTargets(game, playingNow, legal),
     preview: preview.mills,
     glow: session.glow,
     forecast: preview.forecast,
@@ -417,6 +416,12 @@ function present(): Model {
   };
 }
 
+function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {
+  if (!game || !playingNow || session.selectedPos == null) return [];
+  const from = session.selectedPos;
+  return legal.filter((pos) => (previewMove(game, from, pos)?.mills.length ?? 0) > 0);
+}
+
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
   if (session.selectedHand != null) return placementTargets(game);
@@ -435,7 +440,13 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const stone = session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   return {
     mills: score?.mills.map((mill) => ({ id: mill.millId, color: mill.color })) ?? [],
-    forecast: score && score.points > 0 ? { pos: session.hover, points: score.points } : null,
+    forecast: score && score.points > 0
+      ? {
+          pos: session.hover,
+          points: score.points,
+          move: score.mills.some((mill) => mill.flats.some((flat) => flat.amount === MOVEMENT_BONUS && flat.label === 'Movement')),
+        }
+      : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
 }
@@ -488,8 +499,23 @@ function clearFx() {
   session.scorePulse = false;
 }
 
-function millLabel(mill: MillBreakdown): string {
-  return mill.factor === 1 ? String(mill.total) : `×${mill.factor}  ${mill.total}`;
+function breakdownLabel(mill: MillBreakdown): string {
+  const flats = mill.flats
+    .filter((flat) => flat.label !== 'Movement')
+    .map((flat) => `${flat.label} +${flat.amount}`);
+  const multipliers = mill.multipliers.map((mult) => `${mult.label} ×${mult.factor}`);
+  return [...flats, ...multipliers].join('\n');
+}
+
+function showGrowth(score: ActionScore) {
+  const board = session.snap?.board ?? [];
+  for (const gain of score.rubyGains) {
+    const pos = board.findIndex((stone) => stone?.id === gain.stoneId);
+    const point = pos >= 0 ? POSITIONS[pos] : { x: 50, y: 50 };
+    view.floatAt(point.x, Math.max(8, point.y - 8), `Ruby +${gain.amount}`, 'ruby');
+  }
+  const purse = score.money.reduce((sum, gain) => sum + gain.amount, 0);
+  if (purse > 0) view.floatAt(50, 14, `+$${purse}`, 'purse');
 }
 
 function wait(ms: number): Promise<void> {

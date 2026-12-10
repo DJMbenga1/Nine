@@ -2,9 +2,9 @@ import { areAdjacent, completeMillIds, emptyBoard, NEIGHBORS } from './board';
 import {
   BASE_VALUE,
   HAND_SIZE,
+  HOURGLASS_ACTIONS,
   PRICES,
   RELIC_IDS,
-  RELIC_LIMIT,
   SPECIAL_TYPES,
   STARTING_ACTIONS,
   STARTING_MONEY,
@@ -201,11 +201,7 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
   };
 }
 
-export function buyRelic(
-  state: GameState,
-  offerIndex: number,
-  replace?: RelicId,
-): ActionResult {
+export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
@@ -213,14 +209,7 @@ export function buyRelic(
   if (state.money < PRICES.relic) return fail(state, 'funds');
   if (state.relics.includes(offer.id)) return fail(state, 'relic-owned');
 
-  let relics = state.relics.slice();
-  if (relics.length >= RELIC_LIMIT) {
-    if (!replace || !relics.includes(replace) || replace === offer.id) {
-      return fail(state, 'relic-full');
-    }
-    relics = relics.filter((id) => id !== replace);
-  }
-  relics = [...relics, offer.id];
+  const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
   return {
@@ -289,7 +278,6 @@ export function grantMoney(state: GameState, amount: number): GameState {
 export function grantRelic(state: GameState, id: RelicId): GameState {
   if (!RELIC_IDS.includes(id)) return state;
   if (state.relics.includes(id)) return state;
-  if (state.relics.length >= RELIC_LIMIT) return state;
   return {
     ...state,
     relics: [...state.relics, id],
@@ -342,7 +330,7 @@ function beginRound(state: GameState): GameState {
     discard: [],
     board: emptyBoard(),
     score: 0,
-    actions: STARTING_ACTIONS + (hasRelic(state.relics, 'hourglass') ? 2 : 0),
+    actions: STARTING_ACTIONS + (hasRelic(state.relics, 'hourglass') ? HOURGLASS_ACTIONS : 0),
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,

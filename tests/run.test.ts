@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearReward, targetForRound } from '../src/game/defs';
+import { RELIC_IDS, clearReward, targetForRound } from '../src/game/defs';
 import {
   allStones,
   buyMill,
@@ -30,7 +30,7 @@ function census(state: GameState): string[] {
 describe('rounds, economy, and determinism', () => {
   it('deals 15 ordinary stones and a seeded opening hand', () => {
     const run = createRun(42);
-    expect(run.money).toBe(4);
+    expect(run.money).toBe(6);
     expect(run.actions).toBe(14);
     expect(run.target).toBe(60);
     expect(run.hand).toHaveLength(4);
@@ -133,7 +133,7 @@ describe('rounds, economy, and determinism', () => {
     expect(ordinary).toBeTruthy();
     state = setTarget(state, 0);
     expect(state.phase).toBe('shop');
-    expect(state.money).toBe(4 + clearReward(14));
+    expect(state.money).toBe(6 + clearReward(14));
     expect(state.shop?.stones).toHaveLength(2);
     expect(state.shop?.relics).toHaveLength(2);
     expect(state.bag).toHaveLength(15);
@@ -154,13 +154,13 @@ describe('rounds, economy, and determinism', () => {
     expect(upgraded?.type).toBe(stoneOffer);
     expect(upgraded?.color).toBe(ordinary!.color);
     expect(upgraded?.baseValue).toBe(10);
-    expect(state.money).toBe(12 - 3);
+    expect(state.money).toBe(13);
     expect(buyStone(state, 0, ordinary!.id).ok).toBe(false);
 
     const relicId = state.shop!.relics[0].id;
     state = buyRelic(state, 0).state;
     expect(state.relics).toEqual([relicId]);
-    expect(state.money).toBe(9 - 5);
+    expect(state.money).toBe(8);
 
     state = { ...state, money: 20 };
     state = buyMill(state).state;
@@ -197,7 +197,7 @@ describe('rounds, economy, and determinism', () => {
     expect(census(carried)).toHaveLength(15);
   });
 
-  it('replaces a relic at the limit and starts later rounds with the hourglass', () => {
+  it('keeps every relic and starts later rounds with the hourglass', () => {
     let state = setTarget(createRun(3), 0);
     state = {
       ...state,
@@ -213,28 +213,36 @@ describe('rounds, economy, and determinism', () => {
         millSold: false,
       },
     };
-    expect(buyRelic(state, 0).reason).toBe('relic-full');
-    state = buyRelic(state, 0, 'traveler').state;
-    expect(state.relics).not.toContain('traveler');
+    state = buyRelic(state, 0).state;
+    expect(state.relics).toContain('traveler');
     expect(state.relics).toContain('twin-crown');
     expect(state.relics).toContain('hourglass');
-    expect(state.relics).toHaveLength(5);
+    expect(state.relics).toHaveLength(6);
     expect(state.relicsAcquired).toContain('traveler');
     expect(state.relicsAcquired).toContain('twin-crown');
+    expect(buyRelic({ ...state, shop: { ...state.shop!, relics: [{ id: 'twin-crown', sold: false }] } }, 0).reason).toBe('relic-owned');
 
     const next = leaveShop(state);
-    expect(next.actions).toBe(16);
+    expect(next.actions).toBe(17);
     const granted = grantRelic(restartRound(createRun(1)), 'hourglass');
     expect(granted.actions).toBe(14);
-    expect(restartRound(granted).actions).toBe(16);
+    expect(restartRound(granted).actions).toBe(17);
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
+
+    const owned = RELIC_IDS.slice(0, RELIC_IDS.length - 1);
+    const almost = setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0);
+    expect(almost.shop?.relics).toHaveLength(1);
+    expect(almost.shop?.relics[0]?.id).toBe(RELIC_IDS[RELIC_IDS.length - 1]);
+    const full = setTarget({ ...createRun(4), relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }, 0);
+    expect(full.shop?.relics).toHaveLength(0);
+    expect(full.shop?.stones).toHaveLength(2);
   });
 
   it('opens victory on round nine and endless targets rise by half', () => {
-    expect(targetForRound(9)).toBe(1200);
-    expect(targetForRound(10)).toBe(1800);
-    expect(targetForRound(11)).toBe(2700);
-    expect(targetForRound(12)).toBe(4050);
+    expect(targetForRound(9)).toBe(600);
+    expect(targetForRound(10)).toBe(900);
+    expect(targetForRound(11)).toBe(1350);
+    expect(targetForRound(12)).toBe(2025);
 
     let state = createRun(8);
     state = { ...state, round: 9, target: 50 };
@@ -246,7 +254,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.endless).toBe(true);
     state = leaveShop(state);
     expect(state.round).toBe(10);
-    expect(state.target).toBe(1800);
+    expect(state.target).toBe(900);
     expect(state.phase).toBe('playing');
     expect(state.actions).toBe(14);
   });
@@ -263,7 +271,7 @@ describe('rounds, economy, and determinism', () => {
     state = moveStone(state, 2, 3).state;
     expect(state.score).toBe(30);
     const won = moveStone(state, 3, 2);
-    expect(won.state.score).toBe(60);
+    expect(won.state.score).toBe(70);
     expect(won.outcome).toBe('win');
     expect(won.state.phase).toBe('shop');
     expect(won.state.totalMills).toBe(2);
@@ -274,7 +282,7 @@ describe('rounds, economy, and determinism', () => {
     const state = createRun(4);
     const ended = setActions(state, 0);
     expect(ended.phase).toBe('defeat');
-    expect(ended.money).toBe(4);
+    expect(ended.money).toBe(6);
     expect(ended.score).toBe(0);
   });
 });

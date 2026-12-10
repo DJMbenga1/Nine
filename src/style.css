@@ -152,6 +152,32 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .example strong { letter-spacing: 0.06em; }
 
+.shuttle {
+  margin: 4px 0 16px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.shuttle svg { width: min(260px, 100%); height: auto; }
+
+.shuttle line, .shuttle-arrow {
+  stroke: #e4c98a;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shuttle-stone { fill: #9c2b32; stroke: #f3d2c4; stroke-width: 2; }
+.shuttle-open { fill: none; stroke: #e4c98a; stroke-width: 2; stroke-dasharray: 3 2; }
+
+.shuttle figcaption {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
 .table {
   min-height: 100vh;
   display: grid;
@@ -230,16 +256,29 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .actions.low { color: var(--danger); }
 
-.relics { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 160px; }
+.relics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1 1 220px;
+  min-width: 160px;
+  max-height: 88px;
+  overflow-y: auto;
+  align-content: flex-start;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(228, 201, 138, 0.55) transparent;
+}
 
 .relic {
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 2px 8px;
   color: var(--brass-bright);
   background: rgba(12, 8, 6, 0.35);
-  font-size: 13px;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 .relic.flash { animation: relicflash 650ms ease; }
@@ -360,6 +399,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 12px rgba(255, 214, 140, 0.95);
 }
 
+.seat.scores {
+  background: radial-gradient(circle at 50% 38%, #fff1cc, #c9a15a 58%, #6d4a22 100%);
+  border-color: #fff6df;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 0 16px rgba(255, 220, 150, 1);
+}
+
 .seat.origin { border-color: #fff6df; }
 
 .piece {
@@ -401,12 +446,15 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   background: #1a120c;
   color: var(--brass-bright);
   border: 1px solid var(--brass);
-  border-radius: 999px;
-  padding: 2px 8px;
+  border-radius: 12px;
+  padding: 3px 8px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   letter-spacing: 0.04em;
+  white-space: pre;
+  text-align: center;
+  line-height: 1.15;
 }
 
 .float {
@@ -420,6 +468,26 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .float.gold { color: #ffe7a8; font-size: 22px; }
+.float.surge {
+  color: #fff6df;
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 12px rgba(255, 220, 150, 0.85), 0 2px 4px #000;
+}
+.float.detail {
+  color: #f3e2b6;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+.float.ruby { color: #ffb4c4; font-size: 14px; letter-spacing: 0.08em; }
+.float.purse { color: #ffe7a8; font-size: 18px; letter-spacing: 0.08em; }
+.float.move {
+  color: #fff6df;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 .float.red { color: #ffc7be; }
 .float.blue { color: #d5e2ff; }
 .float.green { color: #c9f0d4; }
