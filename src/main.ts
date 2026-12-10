@@ -34,13 +34,13 @@ import {
   upgradeStone,
 } from './game/game';
 import type { ActionResult, ActionScore, BoardId, EngravingId, GameState, InstrumentId, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
-import { createView, type Model } from './view';
+import { createView, type Model, type Pace } from './view';
 
 interface Session {
   screen: Model['screen'];
   game: GameState | null;
   muted: boolean;
-  fast: boolean;
+  pace: Pace;
   debug: boolean;
   selectedHand: number | null;
   selectedPos: number | null;
@@ -72,7 +72,7 @@ const session: Session = {
   screen: 'title',
   game: null,
   muted: readFlag('ninefold-mute'),
-  fast: readFlag('ninefold-fast'),
+  pace: readPace(),
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
   selectedPos: null,
@@ -114,8 +114,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   togglePace() {
-    session.fast = !session.fast;
-    writeFlag('ninefold-fast', session.fast);
+    session.pace = session.pace === 'tempo' ? 'fast' : session.pace === 'fast' ? 'skip' : 'tempo';
+    writePace(session.pace);
     paint();
   },
   toggleDebug() {
@@ -515,14 +515,26 @@ async function resolve(result: ActionResult) {
       session.glow = [{ id: mill.millId, color: mill.color }];
       session.lit = [...new Set(mill.hits.map((hit) => hit.position))];
       paint();
-      for (const part of mill.parts) {
+      const crowded = session.pace !== 'tempo' && mill.parts.length > 6;
+      const shownParts = crowded
+        ? mill.parts.filter((part) => !part.notes.includes('Retrigger') && !part.notes.includes('Echo')).slice(0, 3)
+        : mill.parts;
+      for (const part of shownParts) {
         session.hot = part.stoneId;
-        const tone = part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
+        const again = part.notes.includes('Retrigger') || part.notes.includes('Echo') || part.notes.includes('Ember again');
+        const tone = again ? 'retrigger' : part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
         const point = boardOf(session.game?.boardId ?? 'classic').points[part.position];
-        const mark = part.notes.find((note) => note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger');
+        const mark = part.notes.find((note) => note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger' || note === 'Echo');
+        if (again) sound.retrigger();
         view.floatAt(point.x, point.y, mark ? `${mark} +${part.amount}` : `+${part.amount}`, tone);
         paint();
         await pace(70);
+      }
+      if (crowded && mill.parts.length > shownParts.length) {
+        const center = millCenter(mill.millId, boardOf(session.game?.boardId ?? 'classic'));
+        view.floatAt(center.x, center.y - 8, `+${mill.parts.length - shownParts.length} more`, 'retrigger');
+        sound.retrigger();
+        paint();
       }
       session.hot = null;
       const center = millCenter(mill.millId, boardOf(session.game?.boardId ?? 'classic'));
@@ -559,10 +571,11 @@ async function resolve(result: ActionResult) {
       session.lit = [award.position];
       session.flash = score.relics.filter((id) => id === 'perpetuity' || id === 'amplifier' || id === 'aftershock' || id === 'ouroboric-echo');
       const center = millCenter(award.millId, boardOf(session.game?.boardId ?? 'classic'));
-      view.floatAt(center.x, center.y, `+${award.points}`, rising ? 'rising' : 'resonance');
+      const road = award.road ? ` · road +${award.road}` : '';
+      view.floatAt(center.x, center.y, `+${award.points + award.road}${road}`, rising ? 'rising' : 'resonance');
       sound.pulse(step, rising);
       paint();
-      cursor += award.points;
+      cursor += award.points + award.road;
       await animateScore(cursor);
       await pace(rising ? 160 : 110);
     }
@@ -606,6 +619,14 @@ async function resolve(result: ActionResult) {
     if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
       paint();
       await pace(180);
+    }
+    for (const bonus of score.bonuses) {
+      view.floatAt(50, 34, `${bonus.label} +${bonus.amount}`, 'gold');
+      if (bonus.label === 'The Returning Note') sound.retrigger();
+      paint();
+      cursor += bonus.amount;
+      await animateScore(cursor);
+      await pace(session.pace === 'skip' ? 0 : 80);
     }
     if (score.openingMove) {
       session.flash = score.relics;
@@ -656,7 +677,8 @@ function animateScore(target: number): Promise<void> {
   const start = performance.now();
   return new Promise((resolve) => {
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / 280);
+      const duration = session.pace === 'skip' ? 1 : session.pace === 'fast' ? 70 : 280;
+      const t = Math.min(1, (now - start) / duration);
       const eased = 1 - (1 - t) ** 2;
       session.shownScore = Math.round(from + (target - from) * eased);
       session.scorePulse = false;
@@ -689,12 +711,15 @@ function present(): Model {
   return {
     screen: session.screen,
     muted: session.muted,
-    fast: session.fast,
+    pace: session.pace,
     debug: session.debug,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,
     shownScore: session.shownScore,
+    scoreExact: game?.scoreExact ?? String(session.shownScore),
     target: game?.target ?? 60,
+    targetExact: game?.targetExact ?? String(game?.target ?? 60),
+    freeService: !!game && game.relics.includes('the-bargain') && !game.memory.bargain,
     actions: session.snap?.actions ?? game?.actions ?? 0,
     money: session.snap?.money ?? game?.money ?? 0,
     relics: game?.relics ?? [],
@@ -804,7 +829,8 @@ function forecastLabel(score: ActionScore): string {
   }
   for (const copied of copies) names.push(copied);
   if (score.removed.length > 0) names.push('Ember leaves the board');
-  const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
+  const resonance = score.resonance.reduce((sum, award) => sum + award.points + award.road, 0) + score.aftershock;
+  for (const bonus of score.bonuses) names.push(`${bonus.label} +${bonus.amount}`);
   if (resonance > 0) names.push(`Resonance +${resonance}`);
   return names.join('\n');
 }
@@ -898,7 +924,23 @@ function wait(ms: number): Promise<void> {
 }
 
 function pace(ms: number): Promise<void> {
-  return wait(session.fast ? Math.max(16, Math.round(ms * 0.4)) : ms);
+  if (session.pace === 'skip') return wait(0);
+  if (session.pace === 'fast') return wait(Math.max(12, Math.round(ms * 0.28)));
+  return wait(ms);
+}
+
+function readPace(): Pace {
+  try {
+    const saved = localStorage.getItem('ninefold-pace');
+    if (saved === 'tempo' || saved === 'fast' || saved === 'skip') return saved;
+    if (localStorage.getItem('ninefold-fast') === '1') return 'fast';
+  } catch { /* private mode */ }
+  return 'tempo';
+}
+
+function writePace(pace: Pace) {
+  try { localStorage.setItem('ninefold-pace', pace); }
+  catch { /* private mode */ }
 }
 
 function freshSeed(): number {

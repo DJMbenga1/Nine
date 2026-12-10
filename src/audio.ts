@@ -62,6 +62,7 @@ export interface Sounds {
   discard(): void;
   mill(double: boolean): void;
   pulse(step: number, rising: boolean): void;
+  retrigger(): void;
   clack(step: number): void;
   reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
   buy(): void;
@@ -103,6 +104,11 @@ export function createSounds(muted: () => boolean): Sounds {
           tone(ctx, 196, 0.4, 'sine', 0.05, 0);
           tone(ctx, 784, 0.42, 'triangle', 0.04, 0.16);
         }
+      });
+    },
+    retrigger() {
+      play((ctx) => {
+        tone(ctx, 659, 0.12, 'triangle', 0.035, 0, 494);
       });
     },
     pulse(step, rising) {

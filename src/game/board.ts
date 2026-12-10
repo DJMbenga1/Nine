@@ -1,7 +1,7 @@
 import { BOARDS, boardOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
 import { hasEnhancement } from './defs';
-import type { BoardId, Color, EngravingId, Stone } from './types';
+import type { BoardId, EngravingId, MillColor, Stone } from './types';
 
 export type { BoardGeometry, Point };
 export { BOARDS, BOARD_IDS, boardOf, isBoardAvailable, uncoveredLinks } from './boards';
@@ -40,23 +40,35 @@ export function areAdjacent(a: number, b: number, geometry: BoardGeometry = CLAS
  * Prisms are wild. A line of only prisms is not a mill.
  * A wild cannot bridge two different colors.
  */
-function isWild(stone: Stone, positional: boolean): boolean {
-  return positional || stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
+export function isWildStone(stone: Stone, positional = false, wildId = false): boolean {
+  return positional || wildId || stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
+}
+
+export function isOrdinaryColor(color: string | null | undefined): color is 'red' | 'blue' | 'green' {
+  return color === 'red' || color === 'blue' || color === 'green';
 }
 
 export function winningColor(
   stones: readonly (Stone | null)[],
   wildAt: readonly boolean[] = [],
-): Color | null {
+  trinity = false,
+): MillColor | null {
   if (stones.length !== 3 || stones.some((stone) => stone == null)) return null;
   const present = stones as Stone[];
-  const anchors = present.filter((stone, index) => !isWild(stone, wildAt[index] === true));
+  const wilds = present.map((stone, index) => isWildStone(stone, wildAt[index] === true));
+  const anchors = present.filter((_, index) => !wilds[index]);
   if (anchors.length === 0) return null;
   const color = anchors[0].color;
-  for (const stone of anchors) {
-    if (stone.color !== color) return null;
+  if (anchors.every((stone) => stone.color === color) && isOrdinaryColor(color)) return color;
+  if (
+    trinity
+    && anchors.length === 3
+    && anchors.every((stone) => isOrdinaryColor(stone.color))
+    && new Set(anchors.map((stone) => stone.color)).size === 3
+  ) {
+    return 'trinity';
   }
-  return color;
+  return null;
 }
 
 export function completeMillIds(
@@ -64,6 +76,7 @@ export function completeMillIds(
   engravings?: readonly (readonly EngravingId[])[],
   geometry: BoardGeometry = CLASSIC,
   wildIds: readonly string[] = [],
+  trinity = false,
 ): number[] {
   const ids: number[] = [];
   for (let i = 0; i < geometry.mills.length; i++) {
@@ -73,7 +86,7 @@ export function completeMillIds(
       const engraved = engravings?.[pos]?.includes('prismatic') ?? false;
       return engraved || (!!stone && wildIds.includes(stone.id));
     });
-    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds)) ids.push(i);
+    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds, trinity)) ids.push(i);
   }
   return ids;
 }

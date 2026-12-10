@@ -37,7 +37,15 @@ export type StoneType =
   | 'crown'
   | 'emerald'
   | 'sapphire'
-  | 'prism';
+  | 'prism'
+  | 'amethyst'
+  | 'onyx'
+  | 'quartz'
+  | 'opal'
+  | 'amber'
+  | 'jasper'
+  | 'topaz'
+  | 'obsidian';
 
 export type EngravingId =
   | 'empowered'
@@ -49,7 +57,17 @@ export type EngravingId =
   | 'foundation'
   | 'discovery'
   | 'conductor'
-  | 'amplifying-seal';
+  | 'amplifying-seal'
+  | 'echo'
+  | 'sanctuary'
+  | 'convergence'
+  | 'reservoir'
+  | 'anchor'
+  | 'lens'
+  | 'chromatic-seal'
+  | 'keystone'
+  | 'palimpsest'
+  | 'crucible';
 
 export type RelicId =
   | 'ouroboros'
@@ -69,7 +87,52 @@ export type RelicId =
   | 'isolation'
   | 'aftershock'
   | 'ouroboric-echo'
-  | 'the-hermit';
+  | 'the-hermit'
+  | 'first-principles'
+  | 'the-grand-design'
+  | 'the-ninth-bell'
+  | 'the-rosetta-stone'
+  | 'the-second-draft'
+  | 'crown-of-rings'
+  | 'threefold-pact'
+  | 'the-menagerie'
+  | 'the-unremarkable'
+  | 'second-life'
+  | 'hall-of-mirrors'
+  | 'gilded-lineage'
+  | 'redoubled'
+  | 'the-last-word'
+  | 'the-inheritance'
+  | 'the-collectors-eye'
+  | 'the-unadorned'
+  | 'the-single-cut'
+  | 'the-lapidary'
+  | 'the-prodigy'
+  | 'sympathetic-cut'
+  | 'chromatic-bridge'
+  | 'ancient-foundation'
+  | 'the-junction'
+  | 'the-chisel'
+  | 'the-long-road'
+  | 'harmonic-crown'
+  | 'the-returning-note'
+  | 'the-collector'
+  | 'crownless-fortune'
+  | 'the-bargain'
+  | 'small-fortune'
+  | 'the-hoarder'
+  | 'the-dividend'
+  | 'the-mint'
+  | 'trinity'
+  | 'monochrome'
+  | 'the-wild-court'
+  | 'the-pendulum'
+  | 'the-accompanist'
+  | 'the-unplayed'
+  | 'the-colorless-crown';
+
+/** The color a mill is allowed to claim. Trinity is a mill identity, not a stone color. */
+export type MillColor = OrdinaryColor | 'trinity';
 
 export type FormationId =
   | 'simple'
@@ -84,6 +147,39 @@ export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
+
+/**
+ * Facts remembered across actions. Scoring reads this snapshot and returns the next one.
+ * Counters describe completed actions, so the action being resolved is not included yet.
+ */
+export interface RoundMemory {
+  /** Completed actions the current occupant has already spent on this point. */
+  tenure: number[];
+  /** Direct mill activations already resolved at this point during the round. */
+  reservoir: number[];
+  /** Previous ordinary mill color scored through this point. */
+  seal: (OrdinaryColor | null)[];
+  /** Stone ids, sorted, from the previous time each line scored. */
+  cast: string[];
+  /** Formation types scored by earlier actions this round. */
+  seen: FormationId[];
+  ninth: boolean;
+  secondLife: boolean;
+  sanctuary: boolean[];
+  echo: boolean[];
+  amber: string[];
+  /** `${stoneId}:${formation}` keys already paid this round. */
+  jasper: string[];
+  topaz: string[];
+  mint: OrdinaryColor[];
+  lastAction: 'place' | 'move' | null;
+  accompanist: boolean;
+  /** Perfect Rings completed this round, in completion order. */
+  rings: number[];
+  /** Money actually paid during the current shop visit. */
+  spent: number;
+  bargain: boolean;
+}
 
 export interface Stone {
   id: string;
@@ -155,9 +251,13 @@ export interface GameState {
   endless: boolean;
   /** Score for the current round. Kept on the shop screen as the round's result. */
   score: number;
+  /** Exact round score, including totals past the safe integer range. */
+  scoreExact: string;
   /** Sum of every point scored this run. */
   runScore: number;
+  runExact: string;
   target: number;
+  targetExact: string;
   actions: number;
   money: number;
   /** Flat points added to every mill. Kept for a run that already bought the old mill cut. */
@@ -201,10 +301,14 @@ export interface GameState {
   totalDoubles: number;
   roundDoubles: number;
   highestAction: number;
+  highestExact: string;
   bestAtRoundStart: number;
+  bestExactAtRoundStart: string;
   lastReward: number;
   phase: Phase;
   shop: Shop | null;
+  /** Round counters. Reset when a round begins, except shop spending which is settled then. */
+  memory: RoundMemory;
 }
 
 export interface StonePart {
@@ -213,6 +317,8 @@ export interface StonePart {
   type: StoneType;
   color: Color;
   amount: number;
+  /** Exact contribution when amount is capped at the safe integer edge. */
+  exact?: string;
   notes: string[];
 }
 
@@ -235,7 +341,7 @@ export interface EngravingHit {
 
 export interface MillBreakdown {
   millId: number;
-  color: Color;
+  color: MillColor;
   parts: StonePart[];
   flats: FlatBonus[];
   multipliers: Multiplier[];
@@ -244,13 +350,14 @@ export interface MillBreakdown {
   factor: number;
   raw: number;
   total: number;
+  exact?: string;
   reformed: boolean;
   formation: DirectFormation;
 }
 
 export interface LineHighlight {
   millId: number;
-  color: Color;
+  color: MillColor;
 }
 
 export interface BoardAchievement {
@@ -271,7 +378,32 @@ export interface ResonanceAward {
   position: number;
   conductor: boolean;
   seal: boolean;
-  color: Color;
+  /** Amethyst on the junction stone added retention. */
+  amethyst: boolean;
+  /** The Long Road's extra points. They do not propagate or feed Aftershock. */
+  road: number;
+  color: MillColor;
+  exact?: string;
+}
+
+/** State changes a scoring action asks the round to remember. Applied after the snapshot. */
+export interface ScoreAftermath {
+  echo: number[];
+  crucible: RubyGain[];
+  amber: RubyGain[];
+  jasper: RubyGain[];
+  topaz: string[];
+  mint: OrdinaryColor[];
+  pact: DirectFormation | null;
+  rings: number[];
+  seen: FormationId[];
+  cast: string[];
+  scoringAction: 'place' | 'move' | null;
+  reservoir: number[];
+  seal: (OrdinaryColor | null)[];
+  sanctuary: boolean[];
+  secondLife: boolean;
+  ninth: boolean;
 }
 
 export interface MoneyGain {
@@ -287,6 +419,8 @@ export interface RubyGain {
   amount: number;
   /** Shown over the stone. Omitted growth is the acquired inscription. */
   label?: string;
+  /** Round-memory key, used by Jasper. */
+  key?: string;
 }
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
@@ -305,8 +439,19 @@ export interface ActionScore {
   aftershock: number;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
-  /** Ember, and mirrors that copied Ember, leave the board after this action. */
+  /** Ember, and mirrors that copied Ember, that actually leave the board. */
   removed: string[];
+  /** Destruction prevented by Sanctuary. The stone stays, and Second Life is not spent. */
+  spared: string[];
+  /** Intrinsic Embers Second Life returned to the hand or the top of the bag. */
+  returned: string[];
+  /** Points outside direct mill totals: Ninth Bell, Returning Note, and the Long Road. */
+  bonuses: FlatBonus[];
+  /** The Returning Note's single extra stone activation. It is not part of a mill total. */
+  returning: StonePart | null;
+  /** Exact action total. `points` is this value, or the safe-integer edge when it does not fit. */
+  exact: string;
+  aftermath: ScoreAftermath;
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
 }

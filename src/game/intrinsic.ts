@@ -172,12 +172,31 @@ export function readingOrder(mill: readonly number[], points: readonly { x: numb
   return placed.map((point) => point.pos);
 }
 
-/** The innate ability that fires for this stone. A Mirror copies only the stone before it. */
-export function innateAbility(stone: Stone, previous: Stone | null): { ability: IntrinsicId | null; copied: boolean } {
+function copyable(stone: Stone | null): IntrinsicId | null {
+  if (!stone) return null;
+  const innate = intrinsicOf(stone);
+  if (innate === 'stone' || innate === 'mirror') return null;
+  return innate;
+}
+
+/**
+ * The innate ability that fires for this stone.
+ * A Mirror copies the preceding stone. Hall of Mirrors may copy the following stone instead,
+ * and it never copies another Mirror or walks further than that one step.
+ */
+export function innateAbility(
+  stone: Stone,
+  previous: Stone | null,
+  next: Stone | null = null,
+  hall = false,
+): { ability: IntrinsicId | null; copied: boolean } {
   const own = intrinsicOf(stone);
   if (own !== 'mirror') return { ability: own === 'stone' ? null : own, copied: false };
-  if (!previous) return { ability: null, copied: true };
-  const other = intrinsicOf(previous);
-  if (other === 'stone' || other === 'mirror') return { ability: null, copied: true };
-  return { ability: other, copied: true };
+  const ahead = copyable(previous);
+  if (ahead) return { ability: ahead, copied: true };
+  if (hall) {
+    const behind = copyable(next);
+    if (behind) return { ability: behind, copied: true };
+  }
+  return { ability: null, copied: true };
 }
