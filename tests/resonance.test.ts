@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import { emptyBoard } from '../src/game/board';
+import { createRun, placeStone, previewPlace } from '../src/game/game';
+import { evaluateTransition } from '../src/game/scoring';
+import type { Stone } from '../src/game/types';
+import { arrange, idsWhere, stone } from './helpers';
+
+function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
+  const board = emptyBoard();
+  for (const [pos, entry] of entries) board[pos] = entry;
+  return evaluateTransition({
+    board,
+    previousCompleted: [],
+    scoredLines: [],
+    relics: [],
+    millUpgrade: 0,
+    firstMillScored: false,
+    action: 'place',
+    movedStoneId: null,
+    ...patch,
+  });
+}
+
+const red = (id: string, base = 10): Stone => stone({ id, color: 'red', baseValue: base });
+
+function chain(patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
+  return line(
+    [
+      [0, red('a', 30)],
+      [1, red('b', 20)],
+      [2, red('c', 20)],
+      [9, red('d')],
+      [17, red('e')],
+      [8, red('f')],
+      [10, red('g')],
+      [11, red('h')],
+      [12, red('i')],
+    ],
+    { previousCompleted: [12, 4, 5], ...patch },
+  );
+}
+
+describe('resonance', () => {
+  it('sends half the new mill through each shared stone and rounds down', () => {
+    const scored = chain();
+    expect(scored.mills[0]?.total).toBe(100);
+    expect(scored.resonance.map((award) => [award.millId, award.distance, award.points])).toEqual([
+      [12, 1, 50],
+      [4, 2, 25],
+      [5, 3, 12],
+    ]);
+    expect(scored.points).toBe(187);
+    expect(scored.money).toEqual([]);
+    expect(scored.rubyGains).toEqual([]);
+  });
+
+  it('does not let a restoration start a pulse unless Ouroboric Echo is owned', () => {
+    const board: [number, Stone][] = [
+      [0, red('a')],
+      [1, red('b')],
+      [2, red('c')],
+      [9, red('d')],
+      [17, red('e')],
+    ];
+    const quiet = line(board, { previousCompleted: [12], scoredLines: [0] });
+    expect(quiet.mills[0]?.formation).toBe('restoration');
+    expect(quiet.resonance).toEqual([]);
+    expect(quiet.points).toBe(25);
+
+    const echoed = line(board, { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] });
+    expect(echoed.resonance).toEqual([
+      expect.objectContaining({ millId: 12, sourceId: 0, points: 6, distance: 1 }),
+    ]);
+    expect(echoed.points).toBe(31);
+  });
+
+  it('keeps a previously scored line inside a double mill from starting resonance', () => {
+    const scored = line(
+      [
+        [0, red('shared')],
+        [1, red('a')],
+        [2, red('b')],
+        [6, red('c')],
+        [7, red('d')],
+        [9, red('e')],
+        [17, red('f')],
+      ],
+      { previousCompleted: [12], scoredLines: [0] },
+    );
+    expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
+    expect(scored.resonance.map((award) => award.millId)).toEqual([12]);
+    expect(scored.resonance[0]?.sourceId).toBe(3);
+    expect(scored.resonance[0]?.distance).toBe(2);
+    expect(scored.resonance[0]?.points).toBe(12);
+    expect(scored.resonance.some((award) => award.millId === 0)).toBe(false);
+  });
+
+  it('chooses the strongest shortest path and breaks ties by mill id', () => {
+    const outer: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`p${pos}`)]);
+    const plain = line(outer, { previousCompleted: [0, 1, 2] });
+    const far = plain.resonance.find((award) => award.millId === 1);
+    expect(far?.path).toEqual([3, 0, 1]);
+    expect(far?.points).toBe(15);
+
+    const conducted = line(outer, {
+      previousCompleted: [0, 1, 2],
+      engravings: Array.from({ length: 24 }, (_, pos) => (pos === 2 ? ['conductor' as const] : [])),
+    });
+    const better = conducted.resonance.find((award) => award.millId === 1);
+    expect(better?.path).toEqual([3, 0, 1]);
+    expect(better?.points).toBe(19);
+    expect(better?.conductor).toBe(true);
+    expect(better?.retention).toBe(65);
+  });
+
+  it('applies a seal after retention and lets mastery, Perpetuity, and Amplifier stack', () => {
+    const sealed = chain({
+      engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
+    });
+    expect(sealed.resonance[0]).toEqual(expect.objectContaining({
+      millId: 12,
+      points: 95,
+      retention: 65,
+      conductor: true,
+      seal: true,
+    }));
+
+    const grown = chain({ relics: ['perpetuity', 'amplifier'] });
+    expect(grown.resonance.map((award) => award.points)).toEqual([120, 144, 172]);
+    expect(grown.resonance[0]?.retention).toBe(120);
+    const mastered = chain({ mastery: { linked: 11 } });
+    expect(mastered.resonance[0]?.retention).toBe(100);
+    expect(mastered.mills[0]?.total).toBe(250);
+
+    const amplified = chain({ relics: ['amplifier'] });
+    expect(amplified.resonance[0]?.retention).toBe(70);
+  });
+
+  it('pays aftershock once for the farthest recipient and ignores a zero pulse', () => {
+    const shocked = chain({ relics: ['aftershock'] });
+    expect(shocked.aftershock).toBe(12);
+    expect(shocked.points).toBe(199);
+
+    const faint = line(
+      [
+        [0, red('a', 2)],
+        [1, red('b', 2)],
+        [2, red('c', 2)],
+        [9, red('d')],
+        [17, red('e')],
+      ],
+      { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] },
+    );
+    expect(faint.mills[0]?.total).toBe(1);
+    expect(faint.resonance).toEqual([]);
+  });
+
+  it('doubles an isolated mill and pays the hermit without sending resonance', () => {
+    const alone = line(
+      [
+        [0, red('a')],
+        [1, red('b')],
+        [2, red('c')],
+      ],
+      { relics: ['isolation', 'the-hermit'] },
+    );
+    expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Isolation']);
+    expect(alone.mills[0]?.total).toBe(186);
+    expect(alone.resonance).toEqual([]);
+
+    const linked = line(
+      [
+        [0, red('a')],
+        [1, red('b')],
+        [2, red('c')],
+        [6, red('d')],
+        [7, red('e')],
+      ],
+      { previousCompleted: [0], relics: ['isolation'] },
+    );
+    expect(linked.mills[0]?.multipliers).toEqual([]);
+    expect(linked.points).toBe(90);
+  });
+
+  it('keeps spectrum and a golden stone on the receiving mill out of the pulse', () => {
+    const scored = line(
+      [
+        [0, stone({ id: 'a', color: 'red' })],
+        [1, stone({ id: 'wild', type: 'prism', color: 'blue' })],
+        [2, stone({ id: 'b', color: 'red' })],
+        [9, stone({ id: 'c', color: 'blue', type: 'golden' })],
+        [17, stone({ id: 'd', color: 'blue', type: 'ruby' })],
+        [12, stone({ id: 'e', color: 'green' })],
+        [13, stone({ id: 'f', color: 'green' })],
+        [14, stone({ id: 'g', color: 'green' })],
+      ],
+      { previousCompleted: [12, 6] },
+    );
+    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 150 }]);
+    expect(scored.mills[0]?.total).toBe(60);
+    expect(scored.resonance.map((award) => award.points)).toEqual([30]);
+    expect(scored.points).toBe(240);
+    expect(scored.money).toEqual([]);
+    expect(scored.rubyGains).toEqual([]);
+  });
+
+  it('matches the preview and counts resonance before the round can end', () => {
+    const reds = idsWhere(createRun(6), 'red');
+    const blues = idsWhere(createRun(6), 'blue');
+    const state = arrange(createRun(6), {
+      hand: [reds[4], blues[0], blues[1], blues[2]],
+      board: { 0: reds[0], 1: reds[1], 2: reds[2], 6: reds[3] },
+      target: 70,
+    });
+    const index = state.hand.findIndex((entry) => entry.id === reds[4]);
+    const preview = previewPlace(state, index, 7);
+    const placed = placeStone(state, index, 7);
+    expect(preview?.points).toBe(90);
+    expect(preview?.resonance[0]?.points).toBe(30);
+    expect(placed.score?.points).toBe(preview?.points);
+    expect(placed.outcome).toBe('win');
+    expect(placed.state.phase).toBe('shop');
+    expect(placed.state.score).toBe(90);
+  });
+});

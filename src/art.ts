@@ -81,6 +81,8 @@ const ENGRAVING_GLYPHS: Record<EngravingId, string> = {
   momentum: '<path d="M3 11 C6 4 11 4 13 6"/><path d="M10.2 4.2 L13.2 6.2 L10.6 8.4"/>',
   foundation: '<path d="M4 13.2 H12 M5 13.2 V6.5 H11 V13.2 M6.2 6.5 V3.2 H9.8 V6.5"/>',
   discovery: '<circle cx="8" cy="8" r="5"/><path d="M8 3 V5 M8 11 V13 M3 8 H5 M11 8 H13 M8 8 L10.4 5.6"/>',
+  conductor: '<path d="M2 8 H6 M10 8 H14 M8 2 V6 M8 10 V14"/><circle cx="8" cy="8" r="2.2"/>',
+  'amplifying-seal': '<circle cx="8" cy="8" r="5"/><path d="M8 4.5 V11.5 M4.5 8 H11.5"/>',
 };
 
 export function millMark(): string {

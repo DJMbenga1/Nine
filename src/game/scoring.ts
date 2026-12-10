@@ -14,6 +14,7 @@ import type {
   MoneyGain,
   Multiplier,
   RelicId,
+  ResonanceAward,
   RubyGain,
   Stone,
   StonePart,
@@ -65,10 +66,11 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
       stonePart(stone, line[index], query, double, reformed, hits),
     );
     const formation = classifyMill(millId, fresh, formed, previous, already);
-    const flats = flatBonuses(query, stones);
+    const flats = flatBonuses(query, stones, occupied);
     const bonus = formationBonus(formation, masteryLevel(query, formation));
     if (bonus !== 0) flats.push({ label: formationName(formation), amount: bonus });
-    const multipliers = multiplierList(query, stones, occupied, double, reformed);
+    const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other));
+    const multipliers = multiplierList(query, stones, occupied, double, reformed, alone);
     for (const flat of flats) {
       if (flat.relic) relics.add(flat.relic);
     }
@@ -116,7 +118,15 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   });
 
   const achievements = fresh.length > 0 ? boardAchievements(query, formed) : [];
-  const highlight = highlightLines(query, formed, mills, achievements);
+  const resonance = resolveResonance(query, mills, formed, previous);
+  const aftershock = aftershockPoints(query, resonance);
+  if (resonance.length > 0) {
+    if (hasRelic(query.relics, 'perpetuity')) relics.add('perpetuity');
+    if (hasRelic(query.relics, 'amplifier')) relics.add('amplifier');
+    if (hasRelic(query.relics, 'ouroboric-echo') && mills.some((mill) => mill.reformed)) relics.add('ouroboric-echo');
+    if (aftershock > 0) relics.add('aftershock');
+  }
+  const highlight = highlightLines(query, formed, mills, achievements, resonance);
 
   let openingMove = 0;
   if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) {
@@ -136,7 +146,12 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   return {
     mills,
     openingMove,
-    points: mills.reduce((sum, mill) => sum + mill.total, 0) + openingMove + achievements.reduce((sum, award) => sum + award.points, 0),
+    points:
+      mills.reduce((sum, mill) => sum + mill.total, 0)
+      + openingMove
+      + achievements.reduce((sum, award) => sum + award.points, 0)
+      + resonance.reduce((sum, award) => sum + award.points, 0)
+      + aftershock,
     money,
     rubyGains,
     infusionGains,
@@ -144,6 +159,8 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     double,
     achievements,
     highlight,
+    resonance,
+    aftershock,
   };
 }
 
@@ -219,6 +236,7 @@ function highlightLines(
   formed: readonly number[],
   mills: readonly MillBreakdown[],
   achievements: readonly BoardAchievement[],
+  resonance: readonly ResonanceAward[] = [],
 ): LineHighlight[] {
   const lines = new Map<number, Color>();
   for (const mill of mills) lines.set(mill.millId, mill.color);
@@ -229,6 +247,7 @@ function highlightLines(
   const extra: number[] = [];
   if (spectrum) extra.push(...formed);
   for (const ring of rings) extra.push(...RING_MILLS[ring]);
+  for (const award of resonance) extra.push(award.millId);
   for (const millId of extra) {
     if (lines.has(millId)) continue;
     const color = lineColor(query, millId);
@@ -319,7 +338,7 @@ function stonePart(
   };
 }
 
-function flatBonuses(query: ScoreQuery, stones: Stone[]): FlatBonus[] {
+function flatBonuses(query: ScoreQuery, stones: Stone[], occupied: number): FlatBonus[] {
   const flats: FlatBonus[] = [];
   if (query.millUpgrade > 0) {
     flats.push({ label: 'Mill cut', amount: query.millUpgrade });
@@ -340,6 +359,10 @@ function flatBonuses(query: ScoreQuery, stones: Stone[]): FlatBonus[] {
       relic: 'architects-seal',
     });
   }
+  if (hasRelic(query.relics, 'the-hermit')) {
+    const vacant = query.board.length - occupied;
+    if (vacant > 0) flats.push({ label: 'The Hermit', amount: vacant * 3, relic: 'the-hermit' });
+  }
   return flats;
 }
 
@@ -349,6 +372,7 @@ function multiplierList(
   occupied: number,
   double: boolean,
   reformed: boolean,
+  alone: boolean,
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
   if (reformed && hasRelic(query.relics, 'ouroboros')) {
@@ -367,5 +391,174 @@ function multiplierList(
   if (occupied <= 5 && hasRelic(query.relics, 'empty-throne')) {
     multipliers.push({ label: 'Empty Throne', factor: 2, relic: 'empty-throne' });
   }
+  if (alone && hasRelic(query.relics, 'isolation')) {
+    multipliers.push({ label: 'Isolation', factor: 2, relic: 'isolation' });
+  }
   return multipliers;
+}
+
+function resolveResonance(
+  query: ScoreQuery,
+  mills: readonly MillBreakdown[],
+  formed: readonly number[],
+  previous: ReadonlySet<number>,
+): ResonanceAward[] {
+  const echo = hasRelic(query.relics, 'ouroboric-echo');
+  const recipients = new Map<number, ResonanceAward>();
+  for (const source of mills) {
+    const pulse = sourcePulse(source, echo);
+    if (pulse == null || pulse <= 0) continue;
+    const retention = globalRetention(query, source.formation);
+    const reached = propagate(query, source.millId, pulse, retention, formed, previous);
+    for (const award of reached) {
+      const current = recipients.get(award.millId);
+      if (
+        !current
+        || award.points > current.points
+        || (award.points === current.points && award.sourceId < current.sourceId)
+      ) {
+        recipients.set(award.millId, award);
+      }
+    }
+  }
+  return [...recipients.values()].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
+}
+
+function sourcePulse(source: MillBreakdown, echo: boolean): number | null {
+  if (source.reformed && !echo) return null;
+  if (source.reformed) return Math.floor(source.total / 2);
+  return source.total;
+}
+
+function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
+  const level = masteryLevel(query, formation);
+  let retention = Math.min(100, 50 + Math.max(0, level - 1) * 5);
+  if (hasRelic(query.relics, 'perpetuity')) retention = Math.max(retention, 100);
+  if (hasRelic(query.relics, 'amplifier')) retention += 20;
+  return retention;
+}
+
+function propagate(
+  query: ScoreQuery,
+  sourceId: number,
+  pulse: number,
+  retention: number,
+  formed: readonly number[],
+  previous: ReadonlySet<number>,
+): ResonanceAward[] {
+  const neighbors = millNeighbors(formed);
+  const distance = new Map<number, number>([[sourceId, 0]]);
+  const queue = [sourceId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    const next = (neighbors.get(current) ?? []).filter((id) => !distance.has(id));
+    for (const id of next) {
+      distance.set(id, (distance.get(current) ?? 0) + 1);
+      queue.push(id);
+    }
+  }
+
+  interface Arrival {
+    points: number;
+    from: number;
+    retention: number;
+    position: number;
+    conductor: boolean;
+    seal: boolean;
+  }
+  const arrival = new Map<number, Arrival>();
+  const nodes = [...distance.keys()]
+    .filter((id) => id !== sourceId)
+    .sort((a, b) => (distance.get(a) ?? 0) - (distance.get(b) ?? 0) || a - b);
+  for (const node of nodes) {
+    const depth = distance.get(node) ?? 0;
+    let best: Arrival | null = null;
+    const previousNodes = (neighbors.get(node) ?? []).filter((id) => distance.get(id) === depth - 1);
+    for (const from of previousNodes) {
+      const incoming = from === sourceId ? pulse : arrival.get(from)?.points;
+      if (incoming == null || incoming <= 0) continue;
+      const hop = transmit(query, incoming, from, node, retention);
+      if (hop.points <= 0) continue;
+      if (!best || hop.points > best.points || (hop.points === best.points && from < best.from)) {
+        best = { ...hop, from };
+      }
+    }
+    if (best) arrival.set(node, best);
+  }
+
+  const awards: ResonanceAward[] = [];
+  for (const [millId, hop] of arrival) {
+    if (!previous.has(millId) || hop.points <= 0) continue;
+    const path = [millId];
+    let cursor = millId;
+    while (cursor !== sourceId) {
+      const step = arrival.get(cursor);
+      if (!step) break;
+      cursor = step.from;
+      path.push(cursor);
+    }
+    path.reverse();
+    const color = lineColor(query, millId) ?? 'red';
+    awards.push({
+      millId,
+      sourceId,
+      distance: distance.get(millId) ?? path.length - 1,
+      points: hop.points,
+      path,
+      retention: hop.retention,
+      position: hop.position,
+      conductor: hop.conductor,
+      seal: hop.seal,
+      color,
+    });
+  }
+  return awards;
+}
+
+function millNeighbors(formed: readonly number[]): Map<number, number[]> {
+  const neighbors = new Map<number, number[]>();
+  for (const id of formed) neighbors.set(id, []);
+  for (let i = 0; i < formed.length; i++) {
+    for (let j = i + 1; j < formed.length; j++) {
+      const a = formed[i];
+      const b = formed[j];
+      if (!millsSharePosition(a, b)) continue;
+      neighbors.get(a)?.push(b);
+      neighbors.get(b)?.push(a);
+    }
+  }
+  for (const list of neighbors.values()) list.sort((a, b) => a - b);
+  return neighbors;
+}
+
+function transmit(
+  query: ScoreQuery,
+  incoming: number,
+  from: number,
+  to: number,
+  retention: number,
+): { points: number; retention: number; position: number; conductor: boolean; seal: boolean } {
+  const position = MILLS[from].find((pos) => MILLS[to].includes(pos)) ?? 0;
+  const marks = marksAt(query, position);
+  const conductor = marks.includes('conductor');
+  const seal = marks.includes('amplifying-seal');
+  const used = retention + (conductor ? 15 : 0);
+  const retained = Math.floor((incoming * used) / 100);
+  return {
+    points: retained + (seal ? 30 : 0),
+    retention: used,
+    position,
+    conductor,
+    seal,
+  };
+}
+
+function aftershockPoints(query: ScoreQuery, resonance: readonly ResonanceAward[]): number {
+  if (!hasRelic(query.relics, 'aftershock') || resonance.length === 0) return 0;
+  const farthest = resonance.reduce((best, award) => {
+    if (award.distance > best.distance) return award;
+    if (award.distance === best.distance && award.millId < best.millId) return award;
+    return best;
+  });
+  return farthest.points;
 }

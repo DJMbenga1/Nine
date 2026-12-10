@@ -18,7 +18,9 @@ export type EngravingId =
   | 'infusion'
   | 'momentum'
   | 'foundation'
-  | 'discovery';
+  | 'discovery'
+  | 'conductor'
+  | 'amplifying-seal';
 
 export type RelicId =
   | 'ouroboros'
@@ -32,7 +34,13 @@ export type RelicId =
   | 'merchants-coin'
   | 'alchemists-eye'
   | 'hourglass'
-  | 'master-mason';
+  | 'master-mason'
+  | 'perpetuity'
+  | 'amplifier'
+  | 'isolation'
+  | 'aftershock'
+  | 'ouroboric-echo'
+  | 'the-hermit';
 
 export type FormationId =
   | 'simple'
@@ -41,6 +49,8 @@ export type FormationId =
   | 'restoration'
   | 'spectrum'
   | 'perfect-ring';
+
+export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
 
@@ -81,11 +91,18 @@ export interface ShopMasteryOffer {
   sold: boolean;
 }
 
+export interface ShopServiceOffer {
+  id: ServiceId;
+  sold: boolean;
+}
+
 export interface Shop {
   stones: ShopStoneOffer[];
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
+  /** One workshop service, or none when every service lacks a valid target. */
+  service: ShopServiceOffer | null;
 }
 
 export type FormationLevels = Record<FormationId, number>;
@@ -120,6 +137,8 @@ export interface GameState {
   holdRound: boolean;
   relics: RelicId[];
   relicsAcquired: RelicId[];
+  /** Next persistent id number. Starting stones use s01 through s15. */
+  nextStoneId: number;
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];
@@ -192,6 +211,21 @@ export interface BoardAchievement {
   points: number;
 }
 
+export interface ResonanceAward {
+  millId: number;
+  sourceId: number;
+  distance: number;
+  points: number;
+  /** Mill ids from the source to this recipient. */
+  path: number[];
+  /** Retention used on the last hop, in percentage points. */
+  retention: number;
+  position: number;
+  conductor: boolean;
+  seal: boolean;
+  color: Color;
+}
+
 export interface MoneyGain {
   source: string;
   amount: number;
@@ -216,6 +250,9 @@ export interface ActionScore {
   relics: RelicId[];
   double: boolean;
   achievements: BoardAchievement[];
+  resonance: ResonanceAward[];
+  /** Extra copy of the farthest recipient's resonance, from Aftershock. */
+  aftershock: number;
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
 }
