@@ -17,6 +17,14 @@ export function idsWhere(state: GameState, color: Color, type?: StoneType): stri
     .map((entry) => entry.id);
 }
 
+/** Colors from the largest group to the smallest. Ties break by color name. */
+export function colorsBySize(state: GameState): { color: Color; ids: string[] }[] {
+  const colors: Color[] = ['red', 'blue', 'green'];
+  return colors
+    .map((color) => ({ color, ids: idsWhere(state, color) }))
+    .sort((a, b) => b.ids.length - a.ids.length || a.color.localeCompare(b.color));
+}
+
 /** Move specific stones into the hand and onto the board. Every stone stays in exactly one zone. */
 export function arrange(
   state: GameState,

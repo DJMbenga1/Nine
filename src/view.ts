@@ -68,6 +68,7 @@ export interface Model {
   scorePulse: boolean;
   stats: RunStats | null;
   stones: Stone[];
+  reveal: { id: number; settled: boolean } | null;
 }
 
 export interface Hooks {
@@ -115,6 +116,7 @@ export interface Hooks {
   debugActions(actions: number): void;
   debugRestart(): void;
   debugHold(): void;
+  advanceReveal(): void;
 }
 
 export interface View {
@@ -135,6 +137,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let relicKey = '';
   let markKey = '';
   let overlayKey = '';
+  let revealKey = '';
   let stoneKey = '';
   const pieces = new Map<string, HTMLButtonElement>();
 
@@ -175,6 +178,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
+    else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
@@ -280,6 +284,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       relicKey = '';
       overlayKey = '';
       markKey = '';
+      revealKey = '';
       pieces.clear();
       tip.hidden = true;
       if (next.screen === 'title') screen.innerHTML = titleMarkup();
@@ -299,8 +304,29 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     if (seedField) seedField.hidden = !next.debug;
-    if (next.screen === 'play') updatePlay(next);
+    if (next.screen === 'play') {
+      updatePlay(next);
+      updateReveal(next);
+    }
     updateDebug(next);
+  }
+
+  function updateReveal(next: Model) {
+    const host = root.querySelector('#reveal') as HTMLElement | null;
+    if (!host) return;
+    if (!next.reveal) {
+      host.hidden = true;
+      revealKey = '';
+      return;
+    }
+    host.hidden = false;
+    const key = String(next.reveal.id);
+    if (key !== revealKey) {
+      revealKey = key;
+      host.classList.remove('settled');
+      host.innerHTML = revealMarkup(next.stones);
+    }
+    host.classList.toggle('settled', next.reveal.settled);
   }
 
   function updatePlay(next: Model) {
@@ -646,13 +672,65 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone.</p>
+    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Each new run opens a different bag, and the three colors are not always split evenly.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
     <p>Three ordinary stones score 10 + 10 + 10. Special stones and relics change that arithmetic, not the board.</p>
     <button type="button" class="btn" data-act="title">Back</button>
   </section></div>`;
+}
+
+function revealMarkup(stones: Stone[]): string {
+  const colors: Color[] = ['red', 'blue', 'green'];
+  const anchors = [18, 50, 82];
+  const groups = colors.map((color, index) => {
+    const group = stones.filter((stone) => stone.color === color).sort((a, b) => a.id.localeCompare(b.id));
+    const columns = group.length === 4 ? 2 : Math.min(3, Math.max(1, group.length));
+    const rows = Math.ceil(group.length / columns);
+    const placed = group.map((stone, slot) => {
+      const row = Math.floor(slot / columns);
+      const col = slot % columns;
+      const inRow = Math.min(columns, group.length - row * columns);
+      return {
+        stone,
+        x: anchors[index] + (col - (inRow - 1) / 2) * 8.4,
+        y: 48 + (row - (rows - 1) / 2) * 11,
+      };
+    });
+    return { color, count: group.length, anchor: anchors[index], placed };
+  });
+  const order = new Map<string, number>();
+  const tallest = Math.max(...groups.map((group) => group.count));
+  let step = 0;
+  for (let slot = 0; slot < tallest; slot++) {
+    for (const group of groups) {
+      const stone = group.placed[slot];
+      if (stone) order.set(stone.stone.id, step++);
+    }
+  }
+  const chips = groups.flatMap((group) => group.placed.map(({ stone, x, y }) => {
+    const emerge = order.get(stone.id) ?? 0;
+    const spin = ((emerge % 7) - 3) * 16;
+    return `<div class="reveal-stone" style="left:${x}%;top:${y}%;--spin:${spin}deg;--delay:${(0.48 + emerge * 0.09).toFixed(2)}s">${stoneSvg(stone)}</div>`;
+  })).join('');
+  const counts = groups.map((group) => `<p class="reveal-count" style="left:${group.anchor}%"><b class="swatch ${group.color}">${group.count}</b><span>${group.color}</span></p>`).join('');
+  return `<div class="reveal-fit"><div class="reveal-stage">
+    <svg class="pouch" viewBox="0 0 160 150" aria-hidden="true">
+      <ellipse cx="80" cy="136" rx="48" ry="7" class="pouch-shadow"/>
+      <path class="pouch-body" d="M46 62c-14 16-12 48 2 68 10 14 22 18 32 18s22-4 32-18c14-20 16-52 2-68-12 12-22 16-34 16s-22-4-34-16z"/>
+      <ellipse cx="64" cy="100" rx="16" ry="24" fill="#e0b07a" opacity="0.28"/>
+      <ellipse cx="80" cy="64" rx="36" ry="12" class="pouch-mouth"/>
+      <g class="bag-flap">
+        <path d="M42 60c10 28 26 40 38 40s28-12 38-40c-12 14-24 18-38 18s-26-4-38-18z"/>
+        <circle cx="80" cy="92" r="4.5" class="pouch-stud"/>
+      </g>
+      <ellipse cx="80" cy="58" rx="40" ry="13" class="pouch-ring"/>
+    </svg>
+    ${chips}
+    ${counts}
+  </div></div>
+  <button type="button" class="btn primary reveal-begin" data-act="begin-run">Begin</button>`;
 }
 
 function playMarkup(): string {
@@ -699,6 +777,7 @@ function playMarkup(): string {
       </div>
     </footer>
   </div>
+  <div class="reveal" id="reveal" data-act="reveal" hidden></div>
   <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
 }
 

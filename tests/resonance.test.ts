@@ -3,7 +3,7 @@ import { emptyBoard } from '../src/game/board';
 import { createRun, placeStone, previewPlace } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Stone } from '../src/game/types';
-import { arrange, idsWhere, stone } from './helpers';
+import { arrange, colorsBySize, stone } from './helpers';
 
 function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
   const board = emptyBoard();
@@ -205,8 +205,9 @@ describe('resonance', () => {
   });
 
   it('matches the preview and counts resonance before the round can end', () => {
-    const reds = idsWhere(createRun(6), 'red');
-    const blues = idsWhere(createRun(6), 'blue');
+    const [primary, other] = colorsBySize(createRun(6));
+    const reds = primary.ids;
+    const blues = other.ids;
     const state = arrange(createRun(6), {
       hand: [reds[4], blues[0], blues[1], blues[2]],
       board: { 0: reds[0], 1: reds[1], 2: reds[2], 6: reds[3] },

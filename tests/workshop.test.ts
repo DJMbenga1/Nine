@@ -12,7 +12,7 @@ import {
   setTarget,
 } from '../src/game/game';
 import type { GameState, ServiceId, Stone } from '../src/game/types';
-import { arrange, idsWhere } from './helpers';
+import { arrange, colorsBySize, idsWhere } from './helpers';
 
 function shopped(seed: number, service: ServiceId, money = 40): GameState {
   const opened = setTarget(createRun(seed), 0);
@@ -54,32 +54,22 @@ describe('workshop', () => {
   });
 
   it('culls down to six stones and then stops offering removal', () => {
-    let state = shopped(2, 'cull', 80);
-    const doomed = allStones(state).filter((stone) => stone.color !== 'red').map((stone) => stone.id);
-    for (const id of doomed.slice(0, 4)) {
-      state = {
-        ...buyService(state, id, null).state,
-        shop: { ...state.shop!, service: { id: 'cull', sold: false } },
-      };
-    }
-    expect(allStones(state)).toHaveLength(11);
-    const carved = buyService({
+    let state = shopped(2, 'cull', 200);
+    const primary = colorsBySize(state)[0].color;
+    const offer = (id: 'carve' | 'cull') => ({
       ...state,
-      shop: { ...state.shop!, service: { id: 'carve', sold: false } },
-    }, null, 'red');
-    state = {
-      ...carved.state,
-      shop: { ...carved.state.shop!, service: { id: 'cull', sold: false } },
-    };
-    for (const id of allStones(state).filter((stone) => stone.color !== 'red').map((stone) => stone.id)) {
-      state = {
-        ...buyService(state, id, null).state,
-        shop: { ...state.shop!, service: { id: 'cull', sold: false } },
-      };
+      shop: { ...state.shop!, service: { id, sold: false as const } },
+    });
+    while (allStones(state).filter((stone) => stone.color === primary).length < MIN_BAG) {
+      state = buyService(offer('carve'), null, primary).state;
     }
-    expect(allStones(state).every((stone) => stone.color === 'red')).toBe(true);
+    while (allStones(state).length > MIN_BAG) {
+      const victim = allStones(state).find((stone) => stone.color !== primary) ?? allStones(state)[0];
+      state = buyService(offer('cull'), victim.id, null).state;
+    }
+    expect(allStones(state).every((stone) => stone.color === primary)).toBe(true);
     expect(allStones(state)).toHaveLength(MIN_BAG);
-    expect(buyService(state, allStones(state)[0].id, null).reason).toBe('bag-minimum');
+    expect(buyService(offer('cull'), allStones(state)[0].id, null).reason).toBe('bag-minimum');
     const left = leaveShop(state);
     expect(allStones(left)).toHaveLength(MIN_BAG);
     expect(left.hand).toHaveLength(HAND_SIZE);
@@ -153,7 +143,7 @@ describe('workshop', () => {
 
   it('polishes repeatedly and lets the new value score', () => {
     let state = shopped(5, 'polish', 9);
-    const reds = idsWhere(state, 'red');
+    const reds = colorsBySize(state)[0].ids;
     state = buyService(state, reds[0], null).state;
     expect(state.money).toBe(6);
     state = buyService({
@@ -168,7 +158,7 @@ describe('workshop', () => {
     }, reds[1], null).reason).toBe('funds');
 
     const round = leaveShop(state);
-    const blues = idsWhere(round, 'blue');
+    const blues = colorsBySize(round)[1].ids;
     const played = arrange(round, {
       hand: [reds[1], reds[4], blues[0], blues[1]],
       board: { 0: reds[0], 1: reds[2], 6: reds[3] },

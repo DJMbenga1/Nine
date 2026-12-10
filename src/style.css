@@ -643,6 +643,99 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .overlay[hidden] { display: none; }
 
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  background:
+    radial-gradient(ellipse at 50% 18%, #4a3120 0%, #1a120e 46%, #090705 100%);
+}
+
+.reveal[hidden] { display: none; }
+
+.reveal-fit {
+  width: min(720px, 94vw);
+  height: calc(min(720px, 94vw) * 520 / 720);
+  position: relative;
+}
+
+.reveal-stage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 720px;
+  height: 520px;
+  transform: translateX(-50%) scale(calc(min(720px, 94vw) / 720px));
+  transform-origin: top center;
+}
+
+.pouch {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 168px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 16px 10px rgba(0, 0, 0, 0.45));
+}
+
+.pouch-body { fill: #8d5a36; stroke: #e8cb8e; stroke-width: 2.4; }
+.pouch-mouth { fill: #140c08; }
+.pouch-ring { fill: none; stroke: #f0d7a2; stroke-width: 3.2; }
+.pouch-shadow { fill: rgba(0, 0, 0, 0.35); }
+.bag-flap path { fill: #a56b40; stroke: #f3e2b6; stroke-width: 1.6; }
+.pouch-stud { fill: #e6c98a; }
+.bag-flap {
+  transform-box: view-box;
+  transform-origin: 80px 58px;
+  animation: flap 0.5s 0.16s ease forwards;
+}
+@keyframes flap {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-62deg); }
+}
+.reveal.settled .bag-flap { animation: none; transform: rotate(-62deg); }
+
+.reveal-stone {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+  margin-top: -29px;
+  animation: spill 0.7s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  animation-delay: var(--delay);
+}
+@keyframes spill {
+  0% {
+    left: 50%;
+    top: 16%;
+    transform: rotate(var(--spin)) scale(0.42);
+    opacity: 0;
+  }
+  70% { opacity: 1; transform: rotate(calc(var(--spin) * -0.12)) scale(1.05); }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+.reveal.settled .reveal-stone { animation: none; opacity: 1; transform: none; }
+
+.reveal-count {
+  position: absolute;
+  top: 78%;
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+  opacity: 0;
+  letter-spacing: 0.08em;
+}
+.reveal-count b { display: block; font-size: 34px; font-weight: 500; line-height: 1; }
+.reveal-count span { color: var(--muted); font-size: 13px; text-transform: lowercase; }
+.reveal.settled .reveal-count { opacity: 1; transition: opacity 0.35s ease; }
+
+.reveal-begin { opacity: 0; pointer-events: none; min-width: 140px; }
+.reveal.settled .reveal-begin { opacity: 1; pointer-events: auto; transition: opacity 0.35s ease; }
+
 .sheet {
   width: min(920px, 100%);
   max-height: min(86vh, 780px);

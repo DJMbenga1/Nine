@@ -8,6 +8,7 @@ import {
   buyService,
   buyStone,
   continueEndless,
+  allStones,
   createRun,
   discardStone,
   endRound,
@@ -54,6 +55,7 @@ interface Session {
   dragEndedAt: number;
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
+  reveal: { id: number; settled: boolean } | null;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2 };
@@ -82,6 +84,7 @@ const session: Session = {
   dragEndedAt: 0,
   shake: false,
   snap: null,
+  reveal: null,
 };
 
 const sound = createSounds(() => session.muted);
@@ -356,30 +359,78 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!session.game || session.animating) return;
     adopt(setHoldRound(session.game, !session.game.holdRound));
   },
+  advanceReveal() {
+    advanceReveal();
+  },
 });
 
 window.addEventListener('keydown', (event) => {
-  if (event.key !== '`' && event.code !== 'Backquote') return;
+  if (event.key === '`' || event.code === 'Backquote') {
+    event.preventDefault();
+    session.debug = !session.debug;
+    writeFlag('ninefold-debug', session.debug);
+    paint();
+    return;
+  }
+  if (!session.reveal) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest?.('input, textarea, select')) return;
   event.preventDefault();
-  session.debug = !session.debug;
-  writeFlag('ninefold-debug', session.debug);
-  paint();
+  advanceReveal();
 });
 
 window.addEventListener('pointerdown', () => unlockAudio());
 paint();
 
+let revealSerial = 0;
+const revealTimers: number[] = [];
+
+function clearRevealTimers(): void {
+  while (revealTimers.length) window.clearTimeout(revealTimers.pop());
+}
+
+function settleReveal(): void {
+  if (!session.reveal || session.reveal.settled) return;
+  clearRevealTimers();
+  session.reveal = { ...session.reveal, settled: true };
+  paint();
+}
+
+function advanceReveal(): void {
+  if (!session.reveal) return;
+  if (!session.reveal.settled) {
+    settleReveal();
+    return;
+  }
+  clearRevealTimers();
+  session.reveal = null;
+  paint();
+}
+
 function newRun(seed?: number) {
   unlockAudio();
+  clearRevealTimers();
   session.game = createRun(seed == null ? freshSeed() : seed >>> 0);
   session.screen = 'play';
   session.shownScore = 0;
   session.picking = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
+  session.reveal = { id: ++revealSerial, settled: false };
   clearSelection();
   clearFx();
   paint();
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    settleReveal();
+    return;
+  }
+  const count = allStones(session.game).length;
+  const start = 480;
+  const step = 90;
+  for (let i = 0; i < count; i++) {
+    revealTimers.push(window.setTimeout(() => sound.clack(i), start + i * step));
+  }
+  revealTimers.push(window.setTimeout(() => settleReveal(), start + Math.max(0, count - 1) * step + 760));
 }
 
 function adopt(next: GameState) {
@@ -606,6 +657,7 @@ function present(): Model {
     scorePulse: session.scorePulse,
     stats: game ? statsOf(game) : null,
     stones: game ? sortStones([...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone)]) : [],
+    reveal: session.screen === 'play' ? session.reveal : null,
   };
 }
 
