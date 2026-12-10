@@ -54,7 +54,7 @@ import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, R
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
-import { formatPoints, fullPoints, ratioExact } from './game/points';
+import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
@@ -79,6 +79,13 @@ export interface RunStats {
   /** What the last Measure scored, and what it asked. */
   lastScore: string;
   lastTarget: string;
+  /** Why an Attempt that was not won ended: its actions were spent, or nothing more could be done. */
+  ending: 'actions' | 'stuck' | null;
+  /** The collection at the close: its size, its most valuable stone, what was cut into it. */
+  stones: number;
+  bestStone: Stone | null;
+  inscriptions: number;
+  engravings: number;
 }
 
 export interface Model {
@@ -349,6 +356,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const screen = root.querySelector('#screen') as HTMLElement;
   const debug = root.querySelector('#debug') as HTMLElement;
   const tip = root.querySelector('#tip') as HTMLElement;
+  tip.setAttribute('role', 'tooltip');
   debug.innerHTML = debugMarkup();
 
   let mounted: Model['screen'] | null = null;
@@ -630,11 +638,81 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if ((event.target as HTMLElement).closest?.('.cabinet .slot') && !(event.relatedTarget as HTMLElement | null)?.closest?.('.cabinet .slot')) previewSlot(null);
   });
 
+  /*
+   * Tips for keys and fingers as well as the pointer. A keyboard focus shows the tip of what is
+   * focused (a ware's price shows its ware); a touch shows it on a long press, or on a tap where
+   * the thing only has words to give; Escape, or a touch elsewhere, puts it away.
+   */
+  let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
+  let pressTimer = 0;
+  let press: { x: number; y: number; host: HTMLElement } | null = null;
+  const tipHostOf = (el: HTMLElement | null): HTMLElement | null =>
+    (el?.closest?.('[data-tip]') as HTMLElement | null) ?? (el?.closest?.('.ware')?.querySelector('.object[data-tip]') as HTMLElement | null) ?? null;
+  const hideTip = () => {
+    tip.hidden = true;
+    tipBy = null;
+  };
+  root.addEventListener('focusin', (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.matches?.(':focus-visible')) return;
+    const host = tipHostOf(target);
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    showTip(host, rect.left + rect.width / 2, rect.bottom - 8);
+    tipBy = 'focus';
+  });
+  root.addEventListener('focusout', () => {
+    if (tipBy === 'focus') hideTip();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || tip.hidden) return;
+    hideTip();
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  root.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    if (tipBy === 'touch' && !tip.contains(event.target as Node)) hideTip();
+    const host = tipHostOf(event.target as HTMLElement);
+    window.clearTimeout(pressTimer);
+    press = host ? { x: event.clientX, y: event.clientY, host } : null;
+    if (!host) return;
+    pressTimer = window.setTimeout(() => {
+      if (!press || pointerDrag?.active) return;
+      showTip(press.host, press.x, press.y - 60);
+      tipBy = 'touch';
+      press = null;
+    }, 420);
+  });
+  root.addEventListener('pointermove', (event) => {
+    if (!press || event.pointerType !== 'touch') return;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (dx * dx + dy * dy > 100) {
+      window.clearTimeout(pressTimer);
+      press = null;
+    }
+  });
+  root.addEventListener('pointerup', (event) => {
+    if (event.pointerType !== 'touch' || !press) return;
+    window.clearTimeout(pressTimer);
+    // A tap on something that only has words to give (a relic, an Omen's mark, a record) shows them at once.
+    if (!press.host.closest('[data-act], [data-drag], button')) {
+      showTip(press.host, press.x, press.y - 60);
+      tipBy = 'touch';
+    }
+    press = null;
+  });
+
   root.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
     if (performance.now() < panUntil || pointerDrag?.active) return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
-    if (host && !!host.closest('.den') === atDen) showTip(host, event.clientX, event.clientY);
+    if (host && !!host.closest('.den') === atDen) {
+      showTip(host, event.clientX, event.clientY);
+      tipBy = 'pointer';
+    }
     if (atDen) {
       noticeWare(event.target as HTMLElement);
       return;
@@ -644,11 +722,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointerout', (event) => {
-    if (pointerDrag?.active) return;
+    if (pointerDrag?.active || event.pointerType === 'touch') return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
-    if (host) {
+    if (host && tipBy !== 'focus') {
       const next = event.relatedTarget as Node | null;
-      if (!next || !host.contains(next)) tip.hidden = true;
+      if (!next || !host.contains(next)) hideTip();
     }
     const seat = (event.target as HTMLElement).closest?.('.seat') as HTMLElement | null;
     if (seat) {
@@ -658,7 +736,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointermove', (event) => {
-    if (!tip.hidden) placeTip(event.clientX, event.clientY);
+    if (!tip.hidden && tipBy === 'pointer') placeTip(event.clientX, event.clientY);
   });
 
   root.addEventListener('input', (event) => {
@@ -673,6 +751,35 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('focusin', (event) => {
     if (atDen) noticeWare(event.target as HTMLElement);
+  });
+
+  /**
+   * Finding in the Codex: every entry, tradition and paragraph that holds the words stays; the rest
+   * of the page steps back, and pages with nothing to show are passed over. Clearing the box puts
+   * the whole Codex back.
+   */
+  root.addEventListener('input', (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.id !== 'codex-find') return;
+    const codex = root.querySelector('.codex') as HTMLElement | null;
+    if (!codex) return;
+    const query = input.value.trim().toLowerCase();
+    codex.classList.toggle('searching', query.length > 0);
+    let found = 0;
+    codex.querySelectorAll<HTMLElement>('.codex-page').forEach((page) => {
+      let any = false;
+      page.querySelectorAll<HTMLElement>('.c-entry, .tradition, .codex-page > p').forEach((unit) => {
+        const hit = query.length > 0 && (unit.textContent ?? '').toLowerCase().includes(query);
+        unit.classList.toggle('hit', hit);
+        if (hit) {
+          any = true;
+          found += 1;
+        }
+      });
+      page.classList.toggle('has-hit', any);
+    });
+    const label = root.querySelector('#codex-found') as HTMLElement | null;
+    if (label) label.textContent = !query ? '' : found === 0 ? 'Nothing in the Codex says that.' : found === 1 ? 'one place' : `${found} places`;
   });
 
   /** Entering a different ware on the counter: he may say something about it. */
@@ -2351,7 +2458,7 @@ function codexMarkup(met: readonly string[] = []): string {
     `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect)).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect)).join('');
-  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id])).join('');
+  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = BOARD_IDS.map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -2371,10 +2478,15 @@ function codexMarkup(met: readonly string[] = []): string {
     <p class="hand-eyebrow">Kept by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
+    <div class="codex-find" role="search">
+      <label for="codex-find">Find in the Codex</label>
+      <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
+      <span class="codex-found" id="codex-found" aria-live="polite"></span>
+    </div>
     ${page('opening', OPENING.map((line) => `<p>${line}</p>`).join(''))}
     ${page('practice', `
       <p>Ninefold is practised alone, on a board of points joined by engraved lines. An Attempt is nine Measures long. In each Measure you draw a hand of stones and are given a number of actions, and you must reach the Measure's target score before they run out.</p>
-      <p>Each action does one thing: place a stone from your hand on an empty point, slide a stone along a line to a neighbouring point, or return a stone from your hand to the bag and draw another. An action that cannot be made costs nothing.</p>
+      <p>Each action does one thing: place a stone from your hand on an empty point, slide a stone along a line to a neighbouring point, or set a stone from your hand aside and draw another from the bag. A stone set aside goes back into the bag when the Measure ends, and nothing can be set aside once the bag is empty. An action that cannot be made costs nothing.</p>
       <p>Three stones of one color in a line form a mill, and the mill scores. The stones stay where they are. Break the line and form it again, and it scores again. One action can complete two mills at once; a stone they share counts in both.</p>
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
@@ -2741,10 +2853,26 @@ function recordMarkup(model: Model, stats: RunStats): string {
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
+      <div class="stats collection-stats">
+        <div><span>Stones kept</span><strong>${stats.stones}</strong></div>
+        <div><span>Inscriptions cut</span><strong>${stats.inscriptions}</strong></div>
+        <div><span>Engravings cut</span><strong>${stats.engravings}</strong></div>
+      </div>
+      ${stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-stone" ${stoneAttrs(stats.bestStone)}>${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b><i>base ${stats.bestStone.baseValue}</i></p></div>` : ''}
       ${omenRecord(model, stats)}
       <p class="cert-resonance">Longest crescendo <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}`;
+}
+
+/** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
+function endingLine(stats: RunStats): string {
+  const measure = `Measure ${roman(stats.round)}`;
+  const target = toBig(stats.lastTarget);
+  const short = target - toBig(stats.lastScore);
+  const gap = short > 0n ? `${formatPoints(short.toString())} short of the ${formatPoints(stats.lastTarget)} it asked` : `at ${formatPoints(stats.lastScore)} of ${formatPoints(stats.lastTarget)}`;
+  if (stats.ending === 'stuck') return `${measure} closed with actions still to spend: no stone could be placed, moved or set aside. It ended ${gap}.`;
+  return `${measure} closed when its last action was spent, ${gap}.`;
 }
 
 /** The Omens of the Attempt, for its record: how many were overcome, and what the last Measure carried. */
@@ -2790,6 +2918,7 @@ function endMarkup(model: Model): string {
     <div class="cert-border">
       <p class="cert-eyebrow">A record of the Attempt</p>
       <h2 class="cert-title" id="end-title">${DEFEAT.title}</h2>
+      <p class="cert-why">${endingLine(stats)}</p>
       <p class="cert-line">${line}</p>
       ${recordMarkup(model, stats)}
       <div class="menu">

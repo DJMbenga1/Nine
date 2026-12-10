@@ -9,11 +9,11 @@ import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import { installTextures } from './art';
-import { createSounds, setEffectsVolume, unlockAudio } from './audio';
+import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
+import { FORMATION_DEFS, emptyFormationLevels, enhancementsOf, hasEnhancement } from './game/defs';
 import { INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
@@ -712,6 +712,7 @@ if (session.debug) {
     busy: () => session.animating,
     shown: () => session.shownScore,
     tempo: (tempo: Tempo) => setTempo(tempo),
+    voices: () => liveVoices(),
     adopt: (edit: (game: GameState) => GameState) => { if (session.game && !session.animating) adopt(edit(session.game)); },
     /** The best scoring placement or move on the table now, by the same preview the table shows. */
     best: () => {
@@ -1560,6 +1561,7 @@ function liftId(game: GameState | null): string | null {
 }
 
 function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
+  const stones = allStones(game);
   return {
     round: game.round,
     endless: game.endless,
@@ -1575,6 +1577,11 @@ function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
     finalOmen: !!game.challenge?.overcome.includes(9),
     lastScore: game.scoreExact || String(game.score),
     lastTarget: game.targetExact || String(game.target),
+    ending: game.phase !== 'defeat' ? null : game.actions <= 0 ? 'actions' : 'stuck',
+    stones: stones.length,
+    bestStone: stones.reduce<Stone | null>((best, stone) => (!best || stone.baseValue > best.baseValue ? stone : best), null),
+    inscriptions: stones.reduce((sum, stone) => sum + enhancementsOf(stone).length, 0),
+    engravings: game.engravings.reduce((sum, marks) => sum + marks.length, 0),
   };
 }
 

@@ -2086,6 +2086,15 @@ svg.tally { height: 20px; }
 .cert-eyebrow.small { margin-top: 10px; font-size: 13px; }
 .cert-title { margin: 6px 0 10px; font-family: var(--display); font-weight: 400; font-size: 40px; letter-spacing: 0.04em; }
 .cert-line { font-style: italic; font-size: 18px; margin: 0 auto 16px; max-width: 520px; }
+/* Why the Attempt ended, in plain words above the consoling line. */
+.cert-why { margin: 0 auto 12px; max-width: 560px; font-family: var(--text); font-size: 18px; line-height: 1.35; color: var(--lacquer); }
+.collection-stats strong { font-size: 24px; }
+.record-stone { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 10px; }
+.record-stone .stone-art { width: 52px; height: 52px; }
+.record-stone p { margin: 0; text-align: left; line-height: 1.15; }
+.record-stone span { display: block; font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
+.record-stone b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+.record-stone i { margin-left: 8px; font-family: var(--hand); font-style: normal; font-size: 18px; color: var(--umber); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 18px; margin: 10px 0 8px; }
 .stats span { font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
 .stats strong { display: block; font-family: var(--figure); font-weight: 700; font-size: 30px; font-variant-numeric: lining-nums; }
@@ -3075,6 +3084,15 @@ body.debug-on .den-leave { right: 276px; }
   .spine { display: none; }
 }
 
+/*
+ * Short windows: the flanks set the height of the table, and their keys must stay on screen. The
+ * cog is ornament, so it goes first (as it does on narrow screens), and the flanks close up.
+ */
+@media (max-height: 820px) and (min-width: 1061px) {
+  .flank { gap: 10px; }
+  .flank.left .cog { display: none; }
+}
+
 @media (max-height: 760px) and (min-width: 1061px) {
   .instrument { --face: min(calc(100vh - 270px), calc(100vw - 520px), 760px); }
   .pediment { height: 94px; }
@@ -3082,7 +3100,7 @@ body.debug-on .den-leave { right: 276px; }
   .crest .wordmark { width: 250px; }
   .hand { min-height: 84px; }
   .card .stone-art { width: 58px; height: 58px; }
-  .pegs { grid-template-columns: repeat(3, 22px); }
+  .pegs { grid-template-columns: repeat(5, 22px); }
   .peg { width: 22px; height: 22px; }
 }
 
@@ -3253,6 +3271,26 @@ body.debug-on .den-leave { right: 276px; }
 /* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
 .codex-page > p { max-width: 38em; line-height: 1.5; }
 .codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
+.codex-find { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 4px 0 10px; }
+.codex-find label { font-family: var(--label); font-size: 14px; letter-spacing: 0.08em; color: var(--oxblood); }
+.codex-find input {
+  flex: 1 1 220px;
+  max-width: 360px;
+  padding: 3px 8px;
+  font-family: var(--hand);
+  font-size: 20px;
+  color: var(--lacquer);
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--umber);
+}
+.codex-find input:focus-visible { outline: none; border-bottom-color: var(--oxblood); background: rgba(236, 208, 138, 0.25); }
+.codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
+/* While finding: only what holds the words, and the page titles above them. */
+.codex.searching .codex-page:not(.has-hit) { display: none; }
+.codex.searching .codex-page > :not(h3):not(.hit):not(.c-entries):not(.traditions) { display: none; }
+.codex.searching .c-entry:not(.hit), .codex.searching .tradition:not(.hit) { display: none; }
+.codex.searching .c-entries:not(:has(.hit)), .codex.searching .traditions:not(:has(.hit)) { display: none; }
 .c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
 .c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
 .c-art { width: 58px; height: 58px; display: grid; place-items: center; }
@@ -3302,9 +3340,12 @@ body.debug-on .den-leave { right: 276px; }
 
 /* Reduced motion, chosen in Settings: the same stillness the system setting gives. */
 :root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; }
+/* Still, a figure appears where it would have risen from, centred on its point, and is taken away when its time is up. */
+:root[data-motion="still"] .float { transform: translate(-50%, -60%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .float { transform: translate(-50%, -60%); }
 }
 .debug .dbg-kind input { width: auto; }
 .debug #dbg-sever-a, .debug #dbg-sever-b { width: 40px; }
