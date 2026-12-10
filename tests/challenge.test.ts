@@ -1,0 +1,694 @@
+import { describe, expect, it } from 'vitest';
+import { BOARD_IDS, boardOf, emptyBoard } from '../src/game/board';
+import {
+  AFFLICTION_KINDS,
+  CHALLENGE_CONFIG,
+  budgetCounts,
+  closedPoints,
+  drawSchedule,
+  instability,
+  omensAt,
+  pendingPoints,
+  prepareMeasure,
+  sealFeasible,
+  surveyOverlay,
+  tierAt,
+} from '../src/game/challenge';
+import {
+  allStones,
+  challengeFor,
+  continueEndless,
+  createRun,
+  discardStone,
+  editMeasure,
+  forceChallenge,
+  grantRelic,
+  leaveShop,
+  moveStone,
+  moveTargets,
+  placeStone,
+  placementTargets,
+  previewPlace,
+  setTarget,
+} from '../src/game/game';
+import { COMBINED_OMENS, OMEN_DEFS, OMEN_IDS, OMEN_POOLS, PALE_TYPES, suppressionOf } from '../src/game/omens';
+import { evaluateTransition, type ScoreChallenge, type ScoreQuery } from '../src/game/scoring';
+import type { BoardId, GameState, IntrinsicId, OmenId, Stone } from '../src/game/types';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
+
+const red = (id: string, base = 10, extra: Partial<Stone> = {}): Stone => stone({ id, color: 'red', baseValue: base, ...extra });
+const blue = (id: string, base = 10): Stone => stone({ id, color: 'blue', baseValue: base });
+const green = (id: string, base = 10): Stone => stone({ id, color: 'green', baseValue: base });
+
+function score(
+  entries: [number, Stone][],
+  patch: Partial<ScoreQuery> = {},
+  omens: OmenId[] = [],
+  extra: Partial<ScoreChallenge> & { pale?: IntrinsicId } = {},
+) {
+  const board = emptyBoard();
+  for (const [pos, entry] of entries) board[pos] = entry;
+  const { pale, ...rest } = extra;
+  return evaluateTransition({
+    board,
+    previousCompleted: [],
+    scoredLines: [],
+    relics: [],
+    millUpgrade: 0,
+    firstMillScored: false,
+    action: 'place',
+    movedStoneId: null,
+    ...patch,
+    challenge: { suppression: suppressionOf(omens, pale ?? null), ...rest },
+  });
+}
+
+/** The resonance chain from the resonance tests: mill 0 is new, 12, 4 and 5 stand. */
+function chain(omens: OmenId[] = [], extra: Partial<ScoreChallenge> = {}) {
+  return score(
+    [
+      [0, red('a', 30)],
+      [1, red('b', 20)],
+      [2, red('c', 20)],
+      [9, red('d')],
+      [17, red('e')],
+      [8, red('f')],
+      [10, red('g')],
+      [11, red('h')],
+      [12, red('i')],
+    ],
+    { previousCompleted: [12, 4, 5] },
+    omens,
+    extra,
+  );
+}
+
+const SIMPLE_LINE: [number, Stone][] = [
+  [0, red('a')],
+  [1, red('b')],
+  [2, red('c')],
+];
+
+/** Keep the Workshop open until the given Measure begins, keeping every Measure on the way. */
+function reach(state: GameState, round: number): GameState {
+  let current = state;
+  while (current.round < round || current.phase !== 'playing') {
+    if (current.phase === 'playing') current = setTarget(current, 0);
+    else if (current.phase === 'shop') current = leaveShop(current);
+    else if (current.phase === 'victory') current = continueEndless(current);
+    else throw new Error(`Stopped in ${current.phase} at Measure ${current.round}.`);
+  }
+  return current;
+}
+
+function plainRun(seed = 1, board: BoardId = 'classic'): GameState {
+  return asOrdinary(createRun(seed, { board }));
+}
+
+describe('the Omen schedule', () => {
+  it('draws one Omen of each tier, reproducibly, from the seed alone', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const drawn = drawSchedule(seed);
+      expect(drawn).toEqual(drawSchedule(seed));
+      expect(OMEN_POOLS.lesser).toContain(drawn.schedule[0]);
+      expect(OMEN_POOLS.greater).toContain(drawn.schedule[1]);
+      expect(OMEN_POOLS.final).toContain(drawn.schedule[2]);
+      expect(new Set(drawn.schedule).size).toBe(3);
+      expect(PALE_TYPES).toContain(drawn.pale);
+    }
+  });
+
+  it('reaches every Omen across many seeds', () => {
+    const seen = new Set<OmenId>();
+    for (let seed = 1; seed <= 400; seed++) for (const id of drawSchedule(seed).schedule) seen.add(id);
+    expect(seen.size).toBe(OMEN_IDS.length);
+    expect(OMEN_IDS).toHaveLength(29);
+    expect(OMEN_POOLS.lesser).toHaveLength(9);
+    expect(OMEN_POOLS.greater).toHaveLength(10);
+    expect(OMEN_POOLS.final).toHaveLength(10);
+  });
+
+  it('places challenges on the Nine-Measure rhythm', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
+      expect(kinds[0].kind).toBe('clear');
+      expect(kinds[1].kind).toBe('clear');
+      expect(kinds[2]).toMatchObject({ kind: 'omen', tier: 'lesser', omens: [source.schedule[0]] });
+      expect(['clear', 'affliction']).toContain(kinds[3].kind);
+      expect(kinds[4]).toMatchObject({ kind: 'affliction', severity: 'moderate' });
+      expect(kinds[5]).toMatchObject({ kind: 'omen', tier: 'greater', omens: [source.schedule[1]] });
+      expect(['clear', 'affliction']).toContain(kinds[6].kind);
+      expect(kinds[7]).toMatchObject({ kind: 'affliction', severity: 'severe' });
+      expect(kinds[8]).toMatchObject({ kind: 'omen', tier: 'final', omens: [source.schedule[2]] });
+      for (const measure of [kinds[3], kinds[6]]) {
+        if (measure.kind === 'affliction') expect(measure.severity).toBe('minor');
+      }
+    }
+  });
+
+  it('gives Measures IV and VII a minor Affliction about a third of the time', () => {
+    let hits = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      for (const round of [4, 7]) {
+        total += 1;
+        if (prepareMeasure(source, round).kind === 'affliction') hits += 1;
+      }
+    }
+    expect(hits / total).toBeGreaterThan(CHALLENGE_CONFIG.minorChance - 0.06);
+    expect(hits / total).toBeLessThan(CHALLENGE_CONFIG.minorChance + 0.06);
+  });
+
+  it('continues Beyond the Ninth: ordinary, Affliction, then a Final-tier Omen, never repeated twice running', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      let previous = source.schedule[2];
+      for (let round = 10; round <= 40; round++) {
+        const measure = prepareMeasure(source, round);
+        const step = (round - 10) % 3;
+        if (step === 0) expect(measure.kind).toBe('clear');
+        if (step === 1) expect(measure).toMatchObject({ kind: 'affliction', severity: 'endless' });
+        if (step === 2) {
+          expect(measure.kind).toBe('omen');
+          expect(tierAt(round)).toBe('final');
+          expect(measure.omens).toHaveLength(1);
+          expect(OMEN_POOLS.final).toContain(measure.omens[0]);
+          expect(measure.omens[0]).not.toBe(previous);
+          previous = measure.omens[0];
+        }
+      }
+    }
+  });
+
+  it('can pair Omens far Beyond the Ninth when combinations are turned on', () => {
+    const seed = 5;
+    const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: 21 };
+    expect(omensAt(source, seed, 18)).toHaveLength(1);
+    const paired = omensAt(source, seed, 21);
+    expect(paired).toHaveLength(2);
+    expect(COMBINED_OMENS.some((pair) => pair[0] === paired[0] && pair[1] === paired[1])).toBe(true);
+  });
+
+  it('does not depend on anything the practitioner does', () => {
+    const left = plainRun(7);
+    let right = plainRun(7);
+    const placed = placeStone(right, 0, 5);
+    right = placed.state;
+    right = discardStone(right, 0).state;
+    const a = setTarget(left, 0);
+    const b = setTarget(right, 0);
+    expect(a.challenge.upcoming).toEqual(b.challenge.upcoming);
+    expect(challengeFor(a, 9)).toEqual(challengeFor(b, 9));
+    expect(challengeFor(a, 5)).toEqual(challengeFor(b, 5));
+  });
+
+  it('is untouched by previews', () => {
+    const state = reach(plainRun(3), 5);
+    const before = JSON.stringify(state.challenge);
+    for (let pos = 0; pos < state.board.length; pos++) previewPlace(state, 0, pos);
+    expect(JSON.stringify(state.challenge)).toBe(before);
+  });
+});
+
+describe('board-aware generation', () => {
+  it('passes structural validation on all six boards across many seeds and Measures', () => {
+    let measures = 0;
+    let reduced = 0;
+    const started = Date.now();
+    for (const boardId of BOARD_IDS) {
+      const geometry = boardOf(boardId);
+      for (let seed = 1; seed <= 40; seed++) {
+        const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+        for (let round = 1; round <= 30; round++) {
+          const measure = prepareMeasure(source, round);
+          measures += 1;
+          if (measure.report.reduced) reduced += 1;
+          const sup = suppressionOf(measure.omens, measure.pale);
+          const survey = surveyOverlay(geometry, measure, sup);
+          expect(survey.sealsFeasible).toBe(true);
+          if (measure.severity) {
+            const need = Math.max(2, Math.ceil(geometry.mills.length * CHALLENGE_CONFIG.minUsable[measure.severity]));
+            expect(survey.usableMills).toBeGreaterThanOrEqual(need);
+          }
+          const points = [
+            ...measure.sealed,
+            ...measure.dormant,
+            ...measure.bound,
+            ...measure.insulated,
+            ...measure.fracture,
+            ...measure.unstable,
+            ...measure.seals.map((seal) => seal.pos),
+          ];
+          expect(new Set(points).size).toBe(points.length);
+          for (const pos of points) expect(pos).toBeLessThan(geometry.points.length);
+          for (const [a, b] of measure.severed) expect(geometry.neighbors[a]).toContain(b);
+          for (const pos of measure.insulated) expect(geometry.millsAt[pos].length).toBeGreaterThanOrEqual(2);
+          if (measure.kind === 'omen') {
+            // An Omen's physical part is designed; no random Affliction joins it.
+            const board = measure.omens.map((id) => OMEN_DEFS[id].board?.kind).find(Boolean);
+            if (!board) expect(points.length + measure.severed.length).toBe(0);
+          }
+          if (measure.severity === 'minor' && measure.kind === 'affliction') {
+            for (const kind of measure.afflictions) expect(['sealed', 'severance', 'binding']).toContain(kind);
+          }
+          if (measure.severity === 'moderate') expect(measure.afflictions).not.toContain('unstable');
+          if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
+            const [lo, hi] = budgetCounts(geometry.points.length, CHALLENGE_CONFIG.budgets[measure.severity as 'minor']);
+            expect(measure.report.budget).toBeGreaterThanOrEqual(lo);
+            expect(measure.report.budget).toBeLessThanOrEqual(hi);
+          }
+        }
+      }
+    }
+    const elapsed = Date.now() - started;
+    console.log(`generation: ${measures} Measures on ${BOARD_IDS.length} boards in ${elapsed} ms, ${reduced} with a reduced budget`);
+    expect(reduced / measures).toBeLessThan(0.05);
+  });
+
+  it('uses every Affliction kind somewhere', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      for (const round of [5, 8, 11]) for (const kind of prepareMeasure(source, round).afflictions) seen.add(kind);
+    }
+    expect([...seen].sort()).toEqual([...AFFLICTION_KINDS].sort());
+  });
+
+  it('sizes the Omens that act on the board', () => {
+    const run = plainRun(1);
+    const sealed = forceChallenge(run, { omens: ['missing-points'] }).challenge.measure;
+    expect(sealed.sealed).toHaveLength(2);
+    const severed = forceChallenge(run, { omens: ['severance'] }).challenge.measure;
+    expect(severed.severed).toHaveLength(3);
+    const ninth = forceChallenge(run, { omens: ['ninth-seal'] }).challenge.measure;
+    expect(ninth.sealed.length + ninth.seals.length).toBe(6);
+    expect(ninth.seals.length).toBeGreaterThan(0);
+  });
+
+  it('never assigns a Seal its Omens make impossible', () => {
+    const open = new Set(boardOf('classic').points.map((point) => point.id));
+    const overlay = { severed: [], bound: [], insulated: [] };
+    const geometry = boardOf('classic');
+    expect(sealFeasible('royal', open, geometry, overlay, suppressionOf(['division']))).toBe(false);
+    expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf(['broken-serpent']))).toBe(false);
+    expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf(['fixed-form']))).toBe(false);
+    expect(sealFeasible('celestial', open, geometry, overlay, suppressionOf(['broken-circle']))).toBe(false);
+    expect(sealFeasible('resonant', open, geometry, overlay, suppressionOf(['great-silence']))).toBe(false);
+    expect(sealFeasible('resonant', open, geometry, overlay, suppressionOf([]))).toBe(true);
+    expect(sealFeasible('celestial', open, geometry, overlay, suppressionOf([]))).toBe(true);
+  });
+});
+
+describe('Afflictions', () => {
+  it('Sealed Point: cannot be occupied', () => {
+    const state = editMeasure(plainRun(1), (m) => ({ ...m, sealed: [5] }));
+    expect(placementTargets(state)).not.toContain(5);
+    expect(placeStone(state, 0, 5)).toMatchObject({ ok: false, reason: 'sealed' });
+    expect(closedPoints(state.challenge.measure, state.board).has(5)).toBe(true);
+  });
+
+  it('Severance: blocks a slide but not the line through it', () => {
+    let state = plainRun(1);
+    const ids = colorsBySize(state)[0].ids;
+    state = arrange(state, { board: { 0: ids[0], 1: ids[1] }, hand: [ids[2]] });
+    state = editMeasure(state, (m) => ({ ...m, severed: [[0, 1], [1, 2]] }));
+    expect(moveTargets(state, 0)).toEqual([7]);
+    expect(moveStone(state, 1, 2)).toMatchObject({ ok: false, reason: 'severed' });
+    const placed = placeStone(state, 0, 2);
+    expect(placed.ok).toBe(true);
+    expect(placed.score?.mills.map((mill) => mill.millId)).toEqual([0]);
+  });
+
+  it('Dormancy: the stone completes the line and contributes nothing', () => {
+    expect(score(SIMPLE_LINE).mills[0].total).toBe(30);
+    expect(score(SIMPLE_LINE, {}, [], { dormant: [1] }).mills[0].total).toBe(20);
+    const gold = score([[0, red('a', 10, { intrinsic: 'gold' })], [1, red('b')], [2, red('c')]], {}, [], { dormant: [0] });
+    expect(gold.money).toEqual([]);
+    const ruby = score([[0, red('a', 10, { type: 'ruby' })], [1, red('b')], [2, red('c')]], {}, [], { dormant: [0] });
+    expect(ruby.rubyGains).toEqual([]);
+    // A Mirror cannot copy a dormant Gold stone beside it.
+    const mirrored = score([[0, red('a', 10, { intrinsic: 'gold' })], [1, red('m', 10, { intrinsic: 'mirror' })], [2, red('c')]], {}, [], { dormant: [0] });
+    expect(mirrored.money).toEqual([]);
+    // Mill-level bonuses still apply.
+    const mason = score(SIMPLE_LINE, { relics: ['master-mason'] }, [], { dormant: [0, 1, 2] });
+    expect(mason.mills[0].total).toBe(15);
+  });
+
+  it('Binding: a bound stone cannot move, and can still be destroyed', () => {
+    let state = plainRun(1);
+    const reds = colorsBySize(state)[0].ids;
+    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]] });
+    state = editMeasure(state, (m) => ({ ...m, bound: [0] }));
+    expect(moveTargets(state, 0)).toEqual([]);
+    expect(moveStone(state, 0, 7)).toMatchObject({ ok: false, reason: 'bound' });
+    const ember = allStones(state).find((entry) => entry.id === reds[0])!;
+    state = { ...state, board: state.board.map((entry) => (entry?.id === ember.id ? { ...entry, intrinsic: 'ember' as const } : entry)) };
+    const placed = placeStone(state, 0, 2);
+    expect(placed.ok).toBe(true);
+    expect(placed.state.ashes.map((entry) => entry.id)).toContain(ember.id);
+  });
+
+  it('Insulation: resonance does not pass through an insulated point', () => {
+    expect(chain().resonance.map((award) => award.millId)).toEqual([12, 4, 5]);
+    expect(chain([], { insulated: [9] }).resonance.map((award) => [award.millId, award.points])).toEqual([[12, 50]]);
+    expect(chain([], { insulated: [1] }).resonance).toEqual([]);
+  });
+
+  it('Fracture: a point that has scored seals once vacated', () => {
+    let state = plainRun(1);
+    const reds = colorsBySize(state)[0].ids;
+    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]], target: 100000 });
+    state = editMeasure(state, (m) => ({ ...m, fracture: [0] }));
+    const placed = placeStone(state, 0, 2);
+    expect(placed.cracked).toEqual([0]);
+    expect(placementTargets(placed.state)).not.toContain(0);
+    const moved = moveStone(placed.state, 0, 7);
+    expect(moved.ok).toBe(true);
+    expect(placementTargets(moved.state)).not.toContain(0);
+    expect(moveTargets(moved.state, 7)).not.toContain(0);
+  });
+
+  it('Seals: open after scoring when their condition is met, and score nothing', () => {
+    let state = plainRun(1);
+    const group = colorsBySize(state)[0];
+    const reds = group.ids;
+    const own = ({ red: 'crimson', blue: 'azure', green: 'jade' } as const)[group.color as 'red' | 'blue' | 'green'];
+    const other = own === 'azure' ? 'jade' : 'azure';
+    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]], target: 100000 });
+    state = editMeasure(state, (m) => ({
+      ...m,
+      seals: [{ pos: 20, kind: own, open: false }, { pos: 21, kind: other, open: false }, { pos: 22, kind: 'royal', open: false }],
+    }));
+    expect(placementTargets(state)).not.toContain(20);
+    const before = previewPlace(state, 0, 2)!.points;
+    const placed = placeStone(state, 0, 2);
+    expect(placed.score?.points).toBe(before);
+    expect(placed.opened?.map((seal) => seal.kind)).toEqual([own]);
+    expect(placementTargets(placed.state)).toContain(20);
+    expect(placementTargets(placed.state)).not.toContain(21);
+  });
+
+  it('Instability: seals every third action, waits for an occupant, and opens again', () => {
+    let state = plainRun(1);
+    state = editMeasure(state, (m) => ({ ...m, unstable: [5, 20] }));
+    expect(instability(state.challenge.measure)).toEqual({ closed: false, left: 3 });
+    state = placeStone(state, 0, 5).state;
+    state = discardStone(state, 0).state;
+    expect(instability(state.challenge.measure).left).toBe(1);
+    state = discardStone(state, 0).state;
+    expect(instability(state.challenge.measure).closed).toBe(true);
+    expect(placementTargets(state)).not.toContain(20);
+    expect(pendingPoints(state.challenge.measure, state.board)).toEqual([5]);
+    const moved = moveStone(state, 5, 4);
+    expect(moved.ok).toBe(true);
+    state = moved.state;
+    expect(placementTargets(state)).not.toContain(5);
+    state = discardStone(state, 0).state;
+    state = discardStone(state, 0).state;
+    expect(instability(state.challenge.measure).closed).toBe(false);
+    expect(placementTargets(state)).toContain(5);
+    expect(placementTargets(state)).toContain(20);
+  });
+
+  it('counts only completed actions toward Instability', () => {
+    const state = editMeasure(plainRun(1), (m) => ({ ...m, unstable: [20] }));
+    const failed = placeStone(state, 0, -1);
+    expect(failed.ok).toBe(false);
+    expect(failed.state.challenge.measure.steps).toBe(0);
+    previewPlace(state, 0, 3);
+    expect(state.challenge.measure.steps).toBe(0);
+  });
+});
+
+describe('Lesser Omens', () => {
+  it('The Short Measure and The Empty Hand change the Measure, not the collection', () => {
+    const run = plainRun(1);
+    expect(forceChallenge(run, { omens: ['short-measure'] }).actions).toBe(run.actions - 3);
+    const empty = forceChallenge(run, { omens: ['empty-hand'] });
+    expect(empty.hand).toHaveLength(3);
+    expect(allStones(empty)).toHaveLength(allStones(run).length);
+  });
+
+  it('The Fading halves a restored line after its multipliers', () => {
+    expect(score(SIMPLE_LINE, { scoredLines: [0] }).mills[0].total).toBe(25);
+    const faded = score(SIMPLE_LINE, { scoredLines: [0] }, ['fading']);
+    expect(faded.mills[0].total).toBe(12);
+    expect(faded.mills[0].penalties).toEqual(['The Fading ×½']);
+    expect(score(SIMPLE_LINE, {}, ['fading']).mills[0].total).toBe(30);
+  });
+
+  it('The Stillness halves a line completed by moving', () => {
+    expect(score(SIMPLE_LINE, { action: 'move', movedStoneId: 'a' }, ['stillness']).mills[0].total).toBe(15);
+    expect(score(SIMPLE_LINE, {}, ['stillness']).mills[0].total).toBe(30);
+  });
+
+  it('The Waning halves retention after every bonus, Perpetuity included', () => {
+    expect(chain(['waning']).resonance.map((award) => [award.millId, award.points, award.retention])).toEqual([
+      [12, 25, 25],
+      [4, 6, 25],
+      [5, 1, 25],
+    ]);
+    const perpetual = score(
+      [[0, red('a', 30)], [1, red('b', 20)], [2, red('c', 20)], [9, red('d')], [17, red('e')]],
+      { previousCompleted: [12], relics: ['perpetuity'] },
+      ['waning'],
+    );
+    expect(perpetual.resonance[0].points).toBe(50);
+  });
+
+  it('The Pale Stone silences one nature, and a Mirror cannot copy it', () => {
+    const gold: [number, Stone][] = [[0, red('a', 10, { intrinsic: 'gold' })], [1, red('m', 10, { intrinsic: 'mirror' })], [2, red('c')]];
+    expect(score(gold).money).toHaveLength(2);
+    expect(score(gold, {}, ['pale-stone'], { pale: 'gold' }).money).toEqual([]);
+    expect(score(gold, {}, ['pale-stone'], { pale: 'void' }).money).toHaveLength(2);
+  });
+
+  it('The Dimmed Instrument halves the instrument and keeps the Automaton penalty', () => {
+    const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
+    const flat = (result: ReturnType<typeof score>) => result.mills[0].flats.find((entry) => entry.label === 'Astrolabe')?.amount ?? 0;
+    expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }))).toBe(20);
+    expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }, ['dimmed-instrument']))).toBe(10);
+    const reckoner = { id: 'reckoner' as const, discovery: 0, chimes: 0, knowledge: 15, wildIds: [] };
+    expect(score(SIMPLE_LINE, { instrument: reckoner }, ['dimmed-instrument']).mills[0].flats.find((entry) => entry.label === 'Reckoner')?.amount).toBe(7);
+    const automaton = asOrdinary(createRun(1, { instrument: 'automaton' }));
+    expect(forceChallenge(automaton, { omens: ['dimmed-instrument'] }).actions).toBe(automaton.actions);
+  });
+});
+
+describe('Greater Omens', () => {
+  it('The Broken Serpent lets a line score directly only once', () => {
+    const again = score(SIMPLE_LINE, { scoredLines: [0] }, ['broken-serpent']);
+    expect(again.mills).toEqual([]);
+    expect(again.suppressed).toEqual([0]);
+    expect(again.points).toBe(0);
+    expect(score(SIMPLE_LINE, {}, ['broken-serpent']).mills).toHaveLength(1);
+  });
+
+  it('The Great Silence disables resonance', () => {
+    expect(chain(['great-silence']).resonance).toEqual([]);
+  });
+
+  it('The Erasure silences inscriptions without changing what is owned', () => {
+    const cut: [number, Stone][] = [[0, red('a', 10, { type: 'sapphire' })], [1, red('b', 10, { type: 'sapphire' })], [2, red('c', 10, { type: 'sapphire' })]];
+    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(150);
+    expect(score(cut, { relics: ['brotherhood'] }, ['erasure']).mills[0].total).toBe(60);
+    const prism: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, blue('p')]];
+    prism[2][1] = { ...prism[2][1], type: 'prism' };
+    expect(score(prism).mills).toHaveLength(1);
+    expect(score(prism, {}, ['erasure']).mills).toHaveLength(0);
+  });
+
+  it('The Closed Eye turns the instrument off, penalty included', () => {
+    const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
+    expect(score(SIMPLE_LINE, { instrument: astrolabe }, ['closed-eye']).mills[0].flats).toEqual([]);
+    const automaton = asOrdinary(createRun(1, { instrument: 'automaton' }));
+    expect(forceChallenge(automaton, { omens: ['closed-eye'] }).actions).toBe(automaton.actions + 2);
+  });
+
+  it('The Fixed Form forbids every move', () => {
+    let state = forceChallenge(plainRun(1), { omens: ['fixed-form'] });
+    state = placeStone(state, 0, 0).state;
+    expect(moveTargets(state, 0)).toEqual([]);
+    expect(moveStone(state, 0, 1)).toMatchObject({ ok: false, reason: 'fixed' });
+  });
+
+  it('The False Geometry reads every formation at level I', () => {
+    const mastery = { simple: 3 };
+    expect(score(SIMPLE_LINE, { mastery }).mills[0].total).toBe(50);
+    expect(score(SIMPLE_LINE, { mastery }, ['false-geometry']).mills[0].total).toBe(30);
+  });
+
+  it('The Unison and The Broken Circle remove their achievements but not the lines', () => {
+    const spectrum = score(
+      [[0, red('a')], [1, red('b')], [2, red('c')], [8, blue('d')], [9, blue('e')], [10, blue('f')], [16, green('g')], [17, green('h')], [18, green('i')]],
+      { previousCompleted: [4, 8] },
+    );
+    expect(spectrum.achievements.map((award) => award.id)).toContain('spectrum');
+    const unison = score(
+      [[0, red('a')], [1, red('b')], [2, red('c')], [8, blue('d')], [9, blue('e')], [10, blue('f')], [16, green('g')], [17, green('h')], [18, green('i')]],
+      { previousCompleted: [4, 8] },
+      ['unison'],
+    );
+    expect(unison.achievements).toEqual([]);
+    expect(unison.mills).toHaveLength(1);
+    const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
+    expect(score(ring, { previousCompleted: [1, 2, 3] }).achievements.map((award) => award.id)).toEqual(['perfect-ring']);
+    expect(score(ring, { previousCompleted: [1, 2, 3] }, ['broken-circle']).achievements).toEqual([]);
+  });
+
+  it('The Division scores only the strongest new line, ties to the lower line', () => {
+    const corner: [number, Stone][] = [[0, red('x')], [1, red('a')], [2, red('b')], [6, red('c', 20)], [7, red('d', 20)]];
+    const normal = score(corner);
+    expect(normal.mills.map((mill) => mill.millId)).toEqual([0, 3]);
+    expect(normal.double).toBe(true);
+    const divided = score(corner, {}, ['division']);
+    expect(divided.mills.map((mill) => mill.millId)).toEqual([3]);
+    expect(divided.suppressed).toEqual([0]);
+    expect(divided.double).toBe(false);
+    expect(divided.mills[0].formation).toBe('simple');
+    const even: [number, Stone][] = [[0, red('x')], [1, red('a')], [2, red('b')], [6, red('c')], [7, red('d')]];
+    expect(score(even, {}, ['division']).mills.map((mill) => mill.millId)).toEqual([0]);
+  });
+
+  it('The Extinguished allows no extra activation, and the Ember still leaves', () => {
+    const ember: [number, Stone][] = [[0, red('e', 10, { intrinsic: 'ember' })], [1, red('b')], [2, red('c')]];
+    const normal = score(ember);
+    expect(normal.mills[0].total).toBe(40);
+    const out = score(ember, {}, ['extinguished']);
+    expect(out.mills[0].total).toBe(30);
+    expect(out.removed).toEqual(['e']);
+    const eternal: [number, Stone][] = [[0, red('t', 10, { intrinsic: 'eternal' })], [1, red('b')], [2, red('c')]];
+    expect(score(eternal).mills[0].total).toBe(50);
+    expect(score(eternal, {}, ['extinguished']).mills[0].total).toBe(30);
+  });
+});
+
+describe('Final Omens', () => {
+  const voidLine: [number, Stone][] = [[0, red('v', 10, { intrinsic: 'void' })], [1, red('b')], [2, red('c')]];
+
+  it('The Black Sun silences every nature', () => {
+    expect(score(voidLine).mills[0].total).toBe(50);
+    expect(score(voidLine, {}, ['black-sun']).mills[0].total).toBe(30);
+  });
+
+  it('The Hollow silences every relic, action bonuses included', () => {
+    expect(score(SIMPLE_LINE, { relics: ['master-mason'] }, ['hollow']).mills[0].total).toBe(30);
+    const run = grantRelic(plainRun(1), 'hourglass');
+    const restarted = forceChallenge(run, { severity: null });
+    const hollow = forceChallenge(run, { omens: ['hollow'] });
+    expect(hollow.actions).toBe(restarted.actions - 3);
+  });
+
+  it('The Unwritten silences every engraving', () => {
+    const engravings = emptyBoard().map(() => [] as never[]) as unknown as ScoreQuery['engravings'];
+    const marked = (engravings as string[][]).map((marks, pos) => (pos === 0 ? ['empowered'] : marks)) as ScoreQuery['engravings'];
+    expect(score(SIMPLE_LINE, { engravings: marked }).mills[0].total).toBe(50);
+    expect(score(SIMPLE_LINE, { engravings: marked }, ['unwritten']).mills[0].total).toBe(30);
+  });
+
+  it('The Great Forgetting removes formation bonuses at every level', () => {
+    expect(score(SIMPLE_LINE, { scoredLines: [0] }, ['great-forgetting']).mills[0].total).toBe(30);
+    expect(score(SIMPLE_LINE, { mastery: { simple: 4 } }, ['great-forgetting']).mills[0].total).toBe(30);
+    const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
+    const forgotten = score(ring, { previousCompleted: [1, 2, 3] }, ['great-forgetting']);
+    expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
+  });
+
+  it('The Vanishing seals one vacant point for each line that scores', () => {
+    let state = plainRun(1);
+    const reds = colorsBySize(state)[0].ids;
+    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]], target: 100000 });
+    state = editMeasure(state, (m) => ({ ...m, omens: ['vanishing'] }));
+    const placed = placeStone(state, 0, 2);
+    expect(placed.vanished).toHaveLength(1);
+    const gone = placed.vanished![0];
+    expect(placed.state.board[gone]).toBeNull();
+    expect(placementTargets(placed.state)).not.toContain(gone);
+    const again = placeStone(state, 0, 2);
+    expect(again.vanished).toEqual(placed.vanished);
+  });
+
+  it('The Unchanging and The Dissonance combine their parts', () => {
+    expect(suppressionOf(['unchanging'])).toMatchObject({ fixed: true, once: true });
+    expect(suppressionOf(['dissonance'])).toMatchObject({ resonance: true, instrument: 'closed', retriggers: true });
+    expect(chain(['dissonance']).resonance).toEqual([]);
+  });
+
+  it('The Eclipse sets stone multipliers to ×1 and keeps mill multipliers', () => {
+    expect(score(voidLine, { relics: ['empty-throne'] }).mills[0].total).toBe(100);
+    expect(score(voidLine, { relics: ['empty-throne'] }, ['eclipse']).mills[0].total).toBe(60);
+  });
+
+  it("The Alchemist's Folly scores every stone at base 10 and keeps stored values", () => {
+    const heavy: [number, Stone][] = [[0, red('a', 50, { type: 'sapphire' })], [1, red('b', 80)], [2, red('c', 10, { intrinsic: 'ruby' })]];
+    const folly = score(heavy, {}, ['alchemists-folly']);
+    expect(folly.mills[0].total).toBe(30);
+    expect(folly.rubyGains).toEqual([{ stoneId: 'c', amount: 5, label: 'Ruby' }]);
+  });
+});
+
+describe('rewards, reveals and the Attempt', () => {
+  it('reveals each Omen ahead of time and pays for keeping it', () => {
+    let state = plainRun(11);
+    state = reach(state, 2);
+    state = setTarget(state, 0);
+    expect(state.phase).toBe('shop');
+    expect(state.challenge.revealed).toEqual([3]);
+    expect(state.challenge.upcoming?.kind).toBe('omen');
+    state = leaveShop(state);
+    const money = state.money;
+    const paid = setTarget(state, 0);
+    expect(paid.challenge.overcome).toEqual([3]);
+    expect(paid.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.lesser);
+    expect(paid.money).toBe(money + paid.lastReward + CHALLENGE_CONFIG.rewards.lesser);
+    expect(paid.shop?.relics).toHaveLength(2);
+
+    state = reach(paid, 5);
+    state = setTarget(state, 0);
+    expect(state.challenge.revealed).toEqual([3, 6]);
+    state = leaveShop(state);
+    state = setTarget(state, 0);
+    expect(state.challenge.overcome).toEqual([3, 6]);
+    expect(state.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.greater);
+    expect(state.shop?.relics).toHaveLength(3);
+    expect(state.challenge.revealed).toEqual([3, 6, 9]);
+
+    state = reach(state, 9);
+    state = setTarget(state, 0);
+    expect(state.phase).toBe('victory');
+    expect(state.challenge.overcome).toEqual([3, 6, 9]);
+    state = continueEndless(state);
+    expect(state.challenge.revealed).toEqual([3, 6, 9, 12]);
+    state = reach(state, 12);
+    expect(state.challenge.measure.kind).toBe('omen');
+    const before = state.money;
+    state = setTarget(state, 0);
+    expect(state.money).toBe(before + state.lastReward + CHALLENGE_CONFIG.rewards.endless);
+    expect(state.shop?.relics).toHaveLength(3);
+  });
+
+  it('survives a round trip through JSON, mid-Measure', () => {
+    let state = reach(plainRun(4), 8);
+    state = placeStone(state, 0, placementTargets(state)[0]).state;
+    const copy = JSON.parse(JSON.stringify(state)) as GameState;
+    expect(copy).toEqual(state);
+    const target = placementTargets(state)[0];
+    expect(placeStone(copy, 0, target)).toEqual(placeStone(state, 0, target));
+  });
+
+  it('restores the same challenge when a Measure begins again', () => {
+    const state = reach(plainRun(9), 8);
+    const fresh = forceChallenge(state, {});
+    expect(fresh.challenge.measure).toEqual(state.challenge.measure);
+  });
+
+  it('ends a Measure that has no legal action left', () => {
+    let state = plainRun(2);
+    state = editMeasure(state, (m) => ({ ...m, sealed: state.board.map((_, pos) => pos) }));
+    state = { ...state, bag: [] };
+    const out = editMeasure(state, (m) => m);
+    expect(out.phase).toBe('defeat');
+  });
+});

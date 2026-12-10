@@ -61,7 +61,7 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
       }
     }
   }
-  for (let from = 0; from < 24; from++) {
+  for (let from = 0; from < state.board.length; from++) {
     if (!state.board[from]) continue;
     for (const to of moveTargets(state, from)) {
       const preview = previewMove(state, from, to);
@@ -83,12 +83,12 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
     }
   }
   if (!placeWhenFull && occupied >= 5) {
-    for (let from = 0; from < 24; from++) {
+    for (let from = 0; from < state.board.length; from++) {
       const dest = moveTargets(state, from)[0];
       if (dest != null) return moveStone(state, from, dest);
     }
     if (state.bag.length > 0 && state.hand.length > 0) return discardStone(state, 0);
-    return null;
+    // Nothing can move (The Fixed Form, a bound board): place after all.
   }
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {

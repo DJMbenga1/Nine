@@ -40,8 +40,8 @@ export function areAdjacent(a: number, b: number, geometry: BoardGeometry = CLAS
  * Prisms are wild. A line of only prisms is not a mill.
  * A wild cannot bridge two different colors.
  */
-export function isWildStone(stone: Stone, positional = false, wildId = false): boolean {
-  return positional || wildId || stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
+export function isWildStone(stone: Stone, positional = false, wildId = false, inscriptions = true): boolean {
+  return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
 }
 
 export function isOrdinaryColor(color: string | null | undefined): color is 'red' | 'blue' | 'green' {
@@ -52,10 +52,11 @@ export function winningColor(
   stones: readonly (Stone | null)[],
   wildAt: readonly boolean[] = [],
   trinity = false,
+  inscriptions = true,
 ): MillColor | null {
   if (stones.length !== 3 || stones.some((stone) => stone == null)) return null;
   const present = stones as Stone[];
-  const wilds = present.map((stone, index) => isWildStone(stone, wildAt[index] === true));
+  const wilds = present.map((stone, index) => isWildStone(stone, wildAt[index] === true, false, inscriptions));
   const anchors = present.filter((_, index) => !wilds[index]);
   if (anchors.length === 0) return null;
   const color = anchors[0].color;
@@ -77,6 +78,7 @@ export function completeMillIds(
   geometry: BoardGeometry = CLASSIC,
   wildIds: readonly string[] = [],
   trinity = false,
+  inscriptions = true,
 ): number[] {
   const ids: number[] = [];
   for (let i = 0; i < geometry.mills.length; i++) {
@@ -86,7 +88,7 @@ export function completeMillIds(
       const engraved = engravings?.[pos]?.includes('prismatic') ?? false;
       return engraved || (!!stone && wildIds.includes(stone.id));
     });
-    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds, trinity)) ids.push(i);
+    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds, trinity, inscriptions)) ids.push(i);
   }
   return ids;
 }

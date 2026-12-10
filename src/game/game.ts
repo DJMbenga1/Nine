@@ -1,4 +1,17 @@
-import { areAdjacent, boardOf, completeMillIds, emptyBoard, emptyEngravings } from './board';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings } from './board';
+import {
+  CHALLENGE_CONFIG,
+  closedPoints,
+  drawSchedule,
+  isBound,
+  isSevered,
+  omenReward,
+  prepareMeasure,
+  revealsAfter,
+  settleMeasure,
+  suppressionFor,
+  type MeasureForce,
+} from './challenge';
 import {
   BASE_VALUE,
   ENGRAVING_DEFS,
@@ -27,13 +40,16 @@ import { emptyInstrument, formationsScored, roundInstrument } from './instrument
 import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
-import { emptyActionScore, evaluateTransition } from './scoring';
+import { emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
 import type {
   ActionResult,
   ActionScore,
   BoardId,
+  ChallengeState,
   Color,
   GameState,
+  MeasureChallenge,
+  OmenId,
   OrdinaryColor,
   InstrumentId,
   EngravingId,
@@ -54,6 +70,8 @@ const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 export interface RunOptions {
   board?: BoardId;
   instrument?: InstrumentId;
+  /** Omens and Afflictions. On unless a fixture or the debug panel turns them off. */
+  challenges?: boolean;
 }
 
 export function createRun(seed: number, options: RunOptions = {}): GameState {
@@ -62,6 +80,19 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   const instrumentId = options.instrument ?? 'astrolabe';
   const geometry = boardOf(boardId);
   const opened = startingStones({ state: normalized });
+  const drawn = drawSchedule(normalized);
+  const challenge: ChallengeState = {
+    enabled: options.challenges ?? true,
+    schedule: drawn.schedule,
+    pale: drawn.pale,
+    revealed: [],
+    overcome: [],
+    combinedFrom: CHALLENGE_CONFIG.combinedFrom,
+    measure: prepareMeasure({ seed: normalized, boardId, enabled: false, schedule: [], pale: drawn.pale, combinedFrom: null }, 1),
+    upcoming: null,
+    lastReward: 0,
+    extraRelics: 0,
+  };
   const state: GameState = {
     seed: normalized,
     rng: opened.rng,
@@ -109,8 +140,68 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     phase: 'playing',
     shop: null,
     memory: emptyMemory(geometry),
+    challenge,
   };
   return beginRound(state);
+}
+
+/* ───────────── the Measure's challenge ───────────── */
+
+/** The Measure in play, or a clear one for states built before challenges existed. */
+export function measureOf(state: GameState): MeasureChallenge | null {
+  return state.challenge?.measure ?? null;
+}
+
+/** What the Measure's Omens silence. */
+export function suppressionOfState(state: GameState) {
+  return suppressionFor(measureOf(state));
+}
+
+/** Relics that answer this Measure. The Hollow silences them all; they are still owned. */
+export function activeRelics(state: GameState): RelicId[] {
+  return suppressionOfState(state).relics ? [] : state.relics;
+}
+
+/** The instrument that answers this Measure, or null under The Closed Eye. */
+export function activeInstrument(state: GameState): InstrumentId | null {
+  return suppressionOfState(state).instrument === 'closed' ? null : state.instrumentId;
+}
+
+/** Hand size for this Measure. The Empty Hand holds one fewer. */
+export function handSize(state: GameState): number {
+  return Math.max(1, HAND_SIZE + suppressionOfState(state).hand);
+}
+
+/** Points that cannot be occupied right now. */
+export function closedNow(state: GameState): Set<number> {
+  return closedPoints(measureOf(state), state.board);
+}
+
+function challengeSource(state: GameState) {
+  return {
+    seed: state.seed,
+    boardId: state.boardId,
+    enabled: state.challenge.enabled,
+    schedule: state.challenge.schedule,
+    pale: state.challenge.pale,
+    combinedFrom: state.challenge.combinedFrom,
+  };
+}
+
+/** The challenge a Measure will carry. Reading it changes nothing and draws on no gameplay stream. */
+export function challengeFor(state: GameState, round: number): MeasureChallenge {
+  return prepareMeasure(challengeSource(state), round);
+}
+
+/** Whether the practitioner has any legal action at all. A board with none falls quiet. */
+export function hasLegalAction(state: GameState): boolean {
+  if (state.phase !== 'playing' || state.actions <= 0) return false;
+  if (state.hand.length > 0 && placementTargets(state).length > 0) return true;
+  if (state.hand.length > 0 && state.bag.length > 0) return true;
+  for (let from = 0; from < state.board.length; from++) {
+    if (state.board[from] && moveTargets(state, from).length > 0) return true;
+  }
+  return false;
 }
 
 export function allStones(state: GameState): Stone[] {
@@ -125,9 +216,10 @@ export function allStones(state: GameState): Stone[] {
 
 export function placementTargets(state: GameState): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
+  const closed = closedNow(state);
   const open: number[] = [];
   for (let i = 0; i < state.board.length; i++) {
-    if (!state.board[i]) open.push(i);
+    if (!state.board[i] && !closed.has(i)) open.push(i);
   }
   return open;
 }
@@ -135,7 +227,20 @@ export function placementTargets(state: GameState): number[] {
 export function moveTargets(state: GameState, from: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
-  return boardOf(state.boardId).neighbors[from].filter((pos) => !state.board[pos]);
+  const measure = measureOf(state);
+  if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
+  const closed = closedNow(state);
+  return boardOf(state.boardId).neighbors[from].filter((pos) => (
+    !state.board[pos] && !closed.has(pos) && !isSevered(measure, from, pos)
+  ));
+}
+
+/** Why a stone cannot move, for the board's explanations. Null when it can. */
+export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | null {
+  const measure = measureOf(state);
+  if (suppressionFor(measure).fixed) return 'fixed';
+  if (isBound(measure, from)) return 'bound';
+  return null;
 }
 
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
@@ -162,6 +267,7 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   if (state.actions <= 0) return fail(state, 'no-actions');
   if (handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
+  if (closedNow(state).has(pos)) return fail(state, 'sealed');
 
   const stone = state.hand[handIndex];
   const board = state.board.slice();
@@ -192,6 +298,10 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (!stone) return fail(state, 'empty-origin');
   if (state.board[to]) return fail(state, 'occupied');
   if (!areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+  const block = moveBlock(state, from);
+  if (block) return fail(state, block);
+  if (isSevered(measureOf(state), from, to)) return fail(state, 'severed');
+  if (closedNow(state).has(to)) return fail(state, 'sealed');
 
   const board = state.board.slice();
   board[from] = null;
@@ -225,6 +335,11 @@ export function discardStone(state: GameState, handIndex: number): ActionResult 
     },
     memory: bumpTenure(state.memory, state.board, null),
   };
+  const measure = measureOf(state);
+  if (measure) {
+    const settled = settleMeasure(measure, boardOf(state.boardId), next.board, null);
+    next.challenge = { ...state.challenge, measure: settled.challenge };
+  }
   const finished = conclude(next);
   return {
     ok: true,
@@ -480,6 +595,38 @@ export function setActions(state: GameState, actions: number): GameState {
   return conclude(next).state;
 }
 
+/**
+ * Debug: begin the current Measure again with a chosen challenge. Omens, Affliction kinds and a
+ * severity can each be forced; anything not forced is drawn as usual.
+ */
+export function forceChallenge(state: GameState, force: MeasureForce): GameState {
+  const forced = prepareMeasure({ ...challengeSource(state), enabled: true }, state.round, force);
+  return restartRound({ ...state, challenge: { ...state.challenge, upcoming: forced } });
+}
+
+/** Debug: change the current Measure's overlay directly, for testing one point or one connection. */
+export function editMeasure(state: GameState, edit: (measure: MeasureChallenge) => MeasureChallenge): GameState {
+  const measure = measureOf(state);
+  if (!measure) return state;
+  const next = { ...state, challenge: { ...state.challenge, measure: edit(measure) } };
+  if (next.phase !== 'playing') return next;
+  return conclude(next).state;
+}
+
+/** Debug: replace the Attempt's three Omens. Only Measures not yet begun are affected. */
+export function setSchedule(state: GameState, schedule: OmenId[]): GameState {
+  const next = { ...state, challenge: { ...state.challenge, schedule: schedule.slice(0, 3) } };
+  if (next.phase === 'shop') return { ...next, challenge: { ...next.challenge, upcoming: challengeFor(next, next.round + 1) } };
+  return next;
+}
+
+/** Debug: turn Omens and Afflictions on or off for the Measures still to come. */
+export function setChallenges(state: GameState, enabled: boolean): GameState {
+  const next = { ...state, challenge: { ...state.challenge, enabled } };
+  if (next.phase === 'shop') return { ...next, challenge: { ...next.challenge, upcoming: challengeFor(next, next.round + 1) } };
+  return next;
+}
+
 function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
   const picked = weightedIndex(rng, STARTING_BAGS.map((row) => row.weight));
   const row = STARTING_BAGS[picked.index];
@@ -525,17 +672,35 @@ function beginRound(state: GameState): GameState {
   const geometry = boardOf(state.boardId);
   const pool = allStones(state);
   const shuffled = shuffle(state.rng, pool);
+  const prepared = state.challenge.upcoming?.round === state.round
+    ? state.challenge.upcoming
+    : challengeFor(state, state.round);
+  const challenge: ChallengeState = {
+    ...state.challenge,
+    measure: prepared,
+    upcoming: null,
+    revealed: prepared.kind === 'omen' && !state.challenge.revealed.includes(state.round)
+      ? [...state.challenge.revealed, state.round].sort((a, b) => a - b)
+      : state.challenge.revealed,
+    extraRelics: 0,
+  };
+  const rules = suppressionFor(prepared);
+  const relics = rules.relics ? [] : state.relics;
+  const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
+  const hold = Math.max(1, HAND_SIZE + rules.hand);
+  const actions = Math.max(1, allowance(instrumentId, relics) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
   return {
     ...state,
+    challenge,
     rng: shuffled.rng,
-    bag: shuffled.items.slice(HAND_SIZE),
-    hand: shuffled.items.slice(0, HAND_SIZE),
+    bag: shuffled.items.slice(hold),
+    hand: shuffled.items.slice(0, hold),
     discard: [],
     ashes: [],
     board: emptyBoard(geometry),
     score: 0,
     scoreExact: '0',
-    actions: allowance(state.instrumentId, state.relics) + dividendActions(state),
+    actions,
     memory: emptyMemory(geometry),
     instrument: roundInstrument(state.instrument),
     completedMills: [],
@@ -577,7 +742,7 @@ function commit(
   const settled = settleInstrument(state, score, motion, hand);
   let actions = settled.actions;
   let memory = state.memory;
-  if (hasRelic(state.relics, 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
+  if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
     actions += 1;
     memory = { ...memory, accompanist: true };
   }
@@ -591,7 +756,7 @@ function commit(
     actions,
     instrument: settled.instrument,
     memory,
-    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
+    completedMills: standing(state, board),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = applyScore(next, score);
@@ -599,6 +764,18 @@ function commit(
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
   next = { ...next, memory: bumpTenure(next.memory, next.board, arrived) };
+  // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
+  let opened: ActionResult['opened'];
+  let vanished: ActionResult['vanished'];
+  let cracked: ActionResult['cracked'];
+  const measure = measureOf(next);
+  if (measure) {
+    const settledMeasure = settleMeasure(measure, boardOf(next.boardId), next.board, score);
+    next = { ...next, challenge: { ...next.challenge, measure: settledMeasure.challenge } };
+    if (settledMeasure.opened.length) opened = settledMeasure.opened;
+    if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
+    if (settledMeasure.cracked.length) cracked = settledMeasure.cracked;
+  }
   const finished = conclude(next);
   return {
     ok: true,
@@ -608,7 +785,15 @@ function commit(
     snapshot,
     motion,
     refunded: settled.refunded,
+    ...(opened ? { opened } : {}),
+    ...(vanished ? { vanished } : {}),
+    ...(cracked ? { cracked } : {}),
   };
+}
+
+/** Lines standing on a board, read the way this Measure's Omens allow. */
+function standing(state: GameState, board: readonly (Stone | null)[]): number[] {
+  return standingLines(scoreQuery(state, board, 'place', null, state.hand, null));
 }
 
 function applyScore(state: GameState, score: ActionScore): GameState {
@@ -694,8 +879,8 @@ function goalOf(state: GameState): string {
 
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose' } {
   const reached = cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
-  if (reached && (!state.holdRound || state.actions <= 0)) return payRound(state);
-  if (state.actions <= 0) {
+  if (reached && (!state.holdRound || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
+  if (state.actions <= 0 || (!reached && !hasLegalAction(state))) {
     return { state: { ...state, phase: 'defeat' }, outcome: 'lose' };
   }
   return { state };
@@ -703,7 +888,17 @@ function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose
 
 function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   const reward = clearReward(state.actions);
-  const paid: GameState = { ...state, money: state.money + reward, lastReward: reward };
+  const measure = measureOf(state);
+  const omen = measure ? omenReward(measure) : { money: 0, relics: 0 };
+  const challenge: ChallengeState = {
+    ...state.challenge,
+    overcome: measure?.kind === 'omen' && !state.challenge.overcome.includes(state.round)
+      ? [...state.challenge.overcome, state.round]
+      : state.challenge.overcome,
+    lastReward: omen.money,
+    extraRelics: omen.relics,
+  };
+  const paid: GameState = { ...state, money: state.money + reward + omen.money, lastReward: reward, challenge };
   const banked = bankStones(paid);
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
@@ -725,12 +920,22 @@ function bankStones(state: GameState): GameState {
 
 function openShop(state: GameState): GameState {
   const rolled = rollShop(state);
-  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop' };
+  const revealed = [...state.challenge.revealed];
+  for (const round of revealsAfter(state.round)) {
+    if (challengeFor(state, round).kind === 'omen' && !revealed.includes(round)) revealed.push(round);
+  }
+  const challenge: ChallengeState = {
+    ...state.challenge,
+    revealed: revealed.sort((a, b) => a - b),
+    upcoming: challengeFor(state, state.round + 1),
+  };
+  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
 }
 
 function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   const types = shuffle(state.rng, SPECIAL_TYPES);
-  const relics = drawRelics(types.rng, state.relics, 2);
+  // A Greater Omen, and each Omen Beyond the Ninth, earns an extra relic offer in the next Workshop.
+  const relics = drawRelics(types.rng, state.relics, 2 + Math.max(0, state.challenge.extraRelics));
   const openEngravings = ENGRAVING_IDS.filter((id) =>
     state.engravings.some((marks) => !marks.includes(id)),
   );
@@ -806,7 +1011,7 @@ function settleEmbers(state: GameState, score: ActionScore): GameState {
   if (leaving.size === 0) {
     return {
       ...state,
-      completedMills: completeMillIds(state.board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
+      completedMills: standing(state, state.board),
     };
   }
   const taken = new Map<string, Stone>();
@@ -823,7 +1028,7 @@ function settleEmbers(state: GameState, score: ActionScore): GameState {
   for (const id of score.returned) {
     const stone = taken.get(id);
     if (!stone) continue;
-    if (hand.length < HAND_SIZE) hand.push(stone);
+    if (hand.length < handSize(state)) hand.push(stone);
     else bag = [stone, ...bag];
   }
   for (const id of score.removed) {
@@ -836,7 +1041,7 @@ function settleEmbers(state: GameState, score: ActionScore): GameState {
     hand,
     bag,
     ashes,
-    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
+    completedMills: standing(state, board),
   };
 }
 
@@ -847,8 +1052,9 @@ function scoreQuery(
   actorId: string | null,
   hand: readonly Stone[],
   arrived: number | null,
-) {
+): ScoreQuery {
   const memory = state.memory;
+  const measure = measureOf(state);
   return {
     board,
     previousCompleted: state.completedMills,
@@ -889,10 +1095,13 @@ function scoreQuery(
     rings: memory.rings,
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
+    challenge: measure
+      ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated }
+      : undefined,
   };
 }
 
-function allowance(instrumentId: InstrumentId, relics: readonly RelicId[]): number {
+function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[]): number {
   const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
   return STARTING_ACTIONS + bonus - (instrumentId === 'automaton' ? 2 : 0);
 }
@@ -911,16 +1120,22 @@ function settleInstrument(
   let rng = state.rng;
   let actions = state.actions - 1;
   let refunded = false;
+  const mode = suppressionOfState(state).instrument;
+  if (motion.kind === 'place' || motion.kind === 'discard') {
+    instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
+  }
+  // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
+  if (mode === 'closed') return { rng, instrument, actions, refunded };
   if (motion.kind === 'place' && state.instrumentId === 'automaton') {
     instrument.placements += 1;
     if (instrument.placements >= 4) {
       instrument.placements = 0;
-      actions += 1;
-      refunded = true;
+      // The Dimmed Instrument: the single returned action rounds down to none.
+      if (mode !== 'dimmed') {
+        actions += 1;
+        refunded = true;
+      }
     }
-  }
-  if (motion.kind === 'place' || motion.kind === 'discard') {
-    instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
@@ -930,11 +1145,12 @@ function settleInstrument(
     instrument.wilds = granted.wilds;
   }
   if (state.instrumentId === 'reckoner' && score.mills.length > 0) {
+    const learned = mode === 'dimmed' ? 2 : 5;
     for (const id of formationsScored(score.mills, score.achievements)) {
       if (instrument.known.includes(id)) continue;
       instrument.known.push(id);
-      instrument.knowledge += 5;
-      instrument.roundKnowledge += 5;
+      instrument.knowledge += learned;
+      instrument.roundKnowledge += learned;
     }
   }
   return { rng, instrument, actions, refunded };
@@ -1018,7 +1234,8 @@ function canPlace(state: GameState, handIndex: number, pos: number): boolean {
     handIndex < state.hand.length &&
     pos >= 0 &&
     pos < state.board.length &&
-    !state.board[pos]
+    !state.board[pos] &&
+    !closedNow(state).has(pos)
   );
 }
 
@@ -1028,7 +1245,8 @@ function canMove(state: GameState, from: number, to: number): boolean {
     state.actions > 0 &&
     !!state.board[from] &&
     !state.board[to] &&
-    areAdjacent(from, to, boardOf(state.boardId))
+    areAdjacent(from, to, boardOf(state.boardId)) &&
+    moveTargets(state, from).includes(to)
   );
 }
 
@@ -1131,7 +1349,7 @@ function instrumentHelped(
   score: ActionScore,
   settled: { instrument: GameState['instrument']; refunded: boolean },
 ): boolean {
-  const id = state.instrumentId;
+  const id = activeInstrument(state);
   if (id === 'astrolabe') return score.mills.some((mill) => mill.flats.some((flat) => flat.label === 'Astrolabe' && flat.amount > 0));
   if (id === 'carillon') return score.instrument.bonus > 0;
   if (id === 'balance') return score.mills.some((mill) => mill.flats.some((flat) => flat.label === 'Balance' && flat.amount > 0));

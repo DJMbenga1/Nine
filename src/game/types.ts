@@ -148,6 +148,189 @@ export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 
+/* ───────────── Omens and Afflictions ───────────── */
+
+export type OmenTier = 'lesser' | 'greater' | 'final';
+
+export type OmenId =
+  | 'short-measure'
+  | 'missing-points'
+  | 'empty-hand'
+  | 'severance'
+  | 'fading'
+  | 'stillness'
+  | 'waning'
+  | 'pale-stone'
+  | 'dimmed-instrument'
+  | 'broken-serpent'
+  | 'great-silence'
+  | 'erasure'
+  | 'closed-eye'
+  | 'fixed-form'
+  | 'false-geometry'
+  | 'unison'
+  | 'broken-circle'
+  | 'division'
+  | 'extinguished'
+  | 'black-sun'
+  | 'hollow'
+  | 'unwritten'
+  | 'great-forgetting'
+  | 'vanishing'
+  | 'ninth-seal'
+  | 'unchanging'
+  | 'eclipse'
+  | 'dissonance'
+  | 'alchemists-folly';
+
+export type AfflictionKind = 'sealed' | 'severance' | 'dormant' | 'binding' | 'insulated' | 'fracture' | 'seal' | 'unstable';
+
+export type SealKind = 'crimson' | 'azure' | 'jade' | 'harmonic' | 'royal' | 'ancient' | 'celestial' | 'resonant';
+
+/** How hard a physical challenge is. `final` is the Final Omen's budget; `endless` grows with the Measure. */
+export type Severity = 'minor' | 'moderate' | 'severe' | 'final' | 'endless';
+
+/**
+ * What the Omens of a Measure switch off. Every flag suppresses; nothing here is ever deleted from
+ * the practitioner's collection, relics, engravings or mastery.
+ */
+export interface Suppression {
+  /** The Black Sun: no innate ability fires. Identity is unchanged. */
+  innate: boolean;
+  /** The Pale Stone: this one innate type is silent. */
+  pale: IntrinsicId | null;
+  /** The Erasure, The Alchemist's Folly: acquired inscriptions do nothing. Ownership is unchanged. */
+  inscriptions: boolean;
+  /** The Hollow: every relic is silent. */
+  relics: boolean;
+  /** The Unwritten: every engraving is silent. */
+  engravings: boolean;
+  /** The Closed Eye and The Dissonance close the instrument; The Dimmed Instrument halves it. */
+  instrument: 'closed' | 'dimmed' | null;
+  /** The Great Silence, The Dissonance. */
+  resonance: boolean;
+  /** The Waning: resonance retention is halved after every bonus. */
+  waning: boolean;
+  /** The Extinguished, The Dissonance: no explicit additional stone activation. */
+  retriggers: boolean;
+  /** The Great Forgetting removes every formation bonus; The False Geometry treats mastery as level 1. */
+  formations: 'forgotten' | 'level-one' | null;
+  /** The Unison: Spectrum is not a scoring event. */
+  spectrum: boolean;
+  /** The Broken Circle: a Perfect Ring is not a scoring event. */
+  ring: boolean;
+  /** The Broken Serpent, The Unchanging: each line scores directly once this Measure. */
+  once: boolean;
+  /** The Fixed Form, The Unchanging: no voluntary movement. */
+  fixed: boolean;
+  /** The Division: only the best newly completed line of an action scores. */
+  division: boolean;
+  /** The Eclipse: individual stone multipliers count as ×1. */
+  eclipse: boolean;
+  /** The Alchemist's Folly: the base value every stone scores with. Stored values are untouched. */
+  base: number | null;
+  /** The Fading: restored lines score half. */
+  fading: boolean;
+  /** The Stillness: lines completed by a move score half. */
+  stillness: boolean;
+  /** The Vanishing: every directly scored line seals a vacant point. */
+  vanishing: boolean;
+  /** Added to the Measure's starting actions. */
+  actions: number;
+  /** Added to the hand size. */
+  hand: number;
+}
+
+/** A Conditional Seal on one point. It opens by itself when its condition is met. */
+export interface SealPoint {
+  pos: number;
+  kind: SealKind;
+  open: boolean;
+}
+
+/** What the generator measured about a physical configuration. Recorded for testing and the debug panel. */
+export interface ChallengeReport {
+  /** Points the budget asked for. */
+  budget: number;
+  /** Points actually affected at the start of the Measure. */
+  positions: number;
+  connections: number;
+  totalMills: number;
+  /** Lines whose three points are all open at the start. */
+  usableMills: number;
+  /** Lines that can be opened by meeting every Seal's condition. */
+  reachableMills: number;
+  /** Squares whose four sides are usable at the start. */
+  rings: number;
+  openPositions: number;
+  /** The largest group of open points joined by unsevered connections. */
+  largestRegion: number;
+  /** Affected points that sit on two or more lines. */
+  junctions: number;
+  /** Draws tried before one passed validation. */
+  attempts: number;
+  /** The budget had to be reduced to find a valid configuration. */
+  reduced: boolean;
+}
+
+/**
+ * The temporary overlay for one Measure. It never changes the board's own geometry, its engravings,
+ * or any stored value: position, connection and line ids stay as they are, and the whole overlay is
+ * thrown away when the Measure ends.
+ */
+export interface MeasureChallenge {
+  round: number;
+  kind: 'clear' | 'affliction' | 'omen';
+  tier: OmenTier | null;
+  severity: Severity | null;
+  omens: OmenId[];
+  /** The innate type The Pale Stone silences, when it is active. */
+  pale: IntrinsicId | null;
+  /** The Affliction kinds present, in the order they were generated. */
+  afflictions: AfflictionKind[];
+  sealed: number[];
+  severed: [number, number][];
+  dormant: number[];
+  bound: number[];
+  insulated: number[];
+  fracture: number[];
+  seals: SealPoint[];
+  unstable: number[];
+  /** Fracture points a stone has scored on. Each seals once it is vacant. */
+  cracked: number[];
+  /** Points The Vanishing has sealed, in order. */
+  vanished: number[];
+  /** Completed player actions this Measure. Instability turns on every third. */
+  steps: number;
+  /** The Measure's own stream for dynamic events. Previews never draw on it. */
+  rng: Rng;
+  report: ChallengeReport;
+}
+
+/** Everything an Attempt knows about its Omens. */
+export interface ChallengeState {
+  /** Off only for fixtures and the debug panel's plain Attempts. */
+  enabled: boolean;
+  /** The Lesser, Greater and Final Omens, drawn when the Attempt is created. */
+  schedule: OmenId[];
+  /** The innate type The Pale Stone would silence, drawn with the schedule. */
+  pale: IntrinsicId;
+  /** Omen Measures the practitioner has been shown. */
+  revealed: number[];
+  /** Omen Measures the practitioner has kept. */
+  overcome: number[];
+  /** Two Omens at once from this Measure onward. Null while the feature is held back. */
+  combinedFrom: number | null;
+  /** The Measure in play, or the one just kept while the Workshop is open. */
+  measure: MeasureChallenge;
+  /** The next Measure, prepared when the Workshop opens so it can be inspected. */
+  upcoming: MeasureChallenge | null;
+  /** The Omen reward paid when the last Measure was kept. */
+  lastReward: number;
+  /** Extra relic offers in the Workshop now open. */
+  extraRelics: number;
+}
+
 /**
  * Facts remembered across actions. Scoring reads this snapshot and returns the next one.
  * Counters describe completed actions, so the action being resolved is not included yet.
@@ -309,6 +492,8 @@ export interface GameState {
   shop: Shop | null;
   /** Round counters. Reset when a round begins, except shop spending which is settled then. */
   memory: RoundMemory;
+  /** Omens, Afflictions and the schedule that places them. */
+  challenge: ChallengeState;
 }
 
 export interface StonePart {
@@ -353,6 +538,8 @@ export interface MillBreakdown {
   exact?: string;
   reformed: boolean;
   formation: DirectFormation;
+  /** Omen penalties applied after every mill multiplier, such as The Fading's half. */
+  penalties?: string[];
 }
 
 export interface LineHighlight {
@@ -454,6 +641,8 @@ export interface ActionScore {
   aftermath: ScoreAftermath;
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
+  /** Lines this action completed that an Omen kept from scoring. They still stand on the board. */
+  suppressed: number[];
 }
 
 export interface Snapshot {
@@ -483,4 +672,10 @@ export interface ActionResult {
   motion?: Motion;
   /** The Automaton gave this action back. */
   refunded?: boolean;
+  /** Seals this action opened. */
+  opened?: SealPoint[];
+  /** Points The Vanishing sealed after this action. */
+  vanished?: number[];
+  /** Fracture points this action cracked. */
+  cracked?: number[];
 }

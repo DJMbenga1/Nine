@@ -1,0 +1,801 @@
+import { boardOf, type BoardGeometry } from './boards';
+import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
+import { nextInt, nextRng, shuffle } from './rng';
+import type {
+  ActionScore,
+  AfflictionKind,
+  BoardId,
+  ChallengeReport,
+  ChallengeState,
+  IntrinsicId,
+  MeasureChallenge,
+  OmenId,
+  OmenTier,
+  Rng,
+  SealKind,
+  SealPoint,
+  Severity,
+  Stone,
+  Suppression,
+} from './types';
+
+/**
+ * Omens and Afflictions, as rules.
+ *
+ * Every challenge is drawn from its own seeded stream, derived from the Attempt's seed and the
+ * Measure's number alone. Nothing the practitioner does, buys, previews or inspects can change
+ * which Omen falls where or which points an Affliction touches, and nothing here reads the
+ * practitioner's collection, relics, engravings or scores.
+ *
+ * The physical part of a challenge is a temporary overlay on the board: the board's own geometry,
+ * ids and engravings are never changed, and the overlay is replaced when the next Measure begins.
+ */
+
+/** Provisional values. Everything a balancing pass is likely to touch lives here. */
+export const CHALLENGE_CONFIG = {
+  /** Chance of a minor Affliction on Measures IV and VII. */
+  minorChance: 0.35,
+  /** Share of the board's points each severity touches, low to high. */
+  budgets: {
+    minor: [0.05, 0.1],
+    moderate: [0.1, 0.15],
+    severe: [0.15, 0.2],
+    final: [0.2, 0.3],
+  } as Record<'minor' | 'moderate' | 'severe' | 'final', readonly [number, number]>,
+  /** Beyond the Ninth, physical challenges grow with the Measure. */
+  endless: [
+    { from: 10, range: [0.15, 0.2] },
+    { from: 16, range: [0.2, 0.25] },
+    { from: 22, range: [0.25, 0.3] },
+    { from: 28, range: [0.3, 0.35] },
+  ] as { from: number; range: readonly [number, number] }[],
+  /** Chance a physical challenge pairs two compatible Affliction kinds under one budget. */
+  pairChance: { minor: 0, moderate: 0.3, severe: 0.6, final: 0.6, endless: 0.7 } as Record<Severity, number>,
+  /** Lines that must stay usable from the first action, as a share of the board's lines. */
+  minUsable: { minor: 0.6, moderate: 0.5, severe: 0.4, final: 0.3, endless: 0.25 } as Record<Severity, number>,
+  /** Open points that must stay joined in one movement region. */
+  minRegion: 0.5,
+  retries: 40,
+  rewards: {
+    lesser: 3,
+    greater: 5,
+    endless: 5,
+    /** Beyond the Ninth, $1 more for every this many Measures past the Twelfth. */
+    endlessStep: 9,
+    greaterRelics: 1,
+    endlessRelics: 1,
+  },
+  /** Two Omens at once from this Measure on. Held back until single Omens have been played enough. */
+  combinedFrom: null as number | null,
+};
+
+/* ───────────── names and rules for the reader ───────────── */
+
+export interface AfflictionDef {
+  kind: AfflictionKind;
+  name: string;
+  effect: string;
+}
+
+export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
+  sealed: {
+    kind: 'sealed',
+    name: 'Sealed Point',
+    effect: 'This point cannot be occupied, and no line through it can be completed while it is sealed. Its engravings remain and return when the Measure ends.',
+  },
+  severance: {
+    kind: 'severance',
+    name: 'Severance',
+    effect: 'Stones cannot slide along this connection. Placing is unaffected, and a line through it still scores.',
+  },
+  dormant: {
+    kind: 'dormant',
+    name: 'Dormancy',
+    effect: 'A stone here can complete a mill but contributes nothing itself: no points, innate ability, inscription, engraving, multiplier, income, growth or extra activation. The rest of the mill scores as usual.',
+  },
+  binding: {
+    kind: 'binding',
+    name: 'Binding',
+    effect: 'A stone placed or moved here cannot move away for the rest of the Measure. It scores as usual, and can still be destroyed.',
+  },
+  insulated: {
+    kind: 'insulated',
+    name: 'Insulation',
+    effect: 'Resonance cannot pass through this point. Stones here move and score as usual.',
+  },
+  fracture: {
+    kind: 'fracture',
+    name: 'Fracture',
+    effect: 'Once a stone has scored here, the point seals as soon as it is vacated, for the rest of the Measure.',
+  },
+  seal: {
+    kind: 'seal',
+    name: 'Seal',
+    effect: 'Closed until its condition is met. It then opens by itself for the rest of the Measure.',
+  },
+  unstable: {
+    kind: 'unstable',
+    name: 'Instability',
+    effect: 'Seals after every third action and opens again after the next three. If a stone is standing here when it would seal, it waits until the stone leaves.',
+  },
+};
+
+export const AFFLICTION_KINDS = Object.keys(AFFLICTION_DEFS) as AfflictionKind[];
+
+export interface SealDef {
+  kind: SealKind;
+  name: string;
+  condition: string;
+}
+
+export const SEAL_DEFS: Record<SealKind, SealDef> = {
+  crimson: { kind: 'crimson', name: 'Crimson Seal', condition: 'Complete a red mill.' },
+  azure: { kind: 'azure', name: 'Azure Seal', condition: 'Complete a blue mill.' },
+  jade: { kind: 'jade', name: 'Jade Seal', condition: 'Complete a green mill.' },
+  harmonic: { kind: 'harmonic', name: 'Harmonic Seal', condition: 'Complete a Linked Mill.' },
+  royal: { kind: 'royal', name: 'Royal Seal', condition: 'Complete two or more mills with one action.' },
+  ancient: { kind: 'ancient', name: 'Ancient Seal', condition: 'Complete a Restoration.' },
+  celestial: { kind: 'celestial', name: 'Celestial Seal', condition: 'Complete a Perfect Ring.' },
+  resonant: { kind: 'resonant', name: 'Resonant Seal', condition: 'Send resonance to at least two mills with one action.' },
+};
+
+export const SEAL_KINDS = Object.keys(SEAL_DEFS) as SealKind[];
+
+/* ───────────── seeded streams ───────────── */
+
+/** Salts for the separate streams. Each challenge stream depends only on the seed and the Measure. */
+export const STREAM = {
+  schedule: 0x5c4e1,
+  placement: 0x91a73,
+  dynamic: 0x3d2f9,
+  endless: 0x7b135,
+  chance: 0x2e6b7,
+} as const;
+
+export function streamOf(seed: number, salt: number, round = 0): Rng {
+  let h = (seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = (h + Math.imul(round + 1, 0xc2b2ae35)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f) >>> 0;
+  return { state: (h ^ (h >>> 16)) >>> 0 };
+}
+
+/* ───────────── where Omens fall ───────────── */
+
+/** The Omen tier of a Measure: III, VI and IX, then every third Measure Beyond the Ninth. */
+export function tierAt(round: number): OmenTier | null {
+  if (round === 3) return 'lesser';
+  if (round === 6) return 'greater';
+  if (round === 9) return 'final';
+  if (round > 9 && (round - 9) % 3 === 0) return 'final';
+  return null;
+}
+
+/** The three Omens of the first nine Measures, and the nature The Pale Stone would silence. */
+export function drawSchedule(seed: number): { schedule: OmenId[]; pale: IntrinsicId } {
+  let rng = streamOf(seed, STREAM.schedule);
+  const chosen: OmenId[] = [];
+  for (const tier of ['lesser', 'greater', 'final'] as const) {
+    // The pools never overlap today; the filter keeps an Omen from repeating if one day they do.
+    const pool = OMEN_POOLS[tier].filter((id) => !chosen.includes(id));
+    const drawn = nextInt(rng, pool.length);
+    rng = drawn.rng;
+    chosen.push(pool[drawn.value]);
+  }
+  const pale = nextInt(rng, PALE_TYPES.length);
+  return { schedule: chosen, pale: PALE_TYPES[pale.value] };
+}
+
+/** Beyond the Ninth: a Final-tier Omen every third Measure, never the same one twice running. */
+function endlessOmens(seed: number, schedule: readonly OmenId[], round: number, combinedFrom: number | null): OmenId[] {
+  let previous: OmenId[] = [schedule[2]];
+  for (let at = 12; at <= round; at += 3) {
+    const rng = streamOf(seed, STREAM.endless, at);
+    if (combinedFrom != null && at >= combinedFrom) {
+      const pairs = COMBINED_OMENS.filter((pair) => !pair.some((id) => previous.includes(id)));
+      const drawn = nextInt(rng, pairs.length);
+      previous = [...pairs[drawn.value]];
+    } else {
+      const pool = OMEN_POOLS.final.filter((id) => !previous.includes(id));
+      const drawn = nextInt(rng, pool.length);
+      previous = [pool[drawn.value]];
+    }
+  }
+  return previous;
+}
+
+export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom'>;
+
+/** The Omens that fall on a Measure. Empty when none does. */
+export function omensAt(source: ScheduleSource, seed: number, round: number): OmenId[] {
+  if (!source.enabled) return [];
+  if (round === 3) return [source.schedule[0]];
+  if (round === 6) return [source.schedule[1]];
+  if (round === 9) return [source.schedule[2]];
+  if (tierAt(round)) return endlessOmens(seed, source.schedule, round, source.combinedFrom);
+  return [];
+}
+
+/** Measures whose Omen is revealed when the Workshop opens after `round` is kept. */
+export function revealsAfter(round: number): number[] {
+  const out: number[] = [];
+  if (tierAt(round + 1)) out.push(round + 1);
+  // The Final Omen is shown after the Sixth, with three Workshops to prepare; each endless Omen after the last.
+  if (round === 6 || (round >= 9 && round % 3 === 0)) out.push(round + 3);
+  return out;
+}
+
+/** The physical severity of a Measure that has no Omen, or null for an unrestricted one. */
+export function severityAt(seed: number, round: number, enabled = true): Severity | null {
+  if (!enabled) return null;
+  if (round === 4 || round === 7) {
+    const roll = nextRng(streamOf(seed, STREAM.chance, round)).value;
+    return roll < CHALLENGE_CONFIG.minorChance ? 'minor' : null;
+  }
+  if (round === 5) return 'moderate';
+  if (round === 8) return 'severe';
+  if (round > 9 && (round - 9) % 3 === 2) return 'endless';
+  return null;
+}
+
+function budgetRange(severity: Severity, round: number): readonly [number, number] {
+  if (severity !== 'endless') return CHALLENGE_CONFIG.budgets[severity];
+  let range = CHALLENGE_CONFIG.endless[0].range;
+  for (const step of CHALLENGE_CONFIG.endless) if (round >= step.from) range = step.range;
+  return range;
+}
+
+/** Affected points for a severity on a board of `points`: low end rounded up, high end down, at least one. */
+export function budgetCounts(points: number, range: readonly [number, number]): [number, number] {
+  const lo = Math.max(1, Math.ceil(points * range[0] - 1e-9));
+  const hi = Math.max(lo, Math.floor(points * range[1] + 1e-9));
+  return [lo, hi];
+}
+
+/* ───────────── generation ───────────── */
+
+const POOLS: Record<Severity, AfflictionKind[]> = {
+  minor: ['sealed', 'severance', 'binding'],
+  moderate: ['sealed', 'severance', 'dormant', 'binding', 'insulated', 'fracture', 'seal'],
+  severe: [...AFFLICTION_KINDS],
+  final: [...AFFLICTION_KINDS],
+  endless: [...AFFLICTION_KINDS],
+};
+
+/** Kinds that make one coherent spatial problem together. */
+const PAIRS: readonly (readonly [AfflictionKind, AfflictionKind])[] = [
+  ['sealed', 'severance'],
+  ['seal', 'sealed'],
+  ['seal', 'severance'],
+  ['fracture', 'binding'],
+  ['dormant', 'insulated'],
+  ['dormant', 'sealed'],
+  ['fracture', 'severance'],
+  ['unstable', 'severance'],
+  ['unstable', 'seal'],
+  ['binding', 'insulated'],
+  ['seal', 'dormant'],
+  ['unstable', 'binding'],
+];
+
+interface Overlay {
+  sealed: number[];
+  severed: [number, number][];
+  dormant: number[];
+  bound: number[];
+  insulated: number[];
+  fracture: number[];
+  seals: SealPoint[];
+  unstable: number[];
+}
+
+function emptyOverlay(): Overlay {
+  return { sealed: [], severed: [], dormant: [], bound: [], insulated: [], fracture: [], seals: [], unstable: [] };
+}
+
+interface Request {
+  severity: Severity;
+  /** Kinds, each with its share of the budget in points. A Severance may name its connections directly. */
+  parts: { kind: AfflictionKind; units: number; connections?: number }[];
+}
+
+function pick<T>(rng: Rng, items: readonly T[]): { rng: Rng; item: T } {
+  const drawn = nextInt(rng, items.length);
+  return { rng: drawn.rng, item: items[drawn.value] };
+}
+
+/** Choose a theme and split the budget between its kinds. */
+function plan(rng: Rng, severity: Severity, budget: number): { rng: Rng; request: Request } {
+  let cursor = rng;
+  const pool = POOLS[severity];
+  const pairs = PAIRS.filter(([a, b]) => pool.includes(a) && pool.includes(b));
+  const roll = nextRng(cursor);
+  cursor = roll.rng;
+  if (budget >= 2 && pairs.length > 0 && roll.value < CHALLENGE_CONFIG.pairChance[severity]) {
+    const chosen = pick(cursor, pairs);
+    cursor = chosen.rng;
+    const first = Math.ceil(budget * 0.6);
+    return {
+      rng: cursor,
+      request: { severity, parts: [{ kind: chosen.item[0], units: first }, { kind: chosen.item[1], units: budget - first }] },
+    };
+  }
+  const chosen = pick(cursor, pool);
+  return { rng: chosen.rng, request: { severity, parts: [{ kind: chosen.item, units: budget }] } };
+}
+
+function edgeKey(a: number, b: number): string {
+  return a < b ? `${a}:${b}` : `${b}:${a}`;
+}
+
+/** One draw of positions and connections for a request. Seals get their kinds afterwards. */
+function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppression): { rng: Rng; overlay: Overlay | null } {
+  let cursor = rng;
+  const overlay = emptyOverlay();
+  const used = new Set<number>();
+  const take = (candidates: number[], count: number): number[] => {
+    const open = candidates.filter((pos) => !used.has(pos));
+    const mixed = shuffle(cursor, open);
+    cursor = mixed.rng;
+    const chosen = mixed.items.slice(0, count).sort((a, b) => a - b);
+    for (const pos of chosen) used.add(pos);
+    return chosen;
+  };
+  const everywhere = geometry.points.map((point) => point.id);
+  const ratio = geometry.connections.length / Math.max(1, geometry.points.length);
+  for (const part of request.parts) {
+    if (part.units <= 0) continue;
+    if (part.kind === 'severance') {
+      const count = part.connections ?? Math.max(1, Math.round(part.units * ratio));
+      const taken = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
+      const open = geometry.connections.filter(([a, b]) => !taken.has(edgeKey(a, b)));
+      const mixed = shuffle(cursor, open);
+      cursor = mixed.rng;
+      overlay.severed.push(...mixed.items.slice(0, count).map(([a, b]) => [a, b] as [number, number]));
+      continue;
+    }
+    if (part.kind === 'insulated') {
+      // Insulation only means something where two lines meet.
+      overlay.insulated.push(...take(everywhere.filter((pos) => (geometry.millsAt[pos]?.length ?? 0) >= 2), part.units));
+      continue;
+    }
+    const chosen = take(everywhere, part.units);
+    if (part.kind === 'sealed') overlay.sealed.push(...chosen);
+    else if (part.kind === 'dormant') overlay.dormant.push(...chosen);
+    else if (part.kind === 'binding') overlay.bound.push(...chosen);
+    else if (part.kind === 'fracture') overlay.fracture.push(...chosen);
+    else if (part.kind === 'unstable') overlay.unstable.push(...chosen);
+    else if (part.kind === 'seal') overlay.seals.push(...chosen.map((pos) => ({ pos, kind: 'crimson' as SealKind, open: false })));
+  }
+  overlay.severed.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (overlay.seals.length === 0) return { rng: cursor, overlay };
+  // Give each Seal a condition that can be met with the points open so far, in an order that works.
+  const closed = new Set<number>([...overlay.sealed, ...overlay.seals.map((seal) => seal.pos)]);
+  const open = new Set(everywhere.filter((pos) => !closed.has(pos)));
+  const order = shuffle(cursor, overlay.seals.map((_, index) => index));
+  cursor = order.rng;
+  const given: SealKind[] = [];
+  for (const index of order.items) {
+    const seal = overlay.seals[index];
+    const feasible = SEAL_KINDS.filter((kind) => sealFeasible(kind, open, geometry, overlay, sup));
+    if (feasible.length === 0) return { rng: cursor, overlay: null };
+    const fresh = feasible.filter((kind) => !given.includes(kind));
+    const chosen = pick(cursor, fresh.length ? fresh : feasible);
+    cursor = chosen.rng;
+    seal.kind = chosen.item;
+    given.push(chosen.item);
+    open.add(seal.pos);
+  }
+  overlay.seals.sort((a, b) => a.pos - b.pos);
+  return { rng: cursor, overlay };
+}
+
+function millsWithin(open: ReadonlySet<number>, geometry: BoardGeometry): number[] {
+  const ids: number[] = [];
+  geometry.mills.forEach((mill, id) => {
+    if (mill.every((pos) => open.has(pos))) ids.push(id);
+  });
+  return ids;
+}
+
+function sharing(a: number, b: number, geometry: BoardGeometry, insulated: readonly number[] = []): boolean {
+  return geometry.mills[a].some((pos) => !insulated.includes(pos) && geometry.mills[b].includes(pos));
+}
+
+/**
+ * Whether a Seal's condition can be met with these points open. This is structure only: it never
+ * asks whether the practitioner's stones happen to suit it.
+ */
+export function sealFeasible(
+  kind: SealKind,
+  open: ReadonlySet<number>,
+  geometry: BoardGeometry,
+  overlay: Pick<Overlay, 'severed' | 'bound' | 'insulated'>,
+  sup: Suppression,
+): boolean {
+  const mills = millsWithin(open, geometry);
+  if (kind === 'crimson' || kind === 'azure' || kind === 'jade') return mills.length > 0;
+  const pairs = () => mills.some((a, i) => mills.slice(i + 1).some((b) => sharing(a, b, geometry)));
+  if (kind === 'harmonic') return pairs();
+  if (kind === 'royal') return !sup.division && pairs();
+  if (kind === 'ancient') {
+    if (sup.once || sup.fixed) return false;
+    const severed = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
+    return mills.some((id) => {
+      const line = geometry.mills[id];
+      return line.some((pos) => !overlay.bound.includes(pos) && geometry.neighbors[pos].some((to) => (
+        open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
+      )));
+    });
+  }
+  if (kind === 'celestial') {
+    if (sup.ring) return false;
+    const usable = new Set(mills);
+    return geometry.rings.some((sides) => sides.every((id) => usable.has(id)));
+  }
+  // Resonant: three usable lines joined through points that still carry resonance.
+  if (sup.resonance) return false;
+  const seen = new Set<number>();
+  for (const start of mills) {
+    if (seen.has(start)) continue;
+    const stack = [start];
+    let size = 0;
+    seen.add(start);
+    while (stack.length) {
+      const current = stack.pop()!;
+      size += 1;
+      for (const other of mills) {
+        if (seen.has(other) || !sharing(current, other, geometry, overlay.insulated)) continue;
+        seen.add(other);
+        stack.push(other);
+      }
+    }
+    if (size >= 3) return true;
+  }
+  return false;
+}
+
+/** Structural measurements of a configuration: what is usable, what can be opened, what still joins up. */
+export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
+  const all = geometry.points.map((point) => point.id);
+  const closed = new Set<number>([...overlay.sealed, ...overlay.seals.map((seal) => seal.pos)]);
+  const open = new Set(all.filter((pos) => !closed.has(pos)));
+  const usable = millsWithin(open, geometry);
+  // Open every Seal whose condition can be met, again and again, until nothing more opens.
+  const reach = new Set(open);
+  const pending = overlay.seals.slice();
+  let progress = true;
+  while (progress && pending.length) {
+    progress = false;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      if (!sealFeasible(pending[i].kind, reach, geometry, overlay, sup)) continue;
+      reach.add(pending[i].pos);
+      pending.splice(i, 1);
+      progress = true;
+    }
+  }
+  const severed = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
+  let largest = 0;
+  const visited = new Set<number>();
+  for (const start of open) {
+    if (visited.has(start)) continue;
+    let size = 0;
+    const stack = [start];
+    visited.add(start);
+    while (stack.length) {
+      const pos = stack.pop()!;
+      size += 1;
+      for (const to of geometry.neighbors[pos]) {
+        if (!open.has(to) || visited.has(to) || severed.has(edgeKey(pos, to))) continue;
+        visited.add(to);
+        stack.push(to);
+      }
+    }
+    largest = Math.max(largest, size);
+  }
+  const usableSet = new Set(usable);
+  const affected = new Set<number>([
+    ...overlay.sealed,
+    ...overlay.seals.map((seal) => seal.pos),
+    ...overlay.dormant,
+    ...overlay.bound,
+    ...overlay.insulated,
+    ...overlay.fracture,
+    ...overlay.unstable,
+  ]);
+  return {
+    positions: affected.size,
+    connections: overlay.severed.length,
+    totalMills: geometry.mills.length,
+    usableMills: usable.length,
+    reachableMills: millsWithin(reach, geometry).length,
+    rings: geometry.rings.filter((sides) => sides.every((id) => usableSet.has(id))).length,
+    openPositions: open.size,
+    largestRegion: largest,
+    junctions: [...affected].filter((pos) => (geometry.millsAt[pos]?.length ?? 0) >= 2).length,
+    sealsFeasible: pending.length === 0,
+  };
+}
+
+function acceptable(survey: ReturnType<typeof surveyOverlay>, severity: Severity): boolean {
+  const need = Math.max(2, Math.ceil(survey.totalMills * CHALLENGE_CONFIG.minUsable[severity]));
+  return survey.sealsFeasible
+    && survey.usableMills >= need
+    && survey.largestRegion >= Math.ceil(survey.openPositions * CHALLENGE_CONFIG.minRegion);
+}
+
+/** Draw, validate, and redraw until a configuration passes; shrink the budget only if none does. */
+function generate(
+  rng: Rng,
+  geometry: BoardGeometry,
+  severity: Severity,
+  budget: number,
+  sup: Suppression,
+  build: (rng: Rng, budget: number) => { rng: Rng; request: Request },
+): { overlay: Overlay; report: ChallengeReport; kinds: AfflictionKind[] } {
+  let cursor = rng;
+  let attempts = 0;
+  for (let units = budget; units >= 1; units--) {
+    const planned = build(cursor, units);
+    cursor = planned.rng;
+    for (let attempt = 0; attempt < CHALLENGE_CONFIG.retries; attempt++) {
+      attempts += 1;
+      const drawn = draw(cursor, geometry, planned.request, sup);
+      cursor = drawn.rng;
+      if (!drawn.overlay) continue;
+      const survey = surveyOverlay(geometry, drawn.overlay, sup);
+      if (!acceptable(survey, severity)) continue;
+      const { sealsFeasible: _ok, ...measured } = survey;
+      return {
+        overlay: drawn.overlay,
+        kinds: planned.request.parts.filter((part) => part.units > 0).map((part) => part.kind),
+        report: { ...measured, budget, attempts, reduced: units < budget },
+      };
+    }
+  }
+  const empty = emptyOverlay();
+  const { sealsFeasible: _ok, ...measured } = surveyOverlay(geometry, empty, sup);
+  return { overlay: empty, kinds: [], report: { ...measured, budget, attempts, reduced: true } };
+}
+
+function countIn(rng: Rng, [lo, hi]: [number, number]): { rng: Rng; count: number } {
+  const drawn = nextInt(rng, hi - lo + 1);
+  return { rng: drawn.rng, count: lo + drawn.value };
+}
+
+export interface MeasureSource extends ScheduleSource {
+  seed: number;
+  boardId: BoardId;
+}
+
+/** Debug only: a challenge chosen by hand instead of drawn. */
+export interface MeasureForce {
+  omens?: OmenId[];
+  severity?: Severity | null;
+  kinds?: AfflictionKind[];
+}
+
+/**
+ * The challenge of one Measure, generated from the seed, the board and the schedule alone. Calling
+ * it twice gives the same result, which is how the Workshop can show the next Measure before it
+ * begins.
+ */
+export function prepareMeasure(source: MeasureSource, round: number, force: MeasureForce = {}): MeasureChallenge {
+  const geometry = boardOf(source.boardId);
+  const omens = force.omens ?? (force.kinds || force.severity !== undefined ? [] : omensAt(source, source.seed, round));
+  const pale = omens.includes('pale-stone') ? source.pale : null;
+  const sup = suppressionOf(omens, pale);
+  let rng = streamOf(source.seed, STREAM.placement, round);
+  const tier = omens.length ? tierAt(round) ?? OMEN_DEFS[omens[0]].tier : null;
+  let severity: Severity | null = omens.length
+    ? null
+    : force.severity !== undefined
+      ? force.severity
+      : force.kinds ? 'moderate' : severityAt(source.seed, round, source.enabled);
+  let overlay = emptyOverlay();
+  let kinds: AfflictionKind[] = [];
+  let report: ChallengeReport | null = null;
+  const points = geometry.points.length;
+
+  const boards = omens.map((id) => OMEN_DEFS[id].board).filter((board): board is NonNullable<typeof board> => !!board);
+  if (boards.length) {
+    const board = boards[0];
+    severity = board.kind === 'ninth-seal' ? 'final' : 'minor';
+    // The Severance counts connections; the others count points.
+    const units = board.kind === 'severance'
+      ? Math.max(1, Math.round(geometry.connections.length * board.fraction))
+      : Math.max(1, Math.round(points * board.fraction));
+    const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
+      if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
+      if (board.kind === 'severance') {
+        return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'severance', units: budget, connections: budget }] } };
+      }
+      const sealedUnits = Math.floor(budget / 2);
+      return {
+        rng: cursor,
+        request: { severity: 'final', parts: [{ kind: 'sealed', units: sealedUnits }, { kind: 'seal', units: budget - sealedUnits }] },
+      };
+    });
+    overlay = made.overlay;
+    kinds = made.kinds;
+    report = made.report;
+  } else if (severity) {
+    const counted = countIn(rng, budgetCounts(points, budgetRange(severity, round)));
+    rng = counted.rng;
+    const level = severity;
+    const forced = force.kinds;
+    const made = generate(rng, geometry, level, counted.count, sup, (cursor, budget) => {
+      if (!forced?.length) return plan(cursor, level, budget);
+      // Debug: split the budget evenly between the chosen kinds, at least one point each.
+      const share = Math.max(1, Math.floor(budget / forced.length));
+      return { rng: cursor, request: { severity: level, parts: forced.map((kind, index) => ({ kind, units: index === forced.length - 1 ? Math.max(1, budget - share * index) : share })) } };
+    });
+    overlay = made.overlay;
+    kinds = made.kinds;
+    report = made.report;
+  }
+  if (!report) {
+    const { sealsFeasible: _ok, ...measured } = surveyOverlay(geometry, overlay, sup);
+    report = { ...measured, budget: 0, attempts: 0, reduced: false };
+  }
+
+  return {
+    round,
+    kind: omens.length ? 'omen' : kinds.length ? 'affliction' : 'clear',
+    tier,
+    severity: kinds.length || omens.length ? severity : null,
+    omens,
+    pale,
+    afflictions: kinds,
+    ...overlay,
+    cracked: [],
+    vanished: [],
+    steps: 0,
+    rng: streamOf(source.seed, STREAM.dynamic, round),
+    report,
+  };
+}
+
+/** A Measure with nothing on it, for fixtures and Attempts without challenges. */
+export function clearMeasure(round: number, boardId: BoardId = 'classic'): MeasureChallenge {
+  return prepareMeasure({ seed: 0, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, round);
+}
+
+/* ───────────── the effective board ───────────── */
+
+export function suppressionFor(challenge: MeasureChallenge | null | undefined): Suppression {
+  return suppressionOf(challenge?.omens ?? [], challenge?.pale ?? null);
+}
+
+/** Instability turns on every third completed action: open, then sealed, then open again. */
+export function instability(challenge: MeasureChallenge): { closed: boolean; left: number } {
+  const steps = challenge.steps;
+  return { closed: Math.floor(steps / 3) % 2 === 1, left: 3 - (steps % 3) };
+}
+
+/** Points that cannot be occupied right now. An occupied point is never closed under its stone. */
+export function closedPoints(challenge: MeasureChallenge | null | undefined, board: readonly (Stone | null)[]): Set<number> {
+  const closed = new Set<number>();
+  if (!challenge) return closed;
+  for (const pos of challenge.sealed) closed.add(pos);
+  for (const pos of challenge.vanished) closed.add(pos);
+  for (const seal of challenge.seals) if (!seal.open) closed.add(seal.pos);
+  for (const pos of challenge.cracked) if (!board[pos]) closed.add(pos);
+  if (challenge.unstable.length && instability(challenge).closed) {
+    for (const pos of challenge.unstable) if (!board[pos]) closed.add(pos);
+  }
+  return closed;
+}
+
+/** Unstable points that would be sealed now but for the stone standing on them. */
+export function pendingPoints(challenge: MeasureChallenge, board: readonly (Stone | null)[]): number[] {
+  if (!challenge.unstable.length || !instability(challenge).closed) return [];
+  return challenge.unstable.filter((pos) => !!board[pos]);
+}
+
+export function isSevered(challenge: MeasureChallenge | null | undefined, a: number, b: number): boolean {
+  if (!challenge) return false;
+  return challenge.severed.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
+export function isBound(challenge: MeasureChallenge | null | undefined, pos: number): boolean {
+  return !!challenge?.bound.includes(pos);
+}
+
+/* ───────────── after an action ───────────── */
+
+/** Seals an action's scoring would open. Pure: previews read it too. */
+export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, score: ActionScore): SealPoint[] {
+  if (!challenge || score.mills.length === 0) return [];
+  const recipients = new Set(score.resonance.map((award) => award.millId)).size;
+  return challenge.seals.filter((seal) => {
+    if (seal.open) return false;
+    switch (seal.kind) {
+      case 'crimson': return score.mills.some((mill) => mill.color === 'red');
+      case 'azure': return score.mills.some((mill) => mill.color === 'blue');
+      case 'jade': return score.mills.some((mill) => mill.color === 'green');
+      case 'harmonic': return score.mills.some((mill) => mill.formation === 'linked');
+      case 'royal': return score.mills.length >= 2;
+      case 'ancient': return score.mills.some((mill) => mill.reformed);
+      case 'celestial': return score.achievements.some((award) => award.id === 'perfect-ring');
+      case 'resonant': return recipients >= 2;
+      default: return false;
+    }
+  });
+}
+
+/** Fracture points an action's scoring would crack. */
+export function cracksBy(challenge: MeasureChallenge | null | undefined, score: ActionScore, geometry: BoardGeometry): number[] {
+  if (!challenge?.fracture.length) return [];
+  const scored = new Set(score.mills.flatMap((mill) => geometry.mills[mill.millId]));
+  return challenge.fracture.filter((pos) => scored.has(pos) && !challenge.cracked.includes(pos));
+}
+
+/**
+ * Everything that changes on the board once an action's scoring, income, growth and destruction
+ * have all resolved: Seals open, Fractures crack, The Vanishing seals vacant points, and the
+ * instability counter turns. `board` is the board after any stone has left it.
+ */
+export function settleMeasure(
+  challenge: MeasureChallenge,
+  geometry: BoardGeometry,
+  board: readonly (Stone | null)[],
+  score: ActionScore | null,
+): { challenge: MeasureChallenge; opened: SealPoint[]; vanished: number[]; cracked: number[] } {
+  let next: MeasureChallenge = { ...challenge };
+  let opened: SealPoint[] = [];
+  let cracked: number[] = [];
+  const vanished: number[] = [];
+  if (score && score.mills.length > 0) {
+    opened = sealsOpenedBy(challenge, score);
+    if (opened.length) {
+      const keys = new Set(opened.map((seal) => seal.pos));
+      next = { ...next, seals: next.seals.map((seal) => (keys.has(seal.pos) ? { ...seal, open: true } : seal)) };
+    }
+    cracked = cracksBy(challenge, score, geometry);
+    if (cracked.length) next = { ...next, cracked: [...next.cracked, ...cracked].sort((a, b) => a - b) };
+    if (suppressionFor(challenge).vanishing) {
+      let rng = next.rng;
+      const gone = [...next.vanished];
+      for (let i = 0; i < score.mills.length; i++) {
+        const closed = closedPoints({ ...next, vanished: gone }, board);
+        const vacant = geometry.points.map((point) => point.id).filter((pos) => !board[pos] && !closed.has(pos));
+        if (vacant.length === 0) break;
+        const drawn = nextInt(rng, vacant.length);
+        rng = drawn.rng;
+        gone.push(vacant[drawn.value]);
+        vanished.push(vacant[drawn.value]);
+      }
+      next = { ...next, rng, vanished: gone };
+    }
+  }
+  next = { ...next, steps: challenge.steps + 1 };
+  return { challenge: next, opened, vanished, cracked };
+}
+
+/** Points an Omen or Affliction touches, for the board inspector and the debug panel. */
+export function affectedPoints(challenge: MeasureChallenge): number[] {
+  return [...new Set([
+    ...challenge.sealed,
+    ...challenge.seals.map((seal) => seal.pos),
+    ...challenge.dormant,
+    ...challenge.bound,
+    ...challenge.insulated,
+    ...challenge.fracture,
+    ...challenge.unstable,
+    ...challenge.vanished,
+  ])].sort((a, b) => a - b);
+}
+
+/** Rewards for keeping an Omen Measure. The Final Omen at the Ninth is rewarded by the Attempt itself. */
+export function omenReward(challenge: MeasureChallenge): { money: number; relics: number } {
+  if (challenge.kind !== 'omen') return { money: 0, relics: 0 };
+  const rewards = CHALLENGE_CONFIG.rewards;
+  if (challenge.tier === 'lesser') return { money: rewards.lesser, relics: 0 };
+  if (challenge.tier === 'greater') return { money: rewards.greater, relics: rewards.greaterRelics };
+  if (challenge.round > 9) {
+    const extra = Math.floor(Math.max(0, challenge.round - 12) / rewards.endlessStep);
+    return { money: rewards.endless + extra, relics: rewards.endlessRelics };
+  }
+  return { money: 0, relics: 0 };
+}
