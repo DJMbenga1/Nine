@@ -277,7 +277,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     }
   },
   hover(pos) {
-    if (session.animating) return;
+    // The pointer crosses many edges inside one seat; only a new seat changes anything.
+    if (session.animating || session.hover === pos) return;
     session.hover = pos;
     paint();
   },

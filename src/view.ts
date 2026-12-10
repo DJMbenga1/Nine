@@ -292,6 +292,37 @@ export interface CrescendoHit {
 
 export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service';
 
+type Surface = {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+};
+const surfaces = new WeakMap<HTMLCanvasElement, Surface | null>();
+
+/**
+ * The drawing surface behind one of the effect canvases (the ringing strings, the ripples). Where the
+ * browser allows, the canvas hands its drawing to an offscreen surface whose frames go straight to the
+ * compositor: drawn on the page's own canvas, each frame of a long crescendo had the page wait while
+ * the whole bitmap was handed over, and that wait was most of the frame.
+ */
+function surfaceOf(el: HTMLCanvasElement): Surface | null {
+  if (surfaces.has(el)) return surfaces.get(el) ?? null;
+  let canvas: HTMLCanvasElement | OffscreenCanvas = el;
+  if (typeof el.transferControlToOffscreen === 'function') {
+    try {
+      canvas = el.transferControlToOffscreen();
+    } catch {
+      canvas = el;
+    }
+  }
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  const surface = ctx ? { canvas, ctx } : null;
+  surfaces.set(el, surface);
+  return surface;
+}
+
+/** How long the camera takes between the table and the Workshop. Matches .track's transition. */
+const PAN_MS = 1500;
+
 export function createView(root: HTMLElement, hooks: Hooks): View {
   root.innerHTML = `<div id="screen"></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
   const screen = root.querySelector('#screen') as HTMLElement;
@@ -305,8 +336,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let geometry: BoardGeometry = boardOf('classic');
   let millEls: SVGGElement[] = [];
   let millClass: string[] = [];
-  let bodyTier = '';
-  let bodyLevel = '';
+  let strainLevel = '';
   let revealKey = '';
   let wearStamp = '';
   let instrumentKey = '';
@@ -332,6 +362,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let denKey = '';
   let atDen = false;
   let panUntil = 0;
+  /** Bumped by every pan, so a pan overtaken by another does not finish. */
+  let panSerial = 0;
+  /** Ambient loops held while out of view or while the camera moves. */
+  const held = new Set<Animation>();
+  let settling = false;
   let slackTimer = 0;
   let lastFlash = 0;
   let ripplesSeed = 1;
@@ -485,15 +520,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!pointerDrag.active && dx * dx + dy * dy < 36) return;
     if (!pointerDrag.active) {
       pointerDrag.active = true;
+      tip.hidden = true;
       hooks.dragStart(pointerDrag.token);
       const source = root.querySelector(`[data-drag="${pointerDrag.token}"]`);
       dragGhost.innerHTML = source?.querySelector('svg.stone-art')?.outerHTML ?? '';
       dragGhost.hidden = false;
     }
-    dragGhost.style.left = `${event.clientX}px`;
-    dragGhost.style.top = `${event.clientY}px`;
+    // Moved by transform alone, so following the pointer never asks for a layout.
     const tiltX = Math.max(-14, Math.min(14, dx * 0.04));
-    dragGhost.style.setProperty('--sway', `${tiltX.toFixed(1)}deg`);
+    dragGhost.style.transform = `translate(${event.clientX}px, ${event.clientY}px) translate(-50%, -60%) rotate(${tiltX.toFixed(1)}deg)`;
     const seat = nearestDropSeat(event.clientX, event.clientY);
     hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
   });
@@ -537,7 +572,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   root.addEventListener('pointerover', (event) => {
-    if (performance.now() < panUntil) return;
+    // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
+    if (performance.now() < panUntil || pointerDrag?.active) return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     if (host && !!host.closest('.den') === atDen) showTip(host, event.clientX, event.clientY);
     if (atDen) {
@@ -549,6 +585,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointerout', (event) => {
+    if (pointerDrag?.active) return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     if (host) {
       const next = event.relatedTarget as Node | null;
@@ -620,17 +657,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function paint(next: Model) {
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
-    // Body-wide custom properties restyle the whole document: write them only when they change.
-    const tierText = String(next.tier);
-    if (tierText !== bodyTier) {
-      bodyTier = tierText;
-      document.body.dataset.strain = tierText;
-    }
-    const levelText = next.level.toFixed(2);
-    if (levelText !== bodyLevel) {
-      bodyLevel = levelText;
-      document.body.style.setProperty('--strain', levelText);
-    }
     debug.hidden = !next.debug;
     const key = next.screen === 'select'
       ? `${next.choice.board}:${next.choice.instrument}`
@@ -655,6 +681,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       revealKey = '';
       wearStamp = '';
       instrumentKey = '';
+      strainLevel = '';
       atDen = false;
       tierKey = -1;
       pieces.clear();
@@ -672,6 +699,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.innerHTML = playMarkup(next);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
+        // The Workshop starts out of view, upstairs: its loops wait until the camera goes there.
+        held.clear();
+        panSerial++;
+        requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
       } else screen.innerHTML = endMarkup(next);
       if (!fresh && next.screen === 'select') screen.querySelector('.cabinet')?.classList.add('steady');
       if (!fresh && next.screen === 'settings') {
@@ -814,6 +845,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateDen(next);
     updateOverlay(next);
+    settleOffCamera();
+  }
+
+  /**
+   * Loops that begin on the storey out of view (the shelves rattling as the strain rises, say) are held
+   * as well, once per frame at most: nothing there is seen, so nothing there should cost a frame.
+   */
+  function settleOffCamera() {
+    if (settling) return;
+    settling = true;
+    requestAnimationFrame(() => {
+      settling = false;
+      if (performance.now() < panUntil || !root.querySelector('.world')) return;
+      holdLoops(atDen ? 'table' : 'den');
+    });
   }
 
   function updateDen(next: Model) {
@@ -837,18 +883,64 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const coming = next.challenge.upcoming;
       if (den && inDen && coming?.kind === 'omen') den.dataset.omen = coming.tier ?? 'final';
       else if (den) delete den.dataset.omen;
-      world.dataset.at = inDen ? 'den' : 'table';
-      panUntil = performance.now() + 1550;
       tip.hidden = true;
       lastWare = null;
       ambience(inDen);
-      if (inDen) {
-        window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, 900);
-        if (next.greeting) window.setTimeout(() => say(next.greeting ?? '', 3600), 1250);
-        // After the frame: measuring now would force the whole den to lay out inside the click.
-        requestAnimationFrame(() => lookAt(window.innerWidth / 2, window.innerHeight * 0.86));
-      }
+      const serial = ++panSerial;
+      const greeting = inDen ? next.greeting ?? '' : '';
+      panUntil = performance.now() + PAN_MS + 120;
+      // Anything just built (the wares, a new hand) is laid out and painted in the next frame, while
+      // nothing is moving; the camera sets off on the frame after, with nothing left to do but move.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (serial !== panSerial) return;
+        holdLoops();
+        world.dataset.at = inDen ? 'den' : 'table';
+        panUntil = performance.now() + PAN_MS + 60;
+        window.setTimeout(() => {
+          if (serial !== panSerial) return;
+          releaseLoops(inDen ? 'den' : 'table');
+          // Where he looks is measured once the camera has settled, so it is measured right.
+          if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
+          // He speaks once he is in view: talking redraws him, and the camera should have nothing to wait on.
+          if (inDen && greeting) say(greeting, 3600);
+        }, PAN_MS);
+      }));
+      if (inDen) window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, 900);
     }
+  }
+
+  /**
+   * While the camera moves, the ambient loops on both storeys hold still: each one that redraws an SVG
+   * would otherwise repaint part of the moving track on every frame. When the camera arrives, the loops
+   * of the storey in view play on; those of the storey out of view stay held, so they cost nothing.
+   * This works on the animations themselves, so no style is recalculated anywhere.
+   */
+  function holdLoops(only?: 'den' | 'table') {
+    for (const anim of document.getAnimations()) {
+      if (!(anim instanceof CSSAnimation) || anim.playState !== 'running') continue;
+      const effect = anim.effect as KeyframeEffect | null;
+      if (!effect?.target || effect.getTiming().iterations !== Infinity) continue;
+      const storey = storeyOf(effect.target);
+      if (!storey || (only && storey !== only)) continue;
+      anim.pause();
+      held.add(anim);
+    }
+  }
+
+  function releaseLoops(storey: 'den' | 'table') {
+    for (const anim of held) {
+      const target = (anim.effect as KeyframeEffect | null)?.target ?? null;
+      if (!target?.isConnected) { held.delete(anim); continue; }
+      if (storeyOf(target) !== storey) continue;
+      held.delete(anim);
+      if (anim.playState === 'paused') anim.play();
+    }
+  }
+
+  function storeyOf(target: Element): 'den' | 'table' | null {
+    if (target.closest('.den')) return 'den';
+    if (target.closest('.track > .table')) return 'table';
+    return null;
   }
 
   function say(line: string, hold = 2600) {
@@ -1059,12 +1151,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
     const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
     const mill = geometry.mills[millId];
-    if (!canvas || !mill) return;
-    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const surface = canvas && surfaceOf(canvas);
+    if (!canvas || !surface || !mill) return;
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
     const size = Math.round(canvas.clientWidth * scale);
-    if (size && canvas.width !== size) {
-      canvas.width = size;
-      canvas.height = size;
+    if (size && surface.canvas.width !== size) {
+      surface.canvas.width = size;
+      surface.canvas.height = size;
     }
     const [a, , c] = mill.map((id) => geometry.points[id]);
     const dx = c.x - a.x;
@@ -1095,12 +1188,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function ringStrings(now: number) {
     stringFrame = 0;
-    const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) {
+    const el = root.querySelector('#strings') as HTMLCanvasElement | null;
+    const surface = el && surfaceOf(el);
+    if (!surface) {
       strings.length = 0;
       return;
     }
+    const { canvas, ctx } = surface;
     const k = canvas.width / 100;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1196,14 +1290,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!canvas || !face || lines.length === 0) return;
     const centers = lines.filter((id) => id < geometry.mills.length).map((id) => millCenter(id, geometry));
     if (!centers.length) return;
+    const surface = surfaceOf(canvas);
+    if (!surface) return;
     const fr = face.getBoundingClientRect();
     const lr = canvas.getBoundingClientRect();
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+    // One pixel per point: the rings are faint and gone within a second, and every pixel of this
+    // full-screen canvas is handed to the compositor on every frame they are alive.
+    const scale = 1;
     const w = Math.round(lr.width * scale);
     const h = Math.round(lr.height * scale);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    if (surface.canvas.width !== w || surface.canvas.height !== h) {
+      surface.canvas.width = w;
+      surface.canvas.height = h;
       rippleBox = null;
     }
     rippleScale = scale;
@@ -1230,12 +1328,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function drawRipples(now: number) {
     rippleFrame = 0;
-    const canvas = root.querySelector('#ripples') as HTMLCanvasElement | null;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) {
+    const el = root.querySelector('#ripples') as HTMLCanvasElement | null;
+    const surface = el && surfaceOf(el);
+    if (!surface) {
       rings.length = 0;
       return;
     }
+    const { canvas, ctx } = surface;
     const k = rippleScale;
     if (rippleBox) ctx.clearRect(rippleBox[0], rippleBox[1], rippleBox[2] - rippleBox[0], rippleBox[3] - rippleBox[1]);
     let box: [number, number, number, number] | null = null;
@@ -1298,6 +1397,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!table) return;
     const needle = root.querySelector('.composure-dial .needle') as SVGGElement | null;
     if (needle) needle.style.transform = `rotate(${composureAngle(next.level).toFixed(1)}deg)`;
+    // The strain darkens the bursts on the board. Set there, on the one element that reads it: a custom
+    // property is inherited, and set on the page it restyled every element each time it moved.
+    const level = next.level.toFixed(2);
+    if (level !== strainLevel) {
+      strainLevel = level;
+      (root.querySelector('.board-svg') as SVGSVGElement | null)?.style.setProperty('--strain', level);
+    }
     if (tierKey === next.tier) return;
     const rising = tierKey >= 0 && next.tier > tierKey;
     tierKey = next.tier;
@@ -1629,8 +1735,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (frame) frame.innerHTML = frameWear(next.seed, done);
     const den = root.querySelector('#den-wear');
     if (den) den.innerHTML = denWear(next.seed, done);
-    (root.querySelector('.table') as HTMLElement | null)?.style.setProperty('--wear', wear.worn.toFixed(3));
-    (root.querySelector('.den') as HTMLElement | null)?.style.setProperty('--burn', (1 - wear.worn * 0.16).toFixed(3));
+    // Set on the face and the den's scene, which hold everything that reads them, not on the whole table.
+    (root.querySelector('.face') as HTMLElement | null)?.style.setProperty('--wear', wear.worn.toFixed(3));
+    (root.querySelector('.den-scene') as SVGElement | null)?.style.setProperty('--burn', (1 - wear.worn * 0.16).toFixed(3));
   }
 
   function updateMeasure(next: Model) {
@@ -1645,23 +1752,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     disc.dataset.round = String(next.round);
     if (turned) {
       // The dial turns as the table comes back into view.
-      window.setTimeout(() => { hooks.cue('measure'); restart(disc, 'turned'); }, 700);
+      window.setTimeout(() => hooks.cue('measure'), 700);
     }
     (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
     // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
+    // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
+    // every frame of it redraws the candle, which the camera should not have to wait on.
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
-      const step = Math.min(next.round, 9) - 1;
+      const round = next.round;
       // Under an Omen the candle burns a little lower and the shadows deepen. Nothing jumps.
       const dim = omenTier === 'final' ? 0.16 : omenTier === 'greater' ? 0.1 : omenTier ? 0.06 : 0;
-      table.style.setProperty('--wax', Math.max(0.3, 1 - step * 0.07 - dim).toFixed(2));
-      table.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
-      table.dataset.measure = String(next.round);
-      if (omenTier) table.dataset.omen = omenTier;
-      else delete table.dataset.omen;
-      table.classList.toggle('beyond', beyond);
+      const keep = () => {
+        if (!table.isConnected || disc.dataset.round !== String(round)) return;
+        const step = Math.min(round, 9) - 1;
+        // Set on the props, the only things that read them: custom properties are inherited, and set
+        // on the table they would restyle every element on it.
+        const props = table.querySelector('.table-props') as HTMLElement | null;
+        props?.style.setProperty('--wax', Math.max(0.3, 1 - step * 0.07 - dim).toFixed(2));
+        props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
+        table.dataset.measure = String(round);
+        if (omenTier) table.dataset.omen = omenTier;
+        else delete table.dataset.omen;
+        table.classList.toggle('beyond', beyond);
+      };
+      if (turned) window.setTimeout(keep, PAN_MS + 150);
+      else keep();
     }
     disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} kept`);
     disc.querySelectorAll<SVGGElement>('.m-mark').forEach((mark, i) => {
