@@ -1,4 +1,4 @@
-import { completeMillIds, emptyBoard } from '../src/game/board';
+import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import { allStones } from '../src/game/game';
 import type { Color, GameState, RelicId, Stone, StoneType } from '../src/game/types';
 
@@ -50,7 +50,8 @@ export function arrange(
     return found;
   };
   const hand = (opts.hand ?? []).map(take);
-  const board = emptyBoard();
+  const geometry = boardOf(state.boardId);
+  const board = emptyBoard(geometry);
   for (const [pos, id] of Object.entries(opts.board ?? {})) {
     board[Number(pos)] = take(id);
   }
@@ -60,7 +61,7 @@ export function arrange(
     board,
     bag: allStones(state).filter((entry) => !used.has(entry.id)),
     discard: [],
-    completedMills: completeMillIds(board),
+    completedMills: completeMillIds(board, state.engravings, geometry),
     relics: opts.relics ?? state.relics,
     relicsAcquired: opts.relics ?? state.relicsAcquired,
     millUpgrade: opts.millUpgrade ?? state.millUpgrade,

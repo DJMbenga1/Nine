@@ -1,4 +1,4 @@
-import type { Color, EngravingId, FormationId, Stone, StoneType } from './game/types';
+import type { Color, EngravingId, FormationId, InstrumentId, Stone, StoneType } from './game/types';
 
 export function gradientDefs(): string {
   return `
@@ -83,6 +83,67 @@ const ENGRAVING_GLYPHS: Record<EngravingId, string> = {
   discovery: '<circle cx="8" cy="8" r="5"/><path d="M8 3 V5 M8 11 V13 M3 8 H5 M11 8 H13 M8 8 L10.4 5.6"/>',
   conductor: '<path d="M2 8 H6 M10 8 H14 M8 2 V6 M8 10 V14"/><circle cx="8" cy="8" r="2.2"/>',
   'amplifying-seal': '<circle cx="8" cy="8" r="5"/><path d="M8 4.5 V11.5 M4.5 8 H11.5"/>',
+};
+
+export function instrumentSvg(id: InstrumentId): string {
+  return `<svg class="artifact-art" viewBox="0 0 100 100" aria-hidden="true">${INSTRUMENTS[id]}</svg>`;
+}
+
+const INSTRUMENTS: Record<InstrumentId, string> = {
+  astrolabe: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <circle cx="50" cy="54" r="34"/>
+      <circle cx="50" cy="54" r="22"/>
+      <g class="spin"><circle cx="50" cy="54" r="12"/><path d="M50 28 V54 L66 62"/></g>
+      <path d="M50 16 V22 M84 54 H78 M50 92 V86 M16 54 H22"/>
+      <circle cx="50" cy="54" r="2" fill="#e4c98a"/>
+    </g>`,
+  carillon: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <path d="M18 24 H82"/>
+      <path class="chime" d="M30 24 V34"/><path class="chime delay" d="M50 24 V34"/><path class="chime delay-2" d="M70 24 V34"/>
+      <path d="M24 36 H36 L33 62 H27 Z"/>
+      <path d="M44 36 H56 L53 68 H47 Z"/>
+      <path d="M64 36 H76 L73 58 H67 Z"/>
+      <circle cx="30" cy="70" r="2" fill="#e4c98a"/>
+      <circle cx="50" cy="76" r="2" fill="#e4c98a"/>
+      <circle cx="70" cy="66" r="2" fill="#e4c98a"/>
+    </g>`,
+  balance: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <path d="M50 22 V78 M34 78 H66"/>
+      <g class="sway"><path d="M16 40 H84"/><path d="M16 40 L24 58 H8 Z"/><path d="M50 40 L58 54 H42 Z"/><path d="M84 40 L76 58 H92 Z"/></g>
+      <circle class="weight red" cx="16" cy="64" r="3" fill="#d4655d"/>
+      <circle class="weight blue" cx="50" cy="60" r="3" fill="#6aa2e0"/>
+      <circle class="weight green" cx="84" cy="64" r="3" fill="#6fbf8a"/>
+    </g>`,
+  automaton: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <rect x="30" y="28" width="40" height="48" rx="4"/>
+      <circle class="gear" cx="50" cy="48" r="10"/>
+      <circle class="gear small" cx="68" cy="36" r="6"/>
+      <path d="M50 58 V68 M42 22 H58 L54 28 H46 Z"/>
+      <circle cx="42" cy="66" r="2" fill="#e4c98a"/><circle cx="58" cy="66" r="2" fill="#e4c98a"/>
+    </g>`,
+  prism: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <path d="M50 16 L82 78 H18 Z"/>
+      <path class="beam" d="M50 16 L50 78" stroke="#9dbbff"/>
+      <path class="beam delay" d="M50 16 L28 78" stroke="#e07a72"/>
+      <path class="beam delay-2" d="M50 16 L72 78" stroke="#7dcea0"/>
+      <path d="M28 78 H72"/>
+    </g>`,
+  reckoner: `
+    <g fill="none" stroke="#e4c98a" stroke-width="1.4">
+      <rect x="18" y="22" width="64" height="56" rx="3"/>
+      <path d="M26 36 H74 M26 50 H74 M26 64 H74"/>
+      <g class="beads">
+        <circle cx="34" cy="36" r="3" fill="#e4c98a"/>
+        <circle cx="48" cy="50" r="3" fill="#e4c98a"/>
+        <circle cx="62" cy="64" r="3" fill="#e4c98a"/>
+      </g>
+      <path d="M40 14 H60 V22 H40 Z"/>
+    </g>`,
 };
 
 export function millMark(): string {
