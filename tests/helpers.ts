@@ -80,6 +80,7 @@ export function arrange(
     millUpgrade: opts.millUpgrade ?? state.millUpgrade,
     actions: opts.actions ?? state.actions,
     target: opts.target ?? state.target,
+    targetExact: opts.target != null ? String(opts.target) : state.targetExact,
     money: opts.money ?? state.money,
     scoredLines: opts.scoredLines ?? state.scoredLines,
     firstMillScored: opts.firstMillScored ?? state.firstMillScored,

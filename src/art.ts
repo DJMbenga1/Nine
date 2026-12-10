@@ -1,6 +1,6 @@
-import { enhancementsOf } from './game/defs';
+import { enhancementsOf, RELIC_IDS } from './game/defs';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
-import type { Color, EngravingId, FormationId, InstrumentId, IntrinsicId, Stone, StoneType } from './game/types';
+import type { Color, EngravingId, FormationId, InstrumentId, IntrinsicId, RelicId, Stone, StoneType } from './game/types';
 
 export function gradientDefs(): string {
   return `
@@ -60,11 +60,31 @@ function intrinsicGlyph(id: IntrinsicId): string {
 
 function pips(marks: StoneType[]): string {
   if (!marks.length) return '';
+  const gap = marks.length > 5 ? 5 : 6.5;
   return marks.map((type, index) => {
-    const x = 32 + (index - (marks.length - 1) / 2) * 7;
-    return `<circle cx="${x}" cy="50" r="2" fill="#f8f1e4" opacity="0.9" data-mark="${type}"/>`;
+    const x = 32 + (index - (marks.length - 1) / 2) * gap;
+    return `<g transform="translate(${x - 32} 0)" data-mark="${type}">${PIP[type]}</g>`;
   }).join('');
 }
+
+const PIP: Record<StoneType, string> = {
+  ordinary: '',
+  golden: '<circle cx="32" cy="50" r="2.1" fill="#f3d48a"/>',
+  ruby: '<path d="M32 47.6 L34 50 L32 52.4 L30 50 Z" fill="#e07a86"/>',
+  mercury: '<path d="M30 50 H34" stroke="#d7ecf5" stroke-width="1.4"/>',
+  crown: '<path d="M29.5 51.4 H34.5 L34 48.6 L32.6 49.8 L32 47.4 L31.4 49.8 L30 48.6 Z" fill="#f8f1e4"/>',
+  emerald: '<circle cx="32" cy="50" r="2" fill="#7dcea0"/>',
+  sapphire: '<rect x="30.2" y="48.2" width="3.6" height="3.6" fill="#8eb6ef"/>',
+  prism: '<path d="M32 47.5 L34.2 51.6 H29.8 Z" fill="#f8f1e4"/>',
+  amethyst: '<polygon points="32,47.4 34.2,49 33.4,51.6 30.6,51.6 29.8,49" fill="#c4b4e0"/>',
+  onyx: '<rect x="30.1" y="48.1" width="3.8" height="3.8" rx="0.4" fill="#1c140f" stroke="#f8f1e4" stroke-width="0.6"/>',
+  quartz: '<path d="M30 51.6 L32 47.4 L34 51.6 Z" fill="none" stroke="#f8f1e4" stroke-width="0.8"/>',
+  opal: '<circle cx="32" cy="50" r="2" fill="none" stroke="#f8f1e4" stroke-width="0.8"/>',
+  amber: '<circle cx="32" cy="50" r="2" fill="#e2a84a"/>',
+  jasper: '<path d="M30 48.4 H34 V51.6 H30 Z" fill="#c4744a"/>',
+  topaz: '<path d="M32 47.6 L34.1 50.2 L32 52.4 L29.9 50.2 Z" fill="#f0d36a"/>',
+  obsidian: '<path d="M30 48 H34 L32 52.4 Z" fill="#2a211c" stroke="#f8f1e4" stroke-width="0.5"/>',
+};
 
 const INTRINSIC_GLYPHS: Record<IntrinsicId, string> = {
   stone: '<circle cx="32" cy="32" r="6.5"/>',
@@ -105,7 +125,50 @@ const ENGRAVING_GLYPHS: Record<EngravingId, string> = {
   discovery: '<circle cx="8" cy="8" r="5"/><path d="M8 3 V5 M8 11 V13 M3 8 H5 M11 8 H13 M8 8 L10.4 5.6"/>',
   conductor: '<path d="M2 8 H6 M10 8 H14 M8 2 V6 M8 10 V14"/><circle cx="8" cy="8" r="2.2"/>',
   'amplifying-seal': '<circle cx="8" cy="8" r="5"/><path d="M8 4.5 V11.5 M4.5 8 H11.5"/>',
+  echo: '<path d="M3 8 H7 M8 3.2 V12.8"/><path d="M10 5.2 C13.2 8 13.2 8 10 10.8"/>',
+  sanctuary: '<path d="M8 1.8 L13.2 4.6 V8.6 C13.2 11.4 8 14.2 8 14.2 C8 14.2 2.8 11.4 2.8 8.6 V4.6 Z"/>',
+  convergence: '<circle cx="8" cy="8" r="1.7"/><path d="M8 1.4 V4.2 M8 11.8 V14.6 M1.4 8 H4.2 M11.8 8 H14.6"/>',
+  reservoir: '<path d="M2.6 3.4 H13.4 M3.8 3.4 V7.2 C3.8 10.4 12.2 10.4 12.2 7.2 V3.4 M5 12.6 H11"/>',
+  anchor: '<circle cx="8" cy="3.6" r="1.5"/><path d="M8 5.1 V12.2 M4.2 8.2 H11.8 M5.2 12.6 C5.2 9.8 10.8 9.8 10.8 12.6"/>',
+  lens: '<circle cx="7.2" cy="7.2" r="3.6"/><path d="M10 10 L13.6 13.6"/>',
+  'chromatic-seal': '<circle cx="8" cy="8" r="5"/><path d="M4.8 8 H11.2" stroke="#e07a72"/><path d="M8 4.8 V11.2" stroke="#7eb6ef"/>',
+  keystone: '<path d="M2.4 12.6 L8 2.6 L13.6 12.6 Z"/><path d="M6 12.6 V8.4 H10 V12.6"/>',
+  palimpsest: '<path d="M3.4 2.6 H12.6 V13.4 H3.4 Z"/><path d="M5.2 5.4 H10.6 M5.2 8 H10.6 M5.2 10.6 H9"/>',
+  crucible: '<path d="M3.6 2.8 H12.4 L10.2 7.4 H5.8 Z"/><path d="M6.2 7.4 C5.6 11.4 10.4 11.4 9.8 7.4"/><path d="M8 11.2 V14"/>',
 };
+
+/** A small mathematical seal. Each relic keeps one combination of ring, figure, and spokes. */
+export function relicSvg(id: RelicId): string {
+  const n = Math.max(0, RELIC_IDS.indexOf(id));
+  const outer = [
+    '<circle cx="32" cy="34" r="18"/>',
+    '<rect x="15" y="16" width="34" height="34" rx="6"/>',
+    '<polygon points="32,14 50,26 44,50 20,50 14,26"/>',
+    '<polygon points="32,12 52,34 32,56 12,34"/>',
+    '<path d="M16 46 C16 20 48 20 48 46"/>',
+  ][n % 5];
+  const inner = [
+    '<circle cx="32" cy="34" r="5"/>',
+    '<path d="M32 22 V46 M22 34 H42"/>',
+    '<path d="M22 42 H42 L38 26 H26 Z"/>',
+    '<path d="M23 24 H41 V44 H23 Z"/>',
+    '<path d="M20 40 C26 22 38 22 44 40"/>',
+    '<circle cx="32" cy="34" r="3"/><circle cx="32" cy="34" r="9"/>',
+    '<path d="M22 44 L32 20 L42 44"/>',
+    '<path d="M22 30 H42 M22 38 H42 M28 24 V46"/>',
+  ][Math.floor(n / 5) % 8];
+  const spokes = Math.floor(n / 40);
+  const ring = spokes ? '<circle cx="32" cy="34" r="24"/>' : '';
+  const ticks = Array.from({ length: (n % 3) + 1 }, (_, index) => {
+    const angle = index * 2.1 + n * 0.37;
+    const x1 = 32 + Math.cos(angle) * 18;
+    const y1 = 34 + Math.sin(angle) * 18;
+    const x2 = 32 + Math.cos(angle) * 23;
+    const y2 = 34 + Math.sin(angle) * 23;
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }).join('');
+  return `<svg class="relic-art" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#e4c98a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${ring}${outer}${inner}${ticks}</g></svg>`;
+}
 
 export function instrumentSvg(id: InstrumentId): string {
   return `<svg class="artifact-art" viewBox="0 0 100 100" aria-hidden="true">${INSTRUMENTS[id]}</svg>`;

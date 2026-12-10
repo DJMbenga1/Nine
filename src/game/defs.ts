@@ -1,4 +1,9 @@
-import type { EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
+import { publish, toBig } from './points';
+import { RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
+import type { DirectFormation, EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
+
+export type { RelicDef } from './relics';
+export { RELIC_DEFS, RELIC_OFFER_WEIGHTS };
 
 export interface StoneDef {
   type: StoneType;
@@ -57,110 +62,59 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
     ability: 'Wild. It completes a mill with any one color. A line of only prisms is not a mill.',
     special: true,
   },
+  amethyst: {
+    type: 'amethyst',
+    name: 'Amethyst',
+    ability: 'Resonance crossing this stone keeps an extra 20 percentage points.',
+    special: true,
+  },
+  onyx: {
+    type: 'onyx',
+    name: 'Onyx',
+    ability: 'Doubles its own contribution in a mill that shares no point with another completed mill.',
+    special: true,
+  },
+  quartz: {
+    type: 'quartz',
+    name: 'Quartz',
+    ability: 'Gains +8 points for each mastery level of this mill\'s formation.',
+    special: true,
+  },
+  opal: {
+    type: 'opal',
+    name: 'Opal',
+    ability: 'Gains +10 points for each distinct inscription on the other two stones.',
+    special: true,
+  },
+  amber: {
+    type: 'amber',
+    name: 'Amber',
+    ability: 'The first time it scores each round, it permanently gains +2 for every action it has stayed on this point. The new value scores next time.',
+    special: true,
+  },
+  jasper: {
+    type: 'jasper',
+    name: 'Jasper',
+    ability: 'Permanently gains +5 the first time it scores in each formation during a round. The new value scores next time.',
+    special: true,
+  },
+  topaz: {
+    type: 'topaz',
+    name: 'Topaz',
+    ability: 'Earns $1 the first time one of its mills receives resonance during a round.',
+    special: true,
+  },
+  obsidian: {
+    type: 'obsidian',
+    name: 'Obsidian',
+    ability: 'Doubles its own contribution when the line has already scored this round.',
+    special: true,
+  },
 };
 
 export const STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
 
 export const SPECIAL_TYPES: StoneType[] = STONE_TYPES.filter((type) => STONE_DEFS[type].special);
-
-export interface RelicDef {
-  id: RelicId;
-  name: string;
-  effect: string;
-}
-
-export const RELIC_DEFS: Record<RelicId, RelicDef> = {
-  ouroboros: {
-    id: 'ouroboros',
-    name: 'Ouroboros',
-    effect: 'Reformed mills score ×2.',
-  },
-  'twin-crown': {
-    id: 'twin-crown',
-    name: 'Twin Crown',
-    effect: 'When one action completes two mills, both score ×3.',
-  },
-  'architects-seal': {
-    id: 'architects-seal',
-    name: "Architect's Seal",
-    effect: 'Every distinct scoring line completed this round adds 10 points to each subsequent mill.',
-  },
-  'opening-move': {
-    id: 'opening-move',
-    name: 'Opening Move',
-    effect: 'The first mill-scoring action of each round awards an additional 30 points.',
-  },
-  traveler: {
-    id: 'traveler',
-    name: 'Traveler',
-    effect: 'Mills completed by a move gain 15 additional points each.',
-  },
-  brotherhood: {
-    id: 'brotherhood',
-    name: 'Brotherhood',
-    effect: 'Mills of three stones of the same type score ×2.',
-  },
-  communion: {
-    id: 'communion',
-    name: 'Communion',
-    effect: 'Mills of three different stone types score ×2.',
-  },
-  'empty-throne': {
-    id: 'empty-throne',
-    name: 'Empty Throne',
-    effect: 'Mills score ×2 while five or fewer stones occupy the board.',
-  },
-  'merchants-coin': {
-    id: 'merchants-coin',
-    name: "Merchant's Coin",
-    effect: 'Earn $1 the first time each distinct mill scores in a round.',
-  },
-  'alchemists-eye': {
-    id: 'alchemists-eye',
-    name: "Alchemist's Eye",
-    effect: 'Mills containing a Prism gain 20 additional points.',
-  },
-  hourglass: {
-    id: 'hourglass',
-    name: 'Hourglass',
-    effect: 'Begin every round with three additional actions.',
-  },
-  'master-mason': {
-    id: 'master-mason',
-    name: 'Master Mason',
-    effect: 'Every mill gains 15 additional points.',
-  },
-  perpetuity: {
-    id: 'perpetuity',
-    name: 'Perpetuity',
-    effect: 'Resonance retention cannot fall below 100%.',
-  },
-  amplifier: {
-    id: 'amplifier',
-    name: 'Amplifier',
-    effect: 'Resonance retention gains 20 percentage points.',
-  },
-  isolation: {
-    id: 'isolation',
-    name: 'Isolation',
-    effect: 'A mill with no connection to another completed mill scores ×2.',
-  },
-  aftershock: {
-    id: 'aftershock',
-    name: 'Aftershock',
-    effect: 'The farthest mill reached by resonance scores its resonance again.',
-  },
-  'ouroboric-echo': {
-    id: 'ouroboric-echo',
-    name: 'Ouroboric Echo',
-    effect: 'A mill that has already scored this round can send resonance at half its score.',
-  },
-  'the-hermit': {
-    id: 'the-hermit',
-    name: 'The Hermit',
-    effect: 'Every mill gains 3 points for each empty point on the board.',
-  },
-};
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
 
@@ -304,6 +258,66 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     effect: 'Resonance passing through this point gains 30 points after retention.',
     price: 5,
   },
+  echo: {
+    id: 'echo',
+    name: 'Echo',
+    effect: 'The first stone to score directly on this point each round activates once more. That activation does not retrigger again.',
+    price: 6,
+  },
+  sanctuary: {
+    id: 'sanctuary',
+    name: 'Sanctuary',
+    effect: 'The first stone that would leave this point each round stays. Workshop removal is not prevented.',
+    price: 5,
+  },
+  convergence: {
+    id: 'convergence',
+    name: 'Convergence',
+    effect: 'The occupying stone gains +20 points for every other completed mill sharing this point.',
+    price: 5,
+  },
+  reservoir: {
+    id: 'reservoir',
+    name: 'Reservoir',
+    effect: 'The occupying stone gains +10 points for every earlier direct mill activation on this point this round.',
+    price: 5,
+  },
+  anchor: {
+    id: 'anchor',
+    name: 'Anchor',
+    effect: 'The occupying stone gains +5 points for every completed action it has stayed on this point.',
+    price: 4,
+  },
+  lens: {
+    id: 'lens',
+    name: 'Lens',
+    effect: "Doubles the occupying stone's own contribution when its permanent base value is at least 50.",
+    price: 5,
+  },
+  'chromatic-seal': {
+    id: 'chromatic-seal',
+    name: 'Chromatic Seal',
+    effect: 'The occupying stone gains +50 points when this mill\'s ordinary color differs from the previous ordinary color scored through this point.',
+    price: 4,
+  },
+  keystone: {
+    id: 'keystone',
+    name: 'Keystone',
+    effect: 'The occupying stone gains +20 points for each neighboring point that is occupied.',
+    price: 4,
+  },
+  palimpsest: {
+    id: 'palimpsest',
+    name: 'Palimpsest',
+    effect: 'The occupying stone gains +40 points when the line has already scored this round.',
+    price: 4,
+  },
+  crucible: {
+    id: 'crucible',
+    name: 'Crucible',
+    effect: 'The occupying stone permanently gains +2 base value whenever it receives an extra activation. The new value scores next time.',
+    price: 5,
+  },
 };
 
 export const ENGRAVING_IDS = Object.keys(ENGRAVING_DEFS) as EngravingId[];
@@ -323,10 +337,18 @@ export function hasEnhancement(stone: Pick<Stone, 'type' | 'enhancements'>, type
   return enhancementsOf(stone).includes(type);
 }
 
-/** Brotherhood and Communion compare this signature. Ordinary is its own signature. */
+/** Brotherhood and Communion compare this signature. An uninscribed stone is its own signature. */
 export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): string {
   const extras = enhancementsOf(stone);
   return extras.length ? extras.slice().sort().join('+') : 'ordinary';
+}
+
+/** Shared inscription, or three stones with none. Order does not matter. */
+export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhancements'>[]): boolean {
+  const profiles = stones.map((stone) => enhancementsOf(stone));
+  if (profiles.every((list) => list.length === 0)) return true;
+  if (profiles.some((list) => list.length === 0)) return false;
+  return profiles[0].some((id) => profiles.every((list) => list.includes(id)));
 }
 
 export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string {
@@ -335,13 +357,16 @@ export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string 
   return extras.map((type) => STONE_DEFS[type].name).join(' · ');
 }
 
+/** Exact endless target. Half-up rounding matches the earlier Math.round(target * 1.5) loop. */
+export function targetExactForRound(round: number): string {
+  if (round <= 9) return String(ROUND_TARGETS[Math.max(0, round - 1)] ?? ROUND_TARGETS[0]);
+  let target = BigInt(ROUND_TARGETS[8]);
+  for (let current = 10; current <= round; current++) target = (target * 3n + 1n) / 2n;
+  return target.toString();
+}
+
 export function targetForRound(round: number): number {
-  if (round <= 9) return ROUND_TARGETS[Math.max(0, round - 1)];
-  let target = ROUND_TARGETS[8];
-  for (let current = 10; current <= round; current++) {
-    target = Math.round(target * 1.5);
-  }
-  return target;
+  return publish(toBig(targetExactForRound(round)));
 }
 
 /** $7, plus $1 for every two unused actions, capped at $3. */
@@ -417,9 +442,14 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
 
 export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
-export function formationBonus(id: FormationId, level: number): number {
+export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
+
+/** Level 1 pays the base. The Rosetta Stone doubles only the steps above level 1. */
+export function formationBonus(id: FormationId, level: number, rosetta = false): number {
   const def = FORMATION_DEFS[id];
-  return def.base + Math.max(0, Math.floor(level) - 1) * def.perLevel;
+  const steps = Math.max(0, Math.floor(level) - 1);
+  const per = rosetta ? def.perLevel * 2 : def.perLevel;
+  return def.base + steps * per;
 }
 
 export function emptyFormationLevels(level: number): FormationLevels {

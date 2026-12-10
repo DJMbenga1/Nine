@@ -459,6 +459,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .mill.glow.red { filter: drop-shadow(0 0 1.4px #ff8d7d); }
 .mill.glow.blue { filter: drop-shadow(0 0 1.4px #9dbbff); }
 .mill.glow.green { filter: drop-shadow(0 0 1.4px #8ddeaf); }
+.mill.glow.trinity { filter: drop-shadow(0 0 1.6px #f3e2b6); }
+
+.relic-art { width: 54px; height: 54px; display: block; margin: 0 auto 6px; }
+.offer.rarity-legendary { box-shadow: inset 0 0 0 1px rgba(243, 226, 182, 0.45); }
+.offer.rarity-rare h3 { color: #f3e2b6; }
+.float.retrigger { color: #f6edd8; letter-spacing: 0.04em; }
 
 .seat, .piece, .preview-stone, .forecast, .float, .banner {
   position: absolute;
@@ -870,6 +876,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .offer.sold { opacity: 0.45; }
 
 .offer .btn, .sheet .btn { margin-top: auto; }
+.offer .stone-art { width: 72px; height: 72px; margin: 0 auto; }
 
 .picker-grid, .relic-list {
   display: flex;
@@ -954,6 +961,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .debug input, .debug select { width: 118px; }
 
 body.debug-on .table { padding-right: 264px; }
+body.debug-on .overlay { padding-right: 268px; }
 body.debug-on .frame { --board: min(60vh, calc(100vw - 460px), 640px); }
 
 @media (max-width: 1100px) {

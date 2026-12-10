@@ -1,10 +1,13 @@
-import { engravingMark, formationDiagram, gradientDefs, instrumentSvg, millMark, stoneSvg } from './art';
+import { engravingMark, formationDiagram, gradientDefs, instrumentSvg, millMark, relicSvg, stoneSvg } from './art';
 import { BOARD_IDS, boardOf, uncoveredLinks } from './game/board';
 import type { BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
-import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+import { formatPoints, fullPoints } from './game/points';
+import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+
+export type Pace = 'tempo' | 'fast' | 'skip';
 
 export interface RunStats {
   round: number;
@@ -22,12 +25,15 @@ export interface RunStats {
 export interface Model {
   screen: 'title' | 'select' | 'howto' | 'play' | 'victory' | 'defeat';
   muted: boolean;
-  fast: boolean;
+  pace: Pace;
   debug: boolean;
   seed: number;
   round: number;
   shownScore: number;
+  scoreExact: string;
   target: number;
+  targetExact: string;
+  freeService: boolean;
   actions: number;
   money: number;
   relics: RelicId[];
@@ -46,8 +52,8 @@ export interface Model {
   selectedPos: number | null;
   legal: number[];
   scoring: number[];
-  preview: { id: number; color: Color }[];
-  glow: { id: number; color: Color }[];
+  preview: { id: number; color: MillColor }[];
+  glow: { id: number; color: MillColor }[];
   forecast: { pos: number; points: number; label: string } | null;
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
@@ -145,6 +151,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   debug.innerHTML = debugMarkup();
 
   let mounted: Model['screen'] | null = null;
+  let phaseSeen: Model['phase'] | null = null;
   let selectKey = '';
   let model: Model | null = null;
   let handKey = '';
@@ -295,6 +302,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function paint(next: Model) {
     model = next;
+    if (phaseSeen !== next.phase) {
+      phaseSeen = next.phase;
+      tip.hidden = true;
+    }
     document.body.classList.toggle('debug-on', next.debug && next.screen === 'play');
     debug.hidden = !next.debug;
     const cabinetKey = `${next.choice.board}:${next.choice.instrument}`;
@@ -322,7 +333,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       button.textContent = next.muted ? 'Sound off' : 'Sound on';
     });
     root.querySelectorAll<HTMLElement>('[data-act="pace"]').forEach((button) => {
-      button.textContent = next.fast ? 'Fast' : 'Tempo';
+      button.textContent = next.pace === 'skip' ? 'Skip' : next.pace === 'fast' ? 'Fast' : 'Tempo';
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     if (seedField) seedField.hidden = !next.debug;
@@ -354,10 +365,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updatePlay(next: Model) {
     const score = root.querySelector('#score') as HTMLElement;
-    const pulse = next.scorePulse && score.textContent !== String(next.shownScore);
-    if (score.textContent !== String(next.shownScore)) score.textContent = String(next.shownScore);
+    const scoreText = next.animating ? formatPoints(next.shownScore) : formatPoints(next.scoreExact || next.shownScore);
+    const pulse = next.scorePulse && score.textContent !== scoreText;
+    if (score.textContent !== scoreText) score.textContent = scoreText;
+    score.title = fullPoints(next.animating ? next.shownScore : (next.scoreExact || next.shownScore));
     if (pulse) restart(score, 'bump');
-    (root.querySelector('#target') as HTMLElement).textContent = String(next.target);
+    const target = root.querySelector('#target') as HTMLElement;
+    target.textContent = formatPoints(next.targetExact || next.target);
+    target.title = fullPoints(next.targetExact || next.target);
     (root.querySelector('#round') as HTMLElement).textContent = String(next.round);
     const actions = root.querySelector('#actions') as HTMLElement;
     const playing = next.phase === 'playing' || next.animating;
@@ -369,7 +384,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       money.textContent = purse;
       restart(money, 'bump');
     }
-    const ratio = next.target <= 0 ? 1 : Math.max(0, Math.min(1, next.shownScore / next.target));
+    const goal = Number(next.targetExact || next.target);
+    const ratio = goal <= 0 ? 1 : Math.max(0, Math.min(1, next.shownScore / goal));
     const meter = root.querySelector('#meter') as HTMLElement;
     (meter.querySelector('span') as HTMLElement).style.width = `${ratio * 100}%`;
     meter.classList.toggle('met', ratio >= 1);
@@ -509,7 +525,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.textContent = `+${next.forecast.points}${next.forecast.label ? `\n${next.forecast.label}` : ''}`;
+      forecast.textContent = `+${formatPoints(next.forecast.points)}${next.forecast.label ? `\n${next.forecast.label}` : ''}`;
     }
   }
 
@@ -545,6 +561,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
+    tip.hidden = true;
     if (next.bagOpen) {
       overlay.hidden = false;
       overlay.innerHTML = bagMarkup(next);
@@ -748,7 +765,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
-    return `<b>${relic.name}</b><p>${relic.effect}</p>`;
+    return `<b>${relic.name}</b><p class="meta">${relic.rarity}</p><p>${relic.effect}</p>`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -802,7 +819,7 @@ function howMarkup(): string {
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
     <p>A new run begins by choosing a board and an instrument. The board is the geometry. The instrument is one rule that stays for the run and does not take a relic slot. The bag then reveals fifteen stones. Each one has a color and an innate type of its own. The workshop can engrave a point, inscribe a stone, or sell a new stone. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Dye changes a color and leaves the innate type alone. Each new run opens a different bag.</p>
     ${shuttleMarkup()}
-    <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
+    <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Trinity, if you find it, lets three different ordinary colors score when none of them is wild. Inscriptions stack, and the same stone can carry several. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, stones, and engravings.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
     <p>Three ordinary stones score 10 + 10 + 10. Special stones and relics change that arithmetic, not the board.</p>
     <button type="button" class="btn" data-act="title">Back</button>
@@ -956,7 +973,7 @@ function endMarkup(model: Model): string {
     <h2 style="font-weight:500;letter-spacing:0.08em;margin-top:6px">${stats.victory ? 'Victory' : 'Defeat'}</h2>
     <div class="stats">
       <div><span>Round reached</span><strong>${stats.round}${stats.endless ? ' · endless' : ''}</strong></div>
-      <div><span>Total score</span><strong>${stats.runScore}</strong></div>
+      <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
       <div><span>Best action</span><strong>${stats.highest}</strong></div>
       <div><span>Mills</span><strong>${stats.mills}</strong></div>
       <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
@@ -1047,8 +1064,10 @@ function shopMarkup(model: Model): string {
   const relics = shop.relics.map((offer, index) => {
     const def = RELIC_DEFS[offer.id];
     const disabled = offer.sold || model.money < 5;
-    return `<article class="offer${offer.sold ? ' sold' : ''}" data-tip="relic" data-relic="${offer.id}">
+    return `<article class="offer rarity-${def.rarity}${offer.sold ? ' sold' : ''}" data-tip="relic" data-relic="${offer.id}">
+      ${relicSvg(offer.id)}
       <h3>${def.name}</h3>
+      <p class="meta">${def.rarity}</p>
       <p>${def.effect}</p>
       <button type="button" class="btn" data-act="buy-relic" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : 'Take · $5'}</button>
     </article>`;
@@ -1081,11 +1100,13 @@ function serviceOffer(model: Model): string {
   const offer = model.shop?.service;
   if (!offer) return '';
   const def = SERVICE_DEFS[offer.id];
-  const disabled = offer.sold || model.money < def.price;
+  const price = model.freeService ? 0 : def.price;
+  const disabled = offer.sold || model.money < price;
+  const cost = price === 0 ? 'Free' : `$${price}`;
   return `<article class="offer${offer.sold ? ' sold' : ''}" data-service="${offer.id}">
     <h3>${def.name}</h3>
     <p>${def.effect}</p>
-    <button type="button" class="btn" data-act="buy-service" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : `${def.name} · $${def.price}`}</button>
+    <button type="button" class="btn" data-act="buy-service" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : `${def.name} · ${cost}`}</button>
   </article>`;
 }
 
@@ -1115,14 +1136,14 @@ function servicePickMarkup(model: Model): string {
     : '';
   const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
   return `<div class="sheet" data-act="sheet">
-    <p class="eyebrow">${def.name} · $${def.price}</p>
+    <p class="eyebrow">${def.name} · ${model.freeService ? 'Free' : `$${def.price}`}</p>
     <h2>${def.name}</h2>
     <p>${def.effect}</p>
     <p>${servicePreview(offer.id, chosen, picking.color)}</p>
     <div class="picker-grid">${cards}</div>
     ${dyes}
     <div class="sheet-actions">
-      <button type="button" class="btn primary" data-act="confirm-service" ${ready ? '' : 'disabled'}>Confirm · $${def.price}</button>
+      <button type="button" class="btn primary" data-act="confirm-service" ${ready ? '' : 'disabled'}>Confirm · ${model.freeService ? 'Free' : `$${def.price}`}</button>
       <button type="button" class="btn" data-act="cancel-pick">Cancel</button>
     </div>
   </div>`;

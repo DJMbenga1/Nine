@@ -9,7 +9,9 @@ import {
   MIN_BAG,
   PRICES,
   STARTING_BAGS,
+  RELIC_DEFS,
   RELIC_IDS,
+  RELIC_OFFER_WEIGHTS,
   SERVICE_IDS,
   SPECIAL_TYPES,
   STARTING_ACTIONS,
@@ -18,12 +20,14 @@ import {
   emptyFormationLevels,
   hasEnhancement,
   hasRelic,
+  targetExactForRound,
   targetForRound,
 } from './defs';
-import { emptyInstrument, emptyPulse, formationsScored, roundInstrument } from './instruments';
-import { rollIntrinsic, rollStockStone } from './intrinsic';
+import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
+import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
+import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
-import { evaluateTransition } from './scoring';
+import { emptyActionScore, evaluateTransition } from './scoring';
 import type {
   ActionResult,
   ActionScore,
@@ -38,6 +42,7 @@ import type {
   RelicId,
   ServiceId,
   Rng,
+  RoundMemory,
   Shop,
   Snapshot,
   Stone,
@@ -63,8 +68,11 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     round: 1,
     endless: false,
     score: 0,
+    scoreExact: '0',
     runScore: 0,
+    runExact: '0',
     target: targetForRound(1),
+    targetExact: targetExactForRound(1),
     actions: allowance(instrumentId, []),
     money: STARTING_MONEY,
     millUpgrade: 0,
@@ -94,10 +102,13 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     totalDoubles: 0,
     roundDoubles: 0,
     highestAction: 0,
+    highestExact: '0',
     bestAtRoundStart: 0,
+    bestExactAtRoundStart: '0',
     lastReward: 0,
     phase: 'playing',
     shop: null,
+    memory: emptyMemory(geometry),
   };
   return beginRound(state);
 }
@@ -132,7 +143,8 @@ export function previewPlace(state: GameState, handIndex: number, pos: number): 
   const board = state.board.slice();
   const stone = state.hand[handIndex];
   board[pos] = stone;
-  return evaluateTransition(scoreQuery(state, board, 'place', stone.id));
+  const hand = state.hand.filter((_, index) => index !== handIndex);
+  return evaluateTransition(scoreQuery(state, board, 'place', stone.id, hand, pos));
 }
 
 export function previewMove(state: GameState, from: number, to: number): ActionScore | null {
@@ -142,7 +154,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   const board = state.board.slice();
   board[from] = null;
   board[to] = stone;
-  return evaluateTransition(scoreQuery(state, board, 'move', stone.id));
+  return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to));
 }
 
 export function placeStone(state: GameState, handIndex: number, pos: number): ActionResult {
@@ -154,6 +166,7 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   const stone = state.hand[handIndex];
   const board = state.board.slice();
   board[pos] = stone;
+  const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const hand = state.hand.slice();
   let bag = state.bag;
   if (bag.length > 0) {
@@ -162,7 +175,7 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   } else {
     hand.splice(handIndex, 1);
   }
-  return commit(state, board, hand, bag, state.discard, {
+  return commit(state, board, hand, bag, state.discard, unplayed, {
     kind: 'place',
     stoneId: stone.id,
     to: pos,
@@ -183,7 +196,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   const board = state.board.slice();
   board[from] = null;
   board[to] = stone;
-  return commit(state, board, state.hand, state.bag, state.discard, {
+  return commit(state, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'move',
     stoneId: stone.id,
     from,
@@ -210,6 +223,7 @@ export function discardStone(state: GameState, handIndex: number): ActionResult 
       ...state.instrument,
       wilds: state.instrument.wilds.filter((id) => id !== discarded.id),
     },
+    memory: bumpTenure(state.memory, state.board, null),
   };
   const finished = conclude(next);
   return {
@@ -231,12 +245,18 @@ export function buyStock(state: GameState, offerIndex: number): ActionResult {
   const minted = mintStone(state);
   const shop = cloneShop(state.shop);
   shop.stock[offerIndex] = { ...offer, sold: true };
-  const stone = { ...offer.stone, id: minted.id, enhancements: offer.stone.enhancements ? [...offer.stone.enhancements] : undefined };
+  const paid = pay(state, offer.price);
+  const stone = inherit(state, {
+    ...offer.stone,
+    id: minted.id,
+    enhancements: offer.stone.enhancements ? [...offer.stone.enhancements] : undefined,
+  });
   return {
     ok: true,
     state: {
       ...minted.state,
-      money: state.money - offer.price,
+      money: paid.money,
+      memory: paid.memory,
       shop,
       bag: [...minted.state.bag, stone],
     },
@@ -255,12 +275,13 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
 
   const shop = cloneShop(state.shop);
   shop.stones[offerIndex] = { ...offer, sold: true };
+  const paid = pay(state, PRICES.stone);
   return {
     ok: true,
     state: remap(
       state,
-      (stone) => (stone.id === stoneId ? inscribe(stone, offer.type) : stone),
-      { money: state.money - PRICES.stone, shop },
+      (stone) => (stone.id === stoneId ? cutStone(stone, offer.type, hasRelic(state.relics, 'the-lapidary')) : stone),
+      { money: paid.money, memory: paid.memory, shop },
     ),
   };
 }
@@ -279,9 +300,10 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number):
   shop.engravings[offerIndex] = { ...offer, sold: true };
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos] = [...engravings[pos], offer.id];
+  const paid = pay(state, price);
   return {
     ok: true,
-    state: { ...state, money: state.money - price, engravings, shop },
+    state: { ...state, money: paid.money, memory: paid.memory, engravings, shop },
   };
 }
 
@@ -296,11 +318,13 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
+  const paid = pay(state, PRICES.relic);
   return {
     ok: true,
     state: {
       ...state,
-      money: state.money - PRICES.relic,
+      money: paid.money,
+      memory: paid.memory,
       relics,
       relicsAcquired: acquire(state.relicsAcquired, offer.id),
       shop,
@@ -312,7 +336,7 @@ export function buyService(state: GameState, stoneId: string | null, color: Colo
   if (state.phase !== 'shop' || !state.shop?.service) return fail(state, 'bad-shop');
   const offer = state.shop.service;
   if (offer.sold) return fail(state, 'sold');
-  const price = PRICES[offer.id];
+  const price = servicePrice(state, offer.id);
   if (state.money < price) return fail(state, 'funds');
   const target = stoneId ? allStones(state).find((stone) => stone.id === stoneId) ?? null : null;
   if (offer.id !== 'carve' && !target) return fail(state, 'bad-hand');
@@ -323,10 +347,11 @@ export function buyService(state: GameState, stoneId: string | null, color: Colo
 
   const shop = cloneShop(state.shop);
   shop.service = { ...offer, sold: true };
-  let next: GameState = { ...state, money: state.money - price, shop };
+  const paid = pay(state, PRICES[offer.id], true);
+  let next: GameState = { ...state, money: paid.money, memory: paid.memory, shop };
   if (offer.id === 'carve' && color) {
     const minted = mintStone(next);
-    next = { ...minted.state, bag: [...minted.state.bag, ordinaryStone(minted.id, color)] };
+    next = { ...minted.state, bag: [...minted.state.bag, inherit(state, ordinaryStone(minted.id, color))] };
   } else if (offer.id === 'cull' && target) {
     next = dropStone(next, target.id);
   } else if (offer.id === 'dye' && target && color) {
@@ -348,11 +373,13 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   if (state.money < PRICES.mastery) return fail(state, 'funds');
   const shop = cloneShop(state.shop);
   shop.mastery[offerIndex] = { ...offer, sold: true };
+  const paid = pay(state, PRICES.mastery);
   return {
     ok: true,
     state: {
       ...state,
-      money: state.money - PRICES.mastery,
+      money: paid.money,
+      memory: paid.memory,
       mastery: { ...state.mastery, [offer.id]: state.mastery[offer.id] + 1 },
       shop,
     },
@@ -366,6 +393,7 @@ export function leaveShop(state: GameState): GameState {
     ...state,
     round,
     target: targetForRound(round),
+    targetExact: targetExactForRound(round),
     endless: state.endless || round > 9,
     shop: null,
   });
@@ -383,10 +411,12 @@ export function restartRound(state: GameState): GameState {
   }
   const restored: GameState = {
     ...bankStones(state),
-    runScore: state.runScore - state.score,
+    runScore: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).n,
+    runExact: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).exact,
     totalMills: state.totalMills - state.roundMills,
     totalDoubles: state.totalDoubles - state.roundDoubles,
     highestAction: state.bestAtRoundStart,
+    highestExact: state.bestExactAtRoundStart,
     formationCounts,
     score: 0,
     shop: null,
@@ -406,7 +436,7 @@ export function setHoldRound(state: GameState, hold: boolean): GameState {
 }
 
 export function endRound(state: GameState): GameState {
-  if (state.phase !== 'playing' || state.score < state.target) return state;
+  if (state.phase !== 'playing' || cmpExact(state.scoreExact || state.score, goalOf(state)) < 0) return state;
   return payRound(state).state;
 }
 
@@ -438,7 +468,8 @@ export function grantEngraving(state: GameState, pos: number, id: EngravingId): 
 }
 
 export function setTarget(state: GameState, target: number): GameState {
-  const next = { ...state, target: Math.max(0, Math.floor(target)) };
+  const exact = Math.max(0, Math.floor(target));
+  const next = { ...state, target: exact, targetExact: String(exact) };
   if (next.phase !== 'playing') return next;
   return conclude(next).state;
 }
@@ -503,7 +534,9 @@ function beginRound(state: GameState): GameState {
     ashes: [],
     board: emptyBoard(geometry),
     score: 0,
-    actions: allowance(state.instrumentId, state.relics),
+    scoreExact: '0',
+    actions: allowance(state.instrumentId, state.relics) + dividendActions(state),
+    memory: emptyMemory(geometry),
     instrument: roundInstrument(state.instrument),
     completedMills: [],
     scoredLines: [],
@@ -514,6 +547,7 @@ function beginRound(state: GameState): GameState {
     roundMills: 0,
     roundDoubles: 0,
     bestAtRoundStart: state.highestAction,
+    bestExactAtRoundStart: state.highestExact,
     lastReward: 0,
     phase: 'playing',
     shop: null,
@@ -526,17 +560,27 @@ function commit(
   hand: Stone[],
   bag: Stone[],
   discard: Stone[],
+  unplayed: readonly Stone[],
   motion: Motion,
 ): ActionResult {
+  const arrived = motion.to ?? null;
   const score = evaluateTransition(
     scoreQuery(
       state,
       board,
       motion.kind === 'move' ? 'move' : 'place',
       motion.kind === 'discard' ? null : motion.stoneId,
+      unplayed,
+      arrived,
     ),
   );
   const settled = settleInstrument(state, score, motion, hand);
+  let actions = settled.actions;
+  let memory = state.memory;
+  if (hasRelic(state.relics, 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
+    actions += 1;
+    memory = { ...memory, accompanist: true };
+  }
   let next: GameState = {
     ...state,
     rng: settled.rng,
@@ -544,15 +588,17 @@ function commit(
     hand,
     bag,
     discard,
-    actions: settled.actions,
+    actions,
     instrument: settled.instrument,
-    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId)),
+    memory,
+    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = applyScore(next, score);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
-  next = bury(next, score.removed);
+  next = settleEmbers(next, score);
+  next = { ...next, memory: bumpTenure(next.memory, next.board, arrived) };
   const finished = conclude(next);
   return {
     ok: true,
@@ -566,10 +612,17 @@ function commit(
 }
 
 function applyScore(state: GameState, score: ActionScore): GameState {
-  if (score.mills.length === 0) return state;
+  const remembered = rememberScore(state.memory, score);
+  if (score.mills.length === 0) return { ...state, memory: remembered };
   const gains = new Map<string, number>();
-  for (const gain of [...score.rubyGains, ...score.infusionGains]) {
-    gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
+  for (const gain of [
+    ...score.rubyGains,
+    ...score.infusionGains,
+    ...score.aftermath.amber,
+    ...score.aftermath.jasper,
+    ...score.aftermath.crucible,
+  ]) {
+    if (gain.amount > 0) gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
   }
   const next = remap(state, (stone) => {
     const gain = gains.get(stone.id);
@@ -590,6 +643,8 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   }
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
   let spectrumAwarded = state.spectrumAwarded;
+  const mastery = { ...state.mastery };
+  if (score.aftermath.pact) mastery[score.aftermath.pact] += 1;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
@@ -602,10 +657,19 @@ function applyScore(state: GameState, score: ActionScore): GameState {
       roundFormationCounts['perfect-ring'] += 1;
     }
   }
+  const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
+  const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
+  const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
+    ? { n: score.points, exact: score.exact }
+    : { n: state.highestAction, exact: state.highestExact };
   return {
     ...next,
-    score: state.score + score.points,
-    runScore: state.runScore + score.points,
+    mastery,
+    memory: remembered,
+    score: scored.n,
+    scoreExact: scored.exact,
+    runScore: run.n,
+    runExact: run.exact,
     money: state.money + gained,
     scoredLines: [...lines].sort((a, b) => a - b),
     firstMillScored: true,
@@ -617,12 +681,19 @@ function applyScore(state: GameState, score: ActionScore): GameState {
     roundMills: state.roundMills + score.mills.length,
     totalDoubles: state.totalDoubles + (score.double ? 1 : 0),
     roundDoubles: state.roundDoubles + (score.double ? 1 : 0),
-    highestAction: Math.max(state.highestAction, score.points),
+    highestAction: best.n,
+    highestExact: best.exact,
   };
 }
 
+function goalOf(state: GameState): string {
+  if (!state.targetExact) return String(state.target);
+  if (publish(toBig(state.targetExact)) !== state.target) return String(state.target);
+  return state.targetExact;
+}
+
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose' } {
-  const reached = state.score >= state.target;
+  const reached = cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
   if (reached && (!state.holdRound || state.actions <= 0)) return payRound(state);
   if (state.actions <= 0) {
     return { state: { ...state, phase: 'defeat' }, outcome: 'lose' };
@@ -659,8 +730,7 @@ function openShop(state: GameState): GameState {
 
 function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   const types = shuffle(state.rng, SPECIAL_TYPES);
-  const pool = RELIC_IDS.filter((id) => !state.relics.includes(id));
-  const relics = shuffle(types.rng, pool);
+  const relics = drawRelics(types.rng, state.relics, 2);
   const openEngravings = ENGRAVING_IDS.filter((id) =>
     state.engravings.some((marks) => !marks.includes(id)),
   );
@@ -679,7 +749,7 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
     shop: {
       stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
       stock,
-      relics: relics.items.slice(0, 2).map((id) => ({ id, sold: false })),
+      relics: relics.ids.map((id) => ({ id, sold: false })),
       engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
       mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
       service: services.items[0] ? { id: services.items[0], sold: false } : null,
@@ -731,23 +801,42 @@ function dropStone(state: GameState, id: string): GameState {
   };
 }
 
-function bury(state: GameState, ids: readonly string[]): GameState {
-  const doomed = new Set(ids);
-  const taken: Stone[] = [];
-  const board = doomed.size
-    ? state.board.map((stone) => {
-      if (stone && doomed.has(stone.id)) {
-        taken.push(stone);
-        return null;
-      }
-      return stone;
-    })
-    : state.board;
+function settleEmbers(state: GameState, score: ActionScore): GameState {
+  const leaving = new Set([...score.removed, ...score.returned]);
+  if (leaving.size === 0) {
+    return {
+      ...state,
+      completedMills: completeMillIds(state.board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
+    };
+  }
+  const taken = new Map<string, Stone>();
+  const board = state.board.map((stone) => {
+    if (stone && leaving.has(stone.id)) {
+      taken.set(stone.id, stone);
+      return null;
+    }
+    return stone;
+  });
+  let hand = state.hand.slice();
+  let bag = state.bag.slice();
+  const ashes = state.ashes.slice();
+  for (const id of score.returned) {
+    const stone = taken.get(id);
+    if (!stone) continue;
+    if (hand.length < HAND_SIZE) hand.push(stone);
+    else bag = [stone, ...bag];
+  }
+  for (const id of score.removed) {
+    const stone = taken.get(id);
+    if (stone) ashes.push(stone);
+  }
   return {
     ...state,
     board,
-    ashes: [...state.ashes, ...taken],
-    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), state.instrument.wilds),
+    hand,
+    bag,
+    ashes,
+    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), [], hasRelic(state.relics, 'trinity')),
   };
 }
 
@@ -756,7 +845,10 @@ function scoreQuery(
   board: readonly (Stone | null)[],
   action: 'place' | 'move',
   actorId: string | null,
+  hand: readonly Stone[],
+  arrived: number | null,
 ) {
+  const memory = state.memory;
   return {
     board,
     previousCompleted: state.completedMills,
@@ -779,6 +871,24 @@ function scoreQuery(
       knowledge: state.instrument.knowledge,
       wildIds: state.instrument.wilds,
     },
+    money: state.money,
+    hand,
+    collection: allStones(state),
+    tenure: board.map((stone, index) => (stone && index !== arrived ? memory.tenure[index] ?? 0 : 0)),
+    reservoir: memory.reservoir,
+    seal: memory.seal,
+    cast: memory.cast,
+    seen: memory.seen,
+    ninth: memory.ninth,
+    echo: memory.echo,
+    amber: memory.amber,
+    jasper: memory.jasper,
+    topaz: memory.topaz,
+    mint: memory.mint,
+    lastAction: memory.lastAction,
+    rings: memory.rings,
+    sanctuary: memory.sanctuary,
+    secondLife: memory.secondLife,
   };
 }
 
@@ -922,25 +1032,160 @@ function canMove(state: GameState, from: number, to: number): boolean {
   );
 }
 
+function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unknown[] }): RoundMemory {
+  const points = geometry.points.length;
+  const mills = geometry.mills.length;
+  return {
+    tenure: Array.from({ length: points }, () => 0),
+    reservoir: Array.from({ length: points }, () => 0),
+    seal: Array.from({ length: points }, () => null),
+    cast: Array.from({ length: mills }, () => ''),
+    seen: [],
+    ninth: false,
+    secondLife: false,
+    sanctuary: Array.from({ length: points }, () => false),
+    echo: Array.from({ length: points }, () => false),
+    amber: [],
+    jasper: [],
+    topaz: [],
+    mint: [],
+    lastAction: null,
+    accompanist: false,
+    rings: [],
+    spent: 0,
+    bargain: false,
+  };
+}
+
+function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null): RoundMemory {
+  const tenure = memory.tenure.slice();
+  while (tenure.length < board.length) tenure.push(0);
+  for (let index = 0; index < board.length; index++) {
+    if (!board[index]) tenure[index] = 0;
+    else if (index === arrived) tenure[index] = 1;
+    else tenure[index] += 1;
+  }
+  return { ...memory, tenure };
+}
+
+function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
+  const echo = memory.echo.slice();
+  for (const pos of score.aftermath.echo) echo[pos] = true;
+  const amber = [...memory.amber];
+  for (const gain of score.aftermath.amber) if (!amber.includes(gain.stoneId)) amber.push(gain.stoneId);
+  const jasper = [...memory.jasper];
+  for (const gain of score.aftermath.jasper) if (gain.key && !jasper.includes(gain.key)) jasper.push(gain.key);
+  return {
+    ...memory,
+    reservoir: score.aftermath.reservoir,
+    seal: score.aftermath.seal,
+    cast: score.aftermath.cast,
+    seen: score.aftermath.seen,
+    ninth: score.aftermath.ninth,
+    secondLife: score.aftermath.secondLife,
+    sanctuary: score.aftermath.sanctuary,
+    echo,
+    amber,
+    jasper,
+    topaz: score.aftermath.topaz,
+    mint: score.aftermath.mint,
+    lastAction: score.aftermath.scoringAction,
+    rings: score.aftermath.rings,
+  };
+}
+
+function dividendActions(state: GameState): number {
+  if (!hasRelic(state.relics, 'the-dividend')) return 0;
+  return Math.floor((state.memory?.spent ?? 0) / 5);
+}
+
+function servicePrice(state: GameState, id: ServiceId): number {
+  if (hasRelic(state.relics, 'the-bargain') && !state.memory.bargain) return 0;
+  return PRICES[id];
+}
+
+function pay(state: GameState, amount: number, service = false): { money: number; memory: RoundMemory } {
+  let price = amount;
+  let memory = state.memory;
+  if (service && hasRelic(state.relics, 'the-bargain') && !memory.bargain) {
+    price = 0;
+    memory = { ...memory, bargain: true };
+  }
+  return { money: state.money - price, memory: { ...memory, spent: memory.spent + price } };
+}
+
+function inherit(state: GameState, stone: Stone): Stone {
+  if (!hasRelic(state.relics, 'the-inheritance')) return stone;
+  const highest = allStones(state).reduce((max, entry) => Math.max(max, entry.baseValue), 0);
+  return { ...stone, baseValue: stone.baseValue + Math.floor(highest * 0.2) };
+}
+
+function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {
+  const cut = inscribe(stone, type);
+  if (!lapidary) return cut;
+  return { ...cut, baseValue: cut.baseValue + 10 };
+}
+
+function instrumentHelped(
+  state: GameState,
+  score: ActionScore,
+  settled: { instrument: GameState['instrument']; refunded: boolean },
+): boolean {
+  const id = state.instrumentId;
+  if (id === 'astrolabe') return score.mills.some((mill) => mill.flats.some((flat) => flat.label === 'Astrolabe' && flat.amount > 0));
+  if (id === 'carillon') return score.instrument.bonus > 0;
+  if (id === 'balance') return score.mills.some((mill) => mill.flats.some((flat) => flat.label === 'Balance' && flat.amount > 0));
+  if (id === 'automaton') return settled.refunded;
+  if (id === 'prism') return settled.instrument.wilds.some((wild) => !state.instrument.wilds.includes(wild));
+  if (id === 'reckoner') return settled.instrument.knowledge > state.instrument.knowledge;
+  return false;
+}
+
+function drawRelics(rng: Rng, owned: readonly RelicId[], count: number): { rng: Rng; ids: RelicId[] } {
+  let cursor = rng;
+  const ids: RelicId[] = [];
+  let eligible = RELIC_IDS.filter((id) => !owned.includes(id));
+  for (let slot = 0; slot < count && eligible.length > 0; slot++) {
+    const drawn = drawRelic(cursor, eligible);
+    cursor = drawn.rng;
+    if (!drawn.id) break;
+    ids.push(drawn.id);
+    eligible = eligible.filter((id) => id !== drawn.id);
+  }
+  return { rng: cursor, ids };
+}
+
+function drawRelic(rng: Rng, eligible: readonly RelicId[]): { rng: Rng; id: RelicId | null } {
+  let cursor = rng;
+  let rows = RELIC_OFFER_WEIGHTS.filter((row) => eligible.some((id) => RELIC_DEFS[id].rarity === row.rarity));
+  while (rows.length > 0) {
+    const total = rows.reduce((sum, row) => sum + row.weight, 0);
+    const drawn = nextInt(cursor, total);
+    cursor = drawn.rng;
+    let acc = 0;
+    let rarity = rows[0].rarity;
+    for (const row of rows) {
+      acc += row.weight;
+      if (drawn.value < acc) {
+        rarity = row.rarity;
+        break;
+      }
+    }
+    const pool = eligible.filter((id) => RELIC_DEFS[id].rarity === rarity);
+    if (pool.length === 0) {
+      rows = rows.filter((row) => row.rarity !== rarity);
+      continue;
+    }
+    const choice = nextInt(cursor, pool.length);
+    return { rng: choice.rng, id: pool[choice.value] };
+  }
+  return { rng: cursor, id: null };
+}
+
 function fail(state: GameState, reason: string): ActionResult {
   return { ok: false, state, reason };
 }
 
 function emptyScore(): ActionScore {
-  return {
-    mills: [],
-    openingMove: 0,
-    points: 0,
-    money: [],
-    rubyGains: [],
-    infusionGains: [],
-    relics: [],
-    double: false,
-    achievements: [],
-    highlight: [],
-    resonance: [],
-    aftershock: 0,
-    instrument: emptyPulse(),
-    removed: [],
-  };
+  return emptyActionScore();
 }
