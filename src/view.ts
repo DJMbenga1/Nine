@@ -94,6 +94,8 @@ export interface Model {
   /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
   reckoning: Reckoned | null;
   sheetOpen: boolean;
+  /** The case: every relic held, at full size, with what each does and whether it is in effect. */
+  caseOpen: boolean;
   debug: boolean;
   seed: number;
   round: number;
@@ -212,6 +214,8 @@ export interface Hooks {
   /** The reckoning sheet: how the last scoring action was reached. */
   openReckoning(): void;
   closeReckoning(): void;
+  openCase(): void;
+  closeCase(): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -408,6 +412,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const target = event.target as HTMLElement;
     if (target.dataset.act === 'backdrop') {
       if (model?.sheetOpen) hooks.closeReckoning();
+      else if (model?.caseOpen) hooks.closeCase();
       else if (model?.challenge.inspect) hooks.inspect(null);
       else if (model?.bagOpen) hooks.closeBag();
       else if (model?.ledgerOpen) hooks.closeLedger();
@@ -445,6 +450,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
     else if (act === 'reckoning') hooks.openReckoning();
     else if (act === 'close-reckoning') hooks.closeReckoning();
+    else if (act === 'case') hooks.openCase();
+    else if (act === 'close-case') hooks.closeCase();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
@@ -1497,13 +1504,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.relics.join(',');
     if (key !== relicKey) {
       relicKey = key;
-      const sockets = Math.max(6, next.relics.length + (next.relics.length % 2));
-      host.innerHTML = Array.from({ length: sockets }, (_, i) => {
-        const id = next.relics[i];
-        return id
-          ? `<span class="medal" data-tip="relic" data-relic="${id}" style="--i:${i}">${relicMedallion(id)}</span>`
-          : '<span class="medal empty" aria-hidden="true"></span>';
-      }).join('');
+      host.innerHTML = next.relics
+        .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .join('');
+      const count = root.querySelector('#relic-count') as HTMLElement | null;
+      if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
+      fitRelics(host, next.relics.length);
+      // On the first paint of the table the rack has no height yet: fit again once it has.
+      const held = next.relics.length;
+      requestAnimationFrame(() => fitRelics(host, held));
     }
     const asleep = !!relicNote(next.challenge.measure);
     host.classList.toggle('inactive', asleep);
@@ -1511,6 +1520,38 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       chip.classList.toggle('flash', next.flash.includes(chip.dataset.relic as RelicId));
     });
   }
+
+  /**
+   * However many relics there are, the rack shows every one. It starts from a density that suits
+   * the count and packs closer while the medallions would not fit, the way a collector re-hangs a
+   * wall. Empty sockets only round out the last row. If even the closest packing cannot fit (a very
+   * short window), the rack scrolls with a visible bar, and the case lists them all regardless.
+   */
+  function fitRelics(host: HTMLElement, count: number) {
+    host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
+    let step = RACK.findIndex((density) => count <= density.upTo);
+    const apply = () => {
+      const density = RACK[step];
+      host.dataset.density = density.name;
+      host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
+      const sockets = Math.max(6, Math.ceil(count / density.cols) * density.cols);
+      host.insertAdjacentHTML('beforeend', '<span class="medal empty" aria-hidden="true"></span>'.repeat(sockets - count));
+    };
+    apply();
+    while (step < RACK.length - 1 && host.clientHeight > 0 && host.scrollHeight > host.clientHeight + 2) {
+      step += 1;
+      apply();
+    }
+    const over = host.clientHeight > 0 && host.scrollHeight > host.clientHeight + 2;
+    host.classList.toggle('overflowing', over);
+    const more = root.querySelector('#rack-more') as HTMLElement | null;
+    if (more) more.hidden = !over;
+  }
+
+  window.addEventListener('resize', () => {
+    const host = root.querySelector('#relics') as HTMLElement | null;
+    if (host && model) fitRelics(host, model.relics.length);
+  });
 
   function updateLines(next: Model) {
     for (let id = 0; id < millEls.length; id++) {
@@ -1586,6 +1627,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const measure = next.challenge.measure;
       node.classList.toggle('dormant', !!measure?.dormant.includes(pos));
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
+      markSilence(node, stone, measure);
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -1629,12 +1671,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         ? next.hand.map((stone, index) => `
             <button type="button" class="card${isWildStone(stone, next.instrument.wilds) ? ' wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
               ${stoneSvg(stone)}
+              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
             </button>`).join('')
         : '<p class="quiet">The drawer is empty</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
+      const stone = next.hand[index];
+      if (stone) markSilence(card, stone, next.challenge.measure);
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
@@ -1652,6 +1697,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -1661,6 +1707,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       overlay.innerHTML = html;
     };
     if (next.sheetOpen && next.reckoning) return show('book-mode reckon-mode', reckoningMarkup(next.reckoning));
+    if (next.caseOpen) return show('book-mode reckon-mode case-mode', caseMarkup(next));
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
@@ -1984,8 +2031,10 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
     // Only the relics on the rack sleep; the ones on the counter are just for sale.
-    const note = host.closest('#relics') ? relicNote(measure) : null;
-    return `<b>${relic.name}</b><p>${relic.effect}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    const held = !!host.closest('#relics');
+    const note = held ? relicNote(measure) : null;
+    const state = held ? (note ? ' · <span class="quiet-state">quiet this Measure</span>' : ' · in effect') : '';
+    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> relic${state}</div><p>${relic.effect}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -2000,6 +2049,16 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
   return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live);
+}
+
+/**
+ * A stone whose nature or inscriptions an Omen has silenced keeps every mark; they only go grey
+ * and still, the way a lamp looks when it is not lit. Inspection says why.
+ */
+function markSilence(node: HTMLElement, stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']) {
+  const live = measure?.kind === 'omen' ? measure : null;
+  node.classList.toggle('nature-quiet', !!natureNote(live, intrinsicOf(stone)));
+  node.classList.toggle('cuts-quiet', enhancementsOf(stone).length > 0 && !!inscriptionNote(live));
 }
 
 /** What an Omen is silencing in this stone, if anything. */
@@ -2121,12 +2180,18 @@ function grilleArt(): string {
   return `<svg class="grille-art" viewBox="0 0 88 18" aria-hidden="true"><path d="${slots}"/></svg>`;
 }
 
+/**
+ * At the highest strain the frame gives: a crack runs out from the top-right rivet along the brass,
+ * and only just reaches the corner of the face. It is drawn on the frame, in the frame's own
+ * coordinates, so it never crosses a groove or a point.
+ */
 function crackArt(): string {
   const r = rand(808);
-  const main = [[100, 0], [93, 6], [95, 11], [87, 17], [89, 23], [81, 27]];
-  let d = '';
-  main.forEach(([x, y], i) => { d += `${i === 0 ? 'M' : 'L'}${x + (r() - 0.5)} ${y + (r() - 0.5)}`; });
-  d += 'M95 11 L99 16 L98 21 M87 17 L82 15 L78 17';
+  const wobble = (points: number[][]) => points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${(x + (r() - 0.5) * 0.3).toFixed(2)} ${(y + (r() - 0.5) * 0.3).toFixed(2)}`).join('');
+  const d = wobble([[98.2, 1.4], [96, 1.9], [93.6, 1.2], [91.2, 2.1], [88.8, 1.3], [86.6, 1.8]])
+    + wobble([[98.2, 1.4], [98.7, 4], [99.2, 6.6], [98.4, 9], [99, 11.6], [98.5, 13.4]])
+    + wobble([[98.2, 1.4], [97.2, 3.1], [96.4, 3.7], [95.6, 4.6]])
+    + wobble([[93.6, 1.2], [92.8, 0.3]]);
   return `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="crack-edge" d="${d}" transform="translate(0.25 0.3)"/><path class="crack-line" d="${d}"/></svg>`;
 }
 
@@ -2372,6 +2437,7 @@ function playMarkup(model: Model): string {
         <div class="stage">
           <div class="frame">
             <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
+            ${crackArt()}
             ${rivets}
             ${bridgeMarkup()}
             <div class="face board-${geometry.id}">
@@ -2384,7 +2450,6 @@ function playMarkup(model: Model): string {
               <div class="preview-stone" hidden></div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
-              ${crackArt()}
               <div class="banner" hidden><span class="shout"></span></div>
               <p class="quip" hidden></p>
             </div>
@@ -2397,7 +2462,7 @@ function playMarkup(model: Model): string {
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
           </div>
-          <div class="relic-rack"><span class="label">Relics</span><div class="medals" id="relics"></div></div>
+          <div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>
           <div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
@@ -2714,6 +2779,42 @@ function lineName(color: MillColor): string {
  * The reckoning sheet: how the last scoring action reached its total, written out like a sum
  * worked on paper. Read from the same beats the table played, so the two always agree.
  */
+/** How closely the rack hangs its medallions, from roomy to dense. Columns are for the side rack. */
+const RACK = [
+  { name: 'roomy', upTo: 12, cols: 3 },
+  { name: 'close', upTo: 20, cols: 4 },
+  { name: 'packed', upTo: 40, cols: 5 },
+  { name: 'dense', upTo: 48, cols: 6 },
+  { name: 'minute', upTo: Infinity, cols: 7 },
+] as const;
+
+/** The case, opened: every relic held, in the order it came, each with its rarity and state. */
+function caseMarkup(model: Model): string {
+  const quiet = relicNote(model.challenge.measure);
+  const counts = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
+  for (const id of model.relics) counts[RELIC_DEFS[id].rarity] += 1;
+  const tally = (Object.keys(counts) as (keyof typeof counts)[])
+    .filter((rarity) => counts[rarity] > 0)
+    .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
+    .join(' · ');
+  const entries = model.relics.map((id) => {
+    const def = RELIC_DEFS[id];
+    return `<li class="case-entry${quiet ? ' quiet' : ''}">
+      <span class="case-medal">${relicMedallion(id)}</span>
+      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
+    </li>`;
+  }).join('');
+  const count = model.relics.length;
+  return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">
+    <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
+    <h2 class="hand-title" id="case-title">Relics</h2>
+    ${tally ? `<p class="case-tally">${tally}</p>` : ''}
+    ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
+    ${count ? `<ol class="case-list">${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    <button type="button" class="ribbon" data-act="close-case">close the case</button>
+  </div>`;
+}
+
 function reckoningMarkup(record: Reckoned): string {
   const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
   const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
@@ -2917,7 +3018,7 @@ function denWaresMarkup(model: Model): string {
   const relics = shop.relics.map((offer, index) => {
     const def = RELIC_DEFS[offer.id];
     return ware('relic', index, offer.sold, tilt(seed + index), relicMedallion(offer.id, index),
-      `data-tip="relic" data-relic="${offer.id}"`, def.name,
+      `data-tip="relic" data-relic="${offer.id}"`, `${def.name}<i class="rarity ${def.rarity}">${def.rarity}</i>`,
       priceButton('buy-relic', index, PRICES.relic, offer.sold, model.money, 'keep it'));
   }).join('');
   const plates = shop.engravings.map((offer, index) => {

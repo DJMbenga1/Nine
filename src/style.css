@@ -400,22 +400,76 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .money.bump { animation: bump 300ms ease; }
 
 .relic-rack { width: 100%; }
+/* The rack's name is also the key to the case, where every relic is laid out in full. */
+.rack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+.rack-head .label { display: inline; }
+.rack-count { font-family: var(--figure); font-size: 13px; color: var(--gilt); font-variant-numeric: lining-nums; }
+.rack-head:hover .label, .rack-head:focus-visible .label { color: var(--gilt); text-decoration: underline; text-underline-offset: 3px; }
+.rack-head:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; border-radius: 4px; }
+
+/*
+ * However many relics are held, all of them hang on the rack: it packs them closer as the count
+ * rises (roomy, close, packed, dense). Only a window too short for even the densest hanging lets
+ * the rack scroll, and then the bar is shown rather than hidden.
+ */
 .medals {
+  --medal: 52px;
+  --cols: 3;
+  --wide: 6;
+  --gap: 8px 12px;
   margin-top: 8px;
   display: grid;
-  grid-template-columns: repeat(3, 52px);
+  grid-template-columns: repeat(var(--cols), var(--medal));
   justify-content: center;
-  gap: 8px 12px;
+  gap: var(--gap);
   max-height: calc(var(--face) - 400px);
   min-height: 54px;
   overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass) transparent;
+  overscroll-behavior: contain;
 }
-.medal { width: 52px; height: 54px; display: block; }
+/* Beside the board, the rack takes whatever height the flank has left, and no more. */
+@media (min-width: 1061px) {
+  .flank.right .relic-rack { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .flank.right .medals { flex: 1 1 0; height: 0; max-height: none; align-content: start; }
+}
+.medals[data-density='close'] { --medal: 40px; --cols: 4; --wide: 8; --gap: 6px; }
+.medals[data-density='packed'] { --medal: 32px; --cols: 5; --wide: 10; --gap: 4px; }
+.medals[data-density='dense'] { --medal: 27px; --cols: 6; --wide: 12; --gap: 3px; }
+.medals[data-density='minute'] { --medal: 23px; --cols: 7; --wide: 14; --gap: 2px; }
+.medals.overflowing { padding-right: 2px; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+.rack-more {
+  display: block;
+  margin: 2px auto 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: var(--hand);
+  font-size: 17px;
+  color: var(--gilt);
+  cursor: pointer;
+}
+.rack-more[hidden] { display: none; }
+.rack-more:hover, .rack-more:focus-visible { text-decoration: underline; outline: none; }
+.medal { width: var(--medal); height: calc(var(--medal) * 1.04); display: block; border-radius: 50%; }
+.medal:focus-visible { outline: 2px solid var(--gilt); outline-offset: 1px; }
 .medal svg { width: 100%; height: 100%; display: block; }
 .medal.empty {
-  width: 44px;
-  height: 44px;
+  width: calc(var(--medal) - 8px);
+  height: calc(var(--medal) - 8px);
   margin: 4px;
   border-radius: 50%;
   background: var(--lacquer);
@@ -844,7 +898,28 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
   animation: deal 320ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 60ms) both;
 }
+.card { position: relative; }
 .card .stone-art { width: 76px; height: 76px; }
+/* The base value, on a small bone tag tied to the stone: what it is worth before anything else. */
+.card .base-value {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 22px;
+  padding: 1px 5px 0;
+  font-family: var(--figure);
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 16px;
+  font-variant-numeric: lining-nums;
+  color: var(--lacquer);
+  background: var(--bone);
+  border: 1px solid var(--lacquer);
+  border-radius: 9px 9px 9px 2px;
+  box-shadow: 1px 2px 0 rgba(23, 18, 13, 0.45);
+  transform: rotate(6deg);
+  pointer-events: none;
+}
 .card .name {
   margin-top: 2px;
   padding: 1px 6px;
@@ -2123,6 +2198,10 @@ svg.tally { height: 20px; }
 .seat.closed .seat-rim { fill: var(--umber); }
 .seat.closed { cursor: not-allowed; }
 .piece.dormant .stone-art { filter: saturate(0.2) brightness(0.8); }
+/* Silenced, not broken: the marks stay cut, only unlit. */
+.nature-quiet .innate, .nature-quiet .ember-cracks, .nature-quiet .eternal-band { opacity: 0.38; filter: grayscale(1); }
+.nature-quiet .ember-light { animation: none; }
+.cuts-quiet .cut-mark, .cuts-quiet .hallmark { opacity: 0.38; filter: grayscale(1); }
 .piece.dormant .stone-shadow { opacity: 0.2; }
 
 /* What an Omen keeps quiet stays where it is, only dimmed. */
@@ -2329,6 +2408,19 @@ svg.tally { height: 20px; }
 @keyframes hint-in { from { opacity: 0; } to { opacity: 0.9; } }
 
 .overlay.reckon-mode { z-index: 22; }
+
+/* The case, opened: each relic at a size where its drawing can be read, with its rarity and its words. */
+.case-sheet { width: min(760px, 100%); }
+.case-tally { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.06em; }
+.case-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 18px; }
+.case-entry { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px dashed rgba(59, 42, 29, 0.35); }
+.case-entry .case-medal svg { width: 64px; height: 67px; display: block; }
+.case-entry h3 { margin: 2px 0 2px; font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--lacquer); }
+.case-entry h3 .rarity { margin-left: 4px; font-size: 16px; }
+.case-entry p { margin: 0; font-family: var(--text); font-size: 14.5px; line-height: 1.3; color: var(--lacquer); }
+.case-entry .flavor { margin-top: 3px; font-family: var(--flavor); font-style: italic; font-size: 14px; color: var(--umber); }
+.case-entry.quiet .case-medal { opacity: 0.5; filter: grayscale(0.85); }
+.tip .quiet-state { color: var(--ash); font-style: italic; }
 .reckon-sheet {
   width: min(660px, 100%);
   max-height: calc(100vh - 48px);
@@ -2910,8 +3002,9 @@ body.debug-on .den-leave { right: 276px; }
   .pegs { grid-template-columns: repeat(9, 22px); }
   .peg { width: 22px; height: 22px; }
   .cog { display: none; }
-  .medals { grid-template-columns: repeat(6, 44px); max-height: none; }
-  .medal { width: 44px; height: 46px; }
+  .medals { grid-template-columns: repeat(var(--wide), calc(var(--medal) * 0.85)); max-height: none; }
+  .medal { width: calc(var(--medal) * 0.85); height: calc(var(--medal) * 0.88); }
+  .medal.empty { width: calc(var(--medal) * 0.85 - 8px); height: calc(var(--medal) * 0.85 - 8px); }
   .relic-rack { width: auto; }
   .purse { grid-auto-flow: column; align-items: center; }
   .coin-pile { width: 30px; height: 48px; }

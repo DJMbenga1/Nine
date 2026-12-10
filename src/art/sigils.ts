@@ -1,4 +1,4 @@
-import { RELIC_IDS } from '../game/defs';
+import { RELIC_DEFS, RELIC_IDS } from '../game/defs';
 import type { EngravingId, IntrinsicId, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
@@ -108,7 +108,13 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   crucible: [P(6, 5, 18, 5, 16, 12, 18.5, 20, 5.5, 20, 8, 12), L(9, 12, 15, 12)],
 };
 
-const HAND_RELICS: Partial<Record<RelicId, Prim[]>> = {
+/**
+ * Every relic has its own drawing. Each says what the relic does in the house grammar: dots for
+ * stones, lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Three
+ * colors appear only where a relic is about color. They are read at the size of a medallion on
+ * the case, so each keeps to a few strokes and a silhouette of its own.
+ */
+const HAND_RELICS: Record<RelicId, Prim[]> = {
   ouroboros: [A(12, 12.5, 7.6, -40, 262), F(undefined, 19.6, 5.4, 18.4, 10.6, 14.6, 6.4), D(17.6, 7.2, 0.6)],
   'twin-crown': [P(2, 16.5, 2, 9.5, 4.6, 12, 6.5, 7, 8.4, 12, 11, 9.5, 11, 16.5), P(13, 16.5, 13, 9.5, 15.6, 12, 17.5, 7, 19.4, 12, 22, 9.5, 22, 16.5), L(1, 19.5, 23, 19.5)],
   'architects-seal': [P(4, 20.5, 4, 3.5, 20.5, 20.5), A(4, 20.5, 10, -90, 0), P(7.5, 17, 7.5, 12.5, 11.8, 17)],
@@ -136,24 +142,99 @@ const HAND_RELICS: Partial<Record<RelicId, Prim[]>> = {
   'ouroboric-echo': [A(12, 12, 9, -30, 270), F(undefined, 19.8, 6.8, 18.8, 11.6, 15, 7.6), A(12, 12, 4.8, 20, 120), A(12, 12, 4.8, 160, 260), A(12, 12, 4.8, 300, 340)],
   // A hermit's lantern: one light, a lot of empty room around it.
   'the-hermit': [L(12, 1.5, 12, 4), P(8, 4, 16, 4, 17.5, 7, 6.5, 7), P(7, 7, 17, 7, 16, 19, 8, 19), F(undefined, 12, 9.5, 13.8, 13, 12, 16.5, 10.2, 13), L(6.5, 21.5, 17.5, 21.5)],
+  // ── Formations and lines ──
+  // A compass over three stones on one line: the mill from first principles.
+  'first-principles': [L(3, 18, 21, 18), D(5, 18, 1.9), D(12, 18, 1.9), D(19, 18, 1.9), L(12, 3, 7, 13.5), L(12, 3, 17, 13.5), D(12, 3, 1.3), A(12, 3, 7.4, 63, 117)],
+  // The plan: a square, the circle it holds, the lozenge inside that.
+  'the-grand-design': [P(3, 3, 21, 3, 21, 21, 3, 21), C(12, 12, 6.6), P(12, 5.4, 18.6, 12, 12, 18.6, 5.4, 12), D(12, 12, 1.1)],
+  // A bell, its clapper, and the air ringing either side.
+  'the-ninth-bell': [P(7.2, 17.5, 7.4, 10.5, 9, 6.6, 12, 5, 15, 6.6, 16.6, 10.5, 16.8, 17.5), L(4.5, 18, 19.5, 18), D(12, 20.6, 1.6), C(12, 3.4, 1.3), L(1.6, 9.5, 4.4, 11), L(1.4, 13.8, 4.2, 13.8), L(22.4, 9.5, 19.6, 11), L(22.6, 13.8, 19.8, 13.8)],
+  // A stele with the same text in three scripts.
+  'the-rosetta-stone': [P(4.5, 21.5, 4.5, 6, 7, 2.8, 17, 2.8, 19.5, 6, 19.5, 21.5), L(7.5, 8, 16.5, 8), O(7.5, 12.8, 9, 11.4, 10.5, 12.8, 12, 11.4, 13.5, 12.8, 15, 11.4, 16.5, 12.8), D(8.5, 17, 1), D(11, 17, 1), D(13.5, 17, 1), D(16, 17, 1)],
+  // A page: one line struck out, the line written again beneath it.
+  'the-second-draft': [P(5, 2.5, 16, 2.5, 19, 5.5, 19, 21.5, 5, 21.5), O(16, 2.5, 16, 5.5, 19, 5.5), L(7.5, 9, 15.5, 9), L(7, 11, 16.5, 7.2), L(7.5, 14, 16.5, 14), L(7.5, 18, 13, 18)],
+  // The board's rings, one inside another, crowned.
+  'crown-of-rings': [O(4, 9, 5.5, 3, 9, 6.6, 12, 2, 15, 6.6, 18.5, 3, 20, 9), P(4, 9, 20, 9, 20, 22, 4, 22), P(8, 12.6, 16, 12.6, 16, 18.4, 8, 18.4), D(12, 15.5, 1.3)],
+  // Three colors at the corners of one pact, and a step up in the middle.
+  'threefold-pact': [P(12, 2.5, 21.5, 19.5, 2.5, 19.5), F('oxblood', 12, 5.2, 14, 8.2, 12, 11.2, 10, 8.2), F('lapis', 16.4, 13.4, 19, 15.2, 18, 18, 15, 16.6), F('verdigris', 7.6, 13.4, 9, 16.6, 6, 18, 5, 15.2), O(9.4, 16.8, 12, 14, 14.6, 16.8)],
+  // A birdcage: a collection of creatures no two alike.
+  'the-menagerie': [C(12, 2.4, 1.3), A(12, 12, 8.2, 180, 360), L(3.8, 12, 3.8, 21), L(20.2, 12, 20.2, 21), L(2.8, 21, 21.2, 21), L(9, 4.4, 9, 21), L(15, 4.4, 15, 21), L(3.8, 15.5, 20.2, 15.5)],
+  // ── Stones and their natures ──
+  // A plain pebble, and the light on it.
+  'the-unremarkable': [P(3.8, 14.5, 5.8, 8.2, 11, 5.4, 17.2, 6.4, 20.6, 11, 19.2, 17.2, 13, 19.6, 7, 18.6), A(11, 10.8, 3.4, 200, 265)],
+  // An ember held in a cupped hand: it came back.
+  'second-life': [P(12, 2.6, 15.6, 8, 15.4, 11.6, 12, 14, 8.6, 11.6, 8.4, 8), F(undefined, 12, 7, 13.6, 10, 12, 12, 10.4, 10), A(12, 12, 9.2, 25, 155), L(2.8, 14.6, 4.6, 12.4), L(21.2, 14.6, 19.4, 12.4)],
+  // A frame inside a frame inside a frame: a corridor of mirrors.
+  'hall-of-mirrors': [P(2.5, 2.5, 21.5, 2.5, 21.5, 21.5, 2.5, 21.5), P(8.5, 8.5, 15.5, 8.5, 15.5, 15.5, 8.5, 15.5), L(2.5, 2.5, 8.5, 8.5), L(21.5, 2.5, 15.5, 8.5), L(2.5, 21.5, 8.5, 15.5), L(21.5, 21.5, 15.5, 15.5), D(12, 12, 1.2)],
+  // A family tree whose fruit is coins.
+  'gilded-lineage': [L(12, 21, 12, 10), L(12, 14, 6, 9.2), L(12, 14, 18, 9.2), C(5.4, 7, 2.6), C(18.6, 7, 2.6), C(12, 5, 2.6), L(7, 21.2, 17, 21.2)],
+  // A cut gem over two rising chevrons: growth, twice.
+  redoubled: [P(9, 2.5, 15, 2.5, 17, 5, 12, 10, 7, 5), L(7, 5, 17, 5), O(4.5, 15.5, 12, 11, 19.5, 15.5), O(4.5, 21, 12, 16.5, 19.5, 21)],
+  // A quill, and the full stop it has just made.
+  'the-last-word': [P(20.5, 1.8, 16, 3.4, 11, 8.6, 8.4, 14.6, 12.2, 11.6, 17, 7.6), L(8.4, 14.6, 5.8, 20), L(16.5, 5, 9.6, 12.6), D(17, 18.6, 2.6)],
+  // A key, handed down.
+  'the-inheritance': [C(7.5, 7.5, 4.4), D(7.5, 7.5, 1.1), L(10.6, 10.6, 21, 21), L(16, 16, 18.8, 13.2), L(18.6, 18.6, 21.2, 16)],
+  // A loupe over a cut stone.
+  'the-collectors-eye': [C(10, 10, 6.8), L(14.8, 14.8, 21.5, 21.5), P(10, 6.4, 13.6, 10, 10, 13.6, 6.4, 10), L(6.4, 10, 13.6, 10)],
+  // A clean slate, and the glint of nothing written on it.
+  'the-unadorned': [P(5, 6, 16.5, 6, 16.5, 21.5, 5, 21.5), L(19.5, 1.8, 19.5, 7.6), L(16.6, 4.7, 22.4, 4.7)],
+  // A stone with one cut across it.
+  'the-single-cut': [C(12, 12, 8.6), L(3, 17.6, 21, 6.4), F(undefined, 3, 17.6, 6.4, 15.4, 5.6, 18.6)],
+  // A grinding wheel, the gem against it, and the sparks.
+  'the-lapidary': [C(8.5, 14.5, 6.6), D(8.5, 14.5, 1.3), L(8.5, 8, 8.5, 21), P(15.5, 6.5, 18.5, 3.5, 21.5, 6.5, 18.5, 9.5), L(14.6, 2, 15.6, 3.6), L(12.6, 4.2, 14.2, 5)],
+  // One stone on a column, the rest on the ground.
+  'the-prodigy': [D(12, 5.2, 3.2), P(9, 10, 15, 10, 15, 21, 9, 21), D(4.4, 19.4, 1.6), D(19.6, 19.4, 1.6), L(2, 21.5, 22, 21.5)],
+  // Two stones carrying the same mark, joined.
+  'sympathetic-cut': [C(6.2, 12, 4.8), C(17.8, 12, 4.8), O(4, 13.4, 6.2, 10.2, 8.4, 13.4), O(15.6, 13.4, 17.8, 10.2, 20, 13.4), L(11, 12, 13, 12)],
+  // An arch between a red pier and a blue one.
+  'chromatic-bridge': [L(1.5, 17, 22.5, 17), A(12, 17, 8.6, 180, 360), L(7, 10.2, 7, 17), L(12, 8.4, 12, 17), L(17, 10.2, 17, 17), F('oxblood', 2, 17, 5.6, 17, 5.6, 22, 2, 22), F('lapis', 18.4, 17, 22, 17, 22, 22, 18.4, 22)],
+  // An old stone sunk in the strata, the tally of its years on it.
+  'ancient-foundation': [A(12, 13, 6.4, 180, 360), L(2, 13, 22, 13), L(4, 16.6, 20, 16.6), L(6.5, 20.2, 17.5, 20.2), L(9.5, 8, 9.5, 11.4), L(12, 7.2, 12, 11.4), L(14.5, 8, 14.5, 11.4)],
+  // Three roads meeting at one point.
+  'the-junction': [L(12, 13, 12, 4.8), L(12, 13, 19.1, 17.1), L(12, 13, 4.9, 17.1), D(12, 13, 2.4), C(12, 3, 1.9), C(20.6, 18, 1.9), C(3.4, 18, 1.9)],
+  // A chisel held upright, and the marks it has cut.
+  'the-chisel': [P(10.4, 2, 13.6, 2, 13.6, 10.5, 12, 14.2, 10.4, 10.5), L(10.4, 6.5, 13.6, 6.5), L(4.5, 19.5, 8, 17.2), L(12, 17.6, 12, 21.8), L(19.5, 19.5, 16, 17.2)],
+  // ── Resonance ──
+  // A winding road, with milestones.
+  'the-long-road': [O(3, 21.5, 9, 18, 5.5, 14, 13.5, 11, 9.5, 7.5, 16.5, 4.5, 21, 3.2), D(9, 18, 1.4), D(13.5, 11, 1.4), D(16.5, 4.5, 1.4)],
+  // A crown singing: the double sends twice the sound.
+  'harmonic-crown': [O(5, 20, 5, 12.5, 8.5, 15.5, 12, 10.5, 15.5, 15.5, 19, 12.5, 19, 20), L(4, 20, 20, 20), A(12, 9.5, 4, 205, 335), A(12, 9.5, 7.4, 215, 325)],
+  // A note whose tail curls back to where it began.
+  'the-returning-note': [D(7.6, 18.6, 3), L(10.4, 18, 10.4, 3.6), O(10.4, 3.6, 15, 5, 18.6, 8.6, 18, 13), O(15.6, 11, 18, 13.4, 20.4, 11.2)],
+  // ── Purse and collection ──
+  // A cabinet of shelves, a different thing on each.
+  'the-collector': [P(4, 2.5, 20, 2.5, 20, 21.5, 4, 21.5), L(4, 9, 20, 9), L(4, 15.2, 20, 15.2), D(12, 5.8, 1.8), P(12, 10.6, 14.6, 13.8, 9.4, 13.8), P(10.2, 16.8, 13.8, 16.8, 13.8, 20, 10.2, 20)],
+  // A full purse with no crown above it.
+  'crownless-fortune': [P(8, 7.5, 16, 7.5, 19.8, 14, 18.4, 20.5, 5.6, 20.5, 4.2, 14), O(8.5, 3, 12, 7.5, 15.5, 3), L(8, 7.5, 16, 7.5), D(12, 14.5, 1.6)],
+  // A price tag, its price struck out.
+  'the-bargain': [P(2.5, 12, 8.5, 4, 21.5, 4, 21.5, 20, 8.5, 20), C(8.2, 12, 1.5), L(12.5, 8, 19, 16), L(12.5, 16, 19, 8)],
+  // Nine stones and no more.
+  'small-fortune': [C(12, 12, 10.2), D(7.5, 7.5, 1.5), D(12, 7.5, 1.5), D(16.5, 7.5, 1.5), D(7.5, 12, 1.5), D(12, 12, 1.5), D(16.5, 12, 1.5), D(7.5, 16.5, 1.5), D(12, 16.5, 1.5), D(16.5, 16.5, 1.5)],
+  // A heap that keeps growing.
+  'the-hoarder': [D(12, 5.4, 1.5), D(9.8, 9.2, 1.5), D(14.2, 9.2, 1.5), D(7.6, 13, 1.5), D(12, 13, 1.5), D(16.4, 13, 1.5), D(5.4, 16.8, 1.5), D(9.8, 16.8, 1.5), D(14.2, 16.8, 1.5), D(18.6, 16.8, 1.5), L(2, 20.5, 22, 20.5)],
+  // A coin divided, one share taken out.
+  'the-dividend': [C(12, 12, 8.8), L(12, 12, 12, 3.2), L(12, 12, 19.6, 16.4), F(undefined, 12, 12, 12, 4, 15.4, 4.8, 18.4, 7.2, 20, 10.6, 19.6, 14.6)],
+  // A die above a blank, and three colors struck into the coin.
+  'the-mint': [P(8, 1.8, 16, 1.8, 16, 5.6, 8, 5.6), L(12, 5.6, 12, 8), C(12, 15.2, 7), F('oxblood', 7.4, 14, 9.6, 14, 9.6, 16.4, 7.4, 16.4), F('lapis', 10.9, 14, 13.1, 14, 13.1, 16.4, 10.9, 16.4), F('verdigris', 14.4, 14, 16.6, 14, 16.6, 16.4, 14.4, 16.4)],
+  // ── Color and the wild ──
+  // Three rings bound together, one color in each.
+  trinity: [C(12, 8.2, 5.4), C(7.6, 15.4, 5.4), C(16.4, 15.4, 5.4), F('oxblood', 12, 3.8, 13.6, 5.8, 12, 7.8, 10.4, 5.8), F('lapis', 5, 15.4, 6.6, 13.4, 8.2, 15.4, 6.6, 17.4), F('verdigris', 15.8, 15.4, 17.4, 13.4, 19, 15.4, 17.4, 17.4)],
+  // A palette with a single color on it.
+  monochrome: [P(3, 13, 4.6, 6.4, 11.4, 3, 18.8, 4.4, 21.2, 10.4, 18.4, 15.4, 13.6, 15.4, 11.6, 20, 5.6, 20.4), C(15.4, 9.6, 1.7), D(8.2, 9.4, 2.6)],
+  // Two wild triangles beneath a court's drapery.
+  'the-wild-court': [O(2, 7.2, 7, 3.6, 12, 7.2, 17, 3.6, 22, 7.2), P(3, 20.5, 7.5, 10.5, 12, 20.5), P(12, 20.5, 16.5, 10.5, 21, 20.5), D(7.5, 17, 1.1), D(16.5, 17, 1.1)],
+  // A pendulum, and the arc it swings.
+  'the-pendulum': [D(12, 2.6, 1.5), L(12, 2.6, 17, 16.6), C(17.8, 18.6, 3), A(12, 2.6, 18.2, 62, 118)],
+  // A lyre.
+  'the-accompanist': [O(6.2, 20.5, 4.4, 13.5, 5.8, 6.5, 9, 3.6), O(17.8, 20.5, 19.6, 13.5, 18.2, 6.5, 15, 3.6), L(6.4, 7.4, 17.6, 7.4), L(5.6, 20.5, 18.4, 20.5), L(9.6, 7.4, 9.6, 20.5), L(12, 7.4, 12, 20.5), L(14.4, 7.4, 14.4, 20.5)],
+  // Three stones held back in an open hand.
+  'the-unplayed': [C(6.8, 9.2, 3), C(12, 7, 3), C(17.2, 9.2, 3), A(12, 9.5, 9.8, 25, 155), L(3.2, 13.6, 5.2, 16.4), L(20.8, 13.6, 18.8, 16.4)],
+  // A crown with an empty prism set in it.
+  'the-colorless-crown': [P(3, 18, 3.6, 8, 8, 12.4, 12, 4.6, 16, 12.4, 20.4, 8, 21, 18), L(2.4, 21, 21.6, 21), P(12, 10.4, 15.2, 16, 8.8, 16)],
 };
 
-/** Later relics share one milled grammar, each with its own spoke count and seed. */
-function mintedRelic(id: string): Prim[] {
-  const r = rand(hash(`relic:${id}`));
-  const spokes = 3 + Math.floor(r() * 5);
-  const ring = 6.2 + r() * 2.6;
-  const prims: Prim[] = [C(12, 12, ring)];
-  for (let i = 0; i < spokes; i++) {
-    const deg = -90 + (360 * i) / spokes + (r() - 0.5) * 10;
-    prims.push(rayAt(12, 12, 2.4, ring - 0.3, deg));
-  }
-  prims.push(r() > 0.5 ? D(12, 12, 1.2 + r() * 1.2) : C(12, 12, 2.4 + r()));
-  return prims;
-}
-
-export const RELIC_SIGILS = Object.fromEntries(
-  RELIC_IDS.map((id) => [id, HAND_RELICS[id] ?? mintedRelic(id)]),
+export const RELIC_SIGILS: Record<RelicId, Prim[]> = Object.fromEntries(
+  RELIC_IDS.map((id) => [id, HAND_RELICS[id]]),
 ) as Record<RelicId, Prim[]>;
 
 /**
@@ -268,21 +349,54 @@ export function engravingMark(id: EngravingId, seed = 0): string {
   return sigilSvg(ENGRAVING_SIGILS[id], { seed: hash(id) + seed, weight: 2.1, amp: 0.25 }, 'engrave-art');
 }
 
-/** A relic set in a milled brass medallion. */
+/**
+ * A relic set in a brass medallion. The rim says how rare it is, in the same words a stone's
+ * bezel uses: plain brass, then a ring of gilt beads, then a milled edge with a jewel, then gilt
+ * with a sunburst behind it.
+ */
 export function relicMedallion(id: RelicId, seed = 0): string {
+  const rarity = RELIC_DEFS[id].rarity;
   const r = rand(hash(id) + seed);
-  const rim = roughCircle(16, 16, 14.6, r, 0.35, 28);
+  const legendary = rarity === 'legendary';
+  const rim = roughCircle(16, 16, legendary ? 13.9 : 14.6, r, 0.35, 28);
   const inner = roughCircle(16, 16, 11.6, r, 0.3, 24);
-  let mill = '';
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2 + r() * 0.04;
-    mill += roughLine(16 + Math.cos(a) * 12.6, 16 + Math.sin(a) * 12.6, 16 + Math.cos(a) * 14.2, 16 + Math.sin(a) * 14.2, r, 0.08, 1);
+  let under = '';
+  let over = '';
+  if (rarity === 'uncommon') {
+    let beads = '';
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) / 12) * Math.PI * 2;
+      beads += roughCircle(16 + Math.cos(a) * 13.1, 16 + Math.sin(a) * 13.1, 0.95, r, 0.06, 6);
+    }
+    over = `<path d="${beads}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.4"/>`;
+  } else if (rarity === 'rare') {
+    let mill = '';
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + r() * 0.04;
+      mill += roughLine(16 + Math.cos(a) * 12.4, 16 + Math.sin(a) * 12.4, 16 + Math.cos(a) * 14.2, 16 + Math.sin(a) * 14.2, r, 0.08, 1);
+    }
+    const jewel = roughPoly([{ x: 16, y: 0.4 }, { x: 18, y: 2.4 }, { x: 16, y: 4.4 }, { x: 14, y: 2.4 }], r, 0.08);
+    over = `<path d="${mill}" stroke="${INK.umber}" stroke-width="0.55" fill="none"/><path d="${jewel}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.55"/>`;
+  } else if (legendary) {
+    let rays = '';
+    for (let i = 0; i < 16; i++) {
+      const a = ((i + 0.5) / 16) * Math.PI * 2;
+      const long = i % 2 === 0 ? 16 : 14.9;
+      const w = 0.15;
+      rays += roughPoly([
+        { x: 16 + Math.cos(a - w) * 12.6, y: 16 + Math.sin(a - w) * 12.6 },
+        { x: 16 + Math.cos(a) * long, y: 16 + Math.sin(a) * long },
+        { x: 16 + Math.cos(a + w) * 12.6, y: 16 + Math.sin(a + w) * 12.6 },
+      ], r, 0.06);
+    }
+    under = `<path d="${rays}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.4"/>`;
   }
   const glyph = drawSigil(RELIC_SIGILS[id], { seed: hash(id), weight: 1.55, amp: 0.2, ink: INK.lacquer, cut: null });
-  return `<svg class="medallion" viewBox="0 0 32 33.5" aria-hidden="true">
+  return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true">
+    ${under}
     <path d="${rim}" transform="translate(0.6 1.6)" fill="${INK.lacquer}" opacity="0.55"/>
-    <path d="${rim}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.7"/>
-    <path d="${mill}" stroke="${INK.umber}" stroke-width="0.55" fill="none"/>
+    <path d="${rim}" fill="${legendary ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="0.7"/>
+    ${over}
     <path d="${inner}" fill="${INK.gilt}" stroke="${INK.umber}" stroke-width="0.6"/>
     <path d="M9 9.4 Q12 6.8 16 6.6" stroke="${INK.bone}" stroke-width="0.9" fill="none" opacity="0.7" stroke-linecap="round"/>
     <g transform="translate(6.4 6.4) scale(0.8)">${glyph}</g>

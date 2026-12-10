@@ -173,6 +173,22 @@ function hallmark(type: StoneType, angle: number, br: number, seed: number, r: R
 }
 
 /**
+ * More inscriptions than there is room for: three are drawn and the fourth place holds a count
+ * of the rest, so no stone ever looks as if it has fewer than it does. Inspection lists them all.
+ */
+const SHOWN = 4;
+
+function moreMark(x: number, y: number, size: number, more: number, r: Rand, disc: boolean): string {
+  const ground = disc
+    ? `<path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.6"/>
+      <path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.7"/>`
+    : '';
+  const ink = disc ? INK.lacquer : INK.gilt;
+  const edge = disc ? 'none' : INK.lacquer;
+  return `<g class="cut-mark cut-more">${ground}<text x="${x.toFixed(2)}" y="${(y + size * 0.34).toFixed(2)}" text-anchor="middle" font-size="${size.toFixed(2)}" font-weight="700" font-family="Georgia, serif" fill="${ink}" stroke="${edge}" stroke-width="${disc ? 0 : 1.6}" paint-order="stroke" letter-spacing="-0.3">+${more}</text></g>`;
+}
+
+/**
  * What some natures do to the enamel itself, whatever the stone's colour:
  *   Ember is cracked through, and the cracks are lit from inside.
  *   Void sinks: a dark recess where the face should be, its far wall catching the light.
@@ -249,7 +265,8 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
     // A plain Stone: its inscriptions take the centre, in gold.
     const marks = cuts.length ? cuts : ['ordinary' as StoneType];
     const spots = layout(marks.length);
-    face = marks.slice(0, 4).map((type, i) => {
+    const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
+    face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
       const spot = spots[i];
       const s = spot.s;
       const body = drawSigil(STONE_SIGILS[type], {
@@ -260,16 +277,22 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
         cut: INK.lacquer,
         depth: 0.8,
       });
-      return `<g transform="translate(${spot.x - 12 * s} ${spot.y - 12 * s}) scale(${s})">${body}</g>`;
+      return `<g class="cut-mark" transform="translate(${spot.x - 12 * s} ${spot.y - 12 * s}) scale(${s})">${body}</g>`;
     }).join('');
+    if (more) face += moreMark(spots[SHOWN - 1].x, spots[SHOWN - 1].y, 10.5, more, r, false);
   } else {
     // A stone with a nature of its own: the nature is inlaid in ivory at the centre.
     const s = prismatic ? 0.8 : 0.9;
     const cy = prismatic ? 34 : 31.5;
     const body = drawSigil(INTRINSIC_SIGILS[innate], { seed: seed + 5, weight: 2.1, amp: 0.2, ink: INK.bone, cut: INK.lacquer, depth: 0.85 });
     face = `<g class="innate innate-${innate}" transform="translate(${32 - 12 * s} ${cy - 12 * s}) scale(${s})">${body}</g>`;
-    const angles = HALLMARKS[Math.min(4, cuts.length)] ?? [];
-    hallmarks = cuts.slice(0, 4).map((type, i) => hallmark(type, angles[i], br, seed + i * 17, r)).join('');
+    const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
+    const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
+    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], br, seed + i * 17, r)}</g>`).join('');
+    if (more) {
+      const a = (angles[SHOWN - 1] * Math.PI) / 180;
+      hallmarks += moreMark(32 + Math.cos(a) * (br + 0.8), 32 + Math.sin(a) * (br + 0.8), 7.6, more, r, true);
+    }
   }
 
   let notches = '';
@@ -291,7 +314,7 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
   const material = natureMaterial(innate, clip, r);
 
   const mark = (cuts.length ? cuts : [stone.type]).join(' ');
-  return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}" data-innate="${innate}" data-mark="${mark}" aria-hidden="true">
+  return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true">
     <defs>
       <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
       <clipPath id="${shade}"><circle cx="${45 + jit(r)}" cy="${46 + jit(r)}" r="25"/></clipPath>

@@ -99,7 +99,11 @@ The interface is made of objects on a table: an engraved score gauge, brass pegs
 
 ## Stones
 
-A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the centre tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone keeps the centre for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby.
+A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the centre tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone keeps the centre for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby. A stone shows at most four inscription marks; with more, three are drawn and the fourth place carries a count ("+3"), so a stone never looks as if it has fewer than it does. Inspection lists every one. A stone whose nature or inscriptions an Omen silences keeps every mark, greyed and unlit, never removed.
+
+## Relics
+
+Each relic has its own drawing on a brass medallion, in the shared sigil grammar: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse; red, blue and green only where the relic is about color. A drawing must read at 23 pixels, the smallest the rack hangs it. The rim tells the rarity as a stone's bezel does: plain brass (common), gilt beads (uncommon), a milled edge with a bone jewel (rare), gilt with a sunburst (legendary). The rack never hides a relic: it hangs them closer as the count rises, and the case, opened from the rack's name, lays out every one with its rarity, its rule and whether it is in effect.
 
 ## Boards and instruments
 

@@ -1,4 +1,3 @@
-import { RELIC_DEFS, RELIC_IDS } from './game/defs';
 import type { BoardId, InstrumentId, IntrinsicId, RelicId } from './game/types';
 
 /**
@@ -76,7 +75,7 @@ export const NATURE_FLAVOR: Record<IntrinsicId, string> = {
   eternal: 'Several surviving illustrations depict the same stone at different points in history.',
 };
 
-const HAND: Partial<Record<RelicId, string>> = {
+export const RELIC_FLAVOR: Record<RelicId, string> = {
   ouroboros: 'The symbol occurs repeatedly in early writings concerning the restoration of broken forms.',
   'twin-crown': 'Cast in a single piece, though the two crowns were plainly made by different hands.',
   'architects-seal': 'The reverse bears a small diagram of a board that is no longer commonly used.',
@@ -95,11 +94,49 @@ const HAND: Partial<Record<RelicId, string>> = {
   aftershock: 'Hold it to your ear after a long cascade, and it is still ringing.',
   'ouroboric-echo': 'A second serpent, smaller than the first. It is never found far from it.',
   'the-hermit': 'A lantern, and no one carrying it.',
+  'first-principles': 'A pair of compasses and three points: the first thing every student is taught to draw.',
+  'the-grand-design': 'Every known formation on a single sheet, drawn small so that they would all fit.',
+  'the-ninth-bell': 'Cast to ring once, at the end of a long evening. It has never been heard to ring twice in one night.',
+  'the-rosetta-stone': 'The same instruction, written three ways. Students who read all three are said to learn twice as quickly.',
+  'the-second-draft': 'A page with one line struck through and written again beneath it. The second line is better.',
+  'crown-of-rings': 'Each ring was added by a different owner. None of them ever removed one.',
+  'threefold-pact': 'Three colors set at the corners of one triangle. Each corner holds the other two in place.',
+  'the-menagerie': 'A small enclosure for stones of every kind. They are said to get along.',
+  'the-unremarkable': 'A plain grey stone, kept in a velvet box. Its owners have always insisted it was the best of them.',
+  'second-life': 'An ember carried home in cupped hands. It was not finished yet.',
+  'hall-of-mirrors': 'Look into it long enough and you will see something that was never in front of it.',
+  'gilded-lineage': 'Each generation of gold remembers the one before. The family resemblance is strong.',
+  redoubled: 'The ruby inside has grown twice since it was set, and the setting has been let out twice.',
+  'the-last-word': 'A quill kept for endings. When it writes, the whole page is read aloud again.',
+  'the-inheritance': 'A key handed down from the finest stone in the house to the newest one.',
+  'the-collectors-eye': 'A glass for counting the marks on a stone. It has never lost count.',
+  'the-unadorned': 'A plain frame with nothing in it. It was made that way on purpose.',
+  'the-single-cut': 'One clean stroke, made with great care, and then the chisel was put away.',
+  'the-lapidary': "A cutter's loupe. Stones that pass beneath it come away a little heavier than they went in.",
+  'the-prodigy': 'Every collection has one stone the others are measured against. This was its prize.',
+  'sympathetic-cut': 'Two marks cut to the same pattern. When one is struck, the other answers.',
+  'chromatic-bridge': 'A small bridge, painted one color on each bank. Sound carries across it better than it should.',
+  'ancient-foundation': 'A foundation stone from an older board. Stones that rest on it gather something over time.',
+  'the-junction': 'Where several roads meet, anyone arriving is greeted by everyone already there.',
+  'the-chisel': "A mason's chisel, resharpened many times. Every board it has touched still bears its marks.",
+  'the-long-road': 'A map of a single road, on a strip long enough to be rolled. No one has unrolled all of it.',
+  'harmonic-crown': 'A crown that hums when two lines are finished at once. It is quiet the rest of the time.',
+  'the-returning-note': 'A note sent down the line comes back a little later and is heard once more.',
+  'the-collector': 'A cabinet with a drawer for each kind of stone. The empty drawers are labeled too.',
+  'crownless-fortune': 'A full purse with no crest on it. Whoever owned it preferred not to say.',
+  'the-bargain': "A shopkeeper's tag, good for one small kindness each visit.",
+  'small-fortune': 'A small coin stamped with nine points. Its owners kept their collections to match.',
+  'the-hoarder': 'A heap of stones arranged with great care. Its keeper knew each of them by name.',
+  'the-dividend': 'A coin cut into portions. One portion is always set aside for later.',
+  'the-mint': 'A die for striking coins, with three small colored stars on its face.',
+  trinity: 'Three rings, each a different color, joined so that none of them can be taken away.',
+  monochrome: 'A stone painted in a single color, with great patience, many times over.',
+  'the-wild-court': 'Two jesters at court, each dressed as the other. The court has never minded.',
+  'the-pendulum': 'It swings one way, then the other, and seems happiest at the turn.',
+  'the-accompanist': 'A little lyre, always in tune. Its owner would play along with anyone.',
+  'the-unplayed': 'Some stones are worth more while they are still held.',
+  'the-colorless-crown': 'A crown set with a clear prism. It belonged to no house and suited all of them.',
 };
-
-export const RELIC_FLAVOR = Object.fromEntries(
-  RELIC_IDS.map((id) => [id, HAND[id] ?? `${RELIC_DEFS[id].name} appears in a later hand, with no account of who made it.`]),
-) as Record<RelicId, string>;
 
 /** The close of an Attempt that reached the end of the Ninth Measure. */
 export const VICTORY = {

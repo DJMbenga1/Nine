@@ -139,10 +139,13 @@ function stones(): string {
 
 function engravings(): string {
   const plates = ENGRAVING_IDS.map((id) => `<figure class="sigil-card">${sigilSvg(ENGRAVING_SIGILS[id], { weight: 2.1 })}<figcaption>${ENGRAVING_DEFS[id].name}</figcaption></figure>`).join('');
-  const medals = RELIC_IDS.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}</figcaption></figure>`).join('');
-  return `<h3>Engravings, cut into points of the dial</h3>
+  const order = ['common', 'uncommon', 'rare', 'legendary'];
+  const byRarity = [...RELIC_IDS].sort((a, b) => order.indexOf(RELIC_DEFS[a].rarity) - order.indexOf(RELIC_DEFS[b].rarity));
+  const medals = byRarity.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}<i class="rarity ${RELIC_DEFS[id].rarity}">${RELIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
+  return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>
-    <h3>Relics, milled brass medallions kept on the case</h3>
+    <h3>Relics, brass medallions kept on the case</h3>
+    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing keeps to a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind.</p>
     <div class="medals-grid">${medals}</div>`;
 }
 

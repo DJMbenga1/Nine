@@ -121,6 +121,7 @@
 .medal-card { margin: 0; text-align: center; }
 .medal-card svg { width: 84px; height: 88px; display: block; margin: 0 auto 4px; }
 .medal-card figcaption { font-family: var(--label); font-size: 14px; }
+.medal-card figcaption .rarity { display: block; font-size: 15px; }
 
 /* Natures: eight stones on one strip of felt, each with its name and rarity. */
 .innate-felt { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; padding: 18px 14px 14px; }

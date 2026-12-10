@@ -79,6 +79,7 @@ interface Session {
   /** The last action that scored, read back line by line on the reckoning sheet. */
   reckoning: Reckoned | null;
   sheetOpen: boolean;
+  caseOpen: boolean;
   debug: boolean;
   selectedHand: number | null;
   selectedPos: number | null;
@@ -155,6 +156,7 @@ const session: Session = {
   hurryHint: false,
   reckoning: null,
   sheetOpen: false,
+  caseOpen: false,
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
   selectedPos: null,
@@ -271,11 +273,25 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.sheetOpen = !session.sheetOpen;
     session.bagOpen = false;
     session.ledgerOpen = false;
+    session.caseOpen = false;
     if (session.sheetOpen) sound.page();
     paint();
   },
   closeReckoning() {
     session.sheetOpen = false;
+    paint();
+  },
+  openCase() {
+    if (session.animating || session.screen !== 'play' || introShowing()) return;
+    session.caseOpen = !session.caseOpen;
+    session.sheetOpen = false;
+    session.bagOpen = false;
+    session.ledgerOpen = false;
+    if (session.caseOpen) sound.page();
+    paint();
+  },
+  closeCase() {
+    session.caseOpen = false;
     paint();
   },
   toggleDebug() {
@@ -324,6 +340,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
     session.bagOpen = !session.bagOpen;
     session.ledgerOpen = false;
+    session.caseOpen = false;
     paint();
   },
   closeBag() {
@@ -334,6 +351,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
+    session.caseOpen = false;
     if (session.ledgerOpen) sound.page();
     paint();
   },
@@ -552,6 +570,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.chain = 0;
       session.shownScore = '0';
       session.sheetOpen = false;
+      session.caseOpen = false;
       session.screen = 'play';
       paint();
     }, 520);
@@ -664,6 +683,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape' && !session.reveal) {
     if (session.sheetOpen) session.sheetOpen = false;
+    else if (session.caseOpen) session.caseOpen = false;
     else if (session.inspect != null) session.inspect = null;
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
@@ -785,6 +805,7 @@ function startRun() {
   session.shownScore = '0';
   session.reckoning = null;
   session.sheetOpen = false;
+  session.caseOpen = false;
   session.picking = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
@@ -830,6 +851,7 @@ async function resolve(result: ActionResult) {
   session.hurry = false;
   session.hurryHint = false;
   session.sheetOpen = false;
+  session.caseOpen = false;
   session.snap = result.snapshot;
   session.bagOpen = false;
   session.ledgerOpen = false;
@@ -1399,6 +1421,7 @@ function present(): Model {
     hurryHint: session.hurryHint && session.animating && !session.hurry,
     reckoning: session.screen === 'play' ? session.reckoning : null,
     sheetOpen: session.sheetOpen && !!session.reckoning && !session.animating && session.screen === 'play',
+    caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
     quip: session.quip,
     chain: session.chain,
     greeting: game?.phase === 'shop' ? arrive(game) : null,
