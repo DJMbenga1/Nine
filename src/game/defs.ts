@@ -24,7 +24,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the run.',
+    ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the Attempt.',
     special: true,
   },
   mercury: {
@@ -48,7 +48,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   sapphire: {
     type: 'sapphire',
     name: 'Sapphire',
-    ability: 'Scores an additional 15 points if this line has not yet scored this round.',
+    ability: 'Scores an additional 15 points if this line has not yet scored this Measure.',
     special: true,
   },
   prism: {
@@ -83,12 +83,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'architects-seal': {
     id: 'architects-seal',
     name: "Architect's Seal",
-    effect: 'Every distinct scoring line completed this round adds 10 points to each subsequent mill.',
+    effect: 'Every distinct scoring line completed this Measure adds 10 points to each subsequent mill.',
   },
   'opening-move': {
     id: 'opening-move',
     name: 'Opening Move',
-    effect: 'The first mill-scoring action of each round awards an additional 30 points.',
+    effect: 'The first mill-scoring action of each Measure awards an additional 30 points.',
   },
   traveler: {
     id: 'traveler',
@@ -113,7 +113,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'merchants-coin': {
     id: 'merchants-coin',
     name: "Merchant's Coin",
-    effect: 'Earn $1 the first time each distinct mill scores in a round.',
+    effect: 'Earn $1 the first time each distinct mill scores in a Measure.',
   },
   'alchemists-eye': {
     id: 'alchemists-eye',
@@ -123,7 +123,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   hourglass: {
     id: 'hourglass',
     name: 'Hourglass',
-    effect: 'Begin every round with three additional actions.',
+    effect: 'Begin every Measure with three additional actions.',
   },
   'master-mason': {
     id: 'master-mason',
@@ -153,7 +153,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'ouroboric-echo': {
     id: 'ouroboric-echo',
     name: 'Ouroboric Echo',
-    effect: 'A mill that has already scored this round can send resonance at half its score.',
+    effect: 'A mill that has already scored this Measure can send resonance at half its score.',
   },
   'the-hermit': {
     id: 'the-hermit',
@@ -196,7 +196,7 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
   cull: {
     id: 'cull',
     name: 'Cull',
-    effect: 'Remove a stone, and everything cut into it, for the rest of the run.',
+    effect: 'Remove a stone, and everything cut into it, for the rest of the Attempt.',
     price: PRICES.cull,
   },
   dye: {
@@ -289,7 +289,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this round.',
+    effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this Measure.',
     price: 4,
   },
   conductor: {

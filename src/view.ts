@@ -42,7 +42,7 @@ import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, R
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
-import { MAKER_PLATE, TIER_NAMES, type Tier } from './strain';
+import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
 export interface RunStats {
@@ -491,7 +491,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     if (endRound) endRound.hidden = !next.canEndRound;
     const hold = root.querySelector('[data-act="debug-hold"]');
-    if (hold) hold.textContent = next.holdRound ? 'Holding the round' : 'Hold round';
+    if (hold) hold.textContent = next.holdRound ? 'Holding the Measure' : 'Hold Measure';
     root.querySelectorAll<HTMLElement>('[data-act="debug-strain"]').forEach((button) => {
       const raw = button.dataset.tier;
       button.classList.toggle('on', raw === 'auto' ? next.strainOverride == null : Number(raw) === next.strainOverride);
@@ -1024,7 +1024,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const den = root.querySelector('.den') as HTMLElement | null;
     if (den) den.dataset.strain = String(next.tier);
     (root.querySelector('#composure') as HTMLElement).textContent = TIER_NAMES[next.tier];
-    (root.querySelector('#maker') as HTMLElement).textContent = MAKER_PLATE[next.tier];
     root.querySelectorAll<SVGPathElement>('.sun-ray').forEach((ray, i) => {
       ray.classList.toggle('lit', i < [0, 3, 7, 11, 15][next.tier]);
     });
@@ -1240,8 +1239,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const label = root.querySelector('#debug-seed');
     if (label) {
       label.textContent = next.stones.length
-        ? `Seed ${next.seed} · round ${next.round} · $${next.money} · strain ${next.tier}`
-        : 'No run yet';
+        ? `Seed ${next.seed} · Measure ${next.round} · $${next.money} · strain ${next.tier}`
+        : 'No Attempt yet';
     }
     const select = root.querySelector('#dbg-stone') as HTMLSelectElement | null;
     if (!select) return;
@@ -1395,7 +1394,7 @@ function readNumber(selector: string): number {
 function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'instrument' && model) {
     const def = INSTRUMENT_DEFS[model.instrumentId];
-    return `<b>${def.name}</b><div class="meta">fitted to the case · for the whole run</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>`;
+    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>`;
   }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
@@ -1426,7 +1425,7 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
 }
 
 function colorName(color: Color): string {
-  return color === 'red' ? 'oxblood' : color === 'blue' ? 'lapis' : color === 'green' ? 'verdigris' : 'prismatic';
+  return color === 'red' ? 'red' : color === 'blue' ? 'blue' : color === 'green' ? 'green' : 'prismatic';
 }
 
 function positionTip(model: Model, pos: number): string {
@@ -1574,23 +1573,23 @@ function playMarkup(model: Model): string {
         <div class="gauge tally">
           ${tallyDial()}
           <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">60</span></span></div>
-          <span class="gauge-label">Tally</span>
+          <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
           ${sunburst()}
           ${wordmark()}
-          <p class="maker" id="maker">${MAKER_PLATE[0]}</p>
+          <p class="maker" id="maker">${geometry.name}</p>
           <div class="grille" id="grille">${grilleArt()}</div>
         </div>
         <div class="gauge composure">
           ${composureDial()}
-          <span class="gauge-label">Composure</span>
-          <b id="composure" class="composure-word">Calm</b>
+          <span class="gauge-label">Phenomena</span>
+          <b id="composure" class="composure-word">Quiet</b>
         </div>
       </header>
       <div class="works">
         <aside class="flank left">
-          <div class="cartouche"><span class="label">Round</span><b id="round">I</b></div>
+          <div class="cartouche"><span class="label">Measure</span><b id="round">I</b></div>
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">14</b></span><div class="pegs" id="pegs"></div></div>
           <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>
@@ -1618,7 +1617,7 @@ function playMarkup(model: Model): string {
         </div>
         <aside class="flank right">
           <div class="drawer">
-            <span class="label">The drawer</span>
+            <span class="label">Your hand</span>
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
           </div>
@@ -1626,8 +1625,8 @@ function playMarkup(model: Model): string {
           <div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
-            <button type="button" class="key quiet-key" data-act="pace" title="How fast the instrument works through a turn"><span>Tempo</span></button>
-            <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End round</span></button>
+            <button type="button" class="key quiet-key" data-act="pace" title="How quickly each turn is played out"><span>Tempo</span></button>
+            <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End Measure</span></button>
           </div>
         </aside>
       </div>
@@ -1737,7 +1736,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   const rare = stones.filter((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) !== 'common');
   const notable = rare.length
     ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
-    : 'Nothing rare in this bag. Plain stones keep honest time.';
+    : 'Nothing rare in this bag. Most practitioners begin with plain stones.';
   return `<div class="baize">
     <p class="hand-eyebrow">${boardOf(boardId).name} · ${INSTRUMENT_DEFS[instrumentId].name}</p>
     <h2 class="hand-title">The bag, tipped out${underline(31)}</h2>
@@ -1747,7 +1746,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
       ${counts}
     </div>
     <p class="hand-note">${stones.length} stones. ${notable}</p>
-    <div class="menu">${keyButton('begin-run', 'Pour them back and begin', 'gilt')}</div>
+    <div class="menu">${keyButton('begin-run', 'Return them to the bag and begin', 'gilt')}</div>
   </div>`;
 }
 
@@ -1875,13 +1874,13 @@ function ledgerMarkup(model: Model): string {
   const right = FORMATION_IDS.slice(3).map((id, i) => ledgerEntry(model, id, i + 3)).join('');
   return `<div class="notebook" data-act="sheet">
     <div class="page left">
-      <p class="hand-eyebrow">Notebook · round ${roman(model.round)}</p>
+      <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
       ${left}
     </div>
     <div class="spine" aria-hidden="true"></div>
     <div class="page right">
-      <p class="margin-note">studied = worth more.<br>counted = done.</p>
+      <p class="margin-note">studied: worth more.<br>counted: done so far.</p>
       ${right}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
@@ -1941,7 +1940,7 @@ function denWaresMarkup(model: Model): string {
   const service = shop.service ? (() => {
     const def = SERVICE_DEFS[shop.service.id];
     return ware('service', 0, shop.service.sold, tilt(seed + 30, 3), serviceTicket(shop.service.id, seed),
-      attr(def.name, `Workshop · one job on one stone · $${def.price}`, def.effect), def.name,
+      attr(def.name, `Service · one job on one stone · $${def.price}`, def.effect), def.name,
       priceButton('buy-service', 0, def.price, shop.service.sold, model.money, 'order'));
   })() : '';
   const relics = shop.relics.map((offer, index) => {
@@ -1953,7 +1952,7 @@ function denWaresMarkup(model: Model): string {
   const plates = shop.engravings.map((offer, index) => {
     const def = ENGRAVING_DEFS[offer.id];
     return ware('engraving', index, offer.sold, tilt(seed + 40 + index), stencilPlate(offer.id, index),
-      attr(def.name, `Engraving · cut into a point of the dial · $${def.price}`, def.effect), def.name,
+      attr(def.name, `Engraving · cut into a point of the board · $${def.price}`, def.effect), def.name,
       priceButton('buy-engraving', index, def.price, offer.sold, model.money, 'cut it'));
   }).join('');
   const studyTaken = shop.mastery.some((offer) => offer.sold);
@@ -1965,28 +1964,28 @@ function denWaresMarkup(model: Model): string {
       attr(def.name, `Study · one a visit · $${PRICES.mastery}`, body), def.name,
       priceButton('buy-mastery', index, PRICES.mastery, offer.sold, model.money, 'study', studyTaken && !offer.sold ? 'one a visit' : null));
   }).join('');
-  const kept = model.millUpgrade > 0 ? `<p>An old mill cut still adds +${model.millUpgrade}.</p>` : '';
+  const kept = model.millUpgrade > 0 ? `<p>An earlier study still adds +${model.millUpgrade} to every mill.</p>` : '';
   return `<div class="wares-left">
       ${trayMarkup('stock', 'Stones', 'join your bag', stock, seed + 1)}
-      ${trayMarkup('service', 'Workshop', 'one job on a stone', service, seed + 3, 'Closed today')}
+      ${trayMarkup('service', 'Services', 'one job on a stone', service, seed + 3, 'Nothing today')}
       ${trayMarkup('stone', 'Inscriptions', 'cut into a stone', dies, seed + 2)}
     </div>
     <div class="wares-right">
-      ${trayMarkup('relic', 'Relics', 'kept on your case', relics, seed + 4, 'None left')}
+      ${trayMarkup('relic', 'Relics', 'kept beside your board', relics, seed + 4, 'None left')}
       ${trayMarkup('engraving', 'Engravings', 'cut into a point', plates, seed + 5, 'Every point is cut')}
       ${trayMarkup('mastery', 'Studies', 'one a visit', studies, seed + 6)}
     </div>
     <div class="receipt" style="${tilt(seed + 3, 2)}">
       <i class="nail" aria-hidden="true"></i>
-      <p>Round ${roman(model.round)} — kept.</p>
-      <p>Tallied ${model.roundScore} against ${model.target}.</p>
-      <p>The table pays <b>$${model.lastReward}</b>.</p>${kept}
+      <p>Measure ${roman(model.round)}, complete.</p>
+      <p>Scored ${model.roundScore} against ${model.target}.</p>
+      <p>Earned <b>$${model.lastReward}</b>.</p>${kept}
     </div>
-    <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>yours, for now</span></div></div>`;
+    <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>`;
 }
 
 function denMarkup(): string {
-  return `<section class="den" data-strain="0" aria-label="The trader's den">
+  return `<section class="den" data-strain="0" aria-label="The Workshop">
     ${denScene()}
     <div class="trader" id="trader">${trader()}</div>
     <p class="speech" id="speech" hidden></p>
@@ -1995,7 +1994,7 @@ function denMarkup(): string {
       <div class="counter-front"><i class="counter-panel" aria-hidden="true"></i></div>
       <div class="trader-hands-wrap">${traderHands()}</div>
       <div class="den-wares" id="den-wares"></div>
-      <div class="den-leave">${keyButton('leave', 'Back down to the instrument ↓', 'gilt lever')}</div>
+      <div class="den-leave">${keyButton('leave', 'Return to the board ↓', 'gilt lever')}</div>
     </div>
     <svg class="snatch" id="snatch" aria-hidden="true"></svg>
     <div class="drops" id="drops" aria-hidden="true"></div>
@@ -2034,7 +2033,7 @@ function engravingPickMarkup(model: Model): string {
     return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-label="Point ${point.id + 1}">${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
   const chosen = picking.pos == null
-    ? 'Choose a point on the dial.'
+    ? 'Choose a point on the board.'
     : `Point ${roman(picking.pos + 1)}: ${(model.engravings[picking.pos] ?? []).map((id) => ENGRAVING_DEFS[id].name).concat(def.name).join(' · ')}`;
   return `<div class="tray engrave-tray" data-act="sheet">
     <header class="tray-head">
@@ -2069,10 +2068,10 @@ function bagMarkup(model: Model): string {
   const piles: [string, Stone[]][] = model.phase === 'playing'
     ? [
         ['Waiting in the bag', model.bag],
-        ['In the drawer', model.hand],
-        ['On the dial', model.board.filter((stone): stone is Stone => !!stone)],
+        ['In your hand', model.hand],
+        ['On the board', model.board.filter((stone): stone is Stone => !!stone)],
         ['Set aside', model.discard],
-        ['Spent this round', model.ashes],
+        ['Spent this Measure', model.ashes],
       ]
     : [['The collection', model.stones]];
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
@@ -2080,12 +2079,12 @@ function bagMarkup(model: Model): string {
   return `<div class="tray collection" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${pouch(4)}</div>
-      <div><p class="hand-eyebrow">The bag, tipped out</p>
+      <div><p class="hand-eyebrow">The bag, opened</p>
       <h2 class="hand-title">${model.stones.length} stones</h2>
       <p class="hand-note">${tally}</p></div>
     </header>
     <div class="piles">${sections || '<p class="hand-note">The bag is empty.</p>'}</div>
-    <div class="tray-actions">${keyButton('close-bag', 'Pour them back')}</div>
+    <div class="tray-actions">${keyButton('close-bag', 'Return them to the bag')}</div>
   </div>`;
 }
 
@@ -2113,7 +2112,7 @@ function servicePickMarkup(model: Model): string {
   return `<div class="tray service-tray" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${serviceTicket(offer.id)}</div>
-      <div><p class="hand-eyebrow">Workshop · $${def.price}</p>
+      <div><p class="hand-eyebrow">Service · $${def.price}</p>
       <h2 class="hand-title">${def.name}</h2>
       <p class="hand-note">${def.effect}</p></div>
     </header>
@@ -2131,7 +2130,7 @@ function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null)
   if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth 10.` : 'Choose a colour for the new stone.';
   if (!stone) return 'Choose a stone.';
   const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
-  if (id === 'cull') return `${name} leaves the run for good.`;
+  if (id === 'cull') return `${name} leaves the Attempt for good.`;
   if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. It stays a ${INTRINSIC_DEFS[intrinsicOf(stone)].name}.` : 'Now choose a different colour.';
   if (id === 'replicate') return `A second ${name} joins the bag.`;
   return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
@@ -2161,10 +2160,10 @@ function debugMarkup(): string {
   const types = STONE_TYPES.map((type) => `<option value="${type}">${STONE_DEFS[type].name}</option>`).join('');
   const strain = ['auto', '0', '1', '2', '3', '4'].map((tier) => `<button type="button" class="dbg-chip" data-act="debug-strain" data-tier="${tier}">${tier === 'auto' ? 'auto' : tier}</button>`).join('');
   return `<p class="eyebrow">Debug</p>
-    <p id="debug-seed" class="fine">No run yet</p>
+    <p id="debug-seed" class="fine">No Attempt yet</p>
     <div class="dbg-strain"><span>Strain</span>${strain}</div>
     <label>Seed <input id="dbg-seed" inputmode="numeric" /></label>
-    <button type="button" class="btn" data-act="debug-seed">Start seeded run</button>
+    <button type="button" class="btn" data-act="debug-seed">Start seeded Attempt</button>
     <label>Grant $ <input id="dbg-money" inputmode="numeric" value="10" /></label>
     <button type="button" class="btn" data-act="debug-money">Grant</button>
     <label>Relic <select id="dbg-relic">${relics}</select></label>
@@ -2179,8 +2178,8 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-target">Set target</button>
     <label>Actions <input id="dbg-actions" inputmode="numeric" /></label>
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
-    <button type="button" class="btn" data-act="debug-restart">Restart round</button>
-    <button type="button" class="btn" data-act="debug-hold">Hold round</button>
+    <button type="button" class="btn" data-act="debug-restart">Restart Measure</button>
+    <button type="button" class="btn" data-act="debug-hold">Hold Measure</button>
     <button type="button" class="btn" data-act="debug-crescendo">Play a crescendo</button>
-    <p class="fine">Backtick toggles this panel. Strain overrides only the instrument's mood, never the rules.</p>`;
+    <p class="fine">Backtick toggles this panel. Strain changes only how the table looks and sounds, never the rules.</p>`;
 }

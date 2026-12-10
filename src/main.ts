@@ -1,4 +1,6 @@
-import '@fontsource/limelight/400.css';
+import '@fontsource/eb-garamond/400.css';
+import '@fontsource/eb-garamond/400-italic.css';
+import '@fontsource/eb-garamond/600.css';
 import '@fontsource/im-fell-english/400.css';
 import '@fontsource/im-fell-english/400-italic.css';
 import '@fontsource/im-fell-english-sc/400.css';
@@ -715,7 +717,7 @@ async function resolve(result: ActionResult) {
   } else if (result.outcome === 'lose') {
     sound.lose();
     session.banner = 'Out of actions';
-    session.quip = 'The spring is spent.';
+    session.quip = null;
     paint();
     await wait(620);
   }

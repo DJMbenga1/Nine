@@ -3,7 +3,9 @@
  * drawn by the same functions the game uses. If it looks wrong here, it looks
  * wrong in the game.
  */
-import '@fontsource/limelight/400.css';
+import '@fontsource/eb-garamond/400.css';
+import '@fontsource/eb-garamond/400-italic.css';
+import '@fontsource/eb-garamond/600.css';
 import '@fontsource/im-fell-english/400.css';
 import '@fontsource/im-fell-english/400-italic.css';
 import '@fontsource/im-fell-english-sc/400.css';
@@ -47,7 +49,7 @@ import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEF
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
 import type { ServiceId } from './game/types';
-import { MAKER_PLATE, QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
+import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { BOUGHT, FAREWELL, GREET } from './trader';
 
 installTextures();
@@ -192,7 +194,7 @@ function strain(): string {
   const rows = TIERS.map((tier) => `<tr>
     <th><span class="numeral">${roman(tier + 1)}</span>${TIER_NAMES[tier]}</th>
     <td class="power">${tier === 0 ? `under ${TIER_AT[0]}` : `${TIER_AT[tier - 1]}+`}</td>
-    <td>${TIER_NOTES[tier]}<div class="plate-text">${MAKER_PLATE[tier]}</div><div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
+    <td>${TIER_NOTES[tier]}<div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
     <td><a class="key" href="./?strain=${tier}"><span>Open at ${roman(tier + 1)}</span></a></td>
   </tr>`).join('');
   return `<p class="memo dark">Build power counts relics, engravings, inscriptions, studies, stone growth and rounds survived. Five thresholds set how the machine behaves. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>

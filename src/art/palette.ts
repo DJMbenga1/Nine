@@ -2,8 +2,12 @@ import type { Color } from '../game/types';
 
 /**
  * The Nine Inks. Every pixel of Ninefold is one of these, or one of these
- * laid thinly over another. No tenth colour, no blends between them:
- * shading is done the way an engraver does it, with lines.
+ * laid thinly over another. No blends between them: shading is done the way
+ * an engraver does it, with lines.
+ *
+ * A tenth ink, ash, is kept back. It appears only where something cannot be
+ * accounted for: Beyond the Ninth, and the Omens when they come. It is never
+ * used for a stone, a price or a rule.
  */
 export const INK = {
   lacquer: '#17120d',
@@ -15,20 +19,22 @@ export const INK = {
   oxblood: '#8e2c22',
   lapis: '#24466f',
   verdigris: '#2f6b57',
+  ash: '#74677f',
 } as const;
 
 export type InkName = keyof typeof INK;
 
 export const INK_NOTES: Record<InkName, string> = {
-  lacquer: 'The casing, the needles, every cut line. Warm black, never pure.',
+  lacquer: 'Soot: the case, the needles, every cut line. Warm black, never pure.',
   umber: 'Wood, leather, the shadow side of brass.',
   bone: 'The dial face and every page. Aged ivory, not white.',
   vellum: 'Old paper, worn edges, text that should step back.',
-  brass: 'Bezels, rivets, frames. The instrument itself.',
-  gilt: 'Polished brass where the light lands. Used for what matters now.',
-  oxblood: 'Red stones. Warnings. The overload zone.',
+  brass: 'Aged brass: bezels, rivets, frames, the instruments.',
+  gilt: 'Candlelight on brass. Used for what matters now.',
+  oxblood: 'Red stones. Warm accents. The far end of a gauge.',
   lapis: 'Blue stones. Ruled lines in the notebook.',
   verdigris: 'Green stones. Felt. Brass that has been loved too long.',
+  ash: 'The tenth ink, held back. Only for what cannot be accounted for.',
 };
 
 /** One ink per stone colour. A prismatic stone is all three; where one line must stand for it, gilt does. */

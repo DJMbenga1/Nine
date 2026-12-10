@@ -16,9 +16,9 @@ export const MILESTONES: readonly Milestone[] = [
   { at: 3, name: 'In tune' },
   { at: 5, name: 'Ringing' },
   { at: 8, name: 'Sympathetic strings' },
-  { at: 12, name: 'Feedback!' },
-  { at: 16, name: 'Somebody stop it' },
-  { at: 21, name: 'The strings are on fire' },
+  { at: 12, name: 'Cascade' },
+  { at: 16, name: 'The room is listening' },
+  { at: 21, name: 'Never yet recorded' },
 ];
 
 /** How loud the celebration is: 0 for a lone mill, up to 5 past the last milestone. */
@@ -45,7 +45,7 @@ export function advance(chain: number, hits: number): number {
   return hits > 0 ? chain + hits : 0;
 }
 
-const SLACK = ['Slack.', 'Out of tune.', 'The strings sigh.', 'Plink.', 'Retune. Go again.', 'Thwump.'];
+const SLACK = ['The strings fall still.', 'Quiet again.', 'The ringing fades.', 'Still.', 'The note dies away.', 'Silence.'];
 
 export function slackLine(salt: number): string {
   return SLACK[((salt * 2654435761) >>> 0) % SLACK.length];

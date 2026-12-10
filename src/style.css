@@ -20,12 +20,18 @@
   --oxblood: #8e2c22;
   --lapis: #24466f;
   --verdigris: #2f6b57;
+  /* The tenth ink: only for what cannot be accounted for. */
+  --ash: #74677f;
 
   --shade: rgba(23, 18, 13, 0.55);
   --shade-soft: rgba(23, 18, 13, 0.3);
 
-  --display: 'Limelight', 'Bodoni Moda', serif;
-  --text: 'IM Fell English', Palatino, Georgia, serif;
+  /* Titles, menus and manuscript headings: a restrained old serif in small capitals. */
+  --display: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
+  /* Rules and mechanical descriptions: the most legible face on the page. */
+  --text: 'EB Garamond', Garamond, Palatino, Georgia, serif;
+  /* Flavor and historical notes: one sentence of old type, in italic. */
+  --flavor: 'IM Fell English', Palatino, Georgia, serif;
   --label: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
   --figure: 'Bodoni Moda', 'Didot', Georgia, serif;
   --hand: 'Caveat', 'Bradley Hand', cursive;
