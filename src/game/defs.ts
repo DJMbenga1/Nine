@@ -227,6 +227,15 @@ export const HOURGLASS_ACTIONS = 3;
 export const HAND_SIZE = 4;
 export const BASE_VALUE = 10;
 
+/** Starting color counts. Weights are relative and currently sum to 100. */
+export const STARTING_BAGS: readonly { counts: readonly [number, number, number]; weight: number }[] = [
+  { counts: [5, 5, 5], weight: 15 },
+  { counts: [7, 5, 3], weight: 25 },
+  { counts: [8, 5, 2], weight: 25 },
+  { counts: [7, 6, 2], weight: 20 },
+  { counts: [9, 4, 2], weight: 15 },
+];
+
 export interface EngravingDef {
   id: EngravingId;
   name: string;

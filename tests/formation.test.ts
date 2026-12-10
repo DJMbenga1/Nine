@@ -14,7 +14,7 @@ import {
 } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Stone } from '../src/game/types';
-import { arrange, idsWhere, stone } from './helpers';
+import { arrange, colorsBySize, stone } from './helpers';
 
 function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
   const board = emptyBoard();
@@ -232,8 +232,9 @@ describe('formations', () => {
   });
 
   it('matches a linked preview to the placement', () => {
-    const reds = idsWhere(createRun(3), 'red');
-    const blues = idsWhere(createRun(3), 'blue');
+    const [primary, other] = colorsBySize(createRun(3));
+    const reds = primary.ids;
+    const blues = other.ids;
     const state = arrange(createRun(3), {
       hand: [reds[3], blues[0], blues[1], blues[2]],
       board: { 0: reds[0], 1: reds[1], 2: reds[2], 6: reds[4] },
@@ -251,7 +252,7 @@ describe('formations', () => {
   it('holds a cleared round until the player ends it, and paying out lowers the clear bonus', () => {
     const script = (hold: boolean) => {
       let state = setHoldRound(createRun(12), hold);
-      const reds = idsWhere(state, 'red');
+      const reds = colorsBySize(state)[0].ids;
       state = arrange(state, { hand: reds.slice(0, 4), target: 20, actions: 6 });
       state = placeStone(state, state.hand.findIndex((entry) => entry.id === reds[0]), 0).state;
       state = placeStone(state, state.hand.findIndex((entry) => entry.id === reds[1]), 1).state;

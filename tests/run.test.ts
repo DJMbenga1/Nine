@@ -18,7 +18,7 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import type { GameState } from '../src/game/types';
-import { arrange, idsWhere } from './helpers';
+import { arrange, colorsBySize, idsWhere } from './helpers';
 
 function census(state: GameState): string[] {
   const ids = allStones(state).map((stone) => stone.id);
@@ -37,10 +37,11 @@ describe('rounds, economy, and determinism', () => {
     expect(run.bag).toHaveLength(11);
     expect(run.board.every((point) => point == null)).toBe(true);
     expect(allStones(run).every((stone) => stone.type === 'ordinary' && stone.baseValue === 10)).toBe(true);
-    const colors = allStones(run).map((stone) => stone.color).sort();
-    expect(colors.filter((color) => color === 'red')).toHaveLength(5);
-    expect(colors.filter((color) => color === 'blue')).toHaveLength(5);
-    expect(colors.filter((color) => color === 'green')).toHaveLength(5);
+    const colors = allStones(run).map((stone) => stone.color);
+    expect(colors).toHaveLength(15);
+    for (const color of ['red', 'blue', 'green'] as const) {
+      expect(colors.filter((entry) => entry === color).length).toBeGreaterThanOrEqual(2);
+    }
 
     const again = createRun(42);
     expect(again.hand.map((stone) => stone.id)).toEqual(run.hand.map((stone) => stone.id));
@@ -97,8 +98,9 @@ describe('rounds, economy, and determinism', () => {
 
   it('resolves the last action before defeat, and a scoring last action can still win', () => {
     let state = createRun(11);
-    const reds = idsWhere(state, 'red');
-    const blue = idsWhere(state, 'blue')[0];
+    const [primary, other] = colorsBySize(state);
+    const reds = primary.ids;
+    const blue = other.ids[0];
     state = arrange(state, {
       hand: [reds[2], reds[3], reds[4], blue],
       board: { 0: reds[0], 1: reds[1] },
@@ -179,7 +181,7 @@ describe('rounds, economy, and determinism', () => {
     );
     expect(retry.reason).toBe('engraved');
 
-    const rubyId = idsWhere(state, 'blue')[0];
+    const rubyId = colorsBySize(state)[0].ids[0];
     state = upgradeStone(state, rubyId, 'ruby');
     let played = leaveShop(state);
     expect(played.round).toBe(2);
@@ -193,9 +195,11 @@ describe('rounds, economy, and determinism', () => {
     expect(allStones(played).find((stone) => stone.id === rubyId)?.baseValue).toBe(10);
     expect(census(played)).toEqual(census(state));
 
-    const otherBlues = idsWhere(played, 'blue').filter((id) => id !== rubyId);
+    const millColor = allStones(played).find((stone) => stone.id === rubyId)?.color ?? 'red';
+    const otherBlues = idsWhere(played, millColor).filter((id) => id !== rubyId);
+    const filler = allStones(played).find((stone) => stone.color !== millColor)?.id ?? otherBlues[0];
     played = arrange(played, {
-      hand: [rubyId, otherBlues[0], otherBlues[1], idsWhere(played, 'red')[0]],
+      hand: [rubyId, otherBlues[0], otherBlues[1], filler],
       target: 1,
     });
     let step = placeStone(played, 0, 0).state;
@@ -276,7 +280,7 @@ describe('rounds, economy, and determinism', () => {
 
   it('can clear the first target by forming and reforming one mill', () => {
     let state = createRun(15);
-    const reds = idsWhere(state, 'red');
+    const reds = colorsBySize(state)[0].ids;
     state = arrange(state, { hand: reds.slice(0, 4), target: 60 });
     state = placeStone(state, 0, 0).state;
     state = placeStone(state, state.hand.findIndex((stone) => stone.id === reds[1]), 1).state;

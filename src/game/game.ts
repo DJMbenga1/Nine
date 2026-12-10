@@ -8,6 +8,7 @@ import {
   HOURGLASS_ACTIONS,
   MIN_BAG,
   PRICES,
+  STARTING_BAGS,
   RELIC_IDS,
   SERVICE_IDS,
   SPECIAL_TYPES,
@@ -19,7 +20,7 @@ import {
   hasRelic,
   targetForRound,
 } from './defs';
-import { shuffle } from './rng';
+import { nextInt, shuffle } from './rng';
 import { evaluateTransition } from './scoring';
 import type {
   ActionResult,
@@ -31,6 +32,7 @@ import type {
   Motion,
   RelicId,
   ServiceId,
+  Rng,
   Shop,
   Snapshot,
   Stone,
@@ -41,10 +43,10 @@ const COLORS: readonly Color[] = ['red', 'blue', 'green'];
 
 export function createRun(seed: number): GameState {
   const normalized = seed >>> 0;
-  const bag = startingStones();
+  const opened = startingStones({ state: normalized });
   const state: GameState = {
     seed: normalized,
-    rng: { state: normalized },
+    rng: opened.rng,
     round: 1,
     endless: false,
     score: 0,
@@ -63,7 +65,7 @@ export function createRun(seed: number): GameState {
     relics: [],
     relicsAcquired: [],
     nextStoneId: 16,
-    bag,
+    bag: opened.stones,
     hand: [],
     discard: [],
     board: emptyBoard(),
@@ -398,11 +400,18 @@ export function setActions(state: GameState, actions: number): GameState {
   return conclude(next).state;
 }
 
-function startingStones(): Stone[] {
+function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
+  const picked = weightedIndex(rng, STARTING_BAGS.map((row) => row.weight));
+  const row = STARTING_BAGS[picked.index];
+  const colors = shuffle(picked.rng, [...COLORS]);
+  const countOf: Record<Color, number> = { red: 0, blue: 0, green: 0 };
+  colors.items.forEach((color, index) => {
+    countOf[color] = row.counts[index];
+  });
   const stones: Stone[] = [];
   let n = 1;
   for (const color of COLORS) {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < countOf[color]; i++) {
       stones.push({
         id: `s${String(n).padStart(2, '0')}`,
         color,
@@ -412,7 +421,18 @@ function startingStones(): Stone[] {
       n += 1;
     }
   }
-  return stones;
+  return { rng: colors.rng, stones };
+}
+
+function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index: number } {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const drawn = nextInt(rng, total);
+  let cursor = 0;
+  for (let index = 0; index < weights.length; index++) {
+    cursor += weights[index];
+    if (drawn.value < cursor) return { rng: drawn.rng, index };
+  }
+  return { rng: drawn.rng, index: weights.length - 1 };
 }
 
 function beginRound(state: GameState): GameState {
