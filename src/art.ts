@@ -1,0 +1,67 @@
+import type { Color, Stone, StoneType } from './game/types';
+
+export function gradientDefs(): string {
+  return `
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <radialGradient id="grad-red" cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="#f0b0aa"/>
+          <stop offset="38%" stop-color="#b4232a"/>
+          <stop offset="100%" stop-color="#5c1418"/>
+        </radialGradient>
+        <radialGradient id="grad-blue" cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="#c5d6f4"/>
+          <stop offset="40%" stop-color="#2c5cab"/>
+          <stop offset="100%" stop-color="#142848"/>
+        </radialGradient>
+        <radialGradient id="grad-green" cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="#c6e6c4"/>
+          <stop offset="42%" stop-color="#1f7a45"/>
+          <stop offset="100%" stop-color="#123822"/>
+        </radialGradient>
+      </defs>
+    </svg>`;
+}
+
+export function stoneSvg(stone: Pick<Stone, 'color' | 'type'>): string {
+  return `<svg viewBox="0 0 64 64" class="stone-art" aria-hidden="true">${body(stone.color)}${glyph(stone.type)}${stone.type === 'prism' ? '<circle cx="32" cy="32" r="28" fill="none" stroke="#f6edd8" stroke-width="1.1" stroke-dasharray="2.4 2.2" opacity="0.85"/>' : ''}</svg>`;
+}
+
+function body(color: Color): string {
+  const fill = `url(#grad-${color})`;
+  const stroke = '#f4e7cf';
+  if (color === 'blue') {
+    return `<rect x="8" y="10" width="48" height="48" rx="14" fill="rgba(0,0,0,.38)"/><rect x="8" y="8" width="48" height="48" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><ellipse cx="24" cy="20" rx="8" ry="4.5" fill="#fff" opacity="0.18"/>`;
+  }
+  if (color === 'green') {
+    return `<polygon points="32,8 55,20 55,48 32,60 9,48 9,20" fill="rgba(0,0,0,.38)"/><polygon points="32,6 55,18 55,46 32,58 9,46 9,18" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="26" cy="22" rx="7" ry="4" fill="#fff" opacity="0.16"/>`;
+  }
+  return `<circle cx="32" cy="34" r="25" fill="rgba(0,0,0,.38)"/><circle cx="32" cy="32" r="25" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><ellipse cx="25" cy="22" rx="8" ry="4.5" fill="#fff" opacity="0.18"/>`;
+}
+
+function glyph(type: StoneType): string {
+  const mark = GLYPHS[type];
+  return `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#3a2212" stroke-width="2.6" opacity="0.45" transform="translate(0 0.7)">${mark}</g><g stroke="#f8f1e4" stroke-width="1.7">${mark}</g></g>`;
+}
+
+const GLYPHS: Record<StoneType, string> = {
+  ordinary: '<circle cx="32" cy="32" r="6.5"/>',
+  golden: '<circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="3" fill="#f8f1e4" stroke="none"/>',
+  ruby: '<path d="M32 19 L44 32 L32 45 L20 32 Z"/>',
+  mercury: '<path d="M22 42 L42 22 M42 22 H33 M42 22 V31"/>',
+  crown: '<path d="M18 42 H46 L43 28 L37 34 L32 21 L27 34 L21 28 Z" fill="#f8f1e4" fill-opacity="0.18"/>',
+  emerald: '<path d="M32 44 C32 44 20 34 23 24 C28 29 32 20 32 20 C32 20 36 29 41 24 C44 34 32 44 32 44 Z"/>',
+  sapphire: '<path d="M32 18 L35.2 28.8 L46 32 L35.2 35.2 L32 46 L28.8 35.2 L18 32 L28.8 28.8 Z" fill="#f8f1e4" fill-opacity="0.15"/>',
+  prism: '<path d="M32 18 L46 44 H18 Z"/>',
+};
+
+export function millMark(): string {
+  return `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+    <g fill="none" stroke="#e4c98a" stroke-width="2" stroke-linejoin="round">
+      <rect x="6" y="6" width="52" height="52"/>
+      <rect x="18" y="18" width="28" height="28"/>
+      <rect x="28" y="28" width="8" height="8"/>
+      <path d="M32 6 V28 M32 36 V58 M6 32 H28 M36 32 H58"/>
+    </g>
+  </svg>`;
+}

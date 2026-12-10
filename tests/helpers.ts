@@ -1,0 +1,65 @@
+import { completeMillIds, emptyBoard } from '../src/game/board';
+import { allStones } from '../src/game/game';
+import type { Color, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+
+export function stone(partial: Partial<Stone> & Pick<Stone, 'id'>): Stone {
+  return {
+    color: 'red',
+    type: 'ordinary',
+    baseValue: 10,
+    ...partial,
+  };
+}
+
+export function idsWhere(state: GameState, color: Color, type?: StoneType): string[] {
+  return allStones(state)
+    .filter((entry) => entry.color === color && (type == null || entry.type === type))
+    .map((entry) => entry.id);
+}
+
+/** Move specific stones into the hand and onto the board. Every stone stays in exactly one zone. */
+export function arrange(
+  state: GameState,
+  opts: {
+    hand?: string[];
+    board?: Record<number, string>;
+    relics?: RelicId[];
+    millUpgrade?: number;
+    actions?: number;
+    target?: number;
+    money?: number;
+    scoredLines?: number[];
+    firstMillScored?: boolean;
+  },
+): GameState {
+  const byId = new Map(allStones(state).map((entry) => [entry.id, entry]));
+  const used = new Set<string>();
+  const take = (id: string): Stone => {
+    if (used.has(id)) throw new Error(`Stone ${id} was arranged twice.`);
+    const found = byId.get(id);
+    if (!found) throw new Error(`Stone ${id} is not in the run.`);
+    used.add(id);
+    return found;
+  };
+  const hand = (opts.hand ?? []).map(take);
+  const board = emptyBoard();
+  for (const [pos, id] of Object.entries(opts.board ?? {})) {
+    board[Number(pos)] = take(id);
+  }
+  return {
+    ...state,
+    hand,
+    board,
+    bag: allStones(state).filter((entry) => !used.has(entry.id)),
+    discard: [],
+    completedMills: completeMillIds(board),
+    relics: opts.relics ?? state.relics,
+    relicsAcquired: opts.relics ?? state.relicsAcquired,
+    millUpgrade: opts.millUpgrade ?? state.millUpgrade,
+    actions: opts.actions ?? state.actions,
+    target: opts.target ?? state.target,
+    money: opts.money ?? state.money,
+    scoredLines: opts.scoredLines ?? state.scoredLines,
+    firstMillScored: opts.firstMillScored ?? state.firstMillScored,
+  };
+}
