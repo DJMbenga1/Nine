@@ -256,8 +256,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     dragGhost.style.left = `${event.clientX}px`;
     dragGhost.style.top = `${event.clientY}px`;
-    const under = document.elementFromPoint(event.clientX, event.clientY);
-    const seat = under?.closest?.('.seat') as HTMLElement | null;
+    const seat = nearestDropSeat(event.clientX, event.clientY);
     hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
   });
 
@@ -267,14 +266,38 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pointerDrag = null;
     dragGhost.hidden = true;
     if (!active) return;
-    const under = document.elementFromPoint(event.clientX, event.clientY);
-    const seat = under?.closest?.('.seat') as HTMLElement | null;
-    if (seat) {
-      const pos = Number(seat.dataset.pos);
-      if (hooks.canDrop(pos)) hooks.drop(pos);
-    }
+    const seat = nearestDropSeat(event.clientX, event.clientY);
+    if (seat) hooks.drop(Number(seat.dataset.pos));
     hooks.dragEnd();
   });
+
+  /** A release counts when it is clearly closer to a legal point than to any other point. */
+  function nearestDropSeat(clientX: number, clientY: number): HTMLElement | null {
+    const seats = [...root.querySelectorAll<HTMLElement>('.seat')];
+    const centers = seats.map((seat) => {
+      const rect = seat.getBoundingClientRect();
+      return {
+        seat,
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    });
+    let best: { seat: HTMLElement; dist: number } | null = null;
+    for (const entry of centers) {
+      const pos = Number(entry.seat.dataset.pos);
+      if (!hooks.canDrop(pos)) continue;
+      let neighbor = Infinity;
+      for (const other of centers) {
+        if (other === entry) continue;
+        const gap = Math.hypot(entry.x - other.x, entry.y - other.y);
+        if (gap > 0 && gap < neighbor) neighbor = gap;
+      }
+      const dist = Math.hypot(clientX - entry.x, clientY - entry.y);
+      const reach = neighbor * 0.48;
+      if (dist <= reach && (!best || dist < best.dist)) best = { seat: entry.seat, dist };
+    }
+    return best?.seat ?? null;
+  }
 
   root.addEventListener('pointerover', (event) => {
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
