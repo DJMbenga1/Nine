@@ -17,13 +17,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   },
   golden: {
     type: 'golden',
-    name: 'Golden',
+    name: 'Gilded',
     ability: 'Earn $1 whenever this stone scores. It still scores its base value.',
     special: true,
   },
   ruby: {
     type: 'ruby',
-    name: 'Ruby',
+    name: 'Growth',
     ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the run.',
     special: true,
   },
@@ -35,8 +35,8 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   },
   crown: {
     type: 'crown',
-    name: 'Crown',
-    ability: 'Doubles its own scoring contribution when the action completes two mills at once.',
+    name: 'Sovereign',
+    ability: 'Doubles its own scoring contribution when the action completes two or more mills at once.',
     special: true,
   },
   emerald: {
@@ -190,7 +190,7 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
   carve: {
     id: 'carve',
     name: 'Carve',
-    effect: 'Add an ordinary stone of a color you choose. It starts at 10.',
+    effect: 'Add an ordinary Stone of a color you choose. It starts at 10.',
     price: PRICES.carve,
   },
   cull: {

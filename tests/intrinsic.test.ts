@@ -1,0 +1,451 @@
+import { describe, expect, it } from 'vitest';
+import { CLASSIC, emptyBoard } from '../src/game/board';
+import { balanceAmount } from '../src/game/instruments';
+import {
+  allStones,
+  buyService,
+  buyStock,
+  createRun,
+  placeStone,
+  previewPlace,
+  restartRound,
+  setTarget,
+} from '../src/game/game';
+import { INTRINSIC_IDS, rarityOf, readingOrder, rollStockStone } from '../src/game/intrinsic';
+import { evaluateTransition } from '../src/game/scoring';
+import type { Color, EngravingId, IntrinsicId, Rarity, Stone } from '../src/game/types';
+import { arrange, colorsBySize, stone } from './helpers';
+
+function line(
+  entries: [number, Stone][],
+  patch: Partial<Parameters<typeof evaluateTransition>[0]> = {},
+) {
+  const board = emptyBoard();
+  for (const [pos, entry] of entries) board[pos] = entry;
+  return evaluateTransition({
+    board,
+    previousCompleted: [],
+    scoredLines: [],
+    relics: [],
+    millUpgrade: 0,
+    firstMillScored: false,
+    action: 'place',
+    movedStoneId: null,
+    ...patch,
+  });
+}
+
+function red(id: string, intrinsic?: IntrinsicId, baseValue = 10): Stone {
+  return stone({ id, color: 'red', intrinsic, rarity: intrinsic ? rarityOf(intrinsic) : 'common', baseValue });
+}
+
+describe('intrinsic stones', () => {
+  it('reads a horizontal mill from left to right', () => {
+    expect(readingOrder([4, 5, 6], CLASSIC.points)).toEqual([6, 5, 4]);
+    expect(readingOrder([0, 1, 2], CLASSIC.points)).toEqual([0, 1, 2]);
+  });
+
+  it('pays gold when the stone scores and not when resonance reaches it', () => {
+    const scored = line([
+      [0, red('g', 'gold')],
+      [1, red('a')],
+      [2, red('b')],
+    ]);
+    expect(scored.points).toBe(30);
+    expect(scored.money).toEqual([{ source: 'Gold', amount: 1, stoneId: 'g', position: 0 }]);
+    expect(scored.removed).toEqual([]);
+
+    const echoed = line([
+      [0, red('g', 'gold')],
+      [1, red('a')],
+      [2, red('b')],
+      [3, red('c')],
+      [4, red('d')],
+    ], { previousCompleted: [0] });
+    expect(echoed.resonance.length).toBeGreaterThan(0);
+    expect(echoed.money.filter((gain) => gain.stoneId === 'g')).toEqual([]);
+  });
+
+  it('grows a ruby after the action and again for each mill', () => {
+    const scored = line([
+      [0, red('gem', 'ruby', 10)],
+      [1, red('a')],
+      [2, red('b')],
+      [6, red('c')],
+      [7, red('d')],
+    ]);
+    expect(scored.mills).toHaveLength(2);
+    expect(scored.mills.every((mill) => mill.total === 50)).toBe(true);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
+  });
+
+  it('scores ember twice and names it for removal without mutating the preview', () => {
+    const scored = line([
+      [0, red('e', 'ember')],
+      [1, red('a')],
+      [2, red('b')],
+    ]);
+    expect(scored.points).toBe(40);
+    expect(scored.removed).toEqual(['e']);
+    const parts = scored.mills[0]?.parts.filter((part) => part.stoneId === 'e') ?? [];
+    expect(parts).toHaveLength(2);
+    expect(parts[1]?.notes[0]).toBe('Ember again');
+  });
+
+  it('doubles a crown that already stands in another mill, and only once', () => {
+    const joined = line([
+      [0, red('a')],
+      [1, red('crown', 'crown')],
+      [2, red('b')],
+      [9, red('c')],
+      [17, red('d')],
+    ]);
+    const crown = joined.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'crown'));
+    expect(crown.length).toBeGreaterThanOrEqual(2);
+    expect(crown.every((part) => part.amount === 20)).toBe(true);
+
+    const aside = line([
+      [0, red('crown', 'crown')],
+      [1, red('a')],
+      [2, red('b')],
+      [9, red('c')],
+      [17, red('d')],
+    ]);
+    expect(aside.mills.flatMap((mill) => mill.parts).find((part) => part.stoneId === 'crown')?.amount).toBe(10);
+  });
+
+  it('triples a lone void and withholds the multiplier when a second void joins', () => {
+    const alone = line([
+      [0, red('v', 'void')],
+      [1, red('a')],
+      [2, red('b')],
+    ]);
+    expect(alone.mills[0]?.parts.find((part) => part.stoneId === 'v')?.amount).toBe(30);
+
+    const pair = line([
+      [0, red('v', 'void')],
+      [1, red('w', 'void')],
+      [2, red('b')],
+    ]);
+    expect(pair.mills[0]?.parts.every((part) => part.amount === 10)).toBe(true);
+  });
+
+  it('copies only the preceding innate ability', () => {
+    const blind = line([
+      [0, red('m', 'mirror')],
+      [1, red('g', 'gold')],
+      [2, red('a')],
+    ]);
+    expect(blind.money.map((gain) => gain.stoneId)).toEqual(['g']);
+
+    const copied = line([
+      [0, red('g', 'gold')],
+      [1, red('m', 'mirror')],
+      [2, red('a')],
+    ]);
+    expect(copied.money.map((gain) => gain.stoneId).sort()).toEqual(['g', 'm']);
+    expect(copied.mills[0]?.parts.find((part) => part.stoneId === 'm')?.notes).toContain('Mirrors Gold');
+
+    const mirrors = line([
+      [0, red('a', 'mirror')],
+      [1, red('b', 'mirror')],
+      [2, red('c')],
+    ]);
+    expect(mirrors.points).toBe(30);
+    expect(mirrors.money).toEqual([]);
+
+    const burned = line([
+      [0, red('e', 'ember')],
+      [1, red('m', 'mirror')],
+      [2, red('a')],
+    ]);
+    expect(burned.removed.sort()).toEqual(['e', 'm']);
+    expect(burned.points).toBe(50);
+
+    const beside = line([
+      [0, red('v', 'void')],
+      [1, red('m', 'mirror')],
+      [2, red('a')],
+    ]);
+    expect(beside.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(10);
+    expect(beside.mills[0]?.parts.find((part) => part.stoneId === 'v')?.amount).toBe(30);
+
+    const empty = line([
+      [0, red('a')],
+      [1, red('m', 'mirror')],
+      [2, red('b')],
+    ]);
+    const mirror = empty.mills[0]?.parts.find((part) => part.stoneId === 'm');
+    expect(mirror?.amount).toBe(10);
+    expect(mirror?.notes.join(' ')).not.toContain('Void');
+  });
+
+  it('lets eternal retrigger the other stones once, including a copied ember, and then stops', () => {
+    const scored = line([
+      [0, red('e', 'eternal')],
+      [1, red('gem', 'ruby')],
+      [2, red('a')],
+    ]);
+    expect(scored.points).toBe(50);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
+    expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Retrigger'))).toHaveLength(2);
+
+    const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);
+    marked[1] = ['empowered'];
+    const engraved = line([
+      [0, red('e', 'eternal')],
+      [1, red('gem', 'ruby')],
+      [2, red('a')],
+    ], { engravings: marked });
+    const rubyParts = engraved.mills[0]?.parts.filter((part) => part.stoneId === 'gem') ?? [];
+    expect(rubyParts.map((part) => part.amount).sort()).toEqual([10, 30]);
+
+    const crowd = line([
+      [0, red('a', 'eternal')],
+      [1, red('b', 'eternal')],
+      [2, red('c', 'eternal')],
+    ]);
+    expect(crowd.mills[0]?.parts).toHaveLength(9);
+    expect(crowd.points).toBe(90);
+
+    const reflected = line([
+      [0, red('e', 'eternal')],
+      [1, red('m', 'mirror')],
+      [2, red('a')],
+    ]);
+    expect(reflected.points).toBe(70);
+    expect(reflected.mills[0]?.parts.length).toBeLessThan(12);
+  });
+
+  it('keeps a gilded inscription beside innate gold', () => {
+    const scored = line([
+      [0, stone({ id: 'g', color: 'red', intrinsic: 'gold', type: 'golden' })],
+      [1, red('a')],
+      [2, red('b')],
+    ]);
+    expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
+    expect(scored.points).toBe(30);
+  });
+
+  it('treats a naturally prismatic stone as wild and ignores it for the balance', () => {
+    const mixed = line([
+      [0, stone({ id: 'p', color: 'prismatic', intrinsic: 'stone' })],
+      [1, red('a')],
+      [2, red('b')],
+    ]);
+    expect(mixed.mills).toHaveLength(1);
+    expect(mixed.mills[0]?.color).toBe('red');
+    const blank = line([
+      [0, stone({ id: 'a', color: 'prismatic' })],
+      [1, stone({ id: 'b', color: 'prismatic' })],
+      [2, stone({ id: 'c', color: 'prismatic' })],
+    ]);
+    expect(blank.mills).toHaveLength(0);
+    const board = [
+      stone({ id: 'r', color: 'red' }),
+      stone({ id: 'b', color: 'blue' }),
+      stone({ id: 'g', color: 'green' }),
+      stone({ id: 'p', color: 'prismatic', intrinsic: 'eternal' }),
+    ];
+    expect(balanceAmount(board)).toBe(10);
+    expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(0);
+  });
+
+  it('returns a destroyed ember next round and does not let the preview change the run', () => {
+    const opened = createRun(8);
+    const group = colorsBySize(opened)[0].ids;
+    const emberId = group[0];
+    const tuned = {
+      ...opened,
+      bag: opened.bag.map((entry) => entry.id === emberId ? { ...entry, intrinsic: 'ember' as const, rarity: 'uncommon' as const } : entry),
+      hand: opened.hand.map((entry) => entry.id === emberId ? { ...entry, intrinsic: 'ember' as const, rarity: 'uncommon' as const } : entry),
+    };
+    const ready = arrange(tuned, {
+      hand: [emberId, group[3]],
+      board: { 0: group[1], 1: group[2] },
+      actions: 4,
+      target: 500,
+    });
+    const index = ready.hand.findIndex((entry) => entry.id === emberId);
+    const before = ready.rng.state;
+    const preview = previewPlace(ready, index, 2);
+    expect(ready.rng.state).toBe(before);
+    expect(ready.ashes).toEqual([]);
+    expect(preview?.removed).toContain(emberId);
+    expect(preview?.points).toBe(40);
+    const placed = placeStone(ready, index, 2);
+    expect(placed.state.ashes.map((entry) => entry.id)).toEqual([emberId]);
+    expect(placed.state.board[2]).toBeNull();
+    expect(allStones(placed.state)).toHaveLength(15);
+    expect(placed.state.completedMills).not.toContain(0);
+    const again = restartRound(placed.state);
+    expect(again.ashes).toEqual([]);
+    expect(allStones(again).some((entry) => entry.id === emberId && entry.intrinsic === 'ember')).toBe(true);
+  });
+
+  it('sells a stone, copies its innate type, and refuses to dye a stone prismatic', () => {
+    let state = setTarget(createRun(5), 0);
+    state = { ...state, money: 40 };
+    const offer = state.shop!.stock[0];
+    const before = new Set(allStones(state).map((entry) => entry.id));
+    const bought = buyStock(state, 0);
+    expect(bought.ok).toBe(true);
+    expect(bought.state.money).toBe(40 - offer.price);
+    const added = allStones(bought.state).find((entry) => !before.has(entry.id));
+    expect(added).toMatchObject({
+      color: offer.stone.color,
+      intrinsic: offer.stone.intrinsic,
+      rarity: offer.stone.rarity,
+      baseValue: 10,
+      type: 'ordinary',
+    });
+    expect(allStones(bought.state)).toHaveLength(16);
+
+    state = {
+      ...bought.state,
+      money: 30,
+      shop: { ...bought.state.shop!, service: { id: 'replicate', sold: false } },
+    };
+    const owned = new Set(allStones(state).map((entry) => entry.id));
+    const copied = buyService(state, added!.id, null);
+    const duplicate = allStones(copied.state).find((entry) => !owned.has(entry.id));
+    expect(duplicate).toMatchObject({
+      color: added!.color,
+      intrinsic: added!.intrinsic,
+      rarity: added!.rarity,
+      baseValue: 10,
+    });
+    expect(duplicate?.id).not.toBe(added!.id);
+
+    const prism = allStones(copied.state)[0];
+    const dyedBag = copied.state.bag.map((entry) => entry.id === prism.id ? { ...entry, color: 'prismatic' as const } : entry);
+    const shop = { ...copied.state.shop!, service: { id: 'dye' as const, sold: false } };
+    const blocked = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, prism.id, 'prismatic');
+    expect(blocked.ok).toBe(false);
+    const dyed = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, prism.id, 'red');
+    const found = allStones(dyed.state).find((entry) => entry.id === prism.id);
+    expect(found?.color).toBe('red');
+    expect(found?.intrinsic).toBe(prism.intrinsic);
+  });
+
+  it('can field fifteen of every innate type', () => {
+    for (const intrinsic of INTRINSIC_IDS) {
+      const run = createRun(2);
+      const map = (entry: Stone): Stone => ({ ...entry, intrinsic, rarity: rarityOf(intrinsic) });
+      const tuned = {
+        ...run,
+        bag: run.bag.map(map),
+        hand: run.hand.map(map),
+        discard: run.discard.map(map),
+        ashes: [],
+        board: run.board.map((entry) => (entry ? map(entry) : null)),
+      };
+      const ids = colorsBySize(tuned)[0].ids;
+      const state = arrange(tuned, {
+        hand: [ids[2], ids[3], ids[4], ids[5]],
+        board: { 0: ids[0], 1: ids[1] },
+        actions: 3,
+        target: 100000,
+      });
+      const placed = placeStone(state, state.hand.findIndex((entry) => entry.id === ids[2]), 2);
+      expect(placed.ok).toBe(true);
+      expect(Number.isFinite(placed.score?.points)).toBe(true);
+      expect(allStones(placed.state)).toHaveLength(15);
+      if (intrinsic === 'eternal') expect(placed.score?.points).toBe(90);
+      if (intrinsic === 'ember') expect(placed.state.ashes).toHaveLength(3);
+      if (intrinsic === 'gold') expect(placed.score?.money).toHaveLength(3);
+      if (intrinsic === 'stone') expect(placed.score?.points).toBe(30);
+    }
+  });
+
+  it('rolls every starting stone on its own and repeats a seed exactly', () => {
+    const sample = 4000;
+    const rarity: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
+    const types = new Map<string, number>();
+    const colors = new Map<string, Set<Color>>();
+    let legendaryBags = 0;
+    let plainBags = 0;
+    let mostLegendary = 0;
+    for (let seed = 0; seed < sample; seed += 1) {
+      const run = createRun(seed);
+      const stones = allStones(run);
+      expect(stones).toHaveLength(15);
+      expect(stones.every((entry) => entry.type === 'ordinary' && entry.baseValue === 10)).toBe(true);
+      let legendary = 0;
+      for (const entry of stones) {
+        const kind = entry.intrinsic ?? 'stone';
+        rarity[entry.rarity ?? 'common'] += 1;
+        types.set(kind, (types.get(kind) ?? 0) + 1);
+        const seen = colors.get(kind) ?? new Set<Color>();
+        seen.add(entry.color);
+        colors.set(kind, seen);
+        if (kind === 'eternal') legendary += 1;
+      }
+      if (legendary === 0) plainBags += 1;
+      legendaryBags += legendary > 0 ? 1 : 0;
+      mostLegendary = Math.max(mostLegendary, legendary);
+      const again = createRun(seed);
+      expect(again.hand.map((entry) => entry.id)).toEqual(run.hand.map((entry) => entry.id));
+      expect(allStones(again).map((entry) => `${entry.id}:${entry.color}:${entry.intrinsic}`)).toEqual(
+        stones.map((entry) => `${entry.id}:${entry.color}:${entry.intrinsic}`),
+      );
+    }
+    const total = sample * 15;
+    const share = (count: number) => count / total;
+    expect(share(rarity.common)).toBeGreaterThan(0.73);
+    expect(share(rarity.common)).toBeLessThan(0.77);
+    expect(share(rarity.uncommon)).toBeGreaterThan(0.17);
+    expect(share(rarity.uncommon)).toBeLessThan(0.21);
+    expect(share(rarity.rare)).toBeGreaterThan(0.04);
+    expect(share(rarity.rare)).toBeLessThan(0.07);
+    expect(share(rarity.legendary)).toBeGreaterThan(0.003);
+    expect(share(rarity.legendary)).toBeLessThan(0.008);
+    const commons = (types.get('stone') ?? 0) + (types.get('gold') ?? 0);
+    expect((types.get('stone') ?? 0) / commons).toBeGreaterThan(0.76);
+    expect((types.get('stone') ?? 0) / commons).toBeLessThan(0.84);
+    for (const id of INTRINSIC_IDS) {
+      expect(types.get(id) ?? 0).toBeGreaterThan(0);
+      expect(colors.get(id)?.has('red')).toBe(true);
+      expect(colors.get(id)?.has('blue')).toBe(true);
+      expect(colors.get(id)?.has('green')).toBe(true);
+    }
+    expect(mostLegendary).toBeGreaterThanOrEqual(2);
+    expect(plainBags).toBeGreaterThan(0);
+    expect(legendaryBags).toBeGreaterThan(0);
+  });
+
+  it('stocks the shop from the offer table', () => {
+    let rng = { state: 11 };
+    const rarity: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
+    const rare = new Map<IntrinsicId, number>();
+    let prismatic = 0;
+    const sample = 6000;
+    for (let i = 0; i < sample; i += 1) {
+      const rolled = rollStockStone(rng, `offer-${i}`);
+      rng = rolled.rng;
+      rarity[rolled.stone.rarity ?? 'common'] += 1;
+      if ((rolled.stone.rarity ?? 'common') === 'rare') {
+        const kind = rolled.stone.intrinsic ?? 'stone';
+        rare.set(kind, (rare.get(kind) ?? 0) + 1);
+      }
+      if (rolled.stone.color === 'prismatic') prismatic += 1;
+      const price = { common: 3, uncommon: 5, rare: 8, legendary: 12 }[rolled.stone.rarity ?? 'common'];
+      expect(rolled.price).toBe(price);
+      expect(rolled.stone.baseValue).toBe(10);
+      expect(rolled.stone.type).toBe('ordinary');
+    }
+    expect(rarity.common / sample).toBeGreaterThan(0.42);
+    expect(rarity.common / sample).toBeLessThan(0.48);
+    expect(rarity.uncommon / sample).toBeGreaterThan(0.32);
+    expect(rarity.uncommon / sample).toBeLessThan(0.38);
+    expect(rarity.rare / sample).toBeGreaterThan(0.14);
+    expect(rarity.rare / sample).toBeLessThan(0.2);
+    expect(rarity.legendary / sample).toBeGreaterThan(0.02);
+    expect(rarity.legendary / sample).toBeLessThan(0.045);
+    expect(prismatic / sample).toBeGreaterThan(0.035);
+    expect(prismatic / sample).toBeLessThan(0.07);
+    for (const id of ['mirror', 'crown', 'void'] as const) {
+      expect(rare.get(id) ?? 0).toBeGreaterThan(200);
+    }
+  });
+});

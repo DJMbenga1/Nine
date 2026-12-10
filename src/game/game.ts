@@ -21,6 +21,7 @@ import {
   targetForRound,
 } from './defs';
 import { emptyInstrument, emptyPulse, formationsScored, roundInstrument } from './instruments';
+import { rollIntrinsic, rollStockStone } from './intrinsic';
 import { nextInt, shuffle } from './rng';
 import { evaluateTransition } from './scoring';
 import type {
@@ -29,6 +30,7 @@ import type {
   BoardId,
   Color,
   GameState,
+  OrdinaryColor,
   InstrumentId,
   EngravingId,
   FormationId,
@@ -42,7 +44,7 @@ import type {
   StoneType,
 } from './types';
 
-const COLORS: readonly Color[] = ['red', 'blue', 'green'];
+const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 export interface RunOptions {
   board?: BoardId;
@@ -82,6 +84,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     bag: opened.stones,
     hand: [],
     discard: [],
+    ashes: [],
     board: emptyBoard(geometry),
     completedMills: [],
     scoredLines: [],
@@ -105,6 +108,7 @@ export function allStones(state: GameState): Stone[] {
     ...state.hand,
     ...state.discard,
     ...state.board.filter((stone): stone is Stone => stone != null),
+    ...state.ashes,
   ];
 }
 
@@ -218,6 +222,27 @@ export function discardStone(state: GameState, handIndex: number): ActionResult 
   };
 }
 
+export function buyStock(state: GameState, offerIndex: number): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  const offer = state.shop.stock[offerIndex];
+  if (!offer) return fail(state, 'bad-shop');
+  if (offer.sold) return fail(state, 'sold');
+  if (state.money < offer.price) return fail(state, 'funds');
+  const minted = mintStone(state);
+  const shop = cloneShop(state.shop);
+  shop.stock[offerIndex] = { ...offer, sold: true };
+  const stone = { ...offer.stone, id: minted.id, enhancements: offer.stone.enhancements ? [...offer.stone.enhancements] : undefined };
+  return {
+    ok: true,
+    state: {
+      ...minted.state,
+      money: state.money - offer.price,
+      shop,
+      bag: [...minted.state.bag, stone],
+    },
+  };
+}
+
 export function buyStone(state: GameState, offerIndex: number, stoneId: string): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.stones[offerIndex];
@@ -292,6 +317,7 @@ export function buyService(state: GameState, stoneId: string | null, color: Colo
   const target = stoneId ? allStones(state).find((stone) => stone.id === stoneId) ?? null : null;
   if (offer.id !== 'carve' && !target) return fail(state, 'bad-hand');
   if (offer.id === 'cull' && allStones(state).length <= MIN_BAG) return fail(state, 'bag-minimum');
+  if ((offer.id === 'dye' || offer.id === 'carve') && color === 'prismatic') return fail(state, 'bad-hand');
   if (offer.id === 'dye' && (!color || color === target?.color)) return fail(state, 'same-color');
   if (offer.id === 'carve' && !color) return fail(state, 'bad-hand');
 
@@ -427,24 +453,30 @@ function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
   const picked = weightedIndex(rng, STARTING_BAGS.map((row) => row.weight));
   const row = STARTING_BAGS[picked.index];
   const colors = shuffle(picked.rng, [...COLORS]);
-  const countOf: Record<Color, number> = { red: 0, blue: 0, green: 0 };
+  const countOf: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
   colors.items.forEach((color, index) => {
     countOf[color] = row.counts[index];
   });
   const stones: Stone[] = [];
   let n = 1;
+  let cursor = colors.rng;
   for (const color of COLORS) {
     for (let i = 0; i < countOf[color]; i++) {
+      const rolled = rollIntrinsic(cursor);
+      cursor = rolled.rng;
       stones.push({
         id: `s${String(n).padStart(2, '0')}`,
         color,
+        intrinsic: rolled.intrinsic,
+        rarity: rolled.rarity,
         type: 'ordinary',
         baseValue: BASE_VALUE,
       });
       n += 1;
     }
   }
-  return { rng: colors.rng, stones };
+  const ordered = shuffle(cursor, stones);
+  return { rng: ordered.rng, stones: ordered.items };
 }
 
 function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index: number } {
@@ -468,6 +500,7 @@ function beginRound(state: GameState): GameState {
     bag: shuffled.items.slice(HAND_SIZE),
     hand: shuffled.items.slice(0, HAND_SIZE),
     discard: [],
+    ashes: [],
     board: emptyBoard(geometry),
     score: 0,
     actions: allowance(state.instrumentId, state.relics),
@@ -519,6 +552,7 @@ function commit(
   next = applyScore(next, score);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
+  next = bury(next, score.removed);
   const finished = conclude(next);
   return {
     ok: true,
@@ -612,6 +646,7 @@ function bankStones(state: GameState): GameState {
     bag: allStones(state),
     hand: [],
     discard: [],
+    ashes: [],
     board: emptyBoard(boardOf(state.boardId)),
     completedMills: [],
   };
@@ -633,10 +668,17 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   const studies = shuffle(engraved.rng, FORMATION_IDS);
   const openServices = SERVICE_IDS.filter((id) => serviceHasTarget(state, id));
   const services = shuffle(studies.rng, openServices);
+  let rng = services.rng;
+  const stock = [0, 1].map((index) => {
+    const rolled = rollStockStone(rng, `offer-${index}`);
+    rng = rolled.rng;
+    return { stone: rolled.stone, price: rolled.price, sold: false };
+  });
   return {
-    rng: services.rng,
+    rng,
     shop: {
       stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
+      stock,
       relics: relics.items.slice(0, 2).map((id) => ({ id, sold: false })),
       engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
       mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
@@ -659,13 +701,15 @@ function mintStone(state: GameState): { state: GameState; id: string } {
 }
 
 function ordinaryStone(id: string, color: Color): Stone {
-  return { id, color, type: 'ordinary', baseValue: BASE_VALUE };
+  return { id, color, intrinsic: 'stone', rarity: 'common', type: 'ordinary', baseValue: BASE_VALUE };
 }
 
 function copyStone(stone: Stone, id: string): Stone {
   return {
     id,
     color: stone.color,
+    intrinsic: stone.intrinsic ?? 'stone',
+    rarity: stone.rarity ?? 'common',
     type: stone.type,
     baseValue: stone.baseValue,
     enhancements: stone.enhancements ? [...stone.enhancements] : undefined,
@@ -682,7 +726,28 @@ function dropStone(state: GameState, id: string): GameState {
     bag: state.bag.filter((stone) => stone.id !== id),
     hand: state.hand.filter((stone) => stone.id !== id),
     discard: state.discard.filter((stone) => stone.id !== id),
+    ashes: state.ashes.filter((stone) => stone.id !== id),
     board: state.board.map((stone) => (stone?.id === id ? null : stone)),
+  };
+}
+
+function bury(state: GameState, ids: readonly string[]): GameState {
+  const doomed = new Set(ids);
+  const taken: Stone[] = [];
+  const board = doomed.size
+    ? state.board.map((stone) => {
+      if (stone && doomed.has(stone.id)) {
+        taken.push(stone);
+        return null;
+      }
+      return stone;
+    })
+    : state.board;
+  return {
+    ...state,
+    board,
+    ashes: [...state.ashes, ...taken],
+    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId), state.instrument.wilds),
   };
 }
 
@@ -769,7 +834,11 @@ function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], 
   let current = rng;
   const held = [...wilds];
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const eligible = hand.filter((stone) => !hasEnhancement(stone, 'prism') && !held.includes(stone.id));
+    const eligible = hand.filter((stone) => (
+      stone.color !== 'prismatic'
+      && !hasEnhancement(stone, 'prism')
+      && !held.includes(stone.id)
+    ));
     if (eligible.length === 0) break;
     const drawn = nextInt(current, eligible.length);
     current = drawn.rng;
@@ -808,6 +877,7 @@ function remap(
     bag: state.bag.map(fn),
     hand: state.hand.map(fn),
     discard: state.discard.map(fn),
+    ashes: state.ashes.map(fn),
     board: state.board.map((stone) => (stone ? fn(stone) : null)),
   };
 }
@@ -815,6 +885,10 @@ function remap(
 function cloneShop(shop: Shop): Shop {
   return {
     stones: shop.stones.map((offer) => ({ ...offer })),
+    stock: (shop.stock ?? []).map((offer) => ({
+      ...offer,
+      stone: { ...offer.stone, enhancements: offer.stone.enhancements ? [...offer.stone.enhancements] : undefined },
+    })),
     relics: shop.relics.map((offer) => ({ ...offer })),
     engravings: shop.engravings.map((offer) => ({ ...offer })),
     mastery: shop.mastery.map((offer) => ({ ...offer })),
@@ -867,5 +941,6 @@ function emptyScore(): ActionScore {
     resonance: [],
     aftershock: 0,
     instrument: emptyPulse(),
+    removed: [],
   };
 }
