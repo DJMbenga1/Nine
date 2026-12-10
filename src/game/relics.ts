@@ -32,13 +32,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architects-seal',
     name: "Architect's Seal",
     rarity: 'uncommon',
-    effect: 'Every distinct scoring line completed this round adds 10 points to each subsequent direct mill.',
+    effect: 'Every distinct scoring line completed this Measure adds 10 points to each subsequent direct mill.',
   },
   'opening-move': {
     id: 'opening-move',
     name: 'Opening Move',
     rarity: 'common',
-    effect: 'The first direct mill of each round awards an additional 30 points.',
+    effect: 'The first direct mill of each Measure awards an additional 30 points.',
   },
   traveler: {
     id: 'traveler',
@@ -68,7 +68,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'merchants-coin',
     name: "Merchant's Coin",
     rarity: 'common',
-    effect: 'Earn $1 the first time each distinct line scores in a round.',
+    effect: 'Earn $1 the first time each distinct line scores in a Measure.',
   },
   'alchemists-eye': {
     id: 'alchemists-eye',
@@ -80,7 +80,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'hourglass',
     name: 'Hourglass',
     rarity: 'rare',
-    effect: 'Begin every round with three additional actions.',
+    effect: 'Begin every Measure with three additional actions.',
   },
   'master-mason': {
     id: 'master-mason',
@@ -134,13 +134,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-grand-design',
     name: 'The Grand Design',
     rarity: 'rare',
-    effect: 'A direct mill gains +10 points for every different formation already scored this round.',
+    effect: 'A direct mill gains +10 points for every different formation already scored this Measure.',
   },
   'the-ninth-bell': {
     id: 'the-ninth-bell',
     name: 'The Ninth Bell',
     rarity: 'rare',
-    effect: 'Discovering the ninth distinct line in a round awards the base value of every completed mill. Those awards do not retrigger or resonate.',
+    effect: 'Discovering the ninth distinct line in a Measure awards the base value of every completed mill. Those awards do not retrigger or resonate.',
   },
   'the-rosetta-stone': {
     id: 'the-rosetta-stone',
@@ -158,7 +158,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crown-of-rings',
     name: 'Crown of Rings',
     rarity: 'rare',
-    effect: 'Each Perfect Ring this round is multiplied by how many different rings have been completed, including itself. The first is ×1.',
+    effect: 'Each Perfect Ring this Measure is multiplied by how many different rings have been completed, including itself. The first is ×1.',
   },
   'threefold-pact': {
     id: 'threefold-pact',
@@ -182,7 +182,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'second-life',
     name: 'Second Life',
     rarity: 'uncommon',
-    effect: 'The first innate Ember that would leave the board each round returns to your hand instead, or to the top of the bag if the hand is full.',
+    effect: 'The first innate Ember that would leave the board each Measure returns to your hand instead, or to the top of the bag if the hand is full.',
   },
   'hall-of-mirrors': {
     id: 'hall-of-mirrors',
@@ -308,7 +308,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-bargain',
     name: 'The Bargain',
     rarity: 'rare',
-    effect: 'The first Workshop service of each shop visit is free. Stones and inscriptions are not services.',
+    effect: 'The first service of each Workshop visit is free. Stones and inscriptions are not services.',
   },
   'small-fortune': {
     id: 'small-fortune',
@@ -326,13 +326,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-dividend',
     name: 'The Dividend',
     rarity: 'rare',
-    effect: 'Every $5 spent in a shop visit grants one action next round. Free purchases do not count.',
+    effect: 'Every $5 spent in a Workshop visit grants one action next Measure. Free purchases do not count.',
   },
   'the-mint': {
     id: 'the-mint',
     name: 'The Mint',
     rarity: 'common',
-    effect: 'Earn $2 the first time each of red, blue, and green scores during a round.',
+    effect: 'Earn $2 the first time each of red, blue, and green scores during a Measure.',
   },
   trinity: {
     id: 'trinity',
@@ -362,7 +362,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-accompanist',
     name: 'The Accompanist',
     rarity: 'rare',
-    effect: 'The first helpful use of your instrument each round grants one action.',
+    effect: 'The first helpful use of your instrument each Measure grants one action.',
   },
   'the-unplayed': {
     id: 'the-unplayed',

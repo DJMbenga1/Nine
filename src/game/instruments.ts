@@ -30,19 +30,19 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'automaton',
     name: 'The Automaton',
     blurb: 'Precision creates opportunity.',
-    ability: 'Begin each round with two fewer actions. Every fourth placement refunds one action.',
+    ability: 'Begin each Measure with two fewer actions. Every fourth placement refunds one action.',
   },
   prism: {
     id: 'prism',
     name: 'The Prism',
     blurb: 'Color is merely a possibility.',
-    ability: 'Each mill completed directly makes one random stone in hand wild until that stone is played or the round ends.',
+    ability: 'Each mill completed directly makes one random stone in hand wild until that stone is played or the Measure ends.',
   },
   reckoner: {
     id: 'reckoner',
     name: 'The Reckoner',
     blurb: 'Every discovery becomes knowledge.',
-    ability: 'The first time each formation scores in a round permanently adds 5 points to every later mill.',
+    ability: 'The first time each formation scores in a Measure permanently adds 5 points to every later mill.',
   },
 };
 

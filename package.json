@@ -17,8 +17,8 @@
   "dependencies": {
     "@fontsource/bodoni-moda": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.2.5",
     "@fontsource/im-fell-english": "^5.3.1",
-    "@fontsource/im-fell-english-sc": "^5.3.1",
-    "@fontsource/limelight": "^5.3.1"
+    "@fontsource/im-fell-english-sc": "^5.3.1"
   }
 }

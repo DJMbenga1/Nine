@@ -1,5 +1,5 @@
 import { RELIC_IDS } from '../game/defs';
-import type { EngravingId, IntrinsicId, RelicId, StoneType } from '../game/types';
+import type { EngravingId, IntrinsicId, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
@@ -12,6 +12,8 @@ import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type 
  *   inscriptions (cut into stones)  bare, centred, no frame
  *   engravings   (cut into points)  sharp and simple, readable at 14px
  *   relics       (kept on the case) set in a milled medallion
+ *   innate types (born into stones) heavier, the stone's own face
+ *   services     (the workshop)     a tool, drawn the way it is held
  */
 
 export type Prim =
@@ -63,14 +65,14 @@ export const STONE_SIGILS: Record<StoneType, Prim[]> = {
   sapphire: [A(12, 8.6, 4.4, 125, 415), O(9.48, 12.2, 8, 20.5, 16, 20.5, 14.52, 12.2), D(12, 8.6, 1.1)],
   // A triangle split three ways. Belongs to every colour.
   prism: [F('oxblood', 12, 3.5, 12, 13.6, 3.2, 19.5), F('lapis', 12, 3.5, 20.8, 19.5, 12, 13.6), F('verdigris', 3.2, 19.5, 12, 13.6, 20.8, 19.5), P(12, 3.5, 20.8, 19.5, 3.2, 19.5), L(12, 3.5, 12, 13.6), L(12, 13.6, 3.2, 19.5), L(12, 13.6, 20.8, 19.5)],
-  amethyst: [P(12, 2.2, 21, 12, 12, 21.8, 3, 12), D(12, 12, 2), L(12, 2.2, 12, 21.8), L(3, 12, 21, 12)],
+  amethyst: [P(12, 3, 21, 12, 12, 21, 3, 12), L(12, 3, 12, 21), L(3, 12, 21, 12)],
+  onyx: [C(12, 12, 8.4), D(12, 12, 3.4)],
+  quartz: [P(12, 2, 20, 12, 12, 22, 4, 12), P(12, 7, 16, 12, 12, 17, 8, 12)],
   opal: [C(12, 12, 7.6), A(12, 12, 4.2, 200, 430), D(12, 8.4, 1)],
   amber: [C(12, 13, 7.4), P(8, 6, 16, 6, 12, 2), D(12, 13, 1.4)],
-  obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
-  quartz: [P(12, 2, 20, 12, 12, 22, 4, 12), P(12, 7, 16, 12, 12, 17, 8, 12)],
-  onyx: [C(12, 12, 8.4), D(12, 12, 3.4)],
-  topaz: [P(12, 2.2, 20.4, 8, 20.4, 16, 12, 21.8, 3.6, 16, 3.6, 8), D(12, 12, 1.5)],
   jasper: [C(12, 12, 8.2), L(4.4, 9, 19.6, 9), L(4.2, 12, 19.8, 12), L(4.4, 15, 19.6, 15)],
+  topaz: [P(12, 2.2, 20.4, 8, 20.4, 16, 12, 21.8, 3.6, 16, 3.6, 8), D(12, 12, 1.5)],
+  obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
 };
 
 export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
@@ -90,8 +92,10 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   foundation: [C(12, 5.2, 3), L(7.5, 11, 16.5, 11), L(5, 15.5, 19, 15.5), L(2.5, 20, 21.5, 20)],
   // A compass star.
   discovery: [P(12, 1.8, 14, 10, 22.2, 12, 14, 14, 12, 22.2, 10, 14, 1.8, 12, 10, 10), D(12, 12, 1.2)],
-  conductor: [L(3, 18, 12, 4), L(12, 4, 21, 18), L(7, 12, 17, 12), D(12, 12, 1.3)],
-  'amplifying-seal': [C(12, 12, 8), C(12, 12, 4.6), ...rays(12, 12, 5.4, 10.4, 6)],
+  // A tuning fork: resonance passes through and keeps its voice.
+  conductor: [O(7.5, 2, 7.5, 11, 12, 15.5, 16.5, 11, 16.5, 2), L(12, 15.5, 12, 22.5), A(12, 9, 11, 200, 235), A(12, 9, 11, 305, 340)],
+  // A wax seal with a plus pressed into it, and the sound leaving it.
+  'amplifying-seal': [C(9.5, 12, 6.6), L(9.5, 8.6, 9.5, 15.4), L(6.1, 12, 12.9, 12), A(10.5, 12, 9.6, -38, 38), A(10.5, 12, 12.8, -30, 30)],
   echo: [A(12, 12, 4, 200, 520), A(12, 12, 7.2, 200, 520), A(12, 12, 10.2, 210, 500)],
   sanctuary: [P(12, 2.4, 20.5, 8.5, 17, 20.5, 7, 20.5, 3.5, 8.5), L(7, 20.5, 17, 20.5)],
   convergence: [L(2, 12, 22, 12), L(12, 2, 12, 22), C(12, 12, 4.2), D(12, 12, 1.1)],
@@ -102,18 +106,6 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   keystone: [P(6, 18, 12, 4, 18, 18), P(8.2, 18, 12, 9, 15.8, 18), L(4, 21, 20, 21)],
   palimpsest: [L(4, 6, 20, 6), L(4, 12, 20, 12), L(4, 18, 20, 18), L(6, 4, 16, 20)],
   crucible: [P(6, 5, 18, 5, 16, 12, 18.5, 20, 5.5, 20, 8, 12), L(9, 12, 15, 12)],
-};
-
-/** A small mark for the stone's innate type, cut into the enamel. */
-export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
-  stone: [D(12, 12, 2)],
-  gold: [C(12, 12, 7), D(12, 12, 1.6)],
-  ruby: [O(4, 18, 12, 6, 20, 18), D(12, 14, 1.2)],
-  ember: [P(12, 3, 18, 20, 6, 20), D(12, 14, 1.3)],
-  mirror: [A(9, 12, 5, -70, 70), A(15, 12, 5, 110, 250)],
-  crown: [P(3, 16, 3, 8, 7, 12, 12, 5, 17, 12, 21, 8, 21, 16), L(3, 19, 21, 19)],
-  void: [C(12, 12, 7.4), C(12, 12, 2.6)],
-  eternal: [C(12, 12, 4), ...rays(12, 12, 6, 10.5, 8)],
 };
 
 const HAND_RELICS: Partial<Record<RelicId, Prim[]>> = {
@@ -129,9 +121,24 @@ const HAND_RELICS: Partial<Record<RelicId, Prim[]>> = {
   'alchemists-eye': [O(1.5, 12, 12, 4.5, 22.5, 12), O(1.5, 12, 12, 19.5, 22.5, 12), P(12, 8.4, 15.8, 15, 8.2, 15), D(12, 12.8, 1)],
   hourglass: [L(4, 2.2, 20, 2.2), L(4, 21.8, 20, 21.8), P(6.2, 2.2, 17.8, 2.2, 12, 12, 6.2, 21.8, 17.8, 21.8, 12, 12), F(undefined, 9.2, 18.2, 14.8, 18.2, 16.6, 21.2, 7.4, 21.2)],
   'master-mason': [P(2.5, 16.5, 11.3, 16.5, 11.3, 21, 2.5, 21), P(12.7, 16.5, 21.5, 16.5, 21.5, 21, 12.7, 21), P(7.2, 11, 16.8, 11, 16.8, 15.4, 7.2, 15.4), P(9.4, 9.8, 12, 4.4, 14.6, 9.8)],
+  // An overbalanced wheel: weights that never stop falling.
+  perpetuity: [C(12, 12, 8.6), D(12, 12, 1.4), ...rays(12, 12, 1.6, 8.6, 5, -90), ...[0, 1, 2, 3, 4].map((i) => {
+    const a = ((-90 + i * 72 + 18) * Math.PI) / 180;
+    return D(12 + Math.cos(a) * 6.4, 12 + Math.sin(a) * 6.4, 1.15);
+  })],
+  // A bell horn: what goes in comes out louder.
+  amplifier: [P(2, 9.5, 7, 9.5, 15.5, 3.5, 15.5, 20.5, 7, 14.5, 2, 14.5), A(15.5, 12, 3.6, -60, 60), A(15.5, 12, 6.6, -50, 50)],
+  // One stone in a moat, the bridges drawn up.
+  isolation: [D(12, 12, 2.6), O(3, 7, 3, 3, 7, 3), O(17, 3, 21, 3, 21, 7), O(21, 17, 21, 21, 17, 21), O(7, 21, 3, 21, 3, 17), L(9.5, 3, 14.5, 3), L(9.5, 21, 14.5, 21)],
+  // The ground answers late: a seismograph line, then the rings.
+  aftershock: [O(1.5, 17, 5, 17, 7, 12.5, 9, 20.5, 11.5, 9, 13.5, 17, 15.5, 17), A(19.5, 17, 2.6, 180, 360), A(19.5, 17, 4.8, 190, 350), A(19.5, 17, 7.2, 200, 340)],
+  // A serpent, and the echo of the serpent inside it.
+  'ouroboric-echo': [A(12, 12, 9, -30, 270), F(undefined, 19.8, 6.8, 18.8, 11.6, 15, 7.6), A(12, 12, 4.8, 20, 120), A(12, 12, 4.8, 160, 260), A(12, 12, 4.8, 300, 340)],
+  // A hermit's lantern: one light, a lot of empty room around it.
+  'the-hermit': [L(12, 1.5, 12, 4), P(8, 4, 16, 4, 17.5, 7, 6.5, 7), P(7, 7, 17, 7, 16, 19, 8, 19), F(undefined, 12, 9.5, 13.8, 13, 12, 16.5, 10.2, 13), L(6.5, 21.5, 17.5, 21.5)],
 };
 
-/** A stable sigil for a relic drawn after the original set. Same grammar, seeded by id. */
+/** Later relics share one milled grammar, each with its own spoke count and seed. */
 function mintedRelic(id: string): Prim[] {
   const r = rand(hash(`relic:${id}`));
   const spokes = 3 + Math.floor(r() * 5);
@@ -145,9 +152,40 @@ function mintedRelic(id: string): Prim[] {
   return prims;
 }
 
-export const RELIC_SIGILS: Record<RelicId, Prim[]> = Object.fromEntries(
+export const RELIC_SIGILS = Object.fromEntries(
   RELIC_IDS.map((id) => [id, HAND_RELICS[id] ?? mintedRelic(id)]),
 ) as Record<RelicId, Prim[]>;
+
+/**
+ * The innate types. These are the stone's own face, so they are heavier than an
+ * inscription: an ingot for gold, a cut gem for ruby, a stepped flame for ember,
+ * a shape and its reflection for mirror, a coronet of orbs for crown, an eclipse
+ * for void, two rings that cannot be parted for eternal.
+ */
+export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
+  stone: [D(6.5, 12, 1.8), D(12, 12, 1.8), D(17.5, 12, 1.8)],
+  gold: [P(5, 17.5, 19, 17.5, 16.5, 12.5, 7.5, 12.5), P(8, 12.5, 16, 12.5, 14.2, 8, 9.8, 8), L(9.5, 15, 14.5, 15)],
+  ruby: [P(8, 5, 16, 5, 20.5, 10, 12, 20.5, 3.5, 10), L(3.5, 10, 20.5, 10), O(8, 5, 10, 10, 12, 20.5), O(16, 5, 14, 10, 12, 20.5), L(10, 10, 12, 5), L(14, 10, 12, 5)],
+  ember: [P(12, 2.5, 15.5, 9, 18, 7, 18.5, 14, 15, 20.5, 9, 20.5, 5.5, 14, 6, 7, 8.5, 9), O(12, 20.5, 12, 13, 10, 15.5), O(12, 13, 14, 15.5)],
+  mirror: [L(12, 2.5, 12, 21.5), F(undefined, 10, 6, 10, 18, 3, 12), P(14, 6, 21, 12, 14, 18)],
+  crown: [O(3.5, 18, 4.5, 8.5, 9, 13.5, 12, 6, 15, 13.5, 19.5, 8.5, 20.5, 18), L(3.5, 18, 20.5, 18), L(4.5, 21, 19.5, 21), D(4.5, 6.8, 1.5), D(12, 4.2, 1.5), D(19.5, 6.8, 1.5)],
+  void: [F('lacquer', 12, 3.5, 17.5, 5.5, 20.5, 12, 17.5, 18.5, 12, 20.5, 6.5, 18.5, 3.5, 12, 6.5, 5.5), A(13.6, 10.6, 9.4, 200, 300)],
+  eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
+};
+
+/** The workshop's five jobs, each drawn as the tool that does it. */
+export const SERVICE_SIGILS: Record<ServiceId, Prim[]> = {
+  // A chisel coming down on a block.
+  carve: [P(14.5, 2, 17.5, 3.5, 12.5, 12.5, 10, 11), P(10, 11, 12.5, 12.5, 10.8, 15.2, 8.6, 14), P(3, 17, 21, 17, 21, 21.5, 3, 21.5), L(6.5, 19.2, 9, 19.2)],
+  // A stone, struck out.
+  cull: [C(12, 12, 7.6), L(3.5, 20.5, 20.5, 3.5), L(5, 4, 8, 7)],
+  // A dye pot, a drop falling in.
+  dye: [O(3.5, 11, 4.5, 19, 7, 21.5, 17, 21.5, 19.5, 19, 20.5, 11), L(2.5, 11, 21.5, 11), O(6, 14.5, 18, 14.5), P(12, 1.5, 14, 5.5, 12, 7.5, 10, 5.5)],
+  // A stone and its copy, offset.
+  replicate: [C(9, 10, 6), C(15, 14, 6), D(9, 10, 1.3), D(15, 14, 1.3)],
+  // A burnisher on a stone, a glint coming off it.
+  polish: [C(10, 14, 6.6), O(15, 2, 22, 9), L(13, 4, 20, 11), L(15, 2, 13, 4), L(22, 9, 20, 11), L(4.5, 4.5, 6.5, 6.5), L(3, 9, 5.5, 9)],
+};
 
 export interface SigilStyle {
   /** Line weight in sigil units (the sigil is 24 wide). */
@@ -251,11 +289,19 @@ export function relicMedallion(id: RelicId, seed = 0): string {
   </svg>`;
 }
 
-/** The seal shown on a relic card. One drawing per relic. */
+export function relicGlyph(id: RelicId, style: SigilStyle = {}): string {
+  return sigilSvg(RELIC_SIGILS[id], { seed: hash(id), ...style });
+}
+
+/** The medallion the Workshop and the tests both draw. */
 export function relicSvg(id: RelicId): string {
   return relicMedallion(id);
 }
 
-export function relicGlyph(id: RelicId, style: SigilStyle = {}): string {
-  return sigilSvg(RELIC_SIGILS[id], { seed: hash(id), ...style });
+export function intrinsicSigil(id: IntrinsicId, style: SigilStyle = {}, className?: string): string {
+  return sigilSvg(INTRINSIC_SIGILS[id], { seed: hash(`innate${id}`), ...style }, className);
+}
+
+export function serviceSigil(id: ServiceId, style: SigilStyle = {}, className?: string): string {
+  return sigilSvg(SERVICE_SIGILS[id], { seed: hash(`job${id}`), ...style }, className);
 }

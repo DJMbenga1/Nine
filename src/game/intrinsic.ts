@@ -32,7 +32,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'ember',
     name: 'Ember',
     rarity: 'uncommon',
-    ability: 'Scores twice, then leaves the board until the next round.',
+    ability: 'Scores twice, then leaves the board until the next Measure.',
   },
   mirror: {
     id: 'mirror',

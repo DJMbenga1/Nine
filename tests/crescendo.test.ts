@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LADDER_TOP, MILESTONES, advance, gradeOf, hitStop, ladderStep, milestoneAt } from '../src/resonance';
+import { LADDER_TOP, MILESTONES, advance, gradeOf, hitStop, ladderStep, milestoneAt } from '../src/crescendo';
 
-describe('resonance chain', () => {
+describe('crescendo chain', () => {
   it('grows by every mill that connects and breaks on an action that scores nothing', () => {
     let chain = 0;
     chain = advance(chain, 1);

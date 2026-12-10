@@ -29,7 +29,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the run.',
+    ability: 'Permanently gains +2 base value whenever it scores. The bonus lasts for the Attempt.',
     special: true,
   },
   mercury: {
@@ -53,7 +53,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   sapphire: {
     type: 'sapphire',
     name: 'Sapphire',
-    ability: 'Scores an additional 15 points if this line has not yet scored this round.',
+    ability: 'Scores an additional 15 points if this line has not yet scored this Measure.',
     special: true,
   },
   prism: {
@@ -89,25 +89,25 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each round, it permanently gains +2 for every action it has stayed on this point. The new value scores next time.',
+    ability: 'The first time it scores each Measure, it permanently gains +2 for every action it has stayed on this point. The new value scores next time.',
     special: true,
   },
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Permanently gains +5 the first time it scores in each formation during a round. The new value scores next time.',
+    ability: 'Permanently gains +5 the first time it scores in each formation during a Measure. The new value scores next time.',
     special: true,
   },
   topaz: {
     type: 'topaz',
     name: 'Topaz',
-    ability: 'Earns $1 the first time one of its mills receives resonance during a round.',
+    ability: 'Earns $1 the first time one of its mills receives resonance during a Measure.',
     special: true,
   },
   obsidian: {
     type: 'obsidian',
     name: 'Obsidian',
-    ability: 'Doubles its own contribution when the line has already scored this round.',
+    ability: 'Doubles its own contribution when the line has already scored this Measure.',
     special: true,
   },
 };
@@ -150,7 +150,7 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
   cull: {
     id: 'cull',
     name: 'Cull',
-    effect: 'Remove a stone, and everything cut into it, for the rest of the run.',
+    effect: 'Remove a stone, and everything cut into it, for the rest of the Attempt.',
     price: PRICES.cull,
   },
   dye: {
@@ -243,7 +243,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this round.',
+    effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this Measure.',
     price: 4,
   },
   conductor: {
@@ -261,13 +261,13 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   echo: {
     id: 'echo',
     name: 'Echo',
-    effect: 'The first stone to score directly on this point each round activates once more. That activation does not retrigger again.',
+    effect: 'The first stone to score directly on this point each Measure activates once more. That activation does not retrigger again.',
     price: 6,
   },
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
-    effect: 'The first stone that would leave this point each round stays. Workshop removal is not prevented.',
+    effect: 'The first stone that would leave this point each Measure stays. Workshop removal is not prevented.',
     price: 5,
   },
   convergence: {
@@ -279,7 +279,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   reservoir: {
     id: 'reservoir',
     name: 'Reservoir',
-    effect: 'The occupying stone gains +10 points for every earlier direct mill activation on this point this round.',
+    effect: 'The occupying stone gains +10 points for every earlier direct mill activation on this point this Measure.',
     price: 5,
   },
   anchor: {
@@ -309,7 +309,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   palimpsest: {
     id: 'palimpsest',
     name: 'Palimpsest',
-    effect: 'The occupying stone gains +40 points when the line has already scored this round.',
+    effect: 'The occupying stone gains +40 points when the line has already scored this Measure.',
     price: 4,
   },
   crucible: {
