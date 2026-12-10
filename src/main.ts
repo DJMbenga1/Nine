@@ -14,7 +14,7 @@ import { applyMotion, loadSettings, motionStill, saveSettings, type Settings } f
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
-import { emptyInstrument } from './game/instruments';
+import { INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import {
@@ -110,6 +110,8 @@ interface Session {
   freshMark: number | null;
   /** The burin is mid-cut; a second press waits for it. */
   cutting: boolean;
+  /** Whether a music track was found for any instrument. */
+  musicSupplied: boolean;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -158,6 +160,7 @@ const session: Session = {
   lastShort: 0,
   freshMark: null,
   cutting: false,
+  musicSupplied: false,
 };
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
@@ -171,12 +174,19 @@ const music = createMusic(() => session.muted);
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
 music.volume(session.settings.music);
+// Find out, once and quietly, whether any music has been supplied with this copy.
+window.setTimeout(() => {
+  void music.probe(INSTRUMENT_IDS).then((found) => {
+    session.musicSupplied = found;
+    if (found && session.screen === 'settings') paint();
+  });
+}, 1200);
 const view = createView(document.querySelector('#app') as HTMLElement, {
   newRun,
   chooseBoard(id) { session.choice = { ...session.choice, board: id }; paint(); },
   chooseInstrument(id) { session.choice = { ...session.choice, instrument: id }; paint(); },
   beginRun() { startRun(); },
-  codex: () => { session.screen = 'codex'; paint(); window.scrollTo(0, 0); },
+  codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
   settings: () => { session.screen = 'settings'; paint(); window.scrollTo(0, 0); },
   beginStudies() {
     writeFlag('ninefold-opened', true);
@@ -268,6 +278,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (session.animating || session.game?.phase !== 'playing') return;
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
+    if (session.ledgerOpen) sound.page();
     paint();
   },
   closeLedger() {
@@ -449,6 +460,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.lastShort = now;
     speak(voice.line('short'), 2200, true);
   },
+  cue(kind) {
+    if (kind === 'arrive') sound.bell();
+    else if (kind === 'measure') sound.ratchet();
+    else sound.page();
+  },
   idle() {
     // He drifts off at most twice a visit, and only if the room has been quiet for a while.
     if (session.game?.phase !== 'shop' || session.leaving || session.peculiar >= 2 || !quiet(12000) || Math.random() > 0.45) return;
@@ -583,6 +599,7 @@ function newRun(seed?: number) {
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   session.game = null;
   session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
+  if (session.screen === 'intro') sound.page();
   session.reveal = null;
   session.picking = null;
   session.bagOpen = false;
@@ -990,6 +1007,7 @@ function present(): Model {
     screen: session.screen,
     muted: session.muted,
     settings: session.settings,
+    musicSupplied: session.musicSupplied,
     debug: session.debug,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,

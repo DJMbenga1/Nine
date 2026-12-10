@@ -409,7 +409,14 @@ export interface Sounds {
   cloth(closing?: boolean): void;
   /** A burin biting into a point of the board. */
   engrave(): void;
+  /** Coins set down on the counter. */
   buy(): void;
+  /** The small bell over the Workshop door. */
+  bell(): void;
+  /** A leaf of paper turned or unfolded. */
+  page(): void;
+  /** The Measure dial's ratchet, one tooth. */
+  ratchet(): void;
   win(tier?: Tier): void;
   lose(): void;
 }
@@ -575,9 +582,41 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     buy() {
       play((ctx) => {
-        tine(ctx, 2093, 0, { gain: 0.04, decay: 0.5 });
-        tine(ctx, 2637, 0.05, { gain: 0.035, decay: 0.6 });
-        noise(ctx, 0, 0.02, 0.1, 'highpass', 4000);
+        // Two or three coins set down on wood: a dull knock, then small inharmonic clinks that settle.
+        thunk(ctx, 0, 190, 0.05);
+        const clinks = [[3520, 4870], [3150, 4410], [3790, 5230]];
+        clinks.forEach(([a, b], i) => {
+          const at = 0.018 + i * (0.045 + Math.random() * 0.03);
+          tine(ctx, a * (0.98 + Math.random() * 0.04), at, { gain: 0.022 - i * 0.004, decay: 0.22 + i * 0.05 });
+          tine(ctx, b, at + 0.002, { gain: 0.012, decay: 0.14 });
+          noise(ctx, at, 0.012, 0.05, 'highpass', 5200);
+        });
+      });
+    },
+    bell() {
+      play((ctx) => {
+        // A small brass bell on a spring above the door: struck once, swaying twice more, quieter each time.
+        const partials = [1, 2.32, 4.25, 5.41];
+        [0, 0.21, 0.47].forEach((at, i) => {
+          const level = [1, 0.45, 0.2][i];
+          partials.forEach((ratio, k) => tine(ctx, 1318 * ratio, at, { gain: 0.03 * level / (k + 1), decay: 1.6 - k * 0.3 }));
+        });
+      });
+    },
+    page() {
+      play((ctx) => {
+        // Dry paper: a soft lift, then the leaf settling.
+        noise(ctx, 0, 0.16, 0.04, 'bandpass', 1800, 4200, 0.9);
+        noise(ctx, 0.13, 0.09, 0.03, 'bandpass', 3600, 1500, 1.1);
+        noise(ctx, 0.2, 0.02, 0.025, 'lowpass', 700);
+      });
+    },
+    ratchet() {
+      play((ctx) => {
+        // A pawl dropping into a brass tooth.
+        noise(ctx, 0, 0.01, 0.12, 'bandpass', 2600, 2600, 4);
+        noise(ctx, 0.055, 0.008, 0.07, 'bandpass', 3100, 3100, 4);
+        thunk(ctx, 0.055, 260, 0.04);
       });
     },
     win(tier = 0) {

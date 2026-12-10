@@ -24,6 +24,7 @@ import {
   rivet,
   roman,
   seatArt,
+  serviceSigil,
   serviceTicket,
   stencilPlate,
   stoneSvg,
@@ -38,12 +39,12 @@ import {
 import { emblem, studyScene } from './art/study';
 import { measureDial, tableProps } from './art/props';
 import { rand, roughCircle, roughLine } from './art/rough';
-import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR } from './lore';
+import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE } from './lore';
 import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
-import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
@@ -69,6 +70,8 @@ export interface Model {
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'defeat';
   muted: boolean;
   settings: Settings;
+  /** Settings offers a music volume only when there is music to hear. */
+  musicSupplied: boolean;
   fast: boolean;
   debug: boolean;
   seed: number;
@@ -183,6 +186,8 @@ export interface Hooks {
   declined(reason: string): void;
   /** The Workshop has been quiet for a while. */
   idle(): void;
+  /** A small sound the scene itself makes: the door bell, the Measure dial, a page of the Codex. */
+  cue(kind: 'arrive' | 'measure' | 'page'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -328,6 +333,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
+      hooks.cue('page');
       page?.scrollIntoView({ behavior: motionStill() ? 'auto' : 'smooth', block: 'start' });
     }
     else if (act === 'hand') hooks.selectHand(Number(actEl.dataset.index));
@@ -526,7 +532,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.screen === 'select'
       ? `${next.choice.board}:${next.choice.instrument}`
       : next.screen === 'play' ? next.boardId
-        : next.screen === 'settings' ? `${next.muted}:${next.fast}:${next.settings.still}` : '';
+        : next.screen === 'settings' ? `${next.muted}:${next.fast}:${next.settings.still}:${next.musicSupplied}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       const fresh = mounted !== next.screen;
       mounted = next.screen;
@@ -710,6 +716,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       lastWare = null;
       ambience(inDen);
       if (inDen) {
+        window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, 900);
         if (next.greeting) window.setTimeout(() => say(next.greeting ?? '', 3600), 1250);
         // After the frame: measuring now would force the whole den to lay out inside the click.
         requestAnimationFrame(() => lookAt(window.innerWidth / 2, window.innerHeight * 0.86));
@@ -1473,10 +1480,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!disc) return;
     const key = `${next.round}:${next.roundsKept}`;
     if (disc.dataset.key === key) return;
+    const turned = !!disc.dataset.key && disc.dataset.round !== String(next.round);
     disc.dataset.key = key;
+    disc.dataset.round = String(next.round);
+    if (turned) {
+      // The dial turns as the table comes back into view.
+      window.setTimeout(() => { hooks.cue('measure'); restart(disc, 'turned'); }, 700);
+    }
     (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
+    // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
+    const table = root.querySelector('.table') as HTMLElement | null;
+    if (table) {
+      const step = Math.min(next.round, 9) - 1;
+      table.style.setProperty('--wax', (1 - step * 0.07).toFixed(2));
+      table.style.setProperty('--dusk', (beyond ? 0.3 : step * 0.03).toFixed(2));
+      table.dataset.measure = String(next.round);
+      table.classList.toggle('beyond', beyond);
+    }
     disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} kept`);
     disc.querySelectorAll<SVGGElement>('.m-mark').forEach((mark, i) => {
       mark.classList.toggle('kept', i < next.roundsKept || beyond);
@@ -1725,21 +1747,63 @@ function openingMarkup(): string {
 const CODEX_SECTIONS: [string, string][] = [
   ['opening', 'The Opening'],
   ['practice', 'The Practice'],
+  ['traditions', 'The Three Traditions'],
+  ['stones', 'Stones and Their Natures'],
+  ['inscriptions', 'Inscriptions, Engravings and Services'],
+  ['relics', 'Relics'],
+  ['boards', 'Boards and Instruments'],
+  ['formations', 'Formations'],
 ];
+
+/** One illustrated entry: a drawing, a name, the rule, and (apart from the rule) a line of flavor. */
+function codexEntry(art: string, name: string, rule: string, note = '', aside = ''): string {
+  return `<div class="c-entry"><span class="c-art" aria-hidden="true">${art}</span><div class="c-text">
+    <h4>${name}${aside ? ` <small>${aside}</small>` : ''}</h4>
+    <p class="c-rule">${rule}</p>
+    ${note ? `<p class="flavor">${note}</p>` : ''}
+  </div></div>`;
+}
 
 function codexMarkup(): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
+  const page = (id: string, body: string) => {
+    const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
+    return `<article class="codex-page" id="codex-${id}"><h3>${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${body}</article>`;
+  };
+  const colors: Color[] = ['red', 'blue', 'green'];
+  const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
+    stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
+    INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
+  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
+    stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
+    STONE_DEFS[type].name, STONE_DEFS[type].ability)).join('');
+  const engravings = ENGRAVING_IDS.map((id) => codexEntry(
+    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect)).join('');
+  const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
+    serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect)).join('');
+  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id])).join('');
+  const boards = BOARD_IDS.map((id) => {
+    const board = boardOf(id);
+    return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
+  }).join('');
+  const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
+    instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
+  const formations = FORMATION_IDS.map((id, i) => codexEntry(
+    formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
+  const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
+      <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
+      <h4>${t.name}</h4>
+      <p class="tradition-concern">Concerned with ${t.concern}.</p>
+      <p>${t.text}</p>
+    </div>`).join('');
+
   return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
     <p class="hand-eyebrow">Kept by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
-    <article class="codex-page" id="codex-opening">
-      <h3>${roman(1)}. The Opening</h3>
-      ${OPENING.map((line) => `<p>${line}</p>`).join('')}
-    </article>
-    <article class="codex-page" id="codex-practice">
-      <h3>${roman(2)}. The Practice</h3>
+    ${page('opening', OPENING.map((line) => `<p>${line}</p>`).join(''))}
+    ${page('practice', `
       <p>Ninefold is practised alone, on a board of points joined by engraved lines. An Attempt is nine Measures long. In each Measure you draw a hand of stones and are given a number of actions, and you must reach the Measure's target score before they run out.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, slide a stone along a line to a neighbouring point, or return a stone from your hand to the bag and draw another. An action that cannot be made costs nothing.</p>
       <p>Three stones of one color in a line form a mill, and the mill scores. The stones stay where they are. Break the line and form it again, and it scores again. One action can complete two mills at once; a stone they share counts in both.</p>
@@ -1748,8 +1812,35 @@ function codexMarkup(): string {
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
       <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. Then the bag is opened, so you can see what you have to work with. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation.</p>
-      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>
-    </article>
+      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
+    ${page('traditions', `
+      <p>The old records return again and again to three broad interests. They are themes rather than factions: nothing in the practice depends on them.</p>
+      <div class="traditions">${traditions}</div>
+      <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
+    ${page('stones', `
+      <p>Every stone has a color, red, blue or green, and a base value, which starts at ten. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>
+      <div class="c-entries">${natures}</div>`)}
+    ${page('inscriptions', `
+      <p>An inscription is cut into a stone and travels with it wherever it goes. A stone may carry several.</p>
+      <div class="c-entries">${inscriptions}</div>
+      <h4 class="codex-sub">Engravings</h4>
+      <p>An engraving is cut into a point of the board. It stays for the whole Attempt and works on whichever stone stands there.</p>
+      <div class="c-entries">${engravings}</div>
+      <h4 class="codex-sub">Services of the Workshop</h4>
+      <p>A service is one piece of work on one stone, done while you wait.</p>
+      <div class="c-entries">${services}</div>`)}
+    ${page('relics', `
+      <p>Relics are kept beside the board and work for the rest of the Attempt.</p>
+      <div class="c-entries">${relics}</div>`)}
+    ${page('boards', `
+      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
+      <div class="c-entries">${boards}</div>
+      <h4 class="codex-sub">Instruments</h4>
+      <p>An instrument is kept beside the board for the whole Attempt.</p>
+      <div class="c-entries">${instruments}</div>`)}
+    ${page('formations', `
+      <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of them all.</p>
+      <div class="c-entries">${formations}</div>`)}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
 }
@@ -1773,7 +1864,10 @@ function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
-    ${slider('music', 'Music', 'The instrument\'s accompaniment.')}
+    ${model.musicSupplied ? slider('music', 'Music', 'The instrument\'s accompaniment.') : `<div class="setting">
+      <span class="setting-label">Music</span>
+      <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
+    </div>`}
     ${slider('effects', 'Sound effects', 'Stones, strings, the bag, the Workshop.')}
     ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Silences music and effects together.')}
     ${toggle('set-pace', 'Tempo', model.fast, 'Brisk', 'Measured', 'Brisk shortens the pauses between scoring beats.')}

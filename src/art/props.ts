@@ -42,15 +42,19 @@ function candle(r: Rand): string {
     <ellipse cx="44" cy="190" rx="38" ry="7" fill="${INK.lacquer}" opacity="0.5"/>
     <path d="${roughPoly([{ x: 6, y: 170 }, { x: 74, y: 170 }, { x: 66, y: 186 }, { x: 14, y: 186 }], r, 0.8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="M74 174 C88 168 92 182 80 188" stroke="${INK.brass}" stroke-width="3.4" fill="none"/>
-    <path d="${wax}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M30 70 C28 88 33 96 31 108 C35 100 37 84 38 70 Z M48 70 C52 78 49 90 52 98 C55 88 54 78 54 70 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.4"/>
-    <path d="M29 84 L30 162" stroke="${INK.gilt}" stroke-width="2.4" opacity="0.5"/>
-    <path d="M40 70 L40 60" stroke="${INK.lacquer}" stroke-width="2"/>
-    <g class="flame" style="transform-origin:40px 64px">
-      <path class="f1" d="${flame(30, 10)}" fill="${INK.oxblood}"/>
-      <path class="f2" d="${flame(23, 7)}" fill="${INK.brass}"/>
-      <path class="f3" d="${flame(15, 4.4)}" fill="${INK.gilt}"/>
-      <path class="f4" d="${flame(7, 2)}" fill="${INK.bone}"/>
+    <g class="wax">
+      <path d="${wax}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="M30 70 C28 88 33 96 31 108 C35 100 37 84 38 70 Z M48 70 C52 78 49 90 52 98 C55 88 54 78 54 70 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+      <path d="M29 84 L30 162" stroke="${INK.gilt}" stroke-width="2.4" opacity="0.5" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g class="wick">
+      <path d="M40 70 L40 60" stroke="${INK.lacquer}" stroke-width="2"/>
+      <g class="flame" style="transform-origin:40px 64px">
+        <path class="f1" d="${flame(30, 10)}" fill="${INK.oxblood}"/>
+        <path class="f2" d="${flame(23, 7)}" fill="${INK.brass}"/>
+        <path class="f3" d="${flame(15, 4.4)}" fill="${INK.gilt}"/>
+        <path class="f4" d="${flame(7, 2)}" fill="${INK.bone}"/>
+      </g>
     </g>
   </svg>`;
 }
@@ -114,5 +118,5 @@ function note(r: Rand): string {
 /** Everything left on the table, around the case. Purely decorative and hidden on narrow screens. */
 export function tableProps(seed = 12): string {
   const r = rand(seed);
-  return `<div class="table-props" aria-hidden="true">${glow(r)}${candle(r)}${book(r)}${quill(r)}${note(r)}</div>`;
+  return `<div class="table-props" aria-hidden="true"><i class="prop-dusk"></i>${glow(r)}${candle(r)}${book(r)}${quill(r)}${note(r)}</div>`;
 }

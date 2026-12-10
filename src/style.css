@@ -2474,6 +2474,18 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
 @media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
 
+/* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */
+.table { --wax: 1; --dusk: 0; --drop: calc((1 - var(--wax)) * 1.25 * clamp(48px, 4.6vw, 86px)); }
+.prop-candle .wax { transform-origin: 40px 170px; scale: 1 var(--wax); transition: scale 1.2s ease-out; }
+.prop-candle .wick { translate: 0 calc((1 - var(--wax)) * 100px); transition: translate 1.2s ease-out; }
+.prop-glow { translate: 0 var(--drop); transition: translate 1.2s ease-out; }
+.prop-dusk { position: absolute; inset: 0; background-color: var(--lacquer); opacity: var(--dusk); transition: opacity 1.6s ease-out; }
+.prop-glow, .prop-candle { z-index: 1; }
+.table.beyond .prop-candle .f1 { fill: var(--ash); }
+.table.beyond .prop-candle .f2 { fill: var(--bone); }
+.table.beyond .prop-glow path { fill: var(--ash); }
+
+
 /* The burin's cut on the engraving tray: sparks fly from the point and a curl of brass lifts away. */
 .pick-seat.cutting .seat-rim { fill: var(--gilt); }
 .burr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
@@ -2582,6 +2594,32 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-link:hover { color: var(--oxblood); }
 .codex-page { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--vellum); scroll-margin-top: 16px; }
 .codex-page h3 { margin: 2px 0 10px; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0.03em; color: var(--oxblood); }
+
+/* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
+.codex-page > p { max-width: 38em; line-height: 1.5; }
+.codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
+.c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
+.c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
+.c-art { width: 58px; height: 58px; display: grid; place-items: center; }
+.c-art > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.c-art .stone { width: 50px; height: 50px; }
+.c-art .sketch { width: 64px; height: 40px; }
+.c-art .codex-sigil { width: 40px; height: 40px; color: var(--lacquer); }
+.codex-point { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--lacquer); box-shadow: inset 0 0 0 2px var(--brass), 1px 2px 0 var(--shade-soft); }
+.codex-point .engrave-art { width: 30px; height: 30px; color: var(--gilt); }
+.codex-board { position: relative; width: 58px; height: 58px; display: block; padding: 3px; background: var(--vellum); box-shadow: inset 0 0 0 1px var(--umber), 1px 2px 0 var(--shade-soft); }
+.codex-board .mini-face { width: 100%; height: 100%; display: block; }
+.c-entry h4 { margin: 0 0 2px; font-family: var(--display); font-size: 17px; font-weight: 400; letter-spacing: 0.03em; color: var(--lacquer); }
+.c-entry h4 small { margin-left: 4px; font-family: var(--text); font-size: 13px; font-style: italic; letter-spacing: 0; color: var(--umber); }
+.page.single .c-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.4; }
+.page.single .c-entry .flavor { margin: 5px 0 0; font-family: var(--flavor); font-size: 14.5px; font-style: italic; line-height: 1.4; color: var(--umber); }
+.traditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 18px; margin: 14px 0; }
+.tradition { position: relative; padding: 14px 14px 12px; border: 1px solid rgba(59, 42, 29, 0.45); box-shadow: 3px 3px 0 var(--shade-soft); background-color: rgba(255, 248, 230, 0.35); }
+.tradition-mark { position: absolute; top: -13px; left: 12px; padding: 0 8px; background-color: var(--bone); font-family: var(--display); font-size: 19px; color: var(--oxblood); }
+.tradition h4 { margin: 4px 0 2px; font-family: var(--display); font-size: 18px; font-weight: 400; color: var(--lacquer); }
+.page.single .tradition p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.45; }
+.page.single .tradition-concern { font-style: italic; color: var(--umber); }
+.page.single .codex-note { font-family: var(--flavor); font-style: italic; color: var(--umber); }
 
 .setting { display: grid; grid-template-columns: 10.5em 1fr 3.4em; align-items: center; gap: 2px 16px; padding: 12px 0; border-bottom: 1px dashed rgba(59, 42, 29, 0.35); }
 .setting label, .setting-label { font-family: var(--display); font-size: 19px; letter-spacing: 0.02em; }
