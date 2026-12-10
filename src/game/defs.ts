@@ -130,6 +130,36 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Master Mason',
     effect: 'Every mill gains 15 additional points.',
   },
+  perpetuity: {
+    id: 'perpetuity',
+    name: 'Perpetuity',
+    effect: 'Resonance retention cannot fall below 100%.',
+  },
+  amplifier: {
+    id: 'amplifier',
+    name: 'Amplifier',
+    effect: 'Resonance retention gains 20 percentage points.',
+  },
+  isolation: {
+    id: 'isolation',
+    name: 'Isolation',
+    effect: 'A mill with no connection to another completed mill scores ×2.',
+  },
+  aftershock: {
+    id: 'aftershock',
+    name: 'Aftershock',
+    effect: 'The farthest mill reached by resonance scores its resonance again.',
+  },
+  'ouroboric-echo': {
+    id: 'ouroboric-echo',
+    name: 'Ouroboric Echo',
+    effect: 'A mill that has already scored this round can send resonance at half its score.',
+  },
+  'the-hermit': {
+    id: 'the-hermit',
+    name: 'The Hermit',
+    effect: 'Every mill gains 3 points for each empty point on the board.',
+  },
 };
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
@@ -203,6 +233,18 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     name: 'Discovery',
     effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this round.',
     price: 4,
+  },
+  conductor: {
+    id: 'conductor',
+    name: 'Conductor',
+    effect: 'Resonance passing through this point keeps an extra 15 percentage points.',
+    price: 5,
+  },
+  'amplifying-seal': {
+    id: 'amplifying-seal',
+    name: 'Amplifying Seal',
+    effect: 'Resonance passing through this point gains 30 points after retention.',
+    price: 5,
   },
 };
 

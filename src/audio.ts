@@ -61,6 +61,7 @@ export interface Sounds {
   move(): void;
   discard(): void;
   mill(double: boolean): void;
+  pulse(step: number, rising: boolean): void;
   buy(): void;
   win(): void;
   lose(): void;
@@ -100,6 +101,12 @@ export function createSounds(muted: () => boolean): Sounds {
           tone(ctx, 196, 0.4, 'sine', 0.05, 0);
           tone(ctx, 784, 0.42, 'triangle', 0.04, 0.16);
         }
+      });
+    },
+    pulse(step, rising) {
+      play((ctx) => {
+        const frequency = 392 * 1.122 ** Math.min(step, 7);
+        tone(ctx, frequency, rising ? 0.22 : 0.14, 'sine', rising ? 0.07 : 0.04, 0, frequency * (rising ? 1.2 : 0.92));
       });
     },
     buy() {

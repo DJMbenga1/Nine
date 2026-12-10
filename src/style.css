@@ -546,6 +546,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .float.gold { color: #ffe7a8; font-size: 22px; }
 .float.royal { color: #fff1c9; font-size: 28px; text-shadow: 0 0 10px rgba(255, 220, 150, 0.8), 0 2px 4px #000; }
+.float.resonance { color: #d5e8ff; }
+.float.rising { color: #fff6df; font-size: 22px; text-shadow: 0 0 12px #ffe7a8, 0 2px 4px #000; }
 .float.surge {
   color: #fff6df;
   font-size: 32px;

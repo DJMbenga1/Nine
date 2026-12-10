@@ -79,7 +79,7 @@ describe('formations', () => {
     );
     expect(linked.mills).toHaveLength(1);
     expect(linked.mills[0]?.formation).toBe('linked');
-    expect(linked.points).toBe(60);
+    expect(linked.points).toBe(90);
 
     const apart = line(
       [
@@ -153,11 +153,11 @@ describe('formations', () => {
     const first = line(outer, { previousCompleted: [0, 1, 2] });
     expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 300 }]);
     expect(first.mills[0]?.formation).toBe('linked');
-    expect(first.points).toBe(360);
+    expect(first.points).toBe(435);
 
     const repeat = line(outer, { previousCompleted: [0, 1, 2], ringsAwarded: [true, false, false] });
     expect(repeat.achievements).toEqual([]);
-    expect(repeat.points).toBe(60);
+    expect(repeat.points).toBe(135);
 
     const broken = line(
       [
@@ -183,7 +183,7 @@ describe('formations', () => {
       { previousCompleted: [0], mastery: { linked: 5 } },
     );
     expect(formationBonus('linked', 5)).toBe(90);
-    expect(linked.points).toBe(120);
+    expect(linked.points).toBe(204);
 
     const restored = line(
       [
@@ -245,7 +245,7 @@ describe('formations', () => {
     expect(preview?.mills[0]?.formation).toBe('linked');
     expect(preview?.points).toBe(placed.score?.points);
     expect(placed.state.formationCounts.linked).toBe(1);
-    expect(placed.state.score).toBe(60);
+    expect(placed.state.score).toBe(90);
   });
 
   it('holds a cleared round until the player ends it, and paying out lowers the clear bonus', () => {

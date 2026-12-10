@@ -19,6 +19,7 @@ export interface RunStats {
 export interface Model {
   screen: 'title' | 'howto' | 'play' | 'victory' | 'defeat';
   muted: boolean;
+  fast: boolean;
   debug: boolean;
   seed: number;
   round: number;
@@ -73,6 +74,7 @@ export interface Hooks {
   howTo(): void;
   title(): void;
   toggleMute(): void;
+  togglePace(): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -150,6 +152,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     } else if (act === 'howto') hooks.howTo();
     else if (act === 'title') hooks.title();
     else if (act === 'mute') hooks.toggleMute();
+    else if (act === 'pace') hooks.togglePace();
     else if (act === 'hand') hooks.selectHand(Number(actEl.dataset.index));
     else if (act === 'seat') hooks.seat(Number(actEl.dataset.pos));
     else if (act === 'piece') hooks.piece(Number(actEl.dataset.pos));
@@ -281,6 +284,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (hold) hold.textContent = next.holdRound ? 'Holding the round' : 'Hold round';
     root.querySelectorAll<HTMLElement>('[data-act="mute"]').forEach((button) => {
       button.textContent = next.muted ? 'Sound off' : 'Sound on';
+    });
+    root.querySelectorAll<HTMLElement>('[data-act="pace"]').forEach((button) => {
+      button.textContent = next.fast ? 'Fast' : 'Tempo';
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     if (seedField) seedField.hidden = !next.debug;
@@ -626,7 +632,7 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square.</p>
+    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
@@ -650,6 +656,7 @@ function playMarkup(): string {
       <div class="stat"><span>Actions</span><strong id="actions" class="actions">14</strong></div>
       <div class="stat"><span>Purse</span><strong id="money" class="money">$6</strong></div>
       <div class="relics" id="relics"></div>
+      <button type="button" class="icon-btn" data-act="pace">Tempo</button>
       <button type="button" class="icon-btn" data-act="mute">Sound on</button>
     </header>
     <div class="stage">

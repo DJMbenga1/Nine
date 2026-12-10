@@ -666,5 +666,7 @@ function emptyScore(): ActionScore {
     double: false,
     achievements: [],
     highlight: [],
+    resonance: [],
+    aftershock: 0,
   };
 }

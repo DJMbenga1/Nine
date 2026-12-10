@@ -33,6 +33,7 @@ interface Session {
   screen: Model['screen'];
   game: GameState | null;
   muted: boolean;
+  fast: boolean;
   debug: boolean;
   selectedHand: number | null;
   selectedPos: number | null;
@@ -60,6 +61,7 @@ const session: Session = {
   screen: 'title',
   game: null,
   muted: readFlag('ninefold-mute'),
+  fast: readFlag('ninefold-fast'),
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
   selectedPos: null,
@@ -90,6 +92,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
     if (!session.muted) unlockAudio();
+    paint();
+  },
+  togglePace() {
+    session.fast = !session.fast;
+    writeFlag('ninefold-fast', session.fast);
     paint();
   },
   toggleDebug() {
@@ -386,7 +393,7 @@ async function resolve(result: ActionResult) {
         const tone = part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
         view.floatAt(POSITIONS[part.position].x, POSITIONS[part.position].y, `+${part.amount}`, tone);
         paint();
-        await wait(70);
+        await pace(70);
       }
       session.hot = null;
       const center = millCenter(mill.millId);
@@ -396,7 +403,36 @@ async function resolve(result: ActionResult) {
       paint();
       cursor += mill.total;
       await animateScore(cursor);
-      await wait(mill.total >= 120 ? 120 : 70);
+      await pace(mill.total >= 120 ? 120 : 70);
+    }
+    const resonance = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
+    for (const [step, award] of resonance.entries()) {
+      const rising = award.retention > 100;
+      session.banner = 'RESONANCE';
+      session.shake = rising;
+      session.glow = award.path.map((id) => ({ id, color: award.color }));
+      session.lit = [award.position];
+      session.flash = score.relics.filter((id) => id === 'perpetuity' || id === 'amplifier' || id === 'aftershock' || id === 'ouroboric-echo');
+      const center = millCenter(award.millId);
+      view.floatAt(center.x, center.y, `+${award.points}`, rising ? 'rising' : 'resonance');
+      sound.pulse(step, rising);
+      paint();
+      cursor += award.points;
+      await animateScore(cursor);
+      await pace(rising ? 160 : 110);
+    }
+    if (score.aftershock > 0) {
+      const farthest = resonance.reduce((best, award) => (
+        award.distance > best.distance || (award.distance === best.distance && award.millId < best.millId) ? award : best
+      ));
+      session.banner = 'AFTERSHOCK';
+      const center = millCenter(farthest.millId);
+      view.floatAt(center.x, center.y + 8, `Aftershock +${score.aftershock}`, 'rising');
+      sound.pulse(resonance.length, true);
+      paint();
+      cursor += score.aftershock;
+      await animateScore(cursor);
+      await pace(140);
     }
     for (const award of score.achievements) {
       session.banner = award.id === 'spectrum' ? 'SPECTRUM' : 'PERFECT RING';
@@ -409,12 +445,12 @@ async function resolve(result: ActionResult) {
       paint();
       cursor += award.points;
       await animateScore(cursor);
-      await wait(award.id === 'perfect-ring' ? 280 : 200);
+      await pace(award.id === 'perfect-ring' ? 280 : 200);
     }
     showGrowth(score);
     if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
       paint();
-      await wait(180);
+      await pace(180);
     }
     if (score.openingMove) {
       session.flash = score.relics;
@@ -491,6 +527,7 @@ function present(): Model {
   return {
     screen: session.screen,
     muted: session.muted,
+    fast: session.fast,
     debug: session.debug,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,
@@ -586,6 +623,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
 function forecastLabel(score: ActionScore): string {
   const names = [...new Set(score.mills.map((mill) => FORMATION_DEFS[mill.formation].name))];
   for (const award of score.achievements) names.push(award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring');
+  const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
+  if (resonance > 0) names.push(`Resonance +${resonance}`);
   return names.join('\n');
 }
 
@@ -673,6 +712,10 @@ function swallowed(): boolean {
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function pace(ms: number): Promise<void> {
+  return wait(session.fast ? Math.max(16, Math.round(ms * 0.4)) : ms);
 }
 
 function freshSeed(): number {
