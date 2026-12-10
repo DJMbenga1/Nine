@@ -150,6 +150,22 @@ function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
   return `<path d="${d}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.28"/>`;
 }
 
+/** Dust turning in each torch's light: a few specks, each drifting its own slow way. */
+function motes(r: Rand): string {
+  let out = '';
+  TORCHES.forEach(([tx, ty]) => {
+    for (let i = 0; i < 7; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 30 + r() * 150;
+      const x = tx + Math.cos(a) * d;
+      const y = ty + 40 + Math.sin(a) * d * 0.8;
+      const dur = 9 + r() * 7;
+      out += `<i class="mote" style="--x:${x.toFixed(0)};--y:${y.toFixed(0)};--m:${(2 + r() * 1.6).toFixed(1)}px;--d:${dur.toFixed(1)}s;--k:${(-r() * dur).toFixed(1)}s;--dx:${(jit(r) * 40).toFixed(0)}px;--dy:${(-20 - r() * 50).toFixed(0)}px"></i>`;
+    }
+  });
+  return out;
+}
+
 export function denScene(seed = 5): string {
   const r = rand(seed);
   let blocks = '';
@@ -181,7 +197,7 @@ export function denScene(seed = 5): string {
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
   </svg>
-  <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}</div>`;
+  <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
 }
 
 /**

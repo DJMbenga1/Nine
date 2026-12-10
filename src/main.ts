@@ -14,6 +14,7 @@ import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
 import { emptyInstrument } from './game/instruments';
+import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import {
   allStones,
@@ -46,7 +47,7 @@ import {
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, BoardId, Color, EngravingId, GameState, InstrumentId, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
 import { quipFor, startingActions, strainOf, surgeOf, type Tier } from './strain';
-import { farewell, greeting, thanks } from './trader';
+import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { hitStop, milestoneAt, slackLine } from './crescendo';
 import { createView, revealOrder, type Model, type WareKind } from './view';
 
@@ -90,6 +91,19 @@ interface Session {
   pendingSeed?: number;
   /** The instrument just did something. */
   awake: boolean;
+  /** The Shopkeeper's line on arrival, chosen once per visit. */
+  greeting: string | null;
+  visitKey: string;
+  /** When he last spoke, so he never talks over himself or crowds the player. */
+  lastSpoke: number;
+  /** Peculiar remarks this visit; he wanders off at most twice. */
+  peculiar: number;
+  /** Legendary stones he has already exclaimed over this Attempt. */
+  remarked: Set<string>;
+  /** When he last remarked on a ware the practitioner was looking at. */
+  lastExamined: number;
+  /** When he last answered a price the purse could not meet. */
+  lastShort: number;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -128,7 +142,17 @@ const session: Session = {
   reveal: null,
   choice: { board: 'classic', instrument: 'astrolabe' },
   awake: false,
+  greeting: null,
+  visitKey: '',
+  lastSpoke: 0,
+  peculiar: 0,
+  remarked: new Set(),
+  lastExamined: 0,
+  lastShort: 0,
 };
+
+/** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
+const voice = createVoice();
 
 installTextures();
 
@@ -363,12 +387,34 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
     }
   },
+  examine() {
+    // Now and then, not every time a ware is looked at.
+    const now = performance.now();
+    if (session.game?.phase !== 'shop' || now - session.lastExamined < 9000 || !quiet(4200) || Math.random() > 0.35) return;
+    session.lastExamined = now;
+    speak(voice.line('examine'), 2000);
+  },
+  declined(reason) {
+    // Only for a price the purse cannot meet: nothing else has happened that he could comment on.
+    const now = performance.now();
+    if (session.game?.phase !== 'shop' || !reason.startsWith('short') || now - session.lastShort < 2600) return;
+    session.lastShort = now;
+    speak(voice.line('short'), 2200, true);
+  },
+  idle() {
+    // He drifts off at most twice a visit, and only if the room has been quiet for a while.
+    if (session.game?.phase !== 'shop' || session.leaving || session.peculiar >= 2 || !quiet(12000) || Math.random() > 0.45) return;
+    session.peculiar += 1;
+    const line = voice.line('peculiar');
+    speak(line, 3200, true);
+    view.gaze(gazeFor(line), 3000);
+  },
   leave() {
     const game = session.game;
     if (!game || game.phase !== 'shop' || session.leaving) return;
     session.leaving = true;
     session.picking = null;
-    view.say(farewell(game.round + session.purchases), 1600);
+    speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
       if (session.game !== game) return;
@@ -501,6 +547,9 @@ function startRun() {
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
   music.start(session.choice.instrument);
+  session.remarked = new Set();
+  session.visitKey = '';
+  session.greeting = null;
   session.chain = 0;
   session.bestChain = 0;
   session.screen = 'play';
@@ -822,7 +871,57 @@ function sold(kind: WareKind, offer: number) {
   view.snatch(kind, offer);
   sound.buy();
   paint();
-  window.setTimeout(() => view.say(thanks(session.purchases * 13 + (session.game?.round ?? 0)), 1900), 420);
+  const game = session.game;
+  const stone = kind === 'stock' ? game?.shop?.stock?.[offer]?.stone : null;
+  if (stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
+    session.remarked.add(stone.id);
+    window.setTimeout(() => speak(voice.line('legendary'), 2600, true), 420);
+  } else if (Math.random() < 0.5) {
+    // Not every purchase needs a word: browsing should stay quiet.
+    window.setTimeout(() => speak(voice.line('bought'), 1900), 420);
+  }
+}
+
+/** What has really happened since the Shopkeeper last saw the practitioner. */
+function visitOf(game: GameState): Visit {
+  const stones = allStones(game);
+  return {
+    measure: game.round,
+    beyond: game.endless || game.round > 9,
+    scored: game.score,
+    target: game.target,
+    met: readFlag('ninefold-met'),
+    newLegendary: stones.some((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary' && !session.remarked.has(stone.id)),
+  };
+}
+
+/** His greeting for this visit, chosen once when the Workshop opens. */
+function arrive(game: GameState): string {
+  const key = `${game.seed}:${game.round}:${game.endless}`;
+  if (session.visitKey === key && session.greeting) return session.greeting;
+  const visit = visitOf(game);
+  session.visitKey = key;
+  session.peculiar = 0;
+  session.greeting = voice.line(arrivalOccasion(visit));
+  session.lastSpoke = performance.now() + 1250;
+  if (!visit.met) writeFlag('ninefold-met', true);
+  for (const stone of allStones(game)) {
+    if ((stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') session.remarked.add(stone.id);
+  }
+  return session.greeting;
+}
+
+/** Has he been silent for at least this long? */
+function quiet(ms: number): boolean {
+  return performance.now() - session.lastSpoke >= ms;
+}
+
+/** Say a line unless he spoke a moment ago. An urgent line (a goodbye, a legendary stone) always gets through. */
+function speak(line: string, hold = 2200, urgent = false) {
+  const now = performance.now();
+  if (!urgent && now - session.lastSpoke < 4200) return;
+  session.lastSpoke = now;
+  view.say(line, hold);
 }
 
 function present(): Model {
@@ -852,7 +951,7 @@ function present(): Model {
     fast: session.fast,
     quip: session.quip,
     chain: session.chain,
-    greeting: game?.phase === 'shop' ? greeting(strain.tier, game.round * 7 + game.seed) : null,
+    greeting: game?.phase === 'shop' ? arrive(game) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,

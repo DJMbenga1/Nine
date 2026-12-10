@@ -50,7 +50,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
 import type { ServiceId } from './game/types';
 import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
-import { BOUGHT, FAREWELL, GREET } from './trader';
+import { LINES, type Occasion } from './shopkeeper';
 
 installTextures();
 
@@ -162,20 +162,35 @@ function instrument(): string {
 }
 
 function den(): string {
-  const lines = TIERS.map((tier) => `<li><b>${TIER_NAMES[tier]}.</b> ${GREET[tier].map((line) => `“${line}”`).join(' ')}</li>`).join('');
+  const shown: [Occasion, string][] = [
+    ['first', 'Meeting a new practitioner'],
+    ['greet', 'Greeting'],
+    ['early', 'Early Measures'],
+    ['third', 'After the third Measure'],
+    ['sixth', 'After the sixth'],
+    ['ninth', 'Before the ninth'],
+    ['big', 'After a remarkable score'],
+    ['legendary', 'A legendary stone'],
+    ['examine', 'While you look'],
+    ['bought', 'On a purchase, now and then'],
+    ['short', 'When the purse falls short'],
+    ['leave', 'On leaving'],
+    ['beyond', 'Beyond the Ninth'],
+    ['peculiar', 'In a quiet moment'],
+  ];
+  const lines = shown.map(([occasion, label]) => `<li><b>${label}.</b> ${LINES[occasion].slice(0, 3).map((line) => `“${line}”`).join(' ')}</li>`).join('');
   return `<div class="pair den-pair">
     <div class="den-plate"><div class="den-trader">${trader()}</div></div>
     <div class="den-notes">
-      <p>When a round is kept, the camera pans up through the floor into his den: stone walls, two torches, shelves of jars that look back. He is small, his hat is too tall, and his eyes follow the cursor.</p>
-      <p>His counter is the shop, laid out in six trays, each under a brass rod with a placard that says what it sells and where the purchase goes. On the left: Stones that join your bag, the Workshop for one job on one stone, and Inscriptions cut into a stone. On the right: Relics kept on your case, Engravings cut into a point, and Studies, one a visit. Each tag carries the price and a verb, and says “short $2” rather than going grey when the purse cannot cover it.</p>
-      <p>Pay him and his arm shoots out, closes on your coins and pulls them into his coat, while the ware drops through the floor to the instrument.</p>
-      <p>He can hear the machine. His greeting and his room follow its composure: at the top tier the shelves rattle and his hat hops.</p>
+      <p>When a Measure is kept, the camera pans up through the floor into the Workshop: stone walls, two torches, shelves of curiosities, dust turning in the light. The Shopkeeper is small, his hat is too tall, and his eyes follow the cursor.</p>
+      <p>His counter is laid out in six trays, each under a brass rod with a placard that says what it sells and where the purchase goes. On the left: Stones that join your bag, Services for one job on one stone, and Inscriptions cut into a stone. On the right: Relics kept beside your board, Engravings cut into a point, and Studies, one a visit. Each tag carries the price and a verb, and says “short $2” rather than going grey when the purse cannot cover it.</p>
+      <p>Pay him and his arm reaches out for the coins, he nods, pleased, and the ware drops through the floor to the table.</p>
+      <p>He is warm, curious and delighted by the practice. He speaks only about what has really happened: his greeting looks at the Measure just finished, a remarkable score or a new legendary stone before anything else. He does not remark on every purchase, he drifts into a peculiar thought at most twice a visit, and no line repeats until the others in its pool have been heard. None of it touches the Attempt's seed.</p>
+      <p>Now and then the room does something it should not: an eye in a jar looks round, the idol's eyes kindle, a torch gutters, the cage stirs, or he looks at the floor for a moment. Nothing startles and nothing makes a sound.</p>
       <ul class="lines">${lines}</ul>
-      <p class="hand-line">On a sale: ${BOUGHT.map((line) => `“${line}”`).join(' ')}</p>
-      <p class="hand-line">On leaving: ${FAREWELL.map((line) => `“${line}”`).join(' ')}</p>
     </div>
   </div>
-  <h3>The workshop: tickets of pale wood, the tool burnt in</h3>
+  <h3>Services: tickets of pale wood, the tool burnt in</h3>
   <div class="bench-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>
     ${(Object.keys(SERVICE_DEFS) as ServiceId[]).map((id, i) => `<figure class="ticket-card">${serviceTicket(id, i)}<figcaption><b>${SERVICE_DEFS[id].name}</b><span>${SERVICE_DEFS[id].effect}</span></figcaption></figure>`).join('')}
@@ -209,7 +224,7 @@ root.innerHTML = `
     <p class="cover-hand">How it should look, how it should move, and how it should misbehave.</p>
     <nav class="contents">${[
       ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
-      ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The trader'],
+      ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The Shopkeeper'],
       ['notebook', 'The notebook'], ['strain', 'Strain'],
     ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
   </header>
@@ -219,7 +234,7 @@ root.innerHTML = `
   ${section('stones', 'IV', 'Stones', 'Enamel in brass. Each one tilts a little, as if set by hand.', stones())}
   ${section('marks', 'V', 'Engravings & relics', 'Original signs, cut rather than printed.', engravings())}
   ${section('instrument', 'VI', 'The instrument', 'The dial in the middle; everything else is a fitting on its case.', instrument())}
-  ${section('den', 'VII', 'The trader', 'Upstairs, between rounds.', den())}
+  ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The notebook', 'The formation ledger, as an illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the build, the less composed the machine.', strain())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>

@@ -40,6 +40,7 @@ import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
+import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
@@ -164,6 +165,12 @@ export interface Hooks {
   chooseEngraving(pos: number): void;
   confirmEngraving(): void;
   cancelPick(): void;
+  /** The practitioner is looking at a ware on the counter. */
+  examine(kind: WareKind): void;
+  /** A price tag was pressed that cannot be paid; the reason is written on the tag. */
+  declined(reason: string): void;
+  /** The Workshop has been quiet for a while. */
+  idle(): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -200,8 +207,10 @@ export interface View {
   popRivet(): void;
   /** The trader's arm shoots out, takes the coins, and the ware drops to the instrument. */
   snatch(kind: WareKind, offer: number): void;
-  /** The trader says something. */
+  /** The Shopkeeper says something. */
   say(line: string, hold?: number): void;
+  /** His eyes go somewhere other than the pointer for a while. */
+  gaze(where: Gaze, hold?: number): void;
   /** A mill, a resonance hop or a formation connects: one more note in the crescendo. */
   crescendo(hit: CrescendoHit): void;
   /** The chain breaks. */
@@ -260,6 +269,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const rings: Ring[] = [];
   const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
+  let gazeTimer = 0;
+  let gazeUntil = 0;
+  let idleTimer = 0;
+  let eerieTimer = 0;
+  let eerieEnd = 0;
+  let lastWare: HTMLElement | null = null;
   let stringFrame = 0;
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
@@ -275,6 +290,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const actEl = target.closest('[data-act]') as HTMLElement | null;
     if (!actEl || !model) return;
     if ((actEl as HTMLButtonElement).disabled) return;
+    if (actEl.getAttribute('aria-disabled') === 'true') {
+      if (actEl.classList.contains('price')) hooks.declined(actEl.dataset.why ?? '');
+      return;
+    }
     const act = actEl.dataset.act;
     if (act === 'sheet') return;
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
@@ -389,7 +408,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (performance.now() < panUntil) return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     if (host && !!host.closest('.den') === atDen) showTip(host, event.clientX, event.clientY);
-    if (atDen) return;
+    if (atDen) {
+      noticeWare(event.target as HTMLElement);
+      return;
+    }
     const seat = (event.target as HTMLElement).closest?.('.seat') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
@@ -411,12 +433,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!tip.hidden) placeTip(event.clientX, event.clientY);
   });
 
-  // The trader's eyes follow the pointer, at most once a frame.
+  root.addEventListener('focusin', (event) => {
+    if (atDen) noticeWare(event.target as HTMLElement);
+  });
+
+  /** Entering a different ware on the counter: he may say something about it. */
+  function noticeWare(target: HTMLElement) {
+    const ware = target.closest?.('.den .ware') as HTMLElement | null;
+    if (!ware || ware === lastWare) return;
+    lastWare = ware;
+    const kind = ware.dataset.kind as WareKind | undefined;
+    if (kind) hooks.examine(kind);
+  }
+
+  // The Shopkeeper's eyes follow the pointer, at most once a frame, unless they are busy elsewhere.
   window.addEventListener('pointermove', (event) => {
     if (!atDen) return;
     lookX = event.clientX;
     lookY = event.clientY;
-    if (lookFrame) return;
+    if (lookFrame || performance.now() < gazeUntil) return;
     lookFrame = requestAnimationFrame(() => {
       lookFrame = 0;
       lookAt(lookX, lookY);
@@ -632,9 +667,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       world.dataset.at = inDen ? 'den' : 'table';
       panUntil = performance.now() + 1550;
       tip.hidden = true;
+      lastWare = null;
+      ambience(inDen);
       if (inDen) {
-        const salt = next.round * 31 + next.seed;
-        window.setTimeout(() => say(next.greeting ?? 'Ah. A customer.', 3600), 1250 + (salt % 3) * 10);
+        if (next.greeting) window.setTimeout(() => say(next.greeting ?? '', 3600), 1250);
         // After the frame: measuring now would force the whole den to lay out inside the click.
         requestAnimationFrame(() => lookAt(window.innerWidth / 2, window.innerHeight * 0.86));
       }
@@ -644,11 +680,71 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function say(line: string, hold = 2600) {
     const speech = root.querySelector('#speech') as HTMLElement | null;
     if (!speech) return;
+    const trader = root.querySelector('.trader') as HTMLElement | null;
     window.clearTimeout(speechTimer);
     speech.textContent = line;
     speech.hidden = false;
     restart(speech, 'speak');
-    speechTimer = window.setTimeout(() => { speech.hidden = true; }, hold);
+    // He tilts his head while he talks.
+    trader?.classList.add('speaking');
+    speechTimer = window.setTimeout(() => {
+      speech.hidden = true;
+      trader?.classList.remove('speaking');
+    }, hold);
+  }
+
+  /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */
+  function gaze(where: Gaze, hold = 2600) {
+    const art = root.querySelector('.trader-art') as SVGSVGElement | null;
+    const trader = root.querySelector('.trader') as HTMLElement | null;
+    if (!art || !trader || !atDen) return;
+    const rect = art.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const points: Record<Gaze, [number, number]> = {
+      'shelf-left': [rect.left - rect.width * 1.4, rect.top + rect.height * 0.15],
+      'shelf-right': [rect.right + rect.width * 1.4, rect.top + rect.height * 0.15],
+      floor: [cx + rect.width * 0.1, rect.bottom + rect.height * 1.6],
+      ceiling: [cx - rect.width * 0.1, rect.top - rect.height * 1.6],
+      you: [cx, window.innerHeight * 0.9],
+    };
+    gazeUntil = performance.now() + hold;
+    trader.dataset.gaze = where;
+    lookAt(...points[where]);
+    window.clearTimeout(gazeTimer);
+    gazeTimer = window.setTimeout(() => {
+      gazeUntil = 0;
+      delete trader.dataset.gaze;
+      if (atDen) lookAt(lookX || window.innerWidth / 2, lookY || window.innerHeight * 0.86);
+    }, hold);
+  }
+
+  /**
+   * While the camera is in the Workshop: now and then a quiet spell lets him wander off in
+   * thought, and very occasionally something in the room does what it should not. Neither touches
+   * the game; both draw on Math.random, never on the Attempt's seed.
+   */
+  function ambience(on: boolean) {
+    window.clearTimeout(idleTimer);
+    window.clearTimeout(eerieTimer);
+    window.clearTimeout(eerieEnd);
+    const den = root.querySelector('.den') as HTMLElement | null;
+    if (den) delete den.dataset.eerie;
+    if (!on) return;
+    const idle = () => {
+      hooks.idle();
+      idleTimer = window.setTimeout(idle, 15000 + Math.random() * 12000);
+    };
+    idleTimer = window.setTimeout(idle, 17000 + Math.random() * 9000);
+    const eerie = () => {
+      eerieTimer = window.setTimeout(eerie, 20000 + Math.random() * 25000);
+      const speech = root.querySelector('#speech') as HTMLElement | null;
+      if (!den || prefersStill() || document.hidden || (speech && !speech.hidden) || Math.random() > 0.55) return;
+      const kind = EERIE[Math.floor(Math.random() * EERIE.length)];
+      den.dataset.eerie = kind;
+      if (kind === 'floor') gaze('floor', 2600);
+      eerieEnd = window.setTimeout(() => { delete den.dataset.eerie; }, 2800);
+    };
+    eerieTimer = window.setTimeout(eerie, 20000 + Math.random() * 20000);
   }
 
   function snatch(kind: WareKind, offer: number) {
@@ -661,10 +757,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const box = den.getBoundingClientRect();
     if (ware) drop(ware, box);
     const traderEl = root.querySelector('.trader') as HTMLElement;
-    traderEl.classList.remove('gleeful');
+    traderEl.classList.remove('pleased');
     void traderEl.offsetWidth;
-    traderEl.classList.add('gleeful');
-    window.setTimeout(() => traderEl.classList.remove('gleeful'), 1500);
+    traderEl.classList.add('pleased');
+    window.setTimeout(() => traderEl.classList.remove('pleased'), 1300);
     if (prefersStill()) return;
     const rect = art.getBoundingClientRect();
     const scale = rect.width / 320;
@@ -1373,7 +1469,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, crescendo, slack };
+  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -1895,11 +1991,14 @@ function tilt(seed: number, spread = 2.4): string {
 }
 
 /** The price on a tag: the sum, and the verb for what happens when you pay it. */
+/** The room's rare unaccountable moments. None of them startle; all of them pass. */
+const EERIE = ['jar', 'idol', 'dim', 'cage', 'floor'] as const;
+
 function priceButton(act: string, offer: number, price: number, sold: boolean, money: number, verb: string, blocked: string | null = null): string {
   if (sold) return '<span class="sold-stamp">Sold</span>';
   const short = price - money;
   const why = blocked ?? (short > 0 ? `short $${short}` : null);
-  return `<button type="button" class="price${why ? ' cannot' : ''}" data-act="${act}" data-offer="${offer}" ${why ? 'disabled' : ''}><b>$${price}</b><span>${why ?? verb}</span></button>`;
+  return `<button type="button" class="price${why ? ' cannot' : ''}" data-act="${act}" data-offer="${offer}"${why ? ` aria-disabled="true" data-why="${why}"` : ''}><b>$${price}</b><span>${why ?? verb}</span></button>`;
 }
 
 /** One compartment of the counter: a brass placard saying what it sells and where it goes. */
