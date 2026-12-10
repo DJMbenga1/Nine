@@ -35,7 +35,10 @@ import {
   underline,
   wordmark,
 } from './art';
+import { emblem, studyScene } from './art/study';
 import { rand, roughCircle, roughLine } from './art/rough';
+import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, OPENING } from './lore';
+import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
@@ -62,8 +65,9 @@ export interface RunStats {
 }
 
 export interface Model {
-  screen: 'title' | 'select' | 'howto' | 'play' | 'victory' | 'defeat';
+  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'defeat';
   muted: boolean;
+  settings: Settings;
   fast: boolean;
   debug: boolean;
   seed: number;
@@ -137,7 +141,12 @@ export interface Hooks {
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
-  howTo(): void;
+  /** From the opening pages on to the preparation of the board. */
+  beginStudies(): void;
+  codex(): void;
+  settings(): void;
+  setLevel(kind: 'music' | 'effects', level: number): void;
+  toggleStill(): void;
   title(): void;
   toggleMute(): void;
   togglePace(): void;
@@ -269,6 +278,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const rings: Ring[] = [];
   const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
+  let lastAct = '';
   let gazeTimer = 0;
   let gazeUntil = 0;
   let idleTimer = 0;
@@ -295,6 +305,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     const act = actEl.dataset.act;
+    lastAct = act ?? '';
     if (act === 'sheet') return;
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
@@ -303,10 +314,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const raw = (root.querySelector('#title-seed-input') as HTMLInputElement | null)?.value ?? '';
       const parsed = Number(raw);
       hooks.newRun(model.debug && raw.trim() !== '' && Number.isFinite(parsed) ? parsed : undefined);
-    } else if (act === 'howto') hooks.howTo();
+    } else if (act === 'codex') hooks.codex();
+    else if (act === 'settings') hooks.settings();
+    else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
-    else if (act === 'mute') hooks.toggleMute();
-    else if (act === 'pace') hooks.togglePace();
+    else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
+    else if (act === 'pace' || act === 'set-pace') hooks.togglePace();
+    else if (act === 'set-still') hooks.toggleStill();
+    else if (act === 'codex-go') {
+      const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
+      page?.scrollIntoView({ behavior: motionStill() ? 'auto' : 'smooth', block: 'start' });
+    }
     else if (act === 'hand') hooks.selectHand(Number(actEl.dataset.index));
     else if (act === 'seat') hooks.seat(Number(actEl.dataset.pos));
     else if (act === 'piece') hooks.piece(Number(actEl.dataset.pos));
@@ -433,6 +451,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!tip.hidden) placeTip(event.clientX, event.clientY);
   });
 
+  root.addEventListener('input', (event) => {
+    const slider = event.target as HTMLInputElement;
+    const kind = slider.dataset?.level;
+    if (kind !== 'music' && kind !== 'effects') return;
+    const level = Number(slider.value) / 100;
+    const readout = slider.parentElement?.querySelector('output');
+    if (readout) readout.textContent = `${Math.round(level * 100)}%`;
+    hooks.setLevel(kind, level);
+  });
+
   root.addEventListener('focusin', (event) => {
     if (atDen) noticeWare(event.target as HTMLElement);
   });
@@ -492,7 +520,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     debug.hidden = !next.debug;
     const key = next.screen === 'select'
       ? `${next.choice.board}:${next.choice.instrument}`
-      : next.screen === 'play' ? next.boardId : '';
+      : next.screen === 'play' ? next.boardId
+        : next.screen === 'settings' ? `${next.muted}:${next.fast}:${next.settings.still}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       const fresh = mounted !== next.screen;
       mounted = next.screen;
@@ -513,15 +542,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       millClass = [];
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
-      if (next.screen === 'title') screen.innerHTML = titleMarkup();
+      if (next.screen === 'title') screen.innerHTML = titleMarkup(next.choice.instrument);
+      else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
-      else if (next.screen === 'howto') screen.innerHTML = howMarkup();
+      else if (next.screen === 'codex') screen.innerHTML = codexMarkup();
+      else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
       } else screen.innerHTML = endMarkup(next);
       if (!fresh && next.screen === 'select') screen.querySelector('.cabinet')?.classList.add('steady');
+      if (!fresh && next.screen === 'settings') {
+        screen.querySelector('.page')?.classList.add('steady');
+        (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
+      }
     }
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     if (endRound) endRound.hidden = !next.canEndRound;
@@ -1473,7 +1508,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 }
 
 function prefersStill(): boolean {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return motionStill();
 }
 
 function restart(el: Element, className: string) {
@@ -1621,37 +1656,92 @@ function keyButton(act: string, label: string, extra = '', id = ''): string {
   return `<button type="button" class="key ${extra}" data-act="${act}"${id ? ` id="${id}"` : ''}><span>${label}</span></button>`;
 }
 
-function titleMarkup(): string {
-  return `<div class="screen lid">
-    <div class="lid-plate">
-      <div class="crest big">${sunburst(17)}${wordmark()}</div>
-      <p class="maker">Calculating Instrument · Model IX</p>
+function titleMarkup(instrument: InstrumentId): string {
+  return `<div class="screen study">
+    <div class="study-stage">${studyScene(instrument)}</div>
+    <div class="study-title">
+      <div class="study-emblem">${emblem()}</div>
+      <h1 class="study-wordmark" aria-label="Ninefold">${wordmark()}</h1>
       <p class="lid-sub">A solitaire of mills</p>
-      <div class="menu">
-        ${keyButton('new-run', 'Wind it up', 'gilt')}
-        ${keyButton('howto', 'Read the instructions')}
-        <button type="button" class="key" data-act="mute"><span>Sound on</span></button>
-      </div>
+      <nav class="menu study-menu" aria-label="Main menu">
+        ${keyButton('new-run', 'New Attempt', 'gilt')}
+        ${keyButton('codex', 'Codex')}
+        ${keyButton('settings', 'Settings')}
+      </nav>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
-      <p class="warn">Do not overwind.</p>
     </div>
   </div>`;
 }
 
-function howMarkup(): string {
+/** The opening pages, read once before the first Attempt and kept in the Codex after. */
+function openingMarkup(): string {
+  return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">
+    <p class="hand-eyebrow">For the new practitioner</p>
+    <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
+    <div class="opening-emblem">${emblem(6)}</div>
+    ${OPENING.map((line, i) => `<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('')}
+    <div class="menu">${keyButton('begin-studies', 'Prepare the board', 'gilt')}</div>
+  </section></div>`;
+}
+
+/** Codex sections: id, title. The pages themselves follow in codexMarkup. */
+const CODEX_SECTIONS: [string, string][] = [
+  ['opening', 'The Opening'],
+  ['practice', 'The Practice'],
+];
+
+function codexMarkup(): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
-  return `<div class="screen desk"><section class="page single howto">
-    <p class="hand-eyebrow">Instructions, as told to the owner</p>
-    <h2 class="hand-title">Lines, then again${underline(3)}</h2>
-    <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
-    <p>Three stones of one colour on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
-    <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone, set it back. The line scores again.</figcaption></figure>
-    <p>Drag a stone from the drawer onto an empty point, or drag a stone along a line onto a neighbouring point. A click works the same way. Five stones can run two mills: park four on the ends of two parallel lines and slide the fifth between their midpoints. One mill breaks and the other forms.</p>
-    <p>Before the first round you choose a dial and an instrument. The dial is the geometry: more points, fewer, a point at the centre, a groove that has cracked. The instrument is bolted to the side of the case and keeps one rule for the whole run. Then the bag is tipped out so you can see what you are working with. Every stone has a colour and an innate nature of its own, and the rarer ones wear fancier bezels.</p>
-    <p>A mill that has not scored yet can ring along into the mills that share its stones. That is resonance, and the instrument hums when it happens.</p>
-    <p>Between rounds the camera climbs to the trader who lives upstairs. His counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, the workshop does one job on a stone, relics are kept on the case, engravings are cut into a point of the dial, and studies make a formation worth more. Pay him and he takes the coins himself. The instrument will tell you how it feels about all this. Its opinion does not change the rules.</p>
-    <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>
-    <div class="menu left">${keyButton('title', 'Close the book')}</div>
+  const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
+  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
+    <p class="hand-eyebrow">Kept by practitioners</p>
+    <h2 class="manuscript-title" id="codex-title">The Codex</h2>
+    <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
+    <article class="codex-page" id="codex-opening">
+      <h3>${roman(1)}. The Opening</h3>
+      ${OPENING.map((line) => `<p>${line}</p>`).join('')}
+    </article>
+    <article class="codex-page" id="codex-practice">
+      <h3>${roman(2)}. The Practice</h3>
+      <p>Ninefold is practised alone, on a board of points joined by engraved lines. An Attempt is nine Measures long. In each Measure you draw a hand of stones and are given a number of actions, and you must reach the Measure's target score before they run out.</p>
+      <p>Each action does one thing: place a stone from your hand on an empty point, slide a stone along a line to a neighbouring point, or return a stone from your hand to the bag and draw another. An action that cannot be made costs nothing.</p>
+      <p>Three stones of one color in a line form a mill, and the mill scores. The stones stay where they are. Break the line and form it again, and it scores again. One action can complete two mills at once; a stone they share counts in both.</p>
+      <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
+      <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
+      <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
+      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. Then the bag is opened, so you can see what you have to work with. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation.</p>
+      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>
+    </article>
+    <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
+  </section></div>`;
+}
+
+/** Settings: two volumes, three switches. Everything here is cosmetic. */
+function settingsMarkup(model: Model): string {
+  const slider = (kind: 'music' | 'effects', label: string, note: string) => {
+    const value = Math.round(model.settings[kind] * 100);
+    return `<div class="setting">
+      <label for="set-${kind}">${label}</label>
+      <input id="set-${kind}" type="range" min="0" max="100" step="5" value="${value}" data-level="${kind}" aria-describedby="set-${kind}-note" />
+      <output for="set-${kind}">${value}%</output>
+      <p class="setting-note" id="set-${kind}-note">${note}</p>
+    </div>`;
+  };
+  const toggle = (act: string, label: string, on: boolean, onText: string, offText: string, note: string) => `<div class="setting">
+      <span class="setting-label" id="${act}-label">${label}</span>
+      <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
+      <p class="setting-note">${note}</p>
+    </div>`;
+  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
+    <p class="hand-eyebrow">The study</p>
+    <h2 class="manuscript-title" id="settings-title">Settings</h2>
+    ${slider('music', 'Music', 'The instrument\'s accompaniment.')}
+    ${slider('effects', 'Sound effects', 'Stones, strings, the bag, the Workshop.')}
+    ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Silences music and effects together.')}
+    ${toggle('set-pace', 'Tempo', model.fast, 'Brisk', 'Measured', 'Brisk shortens the pauses between scoring beats.')}
+    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
+    <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;
 }
 
@@ -1757,13 +1847,13 @@ function cabinetMarkup(model: Model): string {
   }).join('');
   return `<div class="screen cabinet-screen"><section class="cabinet">
     <header class="cabinet-head">
-      <p class="hand-eyebrow">Before the first stone</p>
-      <h1 class="cabinet-title">Fit the instrument${underline(21)}</h1>
-      <p class="hand-note">Choose a dial to play on and one instrument to bolt to its case. Both stay for the whole run.</p>
+      <p class="hand-eyebrow">Preparation</p>
+      <h1 class="cabinet-title">Before the First Stone${underline(21)}</h1>
+      <p class="hand-note">Choose a board to study and an instrument to keep beside it. Both remain with you for the whole Attempt.</p>
     </header>
     <div class="cabinet-bay">
       <div class="drawer-col">
-        <p class="col-label"><span>I</span> The dial</p>
+        <p class="col-label"><span>I</span> The board</p>
         <div class="slots plates">${plates}</div>
       </div>
       <div class="drawer-col">
@@ -1776,15 +1866,17 @@ function cabinetMarkup(model: Model): string {
       <div class="card-text">
         <p class="hand-eyebrow">${board.name}</p>
         <p class="card-blurb">${board.blurb}</p>
+        <p class="card-flavor">${BOARD_FLAVOR[board.id]}</p>
         <p class="hand-eyebrow">${instrument.name}</p>
         <p class="card-blurb">${instrument.blurb}</p>
+        <p class="card-flavor">${INSTRUMENT_FLAVOR[model.choice.instrument]}</p>
         <p class="card-rule">${instrument.ability}</p>
       </div>
       <div class="card-tool inst-${model.choice.instrument}">${instrumentArt(model.choice.instrument, 11, 'instrument-art big')}</div>
     </div>
     <div class="menu">
       ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
-      ${keyButton('title', 'Close the lid')}
+      ${keyButton('title', 'Return to the study')}
     </div>
   </section></div>`;
 }
@@ -1835,7 +1927,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
     : 'Nothing rare in this bag. Most practitioners begin with plain stones.';
   return `<div class="baize">
     <p class="hand-eyebrow">${boardOf(boardId).name} · ${INSTRUMENT_DEFS[instrumentId].name}</p>
-    <h2 class="hand-title">The bag, tipped out${underline(31)}</h2>
+    <h2 class="hand-title">The bag, opened${underline(31)}</h2>
     <div class="spill">
       <div class="upended">${pouch(9)}</div>
       ${chips}

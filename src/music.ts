@@ -7,6 +7,9 @@ import type { InstrumentId } from './game/types';
 export function createMusic(muted: () => boolean) {
   let playing: HTMLAudioElement | null = null;
   let current = '';
+  /** The music volume chosen in Settings, 0 to 1. */
+  let level = 1;
+  const BASE = 0.18;
 
   return {
     start(id: InstrumentId) {
@@ -19,7 +22,7 @@ export function createMusic(muted: () => boolean) {
       current = src;
       const next = new Audio(src);
       next.loop = true;
-      next.volume = 0.18;
+      next.volume = BASE * level;
       next.addEventListener('error', () => {
         if (playing === next) playing = null;
       });
@@ -30,6 +33,10 @@ export function createMusic(muted: () => boolean) {
       playing?.pause();
       current = '';
       playing = null;
+    },
+    volume(value: number) {
+      level = Math.min(1, Math.max(0, value));
+      if (playing) playing.volume = BASE * level;
     },
     sync() {
       if (!playing) return;

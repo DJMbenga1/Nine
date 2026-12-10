@@ -13,6 +13,20 @@ import type { Tier } from './strain';
 
 let context: AudioContext | null = null;
 let bus: GainNode | null = null;
+/** The effects volume chosen in Settings, 0 to 1. */
+let effectsLevel = 1;
+const BUS_GAIN = 0.9;
+
+/** Set the sound effects volume. Music has its own. */
+export function setEffectsVolume(level: number): void {
+  effectsLevel = Math.min(1, Math.max(0, level));
+  if (bus && context) bus.gain.setTargetAtTime(BUS_GAIN * effectsLevel, context.currentTime, 0.02);
+}
+
+/** The shared context, for the music to play through. */
+export function audioContext(): AudioContext | null {
+  return audio();
+}
 
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -24,7 +38,7 @@ function audio(): AudioContext | null {
     comp.threshold.value = -16;
     comp.ratio.value = 4;
     bus = context.createGain();
-    bus.gain.value = 0.9;
+    bus.gain.value = BUS_GAIN * effectsLevel;
     bus.connect(comp);
     comp.connect(context.destination);
   }
@@ -389,8 +403,12 @@ export interface Sounds {
   pulse(step: number, rising: boolean): void;
   /** A small mechanical clack, for counting. */
   clack(step: number): void;
-  /** One stone tumbling out of the bag. Rarer stones ring longer. */
+  /** One stone tumbling out of the bag onto the cloth. Rarer stones ring a little, never a fanfare. */
   reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
+  /** The bag's cloth: the cord loosened, or the stones poured back in. */
+  cloth(closing?: boolean): void;
+  /** A burin biting into a point of the board. */
+  engrave(): void;
   buy(): void;
   win(tier?: Tier): void;
   lose(): void;
@@ -530,17 +548,29 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     reveal(rarity, step) {
       play((ctx) => {
-        // Stones knock on the counter as they fall out of the bag; rare ones ring.
-        noise(ctx, 0, 0.016, 0.12, 'bandpass', 1300 + (step % 5) * 220, 1100, 2.4);
-        thunk(ctx, 0, 190 + (step % 4) * 22, 0.06);
-        if (rarity === 'uncommon') tine(ctx, pitch(4 + (step % 3)), 0.01, { gain: 0.035, decay: 0.7 });
-        else if (rarity === 'rare') {
-          tine(ctx, pitch(7 + (step % 3)), 0.01, { gain: 0.045, decay: 1.1 });
-          tine(ctx, pitch(11 + (step % 3)), 0.06, { gain: 0.03, decay: 1.2 });
-        } else if (rarity === 'legendary') {
-          [0, 4, 7, 11, 14].forEach((degree, i) => tine(ctx, pitch(degree + 7), i * 0.07, { gain: 0.045, decay: 1.6 }));
-          pluckString(ctx, midi(62), 0.02, { gain: 0.3, bright: 0.7, t60: 2.6 });
-        }
+        // Stones settle on the cloth: a soft knock, muffled. A rarer stone hums one quiet note.
+        noise(ctx, 0, 0.014, 0.07, 'bandpass', 900 + (step % 5) * 120, 700, 1.8);
+        thunk(ctx, 0, 170 + (step % 4) * 18, 0.05);
+        if (rarity === 'uncommon') tine(ctx, pitch(4 + (step % 3), -1), 0.01, { gain: 0.018, decay: 0.6 });
+        else if (rarity === 'rare') tine(ctx, pitch(7 + (step % 3), -1), 0.01, { gain: 0.024, decay: 0.9 });
+        else if (rarity === 'legendary') pluckString(ctx, midi(50), 0.02, { gain: 0.16, bright: 0.35, t60: 2.2 });
+      });
+    },
+    cloth(closing = false) {
+      play((ctx) => {
+        // Heavy cloth: two soft brushes of low noise, the cord running through its eyelets.
+        noise(ctx, 0, 0.32, 0.05, 'lowpass', closing ? 1400 : 700, closing ? 500 : 1300, 0.7);
+        noise(ctx, 0.12, 0.22, 0.035, 'bandpass', 2200, 1600, 1.2);
+        if (closing) for (let i = 0; i < 5; i++) noise(ctx, 0.08 + i * 0.05, 0.012, 0.03, 'bandpass', 1100 + i * 90, 900, 2);
+      });
+    },
+    engrave() {
+      play((ctx) => {
+        // The burin bites, scrapes along the cut, and a curl of brass falls.
+        noise(ctx, 0, 0.012, 0.18, 'bandpass', 3200, 2600, 3);
+        noise(ctx, 0.02, 0.24, 0.07, 'bandpass', 2400, 4200, 4);
+        thunk(ctx, 0, 240, 0.06);
+        tine(ctx, 1568, 0.27, { gain: 0.02, decay: 0.35 });
       });
     },
     buy() {

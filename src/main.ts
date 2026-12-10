@@ -9,7 +9,8 @@ import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import { installTextures } from './art';
-import { createSounds, unlockAudio } from './audio';
+import { createSounds, setEffectsVolume, unlockAudio } from './audio';
+import { applyMotion, loadSettings, motionStill, saveSettings, type Settings } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
@@ -55,6 +56,7 @@ interface Session {
   screen: Model['screen'];
   game: GameState | null;
   muted: boolean;
+  settings: Settings;
   /** Tempo: shorter pauses between scoring beats. */
   fast: boolean;
   debug: boolean;
@@ -112,6 +114,7 @@ const session: Session = {
   screen: 'title',
   game: null,
   muted: readFlag('ninefold-mute'),
+  settings: loadSettings(),
   fast: readFlag('ninefold-fast'),
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
@@ -158,13 +161,40 @@ installTextures();
 
 const sound = createSounds(() => session.muted);
 const music = createMusic(() => session.muted);
+// The practitioner's settings apply before anything is drawn or heard.
+applyMotion(session.settings.still);
+setEffectsVolume(session.settings.effects);
+music.volume(session.settings.music);
 const view = createView(document.querySelector('#app') as HTMLElement, {
   newRun,
   chooseBoard(id) { session.choice = { ...session.choice, board: id }; paint(); },
   chooseInstrument(id) { session.choice = { ...session.choice, instrument: id }; paint(); },
   beginRun() { startRun(); },
-  howTo: () => { session.screen = 'howto'; paint(); },
-  title: () => { music.stop(); session.screen = 'title'; paint(); },
+  codex: () => { session.screen = 'codex'; paint(); window.scrollTo(0, 0); },
+  settings: () => { session.screen = 'settings'; paint(); window.scrollTo(0, 0); },
+  beginStudies() {
+    writeFlag('ninefold-opened', true);
+    session.screen = 'select';
+    paint();
+    window.scrollTo(0, 0);
+  },
+  setLevel(kind, level) {
+    session.settings = { ...session.settings, [kind]: level };
+    saveSettings(session.settings);
+    if (kind === 'music') music.volume(level);
+    else {
+      setEffectsVolume(level);
+      unlockAudio();
+      sound.clack(Math.round(level * 10));
+    }
+  },
+  toggleStill() {
+    session.settings = { ...session.settings, still: !session.settings.still };
+    saveSettings(session.settings);
+    applyMotion(session.settings.still);
+    paint();
+  },
+  title: () => { music.stop(); session.screen = 'title'; paint(); window.scrollTo(0, 0); },
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
@@ -521,17 +551,18 @@ function advanceReveal(): void {
   }
   clearRevealTimers();
   session.reveal = null;
+  sound.cloth(true);
   paint();
 }
 
-/** A new run opens the cabinet: choose a board and an instrument first. */
+/** A new Attempt opens with preparation: a board and an instrument first, and the opening pages the first time. */
 function newRun(seed?: number) {
   music.stop();
   clearRevealTimers();
   session.pendingSeed = seed;
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   session.game = null;
-  session.screen = 'select';
+  session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
   session.reveal = null;
   session.picking = null;
   session.bagOpen = false;
@@ -561,7 +592,8 @@ function startRun() {
   clearSelection();
   clearFx();
   paint();
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  sound.cloth();
+  if (motionStill()) {
     settleReveal();
     return;
   }
@@ -937,6 +969,7 @@ function present(): Model {
   return {
     screen: session.screen,
     muted: session.muted,
+    settings: session.settings,
     debug: session.debug,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,

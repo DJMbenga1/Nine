@@ -25,3 +25,4 @@ export { instrumentArt } from './instruments';
 export { COMPOSURE, cog, composureAngle, composureDial, peg, rivet, tallyAngle, tallyDial } from './gauges';
 export { musicNote } from './notes';
 export { denScene, grabHand, trader, traderHands } from './den';
+export { emblem, studyScene } from './study';

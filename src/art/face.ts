@@ -1,6 +1,6 @@
 import { CLASSIC, uncoveredLinks, type BoardGeometry } from '../game/board';
 import { INK } from './palette';
-import { hash, jit, rand, roughCircle, roughLine, roughPoly, type Pt } from './rough';
+import { hash, jit, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
 /**
  * The dial. An ivory face, its lines cut by hand with a burin: each groove
@@ -92,6 +92,164 @@ function heartRoom(geometry: BoardGeometry): { radius: number; occupied: boolean
   return { radius: Math.min(9.2, nearest * 0.62, nearest - 3.6), occupied };
 }
 
+/* ───────────── each board's character ───────────── */
+
+type Segment = readonly [Pt, Pt];
+
+/** Every line the board draws: mills, slide paths and severed paths. */
+function drawnSegments(geometry: BoardGeometry): Segment[] {
+  const at = (i: number) => geometry.points[i];
+  return [
+    ...geometry.mills.map((mill) => [at(mill[0]), at(mill[2])] as const),
+    ...geometry.connections.map(([a, b]) => [at(a), at(b)] as const),
+    ...geometry.severed.map(([a, b]) => [at(a), at(b)] as const),
+  ];
+}
+
+function pointToSegment(p: Pt, [a, b]: Segment): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/**
+ * Is a decorative stroke well clear of every groove and every point? Ornament must never be
+ * mistaken for a rule: a crack that touched a groove would look like a severed path.
+ */
+function clear(points: Pt[], geometry: BoardGeometry, segments: Segment[], gap: number): boolean {
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (p.x < 2.6 || p.x > 97.4 || p.y < 2.6 || p.y > 97.4) return false;
+    if (geometry.points.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < gap + 3)) return false;
+    if (segments.some((seg) => pointToSegment(p, seg) < gap)) return false;
+    // Check the middle of each stretch too, so a stroke cannot hop over a groove.
+    if (i > 0) {
+      const m = { x: (p.x + points[i - 1].x) / 2, y: (p.y + points[i - 1].y) / 2 };
+      if (segments.some((seg) => pointToSegment(m, seg) < gap)) return false;
+    }
+  }
+  return true;
+}
+
+/** A wandering hairline, tried from many starts until one lies clear of the board's lines. */
+function wander(geometry: BoardGeometry, segments: Segment[], r: Rand, from: () => Pt, steps: number, stride: number, gap: number): Pt[] | null {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const start = from();
+    let heading = r() * Math.PI * 2;
+    const pts: Pt[] = [start];
+    for (let i = 0; i < steps; i++) {
+      heading += jit(r) * 1.1;
+      const last = pts[pts.length - 1];
+      pts.push({ x: last.x + Math.cos(heading) * stride * (0.6 + r() * 0.6), y: last.y + Math.sin(heading) * stride * (0.6 + r() * 0.6) });
+    }
+    if (clear(pts, geometry, segments, gap)) return pts;
+  }
+  return null;
+}
+
+const polyline = (pts: Pt[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('');
+
+/**
+ * What makes each board itself, drawn under the grooves. The Classic is worn smooth by use; the
+ * Weaver is bound in coloured thread; the Nexus gathers toward its centre; the Labyrinth is cut in
+ * stepped tiers; the Ascetic has almost nothing; the Fractured face is crazed with hairline cracks.
+ * None of it touches a groove or a point, so none of it can be read as a rule.
+ */
+export function boardDecor(geometry: BoardGeometry, seed = 3): string {
+  const r = rand(hash(`decor-${geometry.id}`) + seed);
+  const segments = drawnSegments(geometry);
+  const anywhere = () => ({ x: 4 + r() * 92, y: 4 + r() * 92 });
+  switch (geometry.id) {
+    case 'classic': {
+      // Years of hands: short scuffs and a few rubbed patches where fingers rest.
+      let scuffs = '';
+      for (let i = 0; i < 14; i++) {
+        const line = wander(geometry, segments, r, anywhere, 2, 1.6, 1.4);
+        if (line) scuffs += polyline(line);
+      }
+      const rubs = [0, 1, 2, 3].map(() => {
+        const at = wander(geometry, segments, r, anywhere, 0, 0, 3.6)?.[0];
+        return at ? `<path class="decor-rub" d="${roughCircle(at.x, at.y, 2.4 + r() * 1.6, r, 0.5, 10)}"/>` : '';
+      }).join('');
+      return `<g class="decor decor-worn">${rubs}<path class="decor-scuff" d="${scuffs}"/></g>`;
+    }
+    case 'weaver': {
+      // Three threads bound round the margin, crossing over and under, knotted at the corners.
+      const colours = ['thread-red', 'thread-blue', 'thread-green'];
+      const threads = colours.map((tone, k) => {
+        const inset = 4.4 + k * 0.7;
+        const phase = k * 2.1;
+        const side = (x1: number, y1: number, x2: number, y2: number) => {
+          const n = 14;
+          let d = '';
+          for (let i = 0; i <= n; i++) {
+            const t = i / n;
+            const wave = Math.sin(t * Math.PI * 6 + phase) * 0.55;
+            const x = x1 + (x2 - x1) * t + (y1 === y2 ? 0 : wave);
+            const y = y1 + (y2 - y1) * t + (y1 === y2 ? wave : 0);
+            d += `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`;
+          }
+          return d;
+        };
+        const a = inset;
+        const b = 100 - inset;
+        return `<path class="decor-thread ${tone}" d="${side(a, a, b, a)}${side(b, a, b, b)}${side(b, b, a, b)}${side(a, b, a, a)}"/>`;
+      }).join('');
+      const knots = [[4.4, 4.4], [95.6, 4.4], [95.6, 95.6], [4.4, 95.6]].map(([x, y]) => `<path class="decor-knot" d="${roughCircle(x + (x < 50 ? 0.7 : -0.7), y + (y < 50 ? 0.7 : -0.7), 1.1, r, 0.2, 8)}"/>`).join('');
+      return `<g class="decor decor-threads">${threads}${knots}</g>`;
+    }
+    case 'nexus': {
+      // Rings of fine dashes gather toward the centre, broken wherever a groove passes.
+      let dashes = '';
+      [14, 19, 25].forEach((radius, ring) => {
+        const count = Math.round(radius * 3.2);
+        for (let i = 0; i < count; i++) {
+          const a0 = (i / count) * Math.PI * 2 + ring * 0.2;
+          const a1 = a0 + (Math.PI * 2) / count * 0.5;
+          const p0 = { x: 50 + Math.cos(a0) * radius, y: 50 + Math.sin(a0) * radius };
+          const p1 = { x: 50 + Math.cos(a1) * radius, y: 50 + Math.sin(a1) * radius };
+          if (clear([p0, p1], geometry, segments, 1.3)) dashes += `M${p0.x.toFixed(2)} ${p0.y.toFixed(2)}L${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+        }
+      });
+      return `<g class="decor decor-nexus"><path class="decor-ring" d="${dashes}"/></g>`;
+    }
+    case 'labyrinth': {
+      // Each square sits on its own tier: a shadow below and right of it, a lit edge above and left.
+      const rings = [...new Set(geometry.points.map((p) => p.ring))].filter((ring) => ring >= 0);
+      const tiers = rings.map((ring) => {
+        const pts = geometry.points.filter((p) => p.ring === ring);
+        const x0 = Math.min(...pts.map((p) => p.x));
+        const x1 = Math.max(...pts.map((p) => p.x));
+        const y0 = Math.min(...pts.map((p) => p.y));
+        const y1 = Math.max(...pts.map((p) => p.y));
+        const box = (o: number, g: number) => roughPoly([{ x: x0 + o - g, y: y0 + o - g }, { x: x1 + o + g, y: y0 + o - g }, { x: x1 + o + g, y: y1 + o + g }, { x: x0 + o - g, y: y1 + o + g }], r, 0.12);
+        return `<path class="decor-tier-shadow" d="${box(1, 1.2)}"/><path class="decor-tier-edge" d="${box(-0.5, 1.6)}"/>`;
+      }).join('');
+      return `<g class="decor decor-tiers">${tiers}</g>`;
+    }
+    case 'fractured': {
+      // Hairline crazing in the face itself, in umber, never reaching a groove: the real breaks
+      // are the oxblood ones, and only those mean anything.
+      let cracks = '';
+      for (let i = 0; i < 9; i++) {
+        const line = wander(geometry, segments, r, anywhere, 4, 2.2, 1.5);
+        if (!line) continue;
+        cracks += polyline(line);
+        // A short branch off the middle.
+        const mid = line[2];
+        const branch = [mid, { x: mid.x + jit(r) * 3, y: mid.y + jit(r) * 3 }];
+        if (clear(branch, geometry, segments, 1.5)) cracks += polyline(branch);
+      }
+      return `<g class="decor decor-crazed"><path class="decor-crack" d="${cracks}"/></g>`;
+    }
+    default:
+      // The Ascetic: nothing added. Its plainness is its character.
+      return '';
+  }
+}
+
 /** The static engraving behind everything: border, sunburst, the nine-ray heart. */
 export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
   const r = rand(seed);
@@ -100,7 +258,8 @@ export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
   const halo = room.occupied ? Math.min(11.5, room.radius) : room.radius;
   const scale = halo / 9.2;
   let burst = '';
-  for (let i = 0; i < 96; i++) {
+  const austere = geometry.id === 'ascetic';
+  for (let i = 0; i < (austere ? 0 : 96); i++) {
     const a = (i / 96) * Math.PI * 2 + jit(r) * 0.004;
     const inner = halo + 0.3 + r() * 0.8;
     const outer = 70;
@@ -110,7 +269,7 @@ export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
     { x: inset, y: inset }, { x: 100 - inset, y: inset }, { x: 100 - inset, y: 100 - inset }, { x: inset, y: 100 - inset },
   ], r, 0.18);
   let steps = '';
-  for (const [cx, cy, sx, sy] of [[3.2, 3.2, 1, 1], [96.8, 3.2, -1, 1], [96.8, 96.8, -1, -1], [3.2, 96.8, 1, -1]]) {
+  for (const [cx, cy, sx, sy] of austere ? [] : [[3.2, 3.2, 1, 1], [96.8, 3.2, -1, 1], [96.8, 96.8, -1, -1], [3.2, 96.8, 1, -1]]) {
     steps += roughLine(cx + sx * 1.6, cy + sy * 0.0, cx + sx * 1.6, cy + sy * 1.6, r, 0.05, 2);
     steps += roughLine(cx, cy + sy * 1.6, cx + sx * 1.6, cy + sy * 1.6, r, 0.05, 2);
   }
@@ -130,6 +289,7 @@ export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
     <path class="rule" d="${rule(2.1)}"/>
     <path class="rule thin" d="${rule(3.2)}"/>
     <path class="rule thin" d="${steps}"/>
+    ${boardDecor(geometry, seed)}
     <g class="heart${room.occupied ? ' collar' : ''}">
       <path class="halo" d="${ring}"/>
       <path class="halo-notch" d="${notches}"/>
@@ -167,6 +327,7 @@ export function boardPlate(geometry: BoardGeometry, seed = 5): string {
   const dots = geometry.points.map((p) => `<path class="dot" d="${roughCircle(p.x, p.y, p.ring < 0 ? 3.4 : 2.6, r, 0.2, 10)}"/>`).join('');
   return `<svg class="board-plate" viewBox="-4 -4 108 108" aria-hidden="true">
     <path class="plate-rule" d="${roughPoly([{ x: 1, y: 1 }, { x: 99, y: 1 }, { x: 99, y: 99 }, { x: 1, y: 99 }], r, 0.3)}"/>
+    ${boardDecor(geometry, seed)}
     ${lines}
     ${dots}
   </svg>`;

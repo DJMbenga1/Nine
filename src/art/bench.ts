@@ -96,7 +96,7 @@ export function pouch(seed = 0): string {
     <path d="M12 34 Q24 30 36 34 M10 44 Q24 40 39 45" stroke="${INK.lacquer}" stroke-width="0.8" fill="none" opacity="0.5"/>
     <path d="${neck}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1"/>
     <path d="M13 22 Q24 26 35 22" stroke="${INK.vellum}" stroke-width="1.4" fill="none"/>
-    <path d="M35 22 Q42 20 44 26 M35 22 Q40 28 37 32" stroke="${INK.vellum}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path class="cord" d="M35 22 Q42 20 44 26 M35 22 Q40 28 37 32" stroke="${INK.vellum}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
     <path d="M10 40 Q14 33 20 31" stroke="${INK.bone}" stroke-width="1.2" opacity="0.3" fill="none" stroke-linecap="round"/>
   </svg>`;
 }
