@@ -1301,9 +1301,11 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 }
 .entry-text p { margin: 2px 0 0; font-family: var(--hand); font-size: 21px; line-height: 1.08; }
 .entry-text .sum { color: var(--oxblood); font-weight: 600; }
+/* The rule itself is printed in the text face; the practitioner's notes around it stay in hand. */
+.entry-text p.rule { font-family: var(--text); font-size: 16.5px; line-height: 1.3; margin-top: 4px; }
 .entry-text .count { display: flex; align-items: center; gap: 6px; min-height: 24px; }
-.entry-text .count em { color: var(--vellum); font-style: normal; }
-.tally { height: 20px; }
+.entry-text .count em { color: rgba(59, 42, 29, 0.6); font-style: normal; }
+svg.tally { height: 20px; }
 .level-ring {
   display: inline-grid;
   place-items: center;
@@ -2497,6 +2499,14 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prop-quill { right: 0.6vw; bottom: 7vh; width: clamp(84px, 7.6vw, 150px); }
 .prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
 @media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
+/* Phones: the two gauges stack under the wordmark, so the case never runs off the side. */
+@media (max-width: 560px) {
+  .pediment { grid-template-columns: 1fr; gap: 6px; }
+  .gauge.tally, .gauge.composure { justify-self: center; margin-left: 0; margin-right: 0; }
+  .instrument { padding: 0 8px 10px; }
+  .crest { width: min(380px, calc(100vw - 56px)); height: 112px; margin-top: -20px; padding: 0 22px 8px; }
+  .crest .wordmark { width: min(300px, calc(100vw - 110px)); }
+}
 
 /* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */
 .table { --wax: 1; --dusk: 0; --drop: calc((1 - var(--wax)) * 1.25 * clamp(48px, 4.6vw, 86px)); }
@@ -2508,6 +2518,17 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .table.beyond .prop-candle .f1 { fill: var(--ash); }
 .table.beyond .prop-candle .f2 { fill: var(--bone); }
 .table.beyond .prop-glow path { fill: var(--ash); }
+
+/* Before the Ninth the Workshop is quieter: the torches burn slow and low, and fewer motes drift. */
+.den.hush .flame { animation-duration: 1.7s; }
+.den.hush .flame .f2, .den.hush .flame .f3 { animation-duration: 1.1s; }
+.den.hush .mote:nth-child(even) { display: none; }
+/* Beyond the Ninth the outer tongues of the torches burn in ash. */
+.den.beyond .flame .f1 { fill: var(--ash); }
+
+/* The Reckoner's idle: now and then its brass counter slips one notch, then is set back. */
+.instrument-art .bead.rest { animation: bead-idle 11s steps(1) infinite; }
+@keyframes bead-idle { 0%, 84% { translate: 0 0; } 86%, 100% { translate: -3px 0; } }
 
 
 /* The burin's cut on the engraving tray: sparks fly from the point and a curl of brass lifts away. */

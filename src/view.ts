@@ -77,6 +77,8 @@ export interface Model {
   debug: boolean;
   seed: number;
   round: number;
+  /** Past the Ninth Measure, in the Attempt's continuation. */
+  beyond: boolean;
   shownScore: number;
   target: number;
   actions: number;
@@ -715,6 +717,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (inDen !== atDen) {
       atDen = inDen;
+      // Before the Ninth the Workshop grows quieter; beyond it, the tenth ink shows at the edges.
+      const den = root.querySelector('.den') as HTMLElement | null;
+      den?.classList.toggle('hush', inDen && next.round === 8 && !next.beyond);
+      den?.classList.toggle('beyond', next.beyond);
       world.dataset.at = inDen ? 'den' : 'table';
       panUntil = performance.now() + 1550;
       tip.hidden = true;
@@ -800,7 +806,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const eerie = () => {
       eerieTimer = window.setTimeout(eerie, 20000 + Math.random() * 25000);
       const speech = root.querySelector('#speech') as HTMLElement | null;
-      if (!den || prefersStill() || document.hidden || (speech && !speech.hidden) || Math.random() > 0.55) return;
+      const chance = den?.classList.contains('hush') ? 0.3 : 0.55;
+      if (!den || prefersStill() || document.hidden || (speech && !speech.hidden) || Math.random() > chance) return;
       const kind = EERIE[Math.floor(Math.random() * EERIE.length)];
       den.dataset.eerie = kind;
       if (kind === 'floor') gaze('floor', 2600);
@@ -2154,7 +2161,7 @@ function recordMarkup(model: Model, stats: RunStats): string {
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
-      <p class="cert-resonance">Longest resonance <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
+      <p class="cert-resonance">Longest crescendo <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}`;
 }
@@ -2226,7 +2233,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
     <div class="sketch-box">${formationSketch(id, index)}</div>
     <div class="entry-text">
       <h3>${def.name} ${levelRing(level, index)}</h3>
-      <p>${def.requirement}</p>
+      <p class="rule">${def.requirement}</p>
       <p class="sum">worth ${bonusText(id, level)}</p>
       <p class="count">${count ? tallySvg(count, index) : '<em>not yet</em>'}${count > 40 ? `<span>${count}</span>` : ''}</p>
     </div>

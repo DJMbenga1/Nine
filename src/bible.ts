@@ -60,22 +60,23 @@ installTextures();
 const TIERS: Tier[] = [0, 1, 2, 3, 4];
 
 const PRINCIPLES: [string, string][] = [
-  ['Every line is drawn by a hand that wobbles.', 'All geometry comes from seeded rough strokes: lines bow, circles wander, hatching is uneven. The same seed always draws the same wobble, so a piece looks made, not randomised.'],
-  ['Nine inks, nothing else.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. There is no tenth colour and no CSS gradient. Surfaces are painted texture tiles.'],
-  ['Every enhancement has its own sign.', 'Stones, engravings and relics each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
-  ['Type with a job and a temper.', 'Limelight shouts, IM Fell talks, its small caps label things, Bodoni counts, Caveat scribbles. A face never does another face\'s job.'],
-  ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack. Keys are brass plates with screws. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
-  ['The board is the instrument, and the instrument is the screen.', 'The dial takes the middle and most of the height. Gauges, purse and drawer are fittings on its case. Nothing floats in a card above it.'],
-  ['It moves like a machine, not like an app.', 'Needles overshoot and settle, pegs are pulled, the cog clicks, the torches lick. Motion is small when idle and mechanical when earned. Reduced motion turns all of it off.'],
-  ['The machine is not entirely serious.', 'As the build grows, the instrument loses its composure: it rattles, sings, cracks, and comments. The trader upstairs notices. None of it changes the rules.'],
+  ['Whimsy without cynicism. Mystery without pretension. Humor without sarcasm.', 'An illustrated occult storybook laid on an antique workbench. The practice is old and sincere; the world is suggested, never explained. See STYLE.md for the words.'],
+  ['Every line is drawn by a hand that wobbles.', 'All geometry comes from seeded rough strokes: lines bow, circles wander, hatching is uneven. The same seed always draws the same wobble, so a piece looks made, not randomised. Hit areas stay exact.'],
+  ['Nine inks, and a tenth held back.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. Ash, the tenth, appears only for what cannot be accounted for: Omens, eerie moments, Beyond the Ninth. No CSS gradients; surfaces are painted texture tiles.'],
+  ['Every mark has its own sign.', 'Inscriptions, natures, engravings, services, relics and Omens each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
+  ['Type with a job.', 'Small capitals title and label, Garamond states the rules, old italic carries flavor, Bodoni counts, and a hand writes notes. A face never does another face\'s job, and a rule is never set in the hand.'],
+  ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack; the bag is cloth with a cord. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
+  ['The board takes the middle of the table.', 'Gauges, the purse, the Measure disc and the drawer are fittings on its case. A candle, a book and a quill sit around it; the candle burns down as the Measures pass.'],
+  ['It moves like an object, not like an app.', 'Needles overshoot and settle, pegs are pulled, the candle licks, the bag cord swings. Motion is small when idle and earned when it is large. Reduced motion, in Settings or the system, turns all of it off.'],
+  ['The board is not entirely composed.', 'As a practitioner\'s arrangement grows stronger, the board stirs: it rattles, rings, cracks a little, and the margins remark on it. The Shopkeeper upstairs notices. None of it changes the rules.'],
 ];
 
 const TYPE: [string, string, string, string][] = [
-  ['Limelight', 'display', 'NINEFOLD · THE INSTRUMENT FALLS QUIET', 'Titles, banners, stamps. Shouting only.'],
-  ['IM Fell English', 'text', 'Three stones of one colour on a straight line form a mill and score.', 'Running text and tooltips. The voice of the manual.'],
-  ['IM Fell English SC', 'label', 'Tally · Composure · The drawer · Relics', 'Engraved labels on the case and the price tags.'],
-  ['Bodoni Moda', 'figure', '0 1 2 3 4 5 6 7 8 9 · $56 · +120', 'Every number the machine counts: odometer, purse, floats.'],
-  ['Caveat', 'hand', 'Lift the middle stone, set it back.', 'Anything a person wrote: the notebook, receipts, quips, the trader.'],
+  ['IM Fell English SC', 'display', 'Ninefold · The Ninth Is Complete', 'Titles, menus, manuscript headings, labels on the case and the price tags.'],
+  ['EB Garamond', 'text', 'Three stones of one color in a line form a mill and score.', 'Rules and every mechanical description. The most legible face on the page.'],
+  ['IM Fell English italic', 'flavor', 'Its origins are unknown.', 'Flavor and historical notes, one sentence below a rule. Never carries a rule.'],
+  ['Bodoni Moda', 'figure', '0 1 2 3 4 5 6 7 8 9 · $56 · +120', 'Every number the board counts: score, purse, floats.'],
+  ['Caveat', 'hand', 'Lift the middle stone, set it back.', 'Anything a person wrote: the Formation Ledger, receipts, margin remarks, the Shopkeeper\'s speech.'],
 ];
 
 function section(id: string, numeral: string, title: string, lede: string, body: string): string {
@@ -98,7 +99,7 @@ function inks(): string {
 
 function typeSpecimens(): string {
   return `<div class="specimens">${TYPE.map(([face, token, sample, use]) => `<div class="specimen">
-    <p class="sample" style="font-family:var(--${token})">${sample}</p>
+    <p class="sample" style="font-family:var(--${token})${token === 'flavor' ? ';font-style:italic' : ''}">${sample}</p>
     <p class="meta"><b>${face}</b> · <code>--${token}</code> · ${use}</p>
   </div>`).join('')}</div>`;
 }
@@ -147,7 +148,7 @@ function instrument(): string {
     <div class="install-face">${miniFace(CLASSIC, 5)}${CLASSIC.points.map((point) => `<i class="seat" style="left:${point.x}%;top:${point.y}%">${seatArt(point.id)}</i>`).join('')}</div>
     <div class="fittings">
       <div class="plate">${tallyDial()}<span>Tally: the needle must pass the oxblood flag.</span></div>
-      <div class="plate">${composureDial()}<span>Composure: how the machine is coping.</span></div>
+      <div class="plate">${composureDial()}<span>Phenomena: how stirred the board has become.</span></div>
       <div class="plate pegs-row">${[0, 1, 2, 3, 4].map((i) => `<i class="peg${i > 2 ? ' spent' : ''}">${peg(i)}</i>`).join('')}<span>Actions are brass pegs, pulled one by one.</span></div>
       <div class="plate"><i class="cog-wrap">${cog()}</i><i class="coin-wrap">${coinStack(7)}</i><i class="coin-wrap">${pouch()}</i><span>The cog clicks per action. The purse is a real stack.</span></div>
       <div class="plate notes-row">${(['crotchet', 'quaver', 'beamed', 'run', 'flourish'] as const).map((kind, i) => musicNote(kind, i)).join('')}<span>Notes escape the grille, fancier as it strains.</span></div>
@@ -224,7 +225,7 @@ function strain(): string {
     <td>${TIER_NOTES[tier]}<div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
     <td><a class="key" href="./?strain=${tier}"><span>Open at ${roman(tier + 1)}</span></a></td>
   </tr>`).join('');
-  return `<p class="memo dark">Build power counts relics, engravings, inscriptions, studies, stone growth and rounds survived. Five thresholds set how the machine behaves. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
+  return `<p class="memo dark">Strength counts relics, engravings, inscriptions, studies, stone growth and Measures kept. Five thresholds set how stirred the board becomes. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
     <table class="tiers"><thead><tr><th>Composure</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -232,12 +233,12 @@ const root = document.querySelector('#bible') as HTMLElement;
 root.innerHTML = `
   <header class="cover">
     <div class="cover-crest">${wordmark('NINEFOLD', 7)}</div>
-    <p class="cover-sub">Art bible · Calculating Instrument, Model IX</p>
+    <p class="cover-sub">Art bible · an illustrated occult storybook, an antique workshop</p>
     <p class="cover-hand">How it should look, how it should move, and how it should misbehave.</p>
     <nav class="contents">${[
       ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
       ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The Shopkeeper'],
-      ['notebook', 'The notebook'], ['strain', 'Strain'], ['omens', 'Omens'],
+      ['notebook', 'The Formation Ledger'], ['strain', 'Strain'], ['omens', 'Omens'],
     ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
   </header>
   ${section('principles', 'I', 'Principles', 'What makes it look made by a person.', principles())}
@@ -247,8 +248,8 @@ root.innerHTML = `
   ${section('marks', 'V', 'Engravings & relics', 'Original signs, cut rather than printed.', engravings())}
   ${section('instrument', 'VI', 'The instrument', 'The dial in the middle; everything else is a fitting on its case.', instrument())}
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
-  ${section('notebook', 'VIII', 'The notebook', 'The formation ledger, as an illustrated mathematical notebook.', notebook())}
-  ${section('strain', 'IX', 'Strain', 'The stronger the build, the less composed the machine.', strain())}
+  ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
+  ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
   ${section('omens', 'X', 'Omens', 'In preparation: their signs, and where they fall.', omens())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
 `;

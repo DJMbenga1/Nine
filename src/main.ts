@@ -561,6 +561,15 @@ window.addEventListener('keydown', (event) => {
     paint();
     return;
   }
+  // Escape closes whatever is open over the table or the counter, one thing at a time.
+  if (event.key === 'Escape' && !session.reveal) {
+    if (session.bagOpen) session.bagOpen = false;
+    else if (session.ledgerOpen) session.ledgerOpen = false;
+    else if (session.picking && !session.cutting) session.picking = null;
+    else return;
+    paint();
+    return;
+  }
   if (!session.reveal) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest?.('input, textarea, select')) return;
@@ -1018,6 +1027,7 @@ function present(): Model {
     debug: session.debug,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,
+    beyond: !!game && (game.endless || game.round > 9),
     shownScore: session.shownScore,
     target: game?.target ?? 60,
     actions: session.snap?.actions ?? game?.actions ?? 0,
