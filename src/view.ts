@@ -38,10 +38,11 @@ import {
 } from './art';
 import { emblem, studyScene } from './art/study';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
+import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
@@ -307,6 +308,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let bodyTier = '';
   let bodyLevel = '';
   let revealKey = '';
+  let wearStamp = '';
   let instrumentKey = '';
   let lookFrame = 0;
   let tipW = 0;
@@ -651,6 +653,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       purseKey = '';
       denKey = '';
       revealKey = '';
+      wearStamp = '';
       instrumentKey = '';
       atDen = false;
       tierKey = -1;
@@ -766,6 +769,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
     updateMeasure(next);
+    updateWear(next);
     updateOmens(next);
     const actions = root.querySelector('#actions') as HTMLElement;
     const playing = next.phase === 'playing' || next.animating;
@@ -1499,7 +1503,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
-      next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}` : '',
+      next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -1511,7 +1515,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
-      return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live));
+      return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
     }
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.shop && !next.picking) return show('book-mode', ledgerMarkup(next));
@@ -1612,6 +1616,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** The Measure disc: the numeral, the nine sockets, and the passage beyond them. */
+  /** The board, its frame and the Workshop grow a little older with each completed Measure. */
+  function updateWear(next: Model) {
+    const done = next.phase === 'playing' || next.phase === 'none' ? next.round - 1 : next.round;
+    const key = `${next.seed}:${next.boardId}:${done}`;
+    if (key === wearStamp) return;
+    wearStamp = key;
+    const wear = wearOf(done);
+    const layer = root.querySelector('#wear-layer');
+    if (layer) layer.innerHTML = boardWear(geometry, next.seed, done);
+    const frame = root.querySelector('#frame-wear');
+    if (frame) frame.innerHTML = frameWear(next.seed, done);
+    const den = root.querySelector('#den-wear');
+    if (den) den.innerHTML = denWear(next.seed, done);
+    (root.querySelector('.table') as HTMLElement | null)?.style.setProperty('--wear', wear.worn.toFixed(3));
+    (root.querySelector('.den') as HTMLElement | null)?.style.setProperty('--burn', (1 - wear.worn * 0.16).toFixed(3));
+  }
+
   function updateMeasure(next: Model) {
     const disc = root.querySelector('#measure-disc') as HTMLElement | null;
     if (!disc) return;
@@ -1723,12 +1744,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const intro = root.querySelector('#omen-intro') as HTMLElement | null;
     if (intro) {
       const show = challenge.intro && !!live && live.kind === 'omen' && !next.reveal;
-      const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}` : '';
+      const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}:${ruleKey(challenge.rules)}` : '';
       if (key !== introStamp) {
         introStamp = key;
         intro.hidden = !show;
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
-        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar) : '';
+        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules) : '';
         if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
       }
     }
@@ -1786,9 +1807,9 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
     const round = Number(host.dataset.round);
     const socket = model.challenge.sockets.find((entry) => entry.round === round)
       ?? (model.challenge.later?.round === round ? { round, tier: model.challenge.later.tier, omens: model.challenge.later.omens, kept: false, now: false } : null);
-    return socket ? socketTip(socket, measure ?? model.challenge.upcoming) : '';
+    return socket ? socketTip(socket, measure ?? model.challenge.upcoming, model.challenge.rules) : '';
   }
-  if (host.dataset.tip === 'challenge' && measure) return plateTip(measure);
+  if (host.dataset.tip === 'challenge' && measure) return plateTip(measure, model?.challenge.rules ?? null);
   if (host.dataset.tip === 'instrument' && model) {
     const def = INSTRUMENT_DEFS[model.instrumentId];
     const note = instrumentNote(measure);
@@ -2181,10 +2202,11 @@ function playMarkup(model: Model): string {
         </aside>
         <div class="stage">
           <div class="frame">
+            <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
             ${rivets}
             ${bridgeMarkup()}
             <div class="face board-${geometry.id}">
-              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}${millLines(geometry)}</svg>
+              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
               <div class="marks" id="marks"></div>
@@ -2629,7 +2651,7 @@ function denWaresMarkup(model: Model): string {
       <p>Scored ${formatPoints(model.scoreExact || model.roundScore)} against ${formatPoints(model.targetExact || model.target)}.</p>
       <p>Earned <b>$${model.lastReward}</b>.</p>${model.challenge.reward > 0 ? `<p class="omen-paid">The Omen overcome paid $${model.challenge.reward} of it.</p>` : ''}${model.challenge.extraRelics > 0 ? `<p class="omen-paid">${model.challenge.extraRelics === 1 ? 'One more relic is' : `${model.challenge.extraRelics} more relics are`} on the counter.</p>` : ''}${kept}
     </div>
-    ${noticeMarkup(model.challenge.upcoming, model.challenge.later)}
+    ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
     <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>`;
 }
 
@@ -2805,6 +2827,7 @@ function shopKey(model: Model): string {
     model.challenge.later ? `${model.challenge.later.round}:${model.challenge.later.omens.join('+')}` : '',
     model.challenge.reward,
     model.challenge.extraRelics,
+    ruleKey(model.challenge.rules),
   ].join('|');
 }
 

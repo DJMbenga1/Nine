@@ -57,6 +57,7 @@ import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, G
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
+import { ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, surgeOf, type Tier } from './strain';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { hitStop, milestoneAt, slackLine } from './crescendo';
@@ -1414,6 +1415,7 @@ function challengeOf(game: GameState | null): ChallengeModel {
     overcome: challenge.overcome.length,
     finalOvercome: challenge.overcome.includes(9),
     ended: game.phase === 'victory' || game.phase === 'defeat' ? measureOf(game) : null,
+    rules: ruleContext(allStones(game), game.relics, game.engravings, game.mastery, game.instrumentId),
   };
 }
 

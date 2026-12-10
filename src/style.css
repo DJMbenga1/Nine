@@ -452,6 +452,17 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .rivet { position: absolute; width: 11px; height: 11px; z-index: 2; }
+
+/* Wear on the brass: a tally scratched for each completed Measure, and verdigris from the third on. */
+.frame-wear { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.frame-wear .patina { position: absolute; display: block; overflow: visible; }
+.patina-bloom { fill: var(--verdigris); opacity: 0.5; }
+.patina-specks circle { fill: var(--verdigris); opacity: 0.75; }
+.measure-tally { position: absolute; left: 24px; bottom: 3px; height: 13px; overflow: visible; }
+.measure-tally .scratch { fill: none; stroke: var(--umber); stroke-width: 1.1; stroke-linecap: round; }
+.measure-tally .gleam { fill: none; stroke: var(--gilt); stroke-width: 0.7; stroke-linecap: round; opacity: 0.55; }
+.measure-tally .scratch.ash { stroke: var(--ash); }
+.measure-tally .gleam.ash { opacity: 0.2; }
 .rivet-art { width: 100%; height: 100%; display: block; }
 .rivet.nw { top: 4px; left: 4px; }
 .rivet.n { top: 4px; left: 50%; margin-left: -5.5px; }
@@ -480,6 +491,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .board-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Wear on the face, under the grooves: scuffs beside the points, rubbed patches, and past the Ninth a little ash. */
+.wear-layer .scuff { fill: none; stroke: var(--umber); stroke-width: 0.16; stroke-linecap: round; opacity: 0.42; }
+.wear-layer .rub { fill: var(--umber); opacity: 0.045; }
+.wear-layer .ash-mark { fill: none; stroke: var(--ash); stroke-width: 0.18; stroke-linecap: round; opacity: 0.55; }
+.wear-layer .ash-smear { fill: var(--ash); opacity: 0.16; }
 .board-svg .burst { fill: none; stroke: var(--lacquer); stroke-width: 0.09; opacity: calc(0.14 + var(--strain) * 0.1); }
 .board-svg .rule { fill: none; stroke: var(--lacquer); stroke-width: 0.4; }
 .board-svg .rule.thin { stroke-width: 0.18; }
@@ -515,8 +531,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .heart .gem-glint { fill: none; stroke: var(--bone); stroke-width: 0.35; stroke-linecap: round; }
 .heart .rays { transform-origin: 50px 50px; }
 
-.mill .groove { fill: none; stroke: var(--lacquer); stroke-width: 0.62; stroke-linecap: round; }
-.mill .edge { fill: none; stroke: var(--gilt); stroke-width: 0.28; stroke-linecap: round; opacity: 0.9; }
+/* The grooves cut deeper and the gilt wears from their edges as the Measures pass (--wear, 0 to 1). */
+.mill .groove { fill: none; stroke: var(--lacquer); stroke-width: calc(0.62 + var(--wear, 0) * 0.14); stroke-linecap: round; }
+.mill .edge { fill: none; stroke: var(--gilt); stroke-width: 0.28; stroke-linecap: round; opacity: calc(0.9 - var(--wear, 0) * 0.35); }
 .mill .lamp { fill: none; stroke: transparent; stroke-width: 0.9; stroke-linecap: round; }
 .mill.preview .groove { stroke: var(--brass); stroke-width: 0.9; }
 .mill.preview .lamp { stroke: var(--gilt); stroke-width: 0.5; stroke-dasharray: 1.2 1.6; animation: march 900ms steps(6) infinite; }
@@ -1365,6 +1382,8 @@ svg.tally { height: 20px; }
   color: var(--bone);
 }
 .den-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The torches burn a little lower with each visit (--burn, set from the Attempt's wear). */
+.den .burn { transform: scale(var(--burn, 1)); }
 /*
  * The bright core of each torch's pool is its own small layer, so its breathing costs the compositor
  * and nothing else. The scene is sliced to cover the den (xMidYMax), so a scene unit is --s pixels and

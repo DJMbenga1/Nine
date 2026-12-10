@@ -107,12 +107,12 @@ function torch(x: number, y: number, r: Rand, n: number): string {
     <path d="${stick}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="${sconce}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="${roughPoly([{ x: x - 15, y: y - 2 }, { x: x + 15, y: y - 2 }, { x: x + 11, y: y + 12 }, { x: x - 11, y: y + 12 }], r, 0.8)}" fill="${INK.lacquer}"/>
-    <g class="flame" style="transform-origin:${x}px ${y + 6}px">
+    <g class="burn" style="transform-origin:${x}px ${y + 6}px"><g class="flame" style="transform-origin:${x}px ${y + 6}px">
       <path class="f1" d="${flame(92, 30)}" fill="${INK.oxblood}"/>
       <path class="f2" d="${flame(70, 22)}" fill="${INK.brass}"/>
       <path class="f3" d="${flame(44, 12)}" fill="${INK.gilt}"/>
       <path class="f4" d="${flame(20, 5)}" fill="${INK.bone}"/>
-    </g>
+    </g></g>
     ${[0, 1, 2, 3].map((i) => `<circle class="ember" cx="${x + jit(r) * 10}" cy="${y - 40}" r="${1.4 + r() * 1.4}" fill="${INK.gilt}" style="--e:${i}"/>`).join('')}
   </g>`;
 }
@@ -194,6 +194,7 @@ export function denScene(seed = 5): string {
     ${hangers}
     <g class="shelves left">${shelf(40, 440, 230, r, 1)}${shelf(60, 470, 400, r, 1)}${shelf(30, 450, 560, r, 1)}</g>
     <g class="shelves right">${shelf(1150, 1560, 220, r, -1)}${shelf(1130, 1550, 390, r, -1)}${shelf(1160, 1570, 550, r, -1)}</g>
+    <g class="den-wear" id="den-wear"></g>
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
   </svg>

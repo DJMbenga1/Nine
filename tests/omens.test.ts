@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { boardOf } from '../src/game/board';
 import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
-import type { MeasureChallenge, OmenId } from '../src/game/types';
+import { ENGRAVING_DEFS, emptyFormationLevels } from '../src/game/defs';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
+import { INTRINSIC_DEFS } from '../src/game/intrinsic';
+import { RELIC_DEFS } from '../src/game/relics';
+import type { MeasureChallenge, OmenId, Stone } from '../src/game/types';
 import {
   OMEN_DEFS,
   OMEN_IDS,
@@ -13,8 +17,11 @@ import {
   instrumentNote,
   masteryNote,
   natureNote,
+  omenRule,
   pointNotes,
   relicNote,
+  ruleContext,
+  ruleKey,
 } from '../src/omens';
 import { boardLayer, discSigns, inspectMarkup, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
@@ -175,5 +182,73 @@ describe('the closing words', () => {
 
   it('never break the fourth wall or fall back on game words', () => {
     expect(all).not.toMatch(/\b(game|player|click|loot|boss|level up|round|run|endless|certificate)\b/i);
+  });
+});
+
+describe('each Omen\'s rule, as written for one Attempt', () => {
+  const stone = (id: string, intrinsic: Stone['intrinsic'], type: Stone['type'] = 'ordinary', enhancements: Stone['type'][] = []): Stone =>
+    ({ id, color: 'red', intrinsic, type, enhancements, baseValue: 10 });
+  const plain = [stone('a', 'stone'), stone('b', 'stone')];
+  const instrumentNames = INSTRUMENT_IDS.map((id) => INSTRUMENT_DEFS[id].name.replace(/^The /, ''));
+  const natureNames = Object.values(INTRINSIC_DEFS).map((def) => def.name).filter((name) => name !== 'Stone');
+  const relicNames = Object.values(RELIC_DEFS).map((def) => def.name);
+  const engravingNames = Object.values(ENGRAVING_DEFS).map((def) => def.name);
+
+  it('names no instrument but the one at the board, and nothing the Attempt does not own', () => {
+    for (const instrument of INSTRUMENT_IDS) {
+      const ctx = ruleContext(plain, [], [[], []], emptyFormationLevels(1), instrument);
+      const own = INSTRUMENT_DEFS[instrument].name.replace(/^The /, '');
+      for (const id of OMEN_IDS) {
+        const text = omenRule(id, 'gold', ctx);
+        expect(text).not.toMatch(CLEAN);
+        for (const name of instrumentNames) if (name !== own) expect(text, `${id} under ${instrument}`).not.toMatch(new RegExp(`\\b${name}\\b`));
+        for (const name of relicNames) expect(text, id).not.toContain(name);
+        for (const name of engravingNames) expect(text, id).not.toMatch(new RegExp(`\\b${name} engraving`));
+        // The Pale Stone names the nature it silences, whether or not any are owned.
+        if (id !== 'pale-stone') for (const name of natureNames) expect(text, id).not.toMatch(new RegExp(`\\b${name}\\b`));
+      }
+    }
+  });
+
+  it('names what the Attempt does own', () => {
+    const stones = [stone('a', 'gold', 'golden'), stone('b', 'eternal'), stone('c', 'ember', 'onyx'), stone('d', 'mirror')];
+    const mastery = { ...emptyFormationLevels(1), simple: 3 };
+    const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], mastery, 'reckoner');
+    expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Hourglass');
+    expect(omenRule('erasure', null, ctx)).toContain('Gilded and Onyx, on two of your stones');
+    expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
+    expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
+    expect(omenRule('false-geometry', null, ctx)).toContain('Simple Mill (level III)');
+    expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner adds half of what it knows, rounded down, and learns half as much.');
+    expect(omenRule('pale-stone', 'gold', ctx)).toContain('One of your stones is Gold.');
+    expect(omenRule('pale-stone', 'gold', ctx)).toContain('A Mirror cannot copy the lost ability.');
+    expect(omenRule('eclipse', null, ctx)).toContain('including the Onyx inscription and the Royal engraving.');
+  });
+
+  it('says plainly when the Omen has nothing of yours to touch', () => {
+    const ctx = ruleContext(plain, [], [[], []], emptyFormationLevels(1), 'astrolabe');
+    expect(omenRule('hollow', null, ctx)).toBe('Every relic is inactive. You have none at present.');
+    expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
+    expect(omenRule('erasure', null, ctx)).toBe('Every acquired inscription is inactive. None of your stones carries one at present.');
+    expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Ruby at present.');
+  });
+
+  it('keeps the plain rule for every Attempt where none is given', () => {
+    for (const id of OMEN_IDS) expect(omenRule(id, null)).toBe(OMEN_DEFS[id].effect);
+  });
+
+  it('writes the tailored rule into the Omen page, the inspection sheet and the Workshop notice', () => {
+    const ctx = ruleContext(plain, ['hourglass'], [[], []], emptyFormationLevels(1), 'carillon');
+    const measure = omenMeasure('hollow', 9);
+    const geometry = boardOf('classic');
+    for (const html of [omenIntroMarkup(measure, '120', false, ctx), inspectMarkup(measure, geometry, [], false, ctx), noticeMarkup(measure, null, ctx)]) {
+      expect(html).toContain('Every relic is inactive: Hourglass.');
+    }
+  });
+
+  it('changes its key when what is owned changes', () => {
+    const before = ruleContext(plain, [], [[], []], emptyFormationLevels(1), 'astrolabe');
+    const after = ruleContext(plain, ['hourglass'], [[], []], emptyFormationLevels(1), 'astrolabe');
+    expect(ruleKey(before)).not.toBe(ruleKey(after));
   });
 });

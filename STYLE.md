@@ -123,11 +123,14 @@ Peaceful, intimate, harmonically interesting. Scoring plucks nylon-like strings 
 
 Early Measures are warm. From the third the table is a little more watchful. Before the Ninth the Workshop grows quieter and the Shopkeeper tender. Beyond the Ninth the tenth ink starts to appear at the edges. Never horror, never jumpscares, never at the cost of legibility.
 
+Things wear as they are used (`src/art/wear.ts`). Each completed Measure adds a little, seeded by the Attempt, and nothing is ever taken away: worn arcs just outside the points, the gilt rubbed from the grooves' edges as they cut deeper, a tally scratched into the brass, verdigris from the third Measure; in the Workshop a note pinned to the wall after each visit, dust on the shelves, small webs, soot over torches that burn a little lower. All of it is umber, vellum and verdigris laid thinly, and it never covers a point or a line. Beyond the Ninth nothing more wears: marks in ash appear instead, a thumbprint, a smear, half a sign, a handprint on the Workshop wall, and the tally and the notes go on in ash.
+
 ## Omens and Afflictions
 
 Omens are unexplained phenomena, not monsters, and the Afflictions are their smaller marks. Each Omen has a sign copied as if from a manuscript (`src/art/omens.ts`), drawn in ash over lacquer with a little hatching and small stars; before it is revealed its socket on the Measure disc holds only a dashed question. Afflictions are drawn in ash on top of the board and never cut into it, so a Severance (two bars across an interrupted groove) never looks like the Fractured board's own old crack.
 
 - The rule is always written plainly, in the text face. The observation of an earlier practitioner sits apart, in italic, and never states a rule. The mystery is why, never what.
+- In an Attempt the rule speaks only of what is in play: its own instrument ("The Reckoner adds half of what it knows…"), the relics, inscriptions, engravings and natures it owns, the formations it has studied. Where an Omen has nothing of yours to touch, say so ("Every relic is inactive. You have none at present."). The Codex and this bible keep the plain rule for every Attempt.
 - Say what is silenced and that it remains: "Inactive during The Hollow.", "Intrinsic ability suppressed by The Black Sun.", "Effective mastery: Level 1 during The False Geometry." Nothing is lost, broken or destroyed.
 - Under an Omen the candle burns a little lower, the corners darken and a faint copy of the sign lies on the table. No jumpscares, no flashing, nothing that hides the board.
 - The Shopkeeper recognises the markings and is sincerely curious about them, never ominous and never sarcastic. Before the Final Omen he is tender; after an Omen is overcome he is delighted.

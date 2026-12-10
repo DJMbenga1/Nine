@@ -238,3 +238,12 @@
 .seal-plate { display: grid; place-items: center; width: 100%; aspect-ratio: 1; background-color: var(--bone); background-image: var(--tex-bone); box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }
 .seal-plate .seal-icon { width: 58%; height: 58%; }
 .inline-sign { display: inline-block; width: 26px; vertical-align: middle; padding: 2px; background: var(--lacquer); }
+
+/* Wear: the board at three ages, and the Workshop wall. */
+.wear-figs { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-bottom: 18px; }
+.wear-card.wide { grid-column: span 2; }
+.wear-frame { position: relative; padding: 14px; background-color: var(--brass); background-image: var(--tex-brass); box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }
+.wear-frame .measure-tally { left: 14px; bottom: 1px; }
+.wear-frame .wear-face { position: relative; inset: auto; display: block; width: 100%; height: auto; aspect-ratio: 1; background-color: var(--bone); background-image: var(--tex-bone); box-shadow: inset 0 0 0 1px var(--lacquer); }
+.wear-frame .w-seat { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.7; }
+.wear-wall { display: block; width: 100%; height: auto; box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }

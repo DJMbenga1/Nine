@@ -1,7 +1,12 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered } from './game/challenge';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
+import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
-import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, Stone, Suppression } from './game/types';
+import { RELIC_DEFS } from './game/relics';
+import type {
+  AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, RelicId, Stone, StoneType, Suppression,
+} from './game/types';
 
 /**
  * How the Omens and Afflictions are put into words on the table, in the Workshop and in the
@@ -21,8 +26,227 @@ export function omenNames(ids: readonly OmenId[]): string {
   return ids.map((id) => OMEN_DEFS[id].name).join(' and ');
 }
 
-/** The rule of one Omen as it applies in this Attempt (The Pale Stone names its nature). */
-export function omenRule(id: OmenId, pale: IntrinsicId | null): string {
+/**
+ * What an Attempt has in play, so that an Omen's rule can speak of those things and nothing else:
+ * the instrument at the board, the natures and inscriptions among its stones, its relics, the
+ * engravings cut into its board, and the formations it has studied.
+ */
+export interface RuleContext {
+  instrument: InstrumentId;
+  /** Stones of each nature in the whole collection: bag, hand and board. */
+  natures: Partial<Record<IntrinsicId, number>>;
+  /** Acquired inscriptions present, in the Codex's order. */
+  inscriptions: StoneType[];
+  /** Stones carrying at least one acquired inscription. */
+  inscribed: number;
+  relics: RelicId[];
+  /** Engravings cut into the board, in the Codex's order. */
+  engravings: EngravingId[];
+  /** Points carrying at least one engraving. */
+  engraved: number;
+  /** Points carrying an Echo engraving. */
+  echoes: number;
+  /** Formations studied past the first level. */
+  studied: { id: FormationId; level: number }[];
+}
+
+export function ruleContext(
+  stones: readonly Stone[],
+  relics: readonly RelicId[],
+  engravings: readonly (readonly EngravingId[])[],
+  mastery: FormationLevels,
+  instrument: InstrumentId,
+): RuleContext {
+  const natures: Partial<Record<IntrinsicId, number>> = {};
+  const cut = new Set<StoneType>();
+  let inscribed = 0;
+  for (const stone of stones) {
+    const nature = stone.intrinsic ?? 'stone';
+    natures[nature] = (natures[nature] ?? 0) + 1;
+    const marks = enhancementsOf(stone);
+    if (marks.length) inscribed += 1;
+    for (const type of marks) cut.add(type);
+  }
+  const engraved = new Set<EngravingId>();
+  for (const marks of engravings) for (const id of marks) engraved.add(id);
+  return {
+    instrument,
+    natures,
+    inscriptions: STONE_TYPES.filter((type) => cut.has(type)),
+    inscribed,
+    relics: [...relics],
+    engravings: ENGRAVING_IDS.filter((id) => engraved.has(id)),
+    engraved: engravings.filter((marks) => marks.length > 0).length,
+    echoes: engravings.filter((marks) => marks.includes('echo')).length,
+    studied: FORMATION_IDS.filter((id) => (mastery[id] ?? 1) > 1).map((id) => ({ id, level: mastery[id] })),
+  };
+}
+
+/** A key that changes whenever the tailored wording of any rule could. */
+export function ruleKey(ctx: RuleContext | null | undefined): string {
+  if (!ctx) return '';
+  const natures = Object.entries(ctx.natures).map(([id, n]) => `${id}${n}`).join('.');
+  return [ctx.instrument, natures, ctx.inscriptions.join('.'), ctx.inscribed, ctx.relics.join('.'), ctx.engravings.join('.'), ctx.engraved, ctx.echoes,
+    ctx.studied.map((s) => `${s.id}${s.level}`).join('.')].join('|');
+}
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+function counted(n: number): string {
+  return NUMBER_WORDS[n] ?? String(n);
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "A", "A and B", "A, B and C". */
+function listed(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** Name a few things outright; past four, count them instead. */
+function named(names: readonly string[], noun: string): string {
+  return names.length <= 4 ? listed(names) : `all ${counted(names.length)} of your ${noun}`;
+}
+
+function has(ctx: RuleContext, nature: IntrinsicId): boolean {
+  return (ctx.natures[nature] ?? 0) > 0;
+}
+
+/** Natures in play that have an ability of their own to lose. */
+function abledNatures(ctx: RuleContext): string[] {
+  return (Object.keys(INTRINSIC_DEFS) as IntrinsicId[]).filter((id) => id !== 'stone' && has(ctx, id)).map((id) => NATURE_NAMES[id]);
+}
+
+/** Everything in play that can make a stone activate more than once. */
+function extraActivations(ctx: RuleContext): string[] {
+  const out: string[] = [];
+  if (has(ctx, 'eternal')) out.push('your Eternal stones');
+  if (has(ctx, 'ember')) out.push('your Ember stones');
+  if (ctx.echoes) out.push(ctx.echoes === 1 ? 'the Echo engraving' : `${counted(ctx.echoes)} Echo engravings`);
+  for (const relic of ['the-returning-note', 'the-last-word'] as const) {
+    if (ctx.relics.includes(relic)) out.push(RELIC_DEFS[relic].name);
+  }
+  return out;
+}
+
+/** Everything in play that multiplies a single stone, which The Eclipse sets at ×1. */
+function stoneMultipliers(ctx: RuleContext): string[] {
+  const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
+  const natures = (['crown', 'void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
+  const cuts = (['crown', 'onyx', 'obsidian'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
+  const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
+  const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
+  return [
+    ...group(natures, 'your # stones', 'your # stones'),
+    ...group(cuts, 'the # inscription', 'the # inscriptions'),
+    ...group(marks, 'the # engraving', 'the # engravings'),
+    ...relics,
+  ];
+}
+
+const DIMMED: Record<InstrumentId, string> = {
+  astrolabe: "The Astrolabe's bonus to the next distinct mill is halved, rounded down.",
+  carillon: "The Carillon's chime scores half as much, rounded down.",
+  balance: 'The Balance adds half as much to each mill, rounded down.',
+  automaton: "The Automaton's single returned action becomes none. Its starting penalty stays.",
+  prism: 'The Prism is unchanged: it has no figure to halve.',
+  reckoner: 'The Reckoner adds half of what it knows, rounded down, and learns half as much.',
+};
+
+const CLOSED: Record<InstrumentId, string> = {
+  astrolabe: 'The Astrolabe does nothing this Measure: no mill strengthens the next.',
+  carillon: 'The Carillon does nothing this Measure: it neither counts nor chimes.',
+  balance: 'The Balance does nothing this Measure: equal colors add nothing.',
+  automaton: 'The Automaton does nothing this Measure, for better or worse: it takes no actions at the start and returns none.',
+  prism: 'The Prism does nothing this Measure: no stone in hand turns wild.',
+  reckoner: 'The Reckoner does nothing this Measure: it adds nothing and learns nothing. What it has learned is kept.',
+};
+
+/** The rule as it bears on this Attempt, or null where the plain wording already says only that. */
+function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): string | null {
+  // Mid-sentence an instrument is "the Astrolabe"; a relic or an Omen keeps its capital.
+  const instrument = INSTRUMENT_DEFS[ctx.instrument].name.replace(/^The /, 'the ');
+  switch (id) {
+    case 'missing-points':
+      return ctx.engraved ? null : 'About one point in ten begins the Measure sealed. A sealed point cannot be occupied.';
+    case 'pale-stone': {
+      if (!pale) return null;
+      const name = NATURE_NAMES[pale];
+      const n = ctx.natures[pale] ?? 0;
+      const mirror = pale !== 'mirror' && has(ctx, 'mirror') ? ' A Mirror cannot copy the lost ability.' : '';
+      const yours = n === 0 ? `None of your stones is ${name} at present.` : `${capital(counted(n))} of your stones ${n === 1 ? 'is' : 'are'} ${name}.`;
+      return `${name} stones lose their innate ability for the Measure. Their values, colors and inscriptions are unchanged.${mirror} ${yours}`;
+    }
+    case 'dimmed-instrument':
+      return DIMMED[ctx.instrument];
+    case 'closed-eye':
+      return CLOSED[ctx.instrument];
+    case 'erasure': {
+      if (!ctx.inscriptions.length) return 'Every acquired inscription is inactive. None of your stones carries one at present.';
+      const names = ctx.inscriptions.map((type) => STONE_DEFS[type].name);
+      return `Every acquired inscription is inactive: ${named(names, 'inscriptions')}, on ${counted(ctx.inscribed)} of your stones. The inscriptions stay cut into their stones, and still count as owned.`;
+    }
+    case 'false-geometry': {
+      if (!ctx.studied.length) return 'Every formation is treated as mastery level I this Measure.';
+      const names = ctx.studied.map((s) => `${FORMATION_DEFS[s.id].name} (level ${ROMAN[s.level] ?? s.level})`);
+      return `Every formation is treated as mastery level I this Measure, ${listed(names)} among them. Your studies are kept.`;
+    }
+    case 'extinguished': {
+      const sources = extraActivations(ctx);
+      const ember = has(ctx, 'ember') ? ' An Ember still leaves the board after it scores.' : '';
+      if (!sources.length) return 'No stone activates more than once this Measure.';
+      return `No stone activates more than once: ${listed(sources)} ${sources.length === 1 && !/stones|engravings/.test(sources[0]) ? 'gives' : 'give'} no extra activation this Measure.${ember}`;
+    }
+    case 'black-sun': {
+      const natures = abledNatures(ctx);
+      const lost = natures.length ? `, so your ${listed(natures)} stones lose theirs this Measure` : '';
+      return `No stone's innate ability works${lost}. Every stone still scores its base value, and keeps its inscriptions and its nature.`;
+    }
+    case 'hollow': {
+      if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
+      const names = ctx.relics.map((relic) => RELIC_DEFS[relic].name);
+      return `Every relic is inactive: ${named(names, 'relics')}. No bonus, multiplier, retention, income, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You keep ${ctx.relics.length === 1 ? 'it' : 'them all'}.`;
+    }
+    case 'unwritten': {
+      if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';
+      const names = ctx.engravings.map((mark) => ENGRAVING_DEFS[mark].name);
+      return `Every engraving on the board is inactive: ${named(names, 'engravings')}, on ${counted(ctx.engraved)} ${ctx.engraved === 1 ? 'point' : 'points'}. They stay where they were cut.`;
+    }
+    case 'eclipse': {
+      const sources = stoneMultipliers(ctx);
+      if (!sources.length) return 'Every individual stone multiplier counts as ×1. Flat bonuses and whole-mill multipliers are unchanged.';
+      return `Every individual stone multiplier counts as ×1, including ${listed(sources)}. Flat bonuses and whole-mill multipliers are unchanged.`;
+    }
+    case 'dissonance': {
+      const kept = ['stones', ctx.inscriptions.length ? 'inscriptions' : '', ctx.engraved ? 'engravings' : '', ctx.relics.length ? 'relics' : ''].filter(Boolean);
+      const sources = extraActivations(ctx);
+      const extra = sources.length ? `every extra stone activation (${listed(sources)})` : 'every extra stone activation';
+      return `Resonance, ${instrument} and ${extra} are disabled together. Your ${listed(kept)} still work.`;
+    }
+    case 'alchemists-folly': {
+      const erased = ctx.inscriptions.length ? 'Every acquired inscription is inactive, and every' : 'Every';
+      return `${erased} stone scores as if its base value were 10. Stored values are unchanged and return afterwards; growth earned now is kept.`;
+    }
+    default:
+      return null;
+  }
+}
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+/**
+ * The rule of one Omen. Given what the Attempt has in play, it speaks only of those things: its
+ * own instrument, the natures, inscriptions, relics and engravings it owns, the formations it has
+ * studied. Without one (the Codex, the art bible) it gives the plain rule for every Attempt.
+ */
+export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext | null): string {
+  if (ctx) {
+    const text = tailored(id, pale, ctx);
+    if (text) return text;
+  }
   return omenEffect(id, pale, NATURE_NAMES);
 }
 
@@ -135,10 +359,10 @@ export interface ChallengeLine {
 }
 
 /** What a Measure carries, as a title and plain lines: for the Workshop notice, the plate and the end record. */
-export function challengeSummary(measure: MeasureChallenge): { title: string; tier: string; lines: ChallengeLine[] } {
+export function challengeSummary(measure: MeasureChallenge, ctx: RuleContext | null = null): { title: string; tier: string; lines: ChallengeLine[] } {
   if (measure.kind === 'omen') {
     const tier = measure.tier ? TIER_NAMES[measure.tier] : 'Omen';
-    const lines: ChallengeLine[] = measure.omens.map((id) => ({ name: OMEN_DEFS[id].name, text: omenRule(id, measure.pale) }));
+    const lines: ChallengeLine[] = measure.omens.map((id) => ({ name: OMEN_DEFS[id].name, text: omenRule(id, measure.pale, ctx) }));
     return { title: omenNames(measure.omens), tier: measure.omens.length > 1 ? `${tier}s, together` : tier, lines };
   }
   if (measure.kind === 'affliction') {

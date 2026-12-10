@@ -55,6 +55,8 @@ import { OMEN_DEFS, OMEN_IDS, OMEN_MEASURES, TIER_NAMES as OMEN_TIERS } from './
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from './art/omens';
 import { AFFLICTION_DEFS, SEAL_DEFS, SEAL_KINDS } from './game/challenge';
 import { measureDial } from './art/props';
+import { faceArt, millLines } from './art/face';
+import { boardWear, denWear, frameWear } from './art/wear';
 
 installTextures();
 
@@ -243,6 +245,22 @@ function strain(): string {
     <table class="tiers"><thead><tr><th>Composure</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+function wear(): string {
+  const face = (done: number, label: string, note: string) => `<figure class="omen-card wear-card">
+      <div class="wear-frame" style="--wear:${Math.min(done, 8) / 8}"><div class="frame-wear">${frameWear(21, done)}</div>
+        <svg class="mini-face wear-face" viewBox="0 0 100 100" aria-hidden="true">${faceArt(CLASSIC, 3)}<g class="wear-layer">${boardWear(CLASSIC, 21, done)}</g>${millLines(CLASSIC, 3, false)}${CLASSIC.points.map((point) => `<circle class="w-seat" cx="${point.x}" cy="${point.y}" r="2.6"/>`).join('')}</svg>
+      </div>
+      <figcaption><b>${label}</b><span>${note}</span></figcaption>
+    </figure>`;
+  const wall = (done: number, label: string) => `<figure class="omen-card wear-card wide">
+      <svg class="wear-wall" viewBox="380 20 900 200" aria-hidden="true"><rect x="380" y="20" width="900" height="200" fill="${INK.lacquer}"/>${denWear(21, done)}</svg>
+      <figcaption><b>${label}</b></figcaption>
+    </figure>`;
+  return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so each keeps its own. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop is lived in: a note pinned after each visit, dust, small webs, soot over lower-burning torches. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
+    <div class="omen-signs wear-figs">${face(0, 'Measure I', 'As it came from the maker.')}${face(8, 'The Ninth', 'Eight Measures of handling.')}${face(17, 'Measure XVIII', 'Ash, and the tally kept in it.')}</div>
+    <div class="omen-signs wear-figs">${wall(8, 'The Workshop wall before the Ninth')}${wall(16, 'The same wall, far beyond it')}</div>`;
+}
+
 const root = document.querySelector('#bible') as HTMLElement;
 root.innerHTML = `
   <header class="cover">
@@ -252,7 +270,7 @@ root.innerHTML = `
     <nav class="contents">${[
       ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
       ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The Shopkeeper'],
-      ['notebook', 'The Formation Ledger'], ['strain', 'Strain'], ['omens', 'Omens'],
+      ['notebook', 'The Formation Ledger'], ['strain', 'Strain'], ['omens', 'Omens'], ['wear', 'Wear'],
     ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
   </header>
   ${section('principles', 'I', 'Principles', 'What makes it look made by a person.', principles())}
@@ -265,5 +283,6 @@ root.innerHTML = `
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
   ${section('omens', 'X', 'Omens', 'Their signs, where they fall, and the marks of the Afflictions.', omens())}
+  ${section('wear', 'XI', 'Wear', 'Things grow a little older with every Measure.', wear())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
 `;
