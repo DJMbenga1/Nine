@@ -789,11 +789,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .drag-ghost {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 40;
   width: 78px;
   height: 78px;
-  transform: translate(-50%, -60%) rotate(var(--sway, 0deg));
+  transform: translate(-50%, -60%);
   pointer-events: none;
+  will-change: transform;
 }
 .drag-ghost[hidden] { display: none; }
 .drag-ghost .stone-shadow { transform: translate(6px, 16px); opacity: 0.3; }
@@ -1346,11 +1349,8 @@ svg.tally { height: 20px; }
 .world[data-at="den"] .track { transform: translateY(0); }
 .track > .table { height: 100vh; min-height: 0; overflow-y: auto; }
 
-/* The table glances up as the camera leaves it. */
-.world[data-at="den"] .track > .table .instrument { animation: none; }
-/* Whichever storey is off camera stops moving: nothing there is seen, so nothing there should cost a frame. */
-.world[data-at="table"] .den, .world[data-at="table"] .den *,
-.world[data-at="den"] .track > .table * { animation-play-state: paused; }
+/* Whichever storey is off camera stops moving. The view pauses those loops one by one (see holdLoops() in view.ts):
+   a rule here would restyle every element in both storeys on the frame the camera starts. */
 
 /* ───────────── the den ───────────── */
 
@@ -1670,6 +1670,7 @@ svg.tally { height: 20px; }
 }
 .wares-left, .wares-right {
   display: flex;
+  align-self: start;
   min-width: 0;
   gap: 8px;
   align-items: start;
@@ -1823,7 +1824,7 @@ svg.tally { height: 20px; }
 .den-purse b { display: block; font-family: var(--figure); font-weight: 700; font-size: 34px; color: var(--gilt); line-height: 1; text-shadow: 2px 3px 0 var(--lacquer); }
 .den-purse span { font-family: var(--hand); font-size: 19px; color: var(--bone); }
 
-.den-leave { position: absolute; right: 3vw; bottom: 3.4vh; }
+.den-leave { position: absolute; z-index: 5; right: 3vw; bottom: 3.4vh; }
 .key.lever { font-size: 18px; padding: 12px 26px 10px; }
 
 /* The snatching arm and the falling wares. The resting paw goes with the arm. */
@@ -2516,7 +2517,8 @@ body.debug-on .den-leave { right: 276px; }
  */
 .track, .instrument, .frame, .board-svg, .strings, .tally-dial, .composure-dial, .crest .sunburst, .crest .wordmark,
 .fitting .instrument-art, .den-scene, .trader-art, .trader-hands { will-change: transform; }
-.tip { will-change: transform; }
+/* He steps up to the counter while the camera is still moving: promoted ahead, his first step builds no layer. */
+.trader, .tip { will-change: transform; }
 
 /* ───────────── things on the table around the case ───────────── */
 
@@ -2541,7 +2543,7 @@ body.debug-on .den-leave { right: 276px; }
 }
 
 /* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */
-.table { --wax: 1; --dusk: 0; --drop: calc((1 - var(--wax)) * 1.25 * clamp(48px, 4.6vw, 86px)); }
+.table-props { --wax: 1; --dusk: 0; --drop: calc((1 - var(--wax)) * 1.25 * clamp(48px, 4.6vw, 86px)); }
 .prop-candle .wax { transform-origin: 40px 170px; scale: 1 var(--wax); transition: scale 1.2s ease-out; }
 .prop-candle .wick { translate: 0 calc((1 - var(--wax)) * 100px); transition: translate 1.2s ease-out; }
 .prop-glow { translate: 0 var(--drop); transition: translate 1.2s ease-out; }
