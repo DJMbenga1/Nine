@@ -36,8 +36,9 @@ import {
   wordmark,
 } from './art';
 import { emblem, studyScene } from './art/study';
+import { measureDial, tableProps } from './art/props';
 import { rand, roughCircle, roughLine } from './art/rough';
-import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, OPENING } from './lore';
+import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR } from './lore';
 import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
@@ -124,6 +125,8 @@ export interface Model {
   level: number;
   strainOverride: Tier | null;
   roundsKept: number;
+  /** A point engraved during this visit, to catch the light when the table comes back into view. */
+  freshMark: number | null;
   greeting: string | null;
   /** The live crescendo. */
   chain: number;
@@ -218,6 +221,8 @@ export interface View {
   snatch(kind: WareKind, offer: number): void;
   /** The Shopkeeper says something. */
   say(line: string, hold?: number): void;
+  /** The burin bites into a point on the engraving tray's miniature board. */
+  engraveCut(pos: number): void;
   /** His eyes go somewhere other than the pointer for a while. */
   gaze(where: Gaze, hold?: number): void;
   /** A mill, a resonance hop or a formation connects: one more note in the crescendo. */
@@ -639,7 +644,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (score.textContent !== shown) score.textContent = shown;
     if (pulse) restart(score, 'bump');
     (root.querySelector('#target') as HTMLElement).textContent = String(next.target);
-    (root.querySelector('#round') as HTMLElement).textContent = roman(next.round);
+    updateMeasure(next);
     const actions = root.querySelector('#actions') as HTMLElement;
     const playing = next.phase === 'playing' || next.animating;
     actions.textContent = playing ? String(next.actions) : '—';
@@ -729,6 +734,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */
+  function engraveCut(pos: number) {
+    const seat = root.querySelector(`.install-face .pick-seat[data-pos="${pos}"]`) as HTMLElement | null;
+    root.querySelector('[data-act="confirm-engraving"]')?.setAttribute('disabled', '');
+    if (!seat) return;
+    seat.classList.add('cutting');
+    if (prefersStill()) return;
+    const sparks = Array.from({ length: 9 }, (_, i) => `<i style="--a:${(i * 40 + Math.random() * 20).toFixed(0)}deg;--l:${(14 + Math.random() * 16).toFixed(0)}px;--k:${(Math.random() * 90).toFixed(0)}ms"></i>`).join('');
+    seat.insertAdjacentHTML('beforeend', `<span class="burr" aria-hidden="true">${sparks}<b class="curl"></b></span>`);
+  }
+
   function gaze(where: Gaze, hold = 2600) {
     const art = root.querySelector('.trader-art') as SVGSVGElement | null;
     const trader = root.querySelector('.trader') as HTMLElement | null;
@@ -1452,6 +1467,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     restart(pick, 'popped');
   }
 
+  /** The Measure disc: the numeral, the nine sockets, and the passage beyond them. */
+  function updateMeasure(next: Model) {
+    const disc = root.querySelector('#measure-disc') as HTMLElement | null;
+    if (!disc) return;
+    const key = `${next.round}:${next.roundsKept}`;
+    if (disc.dataset.key === key) return;
+    disc.dataset.key = key;
+    (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
+    const beyond = next.round > 9;
+    disc.classList.toggle('beyond', beyond);
+    disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} kept`);
+    disc.querySelectorAll<SVGGElement>('.m-mark').forEach((mark, i) => {
+      mark.classList.toggle('kept', i < next.roundsKept || beyond);
+      mark.classList.toggle('now', !beyond && i === next.round - 1 && i >= next.roundsKept);
+    });
+  }
+
   function updateMarks(next: Model) {
     const host = root.querySelector('#marks') as HTMLElement | null;
     if (!host) return;
@@ -1468,7 +1500,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           const y = 50 + Math.sin(angle) * 40;
           return `<i class="engrave" data-tip="position" data-pos="${pos}" style="left:${x}%;top:${y}%;--i:${pos + index}">${engravingMark(id, pos * 13 + index)}</i>`;
         }).join('');
-        return `<div class="mark-cluster" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
+        return `<div class="mark-cluster${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
       }).join('');
     }
     host.querySelectorAll<HTMLElement>('.mark-cluster').forEach((cluster) => {
@@ -1504,7 +1536,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, crescendo, slack };
+  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -1525,12 +1557,12 @@ function readNumber(selector: string): number {
 function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'instrument' && model) {
     const def = INSTRUMENT_DEFS[model.instrumentId];
-    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>`;
+    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>${flavor(INSTRUMENT_FLAVOR[model.instrumentId])}`;
   }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
-    return `<b>${relic.name}</b><p>${relic.effect}</p>`;
+    return `<b>${relic.name}</b><p>${relic.effect}</p>${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -1552,7 +1584,12 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
   const inscriptions = cuts.length
     ? `<p class="meta">Inscribed</p>${cuts.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')}`
     : '';
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${def.ability}</p>${inscriptions}`;
+  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${def.ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+}
+
+/** A line of lore, set apart below the rules in its own voice. It never states a rule. */
+function flavor(text: string | undefined): string {
+  return text ? `<p class="flavor">${text}</p>` : '';
 }
 
 function colorName(color: Color): string {
@@ -1752,6 +1789,7 @@ function playMarkup(model: Model): string {
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
   <div class="table" data-strain="0">
+    ${tableProps()}
     <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
     <div class="hitflash" id="hitflash" aria-hidden="true"></div>
     <div class="instrument">
@@ -1775,7 +1813,7 @@ function playMarkup(model: Model): string {
       </header>
       <div class="works">
         <aside class="flank left">
-          <div class="cartouche"><span class="label">Measure</span><b id="round">I</b></div>
+          <div class="measure-disc" id="measure-disc" role="img" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b></div>
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">14</b></span><div class="pegs" id="pegs"></div></div>
           <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>

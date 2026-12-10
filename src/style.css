@@ -309,24 +309,41 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   text-align: center;
 }
 
-.cartouche {
+/* The Measure disc: nine sockets round a brass dial, the Measure in hand at its centre. */
+.measure-disc {
   position: relative;
-  width: 116px;
-  padding: 8px 6px 6px;
+  width: 118px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   text-align: center;
-  border: 1px solid var(--brass);
-  outline: 1px solid rgba(179, 138, 62, 0.45);
-  outline-offset: 3px;
 }
-.cartouche b {
+.measure-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 4px 0 var(--shade)); }
+.measure-dial path { stroke-linejoin: round; }
+.measure-dial .m-rim { fill: var(--brass); stroke: var(--lacquer); stroke-width: 1.2; }
+.measure-dial .m-face { fill: var(--umber); stroke: var(--lacquer); stroke-width: 1; }
+.measure-dial .m-ticks { fill: none; stroke: var(--gilt); stroke-width: 0.7; opacity: 0.6; }
+.measure-dial .m-ring { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.8; }
+.measure-dial .m-socket { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.9; }
+.measure-dial .m-fill { fill: transparent; }
+.measure-dial .m-mark.kept .m-fill { fill: var(--gilt); }
+.measure-dial .m-mark.now .m-socket { stroke: var(--gilt); stroke-width: 1.2; }
+.measure-dial .m-mark.now .m-fill { fill: var(--oxblood); }
+.measure-disc .label { position: relative; font-size: 9.5px; letter-spacing: 0.16em; margin-top: 2px; }
+.measure-disc b {
+  position: relative;
   display: block;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 34px;
-  line-height: 1.1;
+  font-size: 27px;
+  line-height: 1;
   color: var(--gilt);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
+/* Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. */
+.measure-disc.beyond b { color: var(--ash); font-size: 22px; }
+.measure-disc.beyond .m-ring { stroke: var(--ash); }
 
 .pegboard { text-align: center; }
 .pegboard .label b {
@@ -1905,6 +1922,7 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 .tip .meta { font-family: var(--hand); font-size: 19px; color: var(--umber); }
 .tip p { margin: 4px 0 0; font-size: 15px; line-height: 1.3; }
 .tip p.meta { margin-top: 8px; }
+.tip p.flavor { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(59, 42, 29, 0.3); font-family: var(--flavor); font-style: italic; font-size: 14.5px; color: var(--umber); }
 
 .swatch { font-style: normal; }
 .swatch.red { color: var(--oxblood); }
@@ -2441,6 +2459,63 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .track, .instrument, .frame, .board-svg, .strings, .tally-dial, .composure-dial, .crest .sunburst, .crest .wordmark,
 .fitting .instrument-art, .den-scene, .trader-art, .trader-hands { will-change: transform; }
 .tip { will-change: transform; }
+
+/* ───────────── things on the table around the case ───────────── */
+
+.table-props { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.prop { position: absolute; display: block; height: auto; overflow: visible; }
+.prop-glow { left: calc(1.2vw - clamp(48px, 4.6vw, 86px) * 0.62); top: calc(12vh - clamp(48px, 4.6vw, 86px) * 0.5); width: calc(clamp(48px, 4.6vw, 86px) * 2.6); animation: torch-breathe 2.9s steps(3) infinite; }
+.prop-candle { left: 1.2vw; top: 13vh; width: clamp(48px, 4.6vw, 86px); }
+.prop-candle .flame { animation: lick 1.2s ease-in-out infinite; }
+.prop-candle .flame .f2 { animation: lick-inner 0.74s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.prop-candle .flame .f3 { animation: lick-inner 0.52s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
+.prop-book { left: -1.5vw; bottom: 5vh; width: clamp(170px, 15vw, 300px); transform: rotate(-9deg); }
+.prop-quill { right: 0.6vw; bottom: 7vh; width: clamp(84px, 7.6vw, 150px); }
+.prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
+@media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
+
+/* The burin's cut on the engraving tray: sparks fly from the point and a curl of brass lifts away. */
+.pick-seat.cutting .seat-rim { fill: var(--gilt); }
+.burr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.burr i {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 2px;
+  height: var(--l);
+  background-color: var(--gilt);
+  transform-origin: 50% 0;
+  transform: rotate(var(--a)) scaleY(0);
+  animation: spark 520ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--k) both;
+}
+.burr .curl {
+  position: absolute;
+  left: 4px;
+  top: -12px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--brass);
+  border-left-color: transparent;
+  border-radius: 50%;
+  animation: curl 640ms ease-out both;
+}
+@keyframes spark {
+  0% { transform: rotate(var(--a)) translateY(4px) scaleY(0); opacity: 1; }
+  40% { transform: rotate(var(--a)) translateY(8px) scaleY(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(18px) scaleY(0.2); opacity: 0; }
+}
+@keyframes curl {
+  0% { transform: translate(0, 6px) rotate(0deg) scale(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(10px, -10px) rotate(220deg) scale(1); opacity: 0; }
+}
+/* A point engraved upstairs catches the light once as the table comes back into view. */
+.mark-cluster.fresh .engrave { animation: fresh-cut 1.4s ease-out 1.1s 1 both; }
+@keyframes fresh-cut {
+  0% { color: var(--gilt); transform: translate(-50%, -50%) scale(1.5); }
+  60% { color: var(--gilt); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
 
 /* ───────────── the study: title, opening pages, Codex, settings ───────────── */
 

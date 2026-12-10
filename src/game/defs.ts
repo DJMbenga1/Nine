@@ -202,19 +202,19 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
   dye: {
     id: 'dye',
     name: 'Dye',
-    effect: 'Change a stone\'s color. Its value and enhancements stay.',
+    effect: 'Change a stone\'s color. Its value and inscriptions stay.',
     price: PRICES.dye,
   },
   replicate: {
     id: 'replicate',
     name: 'Replicate',
-    effect: 'Copy a stone, including its value and every enhancement.',
+    effect: 'Copy a stone, including its value and every inscription.',
     price: PRICES.replicate,
   },
   polish: {
     id: 'polish',
     name: 'Polish',
-    effect: 'Add 10 to a stone\'s base value. Its color and enhancements stay.',
+    effect: 'Add 10 to a stone\'s base value. Its color and inscriptions stay.',
     price: PRICES.polish,
   },
 };
@@ -265,7 +265,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   prismatic: {
     id: 'prismatic',
     name: 'Prismatic',
-    effect: 'The occupying stone is wild while it stands here. It keeps its color and enhancements when it leaves.',
+    effect: 'The occupying stone is wild while it stands here. It keeps its color and inscriptions when it leaves.',
     price: 5,
   },
   infusion: {

@@ -172,6 +172,59 @@ function hallmark(type: StoneType, angle: number, br: number, seed: number, r: R
     <g transform="translate(${(x - 4.1).toFixed(2)} ${(y - 4.1).toFixed(2)}) scale(0.34)">${mark}</g>`;
 }
 
+/**
+ * What some natures do to the enamel itself, whatever the stone's colour:
+ *   Ember is cracked through, and the cracks are lit from inside.
+ *   Void sinks: a dark recess where the face should be, its far wall catching the light.
+ *   Eternal is bound by a band of loops that interlock and never end.
+ */
+function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
+  if (innate === 'ember') {
+    let cracks = '';
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + jit(r) * 0.5;
+      let x = 32 + Math.cos(a) * 6;
+      let y = 32 + Math.sin(a) * 6;
+      let d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+      for (let k = 0; k < 4; k++) {
+        const heading = a + jit(r) * 0.9;
+        x += Math.cos(heading) * (4 + r() * 2.4);
+        y += Math.sin(heading) * (4 + r() * 2.4);
+        d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+      cracks += d;
+    }
+    return `<g clip-path="url(#${clip})" class="ember-cracks">
+      <path d="${cracks}" fill="none" stroke="${INK.lacquer}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${cracks}" fill="none" stroke="${INK.oxblood}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path class="ember-light" d="${cracks}" fill="none" stroke="${INK.gilt}" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (innate === 'void') {
+    const hollow = roughCircle(32, 32, 13.5, r, 0.35, 18);
+    const lit = roughArc(32, 32, 13.2, 20, 120, r, 0.2);
+    return `<g clip-path="url(#${clip})">
+      <path d="${hatch(8, 8, 48, 48, -40, 1.6, r, 0.3)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.7" opacity="0.45"/>
+      <path d="${hollow}" fill="${INK.lacquer}" opacity="0.82"/>
+      <path d="${roughArc(32, 32, 12.4, 200, 300, r, 0.2)}" fill="none" stroke="${INK.lacquer}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="${lit}" fill="none" stroke="${INK.vellum}" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
+    </g>`;
+  }
+  if (innate === 'eternal') {
+    let loops = '';
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      loops += roughCircle(32 + Math.cos(a) * 17, 32 + Math.sin(a) * 17, 3.4, r, 0.12, 10);
+    }
+    return `<g clip-path="url(#${clip})" class="eternal-band">
+      <path d="${loops}" fill="none" stroke="${INK.lacquer}" stroke-width="1.9"/>
+      <path d="${loops}" fill="none" stroke="${INK.gilt}" stroke-width="0.8" opacity="0.85"/>
+    </g>`;
+  }
+  return '';
+}
+
 export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
   const innate = intrinsicOf(stone);
   const rarity = stone.rarity ?? rarityOf(innate);
@@ -235,9 +288,7 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
   const enamel = prismatic
     ? `<path d="${inlay}" fill="${INK.lacquer}"/>${prismaticEnamel(clip)}`
     : `<path d="${inlay}" fill="${STONE_INK[stone.color]}"/>`;
-  const voidShade = innate === 'void'
-    ? `<g clip-path="url(#${clip})"><path d="${hatch(8, 8, 48, 48, -40, 1.6, r, 0.3)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.7" opacity="0.55"/></g>`
-    : '';
+  const material = natureMaterial(innate, clip, r);
 
   return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}" data-innate="${innate}" aria-hidden="true">
     <defs>
@@ -257,7 +308,7 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
         <g clip-path="url(#${shade})"><path d="${shading}" fill="none" stroke="${INK.lacquer}" stroke-width="0.8" opacity="0.5"/></g>
         <path d="${glint}" fill="none" stroke="${INK.bone}" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
       </g>
-      ${voidShade}
+      ${material}
       <path d="${inlay}" fill="none" stroke="${INK.lacquer}" stroke-width="1.2" opacity="0.75"/>
       ${face}
       ${hallmarks}

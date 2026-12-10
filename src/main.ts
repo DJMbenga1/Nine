@@ -106,6 +106,10 @@ interface Session {
   lastExamined: number;
   /** When he last answered a price the purse could not meet. */
   lastShort: number;
+  /** A point engraved this visit: it catches the light when the table comes back into view. */
+  freshMark: number | null;
+  /** The burin is mid-cut; a second press waits for it. */
+  cutting: boolean;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -152,6 +156,8 @@ const session: Session = {
   remarked: new Set(),
   lastExamined: 0,
   lastShort: 0,
+  freshMark: null,
+  cutting: false,
 };
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
@@ -371,12 +377,24 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   confirmEngraving() {
     const game = session.game;
     const picking = session.picking;
-    if (!game || picking?.kind !== 'engraving' || picking.pos == null) return;
-    const result = buyEngraving(game, picking.offer, picking.pos);
-    if (!result.ok) return;
-    session.game = result.state;
-    session.picking = null;
-    sold('engraving', picking.offer);
+    if (!game || picking?.kind !== 'engraving' || picking.pos == null || session.cutting) return;
+    const pos = picking.pos;
+    const offer = picking.offer;
+    if (!buyEngraving(game, offer, pos).ok) return;
+    // The cut itself: the burin bites, sparks fly, then the tray is put away.
+    session.cutting = true;
+    sound.engrave();
+    view.engraveCut(pos);
+    window.setTimeout(() => {
+      session.cutting = false;
+      if (session.game !== game) return;
+      const result = buyEngraving(game, offer, pos);
+      if (!result.ok) return;
+      session.game = result.state;
+      session.picking = null;
+      session.freshMark = pos;
+      sold('engraving', offer);
+    }, motionStill() ? 0 : 640);
   },
   dragStart(token) {
     if (!playing()) return;
@@ -447,6 +465,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
+      // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
+      window.setTimeout(() => { session.freshMark = null; }, 4000);
       if (session.game !== game) return;
       session.game = leaveShop(game);
       session.chain = 0;
@@ -981,6 +1001,7 @@ function present(): Model {
     level: strain.level,
     strainOverride: session.strainOverride,
     roundsKept: game ? Math.min(9, game.round - 1 + (game.phase === 'shop' || game.phase === 'victory' ? 1 : 0)) : 0,
+    freshMark: session.freshMark,
     fast: session.fast,
     quip: session.quip,
     chain: session.chain,
