@@ -239,6 +239,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: var(--vellum);
   white-space: nowrap;
 }
+/* On the case, the maker's line is a small engraved plate, so it reads over the sunburst at any strain. */
+.crest .maker {
+  width: fit-content;
+  margin: 3px auto 0;
+  padding: 1px 9px 2px;
+  background-color: var(--lacquer);
+  box-shadow: inset 0 0 0 1px rgba(179, 138, 62, 0.55);
+}
 .grille { position: absolute; left: 50%; top: 18px; width: 74px; margin-left: -37px; height: 16px; }
 .grille-art { width: 100%; height: 100%; }
 .grille-art path { stroke: var(--lacquer); stroke-width: 3; stroke-linecap: round; fill: none; }
@@ -1005,7 +1013,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .table[data-strain="4"] .heart .gem { animation: pulse-gem 0.9s steps(2) infinite; }
 .table[data-strain="4"] .crack { opacity: 1; }
 .table[data-strain="4"] .wordmark .letter { animation: loose-letter 1.9s ease-in-out infinite calc(var(--i) * -0.23s); }
-.table[data-strain="4"] .maker { color: var(--oxblood); animation: flicker 3s steps(1) infinite; }
+.table[data-strain="4"] .maker { color: var(--bone); background-color: var(--oxblood); box-shadow: inset 0 0 0 1px var(--lacquer); animation: flicker 3s steps(1) infinite; }
 .table[data-strain="4"] .composure-word { color: var(--oxblood); }
 .table[data-strain="4"] .cog-art { animation: overrun 1.6s linear infinite; }
 .table[data-strain="3"] .sun-ray.lit, .table[data-strain="4"] .sun-ray.lit { animation: ray-pulse 2.8s ease-in-out infinite calc(var(--k) * -0.18s); }

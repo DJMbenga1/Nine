@@ -88,7 +88,8 @@ function heartRoom(geometry: BoardGeometry): { radius: number; occupied: boolean
     if (d < 1) occupied = true;
     else nearest = Math.min(nearest, d);
   }
-  return { radius: Math.min(9.2, nearest * 0.62), occupied };
+  // Clear of the nearest seat's rim, with room for the notches: a crowded centre (the Labyrinth) gets a small heart.
+  return { radius: Math.min(9.2, nearest * 0.62, nearest - 3.6), occupied };
 }
 
 /** The static engraving behind everything: border, sunburst, the nine-ray heart. */

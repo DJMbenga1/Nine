@@ -43,6 +43,10 @@ Each link plucks a guitar string one step higher on a D major pentatonic ladder,
 
 On the board the scored line vibrates like a string pinned at its three stones, a stamped ×N appears over the dial, and rings of sound spread across the instrument. From ×8 every other standing mill hums along. Named milestones at 3, 5, 8, 12, 16 and 21 ring out with a run up the neck. A brass bridge under the board keeps the live count, and the end certificate records the longest chain. To try it, set four stones of one color at both ends of two parallel lines and slide a fifth back and forth between their middles.
 
+## Smoothness
+
+The game is built to hold 60 frames a second. Ambient motion moves whole layers or fades them, and loops in ticked steps, so most of it is left to the GPU. The storey that is off camera pauses its animations. The effects redrawn on every frame, the vibrating strings and the rings of sound, are stroked on canvases rather than built from page elements. With reduced motion set in the operating system, the instrument holds still.
+
 ## Debug
 
 Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's type, set the target or the actions left, force a strain tier, restart the round, and play a demonstration crescendo. The same seed and the same choices always produce the same run.
