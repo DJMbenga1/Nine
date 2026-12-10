@@ -1,4 +1,4 @@
-import { areAdjacent, completeMillIds, emptyBoard, emptyEngravings, NEIGHBORS } from './board';
+import { areAdjacent, boardOf, completeMillIds, emptyBoard, emptyEngravings } from './board';
 import {
   BASE_VALUE,
   ENGRAVING_DEFS,
@@ -25,6 +25,7 @@ import { evaluateTransition } from './scoring';
 import type {
   ActionResult,
   ActionScore,
+  BoardId,
   Color,
   GameState,
   EngravingId,
@@ -41,8 +42,14 @@ import type {
 
 const COLORS: readonly Color[] = ['red', 'blue', 'green'];
 
-export function createRun(seed: number): GameState {
+export interface RunOptions {
+  board?: BoardId;
+}
+
+export function createRun(seed: number, options: RunOptions = {}): GameState {
   const normalized = seed >>> 0;
+  const boardId = options.board ?? 'classic';
+  const geometry = boardOf(boardId);
   const opened = startingStones({ state: normalized });
   const state: GameState = {
     seed: normalized,
@@ -55,12 +62,13 @@ export function createRun(seed: number): GameState {
     actions: STARTING_ACTIONS,
     money: STARTING_MONEY,
     millUpgrade: 0,
-    engravings: emptyEngravings(),
+    boardId,
+    engravings: emptyEngravings(geometry),
     mastery: emptyFormationLevels(1),
     formationCounts: emptyFormationLevels(0),
     roundFormationCounts: emptyFormationLevels(0),
     spectrumAwarded: false,
-    ringsAwarded: [false, false, false],
+    ringsAwarded: geometry.rings.map(() => false),
     holdRound: false,
     relics: [],
     relicsAcquired: [],
@@ -68,7 +76,7 @@ export function createRun(seed: number): GameState {
     bag: opened.stones,
     hand: [],
     discard: [],
-    board: emptyBoard(),
+    board: emptyBoard(geometry),
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,
@@ -106,7 +114,7 @@ export function placementTargets(state: GameState): number[] {
 export function moveTargets(state: GameState, from: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
-  return NEIGHBORS[from].filter((pos) => !state.board[pos]);
+  return boardOf(state.boardId).neighbors[from].filter((pos) => !state.board[pos]);
 }
 
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
@@ -160,7 +168,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   const stone = state.board[from];
   if (!stone) return fail(state, 'empty-origin');
   if (state.board[to]) return fail(state, 'occupied');
-  if (!areAdjacent(from, to)) return fail(state, 'not-adjacent');
+  if (!areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
 
   const board = state.board.slice();
   board[from] = null;
@@ -436,6 +444,7 @@ function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index:
 }
 
 function beginRound(state: GameState): GameState {
+  const geometry = boardOf(state.boardId);
   const pool = allStones(state);
   const shuffled = shuffle(state.rng, pool);
   return {
@@ -444,14 +453,14 @@ function beginRound(state: GameState): GameState {
     bag: shuffled.items.slice(HAND_SIZE),
     hand: shuffled.items.slice(0, HAND_SIZE),
     discard: [],
-    board: emptyBoard(),
+    board: emptyBoard(geometry),
     score: 0,
     actions: STARTING_ACTIONS + (hasRelic(state.relics, 'hourglass') ? HOURGLASS_ACTIONS : 0),
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,
     spectrumAwarded: false,
-    ringsAwarded: [false, false, false],
+    ringsAwarded: geometry.rings.map(() => false),
     roundFormationCounts: emptyFormationLevels(0),
     roundMills: 0,
     roundDoubles: 0,
@@ -485,7 +494,7 @@ function commit(
     bag,
     discard,
     actions: state.actions - 1,
-    completedMills: completeMillIds(board, state.engravings),
+    completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId)),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = applyScore(next, score);
@@ -583,7 +592,7 @@ function bankStones(state: GameState): GameState {
     bag: allStones(state),
     hand: [],
     discard: [],
-    board: emptyBoard(),
+    board: emptyBoard(boardOf(state.boardId)),
     completedMills: [],
   };
 }
@@ -677,6 +686,7 @@ function scoreQuery(
     mastery: state.mastery,
     spectrumAwarded: state.spectrumAwarded,
     ringsAwarded: state.ringsAwarded,
+    geometry: boardOf(state.boardId),
   };
 }
 
@@ -746,7 +756,7 @@ function canMove(state: GameState, from: number, to: number): boolean {
     state.actions > 0 &&
     !!state.board[from] &&
     !state.board[to] &&
-    areAdjacent(from, to)
+    areAdjacent(from, to, boardOf(state.boardId))
   );
 }
 

@@ -1,4 +1,4 @@
-import { MILLS, NEIGHBORS, RING_MILLS, completeMillIds, millsSharePosition, winningColor } from './board';
+import { CLASSIC, completeMillIds, millsSharePosition, winningColor, type BoardGeometry } from './board';
 import { formationBonus, hasEnhancement, hasRelic, stoneSignature } from './defs';
 import type {
   ActionScore,
@@ -34,6 +34,8 @@ export interface ScoreQuery {
   mastery?: Partial<Record<FormationId, number>>;
   spectrumAwarded?: boolean;
   ringsAwarded?: readonly boolean[];
+  /** Omitted queries use the Classic board, so older fixtures stay on that geometry. */
+  geometry?: BoardGeometry;
 }
 
 /**
@@ -42,8 +44,13 @@ export interface ScoreQuery {
  * Callers apply ruby upgrades and money after the totals are final.
  * Opening Move is a flat +30 on the action, added after mill multipliers.
  */
+function geo(query: ScoreQuery): BoardGeometry {
+  return query.geometry ?? CLASSIC;
+}
+
 export function evaluateTransition(query: ScoreQuery): ActionScore {
-  const formed = completeMillIds(query.board, query.engravings);
+  const geometry = geo(query);
+  const formed = completeMillIds(query.board, query.engravings, geometry);
   const previous = new Set(query.previousCompleted);
   const fresh = formed.filter((id) => !previous.has(id));
   const double = fresh.length >= 2;
@@ -55,7 +62,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   const infusionMap = new Map<string, number>();
 
   const mills: MillBreakdown[] = fresh.map((millId) => {
-    const line = MILLS[millId];
+    const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
     const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
     const color = winningColor(stones, wilds);
@@ -65,11 +72,11 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     const parts = stones.map((stone, index) =>
       stonePart(stone, line[index], query, double, reformed, hits),
     );
-    const formation = classifyMill(millId, fresh, formed, previous, already);
+    const formation = classifyMill(millId, fresh, formed, previous, already, geometry);
     const flats = flatBonuses(query, stones, occupied);
     const bonus = formationBonus(formation, masteryLevel(query, formation));
-    if (bonus !== 0) flats.push({ label: formationName(formation), amount: bonus });
-    const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other));
+    if (bonus !== 0) flats.push({ label: formationName(formation, fresh.length), amount: bonus });
+    const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
     const multipliers = multiplierList(query, stones, occupied, double, reformed, alone);
     for (const flat of flats) {
       if (flat.relic) relics.add(flat.relic);
@@ -117,8 +124,8 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     };
   });
 
-  const achievements = fresh.length > 0 ? boardAchievements(query, formed) : [];
-  const resonance = resolveResonance(query, mills, formed, previous);
+  const achievements = fresh.length > 0 ? boardAchievements(query, formed, geometry) : [];
+  const resonance = resolveResonance(query, mills, formed, previous, geometry);
   const aftershock = aftershockPoints(query, resonance);
   if (resonance.length > 0) {
     if (hasRelic(query.relics, 'perpetuity')) relics.add('perpetuity');
@@ -126,7 +133,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     if (hasRelic(query.relics, 'ouroboric-echo') && mills.some((mill) => mill.reformed)) relics.add('ouroboric-echo');
     if (aftershock > 0) relics.add('aftershock');
   }
-  const highlight = highlightLines(query, formed, mills, achievements, resonance);
+  const highlight = highlightLines(query, formed, mills, achievements, resonance, geometry);
 
   let openingMove = 0;
   if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) {
@@ -168,9 +175,18 @@ function masteryLevel(query: ScoreQuery, id: FormationId): number {
   return query.mastery?.[id] ?? 1;
 }
 
-function formationName(id: DirectFormation): string {
+export function simultaneousName(count: number): string {
+  const names = ['', '', 'Double Mill', 'Triple Mill', 'Quadruple Mill', 'Quintuple Mill', 'Sextuple Mill', 'Septuple Mill', 'Octuple Mill'];
+  return names[count] ?? `${count}-Mill`;
+}
+
+export function simultaneousShout(count: number): string {
+  return simultaneousName(count).toUpperCase();
+}
+
+function formationName(id: DirectFormation, count = 2): string {
   if (id === 'simple') return 'Simple Mill';
-  if (id === 'double') return 'Double Mill';
+  if (id === 'double') return simultaneousName(count);
   if (id === 'linked') return 'Linked Mill';
   return 'Restoration';
 }
@@ -181,21 +197,22 @@ function classifyMill(
   formed: readonly number[],
   previous: ReadonlySet<number>,
   scored: ReadonlySet<number>,
+  geometry: BoardGeometry,
 ): DirectFormation {
   if (fresh.length >= 2) return 'double';
   if (scored.has(millId)) return 'restoration';
   const linked = formed.some(
-    (other) => other !== millId && previous.has(other) && millsSharePosition(millId, other),
+    (other) => other !== millId && previous.has(other) && millsSharePosition(millId, other, geometry),
   );
   return linked ? 'linked' : 'simple';
 }
 
-function boardAchievements(query: ScoreQuery, formed: readonly number[]): BoardAchievement[] {
+function boardAchievements(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): BoardAchievement[] {
   const awards: BoardAchievement[] = [];
-  if (!query.spectrumAwarded && spectrumColors(query, formed)) {
+  if (!query.spectrumAwarded && spectrumColors(query, formed, geometry)) {
     awards.push({ id: 'spectrum', points: formationBonus('spectrum', masteryLevel(query, 'spectrum')) });
   }
-  formedRings(formed).forEach((ring) => {
+  formedRings(formed, geometry).forEach((ring) => {
     if (query.ringsAwarded?.[ring]) return;
     awards.push({
       id: 'perfect-ring',
@@ -206,26 +223,26 @@ function boardAchievements(query: ScoreQuery, formed: readonly number[]): BoardA
   return awards;
 }
 
-function spectrumColors(query: ScoreQuery, formed: readonly number[]): boolean {
+function spectrumColors(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): boolean {
   const colors = new Set<Color>();
   for (const millId of formed) {
-    const color = lineColor(query, millId);
+    const color = lineColor(query, millId, geometry);
     if (color) colors.add(color);
   }
   return colors.has('red') && colors.has('blue') && colors.has('green');
 }
 
-function formedRings(formed: readonly number[]): Array<0 | 1 | 2> {
+function formedRings(formed: readonly number[], geometry: BoardGeometry): number[] {
   const standing = new Set(formed);
-  const rings: Array<0 | 1 | 2> = [];
-  RING_MILLS.forEach((sides, ring) => {
-    if (sides.every((id) => standing.has(id))) rings.push(ring as 0 | 1 | 2);
+  const rings: number[] = [];
+  geometry.rings.forEach((sides, ring) => {
+    if (sides.every((id) => standing.has(id))) rings.push(ring);
   });
   return rings;
 }
 
-function lineColor(query: ScoreQuery, millId: number): Color | null {
-  const line = MILLS[millId];
+function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): Color | null {
+  const line = geometry.mills[millId];
   const stones = line.map((position) => query.board[position]);
   const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
   return winningColor(stones, wilds);
@@ -236,7 +253,8 @@ function highlightLines(
   formed: readonly number[],
   mills: readonly MillBreakdown[],
   achievements: readonly BoardAchievement[],
-  resonance: readonly ResonanceAward[] = [],
+  resonance: readonly ResonanceAward[],
+  geometry: BoardGeometry,
 ): LineHighlight[] {
   const lines = new Map<number, Color>();
   for (const mill of mills) lines.set(mill.millId, mill.color);
@@ -246,11 +264,11 @@ function highlightLines(
   );
   const extra: number[] = [];
   if (spectrum) extra.push(...formed);
-  for (const ring of rings) extra.push(...RING_MILLS[ring]);
+  for (const ring of rings) extra.push(...geometry.rings[ring]);
   for (const award of resonance) extra.push(award.millId);
   for (const millId of extra) {
     if (lines.has(millId)) continue;
-    const color = lineColor(query, millId);
+    const color = lineColor(query, millId, geometry);
     if (color) lines.set(millId, color);
   }
   return [...lines.entries()].map(([millId, color]) => ({ millId, color }));
@@ -280,7 +298,7 @@ function stonePart(
   }
 
   if (hasEnhancement(stone, 'emerald')) {
-    const vacant = NEIGHBORS[position].filter((neighbor) => query.board[neighbor] == null).length;
+    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] == null).length;
     if (vacant > 0) {
       amount += 5 * vacant;
       notes.push(`Open sides +${5 * vacant}`);
@@ -402,6 +420,7 @@ function resolveResonance(
   mills: readonly MillBreakdown[],
   formed: readonly number[],
   previous: ReadonlySet<number>,
+  geometry: BoardGeometry,
 ): ResonanceAward[] {
   const echo = hasRelic(query.relics, 'ouroboric-echo');
   const recipients = new Map<number, ResonanceAward>();
@@ -409,7 +428,7 @@ function resolveResonance(
     const pulse = sourcePulse(source, echo);
     if (pulse == null || pulse <= 0) continue;
     const retention = globalRetention(query, source.formation);
-    const reached = propagate(query, source.millId, pulse, retention, formed, previous);
+    const reached = propagate(query, source.millId, pulse, retention, formed, previous, geometry);
     for (const award of reached) {
       const current = recipients.get(award.millId);
       if (
@@ -445,8 +464,9 @@ function propagate(
   retention: number,
   formed: readonly number[],
   previous: ReadonlySet<number>,
+  geometry: BoardGeometry,
 ): ResonanceAward[] {
-  const neighbors = millNeighbors(formed);
+  const neighbors = millNeighbors(formed, geometry);
   const distance = new Map<number, number>([[sourceId, 0]]);
   const queue = [sourceId];
   while (queue.length > 0) {
@@ -477,7 +497,7 @@ function propagate(
     for (const from of previousNodes) {
       const incoming = from === sourceId ? pulse : arrival.get(from)?.points;
       if (incoming == null || incoming <= 0) continue;
-      const hop = transmit(query, incoming, from, node, retention);
+      const hop = transmit(query, incoming, from, node, retention, geometry);
       if (hop.points <= 0) continue;
       if (!best || hop.points > best.points || (hop.points === best.points && from < best.from)) {
         best = { ...hop, from };
@@ -498,7 +518,7 @@ function propagate(
       path.push(cursor);
     }
     path.reverse();
-    const color = lineColor(query, millId) ?? 'red';
+    const color = lineColor(query, millId, geometry) ?? 'red';
     awards.push({
       millId,
       sourceId,
@@ -515,14 +535,14 @@ function propagate(
   return awards;
 }
 
-function millNeighbors(formed: readonly number[]): Map<number, number[]> {
+function millNeighbors(formed: readonly number[], geometry: BoardGeometry): Map<number, number[]> {
   const neighbors = new Map<number, number[]>();
   for (const id of formed) neighbors.set(id, []);
   for (let i = 0; i < formed.length; i++) {
     for (let j = i + 1; j < formed.length; j++) {
       const a = formed[i];
       const b = formed[j];
-      if (!millsSharePosition(a, b)) continue;
+      if (!millsSharePosition(a, b, geometry)) continue;
       neighbors.get(a)?.push(b);
       neighbors.get(b)?.push(a);
     }
@@ -537,8 +557,9 @@ function transmit(
   from: number,
   to: number,
   retention: number,
+  geometry: BoardGeometry,
 ): { points: number; retention: number; position: number; conductor: boolean; seal: boolean } {
-  const position = MILLS[from].find((pos) => MILLS[to].includes(pos)) ?? 0;
+  const position = geometry.mills[from].find((pos) => geometry.mills[to].includes(pos)) ?? 0;
   const marks = marksAt(query, position);
   const conductor = marks.includes('conductor');
   const seal = marks.includes('amplifying-seal');

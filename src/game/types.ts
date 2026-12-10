@@ -1,5 +1,7 @@
 export type Color = 'red' | 'blue' | 'green';
 
+export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
+
 export type StoneType =
   | 'ordinary'
   | 'golden'
@@ -131,8 +133,10 @@ export interface GameState {
   roundFormationCounts: FormationLevels;
   /** Spectrum has already paid its completion bonus this round. */
   spectrumAwarded: boolean;
-  /** Perfect Ring has already paid for this ring this round: outer, middle, inner. */
-  ringsAwarded: [boolean, boolean, boolean];
+  /** Which board this run is played on. */
+  boardId: BoardId;
+  /** Perfect Ring has already paid for each of this board's squares, outside in. */
+  ringsAwarded: boolean[];
   /** Developer option. A reached target waits for the player to end the round. */
   holdRound: boolean;
   relics: RelicId[];
@@ -207,7 +211,7 @@ export interface LineHighlight {
 
 export interface BoardAchievement {
   id: 'spectrum' | 'perfect-ring';
-  ring?: 0 | 1 | 2;
+  ring?: number;
   points: number;
 }
 

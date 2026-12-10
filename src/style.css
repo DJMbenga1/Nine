@@ -365,6 +365,31 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   opacity: 0.88;
 }
 
+.link {
+  stroke: #c9ad78;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.severed {
+  stroke: #6e3428;
+  stroke-width: 0.55;
+  stroke-dasharray: 1.15 1.35;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.severed-mark {
+  stroke: #f0d2b0;
+  stroke-width: 0.45;
+  fill: none;
+}
+
+.face.board-labyrinth .piece { width: 8.2%; }
+.face.board-labyrinth .seat { width: 5.4%; }
+.face.board-ascetic .piece { width: 12.4%; }
+
 .mill.preview { stroke: #f0d48a; stroke-width: 1.45; opacity: 1; }
 
 .mill.glow {

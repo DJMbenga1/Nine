@@ -1,7 +1,8 @@
 import { engravingMark, formationDiagram, gradientDefs, millMark, stoneSvg } from './art';
-import { MILLS, POSITIONS } from './game/board';
+import { boardOf, uncoveredLinks } from './game/board';
+import type { BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
-import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+import type { BoardId, Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -69,6 +70,7 @@ export interface Model {
   stats: RunStats | null;
   stones: Stone[];
   reveal: { id: number; settled: boolean } | null;
+  boardId: BoardId;
 }
 
 export interface Hooks {
@@ -289,7 +291,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       if (next.screen === 'title') screen.innerHTML = titleMarkup();
       else if (next.screen === 'howto') screen.innerHTML = howMarkup();
-      else if (next.screen === 'play') screen.innerHTML = playMarkup();
+      else if (next.screen === 'play') screen.innerHTML = playMarkup(next);
       else screen.innerHTML = endMarkup(next);
     }
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
@@ -385,7 +387,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateLines(next: Model) {
-    for (let id = 0; id < MILLS.length; id++) {
+    const count = boardOf(next.boardId).mills.length;
+    for (let id = 0; id < count; id++) {
       const line = root.querySelector(`#mill-${id}`) as SVGLineElement;
       const preview = next.preview.find((mill) => mill.id === id);
       const glow = next.glow.find((mill) => mill.id === id);
@@ -412,7 +415,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!stone) return;
       seen.add(stone.id);
       let node = pieces.get(stone.id);
-      const point = POSITIONS[pos];
+      const point = boardOf(next.boardId).points[pos];
       if (!node) {
         node = document.createElement('button');
         node.type = 'button';
@@ -452,7 +455,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const forecast = root.querySelector('.forecast') as HTMLElement;
     if (!next.ghost) ghost.hidden = true;
     else {
-      const point = POSITIONS[next.ghost.pos];
+      const point = boardOf(next.boardId).points[next.ghost.pos];
       ghost.hidden = false;
       ghost.style.left = `${point.x}%`;
       ghost.style.top = `${point.y}%`;
@@ -464,7 +467,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (!next.forecast) forecast.hidden = true;
     else {
-      const point = POSITIONS[next.forecast.pos];
+      const point = boardOf(next.boardId).points[next.forecast.pos];
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
@@ -575,7 +578,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       markKey = key;
       host.innerHTML = next.engravings.map((marks, pos) => {
         if (!marks.length) return '';
-        const point = POSITIONS[pos];
+        const point = boardOf(next.boardId).points[pos];
         const icons = marks.map((id, index) => {
           const angle = ((-90 + (index * 360) / marks.length) * Math.PI) / 180;
           const x = 50 + Math.cos(angle) * 42;
@@ -733,13 +736,30 @@ function revealMarkup(stones: Stone[]): string {
   <button type="button" class="btn primary reveal-begin" data-act="begin-run">Begin</button>`;
 }
 
-function playMarkup(): string {
-  const lines = MILLS.map((mill, id) => {
-    const from = POSITIONS[mill[0]];
-    const to = POSITIONS[mill[2]];
+function boardLines(geometry: BoardGeometry): string {
+  const mills = geometry.mills.map((mill, id) => {
+    const from = geometry.points[mill[0]];
+    const to = geometry.points[mill[2]];
     return `<line id="mill-${id}" class="mill" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
   }).join('');
-  const seats = POSITIONS.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}"></button>`).join('');
+  const links = uncoveredLinks(geometry).map(([a, b]) => {
+    const from = geometry.points[a];
+    const to = geometry.points[b];
+    return `<line class="link" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
+  }).join('');
+  const severed = geometry.severed.map(([a, b]) => {
+    const from = geometry.points[a];
+    const to = geometry.points[b];
+    const mx = (from.x + to.x) / 2;
+    const my = (from.y + to.y) / 2;
+    return `<line class="severed" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" /><path class="severed-mark" d="M${mx - 1.3} ${my - 1.3} l2.6 2.6 M${mx + 1.3} ${my - 1.3} l-2.6 2.6"/>`;
+  }).join('');
+  return `${links}${severed}${mills}`;
+}
+
+function playMarkup(model: Model): string {
+  const geometry = boardOf(model.boardId);
+  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}"></button>`).join('');
   return `<div class="table">
     <header class="topbar">
       <div class="brand">NINEFOLD</div>
@@ -754,8 +774,8 @@ function playMarkup(): string {
     <div class="stage">
       <div class="frame">
         <i class="rivet nw"></i><i class="rivet ne"></i><i class="rivet sw"></i><i class="rivet se"></i>
-        <div class="face">
-          <svg class="board-svg" viewBox="0 0 100 100">${lines}</svg>
+        <div class="face board-${geometry.id}">
+          <svg class="board-svg" viewBox="0 0 100 100">${boardLines(geometry)}</svg>
           <div class="seats">${seats}</div>
           <div class="marks" id="marks"></div>
           <div class="pieces"></div>
@@ -981,12 +1001,8 @@ function engravingPickMarkup(model: Model): string {
   const offer = model.shop?.engravings[picking?.offer ?? -1];
   if (!picking || !offer) return '';
   const def = ENGRAVING_DEFS[offer.id];
-  const lines = MILLS.map((mill) => {
-    const from = POSITIONS[mill[0]];
-    const to = POSITIONS[mill[2]];
-    return `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
-  }).join('');
-  const seats = POSITIONS.map((point) => {
+  const geometry = boardOf(model.boardId);
+  const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const taken = marks.includes(offer.id);
     const selected = picking.pos === point.id;
@@ -999,7 +1015,7 @@ function engravingPickMarkup(model: Model): string {
     <h2>${def.name}</h2>
     <p>${def.effect}</p>
     <div class="install-face">
-      <svg viewBox="0 0 100 100">${lines}</svg>
+      <svg viewBox="0 0 100 100">${boardLines(geometry)}</svg>
       ${seats}
     </div>
     <p>${chosen}</p>
