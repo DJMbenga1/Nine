@@ -165,7 +165,7 @@ function instrument(): string {
     const geometry = boardOf(id);
     return `<figure class="board-card">${boardPlate(geometry)}<figcaption><b>${geometry.name}</b><span>${geometry.blurb}</span></figcaption></figure>`;
   }).join('')}</div>
-  <p class="memo dark">Grooves wobble like the dial's. A path you may slide along but never score is scratched, not cut: a thin dashed line. A severed groove stays cut but broken, with an oxblood crack across the gap.</p>
+  <p class="memo dark">Grooves wobble like the board's own. A path you may slide along but never score is scratched, not cut: a thin dashed line. A severed groove stays cut but broken, with an oxblood crack across the gap.</p>
   <h3>Six fittings, screwed to the case beside the bag</h3>
   <div class="fittings-grid">${INSTRUMENT_IDS.map((id, i) => `<figure class="fitting-card">${instrumentArt(id, i)}<figcaption><b>${INSTRUMENT_DEFS[id].name}</b><span>${INSTRUMENT_DEFS[id].blurb}</span></figcaption></figure>`).join('')}</div>
   <p class="memo dark">Each fitting has one small idle motion, ticked rather than smooth: the rete turns, the bells sway, the beam rocks, the key winds, the rays flicker. When its ability fires it makes a bigger one, and the Reckoner's beads, still until then, slide across to count.</p>`;
@@ -281,7 +281,7 @@ root.innerHTML = `
   ${section('type', 'III', 'Type', 'Five faces, five jobs.', typeSpecimens())}
   ${section('stones', 'IV', 'Stones', 'Enamel in brass. Each one tilts a little, as if set by hand.', stones())}
   ${section('marks', 'V', 'Engravings & relics', 'Original signs, cut rather than printed.', engravings())}
-  ${section('instrument', 'VI', 'The instrument', 'The dial in the middle; everything else is a fitting on its case.', instrument())}
+  ${section('instrument', 'VI', 'The instrument', 'The board in the middle; everything else is a fitting on its case.', instrument())}
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}

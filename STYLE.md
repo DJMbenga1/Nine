@@ -116,7 +116,11 @@ Each instrument has a recognisable silhouette in brass, glass or wood, one small
 - Small and occasional: blinking, swaying, a candle flickering, a needle settling, a cog clicking. Never constant pulsing or bouncing interface.
 - Looping ambient motion uses stepped timing and moves whole layers (transform or opacity), so it costs the compositor and nothing else. The storey off camera pauses.
 - Escalation follows the player's real engine: the more the board stirs, the more the table moves and sings.
-- Reduced motion stills everything. Tempo shortens turns. Input never waits on decoration.
+- Reduced motion stills everything, the score counter included. Three tempos (Measured, Brisk, Immediate) shorten every fixed wait, and an action already playing out can be hurried to its end with every result kept. Input never waits on decoration.
+
+## Scoring presentation
+
+A scoring action is played out from its resolved result and nothing else: the beats add up to the exact score, so the counter never jumps and nothing is counted twice. Each kind of reward looks like itself. Points rise in Bodoni gilt; multipliers lean in italic with an oxblood edge; permanent growth is a bone tag pinned to the stone ("base 15 → 20"), never a rising number; money drops as coins into the purse; an extra action is written in verdigris; a study in lapis. Silenced abilities score nothing and say so in ash. Long runs of the same thing are gathered ("6 plays") rather than shown one by one, and the oldest figures give way before the board is buried. The Crescendo is music only and is never shown as a multiplier.
 - Cosmetic randomness (dialogue, idle behaviour, the Workshop's small strangenesses) uses `Math.random`, never the game's seeded generator.
 
 ## Sound
