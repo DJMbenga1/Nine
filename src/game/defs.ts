@@ -30,7 +30,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Scores an additional 20 points if this stone moved to complete the mill.',
+    ability: 'Scores an additional 40 points if this stone moved to complete the mill.',
     special: true,
   },
   crown: {
@@ -73,17 +73,17 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   ouroboros: {
     id: 'ouroboros',
     name: 'Ouroboros',
-    effect: 'Reformed mills score ×1.5.',
+    effect: 'Reformed mills score ×2.',
   },
   'twin-crown': {
     id: 'twin-crown',
     name: 'Twin Crown',
-    effect: 'When one action completes two mills, both score ×2.',
+    effect: 'When one action completes two mills, both score ×3.',
   },
   'architects-seal': {
     id: 'architects-seal',
     name: "Architect's Seal",
-    effect: 'Every distinct scoring line completed this round adds 5 points to each subsequent mill.',
+    effect: 'Every distinct scoring line completed this round adds 10 points to each subsequent mill.',
   },
   'opening-move': {
     id: 'opening-move',
@@ -98,17 +98,17 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   brotherhood: {
     id: 'brotherhood',
     name: 'Brotherhood',
-    effect: 'Mills of three stones of the same type score ×1.5.',
+    effect: 'Mills of three stones of the same type score ×2.',
   },
   communion: {
     id: 'communion',
     name: 'Communion',
-    effect: 'Mills of three different stone types score ×1.5.',
+    effect: 'Mills of three different stone types score ×2.',
   },
   'empty-throne': {
     id: 'empty-throne',
     name: 'Empty Throne',
-    effect: 'Mills score ×2 while five or fewer stones occupy the board.',
+    effect: 'Mills score ×3 while five or fewer stones occupy the board.',
   },
   'merchants-coin': {
     id: 'merchants-coin',
@@ -123,7 +123,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   hourglass: {
     id: 'hourglass',
     name: 'Hourglass',
-    effect: 'Begin every round with two additional actions.',
+    effect: 'Begin every round with three additional actions.',
   },
   'master-mason': {
     id: 'master-mason',
@@ -134,7 +134,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
 
-export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 180, 260, 380, 550, 800, 1200];
+export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 150, 200, 260, 340, 440, 600];
 
 export const PRICES = {
   stone: 3,
@@ -142,10 +142,12 @@ export const PRICES = {
   mill: 4,
 } as const;
 
-export const STARTING_MONEY = 4;
+export const STARTING_MONEY = 6;
 export const STARTING_ACTIONS = 14;
+export const HOURGLASS_ACTIONS = 3;
+/** Flat points added to every mill a move completes, before multipliers. */
+export const MOVEMENT_BONUS = 10;
 export const HAND_SIZE = 4;
-export const RELIC_LIMIT = 5;
 export const BASE_VALUE = 10;
 
 export function targetForRound(round: number): number {
@@ -157,9 +159,9 @@ export function targetForRound(round: number): number {
   return target;
 }
 
-/** $5, plus $1 for every two unused actions, capped at $3. */
+/** $7, plus $1 for every two unused actions, capped at $3. */
 export function clearReward(actionsLeft: number): number {
-  return 5 + Math.min(3, Math.floor(Math.max(0, actionsLeft) / 2));
+  return 7 + Math.min(3, Math.floor(Math.max(0, actionsLeft) / 2));
 }
 
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {

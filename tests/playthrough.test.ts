@@ -119,16 +119,8 @@ function shop(state: GameState): GameState {
     if (!state.shop) break;
     const index = state.shop.relics.findIndex((offer) => offer.id === id && !offer.sold);
     if (index < 0 || state.money < PRICES.relic) continue;
-    if (state.relics.length >= 5) {
-      const keep = new Set(RELIC_PRIORITY.slice(0, 4));
-      const drop = state.relics.find((owned) => !keep.has(owned));
-      if (!drop) continue;
-      const bought = buyRelic(state, index, drop);
-      if (bought.ok) state = bought.state;
-    } else {
-      const bought = buyRelic(state, index);
-      if (bought.ok) state = bought.state;
-    }
+    const bought = buyRelic(state, index);
+    if (bought.ok) state = bought.state;
   }
   for (const type of STONE_PRIORITY) {
     if (!state.shop) break;

@@ -37,9 +37,10 @@ export interface Model {
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
+  scoring: number[];
   preview: { id: number; color: Color }[];
   glow: { id: number; color: Color }[];
-  forecast: { pos: number; points: number } | null;
+  forecast: { pos: number; points: number; move: boolean } | null;
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
   liftId: string | null;
@@ -51,7 +52,7 @@ export interface Model {
   phase: Phase | 'none';
   bagOpen: boolean;
   shop: Shop | null;
-  picking: null | { kind: 'stone' | 'relic'; offer: number };
+  picking: null | { kind: 'stone'; offer: number };
   lastReward: number;
   roundScore: number;
   scorePulse: boolean;
@@ -76,7 +77,6 @@ export interface Hooks {
   buyStone(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
-  chooseRelic(id: RelicId): void;
   cancelPick(): void;
   buyMill(): void;
   leave(): void;
@@ -141,7 +141,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'endless') hooks.endless();
     else if (act === 'cancel-pick') hooks.cancelPick();
     else if (act === 'choose-stone') hooks.chooseStone(actEl.dataset.id ?? '');
-    else if (act === 'choose-relic') hooks.chooseRelic(actEl.dataset.id as RelicId);
     else if (act === 'debug-seed') hooks.debugSeed(readNumber('#dbg-seed'));
     else if (act === 'debug-money') hooks.debugMoney(readNumber('#dbg-money'));
     else if (act === 'debug-relic') {
@@ -275,6 +274,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
       seat.classList.toggle('legal', next.legal.includes(pos));
+      seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
     });
   }
@@ -344,7 +344,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.textContent = `+${next.forecast.points}`;
+      forecast.textContent = next.forecast.move
+        ? `+${next.forecast.points}\nmove +10`
+        : `+${next.forecast.points}`;
     }
   }
 
@@ -384,11 +386,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.picking?.kind === 'stone') {
       overlay.hidden = false;
       overlay.innerHTML = stonePickMarkup(next);
-      return;
-    }
-    if (next.picking?.kind === 'relic') {
-      overlay.hidden = false;
-      overlay.innerHTML = relicPickMarkup(next);
       return;
     }
     if (next.shop && !next.animating) {
@@ -490,6 +487,8 @@ function howMarkup(): string {
     <h2>Lines, then again</h2>
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
+    <p>A move that finishes a mill scores 10 extra points before any multipliers. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
+    ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and a deeper cut in every mill.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
     <p>Three ordinary stones score 10 + 10 + 10. Special stones and relics change that arithmetic, not the board.</p>
@@ -510,7 +509,7 @@ function playMarkup(): string {
       <div class="stat"><span>Round</span><strong id="round">1</strong></div>
       <div class="stat scorestat"><span>Score</span><strong class="scoreline"><b id="score">0</b> / <span id="target">60</span></strong><div class="meter" id="meter"><span></span></div></div>
       <div class="stat"><span>Actions</span><strong id="actions" class="actions">14</strong></div>
-      <div class="stat"><span>Purse</span><strong id="money" class="money">$4</strong></div>
+      <div class="stat"><span>Purse</span><strong id="money" class="money">$6</strong></div>
       <div class="relics" id="relics"></div>
       <button type="button" class="icon-btn" data-act="mute">Sound on</button>
     </header>
@@ -582,12 +581,11 @@ function shopMarkup(model: Model): string {
   }).join('');
   const relics = shop.relics.map((offer, index) => {
     const def = RELIC_DEFS[offer.id];
-    const label = model.relics.length >= 5 ? 'Replace · $5' : 'Take · $5';
     const disabled = offer.sold || model.money < 5;
     return `<article class="offer${offer.sold ? ' sold' : ''}" data-tip="relic" data-relic="${offer.id}">
       <h3>${def.name}</h3>
       <p>${def.effect}</p>
-      <button type="button" class="btn" data-act="buy-relic" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : label}</button>
+      <button type="button" class="btn" data-act="buy-relic" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : 'Take · $5'}</button>
     </article>`;
   }).join('');
   const millDisabled = shop.millSold || model.money < 4;
@@ -622,16 +620,21 @@ function stonePickMarkup(model: Model): string {
   </div>`;
 }
 
-function relicPickMarkup(model: Model): string {
-  const offer = model.shop?.relics[model.picking?.offer ?? -1];
-  const name = offer ? RELIC_DEFS[offer.id].name : 'Relic';
-  const cards = model.relics.map((id) => `<button type="button" class="pick" data-act="choose-relic" data-id="${id}"><strong>${RELIC_DEFS[id].name}</strong><span>Replace this relic</span></button>`).join('');
-  return `<div class="sheet" data-act="sheet">
-    <p class="eyebrow">${name}</p>
-    <h2>Which relic leaves the table?</h2>
-    <div class="picker-grid">${cards}</div>
-    <div class="sheet-actions"><button type="button" class="btn" data-act="cancel-pick">Cancel</button></div>
-  </div>`;
+function shuttleMarkup(): string {
+  const dot = (x: number, y: number, filled: boolean) =>
+    `<circle cx="${x}" cy="${y}" r="${filled ? 11 : 10}" class="${filled ? 'shuttle-stone' : 'shuttle-open'}"/>`;
+  return `<figure class="shuttle">
+    <svg viewBox="0 0 220 118" aria-hidden="true">
+      <line x1="28" y1="28" x2="192" y2="28"/>
+      <line x1="110" y1="28" x2="110" y2="90"/>
+      <line x1="28" y1="90" x2="192" y2="90"/>
+      ${dot(28, 28, true)}${dot(192, 28, true)}${dot(28, 90, true)}${dot(192, 90, true)}
+      ${dot(110, 28, true)}${dot(110, 90, false)}
+      <path d="M122 46 V72" class="shuttle-arrow"/>
+      <path d="M116 66 L122 76 L128 66" class="shuttle-arrow"/>
+    </svg>
+    <figcaption>Slide the shared stone down, then back.</figcaption>
+  </figure>`;
 }
 
 function bagMarkup(model: Model): string {
