@@ -1,0 +1,127 @@
+# Ninefold — style reference
+
+This is the house style for everything the player sees, reads and hears. Use it when adding content, including the Omens and obstacles still to come. The art bible at `/bible.html` shows the same rules drawn live from `src/art`.
+
+**Whimsy without cynicism. Mystery without pretension. Humor without sarcasm.**
+
+## The world in brief
+
+Ninefold is an ancient practice of arranging peculiar stones into geometrical forms. Its practitioners have pursued three broad interests: the hidden order of the natural world, the properties and transformation of matter, and communion with what lies beyond ordinary perception. Its origins are unknown and there is no agreed method. The player is a new practitioner; what they learn about the rules is what the practitioner learns about Ninefold.
+
+A powerful combination is a discovery, never a cheat or an exploit. Mechanics are phenomena that practitioners are still trying to understand.
+
+The world is suggested, not explained: no kingdoms, timelines, named gods, villains, chosen ones or orders. Objects, the Shopkeeper, and the occasional historical note carry it. The deeper nature of the practice stays open. `src/lore.ts` holds the opening text, the three traditions and all flavor text.
+
+## Terminology
+
+Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `den`, `trader`).
+
+| Concept | Say |
+|---|---|
+| The game and the practice | Ninefold |
+| The player | the practitioner |
+| A run | an Attempt (New Attempt) |
+| A round | a Measure (Measure III) |
+| Boss encounter / final boss | an Omen / the Final Omen (not yet in play) |
+| Board obstacle | an Affliction (not yet in play) |
+| Closed point / broken connection / unlockable barrier | Sealed Point / Severance / Seal (not yet in play) |
+| The shop | the Workshop |
+| The shop's owner | the Shopkeeper |
+| The shop's one-job tray | Services |
+| Stone enhancement / point enhancement | Inscription / Engraving |
+| Formation upgrade / proficiency | Study / Mastery |
+| Formation reference | the Formation Ledger |
+| Knowledge and help | the Codex |
+| Money | the purse |
+| Endless mode | Beyond the Ninth |
+
+Keep the plain words: stone, mill, color (red, blue, green, prismatic), score, target, actions, hand, bag, resonance, base value, multiplier, rarity, relic, instrument, board, point. Capitalise Attempt, Measure, Workshop, Shopkeeper, Codex, Omen and the Formation Ledger. Never call the board a dial, a machine or a calculating instrument.
+
+## Writing
+
+- Sincere. Characters believe in their world and the game is never embarrassed by its premise.
+- Plain sentences are welcome. Not every line needs a twist. People may simply say hello, thank you, I don't know, well done.
+- No sarcasm, smugness, irony, forced punchlines, fourth-wall jokes, slang, memes, or lines written to be screenshotted.
+- Humor comes from character, appearance and circumstance, never from mocking the player.
+- Range: wonder, curiosity, excitement, affection, bewilderment, uncertainty, reverence, loneliness, eccentricity, the occasional true eeriness. Let an eerie moment stay eerie.
+- Mechanics and flavor stay apart. Rules are stated in plain text in the readable face. Flavor is one or two sentences in italic below a rule, never implies an effect, and is never needed to understand the rules.
+- Not everything needs a story.
+
+### The Shopkeeper
+
+Warm, sincere enthusiasm, and now and then a peculiar, distracted, sometimes disquieting eccentricity. Never smug, cynical, sarcastic or condescending; never comments on the player's money or wits. His lines live in `src/shopkeeper.ts`, sorted by occasion, and are drawn with a cosmetic random source that never touches the game's seed.
+
+## Palette
+
+Nine inks, plus one held back. Every surface is one ink or one laid thinly over another; there are no gradients, glows or glass.
+
+| Ink | Hex | Role (reference) |
+|---|---|---|
+| lacquer | `#17120d` | soot: outlines, cut lines, the case |
+| umber | `#3b2a1d` | dark walnut: wood, leather |
+| bone | `#e8dbbd` | parchment: pages, the board's face |
+| vellum | `#c9b48a` | old paper, text that steps back |
+| brass | `#b38a3e` | aged brass: bezels, rivets, instruments |
+| gilt | `#ecd08a` | candlelight on brass, what matters now |
+| oxblood | `#8e2c22` | red stones, warm accents |
+| lapis | `#24466f` | blue stones, cool accents |
+| verdigris | `#2f6b57` | green stones, felt, glassware |
+| ash | `#74677f` | the tenth ink: only the unaccountable (Beyond the Ninth, Omens) |
+
+The three stone colors are also told apart by shape: red is round, blue a chamfered square, green a hexagon, prismatic a rounded triangle with three-way enamel. Never let color be the only clue.
+
+## Line, illustration and material
+
+- Every line comes from the seeded rough geometry in `src/art/rough.ts`: lines bow, circles wander, hatching is uneven. The same seed draws the same wobble, so repeated objects differ a little but never flicker.
+- Shading is crosshatching. Shadows are hard printed offsets, never blurred.
+- Line weight: outlines at about 1–1.5 units in a 64-unit drawing; hatching at 0.3–0.5; engraved cuts as a dark cut with a bright lip.
+- Materials: dark wood, lacquer, tarnished brass, enamel, parchment, felt, wax, glass. Surfaces are painted texture tiles (`src/art/textures.ts`), never CSS gradients.
+- Imperfection belongs to the artwork, never to the rules. Points, grooves, links, severances and hit areas stay exact. Cosmetic cracks never cross a groove or look like a Severance.
+- The Shopkeeper is the reference: irregular proportions, large eyes, a theatrical silhouette, crosshatched clothes, muted colors, candlelight. Bring other things toward him; never redraw him toward realism.
+
+## Type
+
+| Token | Face | Use |
+|---|---|---|
+| `--display` | IM Fell English SC | titles, menus, manuscript headings, banners |
+| `--text` | EB Garamond | rules, mechanical descriptions, tooltips, the Codex |
+| `--label` | IM Fell English SC | engraved labels on the case and tags |
+| `--figure` | Bodoni Moda | numbers the board counts: score, target, purse |
+| `--flavor` | IM Fell English, italic | flavor and historical notes, one sentence or two |
+| `--hand` | Caveat | the Shopkeeper's speech, price tags, margin notes, receipts |
+
+Handwriting never carries a rule longer than a short label. Large numbers are always Bodoni at a readable size.
+
+## Interface treatments
+
+The interface is made of objects on a table: an engraved score gauge, brass pegs for actions, a coin stack for the purse, a pouch for the bag, medallions for relics, a notebook for the Formation Ledger, a disc of nine engraved marks for the Measures, a manuscript for the Codex. Nothing floats in a generic card. Function always wins: score, target, actions and the current Measure are readable at a glance.
+
+## Stones
+
+A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the centre tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone keeps the centre for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby.
+
+## Boards and instruments
+
+Each board is its own object with the exact geometry of its rules: the Classic plain and worn, the Weaver threaded, the Nexus with a collar at its centre, the Labyrinth layered and small-hearted, the Ascetic bare, the Fractured cracked at its margins with true Severances drawn only where the rules break a line.
+
+Each instrument has a recognisable silhouette in brass, glass or wood, one small idle motion ticked rather than smooth, and a larger one when its ability fires.
+
+## Motion
+
+- Small and occasional: blinking, swaying, a candle flickering, a needle settling, a cog clicking. Never constant pulsing or bouncing interface.
+- Looping ambient motion uses stepped timing and moves whole layers (transform or opacity), so it costs the compositor and nothing else. The storey off camera pauses.
+- Escalation follows the player's real engine: the more the board stirs, the more the table moves and sings.
+- Reduced motion stills everything. Tempo shortens turns. Input never waits on decoration.
+- Cosmetic randomness (dialogue, idle behaviour, the Workshop's small strangenesses) uses `Math.random`, never the game's seeded generator.
+
+## Sound
+
+Peaceful, intimate, harmonically interesting. Scoring plucks nylon-like strings up a pentatonic ladder; long chains become cascades, not noise. Tactile sounds: stone on wood, stone sliding in a groove, cloth and cord, paper, a coin on the counter, a small bell, a turning mechanism. The Shopkeeper is not voiced.
+
+## Atmosphere through an Attempt
+
+Early Measures are warm. From the third the table is a little more watchful. Before the Ninth the Workshop grows quieter and the Shopkeeper tender. Beyond the Ninth the tenth ink starts to appear at the edges. Never horror, never jumpscares, never at the cost of legibility.
+
+## Omens (in preparation)
+
+Omens are unexplained phenomena, not monsters. Each will have a symbol drawn in the same hand as the sigils (`src/art/omens.ts`: an eclipsed sun, a closed eye, a broken form, a severed ring, an empty circle, an extinguished candle, an interrupted phrase, a figure in the margin), drawn in ash over lacquer. During an Omen the candles may dim and the music thin, but the mechanical restriction is always stated plainly. The mystery is why, never what.

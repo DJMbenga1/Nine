@@ -117,11 +117,19 @@ function torch(x: number, y: number, r: Rand, n: number): string {
   </g>`;
 }
 
-function lightPool(x: number, y: number, n: number): string {
+/** Gilt bands of torchlight, each a rough disc. */
+function lightPool(x: number, y: number, n: number, bands: readonly (readonly [number, number])[]): string {
   const r = rand(300 + n);
-  const bands = [[430, 0.035], [300, 0.045], [190, 0.06], [110, 0.08]] as const;
-  return `<g class="torchlight" style="transform-origin:${x}px ${y}px;--n:${n}">${bands.map(([rad, a]) => `<path d="${roughCircle(x, y, rad, r, 10, 28)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</g>`;
+  return bands.map(([rad, a]) => `<path d="${roughCircle(x, y, rad, r, 10, 28)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
 }
+
+/** The wide, faint bands: painted once into the scene, as breathing would shift them by a hundredth. */
+const STILL_BANDS = [[430, 0.035], [300, 0.045]] as const;
+/** The bright core of each pool, which breathes on its own small layer. */
+const BREATHING_BANDS = [[190, 0.06], [110, 0.08]] as const;
+/** Half the side of a breathing layer, in scene units: the largest band plus its roughness. */
+const POOL_REACH = 205;
+const TORCHES = [[560, 330], [1040, 330]] as const;
 
 function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
   let d = '';
@@ -140,6 +148,22 @@ function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
     d += ring;
   }
   return `<path d="${d}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.28"/>`;
+}
+
+/** Dust turning in each torch's light: a few specks, each drifting its own slow way. */
+function motes(r: Rand): string {
+  let out = '';
+  TORCHES.forEach(([tx, ty]) => {
+    for (let i = 0; i < 7; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 30 + r() * 150;
+      const x = tx + Math.cos(a) * d;
+      const y = ty + 40 + Math.sin(a) * d * 0.8;
+      const dur = 9 + r() * 7;
+      out += `<i class="mote" style="--x:${x.toFixed(0)};--y:${y.toFixed(0)};--m:${(2 + r() * 1.6).toFixed(1)}px;--d:${dur.toFixed(1)}s;--k:${(-r() * dur).toFixed(1)}s;--dx:${(jit(r) * 40).toFixed(0)}px;--dy:${(-20 - r() * 50).toFixed(0)}px"></i>`;
+    }
+  });
+  return out;
 }
 
 export function denScene(seed = 5): string {
@@ -165,14 +189,15 @@ export function denScene(seed = 5): string {
   return `<svg class="den-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <rect width="${W}" height="${H}" fill="${INK.lacquer}"/>
     <path d="${blocks}" fill="${INK.umber}" fill-opacity="0.18" stroke="${INK.lacquer}" stroke-width="3"/>
-    ${lightPool(560, 330, 0)}${lightPool(1040, 330, 1)}
     <path d="${roughPoly([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: 34 }, { x: 0, y: 40 }], r, 2)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
     ${cobweb(0, 38, 1, r)}${cobweb(W, 34, -1, r)}
     ${hangers}
     <g class="shelves left">${shelf(40, 440, 230, r, 1)}${shelf(60, 470, 400, r, 1)}${shelf(30, 450, 560, r, 1)}</g>
     <g class="shelves right">${shelf(1150, 1560, 220, r, -1)}${shelf(1130, 1550, 390, r, -1)}${shelf(1160, 1570, 550, r, -1)}</g>
+    ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
-  </svg>`;
+  </svg>
+  <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
 }
 
 /**

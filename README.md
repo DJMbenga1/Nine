@@ -1,6 +1,6 @@
 # Ninefold
 
-A solitaire of mills. Draw stones, set them on a Nine Men's Morris board, and slide them along the lines to build, break, and reform scoring mills. Nine rounds. One purse. No opponent.
+A solitaire of mills. Ninefold is an ancient practice of arranging stones on a board of points and lines, recorded by practitioners who never agreed on its method. Draw stones, set them on the board, and slide them along the lines to build, break and reform scoring mills. An Attempt is nine Measures long. One purse. No opponent.
 
 ## Play locally
 
@@ -9,26 +9,62 @@ npm install
 npm run dev
 ```
 
-Open the address Vite prints (usually http://localhost:5173). The game is entirely in the browser: mouse only, no server and no account.
+Open the address Vite prints (usually http://localhost:5173). The game runs entirely in the browser, with no server and no account. Drag or click with a mouse; on a touch screen, tap the stone and then the point.
 
 Other commands:
 
 ```bash
-npm test          # board geometry, scoring, rounds, and seeded runs
+npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
 
-## How a run works
+## How an Attempt works
 
-Each new run opens a bag of 15 ordinary stones. The colors are not always five of each. Each round shuffles that bag, draws four stones, and gives 14 actions (17 with the Hourglass). Drag a stone onto an empty point, or drag one along a line. A click does the same thing. Three stones of the same color on a straight line score a mill. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
+The study is the main menu: New Attempt, the Codex and Settings. A first Attempt opens with a few pages about the practice; the Codex keeps them, with illustrated pages on the traditions, stones and their natures, inscriptions, engravings, services, relics, boards, instruments and formations.
 
-A run starts with $6. Reach the target before the actions run out. Mills are not all the same: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, and a perfect ring of one square each score differently. A new mill can send part of its score along mills that share a stone. The workshop sells stone inscriptions, one service that adds, removes, recolors, copies, or polishes a stone, relics you do not own, engravings cut into individual points, and one study that raises a formation's mastery. A stone can carry more than one inscription. Engravings stay on the board for the run and help whichever stone stands there. Relics stack, and a relic you already own is not offered again. Nine cleared rounds win the table. Victory can continue into an endless table, where each new target is about one and a half times the last.
+Before the First Stone you choose one of six boards (the Classic, the Weaver, the Nexus, the Labyrinth, the Ascetic, the Fractured) and one of six instruments. The instrument keeps one rule for the whole Attempt and does not take a relic slot. Then the cord of the bag is loosened and its 15 stones are set out so you can see them. Every stone has a color and a nature (Stone, Gold, Ruby, Ember, Mirror, Crown, Void, Eternal); a stone's nature does not depend on its color, and the rarer natures are set in finer bezels.
+
+Each Measure shuffles the bag, draws four stones, and gives 14 actions (17 with the Hourglass). Drag a stone onto an empty point, or drag one along a line. A click does the same. Three stones of one color on a straight line make a mill and score. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
+
+An Attempt starts with $6 in the purse. Reach the Measure's target before the actions run out. Formations (a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, a perfect ring) each earn their own bonus, recorded in the Formation Ledger. A mill that has not yet scored this Measure can resonate through the mills that share its stones.
+
+When a Measure is kept, the camera climbs to the Workshop above the table. The Shopkeeper's counter is laid out in six labelled trays, each saying where its wares go: Stones (join your bag), Inscriptions (cut into a stone), Services (one job on a stone: carve, cull, dye, replicate or polish), Relics (kept beside your board), Engravings (cut into a point) and Studies (one a visit, deepening a formation's mastery). A price tag that cannot be paid says how much is lacking. A stone can carry more than one inscription. Engravings stay on the board for the Attempt and work on whichever stone stands there. Relics stack, and a relic you already own is not offered again.
+
+Nine kept Measures complete the Attempt: "The Ninth Is Complete". From there you may conclude the Attempt or proceed Beyond the Ninth, where each target is half again the last. Running out of actions ends the Attempt: "The Board Falls Quiet". Omens are planned for Measures III, VI and IX (`src/omens.ts`); for now they are only signs, drawn in the art bible, and the ash-ringed sockets on the Measure disc. No Omen changes play yet.
+
+## The Shopkeeper
+
+He is warm, enthusiastic and now and then peculiar. His lines live in `src/shopkeeper.ts`, sorted by occasion (a first meeting, an ordinary greeting, an early, third, sixth or ninth Measure, a remarkable Measure, a new legendary stone, Beyond the Ninth, a purchase, a ware examined, a tag that cannot be paid, a quiet moment, a goodbye). Each occasion draws from a shuffle bag that will not repeat a recent line, and he never speaks of something that has not happened. He does not speak on every purchase. His choices draw on a cosmetic random source, never on the Attempt's seed, so he cannot change what the bag or the Workshop offers.
+
+## Art direction
+
+The look is an illustrated occult storybook laid on an antique workbench: nine inks with a tenth, ash, held back for what cannot be accounted for; painted textures instead of gradients; hard printed shadows; and seeded wobbly geometry so every line looks drawn, while hit areas stay exact. `STYLE.md` holds the house style: the world, the terminology, the writing rules, the palette, the type, motion and sound.
+
+The art bible at `/bible.html` (run `npm run dev` and open http://localhost:5173/bible.html) shows the principles, the palette, the type, every stone, nature and rarity, every sigil, relic and service, the six boards and six instruments, the Workshop and the Shopkeeper's lines, the Formation Ledger, the strain tiers and the Omen signs. Its figures are drawn live by `src/art`, so it always matches the game.
+
+The table keeps time. A candle burns lower with each Measure and the room darkens a little; beyond the Ninth the flame burns ash-pale. As an arrangement grows stronger, the board grows less composed through five tiers (Quiet, Stirring, Humming, Resounding, Inexplicable): needles tremble, rivets rattle, engravings glow, the music box grows elaborate, letters come loose and the Workshop's shelves shake. This is presentation only and never changes the rules. Add `?strain=0` to `?strain=4` to the address to force a tier.
+
+## Sound
+
+Mills that connect on consecutive actions build a crescendo, counted on the brass bridge under the board. Every mill, every resonance hop and every formation scored adds one link; an action that scores nothing lets the strings go slack. Each link plucks a string one step higher on a D major pentatonic ladder, from D3 up to D6, with bass notes, harmonics, strummed chords, grace notes and a tremolo swell layered in as the chain grows. Named milestones at 3, 5, 8, 12, 16 and 21 ring out with a run up the neck. The strings are a Karplus–Strong synth, so they need no samples. The chain is presentation only: it never changes a score. The closing record keeps the longest crescendo of the Attempt.
+
+The table and the Workshop have their own small sounds: stones on wood, the bag's cloth and cord, coins on the counter, the bell over the Workshop door, a leaf of paper for the Codex and the Ledger, the Measure dial's ratchet, and a burin biting into a point when an engraving is cut.
+
+Settings has an effects volume. Music is a slot for a supplied track per instrument at `public/music/<instrument>.mp3`; nothing is generated. Settings offers a music volume only when a track is found, and otherwise says that none was supplied.
+
+## Settings and accessibility
+
+Settings keeps the effects volume, the music volume (when there is music), sound on or off, a brisk or measured tempo, and reduced motion. Reduced motion stills the candle, the dust and every ornamental movement; the operating system's setting is always respected as well. Everything that can be clicked is a button with a label, Escape closes the bag, the Ledger and the Workshop's trays, and Space or Enter moves the bag's reveal along.
+
+## Smoothness
+
+The game is built to hold 60 frames a second. Ambient motion moves whole layers or fades them, and loops in ticked steps, so most of it is left to the GPU. The storey that is off camera pauses its animations. The effects redrawn on every frame, the vibrating strings and the rings of sound, are stroked on canvases rather than built from page elements.
 
 ## Debug
 
-Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's type, set the target or the actions left, and restart the round. The same seed and the same choices always produce the same run.
+Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's inscription, set the target or the actions left, force a strain tier, restart the Measure, and play a demonstration crescendo. The same seed and the same choices always produce the same Attempt.
 
 ## Layout
 
-Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the table. Stone, relic, and target tables are in `src/game/defs.ts`.
+Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the study, the preparation, the table, the Workshop and the closing pages. `src/art` draws everything (stones, sigils, boards, instruments, the Workshop, the study, the table's props, the Ledger, the Omen signs, the textures). `src/lore.ts` holds the opening, the traditions and every line of flavor; `src/shopkeeper.ts` the Shopkeeper's lines and when he says them; `src/omens.ts` where Omens fall; `src/strain.ts` how stirred the board is; `src/crescendo.ts` the chain's milestones and pitch ladder; `src/audio.ts` the music-box, plucked-string and tactile sounds; `src/settings.ts` the practitioner's settings. Stone, relic and target tables are in `src/game/defs.ts`.

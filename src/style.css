@@ -20,12 +20,18 @@
   --oxblood: #8e2c22;
   --lapis: #24466f;
   --verdigris: #2f6b57;
+  /* The tenth ink: only for what cannot be accounted for. */
+  --ash: #74677f;
 
   --shade: rgba(23, 18, 13, 0.55);
   --shade-soft: rgba(23, 18, 13, 0.3);
 
-  --display: 'Limelight', 'Bodoni Moda', serif;
-  --text: 'IM Fell English', Palatino, Georgia, serif;
+  /* Titles, menus and manuscript headings: a restrained old serif in small capitals. */
+  --display: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
+  /* Rules and mechanical descriptions: the most legible face on the page. */
+  --text: 'EB Garamond', Garamond, Palatino, Georgia, serif;
+  /* Flavor and historical notes: one sentence of old type, in italic. */
+  --flavor: 'IM Fell English', Palatino, Georgia, serif;
   --label: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
   --figure: 'Bodoni Moda', 'Didot', Georgia, serif;
   --hand: 'Caveat', 'Bradley Hand', cursive;
@@ -239,6 +245,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: var(--vellum);
   white-space: nowrap;
 }
+/* On the case, the maker's line is a small engraved plate, so it reads over the sunburst at any strain. */
+.crest .maker {
+  width: fit-content;
+  margin: 3px auto 0;
+  padding: 1px 9px 2px;
+  background-color: var(--lacquer);
+  box-shadow: inset 0 0 0 1px rgba(179, 138, 62, 0.55);
+}
 .grille { position: absolute; left: 50%; top: 18px; width: 74px; margin-left: -37px; height: 16px; }
 .grille-art { width: 100%; height: 100%; }
 .grille-art path { stroke: var(--lacquer); stroke-width: 3; stroke-linecap: round; fill: none; }
@@ -295,24 +309,41 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   text-align: center;
 }
 
-.cartouche {
+/* The Measure disc: nine sockets round a brass dial, the Measure in hand at its centre. */
+.measure-disc {
   position: relative;
-  width: 116px;
-  padding: 8px 6px 6px;
+  width: 118px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   text-align: center;
-  border: 1px solid var(--brass);
-  outline: 1px solid rgba(179, 138, 62, 0.45);
-  outline-offset: 3px;
 }
-.cartouche b {
+.measure-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 4px 0 var(--shade)); }
+.measure-dial path { stroke-linejoin: round; }
+.measure-dial .m-rim { fill: var(--brass); stroke: var(--lacquer); stroke-width: 1.2; }
+.measure-dial .m-face { fill: var(--umber); stroke: var(--lacquer); stroke-width: 1; }
+.measure-dial .m-ticks { fill: none; stroke: var(--gilt); stroke-width: 0.7; opacity: 0.6; }
+.measure-dial .m-ring { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.8; }
+.measure-dial .m-socket { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.9; }
+.measure-dial .m-fill { fill: transparent; }
+.measure-dial .m-mark.kept .m-fill { fill: var(--gilt); }
+.measure-dial .m-mark.now .m-socket { stroke: var(--gilt); stroke-width: 1.2; }
+.measure-dial .m-mark.now .m-fill { fill: var(--oxblood); }
+.measure-disc .label { position: relative; font-size: 9.5px; letter-spacing: 0.16em; margin-top: 2px; }
+.measure-disc b {
+  position: relative;
   display: block;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 34px;
-  line-height: 1.1;
+  font-size: 27px;
+  line-height: 1;
   color: var(--gilt);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
+/* Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. */
+.measure-disc.beyond b { color: var(--ash); font-size: 22px; }
+.measure-disc.beyond .m-ring { stroke: var(--ash); }
 
 .pegboard { text-align: center; }
 .pegboard .label b {
@@ -452,6 +483,31 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .board-svg .burst { fill: none; stroke: var(--lacquer); stroke-width: 0.09; opacity: calc(0.14 + var(--strain) * 0.1); }
 .board-svg .rule { fill: none; stroke: var(--lacquer); stroke-width: 0.4; }
 .board-svg .rule.thin { stroke-width: 0.18; }
+.decor path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* Each board's character, under the grooves. Ornament only: it never touches a line or a point. */
+.decor-scuff { stroke: var(--umber); stroke-width: 0.14; opacity: 0.4; }
+.decor .decor-rub { fill: var(--bone); stroke: none; opacity: 0.55; }
+.decor-thread { stroke-width: 0.34; opacity: 0.9; }
+.decor-thread.thread-red { stroke: var(--oxblood); }
+.decor-thread.thread-blue { stroke: var(--lapis); }
+.decor-thread.thread-green { stroke: var(--verdigris); }
+.decor .decor-knot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.15; }
+.decor-ring { stroke: var(--brass); stroke-width: 0.24; opacity: 0.75; }
+.decor-tier-shadow { stroke: var(--lacquer); stroke-width: 0.55; opacity: 0.16; }
+.decor-tier-edge { stroke: var(--gilt); stroke-width: 0.22; opacity: 0.45; }
+.decor-crack { stroke: var(--umber); stroke-width: 0.15; opacity: 0.6; }
+.mini-face .decor-scuff { stroke-width: 0.45; }
+.mini-face .decor-thread { stroke-width: 0.7; }
+.mini-face .decor-ring { stroke-width: 0.5; }
+.mini-face .decor-tier-shadow { stroke-width: 1; opacity: 0.22; }
+.mini-face .decor-crack { stroke-width: 0.45; }
+.board-plate .decor-scuff { stroke-width: 1.1; opacity: 0.5; }
+.board-plate .decor .decor-rub { display: none; }
+.board-plate .decor-thread { stroke-width: 1.5; }
+.board-plate .decor-ring { stroke-width: 1.2; }
+.board-plate .decor-tier-shadow { stroke-width: 1.6; opacity: 0.3; }
+.board-plate .decor-tier-edge { display: none; }
+.board-plate .decor-crack { stroke-width: 1.1; opacity: 0.7; }
 .heart .halo, .heart .halo-notch { fill: none; stroke: var(--lacquer); stroke-width: 0.22; }
 .heart .ray { fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.22; transition: fill 500ms ease; }
 .heart .ray.kept { fill: var(--brass); }
@@ -463,16 +519,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .mill .edge { fill: none; stroke: var(--gilt); stroke-width: 0.28; stroke-linecap: round; opacity: 0.9; }
 .mill .lamp { fill: none; stroke: transparent; stroke-width: 0.9; stroke-linecap: round; }
 .mill.preview .groove { stroke: var(--brass); stroke-width: 0.9; }
-.mill.preview .lamp { stroke: var(--gilt); stroke-width: 0.5; stroke-dasharray: 1.2 1.6; animation: march 900ms linear infinite; }
+.mill.preview .lamp { stroke: var(--gilt); stroke-width: 0.5; stroke-dasharray: 1.2 1.6; animation: march 900ms steps(6) infinite; }
 .mill.glow .groove { stroke-width: 1.25; }
 .mill.glow.red .groove { stroke: var(--oxblood); }
 .mill.glow.blue .groove { stroke: var(--lapis); }
 .mill.glow.green .groove { stroke: var(--verdigris); }
-.mill.glow.trinity .groove, .mill.glow.prismatic .groove { stroke: var(--gilt); }
-.board-svg .link { fill: none; stroke: var(--umber); stroke-width: 0.28; stroke-linecap: round; opacity: 0.85; }
-.board-svg .severed .groove { fill: none; stroke: var(--umber); stroke-width: 0.28; stroke-dasharray: 1.1 0.9; }
-.board-svg .severed .mark { fill: none; stroke: var(--oxblood); stroke-width: 0.35; }
-.mill.glow .lamp { stroke: var(--gilt); stroke-width: 0.42; stroke-dasharray: 3 2.2; animation: march 500ms linear infinite; }
+.mill.glow .lamp { stroke: var(--gilt); stroke-width: 0.42; stroke-dasharray: 3 2.2; animation: march 500ms steps(5) infinite; }
 @keyframes march { to { stroke-dashoffset: -7.6; } }
 
 .seats, .pieces, .floats, .marks { position: absolute; inset: 0; }
@@ -518,7 +570,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 0;
   background: none;
   z-index: 3;
-  transition: left 200ms cubic-bezier(0.3, 1.3, 0.5, 1), top 200ms cubic-bezier(0.3, 1.3, 0.5, 1), transform 140ms ease;
+  /* Slides are played on the compositor with the `translate` property (see updatePieces). */
+  transition: transform 140ms ease;
 }
 .piece.no-trans { transition: none; }
 .piece.lift { transform: translate(-50%, -66%) rotate(-3deg); z-index: 4; }
@@ -748,14 +801,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 /* ───────────── resonance: the combo ───────────── */
 
 /* The mill's groove rings like a string pinned at its three stones. */
-.strings { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.strings .ghost { fill: var(--gilt); opacity: 0.24; }
-.strings .shadow { fill: none; stroke: var(--lacquer); stroke-width: 1.5; stroke-linecap: round; opacity: 0.45; transform: translate(0.35px, 0.55px); }
-.strings .wire { fill: none; stroke: var(--gilt); stroke-width: 0.78; stroke-linecap: round; }
-.strings .glint { fill: none; stroke: var(--bone); stroke-width: 0.22; stroke-linecap: round; opacity: 0.9; }
-.strings .sympathetic .wire { stroke-width: 0.45; }
-.strings .sympathetic .shadow { stroke-width: 0.9; opacity: 0.3; }
-.strings .sympathetic .ghost { opacity: 0.12; }
+.strings { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 /* "×5", stamped over the dial. Louder, redder and less steady as the chain grows. */
 .hit {
@@ -827,8 +873,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   100% { opacity: 0; transform: translate(-50%, -62%) rotate(var(--tilt, -3deg)) scale(0.96); }
 }
 @keyframes hit-jitter {
-  0% { margin-left: -2px; }
-  50% { margin-left: 2px; }
+  0% { translate: -2px 0; }
+  50% { translate: 2px 0; }
 }
 @keyframes ink-cycle {
   0% { color: var(--oxblood); }
@@ -838,7 +884,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 /* Rings of sound, spreading across the whole instrument. */
 .table { position: relative; }
-.ripples { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+.ripples { position: absolute; inset: 0; z-index: 9; width: 100%; height: 100%; display: block; pointer-events: none; will-change: transform; }
 .ripple {
   position: absolute;
   display: block;
@@ -967,16 +1013,17 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   width: 12%;
   background: var(--bone);
   opacity: 0;
-  transform: skewX(-18deg);
+  transform: translateX(0) skewX(-18deg);
   pointer-events: none;
   animation: glint 13s ease-in-out 3s infinite;
   mix-blend-mode: soft-light;
 }
+/* A sweep of light across the glass, on transform only: it never asks for layout. */
 @keyframes glint {
-  0%, 88% { left: -30%; opacity: 0; }
+  0%, 88% { transform: translateX(0) skewX(-18deg); opacity: 0; }
   89% { opacity: 0.5; }
-  97% { left: 120%; opacity: 0.5; }
-  100% { left: 120%; opacity: 0; }
+  97% { transform: translateX(1250%) skewX(-18deg); opacity: 0.5; }
+  100% { transform: translateX(1250%) skewX(-18deg); opacity: 0; }
 }
 
 .composure-dial .needle-body { animation: tremble 3.2s ease-in-out infinite; --amp: 0.6deg; }
@@ -1000,8 +1047,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .table[data-strain="3"] .rivet { animation: rattle 1.4s steps(1) infinite var(--d); }
 .table[data-strain="3"] .engrave { animation: glowing 2.2s ease-in-out infinite calc(var(--i) * -0.4s); }
 .table[data-strain="3"] .instrument { animation: shudder 7s ease-in-out infinite 2s; }
-.table[data-strain="3"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.18; stroke-dasharray: 0.6 9; animation: march 2.4s linear infinite; opacity: 0.8; }
-.table[data-strain="3"] .heart .gem { animation: pulse-gem 2.4s ease-in-out infinite; }
+.table[data-strain="3"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.18; stroke-dasharray: 0.6 9; animation: march 2.4s steps(12) infinite; opacity: 0.8; }
+.table[data-strain="3"] .heart .gem { animation: pulse-gem 2.4s steps(3) infinite; }
 
 .table[data-strain="4"] .composure-dial .needle-body { --amp: 4deg; animation-duration: 0.12s; }
 .table[data-strain="4"] .tally-dial .needle-body { animation: tremble 0.4s ease-in-out infinite; --amp: 2.6deg; }
@@ -1009,12 +1056,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .table[data-strain="4"] .rivet.se { animation: loose 5.5s ease-in-out infinite 1s; }
 .table[data-strain="4"] .engrave { animation: glowing 1.2s ease-in-out infinite calc(var(--i) * -0.3s); }
 .table[data-strain="4"] .instrument { animation: shudder 4.2s ease-in-out infinite 1s; }
-.table[data-strain="4"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.22; stroke-dasharray: 0.8 6; animation: march 1.1s linear infinite; }
-.table[data-strain="4"] .heart .rays { animation: turn 24s linear infinite; }
-.table[data-strain="4"] .heart .gem { animation: pulse-gem 0.9s ease-in-out infinite; }
+.table[data-strain="4"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.22; stroke-dasharray: 0.8 6; animation: march 1.1s steps(8) infinite; }
+.table[data-strain="4"] .heart .rays { animation: turn 24s steps(48) infinite; }
+.table[data-strain="4"] .heart .gem { animation: pulse-gem 0.9s steps(2) infinite; }
 .table[data-strain="4"] .crack { opacity: 1; }
 .table[data-strain="4"] .wordmark .letter { animation: loose-letter 1.9s ease-in-out infinite calc(var(--i) * -0.23s); }
-.table[data-strain="4"] .maker { color: var(--oxblood); animation: flicker 3s steps(1) infinite; }
+.table[data-strain="4"] .maker { color: var(--bone); background-color: var(--oxblood); box-shadow: inset 0 0 0 1px var(--lacquer); animation: flicker 3s steps(1) infinite; }
 .table[data-strain="4"] .composure-word { color: var(--oxblood); }
 .table[data-strain="4"] .cog-art { animation: overrun 1.6s linear infinite; }
 .table[data-strain="3"] .sun-ray.lit, .table[data-strain="4"] .sun-ray.lit { animation: ray-pulse 2.8s ease-in-out infinite calc(var(--k) * -0.18s); }
@@ -1139,9 +1186,7 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   background-image: var(--tex-bone);
   box-shadow: 0 0 0 10px var(--brass), 0 0 0 11px var(--lacquer), 8px 10px 0 10px var(--shade);
 }
-.install-face > .mini-face,
-.preview-frame > .mini-face { position: absolute; inset: 0; width: 100%; height: 100%; }
-.plate > .mini-face { position: relative; inset: auto; display: block; width: 100%; height: 72px; }
+.mini-face { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mini-face .burst { fill: none; stroke: var(--lacquer); stroke-width: 0.09; opacity: 0.12; }
 .mini-face .rule { fill: none; stroke: var(--lacquer); stroke-width: 0.4; }
 .mini-face .rule.thin { stroke-width: 0.18; }
@@ -1256,9 +1301,11 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 }
 .entry-text p { margin: 2px 0 0; font-family: var(--hand); font-size: 21px; line-height: 1.08; }
 .entry-text .sum { color: var(--oxblood); font-weight: 600; }
+/* The rule itself is printed in the text face; the practitioner's notes around it stay in hand. */
+.entry-text p.rule { font-family: var(--text); font-size: 16.5px; line-height: 1.3; margin-top: 4px; }
 .entry-text .count { display: flex; align-items: center; gap: 6px; min-height: 24px; }
-.entry-text .count em { color: var(--vellum); font-style: normal; }
-.tally { height: 20px; }
+.entry-text .count em { color: rgba(59, 42, 29, 0.6); font-style: normal; }
+svg.tally { height: 20px; }
 .level-ring {
   display: inline-grid;
   place-items: center;
@@ -1301,6 +1348,9 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 
 /* The table glances up as the camera leaves it. */
 .world[data-at="den"] .track > .table .instrument { animation: none; }
+/* Whichever storey is off camera stops moving: nothing there is seen, so nothing there should cost a frame. */
+.world[data-at="table"] .den, .world[data-at="table"] .den *,
+.world[data-at="den"] .track > .table * { animation-play-state: paused; }
 
 /* ───────────── the den ───────────── */
 
@@ -1315,6 +1365,23 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   color: var(--bone);
 }
 .den-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/*
+ * The bright core of each torch's pool is its own small layer, so its breathing costs the compositor
+ * and nothing else. The scene is sliced to cover the den (xMidYMax), so a scene unit is --s pixels and
+ * each core is placed with the same mapping: centred across, pinned to the floor.
+ */
+.den-lights { position: absolute; inset: 0; pointer-events: none; container-type: size; }
+.den-light {
+  --s: max(100cqw / 1600, 100cqh / 900);
+  --reach: 205;
+  position: absolute;
+  left: calc(50cqw + (var(--x) - 800 - var(--reach)) * var(--s));
+  top: calc(100cqh - (900 - var(--y) + var(--reach)) * var(--s));
+  width: calc(2 * var(--reach) * var(--s));
+  height: calc(2 * var(--reach) * var(--s));
+  display: block;
+  animation: torch-breathe 2.3s steps(3) infinite calc(var(--n) * -0.9s);
+}
 
 /* His floor is the table's ceiling: a joist the camera passes through. */
 .den::after {
@@ -1332,14 +1399,69 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 }
 
 /* Torchlight: posterised bands that breathe, flames that lick, embers that rise. */
-.den .torchlight { animation: torch-breathe 2.3s steps(4) infinite calc(var(--n) * -0.9s); }
 .den .flame { animation: lick 0.9s ease-in-out infinite calc(var(--n) * -0.37s); }
 .den .flame .f2 { animation: lick-inner 0.62s ease-in-out infinite calc(var(--n) * -0.2s); transform-box: fill-box; transform-origin: 50% 100%; }
 .den .flame .f3 { animation: lick-inner 0.44s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
 .den .ember { animation: ember 2.6s linear infinite calc(var(--e) * -0.65s + var(--n) * -0.3s); opacity: 0; }
-.den .jar-eye { animation: jar-eye 9s steps(1) infinite; transform-box: fill-box; transform-origin: center; }
-.den .idol-eye { animation: idol-eye 4.4s ease-in-out infinite; }
+.den .jar-eye { transform-box: fill-box; transform-origin: center; }
+.den .idol-eye { opacity: 0.3; }
 .den .cage { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+
+/*
+ * Dust in the torchlight. Each mote is its own tiny layer drifting on the compositor, placed in
+ * scene units like the breathing cores above.
+ */
+.mote {
+  --s: max(100cqw / 1600, 100cqh / 900);
+  position: absolute;
+  left: calc(50cqw + (var(--x) - 800) * var(--s));
+  top: calc(100cqh - (900 - var(--y)) * var(--s));
+  width: var(--m);
+  height: var(--m);
+  border-radius: 50%;
+  background-color: var(--gilt);
+  opacity: 0;
+  animation: mote var(--d) linear infinite var(--k);
+}
+@keyframes mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 0.6; }
+  75% { opacity: 0.45; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+/*
+ * The room's rare unaccountable moments, set one at a time on .den[data-eerie] for a few seconds.
+ * Nothing jumps and nothing makes a sound. Something simply happens, and then has not.
+ */
+.den[data-eerie="jar"] .jar-eye { animation: jar-look 2.6s ease-in-out 1; }
+.den[data-eerie="idol"] .idol-eye { animation: idol-wake 2.6s ease-in-out 1; }
+.den[data-eerie="dim"] .torch + .torch .flame { animation: lick 0.9s ease-in-out infinite calc(var(--n) * -0.37s), gutter 2.6s ease-in-out 1; }
+.den[data-eerie="dim"] .den-light + .den-light { animation: gutter 2.6s ease-in-out 1; }
+.den[data-eerie="cage"] .cage { animation: stir 2.6s ease-out 1; }
+@keyframes jar-look {
+  0%, 100% { transform: translate(0, 0); }
+  20%, 70% { transform: translate(-3.5px, 1.5px); }
+  80% { transform: translate(1px, -0.5px); }
+}
+@keyframes idol-wake {
+  0%, 100% { opacity: 0.3; }
+  35%, 55% { opacity: 1; }
+  44% { opacity: 0.05; }
+}
+@keyframes gutter {
+  0%, 100% { opacity: 1; }
+  30% { opacity: 0.35; }
+  45% { opacity: 0.55; }
+  60% { opacity: 0.3; }
+}
+@keyframes stir {
+  0% { transform: rotate(-2deg); }
+  18% { transform: rotate(7deg); }
+  42% { transform: rotate(-5deg); }
+  66% { transform: rotate(3deg); }
+  100% { transform: rotate(-2deg); }
+}
 
 /* The instrument below shakes his floor. He has noticed. */
 .den[data-strain="2"] .shelves { animation: shelf-rattle 3.2s steps(1) infinite; }
@@ -1351,7 +1473,7 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 .den[data-strain="4"] .cage { animation-duration: 1.1s; }
 .den[data-strain="4"] .flame { animation-duration: 0.32s; }
 .den[data-strain="4"] .torchlight { animation-duration: 0.9s; }
-.den[data-strain="4"] .jar-eye { animation-duration: 2.2s; }
+.den[data-strain="4"] .jar-eye { animation: jar-eye 2.2s steps(1) infinite; }
 .den[data-strain="4"] .trader-art .hat { animation: hat-hop 0.8s steps(2) infinite; }
 @keyframes shelf-rattle {
   0%, 82%, 100% { transform: translate(0, 0); }
@@ -1362,9 +1484,9 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 @keyframes hat-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
 
 @keyframes torch-breathe {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  35% { opacity: 0.82; transform: scale(0.97); }
-  60% { opacity: 0.94; transform: scale(1.02); }
+  0%, 100% { opacity: 1; }
+  35% { opacity: 0.72; }
+  60% { opacity: 0.9; }
 }
 @keyframes lick {
   0%, 100% { transform: scale(1, 1) skewX(0deg); }
@@ -1402,18 +1524,27 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   transition: transform 900ms cubic-bezier(0.3, 1.5, 0.5, 1) 700ms;
 }
 .world[data-at="den"] .trader { transform: translateY(0); }
-.trader-art { width: 100%; height: 100%; display: block; overflow: visible; }
-.trader-art .trader-body { animation: rock 3.8s ease-in-out infinite; transform-origin: 160px 360px; }
-.trader-art .trader-head { animation: bob 3.8s ease-in-out infinite; transform-origin: 160px 260px; }
+.trader-art { width: 100%; height: 100%; display: block; overflow: visible; animation: rock 3.8s ease-in-out infinite; transform-origin: 50% 96%; }
+.trader-art .trader-head {
+  animation: bob 3.8s steps(4) infinite;
+  transform-origin: 160px 260px;
+  transition: rotate 420ms ease, translate 420ms ease;
+}
+.trader.speaking .trader-head { rotate: -3.5deg; }
+.trader[data-gaze="shelf-left"] .trader-head { rotate: -5deg; }
+.trader[data-gaze="shelf-right"] .trader-head { rotate: 5deg; }
+.trader[data-gaze="floor"] .trader-head { translate: 0 6px; rotate: 2deg; }
+.trader[data-gaze="ceiling"] .trader-head { translate: 0 -4px; rotate: -2deg; }
 .trader-art .lid { transform: scaleY(0.05); animation: blink 5.3s steps(1) infinite; }
 .trader-art .eye.right .lid { animation-delay: 0.08s; }
 .trader-art .pupil { transition: transform 140ms ease-out; }
 .trader-art .brow { transition: transform 200ms ease; }
-.trader-art .hat { animation: hat 3.8s ease-in-out infinite; transform-origin: 160px 80px; }
-.trader.gleeful .trader-head { animation: cackle 0.22s ease-in-out 6; }
-.trader.gleeful .brow.left { transform: translateY(-9px) rotate(-6deg); transform-box: fill-box; transform-origin: center; }
-.trader.gleeful .brow.right { transform: translateY(-7px) rotate(8deg); transform-box: fill-box; transform-origin: center; }
-.trader.gleeful .lid { animation: none; transform: scaleY(0.45); }
+.trader-art .hat { animation: hat 3.8s steps(3) infinite; transform-origin: 160px 80px; }
+/* A sale: a pleased nod, brows up, eyes creased. */
+.trader.pleased .trader-head { animation: bob 3.8s steps(4) infinite, nod 0.5s ease-in-out 2; }
+.trader.pleased .brow.left { transform: translateY(-6px) rotate(-4deg); transform-box: fill-box; transform-origin: center; }
+.trader.pleased .brow.right { transform: translateY(-5px) rotate(5deg); transform-box: fill-box; transform-origin: center; }
+.trader.pleased .lid { animation: none; transform: scaleY(0.38); }
 
 @keyframes rock { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.4deg); } }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(3px) rotate(1.6deg); } }
@@ -1423,7 +1554,7 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   96% { transform: scaleY(1); }
   97% { transform: scaleY(1); }
 }
-@keyframes cackle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(-3deg); } }
+@keyframes nod { 0%, 100% { translate: 0 0; } 50% { translate: 0 7px; } }
 
 /* His words, scrawled on a torn slip pinned to the dark. */
 .speech {
@@ -1518,57 +1649,38 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   pointer-events: none;
 }
 .trader-hands { width: 100%; height: auto; display: block; overflow: visible; }
-.trader-hands .finger { animation: drum 1.4s ease-in-out infinite calc(var(--f) * 0.11s); }
-.trader-hands .paw.right .finger { animation-delay: calc(var(--f) * 0.11s + 0.7s); }
-.trader.gleeful ~ .counter .trader-hands { animation: rub 0.18s ease-in-out 6; }
+.trader-hands .finger { animation: drum 9.2s steps(1) infinite calc(var(--f) * 0.11s + 2s); }
+.trader-hands .paw.right .finger { animation-duration: 12.7s; animation-delay: calc(var(--f) * 0.11s + 6.5s); }
 @keyframes drum {
-  0%, 60%, 100% { transform: rotate(0deg); }
-  70% { transform: rotate(-14deg); }
-  80% { transform: rotate(0deg); }
+  0%, 14%, 100% { transform: rotate(0deg); }
+  3% { transform: rotate(-14deg); }
+  6% { transform: rotate(0deg); }
+  9% { transform: rotate(-12deg); }
+  12% { transform: rotate(0deg); }
 }
-@keyframes rub { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
 
 /* Wares sit on the counter top; their tags hang down the front. */
 .den-wares {
   position: absolute;
+  z-index: 4;
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--trader-w) * 0.8) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
   pointer-events: none;
 }
-.wares-left, .wares-right { grid-row: 1; }
-.wares-extra { grid-row: 2; }
 .wares-left, .wares-right {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
   align-items: start;
-  align-self: start;
-  align-content: start;
-  margin-top: -36px;
-  max-height: 100%;
+  margin-top: calc(-1 * clamp(54px, min(9vh, 4.8vw), 82px) * 0.55);
   pointer-events: auto;
 }
 .wares-left { grid-column: 1; justify-content: flex-end; padding: 0 6px 0 1.2vw; }
 .wares-right { grid-column: 3; justify-content: flex-start; padding: 0 1.2vw 0 6px; }
-.wares-extra {
-  grid-column: 1 / -1;
-  align-self: end;
-  justify-self: center;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  width: min(720px, calc(100% - 280px));
-  margin-bottom: 11vh;
-  pointer-events: none;
-}
-.wares-extra .ware { pointer-events: auto; }
 
 .ware {
-  --size: clamp(46px, min(7vh, 3.8vw), 64px);
+  --size: clamp(54px, min(9vh, 4.8vw), 82px);
   width: calc(var(--size) + 24px);
   flex: none;
   display: grid;
@@ -1646,9 +1758,9 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 }
 .price b { font-family: var(--hand); font-size: 25px; letter-spacing: 0; border-bottom: 2px solid var(--oxblood); line-height: 0.9; }
 .price span { font-size: 18px; white-space: nowrap; }
-.price:hover:not(:disabled) span { text-decoration: underline wavy; }
-.price:disabled { color: var(--umber); opacity: 0.55; cursor: default; }
-.price:disabled b { border-color: currentColor; text-decoration: line-through; }
+.price:hover:not([aria-disabled="true"]) span { text-decoration: underline wavy; }
+.price[aria-disabled="true"] { color: var(--umber); opacity: 0.55; cursor: default; }
+.price[aria-disabled="true"] b { border-color: currentColor; text-decoration: line-through; }
 .sold-stamp {
   display: inline-block;
   margin: 2px 0;
@@ -1712,7 +1824,6 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 .den-purse span { font-family: var(--hand); font-size: 19px; color: var(--bone); }
 
 .den-leave { position: absolute; right: 3vw; bottom: 3.4vh; }
-body.debug-on .den-leave { right: 280px; }
 .key.lever { font-size: 18px; padding: 12px 26px 10px; }
 
 /* The snatching arm and the falling wares. The resting paw goes with the arm. */
@@ -1726,28 +1837,11 @@ body.debug-on .den-leave { right: 280px; }
 
 .screen { min-height: 100vh; display: grid; place-items: center; padding: 40px 16px; }
 
-.lid-plate {
-  position: relative;
-  width: min(640px, 100%);
-  padding: 0 40px 34px;
-  text-align: center;
-  background-color: var(--lacquer);
-  background-image: var(--tex-lacquer);
-  box-shadow:
-    inset 0 0 0 4px var(--lacquer),
-    inset 0 0 0 5px var(--brass),
-    inset 0 0 0 9px var(--lacquer),
-    inset 0 0 0 10px rgba(179, 138, 62, 0.45),
-    12px 16px 0 var(--shade);
-}
-.crest.big { width: 100%; height: 240px; margin-top: -42px; padding-bottom: 18px; }
-.crest.big .wordmark { width: 440px; }
-.lid-plate .maker { font-size: 15px; margin-top: 18px; }
 .lid-sub { font-family: var(--hand); font-size: 28px; color: var(--gilt); margin: 4px 0 22px; }
 .menu { display: grid; gap: 14px; justify-items: center; }
 .menu .key { min-width: 260px; }
 .menu.left { justify-items: start; margin-top: 16px; }
-.warn { margin: 26px 0 0; font-family: var(--hand); color: var(--oxblood); font-size: 22px; transform: rotate(-3deg); }
+.seed-field[hidden] { display: none; }
 .seed-field { margin-top: 16px; color: var(--vellum); font-size: 15px; display: flex; gap: 8px; justify-content: center; align-items: center; }
 .seed-field input, .debug input, .debug select {
   background: var(--lacquer);
@@ -1808,6 +1902,30 @@ body.debug-on .den-leave { right: 280px; }
 .certificate .menu { margin-top: 12px; }
 .seal { margin: 14px 0 0; color: var(--umber); }
 .certificate.lost .cert-title { color: var(--umber); }
+.certificate .fine { color: var(--umber); font-style: italic; font-size: 14px; }
+.certificate .cert-line + .cert-line { margin-top: -10px; }
+.certificate .cert-line:last-of-type { margin-bottom: 14px; }
+.record-pair { margin: 4px 0 6px; font-family: var(--display); font-size: 18px; letter-spacing: 0.04em; color: var(--lacquer); }
+.record-pair span { margin: 0 6px; font-family: var(--text); font-style: italic; font-size: 15px; letter-spacing: 0; color: var(--umber); }
+.stats strong small { display: block; margin-top: 2px; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 13px; color: var(--umber); }
+
+/* Beyond the Ninth: the manuscripts end, and the tenth ink appears at the edges. */
+.beyond-page { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--bone), 0 0 0 6px var(--ash), 10px 14px 0 var(--shade); }
+.beyond-emblem .em-line { stroke: var(--ash); }
+.beyond-emblem .em-mark { stroke: var(--ash); }
+
+/* Omens fall on the third, sixth and ninth Measures. Their sockets on the dial are ringed in ash; nothing else marks them yet. */
+.measure-dial .m-mark.omen-slot .m-socket { stroke: var(--ash); }
+.measure-dial .m-mark.omen-slot.kept .m-socket { stroke: var(--brass); }
+.table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--ash); stroke-width: 1.5; }
+.table[data-omen="final"] .prop-dusk { opacity: calc(var(--dusk) + 0.04); }
+
+/* The signs of the Omens: ash over lacquer. */
+.omen-sign { display: block; width: 100%; height: auto; overflow: visible; }
+.omen-sign .o-line { fill: none; stroke: var(--ash); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.omen-sign .o-faint { fill: none; stroke: var(--ash); stroke-width: 1.3; stroke-linecap: round; opacity: 0.75; }
+.omen-sign .o-faint.dots { stroke-width: 2.4; }
+.omen-sign .o-dark { fill: var(--lacquer); stroke: var(--ash); stroke-width: 1.6; stroke-linejoin: round; }
 
 /* ───────────── tooltip and debug ───────────── */
 
@@ -1822,19 +1940,22 @@ body.debug-on .den-leave { right: 280px; }
   border: 1px solid var(--lacquer);
   box-shadow: 5px 6px 0 var(--shade);
   pointer-events: none;
-  transform: rotate(-0.8deg);
+  /* Placed with translate (set from script) and never with left/top, so following the pointer needs no layout. */
+  left: 0;
+  top: 0;
+  rotate: -0.8deg;
 }
 .tip[hidden] { display: none; }
 .tip b { display: block; font-family: var(--label); font-size: 17px; letter-spacing: 0.03em; }
 .tip .meta { font-family: var(--hand); font-size: 19px; color: var(--umber); }
 .tip p { margin: 4px 0 0; font-size: 15px; line-height: 1.3; }
 .tip p.meta { margin-top: 8px; }
+.tip p.flavor { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(59, 42, 29, 0.3); font-family: var(--flavor); font-style: italic; font-size: 14.5px; color: var(--umber); }
 
 .swatch { font-style: normal; }
 .swatch.red { color: var(--oxblood); }
 .swatch.blue { color: var(--lapis); }
 .swatch.green { color: var(--verdigris); }
-.swatch.prismatic { color: var(--gilt); }
 
 .debug {
   position: fixed;
@@ -1862,10 +1983,468 @@ body.debug-on .den-leave { right: 280px; }
 .dbg-chip { border: 1px solid var(--brass); background: var(--lacquer); color: var(--gilt); padding: 1px 7px; font-family: var(--figure); font-size: 13px; }
 .dbg-chip.on { background: var(--gilt); color: var(--lacquer); }
 
-body.debug-on .screen.desk { justify-items: end; padding-right: 280px; }
-body.debug-on .den-wares { right: 276px; }
+body.debug-on .screen.cabinet-screen,
+body.debug-on .screen.desk { padding-right: 268px; }
+body.debug-on .screen.study { padding: 0; }
 body.debug-on .table { padding-right: 264px; }
 body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px), 820px); }
+body.debug-on .den-wares { padding-right: 260px; }
+body.debug-on .den-leave { right: 276px; }
+
+/* ───────────── boards: every dial is the same craft ───────────── */
+
+/* A path you may slide along but never score is scratched, not cut. */
+.board-svg .link, .mini-face .link, .board-plate .link {
+  fill: none;
+  stroke: var(--lacquer);
+  stroke-width: 0.32;
+  stroke-dasharray: 1.4 1.1;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+/* A severed groove keeps its cut, broken, with a crack across the gap. */
+.severed .groove { fill: none; stroke: var(--lacquer); stroke-width: 0.62; stroke-linecap: round; opacity: 0.55; }
+.severed .crack { fill: none; stroke: var(--oxblood); stroke-width: 0.42; stroke-linecap: round; stroke-linejoin: round; }
+/* With a point at the centre (the Nexus) the medallion becomes a collar around it. */
+.heart.collar .ray { opacity: 0.85; }
+.mill.glow.prismatic .groove { stroke: var(--gilt); }
+.mill.glow.prismatic .lamp { stroke: var(--bone); }
+
+.face.board-labyrinth .seat { width: 5%; }
+.face.board-labyrinth .piece, .face.board-labyrinth .preview-stone { width: 7.6%; }
+.face.board-ascetic .piece, .face.board-ascetic .preview-stone { width: 12%; }
+.face.board-ascetic .seat { width: 7.2%; }
+.install-face.board-labyrinth .pick-seat { width: 5.6%; }
+
+/* A stone made wild by the Prism: a gilt thread wound round it. */
+.piece.wild::after {
+  content: "";
+  position: absolute;
+  inset: -7%;
+  border-radius: 50%;
+  border: 1.5px dashed var(--gilt);
+  pointer-events: none;
+  animation: turn 9s steps(36) infinite;
+}
+.card.wild .name::after { content: " · wild"; color: var(--gilt); }
+
+/* Rarity, written as it would be on a dealer's card. */
+.rarity { font-style: normal; font-family: var(--hand); font-weight: 600; }
+.rarity.common { color: var(--umber); }
+.rarity.uncommon { color: var(--verdigris); }
+.rarity.rare { color: var(--lapis); }
+.rarity.legendary { color: var(--oxblood); }
+.tip .rarity { font-size: 19px; }
+/* A legendary stone's sunburst turns very slowly, a tick at a time. */
+.legend-rays { transform-origin: 32px 32px; animation: turn 40s steps(80) infinite; }
+.swatch.prismatic { color: var(--brass); }
+
+/* ───────────── the instrument fitted to the case ───────────── */
+
+.flank.left .cog { margin-top: 0; }
+.fitting-mount {
+  margin-top: auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 8px;
+  cursor: help;
+}
+.fitting {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(4px 5px 0 rgba(23, 18, 13, 0.7));
+}
+.fitting::before {
+  /* the brass bracket it is bolted to */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 54px;
+  height: 10px;
+  margin-left: -27px;
+  background-color: var(--brass);
+  background-image: var(--tex-gilt);
+  border: 1px solid var(--lacquer);
+  clip-path: polygon(0 100%, 12% 0, 88% 0, 100% 100%);
+}
+.fitting .instrument-art { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+.fitting-card {
+  padding: 5px 8px 6px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 3px 4px 0 var(--shade);
+  transform: rotate(-1.2deg);
+  clip-path: polygon(0 4%, 40% 0, 100% 3%, 98% 60%, 100% 100%, 50% 97%, 0 100%, 2% 50%);
+}
+.fitting-card b { display: block; font-family: var(--label); font-weight: 400; font-size: 13px; letter-spacing: 0.06em; }
+.fitting-status { display: block; font-family: var(--hand); font-size: 18px; line-height: 1.02; }
+.fitting-status.tick { animation: status-tick 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes status-tick { 0% { transform: translateY(-4px); color: var(--oxblood); } 100% { transform: none; } }
+.peal { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: 1px; }
+.peal i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--lacquer); }
+.peal i.rung { background: var(--gilt); }
+.fitting-mount.awake .fitting { animation: fitting-wake 520ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.fitting-mount.awake .fitting-card { box-shadow: 3px 4px 0 var(--shade), 0 0 0 2px var(--gilt); }
+@keyframes fitting-wake {
+  0% { transform: rotate(0); }
+  30% { transform: rotate(-7deg) scale(1.08); }
+  60% { transform: rotate(4deg); }
+  100% { transform: rotate(0); }
+}
+
+/* Each instrument has one small idle motion, ticked rather than smooth, and a bigger one when it acts. */
+.instrument-art .rete { transform-origin: 50px 56px; animation: turn 90s steps(180) infinite; }
+.instrument-art .alidade { transform-origin: 50px 56px; transform: rotate(-18deg); transition: transform 600ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.awake .instrument-art .alidade { transform: rotate(52deg); }
+.instrument-art .bell { animation: bell-idle 4.8s ease-in-out infinite; }
+.instrument-art .bell.b2 { animation-delay: -1.6s; }
+.instrument-art .bell.b3 { animation-delay: -3.2s; }
+.awake .instrument-art .bell { animation: bell-ring 0.34s ease-in-out 4; }
+@keyframes bell-idle { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes bell-ring { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+.instrument-art .beam { animation: beam-idle 6s ease-in-out infinite; }
+.awake .instrument-art .beam { animation: beam-swing 1.1s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes beam-idle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes beam-swing { 0% { transform: rotate(-12deg); } 40% { transform: rotate(9deg); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+.instrument-art .gear { animation: turn 12s steps(24) infinite; }
+.instrument-art .gear.right { animation-direction: reverse; }
+.instrument-art .gear.heart { animation-duration: 20s; }
+.instrument-art .key { animation: key-wind 5s steps(5) infinite; }
+.awake .instrument-art .gear { animation-duration: 1.2s; }
+@keyframes key-wind { to { transform: rotate(360deg); } }
+.instrument-art .ray { animation: ray-idle 3.6s steps(3) infinite; }
+.instrument-art .ray.r2 { animation-delay: -1.2s; }
+.instrument-art .ray.r3 { animation-delay: -2.4s; }
+.awake .instrument-art .ray { animation: none; opacity: 1; }
+@keyframes ray-idle { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.awake .instrument-art .bead:not(.rest) { transform: translateX(calc(14px - var(--i) * 2px)); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--row) * 60ms); }
+.instrument-art .bead { transition: transform 600ms ease; }
+
+/* ───────────── the cabinet: choosing a dial and an instrument ───────────── */
+
+.cabinet-screen { align-items: start; overflow: auto; max-height: 100vh; }
+@media (max-height: 980px) {
+  .cabinet-screen { padding-top: 12px; padding-bottom: 12px; }
+  .cabinet { padding: 14px 20px 12px; }
+  .cabinet-head { margin-bottom: 8px; }
+  .cabinet-title { font-size: clamp(28px, 3.6vw, 42px); }
+  .slot { padding: 6px 4px 5px; }
+  .slot .slot-art { width: 62px; height: 62px; }
+  .cabinet-card { margin: 10px 0 4px; padding: 10px 16px; grid-template-columns: 110px 1fr 96px; }
+  .card-face { width: 110px; }
+  .card-tool { width: 96px; height: 96px; }
+}
+.cabinet {
+  width: min(1120px, 100%);
+  padding: 26px 30px 24px;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  border: 1px solid var(--lacquer);
+  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), inset 0 0 0 9px var(--lacquer), 12px 16px 0 var(--shade);
+  animation: cabinet-open 520ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.cabinet.steady { animation: none; }
+@keyframes cabinet-open { from { opacity: 0; transform: translateY(18px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+.cabinet-head { text-align: center; margin-bottom: 14px; }
+.cabinet-head .hand-eyebrow { color: var(--gilt); }
+.cabinet-head .hand-note { color: var(--bone); max-width: 620px; margin: 6px auto 0; }
+.cabinet-title {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(34px, 4.4vw, 54px);
+  letter-spacing: 0.04em;
+  color: var(--gilt);
+  text-shadow: 3px 4px 0 var(--lacquer);
+}
+.cabinet-title .underline { position: absolute; left: 4%; width: 92%; bottom: -10px; height: 10px; color: var(--oxblood); }
+.cabinet-bay { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.drawer-col {
+  padding: 12px 14px 14px;
+  background-color: var(--oxblood);
+  background-image: var(--tex-felt);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), inset 4px 6px 0 3px rgba(23, 18, 13, 0.45);
+}
+.col-label { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.14em; color: var(--gilt); text-align: center; }
+.col-label span { display: inline-block; margin-right: 8px; padding: 0 7px; border: 1px solid var(--gilt); font-family: var(--figure); letter-spacing: 0; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px 7px;
+  border: 0;
+  background-color: rgba(23, 18, 13, 0.55);
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px rgba(23, 18, 13, 0.8), inset 3px 4px 0 rgba(23, 18, 13, 0.5);
+  transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), background-color 160ms ease;
+}
+.slot:hover { transform: translateY(-3px) rotate(calc((var(--i) - 2.5) * 0.6deg)); }
+.slot .slot-art { width: 78px; height: 78px; display: block; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.75)); }
+.slot .slot-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.slot b { font-family: var(--label); font-weight: 400; font-size: 14px; letter-spacing: 0.05em; }
+.slot-meta { font-family: var(--hand); font-size: 16px; color: var(--vellum); line-height: 1; }
+.slot.chosen { background-color: var(--gilt); background-image: var(--tex-gilt); color: var(--lacquer); box-shadow: 0 0 0 2px var(--lacquer), 4px 5px 0 2px var(--shade); }
+.slot.chosen .slot-meta { color: var(--umber); }
+.board-plate { background: none; }
+.board-plate .plate-rule { fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.8; }
+.slot.chosen .board-plate .plate-rule { fill: var(--vellum); }
+.board-plate .groove { fill: none; stroke: var(--lacquer); stroke-width: 1.5; stroke-linecap: round; }
+.board-plate .edge, .board-plate .lamp { display: none; }
+.board-plate .dot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.8; }
+.board-plate .severed .groove { stroke-width: 1.5; }
+.board-plate .severed .crack { stroke-width: 1; }
+.cabinet-card {
+  display: grid;
+  grid-template-columns: 150px 1fr 130px;
+  gap: 20px;
+  align-items: center;
+  margin: 18px 0 8px;
+  padding: 14px 20px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 6px 8px 0 var(--shade);
+  transform: rotate(-0.4deg);
+  clip-path: polygon(0 2%, 30% 0, 70% 2%, 100% 0, 99% 50%, 100% 100%, 64% 98%, 30% 100%, 0 99%, 1% 50%);
+}
+.card-face { position: relative; width: 150px; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
+.card-text .hand-eyebrow { font-size: 21px; }
+.card-blurb { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
+.card-rule { margin: 0; padding-top: 6px; border-top: 1px dashed var(--umber); font-family: var(--hand); font-size: 21px; line-height: 1.1; color: var(--oxblood); }
+.card-tool { width: 130px; height: 130px; filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.6)); }
+.card-tool .instrument-art { width: 100%; height: 100%; display: block; overflow: visible; }
+.cabinet .menu { justify-content: center; }
+
+/* ───────────── the reveal: the bag tipped out on the baize ───────────── */
+
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(23, 18, 13, 0.84);
+  cursor: pointer;
+}
+.reveal[hidden] { display: none; }
+.baize {
+  width: min(980px, 100%);
+  padding: 22px 28px 20px;
+  text-align: center;
+  background-color: var(--verdigris);
+  background-image: var(--tex-felt);
+  border: 1px solid var(--lacquer);
+  box-shadow: 0 0 0 7px var(--brass), 0 0 0 8px var(--lacquer), 12px 16px 0 8px var(--shade);
+  cursor: default;
+}
+.baize .hand-eyebrow { color: var(--gilt); }
+.baize .hand-title, .baize .hand-note { color: var(--bone); }
+.baize .menu { justify-content: center; opacity: 0; transition: opacity 300ms ease; }
+.reveal.settled .baize .menu { opacity: 1; }
+.spill { position: relative; height: clamp(250px, 42vh, 350px); margin: 4px 0; container-type: size; }
+/* The pouch, held mouth-down over the baize, shaken while it pours. */
+.upended {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 70px;
+  margin-left: -35px;
+  transform-origin: 50% 30%;
+  animation: upend 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both, pour 260ms steps(2) 520ms 7;
+}
+.upended svg { width: 100%; height: auto; display: block; transform: rotate(160deg); }
+.reveal.settled .upended { opacity: 0; transition: opacity 400ms ease; animation: none; }
+/* The cord, loosened, swings as the bag is shaken. */
+.upended .cord { transform-box: fill-box; transform-origin: 0 0; animation: cord-swing 520ms ease-in-out 520ms 4; }
+@keyframes cord-swing { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(18deg); } }
+@keyframes upend { from { transform: translateY(-30px) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pour { 0% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateY(2px); } }
+/* Each stone leaves the pouch mouth, arcs out to its heap, and lands with a small bounce. */
+.spilled {
+  position: absolute;
+  width: clamp(46px, 6.2vw, 64px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  cursor: help;
+  animation: spill 640ms linear var(--delay) both;
+}
+.spilled svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.reveal.settled .spilled { animation: none; }
+.spilled.rare, .spilled.legendary { z-index: 1; }
+.spilled.legendary::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  border: 2px dotted var(--gilt);
+  opacity: 0.7;
+}
+@keyframes spill {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(calc((50 - var(--x)) * 1cqw), calc((12 - var(--y)) * 1cqh)) rotate(var(--spin)) scale(0.35); }
+  8% { opacity: 1; }
+  45% { transform: translate(-50%, -50%) translate(calc((50 - var(--x)) * 0.5cqw), calc((12 - var(--y)) * 0.75cqh - 10px)) rotate(calc(var(--spin) * 0.5)) scale(0.8); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  82% { opacity: 1; transform: translate(-50%, -50%) translateY(0) rotate(calc(var(--spin) * -0.15)) scale(1.04); animation-timing-function: ease-out; }
+  91% { transform: translate(-50%, -50%) translateY(-7px) rotate(0deg); animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
+.heap-count {
+  position: absolute;
+  bottom: -4px;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--hand);
+  color: var(--bone);
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.heap-count b { font-family: var(--figure); font-size: 26px; color: var(--gilt); margin-right: 4px; }
+.heap-count span { font-size: 20px; }
+.reveal.settled .heap-count { opacity: 1; }
+
+/* ───────────── the collection, the workshop tray ───────────── */
+
+.tray.collection { width: min(1000px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.piles { overflow: auto; padding-right: 6px; }
+.pile { border-top: 1px dashed rgba(232, 219, 189, 0.4); padding-top: 6px; }
+.pile:first-child { border-top: 0; }
+.pile-label { margin: 0; font-family: var(--hand); font-size: 22px; color: var(--gilt); }
+.pile-label b { font-family: var(--figure); font-size: 18px; color: var(--bone); margin-left: 4px; }
+.pile .felt-grid { margin: 6px 0 10px; }
+.tray .swatch { margin-right: 10px; font-family: var(--hand); font-size: 22px; }
+.tray .swatch.red { color: #e09a8c; }
+.tray .swatch.blue { color: #a9c1e0; }
+.tray .swatch.green { color: #a6d3bf; }
+.tray .swatch.prismatic { color: var(--gilt); }
+.pick.chosen { background-color: rgba(23, 18, 13, 0.45); box-shadow: inset 0 0 0 2px var(--gilt); }
+.service-tray { width: min(940px, 100%); }
+.service-tray .felt-grid { max-height: 42vh; overflow: auto; }
+.dye-pots { display: flex; gap: 14px; align-items: center; margin: 10px 0 4px; }
+.pot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 12px 4px;
+  border: 0;
+  background-color: rgba(23, 18, 13, 0.4);
+  color: var(--bone);
+  font-family: var(--hand);
+  font-size: 19px;
+  transition: transform 140ms ease;
+}
+.pot .stone-art { width: 46px; height: 46px; }
+.pot:hover:not(:disabled) { transform: translateY(-4px) rotate(-2deg); }
+.pot.chosen { box-shadow: inset 0 0 0 2px var(--gilt); }
+.pot:disabled { opacity: 0.35; cursor: default; }
+
+/* ───────────── the counter: trays, placards, tags ───────────── */
+
+.den-wares { --ware: clamp(46px, min(8vh, 4.2vw), 74px); --plac: 52px; }
+.wares-left, .wares-right {
+  gap: 10px;
+  margin-top: calc(-1 * (var(--ware) * 0.55 + var(--plac)));
+}
+.counter-tray { position: relative; min-width: 0; flex: 0 1 auto; padding-top: var(--plac); }
+/* The compartment: a brass-edged well let into the counter, one per tray. */
+.counter-tray::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: -5px;
+  right: -5px;
+  top: calc(var(--plac) + var(--ware) * 0.55 - 7px);
+  height: calc(var(--counter) * 0.3 - 4px);
+  background-color: rgba(23, 18, 13, 0.42);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.7), inset 3px 5px 0 2px rgba(23, 18, 13, 0.55);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+/* The placard stands on a brass rod stuck into the tray. It may be wider than its tray. */
+.placard {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+}
+.placard::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 100%;
+  width: 3px;
+  height: calc(var(--ware) * 0.4);
+  margin-left: -1.5px;
+  background: var(--brass);
+  box-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer);
+}
+.placard b {
+  padding: 4px 12px 3px;
+  background-color: var(--brass);
+  background-image: var(--tex-gilt);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
+  clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+}
+.placard span {
+  margin-top: -1px;
+  padding: 0 8px 1px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--oxblood);
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.05;
+  white-space: nowrap;
+  transform: rotate(calc(var(--tilt, 0deg) * -2));
+  box-shadow: 2px 3px 0 var(--shade);
+}
+.tray-wares { position: relative; z-index: 1; display: flex; min-width: 0; gap: 6px; align-items: start; }
+.tray-empty { margin: calc(var(--ware) * 0.5) 0 0; font-family: var(--hand); font-size: 18px; color: var(--vellum); white-space: nowrap; }
+.ware { --size: var(--ware); width: calc(var(--size) + 20px); }
+.den-wares .ware {
+  flex: 0 1 calc(var(--size) + 20px);
+  width: auto;
+  min-width: 0;
+  max-width: calc(var(--size) + 20px);
+}
+.den-wares .ware .object {
+  width: 100%;
+  max-width: var(--size);
+  height: auto;
+  aspect-ratio: 1;
+}
+.den-wares .tag b,
+.den-wares .price span { white-space: normal; }
+.tag b { font-size: 12px; }
+.tag .rarity { display: block; margin-top: 1px; font-size: 14px; letter-spacing: 0; line-height: 1; }
+.price span { font-size: 17px; }
+.price.cannot { opacity: 1; color: var(--umber); }
+.price.cannot b { opacity: 0.6; }
+.price.cannot span { font-size: 15px; color: var(--oxblood); }
+.cushioned { position: relative; display: block; width: 100%; height: 100%; }
+.ware .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
+.ware .cushioned .stone-art { position: absolute; left: 14%; top: 2%; width: 72%; height: 72%; }
+.ticket { transform: rotate(-4deg); }
 
 /* ───────────── narrow and short screens ───────────── */
 
@@ -1906,7 +2485,13 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .trader-hands-wrap { display: none; }
   .den-wares { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px; }
   .wares-left, .wares-right { display: contents; }
+  .counter-tray { margin-top: 8px; padding-top: 0; display: grid; justify-items: center; }
+  .placard { position: relative; left: auto; transform: rotate(var(--tilt, 0deg)); margin-bottom: 6px; }
+  .counter-tray::before { display: none; }
+  .placard::after { display: none; }
   .ware { margin-top: 0; }
+  .cabinet-bay { grid-template-columns: 1fr; }
+  .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .den-wares > .receipt, .den-purse, .den-leave { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
   .den-leave { display: flex; justify-content: center; }
   .notebook { grid-template-columns: 1fr; }
@@ -1924,37 +2509,215 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .peg { width: 22px; height: 22px; }
 }
 
-.instrument-plate { width: 100%; text-align: left; cursor: help; }
-.instrument-plate b { display: block; font-family: var(--label); letter-spacing: 0.04em; }
-.instrument-plate b.awake { color: var(--gilt); }
-.service-plate { display: grid; place-items: center; min-height: 72px; font-family: var(--label); color: var(--lacquer); }
+/*
+ * Performance. Each drawing that moves on its own gets its own compositor layer, so a repaint stays
+ * inside it and never re-rasterises the textured case behind it. The camera track and the case are
+ * promoted for good, so a pan or a jolt moves pixels that are already drawn.
+ */
+.track, .instrument, .frame, .board-svg, .strings, .tally-dial, .composure-dial, .crest .sunburst, .crest .wordmark,
+.fitting .instrument-art, .den-scene, .trader-art, .trader-hands { will-change: transform; }
+.tip { will-change: transform; }
 
-.cabinet { width: min(1100px, 100%); color: var(--bone); }
-.cabinet .hand-title, .cabinet .chosen-name { color: var(--gilt); }
-.cabinet .hand-eyebrow { color: var(--vellum); }
-.cabinet .hand-note, .cabinet p { color: var(--bone); }
-.cabinet-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
-.preview-frame { position: relative; width: min(100%, 280px); aspect-ratio: 1; margin: 0 auto 8px; overflow: hidden; background: var(--bone); }
-.chosen-name { font-family: var(--display); font-size: 28px; margin: 8px 0 0; color: var(--gilt); }
-.plates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.plate {
-  width: 148px;
-  padding: 8px;
-  border: 1px solid var(--brass);
-  background: var(--bone);
-  color: var(--lacquer);
-  text-align: left;
-  cursor: pointer;
-}
-.plate { position: relative; overflow: hidden; }
-.plate b { display: block; font-family: var(--label); font-size: 14px; }
-.plate span { display: block; font-family: var(--hand); font-size: 16px; line-height: 1.1; }
-.plate.chosen { outline: 2px solid var(--gilt); background: var(--vellum); }
-.cabinet .menu { margin-top: 18px; }
+/* ───────────── things on the table around the case ───────────── */
 
-@media (max-width: 800px) {
-  .cabinet-grid { grid-template-columns: 1fr; }
+.table-props { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.prop { position: absolute; display: block; height: auto; overflow: visible; }
+.prop-glow { left: calc(1.2vw - clamp(48px, 4.6vw, 86px) * 0.62); top: calc(12vh - clamp(48px, 4.6vw, 86px) * 0.5); width: calc(clamp(48px, 4.6vw, 86px) * 2.6); animation: torch-breathe 2.9s steps(3) infinite; }
+.prop-candle { left: 1.2vw; top: 13vh; width: clamp(48px, 4.6vw, 86px); }
+.prop-candle .flame { animation: lick 1.2s ease-in-out infinite; }
+.prop-candle .flame .f2 { animation: lick-inner 0.74s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.prop-candle .flame .f3 { animation: lick-inner 0.52s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
+.prop-book { left: -1.5vw; bottom: 5vh; width: clamp(170px, 15vw, 300px); transform: rotate(-9deg); }
+.prop-quill { right: 0.6vw; bottom: 7vh; width: clamp(84px, 7.6vw, 150px); }
+.prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
+@media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
+/* Phones: the two gauges stack under the wordmark, so the case never runs off the side. */
+@media (max-width: 560px) {
+  .pediment { grid-template-columns: 1fr; gap: 6px; }
+  .gauge.tally, .gauge.composure { justify-self: center; margin-left: 0; margin-right: 0; }
+  .instrument { padding: 0 8px 10px; }
+  .crest { width: min(380px, calc(100vw - 56px)); height: 112px; margin-top: -20px; padding: 0 22px 8px; }
+  .crest .wordmark { width: min(300px, calc(100vw - 110px)); }
 }
+
+/* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */
+.table { --wax: 1; --dusk: 0; --drop: calc((1 - var(--wax)) * 1.25 * clamp(48px, 4.6vw, 86px)); }
+.prop-candle .wax { transform-origin: 40px 170px; scale: 1 var(--wax); transition: scale 1.2s ease-out; }
+.prop-candle .wick { translate: 0 calc((1 - var(--wax)) * 100px); transition: translate 1.2s ease-out; }
+.prop-glow { translate: 0 var(--drop); transition: translate 1.2s ease-out; }
+.prop-dusk { position: absolute; inset: 0; background-color: var(--lacquer); opacity: var(--dusk); transition: opacity 1.6s ease-out; }
+.prop-glow, .prop-candle { z-index: 1; }
+.table.beyond .prop-candle .f1 { fill: var(--ash); }
+.table.beyond .prop-candle .f2 { fill: var(--bone); }
+.table.beyond .prop-glow path { fill: var(--ash); }
+
+/* Before the Ninth the Workshop is quieter: the torches burn slow and low, and fewer motes drift. */
+.den.hush .flame { animation-duration: 1.7s; }
+.den.hush .flame .f2, .den.hush .flame .f3 { animation-duration: 1.1s; }
+.den.hush .mote:nth-child(even) { display: none; }
+/* Beyond the Ninth the outer tongues of the torches burn in ash. */
+.den.beyond .flame .f1 { fill: var(--ash); }
+
+/* The Reckoner's idle: now and then its brass counter slips one notch, then is set back. */
+.instrument-art .bead.rest { animation: bead-idle 11s steps(1) infinite; }
+@keyframes bead-idle { 0%, 84% { translate: 0 0; } 86%, 100% { translate: -3px 0; } }
+
+
+/* The burin's cut on the engraving tray: sparks fly from the point and a curl of brass lifts away. */
+.pick-seat.cutting .seat-rim { fill: var(--gilt); }
+.burr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.burr i {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 2px;
+  height: var(--l);
+  background-color: var(--gilt);
+  transform-origin: 50% 0;
+  transform: rotate(var(--a)) scaleY(0);
+  animation: spark 520ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--k) both;
+}
+.burr .curl {
+  position: absolute;
+  left: 4px;
+  top: -12px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--brass);
+  border-left-color: transparent;
+  border-radius: 50%;
+  animation: curl 640ms ease-out both;
+}
+@keyframes spark {
+  0% { transform: rotate(var(--a)) translateY(4px) scaleY(0); opacity: 1; }
+  40% { transform: rotate(var(--a)) translateY(8px) scaleY(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(18px) scaleY(0.2); opacity: 0; }
+}
+@keyframes curl {
+  0% { transform: translate(0, 6px) rotate(0deg) scale(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(10px, -10px) rotate(220deg) scale(1); opacity: 0; }
+}
+/* A point engraved upstairs catches the light once as the table comes back into view. */
+.mark-cluster.fresh .engrave { animation: fresh-cut 1.4s ease-out 1.1s 1 both; }
+@keyframes fresh-cut {
+  0% { color: var(--gilt); transform: translate(-50%, -50%) scale(1.5); }
+  60% { color: var(--gilt); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ───────────── the study: title, opening pages, Codex, settings ───────────── */
+
+.screen.study { position: relative; display: block; height: 100vh; min-height: 560px; padding: 0; overflow: hidden; background-color: var(--lacquer); }
+.study-stage { position: absolute; inset: 0; }
+.study-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.study-instrument { overflow: visible; }
+
+/*
+ * Small layers placed on a scene drawn at 1600 x 900 and sliced from the bottom centre (the
+ * Workshop and the study both): --x and --y are scene units, --reach is half the layer's side.
+ */
+.scene-lights { position: absolute; inset: 0; pointer-events: none; container-type: size; overflow: hidden; }
+.scene-piece, .scene-light {
+  --s: max(100cqw / 1600, 100cqh / 900);
+  --reach: 40;
+  position: absolute;
+  left: calc(50cqw + (var(--x) - 800 - var(--reach)) * var(--s));
+  top: calc(100cqh - (900 - var(--y) + var(--reach)) * var(--s));
+  width: calc(2 * var(--reach) * var(--s));
+  height: calc(2 * var(--reach) * var(--s));
+  display: block;
+  overflow: visible;
+}
+.scene-light { animation: torch-breathe 2.8s steps(3) infinite; }
+.study-flame .flame { animation: lick 1.2s ease-in-out infinite; }
+.study-flame .flame .f2 { animation: lick-inner 0.74s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.study-flame .flame .f3 { animation: lick-inner 0.52s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
+
+.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 5vh, 56px) 16px 0; text-align: center; }
+.study-emblem { width: clamp(70px, 12vh, 122px); filter: drop-shadow(3px 4px 0 var(--shade)); }
+.study-emblem .emblem { width: 100%; height: auto; display: block; }
+.emblem path { fill: none; stroke-linecap: round; }
+.emblem .em-ring { stroke: var(--brass); stroke-width: 1.5; }
+.emblem .em-ring.thin { stroke-width: 0.6; opacity: 0.7; }
+.emblem .em-mark { stroke: var(--gilt); stroke-width: 1.3; }
+.emblem .em-line { stroke: var(--vellum); stroke-width: 1.1; }
+.emblem .em-dot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.4; }
+.emblem .em-lit { fill: var(--oxblood); stroke: var(--gilt); stroke-width: 0.5; }
+.study-wordmark { margin: clamp(4px, 1.4vh, 12px) 0 0; line-height: 0; font-size: 0; }
+.study-wordmark .wordmark { width: min(440px, 84vw, 50vh); height: auto; filter: drop-shadow(4px 5px 0 var(--shade)); }
+.study-title .lid-sub { margin: 4px 0 clamp(12px, 3vh, 28px); text-shadow: 2px 2px 0 var(--lacquer); }
+.study-menu { gap: clamp(8px, 1.6vh, 14px); }
+
+/* Manuscript pages: parchment, not squared paper, and no ruled margin. */
+.page.single.opening, .page.single.codex, .page.single.settings { background-image: var(--tex-bone); padding: 34px clamp(22px, 5vw, 56px) 30px; }
+.page.single.opening::before, .page.single.codex::before, .page.single.settings::before { display: none; }
+.page.steady { animation: none; }
+.manuscript-title { margin: 2px 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw, 44px); font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
+
+.opening { text-align: center; }
+.opening-emblem { width: 88px; margin: 0 auto 16px; }
+.opening-emblem .emblem { width: 100%; height: auto; display: block; }
+.opening-emblem .em-line { stroke: var(--umber); }
+.opening-emblem .em-mark { stroke: var(--brass); }
+.page.single .opening-line { max-width: 34em; margin: 0 auto 14px; font-size: 19px; line-height: 1.55; }
+.page.single .opening-line.aside { font-family: var(--flavor); font-style: italic; color: var(--umber); }
+.page.single .opening-line.last { margin-bottom: 24px; }
+.opening .menu { justify-items: center; }
+
+.codex-contents ol { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.codex-link { padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--lapis); font-family: var(--display); font-size: 17px; letter-spacing: 0.03em; }
+.codex-link span { margin-right: 7px; color: var(--oxblood); }
+.codex-link:hover { color: var(--oxblood); }
+.codex-page { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--vellum); scroll-margin-top: 16px; }
+.codex-page h3 { margin: 2px 0 10px; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0.03em; color: var(--oxblood); }
+
+/* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
+.codex-page > p { max-width: 38em; line-height: 1.5; }
+.codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
+.c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
+.c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
+.c-art { width: 58px; height: 58px; display: grid; place-items: center; }
+.c-art > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.c-art .stone { width: 50px; height: 50px; }
+.c-art .sketch { width: 64px; height: 40px; }
+.c-art .codex-sigil { width: 40px; height: 40px; color: var(--lacquer); }
+.codex-point { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--lacquer); box-shadow: inset 0 0 0 2px var(--brass), 1px 2px 0 var(--shade-soft); }
+.codex-point .engrave-art { width: 30px; height: 30px; color: var(--gilt); }
+.codex-board { position: relative; width: 58px; height: 58px; display: block; padding: 3px; background: var(--vellum); box-shadow: inset 0 0 0 1px var(--umber), 1px 2px 0 var(--shade-soft); }
+.codex-board .mini-face { width: 100%; height: 100%; display: block; }
+.c-entry h4 { margin: 0 0 2px; font-family: var(--display); font-size: 17px; font-weight: 400; letter-spacing: 0.03em; color: var(--lacquer); }
+.c-entry h4 small { margin-left: 4px; font-family: var(--text); font-size: 13px; font-style: italic; letter-spacing: 0; color: var(--umber); }
+.page.single .c-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.4; }
+.page.single .c-entry .flavor { margin: 5px 0 0; font-family: var(--flavor); font-size: 14.5px; font-style: italic; line-height: 1.4; color: var(--umber); }
+.traditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 18px; margin: 14px 0; }
+.tradition { position: relative; padding: 14px 14px 12px; border: 1px solid rgba(59, 42, 29, 0.45); box-shadow: 3px 3px 0 var(--shade-soft); background-color: rgba(255, 248, 230, 0.35); }
+.tradition-mark { position: absolute; top: -13px; left: 12px; padding: 0 8px; background-color: var(--bone); font-family: var(--display); font-size: 19px; color: var(--oxblood); }
+.tradition h4 { margin: 4px 0 2px; font-family: var(--display); font-size: 18px; font-weight: 400; color: var(--lacquer); }
+.page.single .tradition p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.45; }
+.page.single .tradition-concern { font-style: italic; color: var(--umber); }
+.page.single .codex-note { font-family: var(--flavor); font-style: italic; color: var(--umber); }
+
+.setting { display: grid; grid-template-columns: 10.5em 1fr 3.4em; align-items: center; gap: 2px 16px; padding: 12px 0; border-bottom: 1px dashed rgba(59, 42, 29, 0.35); }
+.setting label, .setting-label { font-family: var(--display); font-size: 19px; letter-spacing: 0.02em; }
+.setting input[type="range"] { width: 100%; margin: 0; accent-color: var(--oxblood); cursor: pointer; }
+.setting output { font-family: var(--figure); font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
+.page.single .setting-note { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; line-height: 1.35; font-style: italic; color: var(--umber); }
+.toggle { grid-column: 2; justify-self: start; min-width: 7em; padding: 4px 16px 5px; border: 1px solid var(--lacquer); background-color: var(--vellum); color: var(--lacquer); font-family: var(--display); font-size: 16px; letter-spacing: 0.06em; box-shadow: 2px 3px 0 var(--shade-soft); }
+.toggle.on { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.toggle:focus-visible, .codex-link:focus-visible, .setting input:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
+.settings .menu { margin-top: 22px; }
+@media (max-width: 560px) {
+  .setting { grid-template-columns: 1fr auto; }
+  .setting input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+  .toggle { grid-column: 2; }
+}
+
+/* The preparation card: flavor in its own voice, apart from what the board or instrument does. */
+.card-flavor { margin: -4px 0 9px; font-family: var(--flavor); font-style: italic; font-size: 15px; line-height: 1.3; color: var(--umber); }
+
+/* Reduced motion, chosen in Settings: the same stillness the system setting gives. */
+:root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -1,4 +1,4 @@
-import { LADDER_TOP, ladderStep } from './resonance';
+import { LADDER_TOP, ladderStep } from './crescendo';
 import type { Tier } from './strain';
 
 /**
@@ -13,6 +13,20 @@ import type { Tier } from './strain';
 
 let context: AudioContext | null = null;
 let bus: GainNode | null = null;
+/** The effects volume chosen in Settings, 0 to 1. */
+let effectsLevel = 1;
+const BUS_GAIN = 0.9;
+
+/** Set the sound effects volume. Music has its own. */
+export function setEffectsVolume(level: number): void {
+  effectsLevel = Math.min(1, Math.max(0, level));
+  if (bus && context) bus.gain.setTargetAtTime(BUS_GAIN * effectsLevel, context.currentTime, 0.02);
+}
+
+/** The shared context, for the music to play through. */
+export function audioContext(): AudioContext | null {
+  return audio();
+}
 
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -24,7 +38,7 @@ function audio(): AudioContext | null {
     comp.threshold.value = -16;
     comp.ratio.value = 4;
     bus = context.createGain();
-    bus.gain.value = 0.9;
+    bus.gain.value = BUS_GAIN * effectsLevel;
     bus.connect(comp);
     comp.connect(context.destination);
   }
@@ -70,17 +84,18 @@ function tine(ctx: AudioContext, frequency: number, delay: number, opts: TineOpt
   amp.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   amp.connect(out(ctx));
 
+  const heard = Math.min(frequency, ctx.sampleRate / 2 - 200);
   const body = ctx.createOscillator();
   body.type = 'sine';
-  body.frequency.setValueAtTime(frequency, t);
-  if (opts.sag) body.frequency.exponentialRampToValueAtTime(frequency * 2 ** (opts.sag / 1200), t + decay);
+  body.frequency.setValueAtTime(heard, t);
+  if (opts.sag) body.frequency.exponentialRampToValueAtTime(Math.max(1, Math.min(heard * 2 ** (opts.sag / 1200), ctx.sampleRate / 2 - 200)), t + decay);
   body.connect(amp);
 
   if (opts.warble) {
     const lfo = ctx.createOscillator();
     const depth = ctx.createGain();
     lfo.frequency.value = 5.5 + Math.random() * 2;
-    depth.gain.value = frequency * (2 ** (opts.warble / 1200) - 1);
+    depth.gain.value = heard * (2 ** (opts.warble / 1200) - 1);
     lfo.connect(depth);
     depth.connect(body.frequency);
     lfo.start(t);
@@ -90,7 +105,7 @@ function tine(ctx: AudioContext, frequency: number, delay: number, opts: TineOpt
   const ping = ctx.createOscillator();
   const pingAmp = ctx.createGain();
   ping.type = 'sine';
-  ping.frequency.value = frequency * 6.27;
+  ping.frequency.value = Math.min(heard * 6.27, ctx.sampleRate / 2 - 200);
   pingAmp.gain.setValueAtTime(gain * 0.35, t);
   pingAmp.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
   ping.connect(pingAmp);
@@ -378,22 +393,33 @@ export interface Sounds {
   move(tier?: Tier): void;
   discard(): void;
   mill(opts: MillSound): void;
-  /** One link of the Resonance chain (1-based), a step higher than the last. */
+  /** One link of the Crescendo (1-based), a step higher than the last. */
   pluck(chain: number, tier?: Tier): void;
   /** A run up the strings when the chain reaches a milestone. */
   flourish(chain: number): void;
   /** The chain breaks: a string let down, out of tune. */
   slack(chain: number): void;
   rattle(intensity: number): void;
+  /** The instrument wakes: a low swell under the strings. Rising when something grows. */
+  pulse(step: number, rising: boolean): void;
+  /** A small mechanical clack, for counting. */
+  clack(step: number): void;
+  /** One stone tumbling out of the bag onto the cloth. Rarer stones ring a little, never a fanfare. */
+  reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
+  /** The bag's cloth: the cord loosened, or the stones poured back in. */
+  cloth(closing?: boolean): void;
+  /** A burin biting into a point of the board. */
+  engrave(): void;
+  /** Coins set down on the counter. */
   buy(): void;
+  /** The small bell over the Workshop door. */
+  bell(): void;
+  /** A leaf of paper turned or unfolded. */
+  page(): void;
+  /** The Measure dial's ratchet, one tooth. */
+  ratchet(): void;
   win(tier?: Tier): void;
   lose(): void;
-  /** A stone turned over as the bag opens. */
-  reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
-  /** A stone scoring again inside a mill. */
-  retrigger(): void;
-  /** A resonance pulse traveling along a line. */
-  pulse(step: number, rising: boolean): void;
 }
 
 export function createSounds(muted: () => boolean): Sounds {
@@ -514,11 +540,84 @@ export function createSounds(muted: () => boolean): Sounds {
         }
       });
     },
+    pulse(step, rising) {
+      play((ctx) => {
+        const root = pitch(Math.min(step, 7), -2);
+        tine(ctx, root, 0, { gain: rising ? 0.07 : 0.05, decay: rising ? 1.4 : 1, warble: rising ? 12 : 0, sag: rising ? 60 : 0 });
+        tine(ctx, root * 1.5, 0.03, { gain: 0.025, decay: 0.8 });
+        thunk(ctx, 0, 110, rising ? 0.08 : 0.05);
+      });
+    },
+    clack(step) {
+      play((ctx) => {
+        noise(ctx, 0, 0.018, 0.14, 'bandpass', 1500 + (step % 6) * 160, 1500, 3);
+        thunk(ctx, 0, 300 + (step % 6) * 40, 0.05);
+      });
+    },
+    reveal(rarity, step) {
+      play((ctx) => {
+        // Stones settle on the cloth: a soft knock, muffled. A rarer stone hums one quiet note.
+        noise(ctx, 0, 0.014, 0.07, 'bandpass', 900 + (step % 5) * 120, 700, 1.8);
+        thunk(ctx, 0, 170 + (step % 4) * 18, 0.05);
+        if (rarity === 'uncommon') tine(ctx, pitch(4 + (step % 3), -1), 0.01, { gain: 0.018, decay: 0.6 });
+        else if (rarity === 'rare') tine(ctx, pitch(7 + (step % 3), -1), 0.01, { gain: 0.024, decay: 0.9 });
+        else if (rarity === 'legendary') pluckString(ctx, midi(50), 0.02, { gain: 0.16, bright: 0.35, t60: 2.2 });
+      });
+    },
+    cloth(closing = false) {
+      play((ctx) => {
+        // Heavy cloth: two soft brushes of low noise, the cord running through its eyelets.
+        noise(ctx, 0, 0.32, 0.05, 'lowpass', closing ? 1400 : 700, closing ? 500 : 1300, 0.7);
+        noise(ctx, 0.12, 0.22, 0.035, 'bandpass', 2200, 1600, 1.2);
+        if (closing) for (let i = 0; i < 5; i++) noise(ctx, 0.08 + i * 0.05, 0.012, 0.03, 'bandpass', 1100 + i * 90, 900, 2);
+      });
+    },
+    engrave() {
+      play((ctx) => {
+        // The burin bites, scrapes along the cut, and a curl of brass falls.
+        noise(ctx, 0, 0.012, 0.18, 'bandpass', 3200, 2600, 3);
+        noise(ctx, 0.02, 0.24, 0.07, 'bandpass', 2400, 4200, 4);
+        thunk(ctx, 0, 240, 0.06);
+        tine(ctx, 1568, 0.27, { gain: 0.02, decay: 0.35 });
+      });
+    },
     buy() {
       play((ctx) => {
-        tine(ctx, 2093, 0, { gain: 0.04, decay: 0.5 });
-        tine(ctx, 2637, 0.05, { gain: 0.035, decay: 0.6 });
-        noise(ctx, 0, 0.02, 0.1, 'highpass', 4000);
+        // Two or three coins set down on wood: a dull knock, then small inharmonic clinks that settle.
+        thunk(ctx, 0, 190, 0.05);
+        const clinks = [[3520, 4870], [3150, 4410], [3790, 5230]];
+        clinks.forEach(([a, b], i) => {
+          const at = 0.018 + i * (0.045 + Math.random() * 0.03);
+          tine(ctx, a * (0.98 + Math.random() * 0.04), at, { gain: 0.022 - i * 0.004, decay: 0.22 + i * 0.05 });
+          tine(ctx, b, at + 0.002, { gain: 0.012, decay: 0.14 });
+          noise(ctx, at, 0.012, 0.05, 'highpass', 5200);
+        });
+      });
+    },
+    bell() {
+      play((ctx) => {
+        // A small brass bell on a spring above the door: struck once, swaying twice more, quieter each time.
+        const partials = [1, 2.32, 4.25, 5.41];
+        [0, 0.21, 0.47].forEach((at, i) => {
+          const level = [1, 0.45, 0.2][i];
+          partials.forEach((ratio, k) => tine(ctx, 1318 * ratio, at, { gain: 0.03 * level / (k + 1), decay: 1.6 - k * 0.3 }));
+        });
+      });
+    },
+    page() {
+      play((ctx) => {
+        // Dry paper: a soft lift, then the leaf settling.
+        noise(ctx, 0, 0.16, 0.04, 'bandpass', 1800, 4200, 0.9);
+        noise(ctx, 0.13, 0.09, 0.03, 'bandpass', 3600, 1500, 1.1);
+        noise(ctx, 0.2, 0.02, 0.025, 'lowpass', 700);
+      });
+    },
+    ratchet() {
+      play((ctx) => {
+        // A pawl dropping into a brass tooth.
+        noise(ctx, 0, 0.01, 0.12, 'bandpass', 2600, 2600, 4);
+        noise(ctx, 0.055, 0.008, 0.07, 'bandpass', 3100, 3100, 4);
+        thunk(ctx, 0.055, 260, 0.04);
       });
     },
     win(tier = 0) {
@@ -527,23 +626,6 @@ export function createSounds(muted: () => boolean): Sounds {
         tune.forEach((step, i) => tine(ctx, pitch(step), i * 0.1, { gain: 0.06, decay: 1, warble: tier >= 4 ? 20 : 0 }));
         tine(ctx, pitch(0, -1), 0, { gain: 0.07, decay: 1.8 });
         tine(ctx, pitch(7, -1), 0.5, { gain: 0.05, decay: 1.6 });
-      });
-    },
-    reveal(rarity, step) {
-      play((ctx) => {
-        const base = rarity === 'legendary' ? 880 : rarity === 'rare' ? 659 : rarity === 'uncommon' ? 523 : 392;
-        tine(ctx, base * (1 + step * 0.02), 0, { gain: 0.04, decay: 0.35 });
-      });
-    },
-    retrigger() {
-      play((ctx) => {
-        tine(ctx, 784, 0, { gain: 0.035, decay: 0.25 });
-        tine(ctx, 988, 0.04, { gain: 0.025, decay: 0.3 });
-      });
-    },
-    pulse(step, rising) {
-      play((ctx) => {
-        tine(ctx, 440 * (1 + step * 0.08) * (rising ? 1.25 : 1), 0, { gain: rising ? 0.05 : 0.03, decay: rising ? 0.5 : 0.28 });
       });
     },
     lose() {
