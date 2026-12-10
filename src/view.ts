@@ -38,8 +38,9 @@ import {
 } from './art';
 import { emblem, studyScene } from './art/study';
 import { measureDial, tableProps } from './art/props';
-import { rand, roughCircle, roughLine } from './art/rough';
-import { BOARD_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE } from './lore';
+import { hash, rand, roughCircle, roughLine } from './art/rough';
+import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { omenAt } from './omens';
 import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, millCenter, type BoardGeometry } from './game/board';
@@ -67,7 +68,7 @@ export interface RunStats {
 }
 
 export interface Model {
-  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'defeat';
+  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   /** Settings offers a music volume only when there is music to hear. */
@@ -186,6 +187,8 @@ export interface Hooks {
   declined(reason: string): void;
   /** The Workshop has been quiet for a while. */
   idle(): void;
+  /** From the record of a completed Attempt to the page that leads past the Ninth. */
+  beyond(): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page'): void;
   leave(): void;
@@ -359,6 +362,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
     else if (act === 'endless') hooks.endless();
+    else if (act === 'beyond') hooks.beyond();
     else if (act === 'cancel-pick') hooks.cancelPick();
     else if (act === 'choose-stone') hooks.chooseStone(actEl.dataset.id ?? '');
     else if (act === 'debug-seed') hooks.debugSeed(readNumber('#dbg-seed'));
@@ -558,6 +562,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') screen.innerHTML = codexMarkup();
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
+      else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
@@ -1497,6 +1502,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       table.style.setProperty('--wax', (1 - step * 0.07).toFixed(2));
       table.style.setProperty('--dusk', (beyond ? 0.3 : step * 0.03).toFixed(2));
       table.dataset.measure = String(next.round);
+      const omen = omenAt(next.round);
+      if (omen) table.dataset.omen = omen;
+      else delete table.dataset.omen;
       table.classList.toggle('beyond', beyond);
     }
     disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} kept`);
@@ -2131,34 +2139,70 @@ function chainTitle(chain: number): string {
   return reached.length ? reached[reached.length - 1].name : 'Unplucked';
 }
 
-function endMarkup(model: Model): string {
-  const stats = model.stats;
-  if (!stats) return '';
+/** The record of an Attempt, kept on the closing page. */
+function recordMarkup(model: Model, stats: RunStats): string {
+  const measure = stats.round > 9 || stats.endless ? `${roman(stats.round)} <small>beyond the Ninth</small>` : roman(stats.round);
   const relics = stats.relics.length
     ? `<div class="relic-row">${stats.relics.map((id) => `<span class="medal" data-tip="relic" data-relic="${id}">${relicMedallion(id)}</span>`).join('')}</div>`
     : '<p class="fine">No relics were kept.</p>';
-  return `<div class="screen desk"><section class="certificate ${stats.victory ? 'won' : 'lost'}">
-    <div class="cert-border">
-      <p class="cert-eyebrow">${stats.victory ? 'Certificate of Calculation' : 'Notice of Rest'}</p>
-      <h2 class="cert-title">${stats.victory ? 'The ninth round is kept' : 'The instrument falls quiet'}</h2>
-      <p class="cert-line">${stats.victory ? 'This is to certify that the bearer wound the instrument through nine rounds without breaking it. Much.' : 'The actions ran out before the tally met its mark. The brass is cooling. It will hold no grudge.'}</p>
+  return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
       <div class="stats">
-        <div><span>Round reached</span><strong>${roman(stats.round)}${stats.endless ? ' · endless' : ''}</strong></div>
-        <div><span>Total tally</span><strong>${stats.runScore}</strong></div>
+        <div><span>Measure reached</span><strong>${measure}</strong></div>
+        <div><span>Total score</span><strong>${stats.runScore}</strong></div>
         <div><span>Best action</span><strong>${stats.highest}</strong></div>
         <div><span>Mills</span><strong>${stats.mills}</strong></div>
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
-      <p class="cert-resonance">Longest crescendo <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
+      <p class="cert-resonance">Longest resonance <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
-      ${relics}
+      ${relics}`;
+}
+
+function endMarkup(model: Model): string {
+  const stats = model.stats;
+  if (!stats) return '';
+  if (stats.victory) {
+    return `<div class="screen desk"><section class="certificate won" aria-labelledby="end-title">
+    <div class="cert-border">
+      <p class="cert-eyebrow">A record of the Attempt</p>
+      <h2 class="cert-title" id="end-title">${VICTORY.title}</h2>
+      ${VICTORY.lines.map((line) => `<p class="cert-line">${line}</p>`).join('')}
+      ${recordMarkup(model, stats)}
       <div class="menu">
-        ${stats.victory ? keyButton('endless', 'Keep winding', 'gilt') : ''}
-        ${keyButton('new-run', 'A fresh instrument', stats.victory ? '' : 'gilt')}
+        ${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}
+        ${keyButton('title', 'Conclude Attempt')}
       </div>
       <p class="fine seal">Seed ${stats.seed}</p>
     </div>
+  </section></div>`;
+  }
+  // One supporting line, chosen by the Attempt's seed so it stays put; it never touches the game's own draws.
+  const line = DEFEAT.lines[hash(`${stats.seed}:${stats.round}`) % DEFEAT.lines.length];
+  return `<div class="screen desk"><section class="certificate lost" aria-labelledby="end-title">
+    <div class="cert-border">
+      <p class="cert-eyebrow">A record of the Attempt</p>
+      <h2 class="cert-title" id="end-title">${DEFEAT.title}</h2>
+      <p class="cert-line">${line}</p>
+      ${recordMarkup(model, stats)}
+      <div class="menu">
+        ${keyButton('new-run', 'New Attempt', 'gilt')}
+        ${keyButton('title', 'Return to the study')}
+      </div>
+      <p class="fine seal">Seed ${stats.seed}</p>
+    </div>
+  </section></div>`;
+}
+
+/** Said once, between the Ninth and the first Measure after it. */
+function beyondMarkup(): string {
+  return `<div class="screen desk"><section class="page single opening beyond-page" aria-labelledby="beyond-title">
+    <p class="hand-eyebrow">After the Ninth</p>
+    <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
+    <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
+    <p class="opening-line">${BEYOND.line}</p>
+    <p class="opening-line aside">The Measures go on. Each target is half again the last, and the Attempt ends when one is not met.</p>
+    <div class="menu">${keyButton('endless', 'Climb to the Workshop', 'gilt')}</div>
   </section></div>`;
 }
 

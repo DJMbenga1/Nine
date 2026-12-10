@@ -51,6 +51,9 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
 import type { ServiceId } from './game/types';
 import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { LINES, type Occasion } from './shopkeeper';
+import { OMENS, OMEN_IDS, OMEN_MEASURES } from './omens';
+import { omenSign } from './art/omens';
+import { measureDial } from './art/props';
 
 installTextures();
 
@@ -205,6 +208,15 @@ function notebook(): string {
   <p class="memo dark">The ledger is a squared notebook in pencil and two inks. Stones are scribbled, not filled. Levels are circled Roman numerals; counts are tally marks. The shop's studies are torn from the same notebook.</p>`;
 }
 
+function omens(): string {
+  const signs = OMEN_IDS.map((id) => `<figure class="omen-card"><div class="omen-plate">${omenSign(id)}</div><figcaption><b>${OMENS[id].name}</b><span>${OMENS[id].sign}</span></figcaption></figure>`).join('');
+  return `<div class="omen-intro">
+      <div class="omen-dial">${measureDial()}</div>
+      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}; the one on the Ninth is the Final Omen. Their sockets on the Measure disc are ringed in ash, the tenth ink, and on those Measures the socket in hand is ringed in ash too. Nothing else marks them yet: no Omen changes play. When one does, its restriction will be written plainly beside its sign. The mystery is why, never what.</p>
+    </div>
+    <div class="omen-signs">${signs}</div>`;
+}
+
 function strain(): string {
   const rows = TIERS.map((tier) => `<tr>
     <th><span class="numeral">${roman(tier + 1)}</span>${TIER_NAMES[tier]}</th>
@@ -225,7 +237,7 @@ root.innerHTML = `
     <nav class="contents">${[
       ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
       ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The Shopkeeper'],
-      ['notebook', 'The notebook'], ['strain', 'Strain'],
+      ['notebook', 'The notebook'], ['strain', 'Strain'], ['omens', 'Omens'],
     ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
   </header>
   ${section('principles', 'I', 'Principles', 'What makes it look made by a person.', principles())}
@@ -237,5 +249,6 @@ root.innerHTML = `
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The notebook', 'The formation ledger, as an illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the build, the less composed the machine.', strain())}
+  ${section('omens', 'X', 'Omens', 'In preparation: their signs, and where they fall.', omens())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
 `;

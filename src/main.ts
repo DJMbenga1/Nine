@@ -465,6 +465,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     else if (kind === 'measure') sound.ratchet();
     else sound.page();
   },
+  beyond() {
+    if (session.game?.phase !== 'victory') return;
+    session.screen = 'beyond';
+    sound.page();
+    paint();
+    window.scrollTo(0, 0);
+  },
   idle() {
     // He drifts off at most twice a visit, and only if the room has been quiet for a while.
     if (session.game?.phase !== 'shop' || session.leaving || session.peculiar >= 2 || !quiet(12000) || Math.random() > 0.45) return;
