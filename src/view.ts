@@ -37,13 +37,14 @@ import {
   wordmark,
 } from './art';
 import { emblem, studyScene } from './art/study';
-import { omenSign } from './art/omens';
+import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
+import { OMEN_POOLS } from './game/omens';
 import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
@@ -162,6 +163,8 @@ export interface Model {
   challenge: ChallengeModel;
   /** The debug panel's account of the challenge state. Empty unless debugging. */
   challengeDump: string;
+  /** The Omens this player has met in any Attempt; the Codex names only these. */
+  metOmens: readonly string[];
 }
 
 /** The debug panel's hand on the challenge. Never offered outside debug mode. */
@@ -659,7 +662,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.screen === 'title') screen.innerHTML = titleMarkup(next.choice.instrument);
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
-      else if (next.screen === 'codex') screen.innerHTML = codexMarkup();
+      else if (next.screen === 'codex') screen.innerHTML = codexMarkup(next.metOmens);
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
@@ -1983,6 +1986,7 @@ const CODEX_SECTIONS: [string, string][] = [
   ['relics', 'Relics'],
   ['boards', 'Boards and Instruments'],
   ['formations', 'Formations'],
+  ['omens', 'Omens and Afflictions'],
 ];
 
 /** One illustrated entry: a drawing, a name, the rule, and (apart from the rule) a line of flavor. */
@@ -1994,7 +1998,35 @@ function codexEntry(art: string, name: string, rule: string, note = '', aside = 
   </div></div>`;
 }
 
-function codexMarkup(): string {
+/** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
+function codexOmens(met: readonly string[]): string {
+  const known = new Set(met);
+  const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
+    kindIcon(kind), AFFLICTION_DEFS[kind].name, AFFLICTION_DEFS[kind].effect)).join('');
+  const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
+    `${SEAL_DEFS[kind].condition} Until then the point is closed; afterwards it is open for the rest of the Measure.`)).join('');
+  const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
+    const pool = OMEN_POOLS[tier];
+    const seen = pool.filter((id) => known.has(id));
+    const entries = pool.map((id) => known.has(id)
+      ? codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation)
+      : codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'The page is blank until the Omen has been seen.')).join('');
+    return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
+  }).join('');
+  return `
+      <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a point sealed, a line severed, a point that waits for a condition. An Omen changes the rules: something that usually helps you is silent, or something that usually holds does not.</p>
+      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that something waits there. An Affliction is recorded in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
+      <p>Overcoming an Omen is paid for: three dollars for a Lesser, five and one more relic on the counter for a Greater. Beyond the Ninth, every third Measure is governed by a Final Omen, revealed three Measures ahead, and each one overcome pays five dollars and one more relic.</p>
+      <p>Whatever an Omen silences is only silent: it comes back at the next Measure exactly as it was. Every mark an Affliction lays is lifted when its Measure ends, and nothing is lost from your bag, your relics or the board.</p>
+      <h4 class="codex-sub">Afflictions</h4>
+      <div class="c-entries">${afflictions}</div>
+      <h4 class="codex-sub">Seals</h4>
+      <p>A Seal closes a point until a condition is met during the Measure.</p>
+      <div class="c-entries">${seals}</div>
+      ${tiers}`;
+}
+
+function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
@@ -2071,6 +2103,7 @@ function codexMarkup(): string {
     ${page('formations', `
       <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of them all.</p>
       <div class="c-entries">${formations}</div>`)}
+    ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
 }

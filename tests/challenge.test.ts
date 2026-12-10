@@ -22,6 +22,7 @@ import {
   discardStone,
   editMeasure,
   forceChallenge,
+  grantEngraving,
   grantRelic,
   leaveShop,
   moveStone,
@@ -682,6 +683,36 @@ describe('rewards, reveals and the Attempt', () => {
     const state = reach(plainRun(9), 8);
     const fresh = forceChallenge(state, {});
     expect(fresh.challenge.measure).toEqual(state.challenge.measure);
+  });
+
+  it('keeps what an instrument has learned through an Omen that closes it', () => {
+    let state = asOrdinary(createRun(5, { instrument: 'reckoner' }));
+    state = { ...state, instrument: { ...state.instrument, knowledge: 30 } };
+    for (const omen of ['closed-eye', 'dissonance'] as const) {
+      let closed = forceChallenge(state, { omens: [omen] });
+      closed = placeStone(closed, 0, placementTargets(closed)[0]).state;
+      expect(closed.instrument.knowledge).toBe(30);
+      const after = reach(setTarget(closed, 0), closed.round + 1);
+      expect(after.instrument.knowledge).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  it('lifts every mark at the next Measure and leaves the engravings as they were', () => {
+    let state = grantEngraving(plainRun(6), 4, 'foundation');
+    state = forceChallenge(state, { severity: 'severe', kinds: ['sealed', 'binding', 'seal', 'fracture'] });
+    const engravings = JSON.stringify(state.engravings);
+    expect(state.challenge.measure.kind).toBe('affliction');
+    const round = state.round;
+    const next = reach(setTarget(state, 0), round + 1);
+    expect(next.challenge.measure.round).toBe(round + 1);
+    expect(JSON.stringify(next.engravings)).toBe(engravings);
+    const old = state.challenge.measure;
+    const fresh = next.challenge.measure;
+    // The new Measure's marks are its own, drawn afresh, never the old ones carried over.
+    expect(fresh).toEqual(challengeFor(next, round + 1));
+    expect(fresh.cracked).toEqual([]);
+    expect(fresh.seals.every((seal) => !seal.open)).toBe(true);
+    expect(old.round).toBe(round);
   });
 
   it('ends a Measure that has no legal action left', () => {

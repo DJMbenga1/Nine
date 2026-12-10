@@ -1,6 +1,6 @@
 # Ninefold — style reference
 
-This is the house style for everything the player sees, reads and hears. Use it when adding content, including the Omens and obstacles still to come. The art bible at `/bible.html` shows the same rules drawn live from `src/art`.
+This is the house style for everything the player sees, reads and hears. Use it when adding content, including the Omens and Afflictions. The art bible at `/bible.html` shows the same rules drawn live from `src/art`.
 
 **Whimsy without cynicism. Mystery without pretension. Humor without sarcasm.**
 
@@ -22,9 +22,10 @@ Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `
 | The player | the practitioner |
 | A run | an Attempt (New Attempt) |
 | A round | a Measure (Measure III) |
-| Boss encounter / final boss | an Omen / the Final Omen (not yet in play) |
-| Board obstacle | an Affliction (not yet in play) |
-| Closed point / broken connection / unlockable barrier | Sealed Point / Severance / Seal (not yet in play) |
+| Boss encounter / final boss | an Omen (Lesser, Greater) / the Final Omen |
+| Board obstacle | an Affliction |
+| Closed point / broken connection / unlockable barrier | Sealed Point / Severance / Seal (Crimson Seal, Royal Seal) |
+| A disabled relic or ability | inactive during the Omen ("Inactive during The Hollow."), never broken, lost or destroyed |
 | The shop | the Workshop |
 | The shop's owner | the Shopkeeper |
 | The shop's one-job tray | Services |
@@ -122,6 +123,11 @@ Peaceful, intimate, harmonically interesting. Scoring plucks nylon-like strings 
 
 Early Measures are warm. From the third the table is a little more watchful. Before the Ninth the Workshop grows quieter and the Shopkeeper tender. Beyond the Ninth the tenth ink starts to appear at the edges. Never horror, never jumpscares, never at the cost of legibility.
 
-## Omens (in preparation)
+## Omens and Afflictions
 
-Omens are unexplained phenomena, not monsters. Each will have a symbol drawn in the same hand as the sigils (`src/art/omens.ts`: an eclipsed sun, a closed eye, a broken form, a severed ring, an empty circle, an extinguished candle, an interrupted phrase, a figure in the margin), drawn in ash over lacquer. During an Omen the candles may dim and the music thin, but the mechanical restriction is always stated plainly. The mystery is why, never what.
+Omens are unexplained phenomena, not monsters, and the Afflictions are their smaller marks. Each Omen has a sign copied as if from a manuscript (`src/art/omens.ts`), drawn in ash over lacquer with a little hatching and small stars; before it is revealed its socket on the Measure disc holds only a dashed question. Afflictions are drawn in ash on top of the board and never cut into it, so a Severance (two bars across an interrupted groove) never looks like the Fractured board's own old crack.
+
+- The rule is always written plainly, in the text face. The observation of an earlier practitioner sits apart, in italic, and never states a rule. The mystery is why, never what.
+- Say what is silenced and that it remains: "Inactive during The Hollow.", "Intrinsic ability suppressed by The Black Sun.", "Effective mastery: Level 1 during The False Geometry." Nothing is lost, broken or destroyed.
+- Under an Omen the candle burns a little lower, the corners darken and a faint copy of the sign lies on the table. No jumpscares, no flashing, nothing that hides the board.
+- The Shopkeeper recognises the markings and is sincerely curious about them, never ominous and never sarcastic. Before the Final Omen he is tender; after an Omen is overcome he is delighted.

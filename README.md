@@ -14,14 +14,15 @@ Open the address Vite prints (usually http://localhost:5173). The game runs enti
 Other commands:
 
 ```bash
-npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens
+npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions
+NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
 
 ## How an Attempt works
 
-The study is the main menu: New Attempt, the Codex and Settings. A first Attempt opens with a few pages about the practice; the Codex keeps them, with illustrated pages on the traditions, stones and their natures, inscriptions, engravings, services, relics, boards, instruments and formations.
+The study is the main menu: New Attempt, the Codex and Settings. A first Attempt opens with a few pages about the practice; the Codex keeps them, with illustrated pages on the traditions, stones and their natures, inscriptions, engravings, services, relics, boards, instruments and formations, and a last page on Omens and Afflictions that describes every Affliction and Seal and names an Omen only once you have met it.
 
 Before the First Stone you choose one of six boards (the Classic, the Weaver, the Nexus, the Labyrinth, the Ascetic, the Fractured) and one of six instruments. The instrument keeps one rule for the whole Attempt and does not take a relic slot. Then the cord of the bag is loosened and its 15 stones are set out so you can see them. Every stone has a color and a nature (Stone, Gold, Ruby, Ember, Mirror, Crown, Void, Eternal); a stone's nature does not depend on its color, and the rarer natures are set in finer bezels.
 
@@ -31,11 +32,23 @@ An Attempt starts with $6 in the purse. Reach the Measure's target before the ac
 
 When a Measure is kept, the camera climbs to the Workshop above the table. The Shopkeeper's counter is laid out in six labelled trays, each saying where its wares go: Stones (join your bag), Inscriptions (cut into a stone), Services (one job on a stone: carve, cull, dye, replicate or polish), Relics (kept beside your board), Engravings (cut into a point) and Studies (one a visit, deepening a formation's mastery). A price tag that cannot be paid says how much is lacking. A stone can carry more than one inscription. Engravings stay on the board for the Attempt and work on whichever stone stands there. Relics stack, and a relic you already own is not offered again.
 
-Nine kept Measures complete the Attempt: "The Ninth Is Complete". From there you may conclude the Attempt or proceed Beyond the Ninth, where each target is half again the last. Running out of actions ends the Attempt: "The Board Falls Quiet". Omens are planned for Measures III, VI and IX (`src/omens.ts`); for now they are only signs, drawn in the art bible, and the ash-ringed sockets on the Measure disc. No Omen changes play yet.
+Nine kept Measures complete the Attempt: "The Ninth Is Complete". From there you may conclude the Attempt or proceed Beyond the Ninth, where each target is half again the last. Running out of actions, or of any legal action, ends the Attempt: "The Board Falls Quiet".
+
+## Omens and Afflictions
+
+Some Measures behave in ways nobody can account for. Nothing here is ever permanent: every mark and every silence lasts for one Measure, and what you own (stones, relics, engravings, studies, what your instrument has learned) is kept.
+
+- **The rhythm.** Measures I and II are clear. III carries a Lesser Omen, VI a Greater Omen and IX the Final Omen. IV and VII have about a one-in-three chance of a minor Affliction, V always has a moderate one and VIII a severe one. An Omen Measure never draws a random Affliction on top. Beyond the Ninth the pattern is clear, Affliction, then a Final-tier Omen, again and again, with the Afflictions growing slowly larger.
+- **Afflictions** are marks laid over the board in ash: Sealed Points, Severance (a connection stones cannot slide along), Dormancy, Binding, Insulation, Fracture, Seals that open when a condition is met (eight kinds: Crimson, Azure, Jade, Harmonic, Royal, Ancient, Celestial and Resonant) and Instability. They are generated for the board in play to a budget of its points, and every draw is checked so that enough lines stay usable, the open points stay connected, and every Seal can actually be opened.
+- **Omens** are 29 named rules (9 Lesser, 10 Greater, 10 Final), each with its own manuscript sign. The three of an Attempt are drawn from its seed when it begins, on streams of their own, so nothing you do and no preview can change them.
+- **When you are told.** The Lesser Omen is revealed after Measure II, the Greater after V and the Final after VI, so there are three Workshops to prepare for the Ninth. An Affliction is shown before the Workshop that precedes it. Every revealed Omen and the next Measure can be inspected on the Measure disc, the plate under it, and the card pinned in the Workshop, with the board drawn small and every mark explained.
+- **Rewards.** A Lesser Omen kept pays $3, a Greater $5 and one more relic on the next counter, the Final is the end of the Attempt. Beyond the Ninth each Omen kept pays $5 and one more relic offer.
+
+The rules live in `src/game/challenge.ts` (schedule, generation, validation, the Afflictions) and `src/game/omens.ts` (the 29 Omens and what each suppresses). The numbers that tune them are in `CHALLENGE_CONFIG`. Pairs of Omens far Beyond the Ninth are written but switched off (`combinedFrom: null`).
 
 ## The Shopkeeper
 
-He is warm, enthusiastic and now and then peculiar. His lines live in `src/shopkeeper.ts`, sorted by occasion (a first meeting, an ordinary greeting, an early, third, sixth or ninth Measure, a remarkable Measure, a new legendary stone, Beyond the Ninth, a purchase, a ware examined, a tag that cannot be paid, a quiet moment, a goodbye). Each occasion draws from a shuffle bag that will not repeat a recent line, and he never speaks of something that has not happened. He does not speak on every purchase. His choices draw on a cosmetic random source, never on the Attempt's seed, so he cannot change what the bag or the Workshop offers.
+He is warm, enthusiastic and now and then peculiar. His lines live in `src/shopkeeper.ts`, sorted by occasion (a first meeting, an ordinary greeting, an early, third, sixth or ninth Measure, a remarkable Measure, a new legendary stone, Beyond the Ninth, an Omen on the way (Lesser, Greater or Final), an Omen just overcome, a purchase, a ware examined, a tag that cannot be paid, a quiet moment, a goodbye). Each occasion draws from a shuffle bag that will not repeat a recent line, and he never speaks of something that has not happened. He does not speak on every purchase. His choices draw on a cosmetic random source, never on the Attempt's seed, so he cannot change what the bag or the Workshop offers.
 
 ## Art direction
 
@@ -63,8 +76,8 @@ The game is built to hold 60 frames a second. Ambient motion moves whole layers 
 
 ## Debug
 
-Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's inscription, set the target or the actions left, force a strain tier, restart the Measure, and play a demonstration crescendo. The same seed and the same choices always produce the same Attempt.
+Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's inscription, set the target or the actions left, force a strain tier, restart the Measure, and play a demonstration crescendo. Its Omens section forces any Omen or any mix of Afflictions on the Measure in play, toggles a single mark on a point or a connection, advances Instability, opens every Seal, replaces the Attempt's schedule, turns challenges or paired Omens on and off, simulates the schedules of other seeds, and prints the whole challenge state, including each Measure's structural report. The same seed and the same choices always produce the same Attempt.
 
 ## Layout
 
-Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the study, the preparation, the table, the Workshop and the closing pages. `src/art` draws everything (stones, sigils, boards, instruments, the Workshop, the study, the table's props, the Ledger, the Omen signs, the textures). `src/lore.ts` holds the opening, the traditions and every line of flavor; `src/shopkeeper.ts` the Shopkeeper's lines and when he says them; `src/omens.ts` where Omens fall; `src/strain.ts` how stirred the board is; `src/crescendo.ts` the chain's milestones and pitch ladder; `src/audio.ts` the music-box, plucked-string and tactile sounds; `src/settings.ts` the practitioner's settings. Stone, relic and target tables are in `src/game/defs.ts`.
+Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the study, the preparation, the table, the Workshop and the closing pages. `src/art` draws everything (stones, sigils, boards, instruments, the Workshop, the study, the table's props, the Ledger, the Omen signs, the textures). `src/lore.ts` holds the opening, the traditions and every line of flavor; `src/shopkeeper.ts` the Shopkeeper's lines and when he says them; `src/omens.ts` and `src/omenview.ts` how Omens and Afflictions are written and drawn on the table; `src/strain.ts` how stirred the board is; `src/crescendo.ts` the chain's milestones and pitch ladder; `src/audio.ts` the music-box, plucked-string and tactile sounds; `src/settings.ts` the practitioner's settings. Stone, relic and target tables are in `src/game/defs.ts`.

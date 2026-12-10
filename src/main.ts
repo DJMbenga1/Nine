@@ -1199,6 +1199,7 @@ function present(): Model {
     awake: session.awake,
     challenge: challengeOf(game),
     challengeDump: challengeDump(game),
+    metOmens: session.screen === 'codex' ? [...metOmens()] : [],
   };
 }
 
