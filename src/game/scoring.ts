@@ -1,10 +1,15 @@
-import { MILLS, NEIGHBORS, completeMillIds, winningColor } from './board';
-import { hasEnhancement, hasRelic, stoneSignature } from './defs';
+import { MILLS, NEIGHBORS, RING_MILLS, completeMillIds, millsSharePosition, winningColor } from './board';
+import { formationBonus, hasEnhancement, hasRelic, stoneSignature } from './defs';
 import type {
   ActionScore,
+  BoardAchievement,
+  Color,
+  DirectFormation,
   EngravingHit,
   EngravingId,
   FlatBonus,
+  FormationId,
+  LineHighlight,
   MillBreakdown,
   MoneyGain,
   Multiplier,
@@ -25,6 +30,9 @@ export interface ScoreQuery {
   movedStoneId: string | null;
   placedStoneId?: string | null;
   engravings?: readonly (readonly EngravingId[])[];
+  mastery?: Partial<Record<FormationId, number>>;
+  spectrumAwarded?: boolean;
+  ringsAwarded?: readonly boolean[];
 }
 
 /**
@@ -56,7 +64,10 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     const parts = stones.map((stone, index) =>
       stonePart(stone, line[index], query, double, reformed, hits),
     );
+    const formation = classifyMill(millId, fresh, formed, previous, already);
     const flats = flatBonuses(query, stones);
+    const bonus = formationBonus(formation, masteryLevel(query, formation));
+    if (bonus !== 0) flats.push({ label: formationName(formation), amount: bonus });
     const multipliers = multiplierList(query, stones, occupied, double, reformed);
     for (const flat of flats) {
       if (flat.relic) relics.add(flat.relic);
@@ -100,8 +111,12 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
       raw,
       total,
       reformed,
+      formation,
     };
   });
+
+  const achievements = fresh.length > 0 ? boardAchievements(query, formed) : [];
+  const highlight = highlightLines(query, formed, mills, achievements);
 
   let openingMove = 0;
   if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) {
@@ -121,13 +136,105 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   return {
     mills,
     openingMove,
-    points: mills.reduce((sum, mill) => sum + mill.total, 0) + openingMove,
+    points: mills.reduce((sum, mill) => sum + mill.total, 0) + openingMove + achievements.reduce((sum, award) => sum + award.points, 0),
     money,
     rubyGains,
     infusionGains,
     relics: [...relics],
     double,
+    achievements,
+    highlight,
   };
+}
+
+function masteryLevel(query: ScoreQuery, id: FormationId): number {
+  return query.mastery?.[id] ?? 1;
+}
+
+function formationName(id: DirectFormation): string {
+  if (id === 'simple') return 'Simple Mill';
+  if (id === 'double') return 'Double Mill';
+  if (id === 'linked') return 'Linked Mill';
+  return 'Restoration';
+}
+
+function classifyMill(
+  millId: number,
+  fresh: readonly number[],
+  formed: readonly number[],
+  previous: ReadonlySet<number>,
+  scored: ReadonlySet<number>,
+): DirectFormation {
+  if (fresh.length >= 2) return 'double';
+  if (scored.has(millId)) return 'restoration';
+  const linked = formed.some(
+    (other) => other !== millId && previous.has(other) && millsSharePosition(millId, other),
+  );
+  return linked ? 'linked' : 'simple';
+}
+
+function boardAchievements(query: ScoreQuery, formed: readonly number[]): BoardAchievement[] {
+  const awards: BoardAchievement[] = [];
+  if (!query.spectrumAwarded && spectrumColors(query, formed)) {
+    awards.push({ id: 'spectrum', points: formationBonus('spectrum', masteryLevel(query, 'spectrum')) });
+  }
+  formedRings(formed).forEach((ring) => {
+    if (query.ringsAwarded?.[ring]) return;
+    awards.push({
+      id: 'perfect-ring',
+      ring,
+      points: formationBonus('perfect-ring', masteryLevel(query, 'perfect-ring')),
+    });
+  });
+  return awards;
+}
+
+function spectrumColors(query: ScoreQuery, formed: readonly number[]): boolean {
+  const colors = new Set<Color>();
+  for (const millId of formed) {
+    const color = lineColor(query, millId);
+    if (color) colors.add(color);
+  }
+  return colors.has('red') && colors.has('blue') && colors.has('green');
+}
+
+function formedRings(formed: readonly number[]): Array<0 | 1 | 2> {
+  const standing = new Set(formed);
+  const rings: Array<0 | 1 | 2> = [];
+  RING_MILLS.forEach((sides, ring) => {
+    if (sides.every((id) => standing.has(id))) rings.push(ring as 0 | 1 | 2);
+  });
+  return rings;
+}
+
+function lineColor(query: ScoreQuery, millId: number): Color | null {
+  const line = MILLS[millId];
+  const stones = line.map((position) => query.board[position]);
+  const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
+  return winningColor(stones, wilds);
+}
+
+function highlightLines(
+  query: ScoreQuery,
+  formed: readonly number[],
+  mills: readonly MillBreakdown[],
+  achievements: readonly BoardAchievement[],
+): LineHighlight[] {
+  const lines = new Map<number, Color>();
+  for (const mill of mills) lines.set(mill.millId, mill.color);
+  const spectrum = achievements.some((award) => award.id === 'spectrum');
+  const rings = new Set(
+    achievements.filter((award) => award.id === 'perfect-ring' && award.ring != null).map((award) => award.ring as number),
+  );
+  const extra: number[] = [];
+  if (spectrum) extra.push(...formed);
+  for (const ring of rings) extra.push(...RING_MILLS[ring]);
+  for (const millId of extra) {
+    if (lines.has(millId)) continue;
+    const color = lineColor(query, millId);
+    if (color) lines.set(millId, color);
+  }
+  return [...lines.entries()].map(([millId, color]) => ({ millId, color }));
 }
 
 function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {

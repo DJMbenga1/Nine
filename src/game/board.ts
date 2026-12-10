@@ -76,6 +76,20 @@ export const MILLS: readonly (readonly [number, number, number])[] = [
   [7, 15, 23],
 ];
 
+/** Four sides of each concentric square: outer, middle, then inner. */
+export const RING_MILLS: readonly (readonly [number, number, number, number])[] = [
+  [0, 1, 2, 3],
+  [4, 5, 6, 7],
+  [8, 9, 10, 11],
+];
+
+export function millsSharePosition(a: number, b: number): boolean {
+  const left = MILLS[a];
+  const right = MILLS[b];
+  if (!left || !right) return false;
+  return left.some((pos) => right.includes(pos));
+}
+
 export const MILL_NAMES: readonly string[] = [
   'Outer north',
   'Outer east',

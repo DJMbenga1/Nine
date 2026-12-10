@@ -1,7 +1,7 @@
-import { engravingMark, gradientDefs, millMark, stoneSvg } from './art';
+import { engravingMark, formationDiagram, gradientDefs, millMark, stoneSvg } from './art';
 import { MILLS, POSITIONS } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, hasEnhancement, stoneTitle } from './game/defs';
-import type { Color, EngravingId, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import type { Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -42,7 +42,7 @@ export interface Model {
   scoring: number[];
   preview: { id: number; color: Color }[];
   glow: { id: number; color: Color }[];
-  forecast: { pos: number; points: number } | null;
+  forecast: { pos: number; points: number; label: string } | null;
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
   liftId: string | null;
@@ -53,6 +53,11 @@ export interface Model {
   animating: boolean;
   phase: Phase | 'none';
   bagOpen: boolean;
+  ledgerOpen: boolean;
+  mastery: FormationLevels;
+  formationCounts: FormationLevels;
+  holdRound: boolean;
+  canEndRound: boolean;
   shop: Shop | null;
   picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null };
   eligible: Stone[];
@@ -76,6 +81,10 @@ export interface Hooks {
   discard(): void;
   toggleBag(): void;
   closeBag(): void;
+  toggleLedger(): void;
+  closeLedger(): void;
+  buyMastery(offer: number): void;
+  endRound(): void;
   buyStone(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
@@ -98,6 +107,7 @@ export interface Hooks {
   debugTarget(target: number): void;
   debugActions(actions: number): void;
   debugRestart(): void;
+  debugHold(): void;
 }
 
 export interface View {
@@ -125,6 +135,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const target = event.target as HTMLElement;
     if (target.dataset.act === 'backdrop') {
       if (model?.bagOpen) hooks.closeBag();
+      else if (model?.ledgerOpen) hooks.closeLedger();
       else if (model?.picking) hooks.cancelPick();
       return;
     }
@@ -145,6 +156,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'discard') hooks.discard();
     else if (act === 'bag') hooks.toggleBag();
     else if (act === 'close-bag') hooks.closeBag();
+    else if (act === 'ledger') hooks.toggleLedger();
+    else if (act === 'close-ledger') hooks.closeLedger();
+    else if (act === 'buy-mastery') hooks.buyMastery(Number(actEl.dataset.offer));
+    else if (act === 'end-round') hooks.endRound();
     else if (act === 'buy-stone') hooks.buyStone(Number(actEl.dataset.offer));
     else if (act === 'buy-relic') hooks.buyRelic(Number(actEl.dataset.offer));
     else if (act === 'buy-engraving') hooks.buyEngraving(Number(actEl.dataset.offer));
@@ -169,6 +184,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     } else if (act === 'debug-target') hooks.debugTarget(readNumber('#dbg-target'));
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
     else if (act === 'debug-restart') hooks.debugRestart();
+    else if (act === 'debug-hold') hooks.debugHold();
   });
 
   const dragGhost = document.createElement('div');
@@ -259,6 +275,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'play') screen.innerHTML = playMarkup();
       else screen.innerHTML = endMarkup(next);
     }
+    const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
+    if (endRound) endRound.hidden = !next.canEndRound;
+    const hold = root.querySelector('[data-act="debug-hold"]');
+    if (hold) hold.textContent = next.holdRound ? 'Holding the round' : 'Hold round';
     root.querySelectorAll<HTMLElement>('[data-act="mute"]').forEach((button) => {
       button.textContent = next.muted ? 'Sound off' : 'Sound on';
     });
@@ -407,7 +427,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.textContent = `+${next.forecast.points}`;
+      forecast.textContent = `+${next.forecast.points}${next.forecast.label ? `\n${next.forecast.label}` : ''}`;
     }
   }
 
@@ -435,6 +455,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const overlay = root.querySelector('#overlay') as HTMLElement;
     const key = [
       next.bagOpen ? 'bag' : '',
+      next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}` : '',
       next.picking ? `${next.picking.kind}:${next.picking.offer}:${'pos' in next.picking ? next.picking.pos : ''}` : '',
       next.shop && !next.animating ? shopKey(next) : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
@@ -445,6 +466,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.bagOpen) {
       overlay.hidden = false;
       overlay.innerHTML = bagMarkup(next);
+      return;
+    }
+    if (next.ledgerOpen && !next.shop && !next.picking) {
+      overlay.hidden = false;
+      overlay.innerHTML = ledgerMarkup(next);
       return;
     }
     if (next.picking?.kind === 'stone') {
@@ -600,7 +626,7 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there.</p>
+    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
@@ -647,6 +673,8 @@ function playMarkup(): string {
         <div><span>Bag</span><strong id="bag-count">11</strong></div>
         <button type="button" class="btn" id="discard" data-act="discard">Discard</button>
         <button type="button" class="btn plain" id="bag-btn" data-act="bag">Inspect bag</button>
+        <button type="button" class="btn plain" data-act="ledger">Formations</button>
+        <button type="button" class="btn primary" id="end-round" data-act="end-round" hidden>End round</button>
       </div>
     </footer>
   </div>
@@ -678,6 +706,49 @@ function endMarkup(model: Model): string {
     </div>
     <p class="fine" style="text-align:center">Seed ${stats.seed}</p>
   </section></div>`;
+}
+
+function bonusText(id: FormationId, level: number): string {
+  const amount = formationBonus(id, level);
+  const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
+  return id === 'double' ? `${printed} per line` : printed;
+}
+
+function masteryOffers(model: Model): string {
+  const shop = model.shop;
+  if (!shop) return '';
+  const taken = shop.mastery.some((offer) => offer.sold);
+  return shop.mastery.map((offer, index) => {
+    const def = FORMATION_DEFS[offer.id];
+    const level = model.mastery[offer.id];
+    const disabled = offer.sold || taken || model.money < PRICES.mastery;
+    return `<article class="offer${offer.sold ? ' sold' : ''}">
+      <h3>${def.name}</h3>
+      ${formationDiagram(offer.id)}
+      <p>Level ${level}, currently ${bonusText(offer.id, level)}. Studying it once raises the bonus to ${bonusText(offer.id, level + 1)}.</p>
+      <button type="button" class="btn" data-act="buy-mastery" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Studied' : `Study · $${PRICES.mastery}`}</button>
+    </article>`;
+  }).join('');
+}
+
+function ledgerMarkup(model: Model): string {
+  const cards = FORMATION_IDS.map((id) => {
+    const def = FORMATION_DEFS[id];
+    return `<article class="ledger-card">
+      ${formationDiagram(id)}
+      <div>
+        <h3>${def.name}</h3>
+        <p>${def.requirement}</p>
+        <p class="meta">Level ${model.mastery[id]} · ${bonusText(id, model.mastery[id])} · completed ${model.formationCounts[id]}</p>
+      </div>
+    </article>`;
+  }).join('');
+  return `<div class="sheet ledger-sheet" data-act="sheet">
+    <p class="eyebrow">Formation ledger</p>
+    <h2>What the board can become</h2>
+    <div class="ledger">${cards}</div>
+    <div class="sheet-actions"><button type="button" class="btn" data-act="close-ledger">Close</button></div>
+  </div>`;
 }
 
 function offerRow(title: string, cards: string): string {
@@ -725,6 +796,7 @@ function shopMarkup(model: Model): string {
     ${offerRow('Relics', relics)}
     ${offerRow('Stone enhancements', stones)}
     ${offerRow('Board engravings', engravings)}
+    ${offerRow('Formation mastery', masteryOffers(model))}
     <div class="sheet-actions"><button type="button" class="btn primary" data-act="leave">Leave</button></div>
   </div>`;
 }
@@ -822,6 +894,8 @@ function shopKey(model: Model): string {
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    FORMATION_IDS.map((id) => model.mastery[id]).join(','),
     model.relics.join(','),
   ].join('|');
 }
@@ -848,5 +922,6 @@ function debugMarkup(): string {
     <label>Actions <input id="dbg-actions" inputmode="numeric" /></label>
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
     <button type="button" class="btn" data-act="debug-restart">Restart round</button>
+    <button type="button" class="btn" data-act="debug-hold">Hold round</button>
     <p class="fine">Backtick toggles this panel. Grants that break the rules are ignored.</p>`;
 }

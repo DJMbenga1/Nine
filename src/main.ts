@@ -1,13 +1,15 @@
 import { createSounds, unlockAudio } from './audio';
-import { emptyEngravings, millCenter, POSITIONS } from './game/board';
-import { hasEnhancement } from './game/defs';
+import { RING_MILLS, emptyEngravings, millCenter, POSITIONS } from './game/board';
+import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
 import {
   buyEngraving,
+  buyMastery,
   buyRelic,
   buyStone,
   continueEndless,
   createRun,
   discardStone,
+  endRound,
   grantEngraving,
   grantMoney,
   grantRelic,
@@ -20,6 +22,7 @@ import {
   previewPlace,
   restartRound,
   setActions,
+  setHoldRound,
   setTarget,
   upgradeStone,
 } from './game/game';
@@ -35,6 +38,7 @@ interface Session {
   selectedPos: number | null;
   hover: number | null;
   bagOpen: boolean;
+  ledgerOpen: boolean;
   picking: Model['picking'];
   animating: boolean;
   shownScore: number;
@@ -61,6 +65,7 @@ const session: Session = {
   selectedPos: null,
   hover: null,
   bagOpen: false,
+  ledgerOpen: false,
   picking: null,
   animating: false,
   shownScore: 0,
@@ -131,11 +136,40 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   toggleBag() {
     if (session.animating || session.game?.phase !== 'playing') return;
     session.bagOpen = !session.bagOpen;
+    session.ledgerOpen = false;
     paint();
   },
   closeBag() {
     session.bagOpen = false;
     paint();
+  },
+  toggleLedger() {
+    if (session.animating || session.game?.phase !== 'playing') return;
+    session.ledgerOpen = !session.ledgerOpen;
+    session.bagOpen = false;
+    paint();
+  },
+  closeLedger() {
+    session.ledgerOpen = false;
+    paint();
+  },
+  buyMastery(offer) {
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || session.animating) return;
+    const result = buyMastery(game, offer);
+    if (!result.ok) return;
+    session.game = result.state;
+    sound.buy();
+    paint();
+  },
+  endRound() {
+    const game = session.game;
+    if (!game || session.animating) return;
+    const next = endRound(game);
+    if (next === game) return;
+    session.ledgerOpen = false;
+    session.shownScore = next.score;
+    adopt(next);
   },
   buyStone(offer) {
     const game = session.game;
@@ -281,6 +315,10 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     clearSelection();
     adopt(restartRound(session.game));
   },
+  debugHold() {
+    if (!session.game || session.animating) return;
+    adopt(setHoldRound(session.game, !session.game.holdRound));
+  },
 });
 
 window.addEventListener('keydown', (event) => {
@@ -301,6 +339,7 @@ function newRun(seed?: number) {
   session.shownScore = 0;
   session.picking = null;
   session.bagOpen = false;
+  session.ledgerOpen = false;
   clearSelection();
   clearFx();
   paint();
@@ -322,6 +361,7 @@ async function resolve(result: ActionResult) {
   session.animating = true;
   session.snap = result.snapshot;
   session.bagOpen = false;
+  session.ledgerOpen = false;
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
   clearSelection();
   if (result.motion.kind === 'place') sound.place();
@@ -332,14 +372,12 @@ async function resolve(result: ActionResult) {
 
   const score = result.score;
   if (score && score.mills.length > 0) {
-    sound.mill(score.double);
+    sound.mill(score.double || score.achievements.length > 0);
     session.flash = score.relics.filter((id) => id !== 'opening-move');
-    if (score.double) {
-      session.shake = true;
-      session.banner = 'Double mill';
-    }
     let cursor = session.shownScore;
     for (const mill of score.mills) {
+      session.banner = FORMATION_DEFS[mill.formation].shout;
+      session.shake = mill.formation === 'double';
       session.glow = [{ id: mill.millId, color: mill.color }];
       session.lit = [...new Set(mill.hits.map((hit) => hit.position))];
       paint();
@@ -359,6 +397,19 @@ async function resolve(result: ActionResult) {
       cursor += mill.total;
       await animateScore(cursor);
       await wait(mill.total >= 120 ? 120 : 70);
+    }
+    for (const award of score.achievements) {
+      session.banner = award.id === 'spectrum' ? 'SPECTRUM' : 'PERFECT RING';
+      session.shake = true;
+      if (award.id === 'perfect-ring' && award.ring != null) {
+        session.glow = RING_MILLS[award.ring].map((id) => ({ id, color: score.mills[0]?.color ?? 'red' }));
+      }
+      view.floatAt(50, 38, `${session.banner} +${award.points}`, 'surge');
+      sound.mill(true);
+      paint();
+      cursor += award.points;
+      await animateScore(cursor);
+      await wait(award.id === 'perfect-ring' ? 280 : 200);
     }
     showGrowth(score);
     if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
@@ -474,6 +525,11 @@ function present(): Model {
     animating: session.animating,
     phase,
     bagOpen: session.bagOpen,
+    ledgerOpen: session.ledgerOpen,
+    mastery: game?.mastery ?? emptyFormationLevels(1),
+    formationCounts: game?.formationCounts ?? emptyFormationLevels(0),
+    holdRound: !!game?.holdRound,
+    canEndRound: !!game && game.phase === 'playing' && game.holdRound && game.score >= game.target && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
     eligible: eligibleStones(game),
@@ -519,11 +575,18 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
   const stone = session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
+  const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   return {
-    mills: score?.mills.map((mill) => ({ id: mill.millId, color: mill.color })) ?? [],
-    forecast: score && score.points > 0 ? { pos: session.hover, points: score.points } : null,
+    mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
+    forecast: score && score.points > 0 ? { pos: session.hover, points: score.points, label: forecastLabel(score) } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
+}
+
+function forecastLabel(score: ActionScore): string {
+  const names = [...new Set(score.mills.map((mill) => FORMATION_DEFS[mill.formation].name))];
+  for (const award of score.achievements) names.push(award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring');
+  return names.join('\n');
 }
 
 function liftId(game: GameState | null): string | null {
@@ -578,7 +641,7 @@ function clearFx() {
 function breakdownLabel(mill: MillBreakdown): string {
   const flats = mill.flats
     .filter((flat) => flat.label !== 'Movement')
-    .map((flat) => `${flat.label} +${flat.amount}`);
+    .map((flat) => `${flat.label} ${flat.amount < 0 ? '−' : '+'}${Math.abs(flat.amount)}`);
   const multipliers = mill.multipliers.map((mult) => `${mult.label} ×${mult.factor}`);
   return [...flats, ...multipliers].join('\n');
 }

@@ -1,4 +1,4 @@
-import type { Color, EngravingId, Stone, StoneType } from './game/types';
+import type { Color, EngravingId, FormationId, Stone, StoneType } from './game/types';
 
 export function gradientDefs(): string {
   return `
@@ -53,6 +53,19 @@ const GLYPHS: Record<StoneType, string> = {
   emerald: '<path d="M32 44 C32 44 20 34 23 24 C28 29 32 20 32 20 C32 20 36 29 41 24 C44 34 32 44 32 44 Z"/>',
   sapphire: '<path d="M32 18 L35.2 28.8 L46 32 L35.2 35.2 L32 46 L28.8 35.2 L18 32 L28.8 28.8 Z" fill="#f8f1e4" fill-opacity="0.15"/>',
   prism: '<path d="M32 18 L46 44 H18 Z"/>',
+};
+
+export function formationDiagram(id: FormationId): string {
+  return `<svg class="formation-art" viewBox="0 0 72 40" aria-hidden="true">${FORMATION_DIAGRAMS[id]}</svg>`;
+}
+
+const FORMATION_DIAGRAMS: Record<FormationId, string> = {
+  simple: '<line x1="8" y1="20" x2="64" y2="20" stroke="#e4c98a" stroke-width="1.4"/><circle cx="8" cy="20" r="3.1" fill="#e4c98a"/><circle cx="36" cy="20" r="3.1" fill="#e4c98a"/><circle cx="64" cy="20" r="3.1" fill="#e4c98a"/>',
+  double: '<line x1="8" y1="8" x2="64" y2="8" stroke="#e4c98a" stroke-width="1.4"/><line x1="36" y1="8" x2="36" y2="34" stroke="#e4c98a" stroke-width="1.4"/><circle cx="8" cy="8" r="3.1" fill="#e4c98a"/><circle cx="36" cy="8" r="3.1" fill="#fff6df"/><circle cx="64" cy="8" r="3.1" fill="#e4c98a"/><circle cx="36" cy="21" r="3.1" fill="#e4c98a"/><circle cx="36" cy="34" r="3.1" fill="#e4c98a"/>',
+  linked: '<line x1="6" y1="12" x2="48" y2="12" stroke="#e4c98a" stroke-width="1.4"/><line x1="48" y1="12" x2="48" y2="34" stroke="#e4c98a" stroke-width="1.4"/><circle cx="6" cy="12" r="3.1" fill="#e4c98a"/><circle cx="27" cy="12" r="3.1" fill="#e4c98a"/><circle cx="48" cy="12" r="3.1" fill="#fff6df"/><circle cx="48" cy="23" r="3.1" fill="#e4c98a"/><circle cx="48" cy="34" r="3.1" fill="#e4c98a"/>',
+  restoration: '<line x1="8" y1="26" x2="64" y2="26" stroke="#e4c98a" stroke-width="1.4"/><path d="M18 16 C28 6 48 6 56 16" fill="none" stroke="#e4c98a" stroke-width="1.4"/><path d="M51 13 L57 16 L52 21" fill="none" stroke="#e4c98a" stroke-width="1.4"/><circle cx="8" cy="26" r="3.1" fill="#e4c98a"/><circle cx="36" cy="26" r="3.1" fill="#e4c98a"/><circle cx="64" cy="26" r="3.1" fill="#e4c98a"/>',
+  spectrum: '<line x1="8" y1="20" x2="64" y2="20" stroke="#e4c98a" stroke-width="1.4" opacity="0.45"/><circle cx="12" cy="20" r="4" fill="#d4655d"/><circle cx="36" cy="20" r="4" fill="#6aa2e0"/><circle cx="60" cy="20" r="4" fill="#6fbf8a"/>',
+  'perfect-ring': '<rect x="14" y="6" width="44" height="28" fill="none" stroke="#e4c98a" stroke-width="1.4"/><circle cx="14" cy="6" r="2.6" fill="#e4c98a"/><circle cx="36" cy="6" r="2.6" fill="#e4c98a"/><circle cx="58" cy="6" r="2.6" fill="#e4c98a"/><circle cx="58" cy="20" r="2.6" fill="#e4c98a"/><circle cx="58" cy="34" r="2.6" fill="#e4c98a"/><circle cx="36" cy="34" r="2.6" fill="#e4c98a"/><circle cx="14" cy="34" r="2.6" fill="#e4c98a"/><circle cx="14" cy="20" r="2.6" fill="#e4c98a"/>',
 };
 
 export function engravingMark(id: EngravingId): string {
