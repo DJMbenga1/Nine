@@ -34,6 +34,16 @@ export type RelicId =
   | 'hourglass'
   | 'master-mason';
 
+export type FormationId =
+  | 'simple'
+  | 'double'
+  | 'linked'
+  | 'restoration'
+  | 'spectrum'
+  | 'perfect-ring';
+
+export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
+
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 
 export interface Stone {
@@ -66,11 +76,19 @@ export interface ShopEngravingOffer {
   sold: boolean;
 }
 
+export interface ShopMasteryOffer {
+  id: FormationId;
+  sold: boolean;
+}
+
 export interface Shop {
   stones: ShopStoneOffer[];
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
+  mastery: ShopMasteryOffer[];
 }
+
+export type FormationLevels = Record<FormationId, number>;
 
 export interface GameState {
   seed: number;
@@ -88,6 +106,18 @@ export interface GameState {
   millUpgrade: number;
   /** Engravings installed on each of the 24 positions. They belong to the board, not the stone. */
   engravings: EngravingId[][];
+  /** Mastery level of each formation. Every formation starts at 1. */
+  mastery: FormationLevels;
+  /** Times each formation has been completed this run. */
+  formationCounts: FormationLevels;
+  /** Completions during the current round, so a restarted round can give them back. */
+  roundFormationCounts: FormationLevels;
+  /** Spectrum has already paid its completion bonus this round. */
+  spectrumAwarded: boolean;
+  /** Perfect Ring has already paid for this ring this round: outer, middle, inner. */
+  ringsAwarded: [boolean, boolean, boolean];
+  /** Developer option. A reached target waits for the player to end the round. */
+  holdRound: boolean;
   relics: RelicId[];
   relicsAcquired: RelicId[];
   bag: Stone[];
@@ -148,6 +178,18 @@ export interface MillBreakdown {
   raw: number;
   total: number;
   reformed: boolean;
+  formation: DirectFormation;
+}
+
+export interface LineHighlight {
+  millId: number;
+  color: Color;
+}
+
+export interface BoardAchievement {
+  id: 'spectrum' | 'perfect-ring';
+  ring?: 0 | 1 | 2;
+  points: number;
 }
 
 export interface MoneyGain {
@@ -173,6 +215,9 @@ export interface ActionScore {
   infusionGains: RubyGain[];
   relics: RelicId[];
   double: boolean;
+  achievements: BoardAchievement[];
+  /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
+  highlight: LineHighlight[];
 }
 
 export interface Snapshot {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS, MILLS_AT } from '../src/game/board';
-import { ENGRAVING_DEFS, PRICES } from '../src/game/defs';
+import { ENGRAVING_DEFS, FORMATION_IDS, PRICES } from '../src/game/defs';
 import {
   allStones,
   buyEngraving,
+  buyMastery,
   buyRelic,
   buyStone,
   createRun,
@@ -16,7 +17,7 @@ import {
   previewMove,
   previewPlace,
 } from '../src/game/game';
-import type { ActionResult, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+import type { ActionResult, FormationId, GameState, RelicId, Stone, StoneType } from '../src/game/types';
 
 const SEEDS = [1, 2, 3, 4, 8, 15, 21, 42];
 
@@ -25,6 +26,7 @@ interface Policy {
   relics: RelicId[];
   stones: StoneType[];
   engravings: boolean;
+  mastery: FormationId | null;
   choose(state: GameState): ActionResult | null;
 }
 
@@ -106,6 +108,7 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
 const POLICIES: Policy[] = [
   {
     name: 'greedy',
+    mastery: null,
     engravings: true,
     relics: ['empty-throne', 'ouroboros', 'twin-crown', 'master-mason', 'traveler', 'hourglass', 'brotherhood', 'architects-seal', 'alchemists-eye', 'merchants-coin', 'opening-move', 'communion'],
     stones: ['ruby', 'mercury', 'crown', 'prism', 'sapphire', 'golden', 'emerald'],
@@ -113,6 +116,7 @@ const POLICIES: Policy[] = [
   },
   {
     name: 'plain',
+    mastery: null,
     engravings: false,
     relics: [],
     stones: [],
@@ -120,6 +124,7 @@ const POLICIES: Policy[] = [
   },
   {
     name: 'movement',
+    mastery: 'restoration',
     engravings: true,
     relics: ['ouroboros', 'traveler', 'empty-throne', 'hourglass', 'master-mason'],
     stones: ['mercury', 'ruby'],
@@ -127,6 +132,7 @@ const POLICIES: Policy[] = [
   },
   {
     name: 'double',
+    mastery: 'double',
     engravings: false,
     relics: ['twin-crown', 'ouroboros', 'empty-throne'],
     stones: ['crown', 'prism'],
@@ -134,6 +140,7 @@ const POLICIES: Policy[] = [
   },
   {
     name: 'ruby',
+    mastery: null,
     engravings: true,
     relics: ['ouroboros', 'hourglass', 'master-mason'],
     stones: ['ruby'],
@@ -141,9 +148,26 @@ const POLICIES: Policy[] = [
   },
   {
     name: 'economy',
+    mastery: null,
     engravings: false,
     relics: ['merchants-coin', 'opening-move'],
     stones: ['golden'],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'simple',
+    mastery: 'simple',
+    engravings: false,
+    relics: ['master-mason'],
+    stones: [],
+    choose: (state) => greedy(state, true),
+  },
+  {
+    name: 'linked',
+    mastery: 'linked',
+    engravings: false,
+    relics: [],
+    stones: [],
     choose: (state) => greedy(state, true),
   },
 ];
@@ -166,6 +190,13 @@ function shop(state: GameState, policy: Policy): GameState {
     if (index < 0 || state.money < PRICES.relic) continue;
     const bought = buyRelic(state, index);
     if (bought.ok) state = bought.state;
+  }
+  if (policy.mastery && state.shop) {
+    const index = state.shop.mastery.findIndex((offer) => offer.id === policy.mastery && !offer.sold);
+    if (index >= 0 && state.money >= PRICES.mastery) {
+      const bought = buyMastery(state, index);
+      if (bought.ok) state = bought.state;
+    }
   }
   for (const type of policy.stones) {
     if (!state.shop) break;
@@ -209,7 +240,11 @@ describe('balance survey', () => {
       const worst = Math.min(...results.map((state) => state.round));
       const bestScore = Math.max(...results.map((state) => state.highestAction));
       const purse = Math.round(results.reduce((sum, state) => sum + state.money, 0) / results.length);
-      lines.push(`${policy.name}: ${wins}/8 wins, earliest end r${worst}, best action ${bestScore}, avg purse $${purse}`);
+      const counts = FORMATION_IDS.map((id) => {
+        const avg = Math.round(results.reduce((sum, state) => sum + state.formationCounts[id], 0) / results.length);
+        return `${id} ${avg}`;
+      }).join(', ');
+      lines.push(`${policy.name}: ${wins}/8 wins, earliest end r${worst}, best action ${bestScore}, avg purse $${purse} | ${counts}`);
     }
     console.log(lines.join('\n'));
     expect(lines).toHaveLength(POLICIES.length);

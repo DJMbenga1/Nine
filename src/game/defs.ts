@@ -1,4 +1,4 @@
-import type { EngravingId, RelicId, Stone, StoneType } from './types';
+import type { EngravingId, FormationId, FormationLevels, RelicId, Stone, StoneType } from './types';
 
 export interface StoneDef {
   type: StoneType;
@@ -139,6 +139,7 @@ export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 150, 200, 260, 340
 export const PRICES = {
   stone: 3,
   relic: 5,
+  mastery: 4,
 } as const;
 
 export const STARTING_MONEY = 6;
@@ -250,4 +251,84 @@ export function clearReward(actionsLeft: number): number {
 
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {
   return relics.includes(id);
+}
+
+export interface FormationDef {
+  id: FormationId;
+  name: string;
+  shout: string;
+  requirement: string;
+  /** Level 1 bonus. Double Mill is per scoring line. Spectrum and Perfect Ring are flat awards. */
+  base: number;
+  /** Added for each mastery level above 1. */
+  perLevel: number;
+}
+
+export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
+  simple: {
+    id: 'simple',
+    name: 'Simple Mill',
+    shout: 'SIMPLE MILL',
+    requirement: 'Complete one new mill that stands alone.',
+    base: 0,
+    perLevel: 10,
+  },
+  double: {
+    id: 'double',
+    name: 'Double Mill',
+    shout: 'DOUBLE MILL',
+    requirement: 'Complete two mills with one action.',
+    base: 20,
+    perLevel: 15,
+  },
+  linked: {
+    id: 'linked',
+    name: 'Linked Mill',
+    shout: 'LINKED MILL',
+    requirement: 'Complete a new mill that shares a stone with a mill still standing.',
+    base: 30,
+    perLevel: 15,
+  },
+  restoration: {
+    id: 'restoration',
+    name: 'Restoration',
+    shout: 'RESTORATION',
+    requirement: 'Break a mill that has already scored, then form it again.',
+    base: -5,
+    perLevel: 10,
+  },
+  spectrum: {
+    id: 'spectrum',
+    name: 'Spectrum',
+    shout: 'SPECTRUM',
+    requirement: 'Have a red mill, a blue mill, and a green mill standing at once.',
+    base: 150,
+    perLevel: 50,
+  },
+  'perfect-ring': {
+    id: 'perfect-ring',
+    name: 'Perfect Ring',
+    shout: 'PERFECT RING',
+    requirement: 'Complete all four sides of one square.',
+    base: 300,
+    perLevel: 100,
+  },
+};
+
+export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
+
+export function formationBonus(id: FormationId, level: number): number {
+  const def = FORMATION_DEFS[id];
+  return def.base + Math.max(0, Math.floor(level) - 1) * def.perLevel;
+}
+
+export function emptyFormationLevels(level: number): FormationLevels {
+  return {
+    simple: level,
+    double: level,
+    linked: level,
+    restoration: level,
+    spectrum: level,
+    'perfect-ring': level,
+  };
 }

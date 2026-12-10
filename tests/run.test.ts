@@ -137,12 +137,14 @@ describe('rounds, economy, and determinism', () => {
     expect(state.shop?.stones).toHaveLength(3);
     expect(state.shop?.relics).toHaveLength(2);
     expect(state.shop?.engravings).toHaveLength(2);
+    expect(state.shop?.mastery).toHaveLength(2);
     expect(state.bag).toHaveLength(15);
 
     const again = setTarget(createRun(21), 0);
     expect(again.shop?.stones.map((offer) => offer.type)).toEqual(state.shop?.stones.map((offer) => offer.type));
     expect(again.shop?.relics.map((offer) => offer.id)).toEqual(state.shop?.relics.map((offer) => offer.id));
     expect(again.shop?.engravings.map((offer) => offer.id)).toEqual(state.shop?.engravings.map((offer) => offer.id));
+    expect(again.shop?.mastery.map((offer) => offer.id)).toEqual(state.shop?.mastery.map((offer) => offer.id));
 
     const stoneOffer = state.shop!.stones[0].type;
     const broke = buyStone({ ...state, money: 2 }, 0, ordinary!.id);
@@ -221,6 +223,7 @@ describe('rounds, economy, and determinism', () => {
           { id: 'master-mason', sold: false },
         ],
         engravings: [],
+        mastery: [],
       },
     };
     state = buyRelic(state, 0).state;
@@ -281,11 +284,15 @@ describe('rounds, economy, and determinism', () => {
     expect(state.phase).toBe('playing');
     state = moveStone(state, 2, 3).state;
     expect(state.score).toBe(30);
+    const back = moveStone(state, 3, 2);
+    expect(back.state.score).toBe(55);
+    expect(back.state.phase).toBe('playing');
+    state = moveStone(back.state, 2, 3).state;
     const won = moveStone(state, 3, 2);
-    expect(won.state.score).toBe(60);
+    expect(won.state.score).toBe(80);
     expect(won.outcome).toBe('win');
     expect(won.state.phase).toBe('shop');
-    expect(won.state.totalMills).toBe(2);
+    expect(won.state.totalMills).toBe(3);
     expect(census(won.state)).toHaveLength(15);
   });
 

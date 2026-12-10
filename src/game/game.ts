@@ -3,6 +3,7 @@ import {
   BASE_VALUE,
   ENGRAVING_DEFS,
   ENGRAVING_IDS,
+  FORMATION_IDS,
   HAND_SIZE,
   HOURGLASS_ACTIONS,
   PRICES,
@@ -11,6 +12,7 @@ import {
   STARTING_ACTIONS,
   STARTING_MONEY,
   clearReward,
+  emptyFormationLevels,
   hasEnhancement,
   hasRelic,
   targetForRound,
@@ -23,6 +25,7 @@ import type {
   Color,
   GameState,
   EngravingId,
+  FormationId,
   Motion,
   RelicId,
   Shop,
@@ -48,6 +51,12 @@ export function createRun(seed: number): GameState {
     money: STARTING_MONEY,
     millUpgrade: 0,
     engravings: emptyEngravings(),
+    mastery: emptyFormationLevels(1),
+    formationCounts: emptyFormationLevels(0),
+    roundFormationCounts: emptyFormationLevels(0),
+    spectrumAwarded: false,
+    ringsAwarded: [false, false, false],
+    holdRound: false,
     relics: [],
     relicsAcquired: [],
     bag,
@@ -250,6 +259,25 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   };
 }
 
+export function buyMastery(state: GameState, offerIndex: number): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  const offer = state.shop.mastery[offerIndex];
+  if (!offer) return fail(state, 'bad-shop');
+  if (offer.sold || state.shop.mastery.some((entry) => entry.sold)) return fail(state, 'sold');
+  if (state.money < PRICES.mastery) return fail(state, 'funds');
+  const shop = cloneShop(state.shop);
+  shop.mastery[offerIndex] = { ...offer, sold: true };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      money: state.money - PRICES.mastery,
+      mastery: { ...state.mastery, [offer.id]: state.mastery[offer.id] + 1 },
+      shop,
+    },
+  };
+}
+
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
   const round = state.round + 1;
@@ -268,16 +296,32 @@ export function continueEndless(state: GameState): GameState {
 }
 
 export function restartRound(state: GameState): GameState {
+  const formationCounts = emptyFormationLevels(0);
+  for (const id of FORMATION_IDS) {
+    formationCounts[id] = state.formationCounts[id] - state.roundFormationCounts[id];
+  }
   const restored: GameState = {
     ...bankStones(state),
     runScore: state.runScore - state.score,
     totalMills: state.totalMills - state.roundMills,
     totalDoubles: state.totalDoubles - state.roundDoubles,
     highestAction: state.bestAtRoundStart,
+    formationCounts,
     score: 0,
     shop: null,
   };
   return beginRound(restored);
+}
+
+export function setHoldRound(state: GameState, hold: boolean): GameState {
+  const next = { ...state, holdRound: hold };
+  if (next.phase !== 'playing') return next;
+  return conclude(next).state;
+}
+
+export function endRound(state: GameState): GameState {
+  if (state.phase !== 'playing' || state.score < state.target) return state;
+  return payRound(state).state;
 }
 
 export function grantMoney(state: GameState, amount: number): GameState {
@@ -351,6 +395,9 @@ function beginRound(state: GameState): GameState {
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,
+    spectrumAwarded: false,
+    ringsAwarded: [false, false, false],
+    roundFormationCounts: emptyFormationLevels(0),
     roundMills: 0,
     roundDoubles: 0,
     bestAtRoundStart: state.highestAction,
@@ -413,6 +460,30 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const lines = new Set(state.scoredLines);
   for (const mill of score.mills) lines.add(mill.millId);
   const gained = score.money.reduce((sum, entry) => sum + entry.amount, 0);
+  const formationCounts = { ...state.formationCounts };
+  const roundFormationCounts = { ...state.roundFormationCounts };
+  const counted = new Set<FormationId>();
+  for (const mill of score.mills) {
+    const id = mill.formation;
+    if (id === 'double' && counted.has(id)) continue;
+    counted.add(id);
+    formationCounts[id] += 1;
+    roundFormationCounts[id] += 1;
+  }
+  const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
+  let spectrumAwarded = state.spectrumAwarded;
+  for (const award of score.achievements) {
+    if (award.id === 'spectrum') {
+      spectrumAwarded = true;
+      formationCounts.spectrum += 1;
+      roundFormationCounts.spectrum += 1;
+    }
+    if (award.id === 'perfect-ring' && award.ring != null) {
+      ringsAwarded[award.ring] = true;
+      formationCounts['perfect-ring'] += 1;
+      roundFormationCounts['perfect-ring'] += 1;
+    }
+  }
   return {
     ...next,
     score: state.score + score.points,
@@ -420,6 +491,10 @@ function applyScore(state: GameState, score: ActionScore): GameState {
     money: state.money + gained,
     scoredLines: [...lines].sort((a, b) => a - b),
     firstMillScored: true,
+    spectrumAwarded,
+    ringsAwarded,
+    formationCounts,
+    roundFormationCounts,
     totalMills: state.totalMills + score.mills.length,
     roundMills: state.roundMills + score.mills.length,
     totalDoubles: state.totalDoubles + (score.double ? 1 : 0),
@@ -429,19 +504,22 @@ function applyScore(state: GameState, score: ActionScore): GameState {
 }
 
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose' } {
-  if (state.score >= state.target) {
-    const reward = clearReward(state.actions);
-    const paid: GameState = { ...state, money: state.money + reward, lastReward: reward };
-    const banked = bankStones(paid);
-    if (paid.round === 9 && !paid.endless) {
-      return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
-    }
-    return { state: openShop(banked), outcome: 'win' };
-  }
+  const reached = state.score >= state.target;
+  if (reached && (!state.holdRound || state.actions <= 0)) return payRound(state);
   if (state.actions <= 0) {
     return { state: { ...state, phase: 'defeat' }, outcome: 'lose' };
   }
   return { state };
+}
+
+function payRound(state: GameState): { state: GameState; outcome: 'win' } {
+  const reward = clearReward(state.actions);
+  const paid: GameState = { ...state, money: state.money + reward, lastReward: reward };
+  const banked = bankStones(paid);
+  if (paid.round === 9 && !paid.endless) {
+    return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
+  }
+  return { state: openShop(banked), outcome: 'win' };
 }
 
 function bankStones(state: GameState): GameState {
@@ -468,12 +546,14 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
     state.engravings.some((marks) => !marks.includes(id)),
   );
   const engraved = shuffle(relics.rng, openEngravings);
+  const studies = shuffle(engraved.rng, FORMATION_IDS);
   return {
-    rng: engraved.rng,
+    rng: studies.rng,
     shop: {
       stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
       relics: relics.items.slice(0, 2).map((id) => ({ id, sold: false })),
       engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
+      mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
     },
   };
 }
@@ -495,6 +575,9 @@ function scoreQuery(
     movedStoneId: action === 'move' ? actorId : null,
     placedStoneId: action === 'place' ? actorId : null,
     engravings: state.engravings,
+    mastery: state.mastery,
+    spectrumAwarded: state.spectrumAwarded,
+    ringsAwarded: state.ringsAwarded,
   };
 }
 
@@ -537,6 +620,7 @@ function cloneShop(shop: Shop): Shop {
     stones: shop.stones.map((offer) => ({ ...offer })),
     relics: shop.relics.map((offer) => ({ ...offer })),
     engravings: shop.engravings.map((offer) => ({ ...offer })),
+    mastery: shop.mastery.map((offer) => ({ ...offer })),
   };
 }
 
@@ -580,5 +664,7 @@ function emptyScore(): ActionScore {
     infusionGains: [],
     relics: [],
     double: false,
+    achievements: [],
+    highlight: [],
   };
 }
