@@ -1,6 +1,8 @@
-import { areAdjacent, completeMillIds, emptyBoard, NEIGHBORS } from './board';
+import { areAdjacent, completeMillIds, emptyBoard, emptyEngravings, NEIGHBORS } from './board';
 import {
   BASE_VALUE,
+  ENGRAVING_DEFS,
+  ENGRAVING_IDS,
   HAND_SIZE,
   HOURGLASS_ACTIONS,
   PRICES,
@@ -9,6 +11,7 @@ import {
   STARTING_ACTIONS,
   STARTING_MONEY,
   clearReward,
+  hasEnhancement,
   hasRelic,
   targetForRound,
 } from './defs';
@@ -19,6 +22,7 @@ import type {
   ActionScore,
   Color,
   GameState,
+  EngravingId,
   Motion,
   RelicId,
   Shop,
@@ -43,6 +47,7 @@ export function createRun(seed: number): GameState {
     actions: STARTING_ACTIONS,
     money: STARTING_MONEY,
     millUpgrade: 0,
+    engravings: emptyEngravings(),
     relics: [],
     relicsAcquired: [],
     bag,
@@ -92,8 +97,9 @@ export function moveTargets(state: GameState, from: number): number[] {
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
   if (!canPlace(state, handIndex, pos)) return null;
   const board = state.board.slice();
-  board[pos] = state.hand[handIndex];
-  return evaluateTransition(scoreQuery(state, board, 'place', null));
+  const stone = state.hand[handIndex];
+  board[pos] = stone;
+  return evaluateTransition(scoreQuery(state, board, 'place', stone.id));
 }
 
 export function previewMove(state: GameState, from: number, to: number): ActionScore | null {
@@ -187,7 +193,7 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
   if (state.money < PRICES.stone) return fail(state, 'funds');
   const target = state.bag.find((stone) => stone.id === stoneId);
   if (!target) return fail(state, 'bad-hand');
-  if (target.type !== 'ordinary') return fail(state, 'not-ordinary');
+  if (hasEnhancement(target, offer.type)) return fail(state, 'already');
 
   const shop = cloneShop(state.shop);
   shop.stones[offerIndex] = { ...offer, sold: true };
@@ -195,9 +201,29 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
     ok: true,
     state: remap(
       state,
-      (stone) => (stone.id === stoneId ? { ...stone, type: offer.type } : stone),
+      (stone) => (stone.id === stoneId ? inscribe(stone, offer.type) : stone),
       { money: state.money - PRICES.stone, shop },
     ),
+  };
+}
+
+export function buyEngraving(state: GameState, offerIndex: number, pos: number): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  const offer = state.shop.engravings[offerIndex];
+  if (!offer) return fail(state, 'bad-shop');
+  if (offer.sold) return fail(state, 'sold');
+  const price = ENGRAVING_DEFS[offer.id].price;
+  if (state.money < price) return fail(state, 'funds');
+  if (pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
+  if (state.engravings[pos].includes(offer.id)) return fail(state, 'engraved');
+
+  const shop = cloneShop(state.shop);
+  shop.engravings[offerIndex] = { ...offer, sold: true };
+  const engravings = state.engravings.map((marks) => marks.slice());
+  engravings[pos] = [...engravings[pos], offer.id];
+  return {
+    ok: true,
+    state: { ...state, money: state.money - price, engravings, shop },
   };
 }
 
@@ -219,23 +245,6 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
       money: state.money - PRICES.relic,
       relics,
       relicsAcquired: acquire(state.relicsAcquired, offer.id),
-      shop,
-    },
-  };
-}
-
-export function buyMill(state: GameState): ActionResult {
-  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  if (state.shop.millSold) return fail(state, 'sold');
-  if (state.money < PRICES.mill) return fail(state, 'funds');
-  const shop = cloneShop(state.shop);
-  shop.millSold = true;
-  return {
-    ok: true,
-    state: {
-      ...state,
-      money: state.money - PRICES.mill,
-      millUpgrade: state.millUpgrade + 10,
       shop,
     },
   };
@@ -287,7 +296,15 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
 
 export function upgradeStone(state: GameState, stoneId: string, type: StoneType): GameState {
   if (!allStones(state).some((stone) => stone.id === stoneId)) return state;
-  return remap(state, (stone) => (stone.id === stoneId ? { ...stone, type } : stone));
+  return remap(state, (stone) => (stone.id === stoneId ? inscribe(stone, type) : stone));
+}
+
+export function grantEngraving(state: GameState, pos: number, id: EngravingId): GameState {
+  if (!ENGRAVING_IDS.includes(id) || pos < 0 || pos >= state.engravings.length) return state;
+  if (state.engravings[pos].includes(id)) return state;
+  const engravings = state.engravings.map((marks) => marks.slice());
+  engravings[pos] = [...engravings[pos], id];
+  return { ...state, engravings };
 }
 
 export function setTarget(state: GameState, target: number): GameState {
@@ -356,7 +373,7 @@ function commit(
       state,
       board,
       motion.kind === 'move' ? 'move' : 'place',
-      motion.kind === 'move' ? motion.stoneId : null,
+      motion.kind === 'discard' ? null : motion.stoneId,
     ),
   );
   let next: GameState = {
@@ -366,7 +383,7 @@ function commit(
     bag,
     discard,
     actions: state.actions - 1,
-    completedMills: completeMillIds(board),
+    completedMills: completeMillIds(board, state.engravings),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = applyScore(next, score);
@@ -385,7 +402,10 @@ function commit(
 
 function applyScore(state: GameState, score: ActionScore): GameState {
   if (score.mills.length === 0) return state;
-  const gains = new Map(score.rubyGains.map((gain) => [gain.stoneId, gain.amount]));
+  const gains = new Map<string, number>();
+  for (const gain of [...score.rubyGains, ...score.infusionGains]) {
+    gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
+  }
   const next = remap(state, (stone) => {
     const gain = gains.get(stone.id);
     return gain ? { ...stone, baseValue: stone.baseValue + gain } : stone;
@@ -444,15 +464,16 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   const types = shuffle(state.rng, SPECIAL_TYPES);
   const pool = RELIC_IDS.filter((id) => !state.relics.includes(id));
   const relics = shuffle(types.rng, pool);
+  const openEngravings = ENGRAVING_IDS.filter((id) =>
+    state.engravings.some((marks) => !marks.includes(id)),
+  );
+  const engraved = shuffle(relics.rng, openEngravings);
   return {
-    rng: relics.rng,
+    rng: engraved.rng,
     shop: {
-      stones: [
-        { type: types.items[0], sold: false },
-        { type: types.items[1], sold: false },
-      ],
+      stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
       relics: relics.items.slice(0, 2).map((id) => ({ id, sold: false })),
-      millSold: false,
+      engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
     },
   };
 }
@@ -461,7 +482,7 @@ function scoreQuery(
   state: GameState,
   board: readonly (Stone | null)[],
   action: 'place' | 'move',
-  movedStoneId: string | null,
+  actorId: string | null,
 ) {
   return {
     board,
@@ -471,8 +492,17 @@ function scoreQuery(
     millUpgrade: state.millUpgrade,
     firstMillScored: state.firstMillScored,
     action,
-    movedStoneId,
+    movedStoneId: action === 'move' ? actorId : null,
+    placedStoneId: action === 'place' ? actorId : null,
+    engravings: state.engravings,
   };
+}
+
+function inscribe(stone: Stone, type: StoneType): Stone {
+  if (type === 'ordinary') return { ...stone, type: 'ordinary', enhancements: [] };
+  if (hasEnhancement(stone, type)) return stone;
+  if (stone.type === 'ordinary') return { ...stone, type };
+  return { ...stone, enhancements: [...(stone.enhancements ?? []), type] };
 }
 
 function capture(state: GameState): Snapshot {
@@ -504,9 +534,9 @@ function remap(
 
 function cloneShop(shop: Shop): Shop {
   return {
-    stones: [{ ...shop.stones[0] }, { ...shop.stones[1] }],
+    stones: shop.stones.map((offer) => ({ ...offer })),
     relics: shop.relics.map((offer) => ({ ...offer })),
-    millSold: shop.millSold,
+    engravings: shop.engravings.map((offer) => ({ ...offer })),
   };
 }
 
@@ -547,6 +577,7 @@ function emptyScore(): ActionScore {
     points: 0,
     money: [],
     rubyGains: [],
+    infusionGains: [],
     relics: [],
     double: false,
   };

@@ -1,4 +1,4 @@
-import type { Color, Stone, StoneType } from './game/types';
+import type { Color, EngravingId, Stone, StoneType } from './game/types';
 
 export function gradientDefs(): string {
   return `
@@ -53,6 +53,21 @@ const GLYPHS: Record<StoneType, string> = {
   emerald: '<path d="M32 44 C32 44 20 34 23 24 C28 29 32 20 32 20 C32 20 36 29 41 24 C44 34 32 44 32 44 Z"/>',
   sapphire: '<path d="M32 18 L35.2 28.8 L46 32 L35.2 35.2 L32 46 L28.8 35.2 L18 32 L28.8 28.8 Z" fill="#f8f1e4" fill-opacity="0.15"/>',
   prism: '<path d="M32 18 L46 44 H18 Z"/>',
+};
+
+export function engravingMark(id: EngravingId): string {
+  return `<svg viewBox="0 0 16 16" class="engrave-art" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${ENGRAVING_GLYPHS[id]}</g></svg>`;
+}
+
+const ENGRAVING_GLYPHS: Record<EngravingId, string> = {
+  empowered: '<path d="M8 1.5 L9.4 6.2 L14.2 6.2 L10.3 9.1 L11.7 13.8 L8 10.9 L4.3 13.8 L5.7 9.1 L1.8 6.2 L6.6 6.2 Z"/>',
+  gilded: '<circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="2"/>',
+  royal: '<path d="M2.5 12.5 H13.5 L12.4 6.2 L9.6 8.6 L8 3.2 L6.4 8.6 L3.6 6.2 Z"/>',
+  prismatic: '<path d="M8 2 L13.5 13 H2.5 Z"/><path d="M8 2 L8 13 M2.5 13 L8 8 L13.5 13" stroke="#9dbbff"/><path d="M8 2 L5 13" stroke="#e07a72"/><path d="M8 2 L11 13" stroke="#7dcea0"/>',
+  infusion: '<path d="M8 1.8 C8 1.8 12.2 7 12.2 10 A4.2 4.2 0 1 1 3.8 10 C3.8 7 8 1.8 8 1.8 Z"/>',
+  momentum: '<path d="M3 11 C6 4 11 4 13 6"/><path d="M10.2 4.2 L13.2 6.2 L10.6 8.4"/>',
+  foundation: '<path d="M4 13.2 H12 M5 13.2 V6.5 H11 V13.2 M6.2 6.5 V3.2 H9.8 V6.5"/>',
+  discovery: '<circle cx="8" cy="8" r="5"/><path d="M8 3 V5 M8 11 V13 M3 8 H5 M11 8 H13 M8 8 L10.4 5.6"/>',
 };
 
 export function millMark(): string {

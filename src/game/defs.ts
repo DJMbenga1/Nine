@@ -1,4 +1,4 @@
-import type { RelicId, StoneType } from './types';
+import type { EngravingId, RelicId, Stone, StoneType } from './types';
 
 export interface StoneDef {
   type: StoneType;
@@ -30,7 +30,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Scores an additional 40 points if this stone moved to complete the mill.',
+    ability: 'Scores an additional 30 points if this stone moved to complete the mill.',
     special: true,
   },
   crown: {
@@ -108,7 +108,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'empty-throne': {
     id: 'empty-throne',
     name: 'Empty Throne',
-    effect: 'Mills score ×3 while five or fewer stones occupy the board.',
+    effect: 'Mills score ×2 while five or fewer stones occupy the board.',
   },
   'merchants-coin': {
     id: 'merchants-coin',
@@ -139,16 +139,100 @@ export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 150, 200, 260, 340
 export const PRICES = {
   stone: 3,
   relic: 5,
-  mill: 4,
 } as const;
 
 export const STARTING_MONEY = 6;
 export const STARTING_ACTIONS = 14;
 export const HOURGLASS_ACTIONS = 3;
-/** Flat points added to every mill a move completes, before multipliers. */
-export const MOVEMENT_BONUS = 10;
 export const HAND_SIZE = 4;
 export const BASE_VALUE = 10;
+
+export interface EngravingDef {
+  id: EngravingId;
+  name: string;
+  effect: string;
+  price: number;
+}
+
+export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
+  empowered: {
+    id: 'empowered',
+    name: 'Empowered',
+    effect: 'The occupying stone gains +20 points whenever it scores.',
+    price: 4,
+  },
+  gilded: {
+    id: 'gilded',
+    name: 'Gilded',
+    effect: 'Earn $1 whenever the occupying stone scores. The stone still scores its points.',
+    price: 4,
+  },
+  royal: {
+    id: 'royal',
+    name: 'Royal',
+    effect: "Doubles the occupying stone's own scoring contribution. It does not multiply the whole mill.",
+    price: 5,
+  },
+  prismatic: {
+    id: 'prismatic',
+    name: 'Prismatic',
+    effect: 'The occupying stone is wild while it stands here. It keeps its color and enhancements when it leaves.',
+    price: 5,
+  },
+  infusion: {
+    id: 'infusion',
+    name: 'Infusion',
+    effect: 'The occupying stone permanently gains +2 base value whenever it scores here.',
+    price: 5,
+  },
+  momentum: {
+    id: 'momentum',
+    name: 'Momentum',
+    effect: 'The occupying stone gains +30 points when it is moved into this point to complete a mill.',
+    price: 4,
+  },
+  foundation: {
+    id: 'foundation',
+    name: 'Foundation',
+    effect: 'The occupying stone gains +40 points when it is placed from the hand onto this point to complete a mill.',
+    price: 4,
+  },
+  discovery: {
+    id: 'discovery',
+    name: 'Discovery',
+    effect: 'The occupying stone gains +30 points when its scoring line has not yet scored this round.',
+    price: 4,
+  },
+};
+
+export const ENGRAVING_IDS = Object.keys(ENGRAVING_DEFS) as EngravingId[];
+
+/** Every special cut into the stone, ignoring Ordinary. */
+export function enhancementsOf(stone: Pick<Stone, 'type' | 'enhancements'>): StoneType[] {
+  const list: StoneType[] = [];
+  if (stone.type !== 'ordinary') list.push(stone.type);
+  for (const extra of stone.enhancements ?? []) {
+    if (extra !== 'ordinary' && !list.includes(extra)) list.push(extra);
+  }
+  return list;
+}
+
+export function hasEnhancement(stone: Pick<Stone, 'type' | 'enhancements'>, type: StoneType): boolean {
+  if (type === 'ordinary') return enhancementsOf(stone).length === 0;
+  return enhancementsOf(stone).includes(type);
+}
+
+/** Brotherhood and Communion compare this signature. Ordinary is its own signature. */
+export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): string {
+  const extras = enhancementsOf(stone);
+  return extras.length ? extras.slice().sort().join('+') : 'ordinary';
+}
+
+export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string {
+  const extras = enhancementsOf(stone);
+  if (!extras.length) return 'Ordinary';
+  return extras.map((type) => STONE_DEFS[type].name).join(' · ');
+}
 
 export function targetForRound(round: number): number {
   if (round <= 9) return ROUND_TARGETS[Math.max(0, round - 1)];

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS, MILLS_AT } from '../src/game/board';
-import { PRICES } from '../src/game/defs';
+import { ENGRAVING_DEFS, PRICES } from '../src/game/defs';
 import {
   allStones,
-  buyMill,
+  buyEngraving,
   buyRelic,
   buyStone,
   createRun,
@@ -111,8 +111,13 @@ function act(state: GameState): ActionResult | null {
 
 function shop(state: GameState): GameState {
   if (state.phase !== 'shop' || !state.shop) return state;
-  if (!state.shop.millSold && state.money >= PRICES.mill) {
-    const bought = buyMill(state);
+  const offers = state.shop.engravings;
+  for (let index = 0; index < offers.length; index++) {
+    const offer = offers[index];
+    if (!offer || offer.sold || state.money < ENGRAVING_DEFS[offer.id].price) continue;
+    const spot = state.engravings.findIndex((marks) => !marks.includes(offer.id));
+    if (spot < 0) continue;
+    const bought = buyEngraving(state, index, spot);
     if (bought.ok) state = bought.state;
   }
   for (const id of RELIC_PRIORITY) {

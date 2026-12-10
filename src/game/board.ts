@@ -1,4 +1,5 @@
-import type { Color, Stone } from './types';
+import { hasEnhancement } from './defs';
+import type { Color, EngravingId, Stone } from './types';
 
 /**
  * Traditional Nine Men's Morris geometry.
@@ -116,6 +117,10 @@ export function emptyBoard(): (Stone | null)[] {
   return Array.from({ length: POSITIONS.length }, () => null);
 }
 
+export function emptyEngravings(): EngravingId[][] {
+  return Array.from({ length: POSITIONS.length }, () => []);
+}
+
 export function areAdjacent(a: number, b: number): boolean {
   return NEIGHBORS[a]?.includes(b) ?? false;
 }
@@ -125,10 +130,17 @@ export function areAdjacent(a: number, b: number): boolean {
  * Prisms are wild. A line of only prisms is not a mill.
  * A wild cannot bridge two different colors.
  */
-export function winningColor(stones: readonly (Stone | null)[]): Color | null {
+function isWild(stone: Stone, positional: boolean): boolean {
+  return positional || hasEnhancement(stone, 'prism');
+}
+
+export function winningColor(
+  stones: readonly (Stone | null)[],
+  wildAt: readonly boolean[] = [],
+): Color | null {
   if (stones.length !== 3 || stones.some((stone) => stone == null)) return null;
   const present = stones as Stone[];
-  const anchors = present.filter((stone) => stone.type !== 'prism');
+  const anchors = present.filter((stone, index) => !isWild(stone, wildAt[index] === true));
   if (anchors.length === 0) return null;
   const color = anchors[0].color;
   for (const stone of anchors) {
@@ -137,11 +149,15 @@ export function winningColor(stones: readonly (Stone | null)[]): Color | null {
   return color;
 }
 
-export function completeMillIds(board: readonly (Stone | null)[]): number[] {
+export function completeMillIds(
+  board: readonly (Stone | null)[],
+  engravings?: readonly (readonly EngravingId[])[],
+): number[] {
   const ids: number[] = [];
   for (let i = 0; i < MILLS.length; i++) {
     const mill = MILLS[i];
-    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]])) ids.push(i);
+    const wilds = mill.map((pos) => engravings?.[pos]?.includes('prismatic') ?? false);
+    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds)) ids.push(i);
   }
   return ids;
 }

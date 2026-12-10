@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS, MILLS_AT } from '../src/game/board';
-import { PRICES } from '../src/game/defs';
+import { ENGRAVING_DEFS, PRICES } from '../src/game/defs';
 import {
   allStones,
-  buyMill,
+  buyEngraving,
   buyRelic,
   buyStone,
   createRun,
@@ -24,7 +24,7 @@ interface Policy {
   name: string;
   relics: RelicId[];
   stones: StoneType[];
-  buyMill: boolean;
+  engravings: boolean;
   choose(state: GameState): ActionResult | null;
 }
 
@@ -106,42 +106,42 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
 const POLICIES: Policy[] = [
   {
     name: 'greedy',
-    buyMill: true,
+    engravings: true,
     relics: ['empty-throne', 'ouroboros', 'twin-crown', 'master-mason', 'traveler', 'hourglass', 'brotherhood', 'architects-seal', 'alchemists-eye', 'merchants-coin', 'opening-move', 'communion'],
     stones: ['ruby', 'mercury', 'crown', 'prism', 'sapphire', 'golden', 'emerald'],
     choose: (state) => greedy(state, true),
   },
   {
     name: 'plain',
-    buyMill: false,
+    engravings: false,
     relics: [],
     stones: [],
     choose: (state) => greedy(state, true),
   },
   {
     name: 'movement',
-    buyMill: true,
+    engravings: true,
     relics: ['ouroboros', 'traveler', 'empty-throne', 'hourglass', 'master-mason'],
     stones: ['mercury', 'ruby'],
     choose: (state) => greedy(state, false),
   },
   {
     name: 'double',
-    buyMill: false,
+    engravings: false,
     relics: ['twin-crown', 'ouroboros', 'empty-throne'],
     stones: ['crown', 'prism'],
     choose: (state) => greedy(state, true),
   },
   {
     name: 'ruby',
-    buyMill: true,
+    engravings: true,
     relics: ['ouroboros', 'hourglass', 'master-mason'],
     stones: ['ruby'],
     choose: (state) => greedy(state, true),
   },
   {
     name: 'economy',
-    buyMill: false,
+    engravings: false,
     relics: ['merchants-coin', 'opening-move'],
     stones: ['golden'],
     choose: (state) => greedy(state, true),
@@ -150,9 +150,15 @@ const POLICIES: Policy[] = [
 
 function shop(state: GameState, policy: Policy): GameState {
   if (state.phase !== 'shop' || !state.shop) return state;
-  if (policy.buyMill && !state.shop.millSold && state.money >= PRICES.mill) {
-    const bought = buyMill(state);
-    if (bought.ok) state = bought.state;
+  if (policy.engravings) {
+    for (let index = 0; index < (state.shop?.engravings.length ?? 0); index++) {
+      const offer = state.shop?.engravings[index];
+      if (!offer || offer.sold || state.money < ENGRAVING_DEFS[offer.id].price) continue;
+      const spot = state.engravings.findIndex((marks) => !marks.includes(offer.id));
+      if (spot < 0) continue;
+      const bought = buyEngraving(state, index, spot);
+      if (bought.ok) state = bought.state;
+    }
   }
   for (const id of policy.relics) {
     if (!state.shop) break;

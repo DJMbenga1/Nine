@@ -21,9 +21,9 @@ npm run preview   # serve the production build
 
 ## How a run works
 
-Each round shuffles the bag, draws four stones, and gives 14 actions (17 with the Hourglass). Place a stone, move one along a line, or discard for a fresh draw. Three stones of the same color on a straight line score a mill. Stones stay on the board. Break a mill and reform it to score that line again. A mill finished by a move scores 10 extra points before multipliers. One action can complete two mills.
+Each round shuffles the bag, draws four stones, and gives 14 actions (17 with the Hourglass). Drag a stone onto an empty point, or drag one along a line. A click does the same thing. Three stones of the same color on a straight line score a mill. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
 
-A run starts with $6. Reach the target before the actions run out. The workshop then offers two stone inscriptions, up to two relics you do not own, and one permanent mill cut. Relics stack for the whole run, and a relic you already own is not offered again. Nine cleared rounds win the table. Victory can continue into an endless table, where each new target is about one and a half times the last.
+A run starts with $6. Reach the target before the actions run out. The workshop sells stone inscriptions, relics you do not own, and engravings cut into individual points. A stone can carry more than one inscription. Engravings stay on the board for the run and help whichever stone stands there. Relics stack, and a relic you already own is not offered again. Nine cleared rounds win the table. Victory can continue into an endless table, where each new target is about one and a half times the last.
 
 ## Debug
 

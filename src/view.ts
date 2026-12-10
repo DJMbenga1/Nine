@@ -1,7 +1,7 @@
-import { gradientDefs, millMark, stoneSvg } from './art';
+import { engravingMark, gradientDefs, millMark, stoneSvg } from './art';
 import { MILLS, POSITIONS } from './game/board';
-import { RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES } from './game/defs';
-import type { Color, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf, hasEnhancement, stoneTitle } from './game/defs';
+import type { Color, EngravingId, Phase, RelicId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -28,6 +28,8 @@ export interface Model {
   money: number;
   relics: RelicId[];
   millUpgrade: number;
+  engravings: EngravingId[][];
+  lit: number[];
   board: (Stone | null)[];
   hand: Stone[];
   bagCount: number;
@@ -40,7 +42,7 @@ export interface Model {
   scoring: number[];
   preview: { id: number; color: Color }[];
   glow: { id: number; color: Color }[];
-  forecast: { pos: number; points: number; move: boolean } | null;
+  forecast: { pos: number; points: number } | null;
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
   liftId: string | null;
@@ -52,13 +54,13 @@ export interface Model {
   phase: Phase | 'none';
   bagOpen: boolean;
   shop: Shop | null;
-  picking: null | { kind: 'stone'; offer: number };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null };
+  eligible: Stone[];
   lastReward: number;
   roundScore: number;
   scorePulse: boolean;
   stats: RunStats | null;
   stones: Stone[];
-  ordinary: Stone[];
 }
 
 export interface Hooks {
@@ -77,14 +79,22 @@ export interface Hooks {
   buyStone(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
+  buyEngraving(offer: number): void;
+  chooseEngraving(pos: number): void;
+  confirmEngraving(): void;
   cancelPick(): void;
-  buyMill(): void;
   leave(): void;
+  dragStart(token: string): void;
+  dragHover(pos: number | null): void;
+  canDrop(pos: number): boolean;
+  drop(pos: number): void;
+  dragEnd(): void;
   endless(): void;
   debugSeed(seed: number): void;
   debugMoney(amount: number): void;
   debugRelic(id: RelicId): void;
   debugUpgrade(id: string, type: StoneType): void;
+  debugEngraving(id: EngravingId, pos: number): void;
   debugTarget(target: number): void;
   debugActions(actions: number): void;
   debugRestart(): void;
@@ -106,6 +116,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let model: Model | null = null;
   let handKey = '';
   let relicKey = '';
+  let markKey = '';
   let overlayKey = '';
   let stoneKey = '';
   const pieces = new Map<string, HTMLButtonElement>();
@@ -136,7 +147,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'close-bag') hooks.closeBag();
     else if (act === 'buy-stone') hooks.buyStone(Number(actEl.dataset.offer));
     else if (act === 'buy-relic') hooks.buyRelic(Number(actEl.dataset.offer));
-    else if (act === 'buy-mill') hooks.buyMill();
+    else if (act === 'buy-engraving') hooks.buyEngraving(Number(actEl.dataset.offer));
+    else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
+    else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
     else if (act === 'endless') hooks.endless();
     else if (act === 'cancel-pick') hooks.cancelPick();
@@ -150,9 +163,59 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const id = (root.querySelector('#dbg-stone') as HTMLSelectElement).value;
       const type = (root.querySelector('#dbg-type') as HTMLSelectElement).value as StoneType;
       hooks.debugUpgrade(id, type);
+    } else if (act === 'debug-engraving') {
+      const id = (root.querySelector('#dbg-engraving') as HTMLSelectElement).value as EngravingId;
+      hooks.debugEngraving(id, readNumber('#dbg-engraving-pos'));
     } else if (act === 'debug-target') hooks.debugTarget(readNumber('#dbg-target'));
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
     else if (act === 'debug-restart') hooks.debugRestart();
+  });
+
+  const dragGhost = document.createElement('div');
+  dragGhost.className = 'drag-ghost';
+  dragGhost.hidden = true;
+  document.body.appendChild(dragGhost);
+  let pointerDrag: { token: string; x: number; y: number; active: boolean } | null = null;
+
+  root.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const el = (event.target as HTMLElement).closest?.('[data-drag]') as HTMLElement | null;
+    if (!el) return;
+    pointerDrag = { token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
+  });
+
+  window.addEventListener('pointermove', (event) => {
+    if (!pointerDrag) return;
+    const dx = event.clientX - pointerDrag.x;
+    const dy = event.clientY - pointerDrag.y;
+    if (!pointerDrag.active && dx * dx + dy * dy < 36) return;
+    if (!pointerDrag.active) {
+      pointerDrag.active = true;
+      hooks.dragStart(pointerDrag.token);
+      const source = root.querySelector(`[data-drag="${pointerDrag.token}"]`);
+      dragGhost.innerHTML = source?.querySelector('svg')?.outerHTML ?? '';
+      dragGhost.hidden = false;
+    }
+    dragGhost.style.left = `${event.clientX}px`;
+    dragGhost.style.top = `${event.clientY}px`;
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const seat = under?.closest?.('.seat') as HTMLElement | null;
+    hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
+  });
+
+  window.addEventListener('pointerup', (event) => {
+    if (!pointerDrag) return;
+    const active = pointerDrag.active;
+    pointerDrag = null;
+    dragGhost.hidden = true;
+    if (!active) return;
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const seat = under?.closest?.('.seat') as HTMLElement | null;
+    if (seat) {
+      const pos = Number(seat.dataset.pos);
+      if (hooks.canDrop(pos)) hooks.drop(pos);
+    }
+    hooks.dragEnd();
   });
 
   root.addEventListener('pointerover', (event) => {
@@ -188,6 +251,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       handKey = '';
       relicKey = '';
       overlayKey = '';
+      markKey = '';
       pieces.clear();
       tip.hidden = true;
       if (next.screen === 'title') screen.innerHTML = titleMarkup();
@@ -228,6 +292,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateRelics(next);
     updateLines(next);
     updateSeats(next);
+    updateMarks(next);
     updatePieces(next);
     updateGhost(next);
     const frame = root.querySelector('.frame') as HTMLElement;
@@ -298,11 +363,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         requestAnimationFrame(() => created.classList.remove('no-trans'));
       }
       node.dataset.pos = String(pos);
-      node.dataset.tip = 'stone';
-      node.dataset.type = stone.type;
-      node.dataset.color = stone.color;
-      node.dataset.base = String(stone.baseValue);
-      const stamp = `${stone.type}:${stone.color}:${stone.baseValue}`;
+      if (next.phase === 'playing' && !next.animating) node.dataset.drag = `board:${pos}`;
+      else delete node.dataset.drag;
+      node.dataset.tip = 'position';
+      const stamp = `${stoneTitle(stone)}:${stone.color}:${stone.baseValue}:${(stone.enhancements ?? []).join(',')}`;
       if (node.dataset.stamp !== stamp) {
         node.innerHTML = stoneSvg(stone);
         node.dataset.stamp = stamp;
@@ -312,8 +376,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
-      const label = `${STONE_DEFS[stone.type].name}, ${stone.color}`;
-      node.setAttribute('aria-label', label);
+      node.setAttribute('aria-label', `${stoneTitle(stone)}, ${stone.color}`);
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -344,27 +407,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.textContent = next.forecast.move
-        ? `+${next.forecast.points}\nmove +10`
-        : `+${next.forecast.points}`;
+      forecast.textContent = `+${next.forecast.points}`;
     }
   }
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stone.type}:${stone.baseValue}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card" data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-color="${stone.color}" data-base="${stone.baseValue}">
+            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
               ${stoneSvg(stone)}
-              <span class="name">${STONE_DEFS[stone.type].name}</span>
+              <span class="name">${stoneTitle(stone)}</span>
             </button>`).join('')
         : '<p class="quiet">Hand empty</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
+      if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
+      else delete card.dataset.drag;
     });
   }
 
@@ -372,9 +435,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const overlay = root.querySelector('#overlay') as HTMLElement;
     const key = [
       next.bagOpen ? 'bag' : '',
-      next.picking ? `${next.picking.kind}:${next.picking.offer}` : '',
+      next.picking ? `${next.picking.kind}:${next.picking.offer}:${'pos' in next.picking ? next.picking.pos : ''}` : '',
       next.shop && !next.animating ? shopKey(next) : '',
-      next.ordinary.map((stone) => stone.id).join(','),
+      next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
+      next.engravings.map((marks) => marks.join('.')).join('|'),
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -386,6 +450,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.picking?.kind === 'stone') {
       overlay.hidden = false;
       overlay.innerHTML = stonePickMarkup(next);
+      return;
+    }
+    if (next.picking?.kind === 'engraving') {
+      overlay.hidden = false;
+      overlay.innerHTML = engravingPickMarkup(next);
       return;
     }
     if (next.shop && !next.animating) {
@@ -406,11 +475,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const select = root.querySelector('#dbg-stone') as HTMLSelectElement | null;
     if (!select) return;
-    const key = next.stones.map((stone) => `${stone.id}:${stone.type}:${stone.baseValue}`).join('|');
+    const key = next.stones.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}`).join('|');
     if (key === stoneKey) return;
     stoneKey = key;
     const current = select.value;
-    select.innerHTML = next.stones.map((stone) => `<option value="${stone.id}">${stone.id} ${stone.color} ${stone.type} ${stone.baseValue}</option>`).join('');
+    select.innerHTML = next.stones.map((stone) => `<option value="${stone.id}">${stone.id} ${stone.color} ${stoneTitle(stone)} ${stone.baseValue}</option>`).join('');
     if (current) select.value = current;
   }
 
@@ -426,8 +495,31 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.setTimeout(() => el.remove(), 820);
   }
 
+  function updateMarks(next: Model) {
+    const host = root.querySelector('#marks') as HTMLElement | null;
+    if (!host) return;
+    const key = next.engravings.map((marks) => marks.join('.')).join('|');
+    if (key !== markKey) {
+      markKey = key;
+      host.innerHTML = next.engravings.map((marks, pos) => {
+        if (!marks.length) return '';
+        const point = POSITIONS[pos];
+        const icons = marks.map((id, index) => {
+          const angle = ((-90 + (index * 360) / marks.length) * Math.PI) / 180;
+          const x = 50 + Math.cos(angle) * 42;
+          const y = 50 + Math.sin(angle) * 42;
+          return `<i class="engrave" data-tip="position" data-pos="${pos}" style="left:${x}%;top:${y}%">${engravingMark(id)}</i>`;
+        }).join('');
+        return `<div class="mark-cluster" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
+      }).join('');
+    }
+    host.querySelectorAll<HTMLElement>('.mark-cluster').forEach((cluster) => {
+      cluster.classList.toggle('lit', next.lit.includes(Number(cluster.dataset.pos)));
+    });
+  }
+
   function showTip(host: HTMLElement, x: number, y: number) {
-    tip.innerHTML = tipHtml(host);
+    tip.innerHTML = tipHtml(host, model);
     tip.hidden = false;
     placeTip(x, y);
   }
@@ -454,16 +546,36 @@ function readNumber(selector: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-function tipHtml(host: HTMLElement): string {
+function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
     return `<b>${relic.name}</b><p>${relic.effect}</p>`;
   }
+  if (host.dataset.tip === 'position' && model) {
+    return positionTip(model, Number(host.dataset.pos));
+  }
   const type = host.dataset.type as StoneType;
+  const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
+  const stone = { type, enhancements: extras };
   const color = host.dataset.color as Color;
-  const def = STONE_DEFS[type];
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${color}</i> · base ${host.dataset.base}</div><p>${def.ability}</p>`;
+  const abilities = enhancementsOf(stone);
+  const body = abilities.length
+    ? abilities.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')
+    : `<p>${STONE_DEFS.ordinary.ability}</p>`;
+  return `<b>${stoneTitle(stone)}</b><div class="meta"><i class="swatch ${color}">${color}</i> · base ${host.dataset.base}</div>${body}`;
+}
+
+function positionTip(model: Model, pos: number): string {
+  const stone = model.board[pos];
+  const marks = model.engravings[pos] ?? [];
+  const stoneBlock = stone
+    ? `<b>${stone.color} stone — ${stone.baseValue} base</b><p class="meta">Stone enhancements</p><p>${stoneTitle(stone)}</p>${enhancementsOf(stone).map((id) => `<p>${STONE_DEFS[id].ability}</p>`).join('') || '<p>Ordinary. Scores its base value of 10.</p>'}`
+    : '<b>Empty point</b>';
+  const markBlock = marks.length
+    ? `<p class="meta">Position engravings</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}`
+    : '<p class="meta">No engravings</p>';
+  return `${stoneBlock}${markBlock}`;
 }
 
 function titleMarkup(): string {
@@ -487,9 +599,10 @@ function howMarkup(): string {
     <h2>Lines, then again</h2>
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
-    <p>A move that finishes a mill scores 10 extra points before any multipliers. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
+    <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
+    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there.</p>
     ${shuttleMarkup()}
-    <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and a deeper cut in every mill.</p>
+    <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
     <p>Three ordinary stones score 10 + 10 + 10. Special stones and relics change that arithmetic, not the board.</p>
     <button type="button" class="btn" data-act="title">Back</button>
@@ -502,7 +615,7 @@ function playMarkup(): string {
     const to = POSITIONS[mill[2]];
     return `<line id="mill-${id}" class="mill" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
   }).join('');
-  const seats = POSITIONS.map((point) => `<button type="button" class="seat" data-act="seat" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}"></button>`).join('');
+  const seats = POSITIONS.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}"></button>`).join('');
   return `<div class="table">
     <header class="topbar">
       <div class="brand">NINEFOLD</div>
@@ -519,6 +632,7 @@ function playMarkup(): string {
         <div class="face">
           <svg class="board-svg" viewBox="0 0 100 100">${lines}</svg>
           <div class="seats">${seats}</div>
+          <div class="marks" id="marks"></div>
           <div class="pieces"></div>
           <div class="preview-stone" hidden></div>
           <div class="forecast" hidden></div>
@@ -566,13 +680,18 @@ function endMarkup(model: Model): string {
   </section></div>`;
 }
 
+function offerRow(title: string, cards: string): string {
+  if (!cards) return '';
+  return `<section class="shop-section"><h3>${title}</h3><div class="offers">${cards}</div></section>`;
+}
+
 function shopMarkup(model: Model): string {
   const shop = model.shop;
   if (!shop) return '';
-  const noOrdinary = model.ordinary.length === 0;
   const stones = shop.stones.map((offer, index) => {
     const def = STONE_DEFS[offer.type];
-    const disabled = offer.sold || model.money < 3 || noOrdinary;
+    const noneLeft = model.bag.every((stone) => hasEnhancement(stone, offer.type));
+    const disabled = offer.sold || model.money < 3 || noneLeft;
     return `<article class="offer${offer.sold ? ' sold' : ''}">
       <h3>${def.name}</h3>
       <p>${def.ability}</p>
@@ -588,35 +707,74 @@ function shopMarkup(model: Model): string {
       <button type="button" class="btn" data-act="buy-relic" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : 'Take · $5'}</button>
     </article>`;
   }).join('');
-  const millDisabled = shop.millSold || model.money < 4;
+  const engravings = shop.engravings.map((offer, index) => {
+    const def = ENGRAVING_DEFS[offer.id];
+    const disabled = offer.sold || model.money < def.price;
+    return `<article class="offer${offer.sold ? ' sold' : ''}">
+      <h3>${engravingMark(offer.id)} ${def.name}</h3>
+      <p>${def.effect}</p>
+      <button type="button" class="btn" data-act="buy-engraving" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Cut' : `Engrave · $${def.price}`}</button>
+    </article>`;
+  }).join('');
+  const kept = model.millUpgrade > 0 ? `<p>An older mill cut still adds +${model.millUpgrade} to every mill.</p>` : '';
   return `<div class="sheet" data-act="sheet">
     <p class="eyebrow">The workshop</p>
     <h2>Round ${model.round} cleared</h2>
     <p>Scored ${model.roundScore} against ${model.target}. The table pays $${model.lastReward}. Purse $${model.money}.</p>
-    <div class="offers">
-      ${stones}
-      ${relics}
-      <article class="offer${shop.millSold ? ' sold' : ''}">
-        <h3>Mill cut</h3>
-        <p>Every mill scores +10 for the rest of the run. The current cut is +${model.millUpgrade}.</p>
-        <button type="button" class="btn" data-act="buy-mill" ${millDisabled ? 'disabled' : ''}>${shop.millSold ? 'Cut' : 'Deepen · $4'}</button>
-      </article>
-    </div>
+    ${kept}
+    ${offerRow('Relics', relics)}
+    ${offerRow('Stone enhancements', stones)}
+    ${offerRow('Board engravings', engravings)}
     <div class="sheet-actions"><button type="button" class="btn primary" data-act="leave">Leave</button></div>
   </div>`;
 }
 
 function stonePickMarkup(model: Model): string {
-  const cards = model.ordinary.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}">
+  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}">
     ${stoneSvg(stone)}
     <strong>${stone.color}</strong>
-    <span>base ${stone.baseValue}</span>
+    <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
   return `<div class="sheet" data-act="sheet">
     <p class="eyebrow">Inscription</p>
-    <h2>Choose an ordinary stone</h2>
+    <h2>Choose a stone</h2>
+    <p>The cut is added. A stone can carry more than one.</p>
     <div class="picker-grid">${cards}</div>
     <div class="sheet-actions"><button type="button" class="btn" data-act="cancel-pick">Cancel</button></div>
+  </div>`;
+}
+
+function engravingPickMarkup(model: Model): string {
+  const picking = model.picking?.kind === 'engraving' ? model.picking : null;
+  const offer = model.shop?.engravings[picking?.offer ?? -1];
+  if (!picking || !offer) return '';
+  const def = ENGRAVING_DEFS[offer.id];
+  const lines = MILLS.map((mill) => {
+    const from = POSITIONS[mill[0]];
+    const to = POSITIONS[mill[2]];
+    return `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
+  }).join('');
+  const seats = POSITIONS.map((point) => {
+    const marks = model.engravings[point.id] ?? [];
+    const taken = marks.includes(offer.id);
+    const selected = picking.pos === point.id;
+    const icons = marks.map((id) => engravingMark(id)).join('');
+    return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''}>${icons}</button>`;
+  }).join('');
+  const chosen = picking.pos == null ? 'Choose an open point.' : `Point ${picking.pos + 1}: ${(model.engravings[picking.pos] ?? []).map((id) => ENGRAVING_DEFS[id].name).concat(def.name).join(' · ')}`;
+  return `<div class="sheet" data-act="sheet">
+    <p class="eyebrow">Engraving · $${def.price}</p>
+    <h2>${def.name}</h2>
+    <p>${def.effect}</p>
+    <div class="install-face">
+      <svg viewBox="0 0 100 100">${lines}</svg>
+      ${seats}
+    </div>
+    <p>${chosen}</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" data-act="confirm-engraving" ${picking.pos == null ? 'disabled' : ''}>Cut it here</button>
+      <button type="button" class="btn" data-act="cancel-pick">Cancel</button>
+    </div>
   </div>`;
 }
 
@@ -639,9 +797,9 @@ function shuttleMarkup(): string {
 
 function bagMarkup(model: Model): string {
   const cards = model.bag.length
-    ? model.bag.map((stone) => `<div class="pick" data-tip="stone" data-type="${stone.type}" data-color="${stone.color}" data-base="${stone.baseValue}">
+    ? model.bag.map((stone) => `<div class="pick" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
         ${stoneSvg(stone)}
-        <strong>${STONE_DEFS[stone.type].name}</strong>
+        <strong>${stoneTitle(stone)}</strong>
         <span class="swatch ${stone.color}">${stone.color} · ${stone.baseValue}</span>
       </div>`).join('')
     : '<p class="quiet">The bag is empty</p>';
@@ -661,9 +819,9 @@ function shopKey(model: Model): string {
     model.money,
     model.millUpgrade,
     model.roundScore,
-    shop.millSold,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     model.relics.join(','),
   ].join('|');
 }
@@ -682,6 +840,9 @@ function debugMarkup(): string {
     <label>Stone <select id="dbg-stone"></select></label>
     <label>Type <select id="dbg-type">${types}</select></label>
     <button type="button" class="btn" data-act="debug-upgrade">Upgrade</button>
+    <label>Engraving <select id="dbg-engraving">${ENGRAVING_IDS.map((id) => `<option value="${id}">${ENGRAVING_DEFS[id].name}</option>`).join('')}</select></label>
+    <label>Point <input id="dbg-engraving-pos" inputmode="numeric" value="1" /></label>
+    <button type="button" class="btn" data-act="debug-engraving">Engrave point</button>
     <label>Target <input id="dbg-target" inputmode="numeric" /></label>
     <button type="button" class="btn" data-act="debug-target">Set target</button>
     <label>Actions <input id="dbg-actions" inputmode="numeric" /></label>

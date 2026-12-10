@@ -467,7 +467,70 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   animation: rise 760ms ease-out forwards;
 }
 
+.marks { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.mark-cluster { position: absolute; width: 18%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.engrave {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  color: #e4c98a;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.engrave-art { width: 100%; height: 100%; display: block; }
+.mark-cluster.lit .engrave { color: #fff6df; filter: drop-shadow(0 0 5px #ffe7a8); }
+.offer h3 { display: flex; align-items: center; gap: 6px; }
+.offer h3 .engrave-art { width: 16px; height: 16px; }
+.shop-section { margin-top: 14px; }
+.shop-section h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.shop-section .offers { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.install-face {
+  position: relative;
+  width: min(440px, 100%);
+  aspect-ratio: 1;
+  margin: 12px auto;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 220, 160, 0.08), transparent 46%),
+    #24180f;
+}
+.install-face svg { position: absolute; inset: 8%; width: 84%; height: 84%; }
+.install-face line { stroke: rgba(243, 230, 208, 0.88); stroke-width: 0.9; }
+.pick-seat {
+  position: absolute;
+  width: 7.2%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid #e4c98a;
+  background: #120c08;
+  padding: 0;
+  color: #e4c98a;
+}
+.pick-seat.taken { opacity: 0.35; }
+.pick-seat.chosen { background: #c9a15a; color: #1a100c; }
+.pick-seat .engrave-art { width: 11px; height: 11px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.drag-ghost {
+  position: fixed;
+  z-index: 40;
+  width: 74px;
+  height: 74px;
+  transform: translate(-50%, -60%);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45));
+}
+.drag-ghost[hidden] { display: none; }
+
 .float.gold { color: #ffe7a8; font-size: 22px; }
+.float.royal { color: #fff1c9; font-size: 28px; text-shadow: 0 0 10px rgba(255, 220, 150, 0.8), 0 2px 4px #000; }
 .float.surge {
   color: #fff6df;
   font-size: 32px;

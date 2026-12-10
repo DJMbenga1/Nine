@@ -1,13 +1,14 @@
 import { createSounds, unlockAudio } from './audio';
-import { millCenter, POSITIONS } from './game/board';
-import { MOVEMENT_BONUS } from './game/defs';
+import { emptyEngravings, millCenter, POSITIONS } from './game/board';
+import { hasEnhancement } from './game/defs';
 import {
-  buyMill,
+  buyEngraving,
   buyRelic,
   buyStone,
   continueEndless,
   createRun,
   discardStone,
+  grantEngraving,
   grantMoney,
   grantRelic,
   leaveShop,
@@ -22,7 +23,7 @@ import {
   setTarget,
   upgradeStone,
 } from './game/game';
-import type { ActionResult, ActionScore, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, EngravingId, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
 import { createView, type Model } from './view';
 
 interface Session {
@@ -43,6 +44,8 @@ interface Session {
   hot: string | null;
   pop: string | null;
   banner: string | null;
+  lit: number[];
+  dragEndedAt: number;
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
 }
@@ -67,6 +70,8 @@ const session: Session = {
   hot: null,
   pop: null,
   banner: null,
+  lit: [],
+  dragEndedAt: 0,
   shake: false,
   snap: null,
 };
@@ -88,18 +93,19 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   selectHand(index) {
-    if (!playing()) return;
+    if (!playing() || swallowed()) return;
     session.selectedPos = null;
     session.selectedHand = session.selectedHand === index ? null : index;
     paint();
   },
   piece(pos) {
-    if (!playing()) return;
+    if (!playing() || swallowed()) return;
     session.selectedHand = null;
     session.selectedPos = session.selectedPos === pos ? null : pos;
     paint();
   },
   seat(pos) {
+    if (swallowed()) return;
     const game = session.game;
     if (!playing() || !game) return;
     if (session.selectedHand != null && placementTargets(game).includes(pos)) {
@@ -134,7 +140,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   buyStone(offer) {
     const game = session.game;
     if (!game || game.phase !== 'shop' || session.animating) return;
-    if (!game.bag.some((stone) => stone.type === 'ordinary')) return;
+    const offerType = game.shop?.stones[offer]?.type;
+    if (!offerType || !game.bag.some((stone) => !hasEnhancement(stone, offerType))) return;
     session.picking = { kind: 'stone', offer };
     paint();
   },
@@ -161,14 +168,72 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.picking = null;
     paint();
   },
-  buyMill() {
+  buyEngraving(offer) {
     const game = session.game;
-    if (!game) return;
-    const result = buyMill(game);
+    if (!game || game.phase !== 'shop' || !game.shop) return;
+    const item = game.shop.engravings[offer];
+    if (!item || item.sold) return;
+    session.picking = { kind: 'engraving', offer, pos: null };
+    paint();
+  },
+  chooseEngraving(pos) {
+    const game = session.game;
+    const picking = session.picking;
+    if (!game?.shop || picking?.kind !== 'engraving') return;
+    const id = game.shop.engravings[picking.offer]?.id;
+    if (!id || game.engravings[pos]?.includes(id)) return;
+    session.picking = { kind: 'engraving', offer: picking.offer, pos };
+    paint();
+  },
+  confirmEngraving() {
+    const game = session.game;
+    const picking = session.picking;
+    if (!game || picking?.kind !== 'engraving' || picking.pos == null) return;
+    const result = buyEngraving(game, picking.offer, picking.pos);
     if (!result.ok) return;
     session.game = result.state;
+    session.picking = null;
     sound.buy();
     paint();
+  },
+  dragStart(token) {
+    if (!playing()) return;
+    const [kind, raw] = token.split(':');
+    const index = Number(raw);
+    if (!Number.isInteger(index)) return;
+    session.selectedHand = kind === 'hand' ? index : null;
+    session.selectedPos = kind === 'board' ? index : null;
+    paint();
+  },
+  dragHover(pos) {
+    if (session.hover === pos) return;
+    session.hover = pos;
+    paint();
+  },
+  canDrop(pos) {
+    const game = session.game;
+    if (!playing() || !game) return false;
+    if (session.selectedHand != null) return placementTargets(game).includes(pos);
+    if (session.selectedPos != null) return moveTargets(game, session.selectedPos).includes(pos);
+    return false;
+  },
+  drop(pos) {
+    const game = session.game;
+    if (!playing() || !game) return;
+    if (session.selectedHand != null && placementTargets(game).includes(pos)) {
+      void resolve(placeStone(game, session.selectedHand, pos));
+      return;
+    }
+    if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
+      void resolve(moveStone(game, session.selectedPos, pos));
+    }
+  },
+  dragEnd() {
+    session.dragEndedAt = performance.now();
+    if (!session.animating) {
+      clearSelection();
+      paint();
+    }
   },
   leave() {
     if (!session.game || session.game.phase !== 'shop') return;
@@ -197,6 +262,10 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   debugUpgrade(id, type: StoneType) {
     if (!session.game || session.animating) return;
     adopt(upgradeStone(session.game, id, type));
+  },
+  debugEngraving(id: EngravingId, pos: number) {
+    if (!session.game || session.animating) return;
+    adopt(grantEngraving(session.game, pos - 1, id));
   },
   debugTarget(target) {
     if (!session.game || session.animating) return;
@@ -272,19 +341,17 @@ async function resolve(result: ActionResult) {
     let cursor = session.shownScore;
     for (const mill of score.mills) {
       session.glow = [{ id: mill.millId, color: mill.color }];
+      session.lit = [...new Set(mill.hits.map((hit) => hit.position))];
       paint();
       for (const part of mill.parts) {
         session.hot = part.stoneId;
-        view.floatAt(POSITIONS[part.position].x, POSITIONS[part.position].y, `+${part.amount}`, part.color);
+        const tone = part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
+        view.floatAt(POSITIONS[part.position].x, POSITIONS[part.position].y, `+${part.amount}`, tone);
         paint();
         await wait(70);
       }
       session.hot = null;
       const center = millCenter(mill.millId);
-      const movement = mill.flats.find((flat) => flat.label === 'Movement');
-      if (movement) {
-        view.floatAt(center.x, Math.max(8, center.y - 10), `Move +${movement.amount}`, 'move');
-      }
       const detail = breakdownLabel(mill);
       if (detail) view.floatAt(center.x, center.y - 4, detail, 'detail');
       view.floatAt(center.x, center.y + (detail ? 7 : 0), String(mill.total), mill.total >= 120 ? 'surge' : 'gold');
@@ -294,7 +361,7 @@ async function resolve(result: ActionResult) {
       await wait(mill.total >= 120 ? 120 : 70);
     }
     showGrowth(score);
-    if (score.rubyGains.length > 0 || score.money.length > 0) {
+    if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
       paint();
       await wait(180);
     }
@@ -382,6 +449,8 @@ function present(): Model {
     money: session.snap?.money ?? game?.money ?? 0,
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,
+    engravings: game?.engravings ?? emptyEngravings(),
+    lit: session.lit,
     board,
     hand,
     bagCount: session.snap?.bagCount ?? game?.bag.length ?? 0,
@@ -407,17 +476,29 @@ function present(): Model {
     bagOpen: session.bagOpen,
     shop: game?.shop ?? null,
     picking: session.picking,
+    eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,
     scorePulse: session.scorePulse,
     stats: game ? statsOf(game) : null,
     stones: game ? sortStones([...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone)]) : [],
-    ordinary: bag.filter((stone) => stone.type === 'ordinary'),
   };
 }
 
+function eligibleStones(game: GameState | null): Stone[] {
+  if (!game?.shop || session.picking?.kind !== 'stone') return [];
+  const type = game.shop.stones[session.picking.offer]?.type;
+  if (!type) return [];
+  return sortStones(game.bag.filter((stone) => !hasEnhancement(stone, type)));
+}
+
 function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {
-  if (!game || !playingNow || session.selectedPos == null) return [];
+  if (!game || !playingNow) return [];
+  if (session.selectedHand != null) {
+    const index = session.selectedHand;
+    return legal.filter((pos) => (previewPlace(game, index, pos)?.mills.length ?? 0) > 0);
+  }
+  if (session.selectedPos == null) return [];
   const from = session.selectedPos;
   return legal.filter((pos) => (previewMove(game, from, pos)?.mills.length ?? 0) > 0);
 }
@@ -440,13 +521,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const stone = session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   return {
     mills: score?.mills.map((mill) => ({ id: mill.millId, color: mill.color })) ?? [],
-    forecast: score && score.points > 0
-      ? {
-          pos: session.hover,
-          points: score.points,
-          move: score.mills.some((mill) => mill.flats.some((flat) => flat.amount === MOVEMENT_BONUS && flat.label === 'Movement')),
-        }
-      : null,
+    forecast: score && score.points > 0 ? { pos: session.hover, points: score.points } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
 }
@@ -495,6 +570,7 @@ function clearFx() {
   session.hot = null;
   session.pop = null;
   session.banner = null;
+  session.lit = [];
   session.shake = false;
   session.scorePulse = false;
 }
@@ -514,8 +590,22 @@ function showGrowth(score: ActionScore) {
     const point = pos >= 0 ? POSITIONS[pos] : { x: 50, y: 50 };
     view.floatAt(point.x, Math.max(8, point.y - 8), `Ruby +${gain.amount}`, 'ruby');
   }
+  for (const gain of score.infusionGains) {
+    const pos = board.findIndex((stone) => stone?.id === gain.stoneId);
+    const point = pos >= 0 ? POSITIONS[pos] : { x: 50, y: 50 };
+    view.floatAt(point.x, point.y + 7, `Infusion +${gain.amount}`, 'ruby');
+  }
+  for (const gain of score.money) {
+    if (gain.source !== 'Gilded' || gain.position == null) continue;
+    const point = POSITIONS[gain.position];
+    view.floatAt(point.x, point.y + 8, `Gilded +$${gain.amount}`, 'purse');
+  }
   const purse = score.money.reduce((sum, gain) => sum + gain.amount, 0);
   if (purse > 0) view.floatAt(50, 14, `+$${purse}`, 'purse');
+}
+
+function swallowed(): boolean {
+  return performance.now() - session.dragEndedAt < 350;
 }
 
 function wait(ms: number): Promise<void> {
