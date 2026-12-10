@@ -104,4 +104,11 @@ describe('the Shopkeeper does not repeat himself', () => {
       for (const line of pool) expect(line).not.toMatch(outside);
     }
   });
+
+  it('never remarks on the practitioner\'s money, even when a price is out of reach (0.11)', () => {
+    const purse = /(\$|\b(money|purse|coins?|dollars?|afford|enough|cheap|expensive|poor|rich|count that)\b|a little more)/i;
+    for (const pool of Object.values(LINES)) {
+      for (const line of pool) expect(line).not.toMatch(purse);
+    }
+  });
 });

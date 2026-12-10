@@ -50,6 +50,30 @@ function out(ctx: AudioContext): AudioNode {
   return bus ?? ctx.destination;
 }
 
+/*
+ * Voices. A long cascade can ask for more notes than anyone can hear at once, and every one is a
+ * set of live nodes. Musical voices (tines, plucks, harmonics) stop being added past MUSIC_VOICES;
+ * the short tactile sounds keep a little headroom above that, so a click is never lost to a run.
+ * A note that cannot sound is simply not started. Nothing is cut off mid-ring.
+ */
+const MUSIC_VOICES = 32;
+const ALL_VOICES = 48;
+let voices = 0;
+
+function room(limit: number): boolean {
+  return voices < limit;
+}
+
+function hold(node: AudioScheduledSourceNode): void {
+  voices += 1;
+  node.addEventListener('ended', () => { voices = Math.max(0, voices - 1); }, { once: true });
+}
+
+/** How many voices are sounding or scheduled, for the debug panel and the performance check. */
+export function liveVoices(): number {
+  return voices;
+}
+
 export function unlockAudio(): void {
   const ctx = audio();
   if (ctx && !warmed) {
@@ -108,6 +132,7 @@ interface TineOpts {
 
 /** A struck steel tine: a sine, plus a bright inharmonic ping that dies at once. */
 function tine(ctx: AudioContext, frequency: number, delay: number, opts: TineOpts = {}): void {
+  if (!room(MUSIC_VOICES)) return;
   const t = ctx.currentTime + delay;
   const gain = opts.gain ?? 0.07;
   const decay = opts.decay ?? 0.9;
@@ -144,18 +169,42 @@ function tine(ctx: AudioContext, frequency: number, delay: number, opts: TineOpt
   ping.connect(pingAmp);
   pingAmp.connect(out(ctx));
 
+  hold(body);
   body.start(t);
   body.stop(t + decay + 0.05);
   ping.start(t);
   ping.stop(t + 0.08);
 }
 
+/*
+ * A burst of noise that dies away. The bursts come in a handful of lengths, so each length is
+ * rendered three times and kept, instead of a fresh buffer on every rustle and tick.
+ */
+const bursts = new Map<string, AudioBuffer>();
+let burstCtx: AudioContext | null = null;
+
+function burst(ctx: AudioContext, count: number): AudioBuffer {
+  if (burstCtx !== ctx) {
+    bursts.clear();
+    burstCtx = ctx;
+  }
+  const key = `${count}|${Math.floor(Math.random() * 3)}`;
+  let buffer = bursts.get(key);
+  if (!buffer) {
+    if (bursts.size > 96) bursts.clear();
+    buffer = ctx.createBuffer(1, count, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < count; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / count) ** 2;
+    bursts.set(key, buffer);
+  }
+  return buffer;
+}
+
 function noise(ctx: AudioContext, delay: number, duration: number, gain: number, type: BiquadFilterType, freq: number, toFreq = freq, q = 1): void {
+  if (!room(ALL_VOICES)) return;
   const t = ctx.currentTime + delay;
   const count = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, count, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < count; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / count) ** 2;
+  const buffer = burst(ctx, count);
   const source = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
   const amp = ctx.createGain();
@@ -168,10 +217,12 @@ function noise(ctx: AudioContext, delay: number, duration: number, gain: number,
   source.connect(filter);
   filter.connect(amp);
   amp.connect(out(ctx));
+  hold(source);
   source.start(t);
 }
 
 function thunk(ctx: AudioContext, delay: number, frequency: number, gain: number): void {
+  if (!room(ALL_VOICES)) return;
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
@@ -183,6 +234,7 @@ function thunk(ctx: AudioContext, delay: number, frequency: number, gain: number
   amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
   osc.connect(amp);
   amp.connect(out(ctx));
+  hold(osc);
   osc.start(t);
   osc.stop(t + 0.14);
 }
@@ -314,6 +366,7 @@ interface PluckOpts {
 }
 
 function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: PluckOpts = {}): void {
+  if (!room(MUSIC_VOICES)) return;
   const t = ctx.currentTime + delay;
   const { buffer, actual } = pluckBuffer(ctx, frequency, opts.bright ?? 0.6, opts.t60 ?? 2.4);
   const source = ctx.createBufferSource();
@@ -341,12 +394,14 @@ function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: 
     node = panner;
   }
   node.connect(stringBus(ctx));
+  hold(source);
   source.start(t);
   source.stop(t + buffer.duration / source.playbackRate.value + 0.05);
 }
 
 /** A natural harmonic: a finger barely touching the string over the fret. A pure chime. */
 function harmonic(ctx: AudioContext, frequency: number, delay: number, gain: number, decay = 1.8): void {
+  if (!room(MUSIC_VOICES)) return;
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
@@ -357,12 +412,14 @@ function harmonic(ctx: AudioContext, frequency: number, delay: number, gain: num
   amp.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   osc.connect(amp);
   amp.connect(stringBus(ctx));
+  hold(osc);
   osc.start(t);
   osc.stop(t + decay + 0.05);
 }
 
 /** The amp, too close to the string: a slow swell that sings on. */
 function feedback(ctx: AudioContext, frequency: number, delay: number, gain: number): void {
+  if (!room(MUSIC_VOICES)) return;
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
@@ -379,6 +436,7 @@ function feedback(ctx: AudioContext, frequency: number, delay: number, gain: num
   amp.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
   osc.connect(amp);
   amp.connect(stringBus(ctx));
+  hold(osc);
   osc.start(t);
   lfo.start(t);
   osc.stop(t + 1.65);

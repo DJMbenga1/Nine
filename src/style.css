@@ -1983,6 +1983,34 @@ svg.tally { height: 20px; }
   clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px));
 }
 .den-purse .coins { width: 42px; height: 66px; }
+/* The slip by the purse after a purchase: what, how much, and where it went. */
+.sale-slip {
+  position: absolute;
+  z-index: 12;
+  margin: 0;
+  padding: 5px 12px 6px;
+  transform: translate(-50%, -100%) rotate(-2deg);
+  font-family: var(--hand);
+  font-size: 19px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--lacquer);
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: 3px 4px 0 var(--shade);
+  pointer-events: none;
+  animation: sale-slip 2900ms ease both;
+}
+.sale-slip b { font-family: var(--label); font-weight: 400; font-size: 15px; letter-spacing: 0.04em; }
+.sale-slip .sale-price { color: var(--oxblood); font-weight: 600; }
+.sale-slip i { display: block; font-style: normal; font-size: 17px; color: var(--umber); }
+@keyframes sale-slip {
+  0% { opacity: 0; transform: translate(-50%, -80%) rotate(-2deg); }
+  10% { opacity: 1; transform: translate(-50%, -100%) rotate(-2deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -112%) rotate(-2deg); }
+}
 .den-purse b { display: block; font-family: var(--figure); font-weight: 700; font-size: 34px; color: var(--gilt); line-height: 1; text-shadow: 2px 3px 0 var(--lacquer); }
 .den-purse span { font-family: var(--hand); font-size: 19px; color: var(--bone); }
 
@@ -2761,6 +2789,10 @@ body.debug-on .den-leave { right: 276px; }
 }
 .card-face { position: relative; width: 150px; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
 .card-text .hand-eyebrow { font-size: 21px; }
+.card-text .hand-eyebrow.looking { color: var(--lapis); }
+.card-look { margin-left: 10px; font-family: var(--hand); font-size: 16px; color: var(--umber); }
+.card-stat { font-family: var(--hand); font-size: 17px; color: var(--umber); white-space: nowrap; }
+.cabinet-card.previewing { box-shadow: 6px 8px 0 var(--shade), inset 0 0 0 2px rgba(36, 70, 111, 0.35); }
 .card-blurb { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
 .card-rule { margin: 0; padding-top: 6px; border-top: 1px dashed var(--umber); font-family: var(--hand); font-size: 21px; line-height: 1.1; color: var(--oxblood); }
 .card-tool { width: 130px; height: 130px; filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.6)); }

@@ -82,13 +82,14 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Let me know how you get on.',
     'Thank you, my friend.',
   ],
+  // When a price is out of reach he never mentions the purse: he simply offers something else.
   short: [
-    'You haven\'t quite enough.',
     'Perhaps another time.',
-    'Let me count that again.',
+    'There\'s no hurry at all.',
     'I can show you something else.',
-    'A little more, I\'m afraid.',
+    'Something else might suit you today.',
     'Have a look at the others.',
+    'Oh, there\'s plenty more to see.',
   ],
   leave: [
     'Good fortune to you.',

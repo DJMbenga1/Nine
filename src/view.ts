@@ -599,6 +599,37 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     return best?.seat ?? null;
   }
 
+  /** Pointing at or focusing a slot in the cabinet shows it on the card; leaving puts the choice back. */
+  let looking = '';
+  function previewSlot(slot: HTMLElement | null) {
+    const card = root.querySelector('#cabinet-card') as HTMLElement | null;
+    if (!card || !model) return;
+    const boardId = (slot?.dataset.board as BoardId | undefined) ?? model.choice.board;
+    const instrumentId = (slot?.dataset.instrument as InstrumentId | undefined) ?? model.choice.instrument;
+    const previewing = slot?.dataset.board && boardId !== model.choice.board ? 'board'
+      : slot?.dataset.instrument && instrumentId !== model.choice.instrument ? 'instrument' : null;
+    const key = `${boardId}|${instrumentId}|${previewing}`;
+    if (key === looking) return;
+    looking = key;
+    card.innerHTML = cabinetCard(boardId, instrumentId, previewing);
+    card.classList.toggle('previewing', !!previewing);
+  }
+  root.addEventListener('pointerover', (event) => {
+    const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
+    if (slot) previewSlot(slot);
+  });
+  root.addEventListener('pointerout', (event) => {
+    const slot = (event.target as HTMLElement).closest?.('.cabinet .slot');
+    if (slot && !(event.relatedTarget as HTMLElement | null)?.closest?.('.cabinet .slot')) previewSlot(null);
+  });
+  root.addEventListener('focusin', (event) => {
+    const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
+    if (slot) previewSlot(slot);
+  });
+  root.addEventListener('focusout', (event) => {
+    if ((event.target as HTMLElement).closest?.('.cabinet .slot') && !(event.relatedTarget as HTMLElement | null)?.closest?.('.cabinet .slot')) previewSlot(null);
+  });
+
   root.addEventListener('pointerover', (event) => {
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
     if (performance.now() < panUntil || pointerDrag?.active) return;
@@ -1072,6 +1103,28 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     eerieTimer = window.setTimeout(eerie, 20000 + Math.random() * 20000);
   }
 
+  /**
+   * A paper slip by the purse after each purchase: what was bought, what it cost, and where it went,
+   * read off the ware's own tag and its tray's placard so it always agrees with the counter.
+   */
+  function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect) {
+    if (!ware) return;
+    const name = (ware.querySelector('.tag b')?.childNodes[0]?.textContent ?? '').trim();
+    const price = ware.querySelector('.price b')?.textContent?.trim() ?? '';
+    const where = ware.closest('.counter-tray')?.querySelector('.placard span')?.textContent?.trim() ?? '';
+    if (!name) return;
+    den.querySelectorAll('.sale-slip').forEach((slip) => slip.remove());
+    const slip = document.createElement('p');
+    slip.className = 'sale-slip';
+    slip.setAttribute('role', 'status');
+    const pr = purse.getBoundingClientRect();
+    slip.style.left = `${(pr.left - box.left + pr.width / 2).toFixed(0)}px`;
+    slip.style.top = `${(pr.top - box.top).toFixed(0)}px`;
+    slip.innerHTML = `<b>${name}</b> <span class="sale-price">${price === '$0' ? 'free' : `−${price}`}</span>${where ? `<i>${where}</i>` : ''}`;
+    den.appendChild(slip);
+    window.setTimeout(() => slip.remove(), prefersStill() ? 2600 : 2900);
+  }
+
   function snatch(kind: WareKind, offer: number) {
     const den = root.querySelector('.den') as HTMLElement | null;
     const svg = root.querySelector('#snatch') as SVGSVGElement | null;
@@ -1080,7 +1133,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!den || !svg || !art || !purse) return;
     const ware = den.querySelector(`.ware[data-kind="${kind}"][data-offer="${offer}"] .object`) as HTMLElement | null;
     const box = den.getBoundingClientRect();
-    if (ware) drop(ware, box);
+    if (ware) {
+      receipt(den, ware.closest('.ware') as HTMLElement, purse, box);
+      drop(ware, box);
+    }
     const traderEl = root.querySelector('.trader') as HTMLElement;
     traderEl.classList.remove('pleased');
     void traderEl.offsetWidth;
@@ -2481,10 +2537,40 @@ function playMarkup(model: Model): string {
 
 /* ───────────────────────── the cabinet ───────────────────────── */
 
+/** Each instrument's rule in a few words, under its name in the cabinet, the way a board shows its points and lines. */
+const INSTRUMENT_GIST: Record<InstrumentId, string> = {
+  astrolabe: 'new lines, +10 each',
+  carillon: 'every third action',
+  balance: 'even colors pay',
+  automaton: '−2 actions, refunds',
+  prism: 'mills make wilds',
+  reckoner: 'formations add +5',
+};
+
+/**
+ * The card under the cabinet: the chosen board and instrument, or, while a slot is pointed at or
+ * focused, that one in its place, so two can be compared without choosing either.
+ */
+function cabinetCard(boardId: BoardId, instrumentId: InstrumentId, previewing: 'board' | 'instrument' | null): string {
+  const board = boardOf(boardId);
+  const instrument = INSTRUMENT_DEFS[instrumentId];
+  const look = (kind: 'board' | 'instrument') => (previewing === kind ? '<span class="card-look">looking · press to choose</span>' : '');
+  return `<div class="card-face board-${board.id}">${miniFace(board, 4)}</div>
+      <div class="card-text">
+        <p class="hand-eyebrow${previewing === 'board' ? ' looking' : ''}">${board.name}${look('board')}</p>
+        <p class="card-blurb">${board.blurb} <span class="card-stat">${board.points.length} points · ${board.mills.length} lines</span></p>
+        <p class="card-flavor">${BOARD_FLAVOR[board.id]}</p>
+        <p class="hand-eyebrow${previewing === 'instrument' ? ' looking' : ''}">${instrument.name}${look('instrument')}</p>
+        <p class="card-blurb">${instrument.blurb}</p>
+        <p class="card-flavor">${INSTRUMENT_FLAVOR[instrumentId]}</p>
+        <p class="card-rule">${instrument.ability}</p>
+      </div>
+      <div class="card-tool inst-${instrumentId}">${instrumentArt(instrumentId, 11, 'instrument-art big')}</div>`;
+}
+
 /** Before a run: a cabinet of six board plates and six instruments, each in its own velvet slot. */
 function cabinetMarkup(model: Model): string {
   const board = boardOf(model.choice.board);
-  const instrument = INSTRUMENT_DEFS[model.choice.instrument];
   const plates = BOARD_IDS.map((id, i) => {
     const geometry = boardOf(id);
     const chosen = id === model.choice.board;
@@ -2499,6 +2585,7 @@ function cabinetMarkup(model: Model): string {
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${instrumentArt(id, i + 3)}</span>
       <b>${INSTRUMENT_DEFS[id].name}</b>
+      <span class="slot-meta">${INSTRUMENT_GIST[id]}</span>
     </button>`;
   }).join('');
   return `<div class="screen cabinet-screen"><section class="cabinet">
@@ -2517,19 +2604,7 @@ function cabinetMarkup(model: Model): string {
         <div class="slots tools">${tools}</div>
       </div>
     </div>
-    <div class="cabinet-card">
-      <div class="card-face board-${board.id}">${miniFace(board, 4)}</div>
-      <div class="card-text">
-        <p class="hand-eyebrow">${board.name}</p>
-        <p class="card-blurb">${board.blurb}</p>
-        <p class="card-flavor">${BOARD_FLAVOR[board.id]}</p>
-        <p class="hand-eyebrow">${instrument.name}</p>
-        <p class="card-blurb">${instrument.blurb}</p>
-        <p class="card-flavor">${INSTRUMENT_FLAVOR[model.choice.instrument]}</p>
-        <p class="card-rule">${instrument.ability}</p>
-      </div>
-      <div class="card-tool inst-${model.choice.instrument}">${instrumentArt(model.choice.instrument, 11, 'instrument-art big')}</div>
-    </div>
+    <div class="cabinet-card" id="cabinet-card" aria-live="polite">${cabinetCard(board.id, model.choice.instrument, null)}</div>
     <div class="menu">
       ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
       ${keyButton('title', 'Return to the study')}
