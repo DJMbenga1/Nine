@@ -63,11 +63,16 @@ export function completeMillIds(
   board: readonly (Stone | null)[],
   engravings?: readonly (readonly EngravingId[])[],
   geometry: BoardGeometry = CLASSIC,
+  wildIds: readonly string[] = [],
 ): number[] {
   const ids: number[] = [];
   for (let i = 0; i < geometry.mills.length; i++) {
     const mill = geometry.mills[i];
-    const wilds = mill.map((pos) => engravings?.[pos]?.includes('prismatic') ?? false);
+    const wilds = mill.map((pos) => {
+      const stone = board[pos];
+      const engraved = engravings?.[pos]?.includes('prismatic') ?? false;
+      return engraved || (!!stone && wildIds.includes(stone.id));
+    });
     if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds)) ids.push(i);
   }
   return ids;

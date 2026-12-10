@@ -20,6 +20,7 @@ import {
   hasRelic,
   targetForRound,
 } from './defs';
+import { emptyInstrument, emptyPulse, formationsScored, roundInstrument } from './instruments';
 import { nextInt, shuffle } from './rng';
 import { evaluateTransition } from './scoring';
 import type {
@@ -28,6 +29,7 @@ import type {
   BoardId,
   Color,
   GameState,
+  InstrumentId,
   EngravingId,
   FormationId,
   Motion,
@@ -44,11 +46,13 @@ const COLORS: readonly Color[] = ['red', 'blue', 'green'];
 
 export interface RunOptions {
   board?: BoardId;
+  instrument?: InstrumentId;
 }
 
 export function createRun(seed: number, options: RunOptions = {}): GameState {
   const normalized = seed >>> 0;
   const boardId = options.board ?? 'classic';
+  const instrumentId = options.instrument ?? 'astrolabe';
   const geometry = boardOf(boardId);
   const opened = startingStones({ state: normalized });
   const state: GameState = {
@@ -59,10 +63,12 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     score: 0,
     runScore: 0,
     target: targetForRound(1),
-    actions: STARTING_ACTIONS,
+    actions: allowance(instrumentId, []),
     money: STARTING_MONEY,
     millUpgrade: 0,
     boardId,
+    instrumentId,
+    instrument: emptyInstrument(),
     engravings: emptyEngravings(geometry),
     mastery: emptyFormationLevels(1),
     formationCounts: emptyFormationLevels(0),
@@ -196,6 +202,10 @@ export function discardStone(state: GameState, handIndex: number): ActionResult 
     bag: state.bag.slice(1),
     discard: [...state.discard, discarded],
     actions: state.actions - 1,
+    instrument: {
+      ...state.instrument,
+      wilds: state.instrument.wilds.filter((id) => id !== discarded.id),
+    },
   };
   const finished = conclude(next);
   return {
@@ -354,6 +364,11 @@ export function restartRound(state: GameState): GameState {
     formationCounts,
     score: 0,
     shop: null,
+    instrument: {
+      ...state.instrument,
+      knowledge: state.instrument.knowledge - state.instrument.roundKnowledge,
+      roundKnowledge: 0,
+    },
   };
   return beginRound(restored);
 }
@@ -455,7 +470,8 @@ function beginRound(state: GameState): GameState {
     discard: [],
     board: emptyBoard(geometry),
     score: 0,
-    actions: STARTING_ACTIONS + (hasRelic(state.relics, 'hourglass') ? HOURGLASS_ACTIONS : 0),
+    actions: allowance(state.instrumentId, state.relics),
+    instrument: roundInstrument(state.instrument),
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,
@@ -487,13 +503,16 @@ function commit(
       motion.kind === 'discard' ? null : motion.stoneId,
     ),
   );
+  const settled = settleInstrument(state, score, motion, hand);
   let next: GameState = {
     ...state,
+    rng: settled.rng,
     board,
     hand,
     bag,
     discard,
-    actions: state.actions - 1,
+    actions: settled.actions,
+    instrument: settled.instrument,
     completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId)),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
@@ -508,6 +527,7 @@ function commit(
     score,
     snapshot,
     motion,
+    refunded: settled.refunded,
   };
 }
 
@@ -687,7 +707,75 @@ function scoreQuery(
     spectrumAwarded: state.spectrumAwarded,
     ringsAwarded: state.ringsAwarded,
     geometry: boardOf(state.boardId),
+    instrument: {
+      id: state.instrumentId,
+      discovery: state.instrument.discovery,
+      chimes: state.instrument.chimes,
+      knowledge: state.instrument.knowledge,
+      wildIds: state.instrument.wilds,
+    },
   };
+}
+
+function allowance(instrumentId: InstrumentId, relics: readonly RelicId[]): number {
+  const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
+  return STARTING_ACTIONS + bonus - (instrumentId === 'automaton' ? 2 : 0);
+}
+
+function settleInstrument(
+  state: GameState,
+  score: ActionScore,
+  motion: Motion,
+  hand: readonly Stone[],
+): { rng: Rng; instrument: GameState['instrument']; actions: number; refunded: boolean } {
+  const instrument: GameState['instrument'] = {
+    ...state.instrument,
+    wilds: [...state.instrument.wilds],
+    known: [...state.instrument.known],
+  };
+  let rng = state.rng;
+  let actions = state.actions - 1;
+  let refunded = false;
+  if (motion.kind === 'place' && state.instrumentId === 'automaton') {
+    instrument.placements += 1;
+    if (instrument.placements >= 4) {
+      instrument.placements = 0;
+      actions += 1;
+      refunded = true;
+    }
+  }
+  if (motion.kind === 'place' || motion.kind === 'discard') {
+    instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
+  }
+  if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
+  if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
+  if (state.instrumentId === 'prism' && score.mills.length > 0) {
+    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length);
+    rng = granted.rng;
+    instrument.wilds = granted.wilds;
+  }
+  if (state.instrumentId === 'reckoner' && score.mills.length > 0) {
+    for (const id of formationsScored(score.mills, score.achievements)) {
+      if (instrument.known.includes(id)) continue;
+      instrument.known.push(id);
+      instrument.knowledge += 5;
+      instrument.roundKnowledge += 5;
+    }
+  }
+  return { rng, instrument, actions, refunded };
+}
+
+function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number) {
+  let current = rng;
+  const held = [...wilds];
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const eligible = hand.filter((stone) => !hasEnhancement(stone, 'prism') && !held.includes(stone.id));
+    if (eligible.length === 0) break;
+    const drawn = nextInt(current, eligible.length);
+    current = drawn.rng;
+    held.push(eligible[drawn.value].id);
+  }
+  return { rng: current, wilds: held };
 }
 
 function inscribe(stone: Stone, type: StoneType): Stone {
@@ -778,5 +866,6 @@ function emptyScore(): ActionScore {
     highlight: [],
     resonance: [],
     aftershock: 0,
+    instrument: emptyPulse(),
   };
 }

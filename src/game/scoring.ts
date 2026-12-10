@@ -1,5 +1,6 @@
 import { CLASSIC, completeMillIds, millsSharePosition, winningColor, type BoardGeometry } from './board';
 import { formationBonus, hasEnhancement, hasRelic, stoneSignature } from './defs';
+import { balanceAmount, emptyPulse } from './instruments';
 import type {
   ActionScore,
   BoardAchievement,
@@ -13,6 +14,8 @@ import type {
   MillBreakdown,
   MoneyGain,
   Multiplier,
+  InstrumentId,
+  InstrumentPulse,
   RelicId,
   ResonanceAward,
   RubyGain,
@@ -36,6 +39,14 @@ export interface ScoreQuery {
   ringsAwarded?: readonly boolean[];
   /** Omitted queries use the Classic board, so older fixtures stay on that geometry. */
   geometry?: BoardGeometry;
+  /** Omitted queries score as if no instrument were carried. */
+  instrument?: {
+    id: InstrumentId;
+    discovery: number;
+    chimes: number;
+    knowledge: number;
+    wildIds: readonly string[];
+  };
 }
 
 /**
@@ -50,7 +61,8 @@ function geo(query: ScoreQuery): BoardGeometry {
 
 export function evaluateTransition(query: ScoreQuery): ActionScore {
   const geometry = geo(query);
-  const formed = completeMillIds(query.board, query.engravings, geometry);
+  const wildIds = query.instrument?.wildIds ?? [];
+  const formed = completeMillIds(query.board, query.engravings, geometry, wildIds);
   const previous = new Set(query.previousCompleted);
   const fresh = formed.filter((id) => !previous.has(id));
   const double = fresh.length >= 2;
@@ -61,10 +73,14 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
   const rubyMap = new Map<string, number>();
   const infusionMap = new Map<string, number>();
 
+  const astrolabe = astrolabeBonuses(query, fresh, already);
+  const harmony = query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0;
+  const knowledge = query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0;
+
   const mills: MillBreakdown[] = fresh.map((millId) => {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
-    const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
+    const wilds = lineWilds(query, line);
     const color = winningColor(stones, wilds);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
@@ -74,6 +90,10 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     );
     const formation = classifyMill(millId, fresh, formed, previous, already, geometry);
     const flats = flatBonuses(query, stones, occupied);
+    const discovered = astrolabe.bonus.get(millId) ?? 0;
+    if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
+    if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
+    if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     const bonus = formationBonus(formation, masteryLevel(query, formation));
     if (bonus !== 0) flats.push({ label: formationName(formation, fresh.length), amount: bonus });
     const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
@@ -134,6 +154,7 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     if (aftershock > 0) relics.add('aftershock');
   }
   const highlight = highlightLines(query, formed, mills, achievements, resonance, geometry);
+  const instrument = instrumentPulse(query, fresh, formed, geometry, astrolabe.discovery);
 
   let openingMove = 0;
   if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) {
@@ -158,7 +179,8 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
       + openingMove
       + achievements.reduce((sum, award) => sum + award.points, 0)
       + resonance.reduce((sum, award) => sum + award.points, 0)
-      + aftershock,
+      + aftershock
+      + instrument.bonus,
     money,
     rubyGains,
     infusionGains,
@@ -168,7 +190,65 @@ export function evaluateTransition(query: ScoreQuery): ActionScore {
     highlight,
     resonance,
     aftershock,
+    instrument,
   };
+}
+
+function lineWilds(query: ScoreQuery, line: readonly number[]): boolean[] {
+  const wildIds = query.instrument?.wildIds ?? [];
+  return line.map((position) => {
+    const stone = query.board[position];
+    return marksAt(query, position).includes('prismatic') || (!!stone && wildIds.includes(stone.id));
+  });
+}
+
+function astrolabeBonuses(
+  query: ScoreQuery,
+  fresh: readonly number[],
+  already: ReadonlySet<number>,
+): { bonus: Map<number, number>; discovery: number } {
+  const bonus = new Map<number, number>();
+  let discovery = query.instrument?.discovery ?? 0;
+  if (query.instrument?.id !== 'astrolabe') return { bonus, discovery };
+  for (const millId of fresh) {
+    if (already.has(millId)) {
+      discovery = 0;
+      bonus.set(millId, 0);
+    } else {
+      bonus.set(millId, discovery);
+      discovery += 10;
+    }
+  }
+  return { bonus, discovery };
+}
+
+function instrumentPulse(
+  query: ScoreQuery,
+  fresh: readonly number[],
+  formed: readonly number[],
+  geometry: BoardGeometry,
+  discovery: number,
+): InstrumentPulse {
+  const pulse = emptyPulse(query.instrument?.discovery ?? 0, query.instrument?.chimes ?? 0);
+  if (!query.instrument) return pulse;
+  if (query.instrument.id === 'astrolabe') pulse.discovery = discovery;
+  if (query.instrument.id === 'carillon' && fresh.length > 0) {
+    pulse.chimes = query.instrument.chimes + 1;
+    if (pulse.chimes >= 3) {
+      pulse.chimes = 0;
+      pulse.label = 'Carillon';
+      for (const millId of formed) {
+        const line = geometry.mills[millId];
+        const sum = line.reduce((total, pos) => total + (query.board[pos]?.baseValue ?? 0), 0);
+        pulse.bonus += Math.floor(sum / 2);
+        pulse.mills.push(millId);
+      }
+    }
+  }
+  if (query.instrument.id === 'prism' && fresh.length > 0) {
+    pulse.note = 'A random stone in hand may turn wild.';
+  }
+  return pulse;
 }
 
 function masteryLevel(query: ScoreQuery, id: FormationId): number {
@@ -244,8 +324,7 @@ function formedRings(formed: readonly number[], geometry: BoardGeometry): number
 function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): Color | null {
   const line = geometry.mills[millId];
   const stones = line.map((position) => query.board[position]);
-  const wilds = line.map((position) => marksAt(query, position).includes('prismatic'));
-  return winningColor(stones, wilds);
+  return winningColor(stones, lineWilds(query, line));
 }
 
 function highlightLines(

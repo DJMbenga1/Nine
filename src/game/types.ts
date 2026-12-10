@@ -2,6 +2,28 @@ export type Color = 'red' | 'blue' | 'green';
 
 export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
 
+export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner';
+
+/** Round counters and the Reckoner's permanent score. Wild ids are temporary and never copied onto a stone. */
+export interface InstrumentState {
+  discovery: number;
+  chimes: number;
+  placements: number;
+  wilds: string[];
+  knowledge: number;
+  roundKnowledge: number;
+  known: FormationId[];
+}
+
+export interface InstrumentPulse {
+  bonus: number;
+  label: string;
+  mills: number[];
+  note: string;
+  discovery: number;
+  chimes: number;
+}
+
 export type StoneType =
   | 'ordinary'
   | 'golden'
@@ -135,6 +157,9 @@ export interface GameState {
   spectrumAwarded: boolean;
   /** Which board this run is played on. */
   boardId: BoardId;
+  /** The instrument carried for the whole run. It is not a relic. */
+  instrumentId: InstrumentId;
+  instrument: InstrumentState;
   /** Perfect Ring has already paid for each of this board's squares, outside in. */
   ringsAwarded: boolean[];
   /** Developer option. A reached target waits for the player to end the round. */
@@ -257,6 +282,8 @@ export interface ActionScore {
   resonance: ResonanceAward[];
   /** Extra copy of the farthest recipient's resonance, from Aftershock. */
   aftershock: number;
+  /** Instrument contribution that is not folded into a mill total. */
+  instrument: InstrumentPulse;
   /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
 }
@@ -286,4 +313,6 @@ export interface ActionResult {
   outcome?: 'win' | 'lose';
   snapshot?: Snapshot;
   motion?: Motion;
+  /** The Automaton gave this action back. */
+  refunded?: boolean;
 }
