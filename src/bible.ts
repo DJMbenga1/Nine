@@ -1,0 +1,186 @@
+/*
+ * The art bible: one long printed sheet that shows every piece of the look,
+ * drawn by the same functions the game uses. If it looks wrong here, it looks
+ * wrong in the game.
+ */
+import '@fontsource/limelight/400.css';
+import '@fontsource/im-fell-english/400.css';
+import '@fontsource/im-fell-english/400-italic.css';
+import '@fontsource/im-fell-english-sc/400.css';
+import '@fontsource/bodoni-moda/500.css';
+import '@fontsource/bodoni-moda/700.css';
+import '@fontsource/caveat/400.css';
+import '@fontsource/caveat/600.css';
+import './style.css';
+import './bible.css';
+import {
+  INK,
+  INK_NOTES,
+  coinStack,
+  cog,
+  composureDial,
+  formationSketch,
+  installTextures,
+  miniFace,
+  musicNote,
+  peg,
+  pouch,
+  punchDie,
+  relicMedallion,
+  roman,
+  stencilPlate,
+  stoneSvg,
+  tallyDial,
+  tallySvg,
+  trader,
+  wordmark,
+  type InkName,
+} from './art';
+import { ENGRAVING_SIGILS, STONE_SIGILS, sigilSvg } from './art/sigils';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES } from './game/defs';
+import { MAKER_PLATE, QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
+import { BOUGHT, FAREWELL, GREET } from './trader';
+
+installTextures();
+
+const TIERS: Tier[] = [0, 1, 2, 3, 4];
+
+const PRINCIPLES: [string, string][] = [
+  ['Every line is drawn by a hand that wobbles.', 'All geometry comes from seeded rough strokes: lines bow, circles wander, hatching is uneven. The same seed always draws the same wobble, so a piece looks made, not randomised.'],
+  ['Nine inks, nothing else.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. There is no tenth colour and no CSS gradient. Surfaces are painted texture tiles.'],
+  ['Every enhancement has its own sign.', 'Stones, engravings and relics each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
+  ['Type with a job and a temper.', 'Limelight shouts, IM Fell talks, its small caps label things, Bodoni counts, Caveat scribbles. A face never does another face\'s job.'],
+  ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack. Keys are brass plates with screws. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
+  ['The board is the instrument, and the instrument is the screen.', 'The dial takes the middle and most of the height. Gauges, purse and drawer are fittings on its case. Nothing floats in a card above it.'],
+  ['It moves like a machine, not like an app.', 'Needles overshoot and settle, pegs are pulled, the cog clicks, the torches lick. Motion is small when idle and mechanical when earned. Reduced motion turns all of it off.'],
+  ['The machine is not entirely serious.', 'As the build grows, the instrument loses its composure: it rattles, sings, cracks, and comments. The trader upstairs notices. None of it changes the rules.'],
+];
+
+const TYPE: [string, string, string, string][] = [
+  ['Limelight', 'display', 'NINEFOLD · THE INSTRUMENT FALLS QUIET', 'Titles, banners, stamps. Shouting only.'],
+  ['IM Fell English', 'text', 'Three stones of one colour on a straight line form a mill and score.', 'Running text and tooltips. The voice of the manual.'],
+  ['IM Fell English SC', 'label', 'Tally · Composure · The drawer · Relics', 'Engraved labels on the case and the price tags.'],
+  ['Bodoni Moda', 'figure', '0 1 2 3 4 5 6 7 8 9 · $56 · +120', 'Every number the machine counts: odometer, purse, floats.'],
+  ['Caveat', 'hand', 'Lift the middle stone, set it back.', 'Anything a person wrote: the notebook, receipts, quips, the trader.'],
+];
+
+function section(id: string, numeral: string, title: string, lede: string, body: string): string {
+  return `<section class="leaf" id="${id}">
+    <header class="leaf-head"><span class="numeral">${numeral}</span><h2>${title}</h2><p class="lede">${lede}</p></header>
+    ${body}
+  </section>`;
+}
+
+function principles(): string {
+  return `<ol class="principles">${PRINCIPLES.map(([rule, note], i) => `<li><span class="numeral">${roman(i + 1)}</span><div><b>${rule}</b><p>${note}</p></div></li>`).join('')}</ol>`;
+}
+
+function inks(): string {
+  return `<div class="inks">${(Object.keys(INK) as InkName[]).map((name) => `<figure class="ink">
+    <i class="chip" style="background-color:${INK[name]}"></i>
+    <figcaption><b>${name}</b><code>${INK[name]}</code><span>${INK_NOTES[name]}</span></figcaption>
+  </figure>`).join('')}</div>`;
+}
+
+function typeSpecimens(): string {
+  return `<div class="specimens">${TYPE.map(([face, token, sample, use]) => `<div class="specimen">
+    <p class="sample" style="font-family:var(--${token})">${sample}</p>
+    <p class="meta"><b>${face}</b> · <code>--${token}</code> · ${use}</p>
+  </div>`).join('')}</div>`;
+}
+
+function stones(): string {
+  const plain = (['red', 'blue', 'green'] as const).map((color, i) => stoneSvg({ id: `plain-${color}`, color, type: 'ordinary', baseValue: 10 + i * 6 })).join('');
+  const rich = [
+    stoneSvg({ id: 'rich-1', color: 'red', type: 'golden', enhancements: ['ruby'], baseValue: 14 }),
+    stoneSvg({ id: 'rich-2', color: 'blue', type: 'mercury', enhancements: ['crown', 'emerald'], baseValue: 22 }),
+    stoneSvg({ id: 'rich-3', color: 'green', type: 'sapphire', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
+  ].join('');
+  const sigils = STONE_TYPES.map((type) => `<figure class="sigil-card">${sigilSvg(STONE_SIGILS[type])}<figcaption>${STONE_DEFS[type].name}</figcaption></figure>`).join('');
+  return `<div class="pair">
+      <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Colour is never the only clue.</p></div>
+      <div class="felt"><div class="stones">${rich}</div><p class="memo">Inscriptions stack as sigils on the enamel. Growth cuts notches into the brass rim.</p></div>
+    </div>
+    <h3>Inscriptions</h3>
+    <div class="sigils">${sigils}</div>`;
+}
+
+function engravings(): string {
+  const plates = ENGRAVING_IDS.map((id) => `<figure class="sigil-card">${sigilSvg(ENGRAVING_SIGILS[id], { weight: 2.1 })}<figcaption>${ENGRAVING_DEFS[id].name}</figcaption></figure>`).join('');
+  const medals = RELIC_IDS.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}</figcaption></figure>`).join('');
+  return `<h3>Engravings, cut into points of the dial</h3>
+    <div class="sigils">${plates}</div>
+    <h3>Relics, milled brass medallions kept on the case</h3>
+    <div class="medals-grid">${medals}</div>`;
+}
+
+function instrument(): string {
+  return `<div class="pair">
+    <div class="install-face">${miniFace(5)}</div>
+    <div class="fittings">
+      <div class="plate">${tallyDial()}<span>Tally: the needle must pass the oxblood flag.</span></div>
+      <div class="plate">${composureDial()}<span>Composure: how the machine is coping.</span></div>
+      <div class="plate pegs-row">${[0, 1, 2, 3, 4].map((i) => `<i class="peg${i > 2 ? ' spent' : ''}">${peg(i)}</i>`).join('')}<span>Actions are brass pegs, pulled one by one.</span></div>
+      <div class="plate"><i class="cog-wrap">${cog()}</i><i class="coin-wrap">${coinStack(7)}</i><i class="coin-wrap">${pouch()}</i><span>The cog clicks per action. The purse is a real stack.</span></div>
+      <div class="plate notes-row">${(['crotchet', 'quaver', 'beamed', 'run', 'flourish'] as const).map((kind, i) => musicNote(kind, i)).join('')}<span>Notes escape the grille, fancier as it strains.</span></div>
+    </div>
+  </div>`;
+}
+
+function den(): string {
+  const lines = TIERS.map((tier) => `<li><b>${TIER_NAMES[tier]}.</b> ${GREET[tier].map((line) => `“${line}”`).join(' ')}</li>`).join('');
+  return `<div class="pair den-pair">
+    <div class="den-plate"><div class="den-trader">${trader()}</div></div>
+    <div class="den-notes">
+      <p>When a round is kept, the camera pans up through the floor into his den: stone walls, two torches, shelves of jars that look back. He is small, his hat is too tall, and his eyes follow the cursor.</p>
+      <p>His counter is the shop. Wares sit on the wood; their tags hang down the front. Pay him and his arm shoots out, closes on your coins and pulls them into his coat, while the ware drops through the floor to the instrument.</p>
+      <p>He can hear the machine. His greeting and his room follow its composure: at the top tier the shelves rattle and his hat hops.</p>
+      <ul class="lines">${lines}</ul>
+      <p class="hand-line">On a sale: ${BOUGHT.map((line) => `“${line}”`).join(' ')}</p>
+      <p class="hand-line">On leaving: ${FAREWELL.map((line) => `“${line}”`).join(' ')}</p>
+    </div>
+  </div>`;
+}
+
+function notebook(): string {
+  return `<div class="grid-paper">
+    ${FORMATION_IDS.map((id, i) => `<figure class="study">${formationSketch(id, i + 3)}<figcaption>${FORMATION_DEFS[id].name}</figcaption></figure>`).join('')}
+    <figure class="study tally-study">${tallySvg(13, 4)}<figcaption>counted thirteen times</figcaption></figure>
+  </div>
+  <p class="memo dark">The ledger is a squared notebook in pencil and two inks. Stones are scribbled, not filled. Levels are circled Roman numerals; counts are tally marks. The shop's studies are torn from the same notebook.</p>`;
+}
+
+function strain(): string {
+  const rows = TIERS.map((tier) => `<tr>
+    <th><span class="numeral">${roman(tier + 1)}</span>${TIER_NAMES[tier]}</th>
+    <td class="power">${tier === 0 ? `under ${TIER_AT[0]}` : `${TIER_AT[tier - 1]}+`}</td>
+    <td>${TIER_NOTES[tier]}<div class="plate-text">${MAKER_PLATE[tier]}</div><div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
+    <td><a class="key" href="./?strain=${tier}"><span>Open at ${roman(tier + 1)}</span></a></td>
+  </tr>`).join('');
+  return `<p class="memo dark">Build power counts relics, engravings, inscriptions, studies, stone growth and rounds survived. Five thresholds set how the machine behaves. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
+    <table class="tiers"><thead><tr><th>Composure</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+const root = document.querySelector('#bible') as HTMLElement;
+root.innerHTML = `
+  <header class="cover">
+    <div class="cover-crest">${wordmark('NINEFOLD', 7)}</div>
+    <p class="cover-sub">Art bible · Calculating Instrument, Model IX</p>
+    <p class="cover-hand">How it should look, how it should move, and how it should misbehave.</p>
+    <nav class="contents">${[
+      ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
+      ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The trader'],
+      ['notebook', 'The notebook'], ['strain', 'Strain'],
+    ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
+  </header>
+  ${section('principles', 'I', 'Principles', 'What makes it look made by a person.', principles())}
+  ${section('inks', 'II', 'The nine inks', 'The whole palette. Every pixel is one of these, or one thinly over another.', inks())}
+  ${section('type', 'III', 'Type', 'Five faces, five jobs.', typeSpecimens())}
+  ${section('stones', 'IV', 'Stones', 'Enamel in brass. Each one tilts a little, as if set by hand.', stones())}
+  ${section('marks', 'V', 'Engravings & relics', 'Original signs, cut rather than printed.', engravings())}
+  ${section('instrument', 'VI', 'The instrument', 'The dial in the middle; everything else is a fitting on its case.', instrument())}
+  ${section('den', 'VII', 'The trader', 'Upstairs, between rounds.', den())}
+  ${section('notebook', 'VIII', 'The notebook', 'The formation ledger, as an illustrated mathematical notebook.', notebook())}
+  ${section('strain', 'IX', 'Strain', 'The stronger the build, the less composed the machine.', strain())}
+  <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
+`;

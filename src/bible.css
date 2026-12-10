@@ -1,0 +1,199 @@
+/*
+ * The art bible: a printed specimen book. Same house rules as the game:
+ * nine inks, painted textures, hard shadows, no gradients.
+ */
+
+#bible {
+  width: min(1180px, 100% - 32px);
+  margin: 0 auto;
+  padding: 40px 0 60px;
+  color: var(--lacquer);
+}
+
+#bible code { font-family: var(--figure); font-size: 0.92em; color: var(--oxblood); font-variant-ligatures: none; }
+#bible h3 {
+  margin: 30px 0 12px;
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  color: var(--umber);
+}
+
+/* Cover: a lacquer crest on the wood. */
+.cover {
+  position: relative;
+  padding: 34px 40px 30px;
+  text-align: center;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  color: var(--bone);
+  box-shadow:
+    inset 0 0 0 3px var(--lacquer),
+    inset 0 0 0 4px var(--brass),
+    inset 0 0 0 7px var(--lacquer),
+    inset 0 0 0 8px rgba(179, 138, 62, 0.45),
+    10px 14px 0 rgba(23, 18, 13, 0.6);
+  clip-path: polygon(0 26px, 26px 26px, 26px 0, calc(100% - 26px) 0, calc(100% - 26px) 26px, 100% 26px, 100% 100%, 0 100%);
+}
+.cover-crest .wordmark { width: min(520px, 90%); height: auto; overflow: visible; }
+.cover-sub { margin: 8px 0 0; font-family: var(--label); font-size: 20px; letter-spacing: 0.12em; color: var(--gilt); }
+.cover-hand { margin: 4px 0 18px; font-family: var(--hand); font-size: 26px; color: var(--vellum); }
+.contents { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.contents a { color: var(--bone); text-decoration: none; font-family: var(--label); font-size: 16px; letter-spacing: 0.04em; }
+.contents a span { margin-right: 6px; font-family: var(--figure); color: var(--brass); }
+.contents a:hover { color: var(--gilt); text-decoration: underline wavy var(--oxblood); }
+
+/* Each section is a leaf of bone paper, pinned slightly askew. */
+.leaf {
+  position: relative;
+  margin-top: 34px;
+  padding: 30px 40px 34px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: 8px 10px 0 var(--shade);
+}
+.leaf:nth-of-type(odd) { transform: rotate(-0.25deg); }
+.leaf:nth-of-type(even) { transform: rotate(0.2deg); }
+.leaf-head { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: baseline; margin-bottom: 18px; border-bottom: 2px solid var(--lacquer); padding-bottom: 10px; }
+.leaf-head .numeral { grid-row: span 2; font-family: var(--figure); font-weight: 700; font-size: 54px; line-height: 0.9; color: var(--oxblood); }
+.leaf-head h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 40px; letter-spacing: 0.04em; line-height: 1; }
+.leaf-head .lede { margin: 4px 0 0; font-family: var(--hand); font-size: 24px; color: var(--umber); }
+
+.memo { margin: 12px 0 0; font-family: var(--hand); font-size: 22px; line-height: 1.1; color: var(--bone); }
+.memo.dark { color: var(--lacquer); }
+
+/* I. Principles */
+.principles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 34px; }
+.principles li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; }
+.principles .numeral { font-family: var(--figure); font-weight: 700; font-size: 26px; color: var(--oxblood); text-align: right; }
+.principles b { display: block; font-family: var(--text); font-size: 20px; line-height: 1.15; }
+.principles p { margin: 4px 0 0; font-size: 16px; line-height: 1.4; }
+
+/* II. Inks: painted chips with torn edges. */
+.inks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 26px; }
+.ink { display: grid; grid-template-columns: 96px 1fr; gap: 14px; margin: 0; align-items: center; }
+.ink .chip {
+  width: 96px;
+  height: 72px;
+  display: block;
+  box-shadow: 4px 5px 0 var(--shade), inset 0 0 0 2px rgba(23, 18, 13, 0.25);
+  clip-path: polygon(0 6%, 22% 0, 51% 4%, 78% 0, 100% 5%, 97% 49%, 100% 94%, 72% 100%, 44% 96%, 18% 100%, 0 95%, 3% 52%);
+}
+.ink b { display: block; font-family: var(--label); font-weight: 400; font-size: 20px; text-transform: capitalize; }
+.ink code { display: block; }
+.ink span { display: block; font-size: 14px; line-height: 1.3; margin-top: 2px; }
+
+/* III. Type */
+.specimens { display: grid; gap: 14px; }
+.specimen { border-bottom: 1px dashed var(--vellum); padding-bottom: 10px; }
+.specimen .sample { margin: 0; font-size: 34px; line-height: 1.1; }
+.specimen:nth-child(2) .sample { font-size: 26px; }
+.specimen:nth-child(3) .sample { font-size: 26px; letter-spacing: 0.04em; }
+.specimen:nth-child(4) .sample { font-weight: 700; font-size: 36px; }
+.specimen:nth-child(5) .sample { font-size: 38px; color: var(--oxblood); }
+.specimen .meta { margin: 4px 0 0; font-size: 15px; color: var(--umber); }
+
+/* IV–V. Stones and signs */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.felt {
+  padding: 22px 22px 18px;
+  background-color: var(--verdigris);
+  background-image: var(--tex-felt);
+  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), 6px 8px 0 var(--shade);
+}
+.stones { display: flex; justify-content: space-around; }
+.stones .stone-art { width: 118px; height: 118px; }
+.sigils { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+.sigil-card {
+  margin: 0;
+  padding: 12px 6px 8px;
+  text-align: center;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  color: var(--gilt);
+  box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+.sigil-card svg { width: 58px; height: 58px; display: block; margin: 0 auto 6px; }
+.sigil-card figcaption { font-family: var(--label); font-size: 13px; color: var(--bone); }
+.medals-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px 12px; }
+.medal-card { margin: 0; text-align: center; }
+.medal-card svg { width: 84px; height: 88px; display: block; margin: 0 auto 4px; }
+.medal-card figcaption { font-family: var(--label); font-size: 14px; }
+
+/* VI. Instrument */
+.leaf .install-face { margin: 12px auto 20px; width: min(440px, 100% - 24px); }
+.fittings { display: grid; gap: 12px; }
+.plate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade);
+}
+.plate > span { font-family: var(--hand); font-size: 21px; line-height: 1.05; color: var(--vellum); }
+.plate .tally-dial { width: 130px; flex: none; }
+.plate .composure-dial { width: 76px; height: 76px; flex: none; }
+.plate .peg { flex: none; }
+.cog-wrap, .coin-wrap { display: block; width: 52px; height: 52px; flex: none; }
+.coin-wrap { height: 70px; }
+.cog-wrap svg, .coin-wrap svg { width: 100%; height: 100%; display: block; }
+.notes-row .note-art { height: 38px; color: var(--gilt); }
+
+/* VII. The trader */
+.den-plate {
+  overflow: hidden;
+  padding: 26px 20px 0;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), 6px 8px 0 var(--shade);
+}
+.den-trader { width: min(360px, 100%); margin: 0 auto; }
+.den-trader .trader-art { width: 100%; height: auto; display: block; }
+.den-trader .lid { transform: scaleY(0.05); animation: blink 5.3s steps(1) infinite; }
+.den-notes p { margin: 0 0 10px; font-size: 17px; line-height: 1.45; }
+.den-notes .lines { margin: 8px 0 12px; padding-left: 18px; font-family: var(--hand); font-size: 21px; line-height: 1.15; }
+.den-notes .lines b { font-family: var(--label); font-weight: 400; font-size: 15px; }
+.den-notes .hand-line { font-family: var(--hand); font-size: 21px; line-height: 1.15; color: var(--umber); }
+
+/* VIII. Notebook */
+.grid-paper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px 18px;
+  padding: 18px 22px;
+  background-color: var(--bone);
+  background-image: var(--tex-grid);
+  box-shadow: 5px 7px 0 var(--shade);
+}
+.study { margin: 0; text-align: center; }
+.study .sketch { width: 100%; height: auto; display: block; }
+.study figcaption { font-family: var(--hand); font-weight: 600; font-size: 22px; }
+.tally-study svg { width: 70%; height: auto; margin: 22px auto 8px; display: block; }
+
+/* IX. Strain */
+.tiers { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.tiers th, .tiers td { padding: 12px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--vellum); }
+.tiers thead th { font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--umber); border-top: 0; }
+.tiers tbody th { width: 170px; font-family: var(--hand); font-weight: 600; font-size: 26px; line-height: 1; }
+.tiers tbody th .numeral { display: block; font-family: var(--figure); font-size: 18px; color: var(--oxblood); }
+.tiers .power { width: 90px; white-space: nowrap; font-family: var(--figure); font-weight: 700; font-size: 18px; }
+.tiers td { font-size: 16px; line-height: 1.4; }
+.plate-text { margin-top: 6px; font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; color: var(--brass); }
+.quips { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-family: var(--hand); font-size: 20px; color: var(--oxblood); }
+.tiers .key { display: inline-block; white-space: nowrap; text-decoration: none; font-size: 14px; padding: 7px 14px 6px; }
+.tiers tbody tr:nth-child(4) th, .tiers tbody tr:nth-child(5) th { color: var(--oxblood); }
+
+.colophon { margin-top: 40px; text-align: center; font-family: var(--hand); font-size: 22px; color: var(--vellum); }
+#bible .colophon code { color: var(--gilt); }
+
+@media (max-width: 900px) {
+  .principles, .pair, .inks { grid-template-columns: 1fr; }
+  .sigils { grid-template-columns: repeat(4, 1fr); }
+  .medals-grid, .grid-paper { grid-template-columns: repeat(3, 1fr); }
+  .leaf { padding: 24px 20px; }
+}

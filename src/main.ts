@@ -1,3 +1,12 @@
+import '@fontsource/limelight/400.css';
+import '@fontsource/im-fell-english/400.css';
+import '@fontsource/im-fell-english/400-italic.css';
+import '@fontsource/im-fell-english-sc/400.css';
+import '@fontsource/bodoni-moda/500.css';
+import '@fontsource/bodoni-moda/700.css';
+import '@fontsource/caveat/400.css';
+import '@fontsource/caveat/600.css';
+import { installTextures } from './art';
 import { createSounds, unlockAudio } from './audio';
 import { RING_MILLS, emptyEngravings, millCenter, POSITIONS } from './game/board';
 import { FORMATION_DEFS, emptyFormationLevels, hasEnhancement } from './game/defs';
@@ -26,8 +35,11 @@ import {
   setTarget,
   upgradeStone,
 } from './game/game';
+import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, EngravingId, GameState, MillBreakdown, RelicId, Stone, StoneType } from './game/types';
-import { createView, type Model } from './view';
+import { quipFor, startingActions, strainOf, surgeOf, type Tier } from './strain';
+import { farewell, greeting, thanks } from './trader';
+import { createView, type Model, type WareKind } from './view';
 
 interface Session {
   screen: Model['screen'];
@@ -52,6 +64,11 @@ interface Session {
   dragEndedAt: number;
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
+  quip: string | null;
+  strainOverride: Tier | null;
+  actionCount: number;
+  purchases: number;
+  leaving: boolean;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2 };
@@ -79,7 +96,14 @@ const session: Session = {
   dragEndedAt: 0,
   shake: false,
   snap: null,
+  quip: null,
+  strainOverride: readStrain(),
+  actionCount: 0,
+  purchases: 0,
+  leaving: false,
 };
+
+installTextures();
 
 const sound = createSounds(() => session.muted);
 const view = createView(document.querySelector('#app') as HTMLElement, {
@@ -159,8 +183,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const result = buyMastery(game, offer);
     if (!result.ok) return;
     session.game = result.state;
-    sound.buy();
-    paint();
+    sold('mastery', offer);
   },
   endRound() {
     const game = session.game;
@@ -182,12 +205,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   chooseStone(id) {
     const game = session.game;
     if (!game || !session.picking || session.picking.kind !== 'stone') return;
-    const result = buyStone(game, session.picking.offer, id);
+    const offer = session.picking.offer;
+    const result = buyStone(game, offer, id);
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
-    sound.buy();
-    paint();
+    sold('stone', offer);
   },
   buyRelic(offer) {
     const game = session.game;
@@ -195,8 +218,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const result = buyRelic(game, offer);
     if (!result.ok) return;
     session.game = result.state;
-    sound.buy();
-    paint();
+    sold('relic', offer);
   },
   cancelPick() {
     session.picking = null;
@@ -227,8 +249,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
-    sound.buy();
-    paint();
+    sold('engraving', picking.offer);
   },
   dragStart(token) {
     if (!playing()) return;
@@ -270,12 +291,19 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     }
   },
   leave() {
-    if (!session.game || session.game.phase !== 'shop') return;
-    session.game = leaveShop(session.game);
-    session.shownScore = 0;
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || session.leaving) return;
+    session.leaving = true;
     session.picking = null;
-    session.screen = 'play';
-    paint();
+    view.say(farewell(game.round + session.purchases), 1600);
+    window.setTimeout(() => {
+      session.leaving = false;
+      if (session.game !== game) return;
+      session.game = leaveShop(game);
+      session.shownScore = 0;
+      session.screen = 'play';
+      paint();
+    }, 520);
   },
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
@@ -318,6 +346,10 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   debugHold() {
     if (!session.game || session.animating) return;
     adopt(setHoldRound(session.game, !session.game.holdRound));
+  },
+  debugStrain(tier) {
+    session.strainOverride = tier;
+    paint();
   },
 });
 
@@ -363,18 +395,30 @@ async function resolve(result: ActionResult) {
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
+  session.actionCount += 1;
   clearSelection();
-  if (result.motion.kind === 'place') sound.place();
-  else if (result.motion.kind === 'move') sound.move();
+  const strain = strainOf(result.state, session.strainOverride);
+  if (result.motion.kind === 'place') sound.place(strain.tier);
+  else if (result.motion.kind === 'move') sound.move(strain.tier);
   else sound.discard();
   paint();
   await wait(result.motion.kind === 'move' ? 200 : 170);
 
   const score = result.score;
   if (score && score.mills.length > 0) {
-    sound.mill(score.double || score.achievements.length > 0);
+    const target = result.state.target;
+    const surge = surgeOf(score.points, target);
+    const tier = strain.tier;
+    sound.mill({ double: score.double || score.achievements.length > 0, tier, surge, count: score.mills.length });
+    if (tier >= 2) sound.rattle(Math.min(1, 0.3 + surge + tier * 0.1));
+    view.notes(noteKind(tier, surge), Math.min(9, 1 + tier + Math.floor(surge * 4)));
+    view.jolt(Math.min(1.3, tier * 0.18 + surge * 0.9 + (score.double ? 0.25 : 0)));
+    if (surge >= 0.5 || (tier >= 3 && surge >= 0.25)) view.spin(Math.min(3, 1 + Math.floor(surge) + (tier >= 4 ? 1 : 0)));
+    if (tier >= 3 && surge >= 0.2) view.popRivet();
+    session.quip = quipFor(tier, (result.state.seed ^ (session.actionCount * 2654435761)) >>> 0, surge);
     session.flash = score.relics.filter((id) => id !== 'opening-move');
     let cursor = session.shownScore;
+    const pace = tier >= 3 ? 0.85 : 1;
     for (const mill of score.mills) {
       session.banner = FORMATION_DEFS[mill.formation].shout;
       session.shake = mill.formation === 'double';
@@ -386,7 +430,7 @@ async function resolve(result: ActionResult) {
         const tone = part.notes.some((note) => note.startsWith('Royal')) ? 'royal' : part.color;
         view.floatAt(POSITIONS[part.position].x, POSITIONS[part.position].y, `+${part.amount}`, tone);
         paint();
-        await wait(70);
+        await wait(80 * pace);
       }
       session.hot = null;
       const center = millCenter(mill.millId);
@@ -396,7 +440,7 @@ async function resolve(result: ActionResult) {
       paint();
       cursor += mill.total;
       await animateScore(cursor);
-      await wait(mill.total >= 120 ? 120 : 70);
+      await wait((mill.total >= 120 ? 140 : 90) * pace);
     }
     for (const award of score.achievements) {
       session.banner = award.id === 'spectrum' ? 'SPECTRUM' : 'PERFECT RING';
@@ -405,16 +449,19 @@ async function resolve(result: ActionResult) {
         session.glow = RING_MILLS[award.ring].map((id) => ({ id, color: score.mills[0]?.color ?? 'red' }));
       }
       view.floatAt(50, 38, `${session.banner} +${award.points}`, 'surge');
-      sound.mill(true);
+      view.jolt(0.9);
+      view.notes(noteKind(Math.max(3, tier) as Tier, 1), 6);
+      sound.mill({ double: true, tier: Math.max(3, tier) as Tier, surge: 1, count: 2 });
       paint();
       cursor += award.points;
       await animateScore(cursor);
-      await wait(award.id === 'perfect-ring' ? 280 : 200);
+      await wait(award.id === 'perfect-ring' ? 320 : 240);
     }
     showGrowth(score);
     if (score.rubyGains.length > 0 || score.infusionGains.length > 0 || score.money.length > 0) {
+      if (score.money.length > 0) sound.buy();
       paint();
-      await wait(180);
+      await wait(200);
     }
     if (score.openingMove) {
       session.flash = score.relics;
@@ -426,21 +473,24 @@ async function resolve(result: ActionResult) {
     if (score.double) {
       session.glow = score.mills.map((mill) => ({ id: mill.millId, color: mill.color }));
       paint();
-      await wait(240);
+      await wait(260);
     }
+    if (session.quip) await wait(260 + tier * 60);
   }
 
   if (result.outcome === 'win') {
-    sound.win();
+    sound.win(strain.tier);
     session.banner = 'Target reached';
+    session.quip = null;
     session.shake = false;
     paint();
-    await wait(640);
+    await wait(700);
   } else if (result.outcome === 'lose') {
     sound.lose();
     session.banner = 'Out of actions';
+    session.quip = 'The spring is spent.';
     paint();
-    await wait(460);
+    await wait(620);
   }
 
   session.animating = false;
@@ -451,6 +501,15 @@ async function resolve(result: ActionResult) {
   else session.screen = 'play';
   session.shownScore = session.game?.score ?? 0;
   paint();
+}
+
+function noteKind(tier: Tier, surge: number): NoteKind {
+  const level = tier + (surge >= 1 ? 1 : 0);
+  if (level >= 4) return 'flourish';
+  if (level === 3) return 'run';
+  if (level === 2) return 'beamed';
+  if (level === 1) return 'quaver';
+  return 'crotchet';
 }
 
 function animateScore(target: number): Promise<void> {
@@ -479,6 +538,15 @@ function paint() {
   view.paint(present());
 }
 
+/** A sale: he snatches the coins, the ware drops down to the instrument. */
+function sold(kind: WareKind, offer: number) {
+  session.purchases += 1;
+  view.snatch(kind, offer);
+  sound.buy();
+  paint();
+  window.setTimeout(() => view.say(thanks(session.purchases * 13 + (session.game?.round ?? 0)), 1900), 420);
+}
+
 function present(): Model {
   const game = session.game;
   const board = session.snap?.board ?? game?.board ?? [];
@@ -488,6 +556,7 @@ function present(): Model {
   const legal = legalTargets(game, playingNow);
   const preview = previewOf(game, playingNow, legal);
   const bag = sortStones(game?.bag ?? []);
+  const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
     muted: session.muted,
@@ -497,6 +566,13 @@ function present(): Model {
     shownScore: session.shownScore,
     target: game?.target ?? 60,
     actions: session.snap?.actions ?? game?.actions ?? 0,
+    startActions: game ? startingActions(game) : 14,
+    tier: strain.tier,
+    level: strain.level,
+    strainOverride: session.strainOverride,
+    roundsKept: game ? Math.min(9, game.round - 1 + (game.phase === 'shop' || game.phase === 'victory' ? 1 : 0)) : 0,
+    quip: session.quip,
+    greeting: game?.phase === 'shop' ? greeting(strain.tier, game.round * 7 + game.seed) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,
@@ -636,6 +712,7 @@ function clearFx() {
   session.lit = [];
   session.shake = false;
   session.scorePulse = false;
+  session.quip = null;
 }
 
 function breakdownLabel(mill: MillBreakdown): string {
@@ -679,6 +756,13 @@ function freshSeed(): number {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);
   return values[0];
+}
+
+function readStrain(): Tier | null {
+  const raw = new URLSearchParams(location.search).get('strain');
+  if (raw == null || raw === '') return null;
+  const tier = Number(raw);
+  return Number.isInteger(tier) && tier >= 0 && tier <= 4 ? (tier as Tier) : null;
 }
 
 function readFlag(key: string): boolean {
