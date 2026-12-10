@@ -1,4 +1,5 @@
 import {
+  INK,
   boardPlate,
   coinStack,
   cog,
@@ -186,6 +187,8 @@ export interface Hooks {
 
 export interface View {
   paint(model: Model): void;
+  /** The score figures and needle only, for each frame of the score rolling up. */
+  roll(shown: number): void;
   floatAt(x: number, y: number, text: string, tone: string): void;
   /** Musical notes escaping the grille. */
   notes(kind: NoteKind, count: number): void;
@@ -232,6 +235,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let revealKey = '';
   let instrumentKey = '';
   let lookFrame = 0;
+  let tipW = 0;
+  let tipH = 0;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -249,8 +254,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let slackTimer = 0;
   let lastFlash = 0;
   let ripplesSeed = 1;
+  let rippleFrame = 0;
+  let rippleScale = 1;
+  let rippleBox: [number, number, number, number] | null = null;
+  const rings: Ring[] = [];
+  const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
-  let wireSerial = 0;
   let stringFrame = 0;
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
@@ -626,7 +635,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (inDen) {
         const salt = next.round * 31 + next.seed;
         window.setTimeout(() => say(next.greeting ?? 'Ah. A customer.', 3600), 1250 + (salt % 3) * 10);
-        lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
+        // After the frame: measuring now would force the whole den to lay out inside the click.
+        requestAnimationFrame(() => lookAt(window.innerWidth / 2, window.innerHeight * 0.86));
       }
     }
   }
@@ -761,62 +771,74 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /**
-   * The mill's groove rings like a string pinned at its three stones.
-   * Every live string shares one animation frame; each frame writes two path
-   * strings per string, and the shadow and glint reuse the wire by reference.
+   * The mill's groove rings like a string pinned at its three stones. Every live string is stroked
+   * on one canvas under the stones in one shared frame: as SVG paths, each string re-rasterised its
+   * layer every frame and was the dearest thing left in a long crescendo.
    */
   function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
-    const layer = root.querySelector('.strings') as SVGSVGElement | null;
+    const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
     const mill = geometry.mills[millId];
-    if (!layer || !mill) return;
+    if (!canvas || !mill) return;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.round(canvas.clientWidth * scale);
+    if (size && canvas.width !== size) {
+      canvas.width = size;
+      canvas.height = size;
+    }
     const [a, , c] = mill.map((id) => geometry.points[id]);
     const dx = c.x - a.x;
     const dy = c.y - a.y;
     const length = Math.hypot(dx, dy) || 1;
-    const nx = -dy / length;
-    const ny = dx / length;
-    const id = `wire-${wireSerial++}`;
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.setAttribute('class', `string${sympathetic ? ' sympathetic' : ''}`);
-    g.innerHTML = `<path class="ghost"/><use class="shadow" href="#${id}"/><path class="wire" id="${id}"/><use class="glint" href="#${id}"/>`;
-    layer.appendChild(g);
-    const ghost = g.children[0] as SVGPathElement;
-    const wire = g.children[2] as SVGPathElement;
     const level = Math.min(chain, 12);
-    const amp = (length / 2) * (0.075 + 0.006 * level) * strength;
+    const still = prefersStill();
     const tau = 0.4 + 0.025 * Math.min(chain, 16);
-    const life = Math.min(2400, tau * 4200);
-    const base = 2 * Math.PI * (7 + level * 0.5);
     const modes: [number, number, number][] = [[1, 1, 0]];
     if (chain >= 4) modes.push([2, 0.45, 1.3]);
     if (chain >= 8) modes.push([3, 0.3, 2.1]);
-    if (prefersStill()) {
-      wire.setAttribute('d', `M${a.x} ${a.y}L${c.x} ${c.y}`);
-      window.setTimeout(() => g.remove(), 700);
-      return;
-    }
-    strings.push({ g, ghost, wire, a, dx, dy, nx, ny, amp, tau, life, base, modes, start: performance.now(), opacity: '' });
+    strings.push({
+      a,
+      dx,
+      dy,
+      nx: -dy / length,
+      ny: dx / length,
+      amp: still ? 0 : (length / 2) * (0.075 + 0.006 * level) * strength,
+      tau,
+      life: still ? 700 : Math.min(2400, tau * 4200),
+      base: 2 * Math.PI * (7 + level * 0.5),
+      modes,
+      start: performance.now(),
+      sympathetic,
+    });
     if (!stringFrame) stringFrame = requestAnimationFrame(ringStrings);
   }
 
   function ringStrings(now: number) {
     stringFrame = 0;
+    const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) {
+      strings.length = 0;
+      return;
+    }
+    const k = canvas.width / 100;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     const steps = STRING_STEPS;
-    for (let k = strings.length - 1; k >= 0; k--) {
-      const w = strings[k];
+    for (let n = strings.length - 1; n >= 0; n--) {
+      const w = strings[n];
       const elapsed = now - w.start;
       if (elapsed >= w.life) {
-        w.g.remove();
-        strings.splice(k, 1);
+        strings.splice(n, 1);
         continue;
       }
-      const time = elapsed / 1000;
+      const time = Math.max(0, elapsed) / 1000;
       const envelope = w.amp * Math.exp(-time / w.tau);
       // Mode weights for this instant: cos(m·ω·t + φ), computed once per frame, not once per point.
       const weights = w.modes.map(([m, weight, phase]) => weight * Math.cos(m * w.base * time + phase) * envelope);
-      let d = '';
-      let up = '';
-      let down = '';
+      const wire = new Path2D();
+      const ghost = new Path2D();
       for (let i = 0; i <= steps; i++) {
         const s = i / steps;
         const side = s < 0.5 ? 1 : -1;
@@ -825,19 +847,47 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const bx = w.a.x + w.dx * s;
         const by = w.a.y + w.dy * s;
         const o = side * offset;
-        d += `${i ? 'L' : 'M'}${(bx + w.nx * o).toFixed(2)} ${(by + w.ny * o).toFixed(2)}`;
         const reach = SINES[0][i] * envelope;
-        up += `${i ? 'L' : 'M'}${(bx + w.nx * reach).toFixed(2)} ${(by + w.ny * reach).toFixed(2)}`;
-        down = `L${(bx - w.nx * reach).toFixed(2)} ${(by - w.ny * reach).toFixed(2)}${down}`;
+        if (i) {
+          wire.lineTo(bx + w.nx * o, by + w.ny * o);
+          ghost.lineTo(bx + w.nx * reach, by + w.ny * reach);
+        } else {
+          wire.moveTo(bx + w.nx * o, by + w.ny * o);
+          ghost.moveTo(bx + w.nx * reach, by + w.ny * reach);
+        }
       }
-      w.wire.setAttribute('d', d);
-      w.ghost.setAttribute('d', `${up}${down}Z`);
-      const opacity = Math.min(1, 3.2 * (1 - elapsed / w.life)).toFixed(2);
-      if (opacity !== w.opacity) {
-        w.opacity = opacity;
-        w.g.style.opacity = opacity;
+      for (let i = steps; i >= 0; i--) {
+        const s = i / steps;
+        const reach = SINES[0][i] * envelope;
+        ghost.lineTo(w.a.x + w.dx * s - w.nx * reach, w.a.y + w.dy * s - w.ny * reach);
       }
+      ghost.closePath();
+      const fade = Math.min(1, 3.2 * (1 - elapsed / w.life));
+      const thin = w.sympathetic;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      if (envelope > 0.05) {
+        ctx.globalAlpha = fade * (thin ? 0.12 : 0.24);
+        ctx.fillStyle = INK.gilt;
+        ctx.fill(ghost);
+      }
+      // The shadow falls a hair down and to the right of the wire.
+      ctx.setTransform(k, 0, 0, k, 0.35 * k, 0.55 * k);
+      ctx.globalAlpha = fade * (thin ? 0.3 : 0.45);
+      ctx.strokeStyle = INK.lacquer;
+      ctx.lineWidth = thin ? 0.9 : 1.5;
+      ctx.stroke(wire);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = INK.gilt;
+      ctx.lineWidth = thin ? 0.45 : 0.78;
+      ctx.stroke(wire);
+      ctx.globalAlpha = fade * 0.9;
+      ctx.strokeStyle = INK.bone;
+      ctx.lineWidth = 0.22;
+      ctx.stroke(wire);
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
     if (strings.length) stringFrame = requestAnimationFrame(ringStrings);
   }
 
@@ -854,34 +904,90 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
   }
 
-  /** Rings of sound spreading out from the line across the whole instrument. */
+  /**
+   * Rings of sound spreading out from the line across the whole instrument. They are stroked on
+   * one canvas: as elements, each ring was a layer up to twice the dial's size that had to be
+   * rasterised, six to a hit, and that alone cost a long crescendo a quarter of its frames.
+   */
   function ripples(lines: number[], grade: Grade, milestone: boolean) {
-    const layer = root.querySelector('#ripples') as HTMLElement | null;
+    const canvas = root.querySelector('#ripples') as HTMLCanvasElement | null;
     const face = root.querySelector('.face') as HTMLElement | null;
-    if (!layer || !face || lines.length === 0) return;
-    const fr = face.getBoundingClientRect();
-    const lr = layer.getBoundingClientRect();
+    if (!canvas || !face || lines.length === 0) return;
     const centers = lines.filter((id) => id < geometry.mills.length).map((id) => millCenter(id, geometry));
     if (!centers.length) return;
+    const fr = face.getBoundingClientRect();
+    const lr = canvas.getBoundingClientRect();
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.round(lr.width * scale);
+    const h = Math.round(lr.height * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      rippleBox = null;
+    }
+    rippleScale = scale;
     const cx = centers.reduce((sum, p) => sum + p.x, 0) / centers.length;
     const cy = centers.reduce((sum, p) => sum + p.y, 0) / centers.length;
     const x = fr.left - lr.left + (cx / 100) * fr.width;
     const y = fr.top - lr.top + (cy / 100) * fr.height;
-    const count = Math.min(6, 1 + grade + (milestone ? 1 : 0));
+    const count = Math.min(5, 1 + grade + (milestone ? 1 : 0));
     const size = fr.width * (0.55 + grade * 0.28 + (milestone ? 0.4 : 0));
-    const inks = grade >= 4 || milestone ? ['var(--gilt)', 'var(--oxblood)', 'var(--lapis)', 'var(--verdigris)'] : ['var(--gilt)'];
+    const inks = grade >= 4 || milestone ? [INK.gilt, INK.oxblood, INK.lapis, INK.verdigris] : [INK.gilt];
+    const now = performance.now();
     for (let i = 0; i < count; i++) {
-      const ring = document.createElement('i');
-      ring.className = 'ripple';
-      ring.innerHTML = `<svg viewBox="0 0 100 100"><path d="${roughCircle(50, 50, 47, rand(ripplesSeed++), 1.4, 28)}"/></svg>`;
-      ring.style.left = `${x}px`;
-      ring.style.top = `${y}px`;
-      ring.style.width = `${size * (1 + i * 0.12)}px`;
-      ring.style.height = `${size * (1 + i * 0.12)}px`;
-      ring.style.color = inks[i % inks.length];
-      ring.style.animationDelay = `${i * 85}ms`;
-      layer.appendChild(ring);
-      window.setTimeout(() => ring.remove(), 1100 + i * 85);
+      rings.push({
+        x,
+        y,
+        radius: (size * (1 + i * 0.12)) / 2,
+        ink: inks[i % inks.length],
+        start: now + i * 85,
+        path: ringPaths[(ripplesSeed++) % ringPaths.length],
+      });
+    }
+    if (!rippleFrame) rippleFrame = requestAnimationFrame(drawRipples);
+  }
+
+  function drawRipples(now: number) {
+    rippleFrame = 0;
+    const canvas = root.querySelector('#ripples') as HTMLCanvasElement | null;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) {
+      rings.length = 0;
+      return;
+    }
+    const k = rippleScale;
+    if (rippleBox) ctx.clearRect(rippleBox[0], rippleBox[1], rippleBox[2] - rippleBox[0], rippleBox[3] - rippleBox[1]);
+    let box: [number, number, number, number] | null = null;
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      const t = (now - ring.start) / 950;
+      if (t >= 1) {
+        rings.splice(i, 1);
+        continue;
+      }
+      if (t < 0) continue;
+      const eased = 1 - (1 - t) ** 3;
+      const r = ring.radius * (0.08 + 0.92 * eased);
+      const unit = r / 47;
+      ctx.setTransform(k * unit, 0, 0, k * unit, ring.x * k, ring.y * k);
+      ctx.globalAlpha = 0.95 * (1 - eased);
+      ctx.strokeStyle = ring.ink;
+      ctx.lineWidth = 2.6 / unit;
+      ctx.stroke(ring.path);
+      const reach = (r * 1.06 + 3) * k;
+      const x0 = ring.x * k - reach;
+      const y0 = ring.y * k - reach;
+      const x1 = ring.x * k + reach;
+      const y1 = ring.y * k + reach;
+      box = box ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)] : [x0, y0, x1, y1];
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    rippleBox = box ? [Math.max(0, Math.floor(box[0])), Math.max(0, Math.floor(box[1])), Math.min(canvas.width, Math.ceil(box[2])), Math.min(canvas.height, Math.ceil(box[3]))] : null;
+    if (rings.length) rippleFrame = requestAnimationFrame(drawRipples);
+    else if (rippleBox) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      rippleBox = null;
     }
   }
 
@@ -1243,18 +1349,32 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function showTip(host: HTMLElement, x: number, y: number) {
     tip.innerHTML = tipHtml(host, model);
     tip.hidden = false;
+    // Measure once per new tip; following the pointer afterwards only moves it.
+    tipW = tip.offsetWidth;
+    tipH = tip.offsetHeight;
     placeTip(x, y);
   }
 
   function placeTip(x: number, y: number) {
-    tip.style.left = '0px';
-    tip.style.top = '0px';
-    const rect = tip.getBoundingClientRect();
-    tip.style.left = `${Math.max(8, Math.min(x + 16, window.innerWidth - rect.width - 8))}px`;
-    tip.style.top = `${Math.max(8, Math.min(y + 20, window.innerHeight - rect.height - 8))}px`;
+    const left = Math.max(8, Math.min(x + 16, window.innerWidth - tipW - 8));
+    const top = Math.max(8, Math.min(y + 20, window.innerHeight - tipH - 8));
+    tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
-  return { paint, floatAt, notes, jolt, spin, popRivet, snatch, say, crescendo, slack };
+  /** One frame of the score rolling up: only the figures and the needle move. */
+  function roll(shown: number) {
+    if (!model) return;
+    model = { ...model, shownScore: shown, scorePulse: false };
+    const score = root.querySelector('#score') as HTMLElement | null;
+    if (!score) return;
+    const text = String(shown);
+    if (score.textContent !== text) score.textContent = text;
+    const ratio = model.target <= 0 ? 1 : shown / model.target;
+    const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
+    if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
+  }
+
+  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -1447,7 +1567,7 @@ function playMarkup(model: Model): string {
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
   <div class="table" data-strain="0">
-    <div class="ripples" id="ripples" aria-hidden="true"></div>
+    <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
     <div class="hitflash" id="hitflash" aria-hidden="true"></div>
     <div class="instrument">
       <header class="pediment">
@@ -1483,7 +1603,7 @@ function playMarkup(model: Model): string {
             ${bridgeMarkup()}
             <div class="face board-${geometry.id}">
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}${millLines(geometry)}</svg>
-              <svg class="strings" viewBox="0 0 100 100" aria-hidden="true"></svg>
+              <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
               <div class="marks" id="marks"></div>
               <div class="pieces"></div>
@@ -1654,10 +1774,16 @@ function standingMills(board: (Stone | null)[], geometry: BoardGeometry): number
   return out;
 }
 
+interface Ring {
+  x: number;
+  y: number;
+  radius: number;
+  ink: string;
+  start: number;
+  path: Path2D;
+}
+
 interface Wire {
-  g: SVGGElement;
-  ghost: SVGPathElement;
-  wire: SVGPathElement;
   a: { x: number; y: number };
   dx: number;
   dy: number;
@@ -1669,7 +1795,7 @@ interface Wire {
   base: number;
   modes: [number, number, number][];
   start: number;
-  opacity: string;
+  sympathetic: boolean;
 }
 
 /** Points along a string. Fewer than before: the eye reads 28 segments as a curve at this size. */

@@ -796,9 +796,10 @@ function animateScore(target: number): Promise<void> {
       const eased = 1 - (1 - t) ** 2;
       session.shownScore = Math.round(from + (target - from) * eased);
       session.scorePulse = false;
-      paint();
-      if (t < 1) requestAnimationFrame(step);
-      else {
+      if (t < 1) {
+        view.roll(session.shownScore);
+        requestAnimationFrame(step);
+      } else {
         session.scorePulse = true;
         paint();
         session.scorePulse = false;

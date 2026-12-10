@@ -229,9 +229,23 @@ export function texture(name: TextureName): string {
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
   spec.paint(ctx, spec.w, spec.h, rand(spec.seed));
-  const url = canvas.toDataURL('image/png');
+  const url = blobUrl(canvas.toDataURL('image/png'));
   cache.set(name, url);
   return url;
+}
+
+/**
+ * A short blob: URL for the painted tile. The tiles are hundreds of kilobytes as data URLs, and a
+ * custom property holding one makes every element that uses it re-read the whole string each time
+ * its style is recalculated. A blob URL is a few dozen characters.
+ */
+function blobUrl(dataUrl: string): string {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' || typeof atob !== 'function') return dataUrl;
+  const comma = dataUrl.indexOf(',');
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
 }
 
 /** Puts every tile on :root as --tex-name, ready for background-image. */
