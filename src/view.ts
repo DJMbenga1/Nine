@@ -2,8 +2,9 @@ import { engravingMark, formationDiagram, gradientDefs, instrumentSvg, millMark,
 import { BOARD_IDS, boardOf, uncoveredLinks } from './game/board';
 import type { BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
-import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -40,6 +41,7 @@ export interface Model {
   onBoard: number;
   bag: Stone[];
   discard: Stone[];
+  ashes: Stone[];
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
@@ -100,6 +102,7 @@ export interface Hooks {
   buyMastery(offer: number): void;
   endRound(): void;
   buyStone(offer: number): void;
+  buyStock(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
   buyEngraving(offer: number): void;
@@ -187,6 +190,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'buy-mastery') hooks.buyMastery(Number(actEl.dataset.offer));
     else if (act === 'end-round') hooks.endRound();
     else if (act === 'buy-stone') hooks.buyStone(Number(actEl.dataset.offer));
+    else if (act === 'buy-stock') hooks.buyStock(Number(actEl.dataset.offer));
     else if (act === 'buy-relic') hooks.buyRelic(Number(actEl.dataset.offer));
     else if (act === 'buy-engraving') hooks.buyEngraving(Number(actEl.dataset.offer));
     else if (act === 'buy-service') hooks.buyService();
@@ -463,7 +467,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.phase === 'playing' && !next.animating) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
-      const stamp = `${stoneTitle(stone)}:${stone.color}:${stone.baseValue}:${(stone.enhancements ?? []).join(',')}`;
+      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${(stone.enhancements ?? []).join(',')}`;
       if (node.dataset.stamp !== stamp) {
         node.innerHTML = stoneSvg(stone);
         node.dataset.stamp = stamp;
@@ -473,7 +477,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
-      node.setAttribute('aria-label', `${stoneTitle(stone)}, ${stone.color}`);
+      node.setAttribute('aria-label', `${stoneLabel(stone)}, ${stone.color}`);
+      node.classList.toggle('wild', isWildStone(stone, next.instrument.wilds));
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -492,7 +497,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       ghost.hidden = false;
       ghost.style.left = `${point.x}%`;
       ghost.style.top = `${point.y}%`;
-      const stamp = `${next.ghost.stone.type}:${next.ghost.stone.color}`;
+      const stamp = `${stoneLabel(next.ghost.stone)}:${next.ghost.stone.color}`;
       if (ghost.dataset.stamp !== stamp) {
         ghost.innerHTML = stoneSvg(next.ghost.stone);
         ghost.dataset.stamp = stamp;
@@ -510,14 +515,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card${next.instrument.wilds.includes(stone.id) ? ' temp-wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
+            <button type="button" class="card${isWildStone(stone, next.instrument.wilds) ? ' temp-wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)}>
               ${stoneSvg(stone)}
-              <span class="name">${stoneTitle(stone)}</span>
+              <span class="name">${stoneLabel(stone)}</span>
             </button>`).join('')
         : '<p class="quiet">Hand empty</p>';
     }
@@ -663,7 +668,7 @@ function instrumentStatus(model: Model): string {
   }
   if (model.instrumentId === 'balance') {
     const counts = { red: 0, blue: 0, green: 0 };
-    for (const stone of model.board) if (stone) counts[stone.color] += 1;
+    for (const stone of model.board) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
     const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
     return `R${counts.red}  B${counts.blue}  G${counts.green}${even ? `  +${counts.red * 10}` : ''}`;
   }
@@ -750,20 +755,22 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   const type = host.dataset.type as StoneType;
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
-  const stone = { type, enhancements: extras };
+  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
+  const innate = INTRINSIC_DEFS[stone.intrinsic];
   const color = host.dataset.color as Color;
   const abilities = enhancementsOf(stone);
-  const body = abilities.length
+  const cuts = abilities.length
     ? abilities.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')
-    : `<p>${STONE_DEFS.ordinary.ability}</p>`;
-  return `<b>${stoneTitle(stone)}</b><div class="meta"><i class="swatch ${color}">${color}</i> · base ${host.dataset.base}</div>${body}`;
+    : '<p>No inscriptions.</p>';
+  return `<b>${innate.name}</b><div class="meta"><i class="swatch ${color}">${color}</i> · ${innate.rarity} · base ${host.dataset.base}</div><p>${innate.ability}</p><p class="meta">Inscriptions</p>${cuts}`;
 }
 
 function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
-  const stoneBlock = stone
-    ? `<b>${stone.color} stone — ${stone.baseValue} base</b><p class="meta">Stone enhancements</p><p>${stoneTitle(stone)}</p>${enhancementsOf(stone).map((id) => `<p>${STONE_DEFS[id].ability}</p>`).join('') || '<p>Ordinary. Scores its base value of 10.</p>'}`
+  const innate = stone ? INTRINSIC_DEFS[intrinsicOf(stone)] : null;
+  const stoneBlock = stone && innate
+    ? `<b>${innate.name}</b><p class="meta">${stone.color} · ${rarityOf(intrinsicOf(stone))} · base ${stone.baseValue}</p><p>${innate.ability}</p>${enhancementsOf(stone).length ? `<p class="meta">Inscriptions</p><p>${stoneTitle(stone)}</p>${enhancementsOf(stone).map((id) => `<p>${STONE_DEFS[id].ability}</p>`).join('')}` : '<p class="meta">No inscriptions</p>'}`
     : '<b>Empty point</b>';
   const markBlock = marks.length
     ? `<p class="meta">Position engravings</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}`
@@ -793,7 +800,7 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>A new run begins by choosing a board and an instrument. The board is the geometry. The instrument is one rule that stays for the run and does not take a relic slot. The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Each new run opens a different bag, and the three colors are not always split evenly.</p>
+    <p>A new run begins by choosing a board and an instrument. The board is the geometry. The instrument is one rule that stays for the run and does not take a relic slot. The bag then reveals fifteen stones. Each one has a color and an innate type of its own. The workshop can engrave a point, inscribe a stone, or sell a new stone. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Dye changes a color and leaves the innate type alone. Each new run opens a different bag.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
@@ -802,38 +809,55 @@ function howMarkup(): string {
   </section></div>`;
 }
 
-function revealMarkup(stones: Stone[]): string {
-  const colors: Color[] = ['red', 'blue', 'green'];
-  const anchors = [18, 50, 82];
-  const groups = colors.map((color, index) => {
+function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): string {
+  const innate = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  const cuts = enhancementsOf(stone);
+  if (!cuts.length) return innate;
+  return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
+}
+
+function isWildStone(stone: Stone, wilds: readonly string[]): boolean {
+  return stone.color === 'prismatic' || hasEnhancement(stone, 'prism') || wilds.includes(stone.id);
+}
+
+function stoneAttrs(stone: Stone): string {
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
+}
+
+export function revealOrder(stones: Stone[]): Stone[] {
+  return revealGroups(stones).flatMap((group) => group.placed.map((placed) => placed.stone));
+}
+
+function revealGroups(stones: Stone[]) {
+  const colors: Color[] = ['red', 'blue', 'green', 'prismatic'];
+  const anchors = [16, 38, 62, 84];
+  return colors.map((color, index) => {
     const group = stones.filter((stone) => stone.color === color).sort((a, b) => a.id.localeCompare(b.id));
-    const columns = group.length === 4 ? 2 : Math.min(3, Math.max(1, group.length));
-    const rows = Math.ceil(group.length / columns);
+    const columns = Math.min(3, Math.max(1, group.length));
+    const rows = Math.ceil(group.length / columns) || 1;
     const placed = group.map((stone, slot) => {
       const row = Math.floor(slot / columns);
       const col = slot % columns;
       const inRow = Math.min(columns, group.length - row * columns);
       return {
         stone,
-        x: anchors[index] + (col - (inRow - 1) / 2) * 8.4,
-        y: 48 + (row - (rows - 1) / 2) * 11,
+        x: anchors[index] + (col - (inRow - 1) / 2) * 7.2,
+        y: 46 + (row - (rows - 1) / 2) * 11,
       };
     });
     return { color, count: group.length, anchor: anchors[index], placed };
-  });
-  const order = new Map<string, number>();
-  const tallest = Math.max(...groups.map((group) => group.count));
-  let step = 0;
-  for (let slot = 0; slot < tallest; slot++) {
-    for (const group of groups) {
-      const stone = group.placed[slot];
-      if (stone) order.set(stone.stone.id, step++);
-    }
-  }
+  }).filter((group) => group.count > 0);
+}
+
+function revealMarkup(stones: Stone[]): string {
+  const groups = revealGroups(stones);
+  const sequence = revealOrder(stones);
+  const order = new Map(sequence.map((stone, index) => [stone.id, index]));
   const chips = groups.flatMap((group) => group.placed.map(({ stone, x, y }) => {
     const emerge = order.get(stone.id) ?? 0;
     const spin = ((emerge % 7) - 3) * 16;
-    return `<div class="reveal-stone" style="left:${x}%;top:${y}%;--spin:${spin}deg;--delay:${(0.48 + emerge * 0.09).toFixed(2)}s">${stoneSvg(stone)}</div>`;
+    const rarity = stone.rarity ?? rarityOf(intrinsicOf(stone));
+    return `<button type="button" class="reveal-stone ${rarity}" data-act="inspect" ${stoneAttrs(stone)} style="left:${x}%;top:${y}%;--spin:${spin}deg;--delay:${(0.48 + emerge * 0.09).toFixed(2)}s">${stoneSvg(stone)}</button>`;
   })).join('');
   const counts = groups.map((group) => `<p class="reveal-count" style="left:${group.anchor}%"><b class="swatch ${group.color}">${group.count}</b><span>${group.color}</span></p>`).join('');
   return `<div class="reveal-fit"><div class="reveal-stage">
@@ -999,6 +1023,17 @@ function offerRow(title: string, cards: string): string {
 function shopMarkup(model: Model): string {
   const shop = model.shop;
   if (!shop) return '';
+  const stock = (shop.stock ?? []).map((offer, index) => {
+    const innate = INTRINSIC_DEFS[intrinsicOf(offer.stone)];
+    const disabled = offer.sold || model.money < offer.price;
+    return `<article class="offer${offer.sold ? ' sold' : ''}" ${stoneAttrs(offer.stone)}>
+      ${stoneSvg(offer.stone)}
+      <h3>${innate.name}</h3>
+      <p class="meta">${offer.stone.color} · ${innate.rarity} · ${offer.stone.baseValue}</p>
+      <p>${innate.ability}</p>
+      <button type="button" class="btn" data-act="buy-stock" data-offer="${index}" ${disabled ? 'disabled' : ''}>${offer.sold ? 'Taken' : `Take · $${offer.price}`}</button>
+    </article>`;
+  }).join('');
   const stones = shop.stones.map((offer, index) => {
     const def = STONE_DEFS[offer.type];
     const noneLeft = model.bag.every((stone) => hasEnhancement(stone, offer.type));
@@ -1034,7 +1069,8 @@ function shopMarkup(model: Model): string {
     <p>Scored ${model.roundScore} against ${model.target}. The table pays $${model.lastReward}. Purse $${model.money}.</p>
     ${kept}
     ${offerRow('Relics', relics)}
-    ${offerRow('Stones', `${stones}${serviceOffer(model)}`)}
+    ${offerRow('Stones', stock)}
+    ${offerRow('Inscriptions', `${stones}${serviceOffer(model)}`)}
     ${offerRow('Board engravings', engravings)}
     ${offerRow('Formation mastery', masteryOffers(model))}
     <div class="sheet-actions"><button type="button" class="btn primary" data-act="leave">Leave</button></div>
@@ -1065,8 +1101,8 @@ function servicePickMarkup(model: Model): string {
   const cards = needsStone
     ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}">
         ${stoneSvg(stone)}
-        <strong>${stone.color}${hasEnhancement(stone, 'prism') ? ' · wild' : ''}</strong>
-        <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
+        <strong>${stone.color}${isWildStone(stone, model.instrument.wilds) ? ' · wild' : ''}</strong>
+        <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
       </button>`).join('')
     : colors.map((color) => `<button type="button" class="pick${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}">
         <strong class="swatch ${color}">${color}</strong>
@@ -1095,17 +1131,17 @@ function servicePickMarkup(model: Model): string {
 function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null): string {
   if (id === 'carve') return color ? `A new ordinary ${color} stone joins the collection at 10.` : 'Choose red, blue, or green.';
   if (!stone) return 'Choose a stone.';
-  if (id === 'cull') return `${stoneTitle(stone)} (${stone.color}, ${stone.baseValue}) is removed for the rest of the run.`;
-  if (id === 'dye') return color ? `${stoneTitle(stone)} becomes ${color}. It stays at ${stone.baseValue}.` : 'Choose a different color.';
-  if (id === 'replicate') return `A second ${stoneTitle(stone)} (${stone.color}, ${stone.baseValue}) joins the collection.`;
-  return `${stoneTitle(stone)} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
+  if (id === 'cull') return `${stoneLabel(stone)} (${stone.color}, ${stone.baseValue}) is removed for the rest of the run.`;
+  if (id === 'dye') return color ? `${stoneLabel(stone)} becomes ${color}. Its type stays ${INTRINSIC_DEFS[intrinsicOf(stone)].name}.` : 'Choose a different color.';
+  if (id === 'replicate') return `A second ${stoneLabel(stone)} (${stone.color}, ${stone.baseValue}) joins the collection.`;
+  return `${stoneLabel(stone)} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
 }
 
 function stonePickMarkup(model: Model): string {
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}">
     ${stoneSvg(stone)}
     <strong>${stone.color}</strong>
-    <span>${stoneTitle(stone)} · ${stone.baseValue}</span>
+    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
   return `<div class="sheet" data-act="sheet">
     <p class="eyebrow">Inscription</p>
@@ -1164,17 +1200,22 @@ function shuttleMarkup(): string {
 }
 
 function bagMarkup(model: Model): string {
-  const counts = { red: 0, blue: 0, green: 0, prism: 0 };
+  const counts = { red: 0, blue: 0, green: 0, prismatic: 0 };
+  const kinds = new Map<string, number>();
   for (const stone of model.stones) {
-    counts[stone.color] += 1;
-    if (hasEnhancement(stone, 'prism')) counts.prism += 1;
+    if (stone.color === 'prismatic') counts.prismatic += 1;
+    else counts[stone.color] += 1;
+    const name = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+    kinds.set(name, (kinds.get(name) ?? 0) + 1);
   }
+  const kindLine = [...kinds.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, count]) => `${count} ${name}`).join(' · ');
   const piles = model.phase === 'playing'
     ? [
         ['Waiting to draw', model.bag],
         ['In hand', model.hand],
         ['On the board', model.board.filter((stone): stone is Stone => !!stone)],
         ['Set aside', model.discard],
+        ['Spent this round', model.ashes],
       ] as const
     : [['Collection', model.stones] as const];
   const sections = piles.map(([label, stones]) => stones.length
@@ -1183,7 +1224,8 @@ function bagMarkup(model: Model): string {
   return `<div class="sheet" data-act="sheet">
     <p class="eyebrow">The collection</p>
     <h2>${model.stones.length} stones</h2>
-    <p>${counts.red} red · ${counts.blue} blue · ${counts.green} green · ${counts.prism} prism</p>
+    <p>${counts.red} red · ${counts.blue} blue · ${counts.green} green · ${counts.prismatic} prismatic</p>
+    <p>${kindLine}</p>
     <p>${model.bagCount} waiting · ${model.hand.length} in hand · ${model.onBoard} on the board · ${model.discardCount} set aside</p>
     ${sections}
     <div class="sheet-actions"><button type="button" class="btn" data-act="close-bag">Close</button></div>
@@ -1191,10 +1233,10 @@ function bagMarkup(model: Model): string {
 }
 
 function stoneCard(stone: Stone): string {
-  return `<div class="pick" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
+  return `<div class="pick" ${stoneAttrs(stone)}>
     ${stoneSvg(stone)}
-    <strong>${stoneTitle(stone)}</strong>
-    <span class="swatch ${stone.color}">${stone.color}${hasEnhancement(stone, 'prism') ? ' · wild' : ''} · ${stone.baseValue}</span>
+    <strong>${stoneLabel(stone)}</strong>
+    <span class="swatch ${stone.color}">${stone.color}${hasEnhancement(stone, 'prism') || stone.color === 'prismatic' ? ' · wild' : ''} · ${stone.baseValue}</span>
   </div>`;
 }
 
@@ -1206,6 +1248,7 @@ function shopKey(model: Model): string {
     model.millUpgrade,
     model.roundScore,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
+    (shop.stock ?? []).map((offer) => `${intrinsicOf(offer.stone)}:${offer.stone.color}:${offer.sold}`).join(','),
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),

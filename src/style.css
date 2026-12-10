@@ -795,9 +795,18 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   height: 58px;
   margin-left: -29px;
   margin-top: -29px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   animation: spill 0.7s cubic-bezier(0.16, 0.84, 0.24, 1) both;
   animation-delay: var(--delay);
+  pointer-events: none;
 }
+.reveal-stone.uncommon { filter: drop-shadow(0 0 4px rgba(232, 203, 142, 0.35)); }
+.reveal-stone.rare { filter: drop-shadow(0 0 7px rgba(232, 203, 142, 0.8)); }
+.reveal-stone.legendary { animation-duration: 0.95s; filter: drop-shadow(0 0 10px rgba(244, 208, 120, 0.9)); }
+.reveal.settled .reveal-stone { pointer-events: auto; cursor: help; }
 @keyframes spill {
   0% {
     left: 50%;
@@ -918,6 +927,10 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .swatch.red { color: #ef8d86; }
 .swatch.blue { color: #9eb6ef; }
 .swatch.green { color: #8dce9e; }
+.swatch.prismatic { color: #e6d7f2; }
+.stone-art.rarity-rare { filter: drop-shadow(0 0 1px rgba(232, 196, 120, 0.55)); }
+.stone-art.rarity-legendary { filter: drop-shadow(0 0 2px rgba(244, 208, 120, 0.8)); }
+.piece.wild { outline: 1px dashed rgba(246, 237, 216, 0.8); outline-offset: 2px; border-radius: 50%; }
 
 .debug {
   position: fixed;

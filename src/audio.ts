@@ -63,6 +63,7 @@ export interface Sounds {
   mill(double: boolean): void;
   pulse(step: number, rising: boolean): void;
   clack(step: number): void;
+  reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
   buy(): void;
   win(): void;
   lose(): void;
@@ -115,6 +116,22 @@ export function createSounds(muted: () => boolean): Sounds {
         click(ctx, 0.14);
         const frequency = 480 + (step % 6) * 90;
         tone(ctx, frequency, 0.045, 'triangle', 0.045, 0, frequency * 0.55);
+      });
+    },
+    reveal(rarity, step) {
+      play((ctx) => {
+        click(ctx, rarity === 'legendary' ? 0.1 : 0.12);
+        const frequency = 392 + (step % 5) * 40;
+        if (rarity === 'common') {
+          tone(ctx, frequency, 0.05, 'triangle', 0.04, 0, frequency * 0.6);
+        } else if (rarity === 'uncommon') {
+          tone(ctx, frequency, 0.12, 'sine', 0.045);
+        } else if (rarity === 'rare') {
+          tone(ctx, frequency * 2, 0.22, 'sine', 0.035);
+          tone(ctx, frequency * 3, 0.28, 'triangle', 0.02, 0.04);
+        } else {
+          [523, 659, 784].forEach((note, index) => tone(ctx, note, 0.28, 'triangle', 0.04, index * 0.08));
+        }
       });
     },
     buy() {
