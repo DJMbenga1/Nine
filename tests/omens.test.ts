@@ -1,27 +1,166 @@
 import { describe, expect, it } from 'vitest';
-import { omenSign } from '../src/art/omens';
-import { OMENS, OMEN_IDS, OMEN_MEASURES, omenAt } from '../src/omens';
+import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
+import { boardOf } from '../src/game/board';
+import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
+import type { MeasureChallenge, OmenId } from '../src/game/types';
+import {
+  OMEN_DEFS,
+  OMEN_IDS,
+  OMEN_MEASURES,
+  challengeSummary,
+  engravingNote,
+  inscriptionNote,
+  instrumentNote,
+  masteryNote,
+  natureNote,
+  pointNotes,
+  relicNote,
+} from '../src/omens';
+import { boardLayer, discSigns, inspectMarkup, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
-describe('the Omen framework', () => {
-  it('falls on the third, sixth and ninth Measures, and the Ninth is the Final Omen', () => {
+const CLEAN = /NaN|undefined|Infinity|null/;
+
+function omenMeasure(id: OmenId, round = 3): MeasureChallenge {
+  return prepareMeasure({ seed: 7, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, round, { omens: [id] });
+}
+
+describe('the Omen signs', () => {
+  it('fall on the third, sixth and ninth Measures', () => {
     expect(OMEN_MEASURES).toEqual([3, 6, 9]);
-    const kinds = Array.from({ length: 14 }, (_, i) => omenAt(i + 1));
-    expect(kinds).toEqual([null, null, 'omen', null, null, 'omen', null, null, 'final', null, null, null, null, null]);
   });
 
-  it('carries no mechanics: every Omen is only a name and a sign', () => {
-    expect(OMEN_IDS).toHaveLength(8);
-    for (const id of OMEN_IDS) expect(Object.keys(OMENS[id]).sort()).toEqual(['id', 'name', 'sign']);
-  });
-
-  it('draws every sign as finite geometry', () => {
+  it('give every one of the 29 Omens its own sign, drawn as finite geometry', () => {
+    expect(OMEN_IDS).toHaveLength(29);
+    const drawn = new Set<string>();
     for (const id of OMEN_IDS) {
       const svg = omenSign(id);
       expect(svg).toMatch(/^<svg class="omen-sign"/);
-      expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+      expect(svg).not.toMatch(CLEAN);
       expect(omenSign(id)).toBe(svg);
+      drawn.add(svg);
     }
+    expect(drawn.size).toBe(29);
+    expect(unknownSign()).not.toMatch(CLEAN);
+  });
+
+  it('keep every rule plain and every observation apart', () => {
+    for (const id of OMEN_IDS) {
+      const def = OMEN_DEFS[id];
+      expect(def.effect.length).toBeGreaterThan(20);
+      expect(def.observation.length).toBeGreaterThan(10);
+      expect(def.motif.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('draw a distinct mark for each Affliction and each Seal', () => {
+    const marks = new Set<string>();
+    for (const kind of AFFLICTION_KINDS) {
+      if (kind === 'severance' || kind === 'seal') continue;
+      const mark = afflictionMark(kind, 50, 50);
+      expect(mark).not.toMatch(CLEAN);
+      marks.add(mark);
+    }
+    expect(marks.size).toBe(6);
+    expect(severanceMark(10, 10, 30, 10)).toMatch(/aff severance/);
+    const seals = new Set(SEAL_KINDS.map((kind) => sealIcon(kind)));
+    expect(seals.size).toBe(8);
+    // A Fracture reads differently before scoring, after it, and once sealed.
+    const states = new Set([afflictionMark('fracture', 50, 50), afflictionMark('fracture', 50, 50, { cracked: true }), afflictionMark('fracture', 50, 50, { closed: true })]);
+    expect(states.size).toBe(3);
+  });
+});
+
+describe('what an Omen silences is written beside it', () => {
+  it('uses the brief\'s own wording for inactive things', () => {
+    expect(relicNote(omenMeasure('hollow', 9))).toBe('Inactive during The Hollow.');
+    expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Intrinsic ability suppressed by The Black Sun.');
+    expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: Level 1 during The False Geometry\./);
+    expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
+    expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
+    expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Halved during/);
+    expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Erasure/);
+    expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
+  });
+
+  it('says nothing when nothing is silenced', () => {
+    const clear = clearMeasure(4);
+    expect(relicNote(clear)).toBeNull();
+    expect(natureNote(clear, 'ruby')).toBeNull();
+    expect(masteryNote(clear, 3)).toBeNull();
+    expect(masteryNote(omenMeasure('false-geometry', 6), 1)).toBeNull();
+    expect(natureNote(omenMeasure('black-sun', 9), 'stone')).toBeNull();
+  });
+
+  it('names The Pale Stone\'s chosen nature', () => {
+    const pale = prepareMeasure({ seed: 7, boardId: 'classic', enabled: true, schedule: [], pale: 'ember', combinedFrom: null }, 3, { omens: ['pale-stone'] });
+    expect(natureNote(pale, 'ember')).toBe('Intrinsic ability suppressed by The Pale Stone.');
+    expect(natureNote(pale, 'ruby')).toBeNull();
+    expect(challengeSummary(pale).lines[0].text).toMatch(/Ember/);
+  });
+});
+
+describe('the Measure\'s marks on the table', () => {
+  const geometry = boardOf('classic');
+  const empty = Array(24).fill(null);
+
+  it('lays every kind of mark over the board without changing it', () => {
+    for (const kind of AFFLICTION_KINDS) {
+      const measure = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 4, { severity: 'severe', kinds: [kind] });
+      const layer = boardLayer(measure, geometry, empty);
+      expect(layer).not.toMatch(CLEAN);
+      expect(layer.length).toBeGreaterThan(0);
+      expect(legend(measure).some((entry) => entry.kind === kind)).toBe(true);
+    }
+    expect(boardLayer(clearMeasure(4), geometry, empty)).toBe('');
+  });
+
+  it('shows how many actions an Instability has left', () => {
+    const measure = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 4, { severity: 'moderate', kinds: ['unstable'] });
+    expect(boardLayer(measure, geometry, empty)).toMatch(/aff-count[^>]*>3</);
+    expect(boardLayer({ ...measure, steps: 4 }, geometry, empty)).toMatch(/aff unstable closed/);
+    expect(plateMarkup({ ...measure, steps: 4 })).toMatch(/opens in 2/);
+  });
+
+  it('explains a marked point in its tooltip', () => {
+    const measure = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 4, { severity: 'severe', kinds: ['binding'] });
+    const pos = measure.bound[0];
+    expect(pointNotes(measure, pos, empty).map((note) => note.name)).toContain('Binding');
+  });
+
+  it('introduces an Omen with its Measure, tier, name, sign, rule, observation, target and a way to begin', () => {
+    const measure = omenMeasure('fixed-form', 6);
+    const page = omenIntroMarkup(measure, '1,234', false);
+    expect(page).toMatch(/Measure VI · Greater Omen/);
+    expect(page).toMatch(/The Fixed Form/);
+    expect(page).toMatch(/class="omen-sign"/);
+    expect(page).toContain(OMEN_DEFS['fixed-form'].effect);
+    expect(page).toContain(OMEN_DEFS['fixed-form'].observation);
+    expect(page).toMatch(/Target <b>1,234<\/b>/);
+    expect(page).toMatch(/data-act="omen-begin"/);
+    expect(omenIntroMarkup(measure, '1', true)).toMatch(/met this before/);
+  });
+
+  it('shows unknown signs until an Omen is revealed', () => {
+    const disc = discSigns([
+      { round: 3, tier: 'lesser', omens: ['fading'], kept: true, now: false },
+      { round: 6, tier: 'greater', omens: null, kept: false, now: false },
+      { round: 9, tier: 'final', omens: null, kept: false, now: false },
+    ], false);
+    expect(disc.match(/omen-sign unknown/g)).toHaveLength(2);
+    expect(disc).toMatch(/disc-sign tier-lesser revealed kept/);
+  });
+
+  it('pins the next Measure and the Final Omen in the Workshop', () => {
+    const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 7, { severity: 'minor', kinds: ['dormant'] });
+    const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
+    expect(notice).toMatch(/Recorded for Measure VII/);
+    expect(notice).toMatch(/Dormancy/);
+    expect(notice).toMatch(/Measure IX: <b>The Eclipse<\/b>/);
+    expect(notice).toMatch(/data-act="inspect" data-round="7"/);
+    const sheet = inspectMarkup(next, geometry, [], false);
+    expect(sheet).toMatch(/inspect-face/);
+    expect(sheet).toMatch(/lines open at the start/);
   });
 });
 

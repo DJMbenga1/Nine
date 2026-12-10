@@ -37,10 +37,13 @@ import {
   wordmark,
 } from './art';
 import { emblem, studyScene } from './art/study';
+import { omenSign } from './art/omens';
 import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
-import { omenAt } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
+import { NO_CHALLENGE, boardLayer, discSigns, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { motionStill, type Settings } from './settings';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
@@ -49,7 +52,7 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/int
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact } from './game/points';
-import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -66,6 +69,12 @@ export interface RunStats {
   victory: boolean;
   /** The longest crescendo of the run. */
   chain: number;
+  /** Omen Measures kept, and whether the Ninth's was one of them. */
+  omens: number;
+  finalOmen: boolean;
+  /** What the last Measure scored, and what it asked. */
+  lastScore: string;
+  lastTarget: string;
 }
 
 export interface Model {
@@ -149,7 +158,25 @@ export interface Model {
   instrument: InstrumentState;
   /** The instrument fitted to the case did something this action. */
   awake: boolean;
+  /** The Omens and Afflictions, as the table, the Workshop and the records show them. */
+  challenge: ChallengeModel;
+  /** The debug panel's account of the challenge state. Empty unless debugging. */
+  challengeDump: string;
 }
+
+/** The debug panel's hand on the challenge. Never offered outside debug mode. */
+export type DebugChallenge =
+  | { kind: 'omen'; id: OmenId }
+  | { kind: 'affliction'; severity: Severity; kinds: AfflictionKind[] }
+  | { kind: 'clear' }
+  | { kind: 'mark'; mark: string; pos: number }
+  | { kind: 'sever'; a: number; b: number }
+  | { kind: 'step' }
+  | { kind: 'open-seals' }
+  | { kind: 'schedule'; ids: OmenId[] }
+  | { kind: 'enabled'; on: boolean }
+  | { kind: 'combined'; from: number | null }
+  | { kind: 'simulate'; count: number };
 
 export interface Hooks {
   newRun(seed?: number): void;
@@ -218,6 +245,11 @@ export interface Hooks {
   debugCrescendo(): void;
   debugStrain(tier: Tier | null): void;
   advanceReveal(): void;
+  /** The Omen's page is set aside and the Measure begins. */
+  dismissOmen(): void;
+  /** Open the inspection sheet for a Measure, or close it. */
+  inspect(round: number | null): void;
+  debugChallenge(command: DebugChallenge): void;
 }
 
 export interface View {
@@ -282,6 +314,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let relicKey = '';
   let markKey = '';
   let overlayKey = '';
+  let socketStamp = '';
+  let plateStamp = '';
+  let layerStamp = '';
+  let ghostStamp = '';
+  let introStamp = '';
   let stoneKey = '';
   let pegKey = '';
   let purseKey = '';
@@ -313,9 +350,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.act === 'backdrop') {
-      if (model?.bagOpen) hooks.closeBag();
+      if (model?.challenge.inspect) hooks.inspect(null);
+      else if (model?.bagOpen) hooks.closeBag();
       else if (model?.ledgerOpen) hooks.closeLedger();
       else if (model?.picking) hooks.cancelPick();
+      return;
+    }
+    // A familiar Omen's page is set aside by a click anywhere on it.
+    if (model?.challenge.intro && model.challenge.familiar && target.closest('#omen-intro') && !target.closest('[data-act="omen-begin"]')) {
+      hooks.dismissOmen();
       return;
     }
     const actEl = target.closest('[data-act]') as HTMLElement | null;
@@ -390,6 +433,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'debug-restart') hooks.debugRestart();
     else if (act === 'debug-hold') hooks.debugHold();
     else if (act === 'debug-crescendo') hooks.debugCrescendo();
+    else if (act === 'omen-begin') hooks.dismissOmen();
+    else if (act === 'inspect') hooks.inspect(Number(actEl.dataset.round));
+    else if (act === 'close-inspect') hooks.inspect(null);
+    else if (act === 'debug-omen') hooks.debugChallenge({ kind: 'omen', id: (root.querySelector('#dbg-omen') as HTMLSelectElement).value as OmenId });
+    else if (act === 'debug-affliction') {
+      const severity = (root.querySelector('#dbg-severity') as HTMLSelectElement).value as Severity;
+      const kinds = [...root.querySelectorAll<HTMLInputElement>('.dbg-kinds input:checked')].map((box) => box.value as AfflictionKind);
+      hooks.debugChallenge({ kind: 'affliction', severity, kinds });
+    } else if (act === 'debug-clear') hooks.debugChallenge({ kind: 'clear' });
+    else if (act === 'debug-mark') hooks.debugChallenge({ kind: 'mark', mark: (root.querySelector('#dbg-mark') as HTMLSelectElement).value, pos: readNumber('#dbg-mark-pos') - 1 });
+    else if (act === 'debug-sever') hooks.debugChallenge({ kind: 'sever', a: readNumber('#dbg-sever-a') - 1, b: readNumber('#dbg-sever-b') - 1 });
+    else if (act === 'debug-step') hooks.debugChallenge({ kind: 'step' });
+    else if (act === 'debug-open-seals') hooks.debugChallenge({ kind: 'open-seals' });
+    else if (act === 'debug-schedule') {
+      const ids = ['#dbg-lesser', '#dbg-greater', '#dbg-final'].map((id) => (root.querySelector(id) as HTMLSelectElement).value as OmenId);
+      hooks.debugChallenge({ kind: 'schedule', ids });
+    } else if (act === 'debug-challenges') hooks.debugChallenge({ kind: 'enabled', on: actEl.dataset.on === '1' });
+    else if (act === 'debug-combined') {
+      const raw = (root.querySelector('#dbg-combined') as HTMLInputElement).value.trim();
+      hooks.debugChallenge({ kind: 'combined', from: raw === '' ? null : Number(raw) });
+    } else if (act === 'debug-simulate') hooks.debugChallenge({ kind: 'simulate', count: 12 });
     else if (act === 'debug-strain') {
       const raw = actEl.dataset.tier ?? '';
       hooks.debugStrain(raw === 'auto' ? null : (Number(raw) as Tier));
@@ -574,6 +638,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       handKey = '';
       relicKey = '-';
       overlayKey = '';
+      socketStamp = '';
+      plateStamp = '';
+      layerStamp = '';
+      ghostStamp = '';
+      introStamp = '';
       markKey = '';
       pegKey = '';
       purseKey = '';
@@ -658,7 +727,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#fitting') as HTMLElement | null;
     if (!host) return;
     host.classList.toggle('awake', next.awake);
-    const text = instrumentStatus(next);
+    const note = instrumentNote(next.challenge.measure);
+    host.classList.toggle('inactive', !!note && note.startsWith('Inactive'));
+    host.classList.toggle('dimmed', !!note && note.startsWith('Halved'));
+    const text = note ? `${instrumentStatus(next)} · ${note.split('.')[0]}` : instrumentStatus(next);
     const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
     const key = `${next.instrumentId}:${text}:${chimes}`;
     if (key === instrumentKey) return;
@@ -691,6 +763,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
     updateMeasure(next);
+    updateOmens(next);
     const actions = root.querySelector('#actions') as HTMLElement;
     const playing = next.phase === 'playing' || next.animating;
     actions.textContent = playing ? String(next.actions) : '—';
@@ -754,6 +827,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const den = root.querySelector('.den') as HTMLElement | null;
       den?.classList.toggle('hush', inDen && next.round === 8 && !next.beyond);
       den?.classList.toggle('beyond', next.beyond);
+      const coming = next.challenge.upcoming;
+      if (den && inDen && coming?.kind === 'omen') den.dataset.omen = coming.tier ?? 'final';
+      else if (den) delete den.dataset.omen;
       world.dataset.at = inDen ? 'den' : 'table';
       panUntil = performance.now() + 1550;
       tip.hidden = true;
@@ -1275,6 +1351,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           : '<span class="medal empty" aria-hidden="true"></span>';
       }).join('');
     }
+    const asleep = !!relicNote(next.challenge.measure);
+    host.classList.toggle('inactive', asleep);
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       chip.classList.toggle('flash', next.flash.includes(chip.dataset.relic as RelicId));
     });
@@ -1351,6 +1429,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
       node.classList.toggle('wild', isWildStone(stone, next.instrument.wilds));
+      const measure = next.challenge.measure;
+      node.classList.toggle('dormant', !!measure?.dormant.includes(pos));
+      node.classList.toggle('bound', !!measure?.bound.includes(pos));
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -1409,12 +1490,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const overlay = root.querySelector('#overlay') as HTMLElement;
     const key = [
       next.bagOpen ? 'bag' : '',
-      next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}` : '',
+      next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}:${next.challenge.measure?.omens.join('+') ?? ''}` : '',
       next.picking ? pickingKey(next.picking) : '',
       next.bagOpen ? `${next.phase}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}:${next.bag.length}:${next.hand.length}:${next.onBoard}:${next.discard.length}:${next.ashes.length}` : '',
       next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
+      next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -1423,6 +1505,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;
     };
+    const inspected = next.challenge.inspect;
+    if (inspected) {
+      const live = inspected === next.challenge.measure;
+      return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live));
+    }
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.shop && !next.picking) return show('book-mode', ledgerMarkup(next));
     if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
@@ -1440,6 +1527,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         ? `Seed ${next.seed} · Measure ${next.round} · $${next.money} · strain ${next.tier}`
         : 'No Attempt yet';
     }
+    const dump = root.querySelector('#dbg-challenge') as HTMLElement | null;
+    if (dump && next.debug && dump.textContent !== next.challengeDump) dump.textContent = next.challengeDump;
     const select = root.querySelector('#dbg-stone') as HTMLSelectElement | null;
     if (!select) return;
     const key = next.stones.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}`).join('|');
@@ -1523,7 +1612,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateMeasure(next: Model) {
     const disc = root.querySelector('#measure-disc') as HTMLElement | null;
     if (!disc) return;
-    const key = `${next.round}:${next.roundsKept}`;
+    const live = next.challenge.measure;
+    const omenTier = live?.kind === 'omen' ? live.tier ?? 'final' : null;
+    const key = `${next.round}:${next.roundsKept}:${omenTier ?? ''}`;
     if (disc.dataset.key === key) return;
     const turned = !!disc.dataset.key && disc.dataset.round !== String(next.round);
     disc.dataset.key = key;
@@ -1539,11 +1630,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
       const step = Math.min(next.round, 9) - 1;
-      table.style.setProperty('--wax', (1 - step * 0.07).toFixed(2));
-      table.style.setProperty('--dusk', (beyond ? 0.3 : step * 0.03).toFixed(2));
+      // Under an Omen the candle burns a little lower and the shadows deepen. Nothing jumps.
+      const dim = omenTier === 'final' ? 0.16 : omenTier === 'greater' ? 0.1 : omenTier ? 0.06 : 0;
+      table.style.setProperty('--wax', Math.max(0.3, 1 - step * 0.07 - dim).toFixed(2));
+      table.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
       table.dataset.measure = String(next.round);
-      const omen = omenAt(next.round);
-      if (omen) table.dataset.omen = omen;
+      if (omenTier) table.dataset.omen = omenTier;
       else delete table.dataset.omen;
       table.classList.toggle('beyond', beyond);
     }
@@ -1573,9 +1665,70 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         return `<div class="mark-cluster${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
       }).join('');
     }
+    host.classList.toggle('inactive', !!engravingNote(next.challenge.measure));
     host.querySelectorAll<HTMLElement>('.mark-cluster').forEach((cluster) => {
       cluster.classList.toggle('lit', next.lit.includes(Number(cluster.dataset.pos)));
     });
+  }
+
+  /** The Omens and Afflictions on the table: the disc's sockets, the plate, the marks on the board, the faint sign behind the case, the Omen's page. */
+  function updateOmens(next: Model) {
+    const challenge = next.challenge;
+    const live = challenge.measure;
+    const signs = root.querySelector('#disc-signs') as HTMLElement | null;
+    if (signs) {
+      const key = `${socketKey(challenge.sockets)}:${next.beyond}`;
+      if (key !== socketStamp) {
+        socketStamp = key;
+        signs.innerHTML = discSigns(challenge.sockets, next.beyond);
+      }
+    }
+    const plate = root.querySelector('#challenge-plate') as HTMLButtonElement | null;
+    if (plate) {
+      const key = plateKey(live);
+      if (key !== plateStamp) {
+        const turned = !!plateStamp && key.split(':').slice(0, 4).join(':') === plateStamp.split(':').slice(0, 4).join(':');
+        plateStamp = key;
+        plate.hidden = !key;
+        plate.innerHTML = live && key ? plateMarkup(live) : '';
+        plate.dataset.round = String(live?.round ?? '');
+        plate.className = `challenge-plate${live?.kind === 'omen' ? ` tier-${live.tier ?? 'final'}` : ' affliction'}`;
+        if (turned) restart(plate, 'shift');
+      }
+    }
+    const layer = root.querySelector('#challenge-layer') as SVGSVGElement | null;
+    if (layer) {
+      const key = layerKey(live, next.board);
+      if (key !== layerStamp) {
+        layerStamp = key;
+        layer.innerHTML = boardLayer(live, geometry, next.board);
+      }
+    }
+    const ghost = root.querySelector('#omen-ghost') as HTMLElement | null;
+    if (ghost) {
+      const key = live?.kind === 'omen' ? live.omens.join('+') : '';
+      if (key !== ghostStamp) {
+        ghostStamp = key;
+        ghost.innerHTML = live?.kind === 'omen' ? omenSign(live.omens[0], 'omen-sign ghost-sign') : '';
+      }
+    }
+    // Points closed under the Measure's marks, and stones the marks hold.
+    const closed = new Set(challenge.closed);
+    root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
+      seat.classList.toggle('closed', closed.has(Number(seat.dataset.pos)));
+    });
+    const intro = root.querySelector('#omen-intro') as HTMLElement | null;
+    if (intro) {
+      const show = challenge.intro && !!live && live.kind === 'omen' && !next.reveal;
+      const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}` : '';
+      if (key !== introStamp) {
+        introStamp = key;
+        intro.hidden = !show;
+        intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
+        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar) : '';
+        if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
+      }
+    }
   }
 
   function showTip(host: HTMLElement, x: number, y: number) {
@@ -1625,14 +1778,25 @@ function readNumber(selector: string): number {
 }
 
 function tipHtml(host: HTMLElement, model: Model | null): string {
+  const measure = model?.challenge.measure ?? null;
+  if (host.dataset.tip === 'omen' && model) {
+    const round = Number(host.dataset.round);
+    const socket = model.challenge.sockets.find((entry) => entry.round === round)
+      ?? (model.challenge.later?.round === round ? { round, tier: model.challenge.later.tier, omens: model.challenge.later.omens, kept: false, now: false } : null);
+    return socket ? socketTip(socket, measure ?? model.challenge.upcoming) : '';
+  }
+  if (host.dataset.tip === 'challenge' && measure) return plateTip(measure);
   if (host.dataset.tip === 'instrument' && model) {
     const def = INSTRUMENT_DEFS[model.instrumentId];
-    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>${flavor(INSTRUMENT_FLAVOR[model.instrumentId])}`;
+    const note = instrumentNote(measure);
+    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(INSTRUMENT_FLAVOR[model.instrumentId])}`;
   }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
-    return `<b>${relic.name}</b><p>${relic.effect}</p>${flavor(RELIC_FLAVOR[id])}`;
+    // Only the relics on the rack sleep; the ones on the counter are just for sale.
+    const note = host.closest('#relics') ? relicNote(measure) : null;
+    return `<b>${relic.name}</b><p>${relic.effect}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -1644,7 +1808,16 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
   const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
   const color = host.dataset.color as Color;
-  return stoneBlock(stone, color, Number(host.dataset.base));
+  // Stones in the hand or the bag answer to the Measure in play as well.
+  const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
+  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live);
+}
+
+/** What an Omen is silencing in this stone, if anything. */
+function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']): string {
+  if (!measure || measure.kind !== 'omen') return '';
+  const notes = [natureNote(measure, intrinsicOf(stone)), enhancementsOf(stone).length ? inscriptionNote(measure) : null].filter(Boolean);
+  return notes.map((note) => `<p class="omen-note">${note}</p>`).join('');
 }
 
 function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number): string {
@@ -1669,11 +1842,20 @@ function colorName(color: Color): string {
 function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
-  const head = stone ? stoneBlock(stone, stone.color, stone.baseValue) : `<b>Point ${roman(pos + 1)}</b><div class="meta">empty</div>`;
+  const measure = model.challenge.measure;
+  const closed = model.challenge.closed.includes(pos);
+  const head = stone
+    ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
+    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
+  const quiet = engravingNote(measure);
   const markBlock = marks.length
-    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}`
+    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
     : '';
-  return `${head}${markBlock}`;
+  const geometry = boardOf(model.boardId);
+  const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
+  const notes = pointNotes(measure, pos, model.board, neighbors);
+  const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
+  return `${head}${markBlock}${challenge}`;
 }
 
 /** What the instrument on the case is counting, in a few words. */
@@ -1932,6 +2114,7 @@ function playMarkup(model: Model): string {
   ${denMarkup()}
   <div class="table" data-strain="0">
     ${tableProps()}
+    <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
     <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
     <div class="hitflash" id="hitflash" aria-hidden="true"></div>
     <div class="instrument">
@@ -1955,7 +2138,8 @@ function playMarkup(model: Model): string {
       </header>
       <div class="works">
         <aside class="flank left">
-          <div class="measure-disc" id="measure-disc" role="img" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b></div>
+          <div class="measure-disc" id="measure-disc" role="group" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b><div class="disc-signs" id="disc-signs"></div></div>
+          <button type="button" class="challenge-plate" id="challenge-plate" data-act="inspect" data-tip="challenge" hidden></button>
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">14</b></span><div class="pegs" id="pegs"></div></div>
           <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>
@@ -1972,6 +2156,7 @@ function playMarkup(model: Model): string {
               <div class="seats">${seats}</div>
               <div class="marks" id="marks"></div>
               <div class="pieces"></div>
+              <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="preview-stone" hidden></div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
@@ -2000,6 +2185,7 @@ function playMarkup(model: Model): string {
   </div>
   </div></div>
   <div class="reveal" id="reveal" data-act="reveal" hidden></div>
+  <div class="omen-intro" id="omen-intro" hidden></div>
   <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
 }
 
@@ -2190,9 +2376,29 @@ function recordMarkup(model: Model, stats: RunStats): string {
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
+      ${omenRecord(model, stats)}
       <p class="cert-resonance">Longest crescendo <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}`;
+}
+
+/** The Omens of the Attempt, for its record: how many were overcome, and what the last Measure carried. */
+function omenRecord(model: Model, stats: RunStats): string {
+  const ended = model.challenge.ended;
+  const rows: string[] = [`<div><span>Omens overcome</span><strong>${stats.omens}</strong></div>`];
+  if (stats.victory) {
+    rows.push(`<div><span>The Final Omen</span><strong>${stats.finalOmen ? 'Overcome' : '—'}</strong></div>`);
+  } else {
+    rows.push(`<div><span>Last Measure</span><strong>${formatPoints(stats.lastScore)}<small>of ${formatPoints(stats.lastTarget)} required</small></strong></div>`);
+  }
+  let carried = '';
+  if (ended?.kind === 'omen') {
+    carried = `<div class="record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
+  } else if (ended?.kind === 'affliction' && !stats.victory) {
+    const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');
+    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : 'a severe'} Affliction: ${kinds}.</p>`;
+  }
+  return `<div class="stats omen-stats">${rows.join('')}</div>${carried}`;
 }
 
 function endMarkup(model: Model): string {
@@ -2264,6 +2470,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
       <h3>${def.name} ${levelRing(level, index)}</h3>
       <p class="rule">${def.requirement}</p>
       <p class="sum">worth ${bonusText(id, level, model.relics.includes('the-rosetta-stone'))}</p>
+      ${(() => { const note = masteryNote(model.challenge.measure, level); return note ? `<p class="omen-note">${note}</p>` : ''; })()}
       <p class="count">${count ? tallySvg(count, index) : '<em>not yet</em>'}${count > 40 ? `<span>${count}</span>` : ''}</p>
     </div>
   </article>`;
@@ -2387,8 +2594,9 @@ function denWaresMarkup(model: Model): string {
       <i class="nail" aria-hidden="true"></i>
       <p>Measure ${roman(model.round)}, complete.</p>
       <p>Scored ${formatPoints(model.scoreExact || model.roundScore)} against ${formatPoints(model.targetExact || model.target)}.</p>
-      <p>Earned <b>$${model.lastReward}</b>.</p>${kept}
+      <p>Earned <b>$${model.lastReward}</b>.</p>${model.challenge.reward > 0 ? `<p class="omen-paid">The Omen overcome paid $${model.challenge.reward} of it.</p>` : ''}${model.challenge.extraRelics > 0 ? `<p class="omen-paid">${model.challenge.extraRelics === 1 ? 'One more relic is' : `${model.challenge.extraRelics} more relics are`} on the counter.</p>` : ''}${kept}
     </div>
+    ${noticeMarkup(model.challenge.upcoming, model.challenge.later)}
     <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>`;
 }
 
@@ -2560,7 +2768,43 @@ function shopKey(model: Model): string {
     FORMATION_IDS.map((id) => model.mastery[id]).join(','),
     model.relics.join(','),
     model.bag.map((stone) => stoneLabel(stone)).join(','),
+    model.challenge.upcoming ? layerKey(model.challenge.upcoming, []) : '',
+    model.challenge.later ? `${model.challenge.later.round}:${model.challenge.later.omens.join('+')}` : '',
+    model.challenge.reward,
+    model.challenge.extraRelics,
   ].join('|');
+}
+
+/** The challenge controls: force any Omen or Affliction on the Measure in play, mark single points, and look at the state. */
+function debugOmenMarkup(): string {
+  const group = (tier: 'lesser' | 'greater' | 'final') => `<optgroup label="${OMEN_TIER_NAMES[tier]}">${OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier).map((id) => `<option value="${id}">${OMEN_DEFS[id].name}</option>`).join('')}</optgroup>`;
+  const pick = (id: string, tier: 'lesser' | 'greater' | 'final') => `<select id="${id}">${group(tier)}</select>`;
+  const kinds = AFFLICTION_KINDS.map((kind) => `<label class="dbg-kind"><input type="checkbox" value="${kind}"/> ${AFFLICTION_DEFS[kind].name}</label>`).join('');
+  const marks = [...AFFLICTION_KINDS.filter((kind) => kind !== 'severance' && kind !== 'seal').map((kind) => `<option value="${kind}">${AFFLICTION_DEFS[kind].name}</option>`),
+    ...SEAL_KINDS.map((kind) => `<option value="seal:${kind}">${SEAL_DEFS[kind].name}</option>`)].join('');
+  return `<p class="eyebrow">Omens and Afflictions</p>
+    <label>Omen <select id="dbg-omen">${group('lesser')}${group('greater')}${group('final')}</select></label>
+    <button type="button" class="btn" data-act="debug-omen">Force on this Measure</button>
+    <label>Severity <select id="dbg-severity"><option value="minor">minor</option><option value="moderate" selected>moderate</option><option value="severe">severe</option><option value="final">final</option><option value="endless">endless</option></select></label>
+    <div class="dbg-kinds">${kinds}</div>
+    <button type="button" class="btn" data-act="debug-affliction">Force Affliction</button>
+    <button type="button" class="btn" data-act="debug-clear">Clear this Measure</button>
+    <label>Mark <select id="dbg-mark">${marks}</select></label>
+    <label>Point <input id="dbg-mark-pos" inputmode="numeric" value="1" /></label>
+    <button type="button" class="btn" data-act="debug-mark">Toggle mark</button>
+    <label>Sever <input id="dbg-sever-a" inputmode="numeric" value="1" /> to <input id="dbg-sever-b" inputmode="numeric" value="2" /></label>
+    <button type="button" class="btn" data-act="debug-sever">Toggle connection</button>
+    <button type="button" class="btn" data-act="debug-step">Advance Instability</button>
+    <button type="button" class="btn" data-act="debug-open-seals">Open every Seal</button>
+    <label>Lesser ${pick('dbg-lesser', 'lesser')}</label>
+    <label>Greater ${pick('dbg-greater', 'greater')}</label>
+    <label>Final ${pick('dbg-final', 'final')}</label>
+    <button type="button" class="btn" data-act="debug-schedule">Set schedule</button>
+    <div class="dbg-strain"><span>Challenges</span><button type="button" class="dbg-chip" data-act="debug-challenges" data-on="1">on</button><button type="button" class="dbg-chip" data-act="debug-challenges" data-on="0">off</button></div>
+    <label>Two Omens from <input id="dbg-combined" inputmode="numeric" placeholder="off" /></label>
+    <button type="button" class="btn" data-act="debug-combined">Set</button>
+    <button type="button" class="btn" data-act="debug-simulate">Simulate schedules</button>
+    <pre class="dbg-dump" id="dbg-challenge"></pre>`;
 }
 
 function debugMarkup(): string {
@@ -2589,5 +2833,6 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-restart">Restart Measure</button>
     <button type="button" class="btn" data-act="debug-hold">Hold Measure</button>
     <button type="button" class="btn" data-act="debug-crescendo">Play a crescendo</button>
+    ${debugOmenMarkup()}
     <p class="fine">Backtick toggles this panel. Strain changes only how the table looks and sounds, never the rules.</p>`;
 }

@@ -21,7 +21,11 @@ export type Occasion =
   | 'legendary'
   | 'ninth'
   | 'beyond'
-  | 'peculiar';
+  | 'peculiar'
+  | 'lesser-omen'
+  | 'greater-omen'
+  | 'final-omen'
+  | 'overcome';
 
 export const LINES: Record<Occasion, readonly string[]> = {
   first: [
@@ -146,6 +150,31 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Is it very different, out there?',
     'I didn\'t know anyone could go so far.',
   ],
+  // Before an ordinary Omen: he recognizes it, and he has something to show.
+  'lesser-omen': [
+    'Oh. I have seen that marking before.',
+    'Here, have a look at this.',
+    'I think I\'ve a manuscript concerning that one.',
+    'Take your time with the arrangement.',
+  ],
+  'greater-omen': [
+    'I\'ve read about this. I wonder how you\'ll find it.',
+    'Perhaps another arrangement will work.',
+    'I should very much like to hear what happens.',
+  ],
+  'final-omen': [
+    'Will you come back and tell me what you find?',
+    'I wish I could go with you.',
+    'Listen carefully.',
+    'Don\'t be frightened.',
+    'I shall be waiting.',
+  ],
+  overcome: [
+    'You\'ve done it!',
+    'Oh, wonderful!',
+    'Come and tell me about it.',
+    'I must write this down.',
+  ],
   peculiar: [
     'Three within three within three...',
     'One, two, three. One, two, three.',
@@ -202,6 +231,10 @@ export interface Visit {
   met: boolean;
   /** A legendary stone is in the practitioner's collection that he has not yet remarked on. */
   newLegendary: boolean;
+  /** The next Measure carries an Omen, and which kind of his lines it calls for. */
+  omen?: 'lesser-omen' | 'greater-omen' | 'final-omen' | null;
+  /** The Measure just kept was an Omen Measure. */
+  overcame?: boolean;
 }
 
 /** An unusually large Measure: at least twice the target. */
@@ -213,6 +246,9 @@ export function isRemarkable(visit: Pick<Visit, 'scored' | 'target'>): boolean {
 export function arrivalOccasion(visit: Visit, random: () => number = Math.random): Occasion {
   if (!visit.met) return 'first';
   if (visit.newLegendary) return 'legendary';
+  // An Omen overcome comes first; an Omen on the counter next. He is sincere about both.
+  if (visit.overcame) return 'overcome';
+  if (visit.omen) return visit.omen;
   if (isRemarkable(visit)) return 'big';
   if (visit.beyond) return 'beyond';
   if (visit.measure === 8) return 'ninth';
@@ -223,8 +259,9 @@ export function arrivalOccasion(visit: Visit, random: () => number = Math.random
 }
 
 /** The occasion for his goodbye. Before the Ninth he is tender; otherwise ordinary. */
-export function departureOccasion(visit: Pick<Visit, 'measure' | 'beyond'>): Occasion {
-  return !visit.beyond && visit.measure === 8 ? 'ninth' : 'leave';
+export function departureOccasion(visit: Pick<Visit, 'measure' | 'beyond' | 'omen'>): Occasion {
+  if (!visit.beyond && visit.measure === 8) return visit.omen === 'final-omen' ? 'final-omen' : 'ninth';
+  return visit.omen === 'lesser-omen' ? 'lesser-omen' : visit.omen === 'greater-omen' ? 'greater-omen' : 'leave';
 }
 
 export interface Voice {

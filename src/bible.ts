@@ -51,8 +51,9 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
 import type { ServiceId } from './game/types';
 import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { LINES, type Occasion } from './shopkeeper';
-import { OMENS, OMEN_IDS, OMEN_MEASURES } from './omens';
-import { omenSign } from './art/omens';
+import { OMEN_DEFS, OMEN_IDS, OMEN_MEASURES, TIER_NAMES as OMEN_TIERS } from './omens';
+import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from './art/omens';
+import { AFFLICTION_DEFS, SEAL_DEFS, SEAL_KINDS } from './game/challenge';
 import { measureDial } from './art/props';
 
 installTextures();
@@ -210,12 +211,25 @@ function notebook(): string {
 }
 
 function omens(): string {
-  const signs = OMEN_IDS.map((id) => `<figure class="omen-card"><div class="omen-plate">${omenSign(id)}</div><figcaption><b>${OMENS[id].name}</b><span>${OMENS[id].sign}</span></figcaption></figure>`).join('');
-  return `<div class="omen-intro">
+  const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
+    const signs = OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier)
+      .map((id) => `<figure class="omen-card"><div class="omen-plate">${omenSign(id)}</div><figcaption><b>${OMEN_DEFS[id].name}</b><span>${OMEN_DEFS[id].motif}</span></figcaption></figure>`).join('');
+    return `<h4 class="omen-tier">${OMEN_TIERS[tier]}s</h4><div class="omen-signs">${signs}</div>`;
+  }).join('');
+  const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable'] as const;
+  const marks = kinds.map((kind) => `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true">${afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : {})}</svg><figcaption><b>${AFFLICTION_DEFS[kind].name}</b></figcaption></figure>`).join('')
+    + `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true"><path class="groove" d="M41 50 L59 50"/>${severanceMark(41, 50, 59, 50)}</svg><figcaption><b>${AFFLICTION_DEFS.severance.name}</b></figcaption></figure>`;
+  const seals = SEAL_KINDS.map((kind) => `<figure class="omen-card aff-card"><div class="seal-plate">${sealIcon(kind)}</div><figcaption><b>${SEAL_DEFS[kind].name}</b><span>${SEAL_DEFS[kind].condition}</span></figcaption></figure>`).join('');
+  return `<div class="omen-preface">
       <div class="omen-dial">${measureDial()}</div>
-      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}; the one on the Ninth is the Final Omen. Their sockets on the Measure disc are ringed in ash, the tenth ink, and on those Measures the socket in hand is ringed in ash too. Nothing else marks them yet: no Omen changes play. When one does, its restriction will be written plainly beside its sign. The mystery is why, never what.</p>
+      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc holds an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign. Each sign is a figure copied into a manuscript: ash over lacquer, a little hatching, small stars. Its rule is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
     </div>
-    <div class="omen-signs">${signs}</div>`;
+    ${tiers}
+    <h4 class="omen-tier">Afflictions</h4>
+    <p class="memo">Marks laid over a point for one Measure. They are drawn in ash on top of the board and never cut into it: when the Measure ends they are gone and the board's own engravings show as before. A Severance is two ash bars across the groove, never the old crack of the Fractured board.</p>
+    <div class="omen-signs">${marks}</div>
+    <h4 class="omen-tier">Seals</h4>
+    <div class="omen-signs">${seals}</div>`;
 }
 
 function strain(): string {
@@ -250,6 +264,6 @@ root.innerHTML = `
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
-  ${section('omens', 'X', 'Omens', 'In preparation: their signs, and where they fall.', omens())}
+  ${section('omens', 'X', 'Omens', 'Their signs, where they fall, and the marks of the Afflictions.', omens())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
 `;

@@ -1914,18 +1914,289 @@ svg.tally { height: 20px; }
 .beyond-emblem .em-line { stroke: var(--ash); }
 .beyond-emblem .em-mark { stroke: var(--ash); }
 
-/* Omens fall on the third, sixth and ninth Measures. Their sockets on the dial are ringed in ash; nothing else marks them yet. */
+/* Omens fall on the third, sixth and ninth Measures. Their sockets on the dial are ringed in ash. */
 .measure-dial .m-mark.omen-slot .m-socket { stroke: var(--ash); }
 .measure-dial .m-mark.omen-slot.kept .m-socket { stroke: var(--brass); }
 .table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--ash); stroke-width: 1.5; }
-.table[data-omen="final"] .prop-dusk { opacity: calc(var(--dusk) + 0.04); }
 
 /* The signs of the Omens: ash over lacquer. */
 .omen-sign { display: block; width: 100%; height: auto; overflow: visible; }
 .omen-sign .o-line { fill: none; stroke: var(--ash); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.omen-sign .o-line.thin { stroke-width: 1.4; }
 .omen-sign .o-faint { fill: none; stroke: var(--ash); stroke-width: 1.3; stroke-linecap: round; opacity: 0.75; }
+.omen-sign .o-faint.ghost { opacity: 0.4; }
 .omen-sign .o-faint.dots { stroke-width: 2.4; }
 .omen-sign .o-dark { fill: var(--lacquer); stroke: var(--ash); stroke-width: 1.6; stroke-linejoin: round; }
+.omen-sign .o-hatch { fill: none; stroke: var(--ash); stroke-width: 0.7; opacity: 0.6; }
+.omen-sign.unknown .o-line, .omen-sign.unknown .o-dark { stroke: var(--vellum); }
+.omen-sign.unknown .o-dark { fill: var(--vellum); }
+.omen-sign.unknown .o-faint { stroke: var(--vellum); opacity: 0.5; }
+
+/* The sockets of the disc carry the sign, or an unknown mark until it is revealed. */
+.disc-signs { position: absolute; inset: 0; pointer-events: none; }
+.disc-sign {
+  position: absolute;
+  width: 27%;
+  aspect-ratio: 1;
+  padding: 2px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--ash);
+  border-radius: 50%;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  box-shadow: 2px 3px 0 var(--shade);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+.disc-sign:hover, .disc-sign:focus-visible { transform: translate(-50%, -50%) scale(1.12); }
+.disc-sign .omen-sign .o-line { stroke-width: 3; }
+.disc-sign .omen-sign .o-faint { stroke-width: 2; }
+.disc-sign .omen-sign .o-hatch { display: none; }
+.disc-sign:not(.revealed) { cursor: help; border-style: dashed; border-color: var(--vellum); }
+.disc-sign.kept { border-color: var(--brass); }
+.disc-sign.kept .omen-sign { opacity: 0.55; }
+.disc-sign.now { box-shadow: 0 0 0 2px var(--ash), 2px 3px 0 var(--shade); }
+.disc-sign.tier-final.revealed { border-width: 1.5px; }
+
+/* The plate under the disc: what this Measure carries. */
+.challenge-plate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 172px;
+  margin-top: -6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--ash);
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  color: var(--bone);
+  text-align: left;
+  box-shadow: 3px 4px 0 var(--shade);
+  cursor: pointer;
+  rotate: -1deg;
+}
+.challenge-plate[hidden] { display: none; }
+.challenge-plate:hover { border-color: var(--vellum); }
+.plate-sign { width: 30px; flex: none; }
+.plate-icons { display: flex; flex: none; gap: 1px; }
+.plate-icons .aff-icon { width: 17px; height: 17px; }
+.plate-text { display: grid; min-width: 0; line-height: 1.1; }
+.plate-text b { font-family: var(--display); font-weight: 400; font-size: 14px; }
+.plate-text i { font-family: var(--text); font-size: 12px; color: var(--vellum); }
+.plate-text .plate-turn { color: var(--gilt); font-style: normal; font-family: var(--label); letter-spacing: 0.06em; }
+.challenge-plate.shift { animation: plate-shift 420ms ease; }
+@keyframes plate-shift { 40% { translate: 0 -3px; border-color: var(--gilt); } }
+
+/* Under an Omen: a faint sign on the tabletop, the candle lower, the corners darker. */
+.omen-ghost { position: absolute; right: 2.4vw; top: 42vh; width: clamp(96px, 9vw, 176px); pointer-events: none; opacity: 0; transform: rotate(-8deg); transition: opacity 2.6s ease; }
+.table[data-omen] .omen-ghost { opacity: 0.12; }
+.table[data-omen="greater"] .omen-ghost { opacity: 0.16; }
+.table[data-omen="final"] .omen-ghost { opacity: 0.2; }
+.omen-ghost .o-dark { fill: none; }
+.table[data-omen="final"] .prop-dusk { opacity: calc(var(--dusk) + 0.04); }
+@media (max-width: 1180px), (max-height: 560px) { .omen-ghost { display: none; } }
+
+/* ───────────── the marks an Affliction lays over the board ───────────── */
+
+.challenge-layer { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.aff path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.aff .wax { fill: var(--lacquer); stroke: var(--ash); stroke-width: 0.35; }
+.aff .cut { stroke: var(--ash); stroke-width: 0.45; }
+.aff.vanished .wax { fill: var(--umber); stroke-dasharray: 0.9 0.6; }
+.aff.vanished .cut { stroke: var(--vellum); opacity: 0.6; }
+.aff.dormant .ring { stroke: var(--ash); stroke-width: 0.5; }
+.aff.binding .ring { stroke: var(--ash); stroke-width: 0.45; }
+.aff.binding .knot { fill: var(--bone); stroke: var(--ash); stroke-width: 0.4; }
+.aff.insulated .ring { stroke: var(--ash); stroke-width: 0.45; }
+.aff.insulated .ring.faint { opacity: 0.5; stroke-width: 0.3; }
+/* A Fracture: fine cracks before a stone scores there, deeper after, and wax once it seals. */
+.aff.fracture .crack { stroke: var(--umber); stroke-width: 0.3; opacity: 0.85; }
+.aff.fracture.cracked .crack { stroke: var(--lacquer); stroke-width: 0.45; opacity: 1; }
+.aff.fracture.closed .crack { stroke: var(--ash); stroke-width: 0.35; opacity: 1; }
+/* Instability: two triangles taking turns, and a count of the actions left. */
+.aff.unstable .tri { stroke: var(--ash); stroke-width: 0.4; }
+.aff.unstable .tri.a { animation: unstable-a 2.4s steps(2) infinite; }
+.aff.unstable .tri.b { animation: unstable-a 2.4s steps(2) infinite reverse; }
+.aff.unstable.closed .tri { animation: none; opacity: 0.5; }
+.aff.unstable.pending .tri { stroke-dasharray: 0.8 0.6; stroke: var(--oxblood); }
+@keyframes unstable-a { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+.aff-count { font-family: var(--figure); font-weight: 700; font-size: 3.4px; fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.6; paint-order: stroke; text-anchor: middle; }
+/* A Severance: the groove is interrupted and two ash bars stand across it. Never the board's own old crack. */
+.aff.severance .gap { stroke: var(--bone); stroke-width: 1.3; stroke-linecap: butt; }
+.aff.severance .bars { stroke: var(--ash); stroke-width: 0.5; }
+/* Seals: dark wax, tinted for the three colours, an outline for each kind; once opened, only a faint outline. */
+.aff.seal .wax { stroke: var(--ash); stroke-width: 0.35; }
+.aff.seal.crimson .wax { fill: var(--oxblood); }
+.aff.seal.azure .wax { fill: var(--lapis); }
+.aff.seal.jade .wax { fill: var(--verdigris); }
+.aff.seal .seal-glyph path { fill: none; stroke: var(--bone); stroke-width: 0.8; stroke-linejoin: round; }
+.aff.seal.open .seal-glyph path { stroke: var(--ash); stroke-width: 1; opacity: 0.85; }
+.seat.closed .seat-rim { fill: var(--umber); }
+.seat.closed { cursor: not-allowed; }
+.piece.dormant .stone-art { filter: saturate(0.2) brightness(0.8); }
+.piece.dormant .stone-shadow { opacity: 0.2; }
+
+/* What an Omen keeps quiet stays where it is, only dimmed. */
+.medals.inactive .medal { opacity: 0.42; filter: grayscale(0.85); }
+.marks.inactive .engrave { opacity: 0.3; filter: grayscale(1); animation: none; }
+.fitting-mount.inactive .fitting { opacity: 0.45; filter: grayscale(1); }
+.fitting-mount.dimmed .fitting { opacity: 0.75; }
+.tip .omen-note { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid var(--ash); color: var(--umber); font-style: italic; }
+.tip .omen-meta { margin-top: 8px; color: var(--ash); }
+.notebook .omen-note { margin: 2px 0; font-family: var(--hand); font-size: 19px; color: var(--ash); }
+
+/* Small figures for legends. */
+.aff-icon { display: inline-block; width: 26px; height: 26px; flex: none; overflow: visible; vertical-align: middle; }
+.aff-icon .groove { fill: none; stroke: var(--lacquer); stroke-width: 0.9; }
+.seal-icon { display: inline-block; width: 22px; height: 22px; overflow: visible; vertical-align: middle; }
+.seal-icon .seal-glyph path { fill: none; stroke: var(--ash); stroke-width: 0.7; stroke-linejoin: round; }
+
+/* ───────────── the Omen's page ───────────── */
+
+.omen-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: rgba(23, 18, 13, 0.86);
+  animation: omen-dusk 900ms ease both;
+}
+.omen-intro[hidden] { display: none; }
+.omen-intro.familiar { cursor: pointer; }
+@keyframes omen-dusk { from { background-color: rgba(23, 18, 13, 0); } }
+.omen-page {
+  width: min(560px, 100%);
+  padding: 30px 40px 26px;
+  text-align: center;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 6px var(--bone), 0 0 0 7px var(--ash), 12px 16px 0 var(--shade);
+  animation: omen-page 700ms cubic-bezier(0.2, 0.8, 0.3, 1) both 150ms;
+  cursor: default;
+}
+@keyframes omen-page { from { opacity: 0; translate: 0 12px; } }
+.omen-eyebrow { margin: 0; font-family: var(--label); letter-spacing: 0.14em; font-size: 14px; color: var(--ash); }
+.omen-title { margin: 6px 0 4px; font-family: var(--display); font-weight: 400; font-size: 36px; line-height: 1.05; color: var(--lacquer); }
+.omen-figure { display: flex; justify-content: center; gap: 18px; margin: 12px auto 14px; }
+.omen-figure .omen-sign { width: 132px; padding: 16px; background-color: var(--lacquer); background-image: var(--tex-lacquer); box-shadow: inset 0 0 0 2px var(--ash), 5px 6px 0 var(--shade-soft); }
+.omen-page.together .omen-figure .omen-sign { width: 104px; }
+.omen-entry + .omen-entry { margin-top: 10px; }
+.omen-entry .omen-name { display: block; font-family: var(--display); font-weight: 400; font-size: 18px; }
+.omen-page .omen-name { display: none; }
+.omen-page.together .omen-name { display: block; }
+.omen-rule { margin: 4px 0 0; font-size: 18px; line-height: 1.35; }
+.omen-observation { margin: 8px auto 0; max-width: 40ch; font-family: var(--flavor); font-style: italic; font-size: 16px; line-height: 1.35; color: var(--umber); }
+.omen-target { margin: 14px 0 12px; font-family: var(--label); letter-spacing: 0.1em; color: var(--umber); }
+.omen-target b { font-family: var(--figure); font-size: 22px; color: var(--lacquer); letter-spacing: 0; }
+.omen-page .fine { margin: 10px 0 0; color: var(--umber); font-style: italic; }
+.omen-board-note { margin-top: 10px; text-align: left; }
+
+/* ───────────── the inspection sheet ───────────── */
+
+.overlay.sheet-mode { z-index: 22; }
+.inspect-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, 340px) minmax(240px, 380px);
+  gap: 26px;
+  align-items: start;
+  width: min(820px, 100%);
+  padding: 26px 30px 22px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--bone), 0 0 0 6px var(--ash), 10px 14px 0 var(--shade);
+  rotate: -0.4deg;
+}
+.inspect-sheet .close-x { position: absolute; right: 10px; top: 6px; border: 0; background: none; font-size: 30px; line-height: 1; color: var(--umber); cursor: pointer; }
+.inspect-plate { position: relative; width: 100%; aspect-ratio: 1; background-color: var(--bone); background-image: var(--tex-bone); box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
+.inspect-face { overflow: visible; }
+.inspect-face .i-seat { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.5; }
+.inspect-face .i-stone { stroke: var(--lacquer); stroke-width: 0.5; }
+.inspect-face .i-stone.red { fill: var(--oxblood); }
+.inspect-face .i-stone.blue { fill: var(--lapis); }
+.inspect-face .i-stone.green { fill: var(--verdigris); }
+.inspect-face .i-stone.prismatic { fill: var(--gilt); }
+.inspect-count { margin: 8px 0 0; font-size: 15px; font-style: italic; color: var(--umber); }
+.inspect-text .omen-title { font-size: 30px; }
+.inspect-signs { display: flex; gap: 10px; margin: 8px 0; }
+.inspect-signs .omen-sign { width: 76px; padding: 9px; background-color: var(--lacquer); background-image: var(--tex-lacquer); box-shadow: inset 0 0 0 2px var(--ash); }
+.inspect-text .omen-rule { font-size: 17px; }
+.inspect-text .fine { margin-top: 14px; color: var(--umber); font-style: italic; }
+.aff-legend { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.aff-legend li { display: grid; grid-template-columns: 30px 1fr; gap: 9px; align-items: start; }
+.aff-legend .aff-icon { width: 30px; height: 30px; background-color: var(--bone); box-shadow: inset 0 0 0 1px var(--vellum); }
+.aff-legend b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; }
+.aff-legend b i { font-family: var(--figure); font-style: normal; font-size: 14px; color: var(--umber); }
+.aff-legend span { font-size: 15px; line-height: 1.3; }
+@media (max-width: 720px) { .inspect-sheet { grid-template-columns: 1fr; } }
+
+/* ───────────── the Workshop: what is recorded for the next Measure ───────────── */
+
+.omen-notice {
+  position: absolute;
+  right: calc(50% + 104px);
+  bottom: 2.6vh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "eyebrow eyebrow" "sign head" "sign body" "key key" "later later";
+  column-gap: 12px;
+  align-items: start;
+  width: clamp(240px, 21vw, 330px);
+  padding: 12px 16px 10px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: 0 0 0 1px var(--lacquer), 5px 7px 0 var(--shade);
+  rotate: 1deg;
+  pointer-events: auto;
+}
+.omen-notice.clear { opacity: 0.9; }
+.omen-notice[class*="tier-"] { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 4px var(--bone), 0 0 0 5px var(--ash), 5px 7px 0 var(--shade); }
+.omen-notice .pin { position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ash); box-shadow: 1px 2px 0 var(--shade); }
+.notice-eyebrow { grid-area: eyebrow; margin: 2px 0 4px; font-family: var(--label); letter-spacing: 0.12em; font-size: 12px; color: var(--ash); text-align: center; }
+.notice-head { grid-area: head; display: grid; line-height: 1.1; }
+.notice-head b { font-family: var(--display); font-weight: 400; font-size: 19px; }
+.notice-head i { font-size: 13px; color: var(--umber); }
+.notice-sign { grid-area: sign; display: grid; gap: 4px; }
+.notice-sign .omen-sign { width: 54px; padding: 6px; background-color: var(--lacquer); background-image: var(--tex-lacquer); box-shadow: inset 0 0 0 1.5px var(--ash); }
+.notice-body { grid-area: body; }
+.notice-body p { margin: 4px 0 0; font-size: 14px; line-height: 1.25; }
+.omen-notice .notice-key { grid-area: key; }
+.omen-notice .notice-later { grid-area: later; }
+.notice-kinds { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 15px; }
+.notice-kinds li { display: flex; align-items: center; gap: 6px; }
+.notice-kinds .aff-icon { width: 20px; height: 20px; }
+.notice-key { display: block; margin: 8px auto 0; padding: 3px 12px; border: 1px solid var(--lacquer); background: var(--vellum); font-family: var(--label); letter-spacing: 0.08em; font-size: 13px; color: var(--lacquer); cursor: pointer; }
+.notice-key:hover { background: var(--gilt); }
+.notice-later { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding: 6px 4px 0; border: 0; border-top: 1px dashed var(--vellum); background: none; color: var(--lacquer); font-family: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
+.notice-later .omen-sign { width: 30px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
+.receipt .omen-paid { font-size: 18px; color: var(--umber); }
+/* Before an Omen the Workshop's torches burn a touch lower, as before the Ninth. */
+.den[data-omen] .flame { animation-duration: 1.5s; }
+.den[data-omen="final"] .mote:nth-child(3n) { display: none; }
+
+/* ───────────── on the record ───────────── */
+
+.omen-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+.record-omen { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 12px; }
+.record-omen .omen-sign { width: 46px; padding: 5px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--ash); }
+.record-omen p { margin: 0; text-align: left; line-height: 1.15; }
+.record-omen span { color: var(--umber); font-style: italic; }
+.record-omen b { font-family: var(--display); font-weight: 400; font-size: 19px; }
+.record-omen i { display: block; font-size: 13px; color: var(--ash); }
+.record-affliction { margin: 6px 0 12px; font-style: italic; color: var(--umber); }
+.float.ash { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--bone); text-shadow: 1.5px 0 0 var(--ash), -1.5px 0 0 var(--ash), 0 1.5px 0 var(--ash), 0 -1.5px 0 var(--ash), 2px 3px 0 var(--lacquer); }
+
+/* Debug: the challenge controls. */
+.dbg-kinds { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; }
+.dbg-kind { display: inline-flex !important; align-items: center; gap: 3px; }
+.dbg-dump { max-height: 260px; overflow: auto; margin: 6px 0; padding: 6px; font-size: 10.5px; line-height: 1.3; white-space: pre-wrap; background: rgba(23, 18, 13, 0.5); color: var(--bone); }
 
 /* ───────────── tooltip and debug ───────────── */
 
@@ -2492,7 +2763,7 @@ body.debug-on .den-leave { right: 276px; }
   .ware { margin-top: 0; }
   .cabinet-bay { grid-template-columns: 1fr; }
   .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .den-wares > .receipt, .den-purse, .den-leave { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
+  .den-wares > .receipt, .den-purse, .den-leave, .den-wares > .omen-notice { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
   .den-leave { display: flex; justify-content: center; }
   .notebook { grid-template-columns: 1fr; }
   .spine { display: none; }
@@ -2722,3 +2993,5 @@ body.debug-on .den-leave { right: 276px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.debug .dbg-kind input { width: auto; }
+.debug #dbg-sever-a, .debug #dbg-sever-b { width: 40px; }

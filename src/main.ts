@@ -25,14 +25,19 @@ import {
   buyService,
   buyStock,
   buyStone,
+  challengeFor,
+  closedNow,
   continueEndless,
   createRun,
   discardStone,
+  editMeasure,
   endRound,
+  forceChallenge,
   grantEngraving,
   grantMoney,
   grantRelic,
   leaveShop,
+  measureOf,
   moveStone,
   moveTargets,
   placeStone,
@@ -41,16 +46,21 @@ import {
   previewPlace,
   restartRound,
   setActions,
+  setChallenges,
   setHoldRound,
+  setSchedule,
   setTarget,
   upgradeStone,
 } from './game/game';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, BoardId, EngravingId, GameState, InstrumentId, MillBreakdown, MillColor, RelicId, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, GameState, InstrumentId, MeasureChallenge, MillBreakdown, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
+import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { OMEN_DEFS } from './game/omens';
+import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { quipFor, startingActions, strainOf, surgeOf, type Tier } from './strain';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { hitStop, milestoneAt, slackLine } from './crescendo';
-import { createView, revealOrder, type Model, type WareKind } from './view';
+import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
 
 interface Session {
   screen: Model['screen'];
@@ -112,6 +122,14 @@ interface Session {
   cutting: boolean;
   /** Whether a music track was found for any instrument. */
   musicSupplied: boolean;
+  /** The Omen Measure whose page has been set aside, as seed:round. */
+  omenRead: string;
+  /** The Measure open on the inspection sheet. */
+  inspect: number | null;
+  /** Measures prepared for inspection, so the sheet does not draw them afresh on every paint. */
+  inspected: Map<string, MeasureChallenge>;
+  /** Debug: the last schedule simulation. */
+  simulated: string;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -161,6 +179,10 @@ const session: Session = {
   freshMark: null,
   cutting: false,
   musicSupplied: false,
+  omenRead: '',
+  inspect: null,
+  inspected: new Map(),
+  simulated: '',
 };
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
@@ -265,7 +287,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (result.ok) void resolve(result);
   },
   toggleBag() {
-    if (session.animating || session.game?.phase !== 'playing') return;
+    if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
     session.bagOpen = !session.bagOpen;
     session.ledgerOpen = false;
     paint();
@@ -275,7 +297,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   toggleLedger() {
-    if (session.animating || session.game?.phase !== 'playing') return;
+    if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
     if (session.ledgerOpen) sound.page();
@@ -488,6 +510,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
+      session.inspect = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       window.setTimeout(() => { session.freshMark = null; }, 4000);
       if (session.game !== game) return;
@@ -551,6 +574,31 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   advanceReveal() {
     advanceReveal();
   },
+  dismissOmen() {
+    dismissOmen();
+  },
+  inspect(round) {
+    const game = session.game;
+    if (round == null || !game) {
+      if (session.inspect == null) return;
+      session.inspect = null;
+      sound.page();
+      paint();
+      return;
+    }
+    if (session.animating || !inspectable(game, round)) return;
+    session.inspect = round;
+    session.bagOpen = false;
+    session.ledgerOpen = false;
+    sound.page();
+    paint();
+    // In the Workshop he has something to say about what is on the sheet.
+    const occasion = game.phase === 'shop' ? omenOccasion(game) : null;
+    if (occasion && quiet(3000)) speak(voice.line(occasion), 2600);
+  },
+  debugChallenge(command) {
+    debugChallenge(command);
+  },
 });
 
 window.addEventListener('keydown', (event) => {
@@ -568,8 +616,14 @@ window.addEventListener('keydown', (event) => {
     window.scrollTo(0, 0);
     return;
   }
+  if (introShowing() && (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    dismissOmen();
+    return;
+  }
   if (event.key === 'Escape' && !session.reveal) {
-    if (session.bagOpen) session.bagOpen = false;
+    if (session.inspect != null) session.inspect = null;
+    else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking && !session.cutting) session.picking = null;
     else return;
@@ -626,6 +680,9 @@ function newRun(seed?: number) {
   session.picking = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
+  session.inspect = null;
+  session.inspected.clear();
+  session.omenRead = '';
   clearSelection();
   clearFx();
   paint();
@@ -647,6 +704,9 @@ function startRun() {
   session.picking = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
+  session.inspect = null;
+  session.inspected.clear();
+  session.omenRead = '';
   session.reveal = { id: ++revealSerial, settled: false };
   clearSelection();
   clearFx();
@@ -839,6 +899,42 @@ async function resolve(result: ActionResult) {
     if (session.quip) await pace(260 + tier * 60);
   }
 
+  // What the Measure's challenge did: lines kept silent, Seals opening, Fractures cracking, points vanishing.
+  if (score?.suppressed.length) {
+    for (const id of score.suppressed) {
+      const center = millCenter(id, board);
+      view.floatAt(center.x, center.y, 'Silent', 'ash');
+    }
+    paint();
+    await pace(220);
+  }
+  if (result.opened?.length) {
+    session.banner = result.opened.length === 1 ? 'A SEAL OPENS' : 'THE SEALS OPEN';
+    for (const seal of result.opened) {
+      const point = board.points[seal.pos];
+      view.floatAt(point.x, point.y - 6, `${SEAL_DEFS[seal.kind].name} opens`, 'ash');
+    }
+    sound.page();
+    paint();
+    await pace(380);
+  }
+  if (result.cracked?.length) {
+    for (const pos of result.cracked) {
+      const point = board.points[pos];
+      view.floatAt(point.x, point.y + 7, 'Cracked', 'ash');
+    }
+    paint();
+    await pace(160);
+  }
+  if (result.vanished?.length) {
+    for (const pos of result.vanished) {
+      const point = board.points[pos];
+      view.floatAt(point.x, point.y, 'Vanished', 'ash');
+    }
+    paint();
+    await pace(320);
+  }
+
   if (result.refunded) {
     session.awake = true;
     session.banner = 'Action returned';
@@ -856,7 +952,7 @@ async function resolve(result: ActionResult) {
     await wait(700);
   } else if (result.outcome === 'lose') {
     sound.lose();
-    session.banner = 'Out of actions';
+    session.banner = result.state.actions > 0 ? 'No move remains' : 'Out of actions';
     session.quip = null;
     paint();
     await wait(620);
@@ -983,6 +1079,8 @@ function visitOf(game: GameState): Visit {
     target: game.target,
     met: readFlag('ninefold-met'),
     newLegendary: stones.some((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary' && !session.remarked.has(stone.id)),
+    omen: omenOccasion(game),
+    overcame: game.phase === 'shop' && !!game.challenge?.overcome.includes(game.round),
   };
 }
 
@@ -1099,6 +1197,8 @@ function present(): Model {
     instrumentId: game?.instrumentId ?? session.choice.instrument,
     instrument: game?.instrument ?? emptyInstrument(),
     awake: session.awake,
+    challenge: challengeOf(game),
+    challengeDump: challengeDump(game),
   };
 }
 
@@ -1137,14 +1237,15 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       : null;
   const stone = session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
+  const label = score ? forecastLabel(score, game) : '';
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && score.points > 0 ? { pos: session.hover, points: score.points, label: forecastLabel(score) } : null,
+    forecast: score && (score.points > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.points, label } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
 }
 
-function forecastLabel(score: ActionScore): string {
+function forecastLabel(score: ActionScore, game: GameState): string {
   const names = [...new Set(score.mills.map((mill) => mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name))];
   for (const award of score.achievements) names.push(award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring');
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${score.instrument.bonus}`);
@@ -1160,6 +1261,17 @@ function forecastLabel(score: ActionScore): string {
   if (score.removed.length > 0) names.push('Ember leaves the board');
   const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
   if (resonance > 0) names.push(`Resonance +${resonance}`);
+  // What the Measure's challenge will do with this action, said plainly before it is made.
+  const measure = measureOf(game);
+  if (measure) {
+    const penalties = new Set(score.mills.flatMap((mill) => mill.penalties ?? []));
+    for (const penalty of penalties) names.push(penalty);
+    if (score.suppressed.length) names.push(score.suppressed.length === 1 ? 'A line kept silent' : `${score.suppressed.length} lines kept silent`);
+    for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
+    const cracks = cracksBy(measure, score, geometry()).length;
+    if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);
+    if (suppressionFor(measure).vanishing && score.mills.length) names.push(score.mills.length === 1 ? 'The Vanishing seals a point' : `The Vanishing seals ${score.mills.length} points`);
+  }
   return names.join('\n');
 }
 
@@ -1180,6 +1292,10 @@ function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
     money: game.money,
     seed: game.seed,
     victory: game.phase === 'victory',
+    omens: game.challenge?.overcome.length ?? 0,
+    finalOmen: !!game.challenge?.overcome.includes(9),
+    lastScore: game.scoreExact || String(game.score),
+    lastTarget: game.targetExact || String(game.target),
   };
 }
 
@@ -1193,7 +1309,232 @@ function sortStones(stones: Stone[]): Stone[] {
 }
 
 function playing(): boolean {
-  return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play';
+  return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play' && !introShowing() && session.inspect == null;
+}
+
+/* ───────────── Omens ───────────── */
+
+const MET_OMENS = 'ninefold-omens-met';
+
+function metOmens(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(MET_OMENS) ?? '[]') as string[]); }
+  catch { return new Set(); }
+}
+
+function meetOmens(ids: readonly string[]) {
+  const met = metOmens();
+  for (const id of ids) met.add(id);
+  try { localStorage.setItem(MET_OMENS, JSON.stringify([...met])); }
+  catch { /* private mode */ }
+}
+
+function omenKey(game: GameState): string {
+  return `${game.seed}:${game.round}:${game.endless}`;
+}
+
+/** The Omen's page stands over the table until it is set aside; the Measure waits for it. */
+function introShowing(): boolean {
+  const game = session.game;
+  if (!game || game.phase !== 'playing' || session.screen !== 'play' || session.reveal) return false;
+  return measureOf(game)?.kind === 'omen' && session.omenRead !== omenKey(game);
+}
+
+function dismissOmen() {
+  const game = session.game;
+  if (!game || !introShowing()) return;
+  session.omenRead = omenKey(game);
+  meetOmens(measureOf(game)?.omens ?? []);
+  sound.cloth(true);
+  paint();
+}
+
+/** The Measure numbers whose challenge the practitioner may look at now. */
+function inspectable(game: GameState, round: number): boolean {
+  return !!inspectMeasure(game, round);
+}
+
+function inspectMeasure(game: GameState, round: number): MeasureChallenge | null {
+  const challenge = game.challenge;
+  if (!challenge) return null;
+  const live = measureOf(game);
+  if (game.phase === 'playing' && live && live.round === round) return live;
+  if (challenge.upcoming && challenge.upcoming.round === round) return challenge.upcoming;
+  if (!challenge.revealed.includes(round) || challenge.overcome.includes(round) || round < game.round) return null;
+  const key = `${game.seed}:${round}:${game.boardId}:${challenge.schedule.join(',')}:${challenge.combinedFrom}:${challenge.enabled}`;
+  let measure = session.inspected.get(key);
+  if (!measure) {
+    measure = challengeFor(game, round);
+    session.inspected.set(key, measure);
+  }
+  return measure;
+}
+
+/** The Omen sockets on the Measure disc: III, VI and IX, or the next one Beyond the Ninth. */
+function socketsOf(game: GameState): OmenSocket[] {
+  const challenge = game.challenge;
+  if (!challenge?.enabled) return [];
+  const beyond = game.endless || game.round > 9;
+  const coming = game.phase === 'shop' ? game.round + 1 : game.round;
+  let rounds = [3, 6, 9];
+  if (beyond) {
+    let round = coming;
+    while (!tierAt(round)) round += 1;
+    rounds = [round];
+  }
+  return rounds.map((round) => ({
+    round,
+    tier: tierAt(round) ?? 'final',
+    omens: challenge.revealed.includes(round) ? omensAt(challenge, game.seed, round) : null,
+    kept: challenge.overcome.includes(round),
+    now: game.phase === 'playing' && game.round === round,
+  }));
+}
+
+function challengeOf(game: GameState | null): ChallengeModel {
+  const challenge = game?.challenge;
+  if (!game || !challenge) return NO_CHALLENGE;
+  const live = game.phase === 'playing' ? measureOf(game) : null;
+  const coming = game.phase === 'shop' ? game.round + 1 : game.round;
+  const laterRound = challenge.revealed.filter((round) => round > coming && !challenge.overcome.includes(round)).sort((a, b) => a - b)[0];
+  const inspect = session.inspect != null ? inspectMeasure(game, session.inspect) : null;
+  const omens = live?.omens ?? [];
+  const met = omens.length ? metOmens() : null;
+  return {
+    measure: live,
+    closed: live ? [...closedNow(game)] : [],
+    upcoming: game.phase === 'shop' ? challenge.upcoming : null,
+    later: laterRound != null ? { round: laterRound, omens: omensAt(challenge, game.seed, laterRound), tier: tierAt(laterRound) ?? 'final' } : null,
+    sockets: socketsOf(game),
+    inspect,
+    intro: introShowing(),
+    familiar: !!met && omens.every((id) => met.has(id)),
+    reward: game.phase === 'shop' ? challenge.lastReward : 0,
+    extraRelics: game.phase === 'shop' ? challenge.extraRelics : 0,
+    overcome: challenge.overcome.length,
+    finalOvercome: challenge.overcome.includes(9),
+    ended: game.phase === 'victory' || game.phase === 'defeat' ? measureOf(game) : null,
+  };
+}
+
+/** What he says about the Measure being prepared, if it carries an Omen. */
+function omenOccasion(game: GameState): 'lesser-omen' | 'greater-omen' | 'final-omen' | null {
+  const upcoming = game.challenge?.upcoming;
+  if (game.phase !== 'shop' || upcoming?.kind !== 'omen') return null;
+  if (upcoming.round === 9) return 'final-omen';
+  return upcoming.tier === 'lesser' ? 'lesser-omen' : 'greater-omen';
+}
+
+/** The debug panel's plain account of the challenge state. */
+function challengeDump(game: GameState | null): string {
+  if (!session.debug || !game?.challenge) return '';
+  const c = game.challenge;
+  const names = (ids: readonly string[]) => ids.map((id) => OMEN_DEFS[id as keyof typeof OMEN_DEFS]?.name ?? id).join(' + ');
+  const describe = (m: MeasureChallenge | null, label: string): string[] => {
+    if (!m) return [`${label}: none`];
+    const counts = [
+      ['sealed', m.sealed.length], ['severed', m.severed.length], ['dormant', m.dormant.length], ['bound', m.bound.length],
+      ['insulated', m.insulated.length], ['fracture', m.fracture.length], ['seals', m.seals.length], ['unstable', m.unstable.length],
+    ].filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(' ');
+    const sup = suppressionFor(m);
+    const flags = Object.entries(sup).filter(([, v]) => v && v !== 0).map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(' ');
+    const r = m.report;
+    return [
+      `${label}: Measure ${m.round} · ${m.kind}${m.tier ? ` (${m.tier})` : ''}${m.severity ? ` · ${m.severity}` : ''}${m.omens.length ? ` · ${names(m.omens)}` : ''}${m.pale ? ` · pale ${m.pale}` : ''}`,
+      counts ? `  marks ${counts}` : '  no marks',
+      m.seals.length ? `  seals ${m.seals.map((seal) => `${seal.pos + 1}:${seal.kind}${seal.open ? '(open)' : ''}`).join(' ')}` : '',
+      m.vanished.length || m.cracked.length ? `  vanished ${m.vanished.map((p) => p + 1).join(',') || '-'} · cracked ${m.cracked.map((p) => p + 1).join(',') || '-'}` : '',
+      `  steps ${m.steps}${flags ? ` · rules ${flags}` : ''}`,
+      r ? `  budget ${r.budget} · affected ${r.positions}p ${r.connections}c · usable ${r.usableMills}/${r.totalMills} · reachable ${r.reachableMills} · rings ${r.rings} · region ${r.largestRegion}/${r.openPositions} · tries ${r.attempts}${r.reduced ? ' · REDUCED' : ''}` : '',
+    ].filter(Boolean);
+  };
+  const lines = [
+    `challenges ${c.enabled ? 'on' : 'off'} · two Omens from ${c.combinedFrom ?? 'never'}`,
+    `schedule ${names(c.schedule)} · pale ${c.pale}`,
+    `revealed ${c.revealed.join(',') || '-'} · overcome ${c.overcome.join(',') || '-'} · reward $${c.lastReward} · extra relics ${c.extraRelics}`,
+    ...describe(game.phase === 'playing' ? c.measure : null, 'now'),
+    ...(game.phase === 'shop' ? describe(c.upcoming, 'next') : []),
+    game.phase === 'playing' ? `closed now ${[...closedNow(game)].map((p) => p + 1).join(',') || '-'}` : '',
+    session.simulated,
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function debugChallenge(command: DebugChallenge) {
+  const game = session.game;
+  if (command.kind === 'simulate') {
+    const base = game?.seed ?? 1;
+    session.simulated = ['schedules from this seed:', ...Array.from({ length: command.count }, (_, i) => {
+      const drawn = drawSchedule((base + i) >>> 0);
+      return `  ${(base + i) >>> 0}: ${drawn.schedule.map((id) => OMEN_DEFS[id].name).join(' · ')} (pale ${drawn.pale})`;
+    })].join('\n');
+    paint();
+    return;
+  }
+  if (!game || session.animating) return;
+  const fieldOf: Partial<Record<AfflictionKind, 'sealed' | 'dormant' | 'bound' | 'insulated' | 'fracture' | 'unstable'>> = {
+    sealed: 'sealed', dormant: 'dormant', binding: 'bound', insulated: 'insulated', fracture: 'fracture', unstable: 'unstable',
+  };
+  const toggle = (list: number[], pos: number) => (list.includes(pos) ? list.filter((p) => p !== pos) : [...list, pos]);
+  const marked = (m: MeasureChallenge, kind: AfflictionKind): MeasureChallenge => ({
+    ...m,
+    kind: m.kind === 'clear' ? 'affliction' : m.kind,
+    severity: m.severity ?? 'minor',
+    afflictions: m.afflictions.includes(kind) ? m.afflictions : [...m.afflictions, kind],
+  });
+  let next: GameState = game;
+  if (command.kind === 'omen') {
+    if (game.phase !== 'playing') return;
+    next = forceChallenge(game, { omens: [command.id] });
+    session.omenRead = '';
+  } else if (command.kind === 'affliction') {
+    if (game.phase !== 'playing') return;
+    next = forceChallenge(game, { severity: command.severity, kinds: command.kinds.length ? command.kinds : undefined });
+  } else if (command.kind === 'clear') {
+    if (game.phase !== 'playing') return;
+    next = forceChallenge(game, { severity: null });
+  } else if (command.kind === 'mark') {
+    const points = geometry().points.length;
+    if (command.pos < 0 || command.pos >= points) return;
+    if (command.mark.startsWith('seal:')) {
+      const kind = command.mark.slice(5) as SealKind;
+      if (!SEAL_DEFS[kind]) return;
+      next = editMeasure(game, (m) => {
+        const has = m.seals.some((seal) => seal.pos === command.pos);
+        return { ...marked(m, 'seal'), seals: has ? m.seals.filter((seal) => seal.pos !== command.pos) : [...m.seals, { pos: command.pos, kind, open: false }] };
+      });
+    } else {
+      const kind = command.mark as AfflictionKind;
+      const field = fieldOf[kind];
+      if (!field || !AFFLICTION_DEFS[kind]) return;
+      next = editMeasure(game, (m) => ({ ...marked(m, kind), [field]: toggle(m[field], command.pos) }));
+    }
+  } else if (command.kind === 'sever') {
+    const [a, b] = [Math.min(command.a, command.b), Math.max(command.a, command.b)];
+    if (!geometry().connections.some(([x, y]) => x === a && y === b)) return;
+    next = editMeasure(game, (m) => {
+      const has = m.severed.some(([x, y]) => x === a && y === b);
+      return { ...marked(m, 'severance'), severed: has ? m.severed.filter(([x, y]) => !(x === a && y === b)) : [...m.severed, [a, b]] };
+    });
+  } else if (command.kind === 'step') {
+    next = editMeasure(game, (m) => ({ ...m, steps: m.steps + 1 }));
+  } else if (command.kind === 'open-seals') {
+    next = editMeasure(game, (m) => ({ ...m, seals: m.seals.map((seal) => ({ ...seal, open: true })) }));
+  } else if (command.kind === 'schedule') {
+    next = setSchedule(game, command.ids);
+  } else if (command.kind === 'enabled') {
+    next = setChallenges(game, command.on);
+  } else if (command.kind === 'combined') {
+    const from = command.from;
+    if (from != null && (!Number.isInteger(from) || from < 1)) return;
+    next = { ...game, challenge: { ...game.challenge, combinedFrom: from } };
+  }
+  session.inspected.clear();
+  if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {
+    session.shownScore = 0;
+    session.chain = 0;
+    clearSelection();
+  }
+  adopt(next);
 }
 
 function clearSelection() {

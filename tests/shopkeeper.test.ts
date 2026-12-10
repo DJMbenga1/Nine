@@ -46,6 +46,24 @@ describe('the Shopkeeper chooses what to say', () => {
     expect(isRemarkable({ scored: 10, target: 0 })).toBe(false);
   });
 
+  it('speaks of an Omen before it and is delighted after it', () => {
+    expect(arrivalOccasion(visit({ measure: 2, omen: 'lesser-omen' }))).toBe('lesser-omen');
+    expect(arrivalOccasion(visit({ measure: 5, omen: 'greater-omen' }))).toBe('greater-omen');
+    expect(arrivalOccasion(visit({ measure: 8, omen: 'final-omen' }))).toBe('final-omen');
+    expect(arrivalOccasion(visit({ measure: 3, overcame: true }))).toBe('overcome');
+    expect(arrivalOccasion(visit({ measure: 6, overcame: true, scored: 9999 }))).toBe('overcome');
+    expect(arrivalOccasion(visit({ measure: 3, overcame: true, newLegendary: true }))).toBe('legendary');
+    expect(departureOccasion({ measure: 8, beyond: false, omen: 'final-omen' })).toBe('final-omen');
+    expect(departureOccasion({ measure: 5, beyond: false, omen: 'greater-omen' })).toBe('greater-omen');
+  });
+
+  it('uses the brief\'s own lines for the Omens', () => {
+    expect(LINES['lesser-omen']).toEqual(['Oh. I have seen that marking before.', 'Here, have a look at this.', 'I think I\'ve a manuscript concerning that one.', 'Take your time with the arrangement.']);
+    expect(LINES['greater-omen']).toEqual(['I\'ve read about this. I wonder how you\'ll find it.', 'Perhaps another arrangement will work.', 'I should very much like to hear what happens.']);
+    expect(LINES['final-omen']).toEqual(['Will you come back and tell me what you find?', 'I wish I could go with you.', 'Listen carefully.', 'Don\'t be frightened.', 'I shall be waiting.']);
+    expect(LINES.overcome).toEqual(['You\'ve done it!', 'Oh, wonderful!', 'Come and tell me about it.', 'I must write this down.']);
+  });
+
   it('says goodbye tenderly only before the Ninth', () => {
     expect(departureOccasion({ measure: 8, beyond: false })).toBe('ninth');
     expect(departureOccasion({ measure: 4, beyond: false })).toBe('leave');

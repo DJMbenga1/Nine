@@ -1,0 +1,350 @@
+import { faceArt, millLines, roman } from './art';
+import { afflictionMark, omenSign, sealGlyph, sealIcon, severanceMark, unknownSign } from './art/omens';
+import { hash, rand, roughCircle } from './art/rough';
+import type { BoardGeometry } from './game/board';
+import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
+import type { AfflictionKind, MeasureChallenge, OmenId, OmenTier, SealKind, Stone } from './game/types';
+import { OMEN_DEFS, TIER_NAMES, omenNames, omenRule } from './omens';
+
+/**
+ * The Omens and Afflictions as they are drawn: marks laid over the board, the page that
+ * introduces an Omen, the sheet that inspects a Measure, and the card pinned in the Workshop.
+ * Everything here only reads the challenge; nothing changes it.
+ */
+
+/** One of the Omen sockets on the Measure disc. */
+export interface OmenSocket {
+  round: number;
+  tier: OmenTier;
+  /** Null until the Omen has been revealed. */
+  omens: OmenId[] | null;
+  kept: boolean;
+  now: boolean;
+}
+
+export interface ChallengeModel {
+  /** The Measure in play. Null in the Workshop and on the records. */
+  measure: MeasureChallenge | null;
+  /** Points that cannot be occupied right now. */
+  closed: number[];
+  /** The next Measure, while the Workshop is open. */
+  upcoming: MeasureChallenge | null;
+  /** The next revealed Omen after the upcoming Measure, so it stays in view (the Final Omen during VII and VIII). */
+  later: { round: number; omens: OmenId[]; tier: OmenTier } | null;
+  sockets: OmenSocket[];
+  /** The Measure open on the inspection sheet. */
+  inspect: MeasureChallenge | null;
+  /** The Omen's page is showing before the Measure begins. */
+  intro: boolean;
+  /** Every Omen on the page has been met before, so it can be set aside with a click. */
+  familiar: boolean;
+  /** Paid for the Omen just overcome, and the relic offers it added. */
+  reward: number;
+  extraRelics: number;
+  overcome: number;
+  finalOvercome: boolean;
+  /** The Measure the Attempt ended on, for the record. */
+  ended: MeasureChallenge | null;
+}
+
+export const NO_CHALLENGE: ChallengeModel = {
+  measure: null,
+  closed: [],
+  upcoming: null,
+  later: null,
+  sockets: [],
+  inspect: null,
+  intro: false,
+  familiar: false,
+  reward: 0,
+  extraRelics: 0,
+  overcome: 0,
+  finalOvercome: false,
+  ended: null,
+};
+
+/* ───────────── marks on the board ───────────── */
+
+function sealMark(kind: SealKind, x: number, y: number, open: boolean, seed: number): string {
+  if (open) {
+    // An opened Seal leaves only its outline, small, at the edge of the point.
+    return `<g class="aff seal ${kind} open"><g transform="translate(${(x + 3.9).toFixed(2)} ${(y + 3.9).toFixed(2)}) scale(0.42)">${sealGlyph(kind, 0, 0, true)}</g></g>`;
+  }
+  const wax = roughCircle(x, y, 3.5, rand(hash(`seal-wax${seed}`)), 0.25, 12);
+  return `<g class="aff seal ${kind}"><path class="wax" d="${wax}"/><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(0.6)">${sealGlyph(kind, 0, 0, false)}</g></g>`;
+}
+
+/** Everything the Measure lays over the board, in the face's 100-unit space. */
+export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeometry, board: readonly (Stone | null)[]): string {
+  if (!measure || measure.kind === 'clear' && !measure.vanished.length) return '';
+  const parts: string[] = [];
+  measure.severed.forEach(([a, b]) => {
+    const pa = geometry.points[a];
+    const pb = geometry.points[b];
+    if (pa && pb) parts.push(severanceMark(pa.x, pa.y, pb.x, pb.y, a * 97 + b));
+  });
+  const phase = measure.unstable.length ? instability(measure) : null;
+  geometry.points.forEach((point, pos) => {
+    const { x, y } = point;
+    const occupied = !!board[pos];
+    if (measure.sealed.includes(pos)) parts.push(afflictionMark('sealed', x, y, {}, pos));
+    if (measure.vanished.includes(pos)) parts.push(afflictionMark('vanished', x, y, {}, pos));
+    const seal = measure.seals.find((entry) => entry.pos === pos);
+    if (seal) parts.push(sealMark(seal.kind, x, y, seal.open, pos));
+    if (measure.dormant.includes(pos)) parts.push(afflictionMark('dormant', x, y, {}, pos));
+    if (measure.bound.includes(pos)) parts.push(afflictionMark('binding', x, y, {}, pos));
+    if (measure.insulated.includes(pos)) parts.push(afflictionMark('insulated', x, y, {}, pos));
+    if (measure.fracture.includes(pos)) {
+      const cracked = measure.cracked.includes(pos);
+      parts.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied }, pos));
+    }
+    if (phase && measure.unstable.includes(pos)) {
+      parts.push(afflictionMark('unstable', x, y, { closed: phase.closed && !occupied, pending: phase.closed && occupied }, pos));
+      parts.push(`<text class="aff-count" x="${(x + 4.7).toFixed(2)}" y="${(y - 3.4).toFixed(2)}">${phase.left}</text>`);
+    }
+  });
+  return parts.join('');
+}
+
+/** A key that changes whenever the marks on the board would. */
+export function layerKey(measure: MeasureChallenge | null, board: readonly (Stone | null)[]): string {
+  if (!measure) return '';
+  return [
+    measure.round,
+    measure.kind,
+    measure.omens.join('.'),
+    measure.sealed.join('.'),
+    measure.severed.map(([a, b]) => `${a}-${b}`).join('.'),
+    measure.seals.map((seal) => `${seal.pos}${seal.kind}${seal.open ? 'o' : ''}`).join('.'),
+    measure.vanished.join('.'),
+    measure.cracked.join('.'),
+    measure.dormant.length + measure.bound.length + measure.insulated.length + measure.fracture.length + measure.unstable.length,
+    measure.unstable.length ? measure.steps : '',
+    board.map((stone) => (stone ? 1 : 0)).join(''),
+  ].join('|');
+}
+
+/* ───────────── small figures ───────────── */
+
+/** An Affliction kind drawn alone, for a legend. */
+export function kindIcon(kind: AfflictionKind, seal: SealKind = 'crimson'): string {
+  if (kind === 'severance') {
+    return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true"><path class="groove" d="M41.5 50 L58.5 50"/>${severanceMark(41.5, 50, 58.5, 50)}</svg>`;
+  }
+  if (kind === 'seal') return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true">${sealMark(seal, 50, 50, false, 1)}</svg>`;
+  return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true">${afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : {})}</svg>`;
+}
+
+function signs(omens: readonly OmenId[], className = 'omen-sign'): string {
+  return omens.map((id) => omenSign(id, className)).join('');
+}
+
+function tierLabel(measure: MeasureChallenge): string {
+  if (measure.kind !== 'omen') return measure.kind === 'affliction' ? 'Affliction' : '';
+  const tier = measure.tier ? TIER_NAMES[measure.tier] : 'Omen';
+  return measure.round > 9 ? `${tier}, beyond the Ninth` : tier;
+}
+
+function severityWords(measure: MeasureChallenge): string {
+  if (measure.severity === 'minor') return 'A minor Affliction';
+  if (measure.severity === 'moderate') return 'A moderate Affliction';
+  if (measure.severity === 'severe') return 'A severe Affliction';
+  return 'An Affliction';
+}
+
+interface LegendEntry {
+  kind: AfflictionKind;
+  name: string;
+  text: string;
+  count: number;
+  icon: string;
+}
+
+/** Every Affliction on a Measure, counted, with its mark and its rule. */
+export function legend(measure: MeasureChallenge): LegendEntry[] {
+  const out: LegendEntry[] = [];
+  const add = (kind: AfflictionKind, count: number, name = AFFLICTION_DEFS[kind].name, text = AFFLICTION_DEFS[kind].effect, icon = kindIcon(kind)) => {
+    if (count > 0) out.push({ kind, name, text, count, icon });
+  };
+  add('sealed', measure.sealed.length);
+  add('severance', measure.severed.length, AFFLICTION_DEFS.severance.name, `${AFFLICTION_DEFS.severance.effect}`);
+  add('dormant', measure.dormant.length);
+  add('binding', measure.bound.length);
+  add('insulated', measure.insulated.length);
+  add('fracture', measure.fracture.length);
+  const kinds = [...new Set(measure.seals.map((seal) => seal.kind))];
+  for (const kind of kinds) {
+    const count = measure.seals.filter((seal) => seal.kind === kind).length;
+    add('seal', count, SEAL_DEFS[kind].name, `Closed until you ${SEAL_DEFS[kind].condition.charAt(0).toLowerCase()}${SEAL_DEFS[kind].condition.slice(1)} Then it opens by itself for the rest of the Measure.`, kindIcon('seal', kind));
+  }
+  add('unstable', measure.unstable.length);
+  return out;
+}
+
+function legendMarkup(measure: MeasureChallenge): string {
+  const entries = legend(measure);
+  if (!entries.length) return '';
+  return `<ul class="aff-legend">${entries.map((entry) => `<li>${entry.icon}<div><b>${entry.name}${entry.count > 1 ? ` <i>×${entry.count}</i>` : ''}</b><span>${entry.text}</span></div></li>`).join('')}</ul>`;
+}
+
+function omenBlocks(measure: MeasureChallenge, observation = true): string {
+  return measure.omens.map((id) => `<div class="omen-entry">
+      <b class="omen-name">${OMEN_DEFS[id].name}</b>
+      <p class="omen-rule">${omenRule(id, measure.pale)}</p>
+      ${observation ? `<p class="omen-observation">${OMEN_DEFS[id].observation}</p>` : ''}
+    </div>`).join('');
+}
+
+function boardCounts(measure: MeasureChallenge): string {
+  const report = measure.report;
+  if (!report || measure.kind === 'clear' || (report.positions === 0 && report.connections === 0)) return '';
+  const lines = `${report.usableMills} of ${report.totalMills} lines open at the start`;
+  const reachable = measure.seals.length && report.reachableMills > report.usableMills ? `; ${report.reachableMills} once every Seal opens` : '';
+  return `<p class="inspect-count">${lines}${reachable}.</p>`;
+}
+
+/* ───────────── the inspection sheet ───────────── */
+
+/** A Measure's board drawn small, with every mark the Measure will lay on it. */
+export function inspectFace(measure: MeasureChallenge, geometry: BoardGeometry, board: readonly (Stone | null)[] = []): string {
+  const seats = geometry.points.map((point) => `<circle class="i-seat" cx="${point.x}" cy="${point.y}" r="2.1"/>`).join('');
+  const stones = board.map((stone, pos) => (stone ? `<circle class="i-stone ${stone.color}" cx="${geometry.points[pos].x}" cy="${geometry.points[pos].y}" r="3"/>` : '')).join('');
+  return `<div class="inspect-plate"><svg class="mini-face inspect-face" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry, 3)}${millLines(geometry, 3, false)}${seats}${stones}<g class="challenge-marks">${boardLayer(measure, geometry, board)}</g></svg></div>`;
+}
+
+export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry, board: readonly (Stone | null)[], live: boolean): string {
+  const omen = measure.kind === 'omen';
+  const title = omen ? omenNames(measure.omens) : measure.kind === 'affliction' ? severityWords(measure) : 'An ordinary Measure';
+  const when = live ? 'Now on the board' : 'Recorded for';
+  const art = omen ? `<div class="inspect-signs">${signs(measure.omens)}</div>` : '';
+  const body = omen ? omenBlocks(measure) : measure.kind === 'affliction' ? '' : '<p class="omen-rule">Nothing unusual has been recorded for it.</p>';
+  const hasBoard = measure.kind === 'affliction' || measure.sealed.length || measure.seals.length || measure.severed.length;
+  return `<section class="inspect-sheet${omen ? ` tier-${measure.tier ?? 'final'}` : ''}" role="dialog" aria-labelledby="inspect-title">
+    <button type="button" class="close-x" data-act="close-inspect" aria-label="Close">×</button>
+    <div class="inspect-board">${inspectFace(measure, geometry, board)}${boardCounts(measure)}</div>
+    <div class="inspect-text">
+      <p class="omen-eyebrow">${when} Measure ${roman(measure.round)}${tierLabel(measure) ? ` · ${tierLabel(measure)}` : ''}</p>
+      <h3 class="omen-title" id="inspect-title">${title}</h3>
+      ${art}
+      ${body}
+      ${hasBoard ? legendMarkup(measure) : ''}
+      <p class="fine">The marks last for this Measure only. Nothing on the board itself is changed.</p>
+    </div>
+  </section>`;
+}
+
+/* ───────────── the Omen's page ───────────── */
+
+export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean): string {
+  const tier = tierLabel(measure);
+  const together = measure.omens.length > 1;
+  return `<section class="omen-page tier-${measure.tier ?? 'final'}${together ? ' together' : ''}" role="dialog" aria-labelledby="omen-page-title">
+    <p class="omen-eyebrow">Measure ${roman(measure.round)} · ${tier}${together ? 's, together' : ''}</p>
+    <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
+    <div class="omen-figure">${signs(measure.omens)}</div>
+    ${omenBlocks(measure)}
+    ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
+    <p class="omen-target">Target <b>${target}</b></p>
+    <button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button>
+    ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
+  </section>`;
+}
+
+/* ───────────── the Measure disc and the plate beside it ───────────── */
+
+/** Where each of the first nine sockets sits on the disc, in percent. */
+export function socketAt(round: number): { x: number; y: number } {
+  const i = (round - 1) % 9;
+  const a = ((-90 + i * 40) * Math.PI) / 180;
+  return { x: 50 + Math.cos(a) * 37, y: 50 + Math.sin(a) * 37 };
+}
+
+export function discSigns(sockets: readonly OmenSocket[], beyond: boolean): string {
+  return sockets.map((socket) => {
+    const at = beyond ? { x: 50, y: 13 } : socketAt(socket.round);
+    const art = socket.omens ? omenSign(socket.omens[0], 'omen-sign') : unknownSign('omen-sign unknown');
+    const cls = `disc-sign tier-${socket.tier}${socket.omens ? ' revealed' : ''}${socket.kept ? ' kept' : ''}${socket.now ? ' now' : ''}`;
+    return `<button type="button" class="${cls}" data-act="inspect" data-round="${socket.round}" data-tip="omen" style="left:${at.x.toFixed(1)}%;top:${at.y.toFixed(1)}%" aria-label="Omen of Measure ${socket.round}">${art}</button>`;
+  }).join('');
+}
+
+export function socketKey(sockets: readonly OmenSocket[]): string {
+  return sockets.map((socket) => `${socket.round}:${socket.omens?.join('+') ?? '?'}:${socket.kept}:${socket.now}`).join(',');
+}
+
+/** The plate under the disc: what the Measure in play carries, at a glance. */
+export function plateMarkup(measure: MeasureChallenge): string {
+  if (measure.kind === 'omen') {
+    return `<span class="plate-sign">${omenSign(measure.omens[0], 'omen-sign')}</span><span class="plate-text"><b>${omenNames(measure.omens)}</b><i>${tierLabel(measure)}</i></span>`;
+  }
+  const entries = legend(measure);
+  const icons = entries.slice(0, 4).map((entry) => entry.icon).join('');
+  const phase = measure.unstable.length ? instability(measure) : null;
+  const turn = phase ? `<i class="plate-turn">${phase.closed ? 'opens' : 'seals'} in ${phase.left}</i>` : '';
+  return `<span class="plate-icons">${icons}</span><span class="plate-text"><b>${severityWords(measure)}</b>${turn || '<i>inspect the board</i>'}</span>`;
+}
+
+export function plateKey(measure: MeasureChallenge | null): string {
+  if (!measure || measure.kind === 'clear') return '';
+  const phase = measure.unstable.length ? instability(measure) : null;
+  return `${measure.round}:${measure.kind}:${measure.omens.join('+')}:${measure.afflictions.join('+')}:${measure.seals.length}:${phase ? `${phase.closed}${phase.left}` : ''}`;
+}
+
+/* ───────────── tooltips ───────────── */
+
+export function socketTip(socket: OmenSocket, measure: MeasureChallenge | null): string {
+  const tier = TIER_NAMES[socket.tier];
+  if (!socket.omens) {
+    const after = socket.round > 9 ? `after Measure ${roman(socket.round - 3)}` : socket.round === 3 ? 'after Measure II' : socket.round === 6 ? 'after Measure V' : 'after Measure VI';
+    return `<b>${socket.round === 9 ? 'The Final Omen' : tier}</b><div class="meta">Measure ${roman(socket.round)} · not yet revealed</div><p>Its sign will be revealed ${after}.</p>`;
+  }
+  const pale = measure?.pale ?? null;
+  const rules = socket.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, pale)}</p>`).join('');
+  const state = socket.kept ? ' · overcome' : socket.now ? ' · now' : '';
+  return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;
+}
+
+export function plateTip(measure: MeasureChallenge): string {
+  if (measure.kind === 'omen') {
+    return `<div class="meta">Measure ${roman(measure.round)} · ${tierLabel(measure)}</div>${measure.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, measure.pale)}</p>`).join('')}<p class="meta">Click to inspect.</p>`;
+  }
+  const entries = legend(measure);
+  const phase = measure.unstable.length ? instability(measure) : null;
+  const turn = phase ? `<p class="meta">Unstable points are ${phase.closed ? 'sealed' : 'open'}: they ${phase.closed ? 'open' : 'seal'} after ${phase.left === 1 ? 'the next action' : `${phase.left} more actions`}.</p>` : '';
+  return `<b>${severityWords(measure)}</b><div class="meta">Measure ${roman(measure.round)}</div>${entries.map((entry) => `<p><b>${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}.</b> ${entry.text}</p>`).join('')}${turn}<p class="meta">Click to inspect the board.</p>`;
+}
+
+/* ───────────── the Workshop ───────────── */
+
+export function noticeMarkup(upcoming: MeasureChallenge | null, later: ChallengeModel['later']): string {
+  if (!upcoming) return '';
+  const round = roman(upcoming.round);
+  let head: string;
+  let body: string;
+  if (upcoming.kind === 'omen') {
+    head = `<b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}</i>`;
+    body = upcoming.omens.map((id) => `<p>${omenRule(id, upcoming.pale)}</p>`).join('');
+  } else if (upcoming.kind === 'affliction') {
+    const entries = legend(upcoming);
+    head = `<b>${severityWords(upcoming)}</b>`;
+    body = `<ul class="notice-kinds">${entries.map((entry) => `<li>${entry.icon}${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}</li>`).join('')}</ul>`;
+  } else {
+    head = '<b>An ordinary Measure</b>';
+    body = '<p>Nothing unusual has been recorded for it.</p>';
+  }
+  const inspect = upcoming.kind !== 'clear'
+    ? `<button type="button" class="notice-key" data-act="inspect" data-round="${upcoming.round}">Inspect the board</button>`
+    : '';
+  const after = later && later.round !== upcoming.round
+    ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
+    : '';
+  return `<div class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}">
+    <i class="pin" aria-hidden="true"></i>
+    <p class="notice-eyebrow">Recorded for Measure ${round}</p>
+    ${upcoming.kind === 'omen' ? `<span class="notice-sign">${signs(upcoming.omens)}</span>` : ''}
+    <div class="notice-head">${head}</div>
+    <div class="notice-body">${body}</div>
+    ${inspect}
+    ${after}
+  </div>`;
+}
