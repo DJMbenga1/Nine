@@ -1,7 +1,16 @@
 /**
  * The practitioner's preferences, kept in this browser. None of them touch the rules or the seed.
- * Mute and tempo predate this file and keep their own flags.
+ * Mute predates this file and keeps its own flag.
  */
+
+/**
+ * How a scoring action is played out. Measured gives every beat its pause; Brisk shortens them;
+ * Immediate resolves the action at once, with one summary per line. The result is the same.
+ */
+export type Tempo = 'measured' | 'brisk' | 'immediate';
+
+export const TEMPOS: readonly Tempo[] = ['measured', 'brisk', 'immediate'];
+
 export interface Settings {
   /** Music volume, 0 to 1. */
   music: number;
@@ -9,11 +18,18 @@ export interface Settings {
   effects: number;
   /** Still the room's ornamental motion, whatever the system asks. */
   still: boolean;
+  tempo: Tempo;
 }
 
 const KEY = 'ninefold-settings';
 
-export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false };
+export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'measured' };
+
+/** Tempo was once a single on/off flag for Brisk; an old choice carries over. */
+function oldTempo(): Tempo {
+  try { return localStorage.getItem('ninefold-fast') === '1' ? 'brisk' : 'measured'; }
+  catch { return 'measured'; }
+}
 
 const unit = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);
 
@@ -24,6 +40,7 @@ export function loadSettings(): Settings {
       music: unit(raw.music, DEFAULT_SETTINGS.music),
       effects: unit(raw.effects, DEFAULT_SETTINGS.effects),
       still: raw.still === true,
+      tempo: TEMPOS.includes(raw.tempo as Tempo) ? (raw.tempo as Tempo) : oldTempo(),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

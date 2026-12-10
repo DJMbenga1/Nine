@@ -46,7 +46,8 @@ import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omen
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
-import { motionStill, type Settings } from './settings';
+import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
+import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
@@ -61,8 +62,9 @@ import { gradeOf, MILESTONES, type Grade } from './crescendo';
 export interface RunStats {
   round: number;
   endless: boolean;
-  runScore: number;
-  highest: number;
+  /** Exact digits: totals can pass the safe integer edge. */
+  runScore: string;
+  highest: string;
   mills: number;
   doubles: number;
   relics: RelicId[];
@@ -85,13 +87,20 @@ export interface Model {
   settings: Settings;
   /** Settings offers a music volume only when there is music to hear. */
   musicSupplied: boolean;
-  fast: boolean;
+  /** How a scoring action is played out: Measured, Brisk or Immediate. */
+  tempo: Tempo;
+  /** A long action is playing out: a quiet line says it can be hurried. */
+  hurryHint: boolean;
+  /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
+  reckoning: Reckoned | null;
+  sheetOpen: boolean;
   debug: boolean;
   seed: number;
   round: number;
   /** Past the Ninth Measure, in the Attempt's continuation. */
   beyond: boolean;
-  shownScore: number;
+  /** The odometer's figure while an action plays out, exact. */
+  shownScore: string;
   /** Exact totals, including amounts past the safe integer range. */
   scoreExact: string;
   target: number;
@@ -119,7 +128,8 @@ export interface Model {
   scoring: number[];
   preview: { id: number; color: MillColor }[];
   glow: { id: number; color: MillColor }[];
-  forecast: { pos: number; points: number; label: string } | null;
+  /** The points an action would score, exact, and what it would do. */
+  forecast: { pos: number; points: string; label: string } | null;
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
   liftId: string | null;
@@ -196,6 +206,12 @@ export interface Hooks {
   title(): void;
   toggleMute(): void;
   togglePace(): void;
+  setTempo(tempo: Tempo): void;
+  /** Resolve the rest of the action being played out at once. */
+  hurry(): void;
+  /** The reckoning sheet: how the last scoring action was reached. */
+  openReckoning(): void;
+  closeReckoning(): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -258,9 +274,10 @@ export interface Hooks {
 
 export interface View {
   paint(model: Model): void;
-  /** The score figures and needle only, for each frame of the score rolling up. */
-  roll(shown: number): void;
-  floatAt(x: number, y: number, text: string, tone: string): void;
+  /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
+  roll(shown: string): void;
+  /** A figure or word over the board. `life` is how long it stays, in milliseconds. */
+  floatAt(x: number, y: number, text: string, tone: string, life?: number): void;
   /** Musical notes escaping the grille. */
   notes(kind: NoteKind, count: number): void;
   /** The whole instrument jolts. 0 is a nudge, 1 is a slam. */
@@ -390,7 +407,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.act === 'backdrop') {
-      if (model?.challenge.inspect) hooks.inspect(null);
+      if (model?.sheetOpen) hooks.closeReckoning();
+      else if (model?.challenge.inspect) hooks.inspect(null);
       else if (model?.bagOpen) hooks.closeBag();
       else if (model?.ledgerOpen) hooks.closeLedger();
       else if (model?.picking) hooks.cancelPick();
@@ -423,7 +441,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
-    else if (act === 'pace' || act === 'set-pace') hooks.togglePace();
+    else if (act === 'pace') hooks.togglePace();
+    else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
+    else if (act === 'reckoning') hooks.openReckoning();
+    else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
@@ -661,7 +682,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.screen === 'select'
       ? `${next.choice.board}:${next.choice.instrument}`
       : next.screen === 'play' ? next.boardId
-        : next.screen === 'settings' ? `${next.muted}:${next.fast}:${next.settings.still}:${next.musicSupplied}` : '';
+        : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       const fresh = mounted !== next.screen;
       mounted = next.screen;
@@ -726,9 +747,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     root.querySelectorAll<HTMLElement>('[data-act="pace"]').forEach((button) => {
       const label = button.querySelector('span') ?? button;
-      const text = next.fast ? 'Brisk' : 'Tempo';
+      const text = TEMPO_NAMES[next.tempo];
       if (label.textContent !== text) label.textContent = text;
-      button.classList.toggle('on', next.fast);
+      button.classList.toggle('on', next.tempo !== 'measured');
+      button.title = `Tempo: ${TEMPO_NAMES[next.tempo]}. ${TEMPO_NOTES[next.tempo]} Press to change.`;
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     if (seedField) seedField.hidden = !next.debug;
@@ -787,6 +809,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!first) restart(status, 'tick');
   }
 
+  /** The slip under the score, and the line that says a long action can be hurried. */
+  function updateReckoning(next: Model) {
+    const slip = root.querySelector('#reckon-slip') as HTMLButtonElement | null;
+    if (slip) {
+      const last = next.reckoning;
+      const show = !!last && !next.animating;
+      slip.hidden = !show;
+      if (show && last) {
+        const text = `<i>last action</i> <b>+${formatPoints(last.total)}</b>`;
+        if (slip.innerHTML !== text) slip.innerHTML = text;
+        slip.title = `How the last scoring action reached +${fullPoints(last.total)}. Opens the reckoning.`;
+        slip.setAttribute('aria-expanded', String(next.sheetOpen));
+      }
+    }
+    const hint = root.querySelector('#hurry-hint') as HTMLElement | null;
+    if (hint) hint.hidden = !next.hurryHint;
+  }
+
   function updatePlay(next: Model) {
     const score = root.querySelector('#score') as HTMLElement;
     const liveScore = next.animating ? next.shownScore : (next.scoreExact || next.shownScore);
@@ -802,6 +842,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateMeasure(next);
     updateWear(next);
     updateOmens(next);
+    updateReckoning(next);
     const actions = root.querySelector('#actions') as HTMLElement;
     const playing = next.phase === 'playing' || next.animating;
     actions.textContent = playing ? String(next.actions) : '—';
@@ -1119,7 +1160,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       bridge.hidden = false;
       bridge.classList.remove('slack');
       bridge.dataset.grade = String(grade);
-      (bridge.querySelector('#chain') as HTMLElement).textContent = `×${hit.chain}`;
+      (bridge.querySelector('#chain') as HTMLElement).textContent = String(hit.chain);
       restart(bridge, 'punch');
     }
     if (still) return;
@@ -1135,7 +1176,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bridge.hidden = false;
     bridge.classList.remove('punch');
     restart(bridge, 'slack');
-    (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `held ×${held}. ${line}` : line;
+    (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `${held} notes held. ${line}` : line;
     window.clearTimeout(slackTimer);
     slackTimer = window.setTimeout(() => {
       bridge.classList.remove('slack');
@@ -1273,7 +1314,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     layer.querySelectorAll('.hit').forEach((old) => old.remove());
     const el = document.createElement('div');
     el.className = `hit g${grade}${milestone ? ' milestone' : ''}`;
-    el.innerHTML = `<span class="hit-word">crescendo</span><b>×${chain}</b>${milestone ? `<em>${milestone}</em>` : ''}`;
+    el.innerHTML = `<span class="hit-word">crescendo</span><b>${chain}</b><span class="hit-unit">notes</span>${milestone ? `<em>${milestone}</em>` : ''}`;
     el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
     layer.appendChild(el);
     window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
@@ -1389,7 +1430,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!live) return;
     bridge.dataset.grade = String(gradeOf(next.chain));
     const count = bridge.querySelector('#chain') as HTMLElement;
-    if (count.textContent !== `×${next.chain}`) count.textContent = `×${next.chain}`;
+    if (count.textContent !== String(next.chain)) count.textContent = String(next.chain);
   }
 
   function updateTier(next: Model) {
@@ -1575,7 +1616,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       forecast.hidden = false;
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.innerHTML = `<b>+${next.forecast.points}</b>${next.forecast.label ? `<span>${next.forecast.label.replace(/\n/g, '<br>')}</span>` : ''}`;
+      forecast.innerHTML = `<b title="+${fullPoints(next.forecast.points)}">+${formatPoints(next.forecast.points)}</b>${next.forecast.label ? `<span>${next.forecast.label.replace(/\n/g, '<br>')}</span>` : ''}`;
     }
   }
 
@@ -1610,6 +1651,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
+      next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -1618,6 +1660,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;
     };
+    if (next.sheetOpen && next.reckoning) return show('book-mode reckon-mode', reckoningMarkup(next.reckoning));
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
@@ -1652,17 +1695,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (current) select.value = current;
   }
 
-  function floatAt(x: number, y: number, text: string, tone: string) {
+  function floatAt(x: number, y: number, text: string, tone: string, life = 1100) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
+    // A long action is never allowed to bury the board: the oldest figures give way first.
+    const crowd = layer.querySelectorAll('.float');
+    for (let i = 0; i < crowd.length - 23; i++) crowd[i].remove();
     const el = document.createElement('span');
     el.className = `float ${tone}`;
     el.textContent = text;
     el.style.left = `${x}%`;
     el.style.top = `${y}%`;
     el.style.setProperty('--drift', `${((x * 7 + y * 3) % 9) - 4}px`);
+    el.style.setProperty('--life', `${life}ms`);
     layer.appendChild(el);
-    window.setTimeout(() => el.remove(), 1100);
+    window.setTimeout(() => el.remove(), life);
   }
 
   function notes(kind: NoteKind, count: number) {
@@ -1889,14 +1936,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** One frame of the score rolling up: only the figures and the needle move. */
-  function roll(shown: number) {
+  function roll(shown: string) {
     if (!model) return;
     model = { ...model, shownScore: shown, scorePulse: false };
     const score = root.querySelector('#score') as HTMLElement | null;
     if (!score) return;
-    const text = String(shown);
+    const text = formatPoints(shown);
     if (score.textContent !== text) score.textContent = text;
-    const ratio = model.target <= 0 ? 1 : shown / model.target;
+    const ratio = ratioExact(shown, model.targetExact || model.target);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
@@ -2272,7 +2319,11 @@ function settingsMarkup(model: Model): string {
     </div>`}
     ${slider('effects', 'Sound effects', 'Stones, strings, the bag, the Workshop.')}
     ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Silences music and effects together.')}
-    ${toggle('set-pace', 'Tempo', model.fast, 'Brisk', 'Measured', 'Brisk shortens the pauses between scoring beats.')}
+    <div class="setting">
+      <span class="setting-label" id="tempo-label">Tempo</span>
+      <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
+      <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
+    </div>
     ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;
@@ -2293,7 +2344,7 @@ function playMarkup(model: Model): string {
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
-          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">60</span></span></div>
+          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">60</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" hidden></button></div>
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
@@ -2338,6 +2389,7 @@ function playMarkup(model: Model): string {
               <p class="quip" hidden></p>
             </div>
           </div>
+          <p class="hurry-hint" id="hurry-hint" hidden>Space, Enter or a press on the table hurries this action</p>
         </div>
         <aside class="flank right">
           <div class="drawer">
@@ -2479,10 +2531,10 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
 
 function bridgeMarkup(): string {
   const wires = [0, 1, 2, 3, 4, 5].map((i) => `<line class="bw" x1="0" x2="200" y1="${3 + i * 2.8}" y2="${3 + i * 2.8}" style="--k:${i}"/>`).join('');
-  return `<div class="bridge" id="bridge" data-grade="0" hidden>
+  return `<div class="bridge" id="bridge" data-grade="0" title="Lines connected in a row. The Crescendo is music only: it never changes a score." hidden>
     <div class="bridge-plate">
       <svg class="bridge-wires" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${wires}</svg>
-      <span class="bridge-label">Crescendo</span><b class="bridge-count" id="chain">×2</b>
+      <span class="bridge-label">Crescendo</span><b class="bridge-count" id="chain">2</b><span class="bridge-unit">notes</span>
     </div>
     <span class="bridge-held" id="held"></span>
   </div>`;
@@ -2543,14 +2595,14 @@ function recordMarkup(model: Model, stats: RunStats): string {
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
       <div class="stats">
         <div><span>Measure reached</span><strong>${measure}</strong></div>
-        <div><span>Total score</span><strong>${stats.runScore}</strong></div>
-        <div><span>Best action</span><strong>${stats.highest}</strong></div>
+        <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
+        <div><span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></div>
         <div><span>Mills</span><strong>${stats.mills}</strong></div>
         <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
         <div><span>Purse</span><strong>$${stats.money}</strong></div>
       </div>
       ${omenRecord(model, stats)}
-      <p class="cert-resonance">Longest crescendo <b>×${stats.chain}</b><span>${chainTitle(stats.chain)}</span></p>
+      <p class="cert-resonance">Longest crescendo <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b><span>${chainTitle(stats.chain)}</span></p>
       <p class="cert-eyebrow small">Relics kept</p>
       ${relics}`;
 }
@@ -2631,6 +2683,138 @@ function bonusText(id: FormationId, level: number, rosetta = false): string {
 
 function levelRing(level: number, seed: number): string {
   return `<span class="level-ring" style="--tilt:${((seed % 5) - 2) * 3}deg">${roman(level)}</span>`;
+}
+
+const TEMPO_NAMES: Record<Tempo, string> = { measured: 'Measured', brisk: 'Brisk', immediate: 'Immediate' };
+const TEMPO_NOTES: Record<Tempo, string> = {
+  measured: 'Every stone, line and echo is played out in turn.',
+  brisk: 'The same sequence, with shorter pauses.',
+  immediate: 'Each action settles at once: one figure for each line, then the total.',
+};
+
+/** A figure on the reckoning: abbreviated when long, with every digit a hover away. */
+function figure(value: bigint | string | number, sign = '+'): string {
+  const raw = String(value);
+  const negative = raw.startsWith('-');
+  const exact = negative ? raw.slice(1) : raw;
+  const mark = negative ? '−' : sign;
+  return `<span class="fig" title="${mark}${fullPoints(exact)}">${mark}${formatPoints(exact)}</span>`;
+}
+
+function stoneName(stone: Stone | null | undefined): string {
+  if (!stone) return 'a stone';
+  return `${colorName(stone.color)} ${stoneLabel(stone)}`;
+}
+
+function lineName(color: MillColor): string {
+  return color === 'trinity' ? 'a Trinity line' : `a ${colorName(color)} line`;
+}
+
+/**
+ * The reckoning sheet: how the last scoring action reached its total, written out like a sum
+ * worked on paper. Read from the same beats the table played, so the two always agree.
+ */
+function reckoningMarkup(record: Reckoned): string {
+  const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
+  const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
+  const rows: string[] = [];
+  const kept: string[] = [];
+  const purse: string[] = [];
+  const fates: string[] = [];
+  const measure: string[] = [];
+  const actions: string[] = [];
+  for (const beat of record.beats) {
+    switch (beat.kind) {
+      case 'mill': {
+        const parts = beat.touches.length > 14 ? gatherTouches(beat) : beat.touches;
+        const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${stoneName(stoneAt(touch.position))}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
+        const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
+        const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
+          + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
+        const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
+        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}</span></h3>
+          <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
+        break;
+      }
+      case 'formation':
+        rows.push(`<li class="r-plain"><span>${beat.name}</span>${figure(beat.points)}</li>`);
+        break;
+      case 'resonance':
+        rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% kept</span>${figure(beat.points)}</li>`);
+        if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>The Long Road, on that line only</span>${figure(beat.road)}</li>`);
+        break;
+      case 'aftershock':
+        rows.push(`<li class="r-plain"><span>Aftershock: the farthest line again</span>${figure(beat.points)}</li>`);
+        break;
+      case 'bonus':
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === 'The Returning Note' && beat.position != null ? `: ${stoneName(stoneAt(beat.position))} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+        break;
+      case 'instrument':
+        rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);
+        break;
+      case 'growth':
+        for (const grown of beat.stones) {
+          kept.push(`<li><span>${stoneName(stoneById(grown.stoneId))}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+        }
+        break;
+      case 'mastery':
+        kept.push(`<li><span>${beat.name} studied to ${roman(record.mastery[beat.formation])}</span><i>Threefold Pact</i></li>`);
+        break;
+      case 'money':
+        purse.push(`<li><span>${beat.gains.map((gain) => `${gain.source} +$${gain.amount}`).join(', ')}</span><b>+$${beat.total}</b></li>`);
+        break;
+      case 'fate':
+        for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} is spent for the rest of the Measure.</li>`);
+        for (const place of beat.spared) fates.push(`<li>Sanctuary kept ${stoneName(stoneAt(place.position))} on the board.</li>`);
+        for (const place of beat.returned) fates.push(`<li>Second Life returned ${stoneName(stoneAt(place.position))}.</li>`);
+        break;
+      case 'silent':
+        measure.push(`<li>${beat.lines.length === 1 ? 'One line was' : `${beat.lines.length} lines were`} kept silent by the Omen. ${beat.lines.length === 1 ? 'It stands' : 'They stand'}, unscored.</li>`);
+        break;
+      case 'seals':
+        measure.push(`<li>${beat.opened.map((seal) => SEAL_DEFS[seal.kind].name).join(', ')} opened.</li>`);
+        break;
+      case 'cracked':
+        measure.push(`<li>${beat.positions.length === 1 ? 'A Fracture cracked' : `${beat.positions.length} Fractures cracked`}.</li>`);
+        break;
+      case 'vanished':
+        measure.push(`<li>The Vanishing sealed ${beat.positions.length === 1 ? 'a point' : `${beat.positions.length} points`}.</li>`);
+        break;
+      case 'action':
+        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : 'The Accompanist gave one more action.'}</li>`);
+        break;
+    }
+  }
+  const scored = record.beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
+  const long = formatPoints(record.total) !== record.total;
+  const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
+  const motion = record.motion.kind === 'move' ? 'a stone moved' : record.motion.kind === 'place' ? 'a stone placed' : 'a discard';
+  return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
+    <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
+    <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
+    <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
+    ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
+    ${section('Kept for the rest of the Attempt', kept, 'reckon-kept')}
+    ${section('To the purse', purse, 'reckon-purse')}
+    ${section('Stones', fates, 'reckon-notes')}
+    ${section('The Measure', measure, 'reckon-notes')}
+    ${section('Actions', actions, 'reckon-notes')}
+    <p class="reckon-foot">The Crescendo is music only, and is never counted here.</p>
+    <button type="button" class="ribbon" data-act="close-reckoning">close the sheet</button>
+  </div>`;
+}
+
+/** A very long mill on the sheet: one row per stone, with how many times it played. */
+function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { kind: 'mill' }>['touches'] {
+  const byStone = new Map<string, Extract<Beat, { kind: 'mill' }>['touches'][number]>();
+  for (const touch of beat.touches) {
+    const held = byStone.get(touch.stoneId);
+    if (held) {
+      held.amount += touch.amount;
+      held.count += touch.count;
+    } else byStone.set(touch.stoneId, { ...touch });
+  }
+  return [...byStone.values()];
 }
 
 function ledgerEntry(model: Model, id: FormationId, index: number): string {

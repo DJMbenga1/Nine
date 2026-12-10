@@ -1,0 +1,421 @@
+/**
+ * The reckoning: an action's resolved score, read back as the beats the table plays out.
+ *
+ * Nothing here scores anything. Every figure comes from the ActionScore and ActionResult the
+ * rules already settled; this module only puts them in the order a practitioner can follow and
+ * says which relic did what. The points beats always add up to the action's exact total, so
+ * the counter never has to correct itself when the sequence ends (tests/reckoning.test.ts).
+ */
+import { FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { toBig } from './game/points';
+import { simultaneousName, simultaneousShout } from './game/scoring';
+import type {
+  ActionResult,
+  Color,
+  DirectFormation,
+  EngravingHit,
+  FlatBonus,
+  FormationLevels,
+  MillColor,
+  Motion,
+  Multiplier,
+  RelicId,
+  SealPoint,
+  Stone,
+} from './game/types';
+
+/** One stone's part in a beat: a single activation, or several gathered together. */
+export interface Touch {
+  stoneId: string;
+  position: number;
+  amount: bigint;
+  /** Activations this touch stands for: one, unless a long run was gathered. */
+  count: number;
+  /** The one note worth floating: a retrigger, a copy, a stone's own multiplier. */
+  mark: string | null;
+  royal: boolean;
+  color: Color;
+  /** The stone completed the line but gave nothing of its own, or an Omen silenced its nature. */
+  quiet: boolean;
+  notes: string[];
+}
+
+export interface MillBeat {
+  kind: 'mill';
+  millId: number;
+  color: MillColor;
+  formation: DirectFormation;
+  /** "Linked Mill", or "Triple Mill" when several lines closed at once. */
+  name: string;
+  shout: string;
+  touches: Touch[];
+  flats: FlatBonus[];
+  multipliers: Multiplier[];
+  factor: number;
+  penalties: string[];
+  /** Stones and flats before multipliers. */
+  raw: bigint;
+  points: bigint;
+  hits: EngravingHit[];
+  reformed: boolean;
+  /** The instrument added to this line from inside it. */
+  instrument: boolean;
+  relics: RelicId[];
+}
+
+export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
+export interface FormationBeat { kind: 'formation'; id: 'spectrum' | 'perfect-ring'; name: string; ring: number | null; points: bigint; relics: RelicId[] }
+export interface ResonanceBeat {
+  kind: 'resonance';
+  millId: number;
+  sourceId: number;
+  path: number[];
+  color: MillColor;
+  distance: number;
+  retention: number;
+  position: number;
+  points: bigint;
+  /** The Long Road's extra, kept apart because it does not travel on. */
+  road: bigint;
+  rising: boolean;
+  relics: RelicId[];
+}
+export interface AftershockBeat { kind: 'aftershock'; millId: number; points: bigint; relics: RelicId[] }
+export interface BonusBeat {
+  kind: 'bonus';
+  label: string;
+  points: bigint;
+  /** Lines the bonus rang on: The Ninth Bell pays each standing line. */
+  count: number;
+  position: number | null;
+  relics: RelicId[];
+}
+export interface Growth {
+  stoneId: string;
+  position: number | null;
+  before: number;
+  after: number;
+  sources: { label: string; amount: number }[];
+}
+export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[] }
+export interface MasteryBeat { kind: 'mastery'; formation: DirectFormation; name: string; relics: RelicId[] }
+export interface MoneyBeat {
+  kind: 'money';
+  gains: { source: string; amount: number; position: number | null; relic?: RelicId }[];
+  total: number;
+  relics: RelicId[];
+}
+export interface Place { stoneId: string; position: number | null }
+export interface FateBeat { kind: 'fate'; spent: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
+export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
+export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
+export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
+export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
+export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist'; relics: RelicId[] }
+
+export type Beat =
+  | MillBeat
+  | InstrumentBeat
+  | FormationBeat
+  | ResonanceBeat
+  | AftershockBeat
+  | BonusBeat
+  | GrowthBeat
+  | MasteryBeat
+  | MoneyBeat
+  | FateBeat
+  | SilentBeat
+  | SealBeat
+  | CrackBeat
+  | VanishBeat
+  | ActionBeat;
+
+export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
+
+const INSTRUMENT_FLATS = new Set(['Astrolabe', 'Balance', 'Reckoner']);
+const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'ouroboric-echo'];
+
+/** Points a beat adds to the score. Zero for growth, money, fates and the challenge. */
+export function pointsOf(beat: Beat): bigint {
+  switch (beat.kind) {
+    case 'mill':
+    case 'instrument':
+    case 'formation':
+    case 'aftershock':
+    case 'bonus':
+      return beat.points;
+    case 'resonance':
+      return beat.points + beat.road;
+    default:
+      return 0n;
+  }
+}
+
+export function totalOf(beats: readonly Beat[]): bigint {
+  return beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
+}
+
+export function scoresPoints(beat: Beat): beat is ScoreBeat {
+  return pointsOf(beat) !== 0n;
+}
+
+function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
+  const mark = part.notes.find((note) => (
+    note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger' || note === 'Echo'
+  )) ?? null;
+  return {
+    stoneId: part.stoneId,
+    position: part.position,
+    amount: toBig(part.exact ?? part.amount),
+    count: 1,
+    mark,
+    royal: part.notes.some((note) => note.startsWith('Royal')),
+    color: part.color,
+    quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature silent')),
+    notes: part.notes.slice(),
+  };
+}
+
+/**
+ * A long run of activations, gathered to one touch per stone in the order they first played.
+ * Totals are kept exactly; only the number of separate floats shrinks.
+ */
+export function gather(touches: readonly Touch[], limit: number): Touch[] {
+  if (touches.length <= limit) return touches.slice();
+  const byStone = new Map<string, Touch>();
+  for (const touch of touches) {
+    const held = byStone.get(touch.stoneId);
+    if (!held) {
+      byStone.set(touch.stoneId, { ...touch, notes: touch.notes.slice() });
+      continue;
+    }
+    held.amount += touch.amount;
+    held.count += touch.count;
+    held.royal ||= touch.royal;
+    held.quiet &&= touch.quiet;
+  }
+  return [...byStone.values()].map((touch) => (touch.count > 1 ? { ...touch, mark: `${touch.count} plays` } : touch));
+}
+
+function positionOf(board: readonly (Stone | null)[], id: string): number | null {
+  const index = board.findIndex((stone) => stone?.id === id);
+  return index >= 0 ? index : null;
+}
+
+function findStone(state: ActionResult['state'], id: string): Stone | null {
+  for (const stone of state.board) if (stone?.id === id) return stone;
+  for (const list of [state.hand, state.bag, state.discard, state.ashes]) {
+    const found = list.find((stone) => stone.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function formationName(formation: DirectFormation, count: number): { name: string; shout: string } {
+  if (formation === 'double') return { name: simultaneousName(count), shout: simultaneousShout(count) };
+  return { name: FORMATION_DEFS[formation].name, shout: FORMATION_DEFS[formation].shout };
+}
+
+/**
+ * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
+ * Spectrum and Perfect Ring, resonance (with the Long Road), Aftershock, the independent bonuses
+ * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
+ * spared, the Measure's challenge, and actions given back.
+ */
+export function reckon(result: ActionResult): Beat[] {
+  const score = result.score;
+  const beats: Beat[] = [];
+  const before = result.snapshot?.board ?? result.state.board;
+  if (score && score.mills.length > 0) {
+    const count = score.mills.length;
+    for (const mill of score.mills) {
+      const names = formationName(mill.formation, count);
+      const touches = mill.parts.map(touchOf);
+      const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
+      const flats = mill.flats.reduce((sum, flat) => sum + flat.amount, 0);
+      const relics = new Set<RelicId>();
+      for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
+      for (const mult of mill.multipliers) relics.add(mult.relic);
+      beats.push({
+        kind: 'mill',
+        millId: mill.millId,
+        color: mill.color,
+        formation: mill.formation,
+        name: names.name,
+        shout: names.shout,
+        touches,
+        flats: mill.flats.slice(),
+        multipliers: mill.multipliers.slice(),
+        factor: mill.factor,
+        penalties: mill.penalties?.slice() ?? [],
+        raw: stones + BigInt(flats),
+        points: toBig(mill.exact ?? mill.total),
+        hits: mill.hits.slice(),
+        reformed: mill.reformed,
+        instrument: mill.flats.some((flat) => INSTRUMENT_FLATS.has(flat.label)),
+        relics: [...relics],
+      });
+    }
+
+    for (const award of score.achievements) {
+      beats.push({
+        kind: 'formation',
+        id: award.id,
+        name: award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring',
+        ring: award.ring ?? null,
+        points: BigInt(award.points),
+        relics: score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone'] : [],
+      });
+    }
+
+    const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
+    const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
+    for (const award of order) {
+      beats.push({
+        kind: 'resonance',
+        millId: award.millId,
+        sourceId: award.sourceId,
+        path: award.path.slice(),
+        color: award.color,
+        distance: award.distance,
+        retention: award.retention,
+        position: award.position,
+        points: toBig(award.exact ?? award.points),
+        road: BigInt(award.road),
+        rising: award.retention > 100,
+        relics: award.road > 0 ? [...resonant, 'the-long-road'] : resonant,
+      });
+    }
+
+    const aftershock = toBig(score.aftershockExact ?? score.aftershock);
+    if (aftershock > 0n && order.length > 0) {
+      const farthest = order.reduce((best, award) => (
+        award.distance > best.distance || (award.distance === best.distance && award.millId < best.millId) ? award : best
+      ));
+      beats.push({ kind: 'aftershock', millId: farthest.millId, points: aftershock, relics: ['aftershock'] });
+    }
+
+    const bells = score.bonuses.filter((bonus) => bonus.label === 'The Ninth Bell');
+    if (bells.length > 0) {
+      beats.push({
+        kind: 'bonus',
+        label: 'The Ninth Bell',
+        points: bells.reduce((sum, bonus) => sum + BigInt(bonus.amount), 0n),
+        count: bells.length,
+        position: null,
+        relics: ['the-ninth-bell'],
+      });
+    }
+    for (const bonus of score.bonuses) {
+      if (bonus.label === 'The Ninth Bell') continue;
+      const returning = bonus.label === 'The Returning Note' ? score.returning : null;
+      beats.push({
+        kind: 'bonus',
+        label: bonus.label,
+        points: BigInt(bonus.amount),
+        count: 1,
+        position: returning?.position ?? null,
+        relics: bonus.relic ? [bonus.relic] : [],
+      });
+    }
+    if (score.openingMove) {
+      beats.push({ kind: 'bonus', label: 'Opening Move', points: BigInt(score.openingMove), count: 1, position: null, relics: ['opening-move'] });
+    }
+    if (score.instrument.bonus > 0) {
+      beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: BigInt(score.instrument.bonus), relics: [] });
+    }
+
+    // Growth the rules apply after the snapshot: Ruby, Infusion, Amber, Jasper, the Crucible.
+    const grown = new Map<string, Growth>();
+    const sources = [
+      // Unlabelled growth is the Growth inscription's; "Ruby" is the stone's own nature.
+      ...score.rubyGains.map((gain) => ({ ...gain, label: gain.label ?? STONE_DEFS.ruby.name })),
+      ...score.infusionGains.map((gain) => ({ ...gain, label: 'Infusion' })),
+      ...score.aftermath.amber.map((gain) => ({ ...gain, label: 'Amber' })),
+      ...score.aftermath.jasper.map((gain) => ({ ...gain, label: 'Jasper' })),
+      ...score.aftermath.crucible.map((gain) => ({ ...gain, label: 'Crucible' })),
+    ];
+    for (const gain of sources) {
+      if (gain.amount <= 0) continue;
+      let entry = grown.get(gain.stoneId);
+      if (!entry) {
+        const position = positionOf(before, gain.stoneId);
+        const was = position != null ? before[position]?.baseValue ?? 0 : findStone(result.state, gain.stoneId)?.baseValue ?? 0;
+        entry = { stoneId: gain.stoneId, position, before: was, after: was, sources: [] };
+        grown.set(gain.stoneId, entry);
+      }
+      entry.after += gain.amount;
+      const same = entry.sources.find((source) => source.label === gain.label);
+      if (same) same.amount += gain.amount;
+      else entry.sources.push({ label: gain.label, amount: gain.amount });
+    }
+    if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
+    if (score.aftermath.pact) {
+      beats.push({ kind: 'mastery', formation: score.aftermath.pact, name: FORMATION_DEFS[score.aftermath.pact].name, relics: ['threefold-pact'] });
+    }
+
+    if (score.money.length > 0) {
+      const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
+      beats.push({
+        kind: 'money',
+        gains: score.money.map((gain) => ({
+          source: gain.source,
+          amount: gain.amount,
+          position: gain.position ?? (gain.stoneId ? positionOf(before, gain.stoneId) : null),
+          ...(gain.relic ? { relic: gain.relic } : {}),
+        })),
+        total: score.money.reduce((sum, gain) => sum + gain.amount, 0),
+        relics,
+      });
+    }
+
+    if (score.removed.length || score.spared.length || score.returned.length) {
+      const place = (id: string): Place => ({ stoneId: id, position: positionOf(before, id) });
+      beats.push({
+        kind: 'fate',
+        spent: score.removed.map(place),
+        spared: score.spared.map(place),
+        returned: score.returned.map(place),
+        relics: score.returned.length ? ['second-life'] : [],
+      });
+    }
+
+    // A relic that shaped the stones themselves (The Unremarkable, Hall of Mirrors, the Prodigy…)
+    // has no beat of its own: it lights with the first line it changed.
+    const shown = new Set(beats.flatMap((beat) => beat.relics));
+    const rest = score.relics.filter((id) => !shown.has(id));
+    const first = beats.find((beat): beat is MillBeat => beat.kind === 'mill');
+    if (first && rest.length) first.relics = [...first.relics, ...rest];
+  }
+
+  if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
+  if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
+  if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
+  if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });
+  if (result.refunded) beats.push({ kind: 'action', source: 'automaton', relics: [] });
+  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', relics: ['the-accompanist'] });
+  return beats;
+}
+
+/** The last action that scored, kept for the reckoning sheet. */
+export interface Reckoned {
+  beats: Beat[];
+  /** The board as the action left it, before growth: the stones as they scored. */
+  board: (Stone | null)[];
+  /** Score before and after, exact. */
+  before: string;
+  after: string;
+  total: string;
+  round: number;
+  /** The action's number in this Attempt. */
+  action: number;
+  motion: Motion;
+  mastery: FormationLevels;
+}
+
+/** Activations across the whole action: how long the sequence would be played one by one. */
+export function lengthOf(beats: readonly Beat[]): number {
+  let n = 0;
+  for (const beat of beats) n += beat.kind === 'mill' ? beat.touches.length + 1 : 1;
+  return n;
+}

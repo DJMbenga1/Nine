@@ -742,9 +742,11 @@ function commit(
   const settled = settleInstrument(state, score, motion, hand);
   let actions = settled.actions;
   let memory = state.memory;
+  let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
     actions += 1;
     memory = { ...memory, accompanist: true };
+    accompanied = true;
   }
   let next: GameState = {
     ...state,
@@ -785,6 +787,7 @@ function commit(
     snapshot,
     motion,
     refunded: settled.refunded,
+    ...(accompanied ? { accompanied } : {}),
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
     ...(cracked ? { cracked } : {}),

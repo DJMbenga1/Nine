@@ -624,6 +624,8 @@ export interface ActionScore {
   resonance: ResonanceAward[];
   /** Extra copy of the farthest recipient's resonance, from Aftershock. */
   aftershock: number;
+  /** Aftershock in full when it is more than zero, for totals past the safe integer edge. */
+  aftershockExact?: string;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
   /** Ember, and mirrors that copied Ember, that actually leave the board. */
@@ -672,6 +674,8 @@ export interface ActionResult {
   motion?: Motion;
   /** The Automaton gave this action back. */
   refunded?: boolean;
+  /** The Accompanist added an action after the instrument helped. Shown only; already counted. */
+  accompanied?: boolean;
   /** Seals this action opened. */
   opened?: SealPoint[];
   /** Points The Vanishing sealed after this action. */

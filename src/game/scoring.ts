@@ -242,7 +242,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
     const wilds = lineWilds(query, line);
-    const color = winningColor(stones, wilds, trinity);
+    const color = winningColor(stones, wilds, trinity, !rules.inscriptions);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
@@ -376,6 +376,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     suppressed,
     resonance,
     aftershock,
+    ...(aftershockExact > 0n ? { aftershockExact: aftershockExact.toString() } : {}),
     instrument,
     removed: split.ashes,
     spared: split.spared,
