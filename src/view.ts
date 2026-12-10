@@ -1,8 +1,9 @@
-import { engravingMark, formationDiagram, gradientDefs, millMark, stoneSvg } from './art';
-import { boardOf, uncoveredLinks } from './game/board';
+import { engravingMark, formationDiagram, gradientDefs, instrumentSvg, millMark, stoneSvg } from './art';
+import { BOARD_IDS, boardOf, uncoveredLinks } from './game/board';
 import type { BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
-import type { BoardId, Color, EngravingId, FormationId, FormationLevels, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import type { BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, Phase, RelicId, ServiceId, Shop, Stone, StoneType } from './game/types';
 
 export interface RunStats {
   round: number;
@@ -18,7 +19,7 @@ export interface RunStats {
 }
 
 export interface Model {
-  screen: 'title' | 'howto' | 'play' | 'victory' | 'defeat';
+  screen: 'title' | 'select' | 'howto' | 'play' | 'victory' | 'defeat';
   muted: boolean;
   fast: boolean;
   debug: boolean;
@@ -71,10 +72,17 @@ export interface Model {
   stones: Stone[];
   reveal: { id: number; settled: boolean } | null;
   boardId: BoardId;
+  choice: { board: BoardId; instrument: InstrumentId };
+  instrumentId: InstrumentId;
+  instrument: InstrumentState;
+  awake: boolean;
 }
 
 export interface Hooks {
   newRun(seed?: number): void;
+  chooseBoard(id: BoardId): void;
+  chooseInstrument(id: InstrumentId): void;
+  beginRun(): void;
   howTo(): void;
   title(): void;
   toggleMute(): void;
@@ -134,12 +142,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   debug.innerHTML = debugMarkup();
 
   let mounted: Model['screen'] | null = null;
+  let selectKey = '';
   let model: Model | null = null;
   let handKey = '';
   let relicKey = '';
   let markKey = '';
   let overlayKey = '';
   let revealKey = '';
+  let instrumentKey = '';
   let stoneKey = '';
   const pieces = new Map<string, HTMLButtonElement>();
 
@@ -155,7 +165,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!actEl || !model) return;
     const act = actEl.dataset.act;
     if (act === 'sheet') return;
-    if (act === 'new-run') {
+    if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
+    else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
+    else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'new-run') {
       const raw = (root.querySelector('#title-seed-input') as HTMLInputElement | null)?.value ?? '';
       const parsed = Number(raw);
       hooks.newRun(model.debug && raw.trim() !== '' && Number.isFinite(parsed) ? parsed : undefined);
@@ -280,8 +293,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     model = next;
     document.body.classList.toggle('debug-on', next.debug && next.screen === 'play');
     debug.hidden = !next.debug;
-    if (mounted !== next.screen) {
+    const cabinetKey = `${next.choice.board}:${next.choice.instrument}`;
+    if (mounted !== next.screen || (next.screen === 'select' && cabinetKey !== selectKey)) {
       mounted = next.screen;
+      selectKey = cabinetKey;
       handKey = '';
       relicKey = '';
       overlayKey = '';
@@ -290,6 +305,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       pieces.clear();
       tip.hidden = true;
       if (next.screen === 'title') screen.innerHTML = titleMarkup();
+      else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'howto') screen.innerHTML = howMarkup();
       else if (next.screen === 'play') screen.innerHTML = playMarkup(next);
       else screen.innerHTML = endMarkup(next);
@@ -309,6 +325,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.screen === 'play') {
       updatePlay(next);
       updateReveal(next);
+      updateInstrument(next);
     }
     updateDebug(next);
   }
@@ -370,6 +387,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
     bag.disabled = next.animating || next.phase !== 'playing';
     updateOverlay(next);
+  }
+
+  function updateInstrument(next: Model) {
+    const host = root.querySelector('#instrument') as HTMLElement | null;
+    if (!host) return;
+    host.classList.toggle('awake', next.awake);
+    for (const id of INSTRUMENT_IDS) host.classList.toggle(`artifact-${id}`, id === next.instrumentId);
+    const text = instrumentStatus(next);
+    const key = `${next.instrumentId}:${text}`;
+    if (key === instrumentKey) return;
+    instrumentKey = key;
+    const def = INSTRUMENT_DEFS[next.instrumentId];
+    const bells = next.instrumentId === 'carillon'
+      ? `<span class="bells">${[0, 1, 2].map((index) => `<i class="${index < next.instrument.chimes ? 'lit' : ''}"></i>`).join('')}</span>`
+      : '';
+    host.innerHTML = `${instrumentSvg(next.instrumentId)}<b>${def.name}</b>${bells}<span>${text}</span>`;
   }
 
   function updateRelics(next: Model) {
@@ -477,12 +510,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneTitle(stone)}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
+            <button type="button" class="card${next.instrument.wilds.includes(stone.id) ? ' temp-wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-color="${stone.color}" data-base="${stone.baseValue}">
               ${stoneSvg(stone)}
               <span class="name">${stoneTitle(stone)}</span>
             </button>`).join('')
@@ -621,7 +654,92 @@ function readNumber(selector: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+function instrumentStatus(model: Model): string {
+  const state = model.instrument ?? emptyInstrument();
+  if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
+  if (model.instrumentId === 'carillon') {
+    const left = 3 - state.chimes;
+    return left === 1 ? '1 scoring action to the peal' : `${left} scoring actions to the peal`;
+  }
+  if (model.instrumentId === 'balance') {
+    const counts = { red: 0, blue: 0, green: 0 };
+    for (const stone of model.board) if (stone) counts[stone.color] += 1;
+    const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
+    return `R${counts.red}  B${counts.blue}  G${counts.green}${even ? `  +${counts.red * 10}` : ''}`;
+  }
+  if (model.instrumentId === 'automaton') {
+    const left = 4 - state.placements;
+    return left === 1 ? '1 placement to an action' : `${left} placements to an action`;
+  }
+  if (model.instrumentId === 'prism') {
+    const count = state.wilds.length;
+    if (count === 0) return 'No wild stone';
+    return count === 1 ? '1 stone wild' : `${count} stones wild`;
+  }
+  const known = state.known.length
+    ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ')
+    : 'none yet';
+  return `+${state.knowledge} · found ${known}`;
+}
+
+function cabinetMarkup(model: Model): string {
+  const board = boardOf(model.choice.board);
+  const instrument = INSTRUMENT_DEFS[model.choice.instrument];
+  const plates = BOARD_IDS.map((id) => {
+    const geometry = boardOf(id);
+    return `<button type="button" class="plate${id === model.choice.board ? ' chosen' : ''}" data-act="choose-board" data-board="${id}">
+      <svg viewBox="0 0 100 100" class="mini">${boardLines(geometry)}</svg>
+      <b>${geometry.name}</b>
+      <span>${geometry.points.length} points · ${geometry.mills.length} lines</span>
+    </button>`;
+  }).join('');
+  const tools = INSTRUMENT_IDS.map((id) => {
+    const def = INSTRUMENT_DEFS[id];
+    return `<button type="button" class="plate tool${id === model.choice.instrument ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}">
+      ${instrumentSvg(id)}
+      <b>${def.name}</b>
+    </button>`;
+  }).join('');
+  return `<div class="screen cabinet-screen"><section class="cabinet">
+    <header class="cabinet-head">
+      <p class="eyebrow">Before the first stone</p>
+      <h1>The cabinet</h1>
+    </header>
+    <div class="cabinet-grid">
+      <div class="cabinet-board">
+        <div class="preview-frame board-${board.id}"><svg viewBox="0 0 100 100">${boardLines(board)}</svg></div>
+        <p class="chosen-name">${board.name}</p>
+        <p class="chosen-blurb">${board.blurb}</p>
+        <div class="plates">${plates}</div>
+      </div>
+      <div class="cabinet-tool">
+        <div class="artifact artifact-${model.choice.instrument}">${instrumentSvg(model.choice.instrument)}</div>
+        <p class="chosen-name">${instrument.name}</p>
+        <p class="chosen-blurb">${instrument.blurb}</p>
+        <p class="chosen-rule">${instrument.ability}</p>
+        <div class="plates">${tools}</div>
+      </div>
+    </div>
+    <footer class="cabinet-foot">
+      <div>
+        <strong>${board.name} × ${instrument.name}</strong>
+        <span>${board.points.length} positions · ${board.mills.length} scoring lines</span>
+        <p>${instrument.ability}</p>
+        <span>15 randomized starting stones.</span>
+      </div>
+      <div class="cabinet-actions">
+        <button type="button" class="btn primary" data-act="begin-chosen">Begin Run</button>
+        <button type="button" class="btn" data-act="title">Back</button>
+      </div>
+    </footer>
+  </section></div>`;
+}
+
 function tipHtml(host: HTMLElement, model: Model | null): string {
+  if (host.dataset.tip === 'instrument' && model) {
+    const def = INSTRUMENT_DEFS[model.instrumentId];
+    return `<b>${def.name}</b><p>${def.blurb}</p><p>${def.ability}</p><p>${instrumentStatus(model)}</p>`;
+  }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
     const relic = RELIC_DEFS[id];
@@ -675,7 +793,7 @@ function howMarkup(): string {
     <p>Ninefold is played alone on a Nine Men's Morris board. Each round you draw four stones and receive a handful of actions. Place a stone on an empty point, slide one along the engraved lines, or discard a stone for a new draw. Each of those costs one action. An illegal action costs nothing.</p>
     <p>Three stones of one color on a straight line form a mill and score. The stones stay down. Break that line and make it again to score it a second time. One action can finish two lines at once, and a shared stone scores in both.</p>
     <p>Drag a stone from your hand onto an empty point, or drag a stone along a line onto a neighboring point. A click still works the same way. Five stones can run two mills: park four on the ends of two parallel lines, and slide the fifth between the two midpoints. One mill breaks and the other forms. Slide it back to score the first line again.</p>
-    <p>The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Each new run opens a different bag, and the three colors are not always split evenly.</p>
+    <p>A new run begins by choosing a board and an instrument. The board is the geometry. The instrument is one rule that stays for the run and does not take a relic slot. The workshop can engrave a point. The mark stays for the run and helps whichever stone stands there. It can also raise the mastery of a formation: a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, or a perfect ring of one square. A mill that has not yet scored can send part of its score through other mills that share one of its stones. The same shop can carve, dye, copy, polish, or remove a stone. Each new run opens a different bag, and the three colors are not always split evenly.</p>
     ${shuttleMarkup()}
     <p>A prism is wild for any single color. Three prisms are not a mill, and a prism cannot join two different colors in the same line. Reach the target before the actions run out. Between rounds, the workshop sells inscriptions, relics, and engravings for individual points.</p>
     <div class="example">${[red, red, red].map((svg) => `<div class="mini">${svg}</div>`).join('')}<strong>= 30</strong></div>
@@ -736,17 +854,18 @@ function revealMarkup(stones: Stone[]): string {
   <button type="button" class="btn primary reveal-begin" data-act="begin-run">Begin</button>`;
 }
 
-function boardLines(geometry: BoardGeometry): string {
+function boardLines(geometry: BoardGeometry, named = false): string {
   const mills = geometry.mills.map((mill, id) => {
     const from = geometry.points[mill[0]];
     const to = geometry.points[mill[2]];
-    return `<line id="mill-${id}" class="mill" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
+    return `<line ${named ? `id="mill-${id}"` : ''} class="mill" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
   }).join('');
   const links = uncoveredLinks(geometry).map(([a, b]) => {
     const from = geometry.points[a];
     const to = geometry.points[b];
     return `<line class="link" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" />`;
   }).join('');
+  const dots = named ? '' : geometry.points.map((point) => `<circle class="point${point.ring < 0 ? ' center' : ''}" cx="${point.x}" cy="${point.y}" r="${point.ring < 0 ? 2.6 : 1.45}"/>`).join('');
   const severed = geometry.severed.map(([a, b]) => {
     const from = geometry.points[a];
     const to = geometry.points[b];
@@ -754,7 +873,7 @@ function boardLines(geometry: BoardGeometry): string {
     const my = (from.y + to.y) / 2;
     return `<line class="severed" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" /><path class="severed-mark" d="M${mx - 1.3} ${my - 1.3} l2.6 2.6 M${mx + 1.3} ${my - 1.3} l-2.6 2.6"/>`;
   }).join('');
-  return `${links}${severed}${mills}`;
+  return `${links}${severed}${mills}${dots}`;
 }
 
 function playMarkup(model: Model): string {
@@ -772,10 +891,11 @@ function playMarkup(model: Model): string {
       <button type="button" class="icon-btn" data-act="mute">Sound on</button>
     </header>
     <div class="stage">
+      <aside class="instrument" id="instrument" data-tip="instrument"></aside>
       <div class="frame">
         <i class="rivet nw"></i><i class="rivet ne"></i><i class="rivet sw"></i><i class="rivet se"></i>
         <div class="face board-${geometry.id}">
-          <svg class="board-svg" viewBox="0 0 100 100">${boardLines(geometry)}</svg>
+          <svg class="board-svg" viewBox="0 0 100 100">${boardLines(geometry, true)}</svg>
           <div class="seats">${seats}</div>
           <div class="marks" id="marks"></div>
           <div class="pieces"></div>
