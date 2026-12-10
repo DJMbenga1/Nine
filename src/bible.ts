@@ -23,11 +23,16 @@ import {
   installTextures,
   miniFace,
   musicNote,
+  boardPlate,
+  cushion,
+  instrumentArt,
   peg,
   pouch,
   punchDie,
   relicMedallion,
   roman,
+  seatArt,
+  serviceTicket,
   stencilPlate,
   stoneSvg,
   tallyDial,
@@ -37,8 +42,11 @@ import {
   type InkName,
 } from './art';
 import { ENGRAVING_SIGILS, STONE_SIGILS, sigilSvg } from './art/sigils';
-import { CLASSIC } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES } from './game/defs';
+import { BOARD_IDS, CLASSIC, boardOf } from './game/board';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES } from './game/defs';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
+import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
+import type { ServiceId } from './game/types';
 import { MAKER_PLATE, QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { BOUGHT, FAREWELL, GREET } from './trader';
 
@@ -97,10 +105,24 @@ function stones(): string {
     stoneSvg({ id: 'rich-2', color: 'blue', type: 'mercury', enhancements: ['crown', 'emerald'], baseValue: 22 }),
     stoneSvg({ id: 'rich-3', color: 'green', type: 'sapphire', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
   ].join('');
+  const inks = ['red', 'blue', 'green'] as const;
+  const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id })}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
+  const prisms = [
+    stoneSvg({ id: 'prism-1', color: 'prismatic', type: 'ordinary', intrinsic: 'stone' }),
+    stoneSvg({ id: 'prism-2', color: 'prismatic', type: 'ordinary', intrinsic: 'mirror' }),
+    stoneSvg({ id: 'prism-3', color: 'prismatic', type: 'golden', enhancements: ['ruby'], intrinsic: 'stone' }),
+  ].join('');
   const sigils = STONE_TYPES.map((type) => `<figure class="sigil-card">${sigilSvg(STONE_SIGILS[type])}<figcaption>${STONE_DEFS[type].name}</figcaption></figure>`).join('');
   return `<div class="pair">
       <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Colour is never the only clue.</p></div>
       <div class="felt"><div class="stones">${rich}</div><p class="memo">Inscriptions stack as sigils on the enamel. Growth cuts notches into the brass rim.</p></div>
+    </div>
+    <h3>Natures, inlaid in ivory</h3>
+    <div class="felt innate-felt">${innate}</div>
+    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot, a cut gem, a stepped flame, a shape and its reflection, a coronet, an eclipse, two rings that cannot be parted. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
+    <div class="pair prism-pair">
+      <div class="felt"><div class="stones">${prisms}</div></div>
+      <p class="memo dark">A prismatic stone counts as every colour. Its body is a rounded triangle, a shape no single colour uses, so it reads without colour; the enamel is split three ways, oxblood, lapis and verdigris, with gilt in the seams.</p>
     </div>
     <h3>Inscriptions</h3>
     <div class="sigils">${sigils}</div>`;
@@ -117,7 +139,7 @@ function engravings(): string {
 
 function instrument(): string {
   return `<div class="pair">
-    <div class="install-face">${miniFace(CLASSIC, 5)}</div>
+    <div class="install-face">${miniFace(CLASSIC, 5)}${CLASSIC.points.map((point) => `<i class="seat" style="left:${point.x}%;top:${point.y}%">${seatArt(point.id)}</i>`).join('')}</div>
     <div class="fittings">
       <div class="plate">${tallyDial()}<span>Tally: the needle must pass the oxblood flag.</span></div>
       <div class="plate">${composureDial()}<span>Composure: how the machine is coping.</span></div>
@@ -125,7 +147,16 @@ function instrument(): string {
       <div class="plate"><i class="cog-wrap">${cog()}</i><i class="coin-wrap">${coinStack(7)}</i><i class="coin-wrap">${pouch()}</i><span>The cog clicks per action. The purse is a real stack.</span></div>
       <div class="plate notes-row">${(['crotchet', 'quaver', 'beamed', 'run', 'flourish'] as const).map((kind, i) => musicNote(kind, i)).join('')}<span>Notes escape the grille, fancier as it strains.</span></div>
     </div>
-  </div>`;
+  </div>
+  <h3>Six faces, kept as brass plates in the cabinet</h3>
+  <div class="boards-grid">${BOARD_IDS.map((id) => {
+    const geometry = boardOf(id);
+    return `<figure class="board-card">${boardPlate(geometry)}<figcaption><b>${geometry.name}</b><span>${geometry.blurb}</span></figcaption></figure>`;
+  }).join('')}</div>
+  <p class="memo dark">Grooves wobble like the dial's. A path you may slide along but never score is scratched, not cut: a thin dashed line. A severed groove stays cut but broken, with an oxblood crack across the gap.</p>
+  <h3>Six fittings, screwed to the case beside the bag</h3>
+  <div class="fittings-grid">${INSTRUMENT_IDS.map((id, i) => `<figure class="fitting-card">${instrumentArt(id, i)}<figcaption><b>${INSTRUMENT_DEFS[id].name}</b><span>${INSTRUMENT_DEFS[id].blurb}</span></figcaption></figure>`).join('')}</div>
+  <p class="memo dark">Each fitting has one small idle motion, ticked rather than smooth: the rete turns, the bells sway, the beam rocks, the key winds, the rays flicker. When its ability fires it makes a bigger one, and the Reckoner's beads, still until then, slide across to count.</p>`;
 }
 
 function den(): string {
@@ -134,12 +165,18 @@ function den(): string {
     <div class="den-plate"><div class="den-trader">${trader()}</div></div>
     <div class="den-notes">
       <p>When a round is kept, the camera pans up through the floor into his den: stone walls, two torches, shelves of jars that look back. He is small, his hat is too tall, and his eyes follow the cursor.</p>
-      <p>His counter is the shop. Wares sit on the wood; their tags hang down the front. Pay him and his arm shoots out, closes on your coins and pulls them into his coat, while the ware drops through the floor to the instrument.</p>
+      <p>His counter is the shop, laid out in six trays, each under a brass rod with a placard that says what it sells and where the purchase goes. On the left: Stones that join your bag, the Workshop for one job on one stone, and Inscriptions cut into a stone. On the right: Relics kept on your case, Engravings cut into a point, and Studies, one a visit. Each tag carries the price and a verb, and says “short $2” rather than going grey when the purse cannot cover it.</p>
+      <p>Pay him and his arm shoots out, closes on your coins and pulls them into his coat, while the ware drops through the floor to the instrument.</p>
       <p>He can hear the machine. His greeting and his room follow its composure: at the top tier the shelves rattle and his hat hops.</p>
       <ul class="lines">${lines}</ul>
       <p class="hand-line">On a sale: ${BOUGHT.map((line) => `“${line}”`).join(' ')}</p>
       <p class="hand-line">On leaving: ${FAREWELL.map((line) => `“${line}”`).join(' ')}</p>
     </div>
+  </div>
+  <h3>The workshop: tickets of pale wood, the tool burnt in</h3>
+  <div class="bench-row">
+    <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>
+    ${(Object.keys(SERVICE_DEFS) as ServiceId[]).map((id, i) => `<figure class="ticket-card">${serviceTicket(id, i)}<figcaption><b>${SERVICE_DEFS[id].name}</b><span>${SERVICE_DEFS[id].effect}</span></figcaption></figure>`).join('')}
   </div>`;
 }
 

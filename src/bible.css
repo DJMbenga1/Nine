@@ -122,6 +122,15 @@
 .medal-card svg { width: 84px; height: 88px; display: block; margin: 0 auto 4px; }
 .medal-card figcaption { font-family: var(--label); font-size: 14px; }
 
+/* Natures: eight stones on one strip of felt, each with its name and rarity. */
+.innate-felt { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; padding: 18px 14px 14px; }
+.innate-card { margin: 0; text-align: center; }
+.innate-card .stone-art { width: 84px; height: 84px; display: block; margin: 0 auto 4px; }
+.innate-card figcaption { display: grid; gap: 1px; }
+.innate-card b { font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--bone); }
+.innate-card .rarity { font-size: 18px; line-height: 1; padding: 1px 6px 2px; justify-self: center; background-color: var(--bone); background-image: var(--tex-bone); }
+.prism-pair { margin-top: 18px; align-items: center; }
+
 /* VI. Instrument */
 .leaf .install-face { margin: 12px auto 20px; width: min(440px, 100% - 24px); }
 .fittings { display: grid; gap: 12px; }
@@ -191,7 +200,23 @@
 .colophon { margin-top: 40px; text-align: center; font-family: var(--hand); font-size: 22px; color: var(--vellum); }
 #bible .colophon code { color: var(--gilt); }
 
+/* Boards and fittings: specimen cards on the bone leaf. */
+.boards-grid, .fittings-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 14px; }
+.board-card, .fitting-card, .ticket-card { margin: 0; text-align: center; }
+.board-card .board-plate { width: 100%; aspect-ratio: 1; height: auto; display: block; filter: none; }
+.fitting-card .instrument-art { width: 100%; max-width: 132px; aspect-ratio: 1; height: auto; display: block; margin: 0 auto; padding: 8px; background-color: var(--lacquer); background-image: var(--tex-lacquer); box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade); }
+.board-card figcaption, .fitting-card figcaption, .ticket-card figcaption { display: grid; gap: 2px; margin-top: 8px; }
+.board-card b, .fitting-card b, .ticket-card b { font-family: var(--label); font-weight: 400; font-size: 16px; }
+.board-card span, .fitting-card span, .ticket-card span { font-family: var(--hand); font-size: 19px; line-height: 1.05; color: var(--umber); }
+.bench-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 14px; align-items: start; }
+.ticket-card .ticket { width: 96px; height: 96px; display: block; margin: 0 auto; }
+.stock-card .cushioned { position: relative; width: 96px; height: 96px; margin: 0 auto; }
+.stock-card .cushion-art { position: absolute; left: -10%; bottom: -6%; width: 120%; height: auto; }
+.stock-card .stone-art { position: absolute; left: 14%; top: 4%; width: 72%; height: 72%; }
+
 @media (max-width: 900px) {
+  .innate-felt { grid-template-columns: repeat(4, 1fr); }
+  .boards-grid, .fittings-grid, .bench-row { grid-template-columns: repeat(3, 1fr); }
   .principles, .pair, .inks { grid-template-columns: 1fr; }
   .sigils { grid-template-columns: repeat(4, 1fr); }
   .medals-grid, .grid-paper { grid-template-columns: repeat(3, 1fr); }
