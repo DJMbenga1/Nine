@@ -257,7 +257,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const bonus = bonusOf(query, formation, rosetta);
     if (bonus !== 0) flats.push({ label: formationName(formation, eligible.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
-    const multipliers = multiplierList(query, stones, line, occupied, double, reformed, alone, formation, wilds, collection.length);
+    const multipliers = multiplierList(query, stones, line, occupied, double, reformed, alone, formation, wilds, collection.length, color);
     remember(relics, flats, multipliers);
 
     const parts = activated.parts;
@@ -284,7 +284,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const id of activated.removed) if (!removed.includes(id)) removed.push(id);
     for (const id of activated.relics) relics.add(id);
     noteGrowth(query, line, formation, amberUsed, jasperUsed, amberGains, jasperGains);
-    if (hasRelic(query.relics, 'merchants-coin') && !reformed) {
+    // Merchant's Coin pays for the first two different lines of a Measure.
+    if (hasRelic(query.relics, 'merchants-coin') && !reformed && query.scoredLines.length < 2) {
       relics.add('merchants-coin');
       money.push({ source: "Merchant's Coin", amount: 1, relic: 'merchants-coin' });
     }
@@ -314,7 +315,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (!hasRelic(query.relics, 'the-mint')) continue;
     minted.add(mill.color);
     relics.add('the-mint');
-    money.push({ source: 'The Mint', amount: 2, relic: 'the-mint' });
+    money.push({ source: 'The Mint', amount: 1, relic: 'the-mint' });
   }
 
   const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics) : [];
@@ -336,10 +337,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const pact = spectrumPact(query, achievements, relics);
 
   let openingMove = 0;
-  if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) {
-    openingMove = 30;
-    relics.add('opening-move');
-  }
+  // Opening Move is a multiplier on the Measure's first direct mills now (multiplierList).
+  if (mills.length > 0 && !query.firstMillScored && hasRelic(query.relics, 'opening-move')) relics.add('opening-move');
 
   const rubyGains: RubyGain[] = [
     ...[...rubyMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount })),
@@ -560,10 +559,10 @@ function boardAchievements(
   if (rosetta && freshRings.length > 0 && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
   const crowned = hasRelic(query.relics, 'crown-of-rings');
   for (const ring of freshRings) {
-    const place = order.length + 1;
+    const place = order.length + 2;
     order.push(ring);
     const points = crowned ? base * place : base;
-    if (crowned && place > 1) relics.add('crown-of-rings');
+    if (crowned) relics.add('crown-of-rings');
     awards.push({ id: 'perfect-ring', ring, points });
   }
   return awards;
@@ -848,13 +847,13 @@ function contribute(
     triggered.push('the-unremarkable');
   }
   if (enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
-    add(15, 'Unadorned +15');
+    add(10, 'Unadorned +10');
     triggered.push('the-unadorned');
   }
   if (hasRelic(query.relics, 'sympathetic-cut')) {
     const shared = sharedCuts(stone, stones);
     if (shared > 0) {
-      add(10 * shared, `Shared +${10 * shared}`);
+      add(25 * shared, `Shared +${25 * shared}`);
       triggered.push('sympathetic-cut');
     }
   }
@@ -937,15 +936,15 @@ function contribute(
   if (cut(query, stone, 'onyx') && context.alone) scale(2, 'Onyx ×2');
   if (cut(query, stone, 'obsidian') && context.reformed) scale(2, 'Obsidian ×2');
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
-    scale(2, 'Single Cut ×2');
+    scale(3, 'Single Cut ×3');
     triggered.push('the-single-cut');
   }
   if (context.prodigies.has(stone.id) && hasRelic(query.relics, 'the-prodigy')) {
-    scale(2, 'Prodigy ×2');
+    scale(3, 'Prodigy ×3');
     triggered.push('the-prodigy');
   }
   if (stone.color === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
-    scale(2, 'Colorless Crown ×2');
+    scale(3, 'Colorless Crown ×3');
     triggered.push('the-colorless-crown');
   }
   if (context.engravings && marks.includes('royal')) {
@@ -984,7 +983,7 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: cut(query, stone, 'ruby') ? 2 : 0,
-    innate: context.ability === 'ruby' ? (hasRelic(query.relics, 'redoubled') ? 10 : 5) : 0,
+    innate: context.ability === 'ruby' ? (hasRelic(query.relics, 'redoubled') ? 20 : 5) : 0,
     infusion,
   };
 }
@@ -1033,20 +1032,20 @@ function flatBonuses(
   const flats: FlatBonus[] = [];
   const geometry = geo(query);
   if (query.millUpgrade > 0) flats.push({ label: 'Mill cut', amount: query.millUpgrade });
-  if (hasRelic(query.relics, 'master-mason')) flats.push({ label: 'Master Mason', amount: 15, relic: 'master-mason' });
-  if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: 'Traveler', amount: 15, relic: 'traveler' });
+  if (hasRelic(query.relics, 'master-mason')) flats.push({ label: 'Master Mason', amount: 20, relic: 'master-mason' });
+  if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: 'Traveler', amount: 40, relic: 'traveler' });
   if (hasRelic(query.relics, 'alchemists-eye') && stones.some((stone) => hasEnhancement(stone, 'prism'))) {
-    flats.push({ label: "Alchemist's Eye", amount: 20, relic: 'alchemists-eye' });
+    flats.push({ label: "Alchemist's Eye", amount: 50, relic: 'alchemists-eye' });
   }
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
     flats.push({ label: "Architect's Seal", amount: 10 * query.scoredLines.length, relic: 'architects-seal' });
   }
   if (hasRelic(query.relics, 'the-hermit')) {
     const vacant = query.board.length - occupied;
-    if (vacant > 0) flats.push({ label: 'The Hermit', amount: vacant * 3, relic: 'the-hermit' });
+    if (vacant > 0) flats.push({ label: 'The Hermit', amount: vacant * 2, relic: 'the-hermit' });
   }
   if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {
-    flats.push({ label: 'The Grand Design', amount: 10 * (query.seen?.length ?? 0), relic: 'the-grand-design' });
+    flats.push({ label: 'The Grand Design', amount: 30 * (query.seen?.length ?? 0), relic: 'the-grand-design' });
   }
   if (hasRelic(query.relics, 'the-collectors-eye')) {
     const cuts = new Set<string>();
@@ -1055,21 +1054,21 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'the-junction')) {
     const links = formed.filter((id) => id !== millId && millsSharePosition(millId, id, geometry)).length;
-    if (links > 0) flats.push({ label: 'The Junction', amount: 30 * links, relic: 'the-junction' });
+    if (links > 0) flats.push({ label: 'The Junction', amount: 50 * links, relic: 'the-junction' });
   }
   if (hasRelic(query.relics, 'the-chisel')) {
     const marks = line.reduce((sum, pos) => sum + marksAt(query, pos).length, 0);
-    if (marks > 0) flats.push({ label: 'The Chisel', amount: 15 * marks, relic: 'the-chisel' });
+    if (marks > 0) flats.push({ label: 'The Chisel', amount: 40 * marks, relic: 'the-chisel' });
   }
   if (hasRelic(query.relics, 'the-collector')) {
     const kinds = new Set(collection.map((stone) => intrinsicOf(stone)));
-    if (kinds.size > 0) flats.push({ label: 'The Collector', amount: 5 * kinds.size, relic: 'the-collector' });
+    if (kinds.size > 0) flats.push({ label: 'The Collector', amount: 10 * kinds.size, relic: 'the-collector' });
   }
   if (hasRelic(query.relics, 'crownless-fortune') && (query.money ?? 0) > 0) {
-    flats.push({ label: 'Crownless Fortune', amount: 2 * (query.money ?? 0), relic: 'crownless-fortune' });
+    flats.push({ label: 'Crownless Fortune', amount: 5 * (query.money ?? 0), relic: 'crownless-fortune' });
   }
-  if (hasRelic(query.relics, 'the-hoarder') && collection.length > 15) {
-    flats.push({ label: 'The Hoarder', amount: 5 * (collection.length - 15), relic: 'the-hoarder' });
+  if (hasRelic(query.relics, 'the-hoarder') && collection.length > 10) {
+    flats.push({ label: 'The Hoarder', amount: 5 * (collection.length - 10), relic: 'the-hoarder' });
   }
   if (hasRelic(query.relics, 'monochrome') && isOrdinaryColor(color)) {
     const matched = collection.filter((stone) => stone.color === color).length;
@@ -1080,7 +1079,7 @@ function flatBonuses(
     const waiting = (query.hand ?? []).filter((stone) => (
       stone.color === color && !hasEnhancement(stone, 'prism') && !wildIds.includes(stone.id)
     )).length;
-    if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 10 * waiting, relic: 'the-unplayed' });
+    if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 20 * waiting, relic: 'the-unplayed' });
   }
   return flats;
 }
@@ -1096,10 +1095,13 @@ function multiplierList(
   formation: DirectFormation,
   wilds: readonly boolean[],
   collectionSize: number,
+  color: string,
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
+  if (!query.firstMillScored && hasRelic(query.relics, 'opening-move')) multipliers.push({ label: 'Opening Move', factor: 2, relic: 'opening-move' });
+  if (color === 'trinity' && hasRelic(query.relics, 'trinity')) multipliers.push({ label: 'Trinity', factor: 2, relic: 'trinity' });
   if (reformed && hasRelic(query.relics, 'ouroboros')) multipliers.push({ label: 'Ouroboros', factor: 2, relic: 'ouroboros' });
-  if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: 'Twin Crown', factor: 3, relic: 'twin-crown' });
+  if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: 'Twin Crown', factor: 4, relic: 'twin-crown' });
   if (sharesInscription(stones) && hasRelic(query.relics, 'brotherhood')) multipliers.push({ label: 'Brotherhood', factor: 2, relic: 'brotherhood' });
   const kinds = new Set(stones.map((stone) => stoneSignature(stone)));
   if (kinds.size === 3 && hasRelic(query.relics, 'communion')) multipliers.push({ label: 'Communion', factor: 2, relic: 'communion' });
@@ -1115,11 +1117,11 @@ function multiplierList(
     multipliers.push({ label: 'The Menagerie', factor: 2, relic: 'the-menagerie' });
   }
   const wildCount = stones.filter((stone, index) => isWildStone(stone, wilds[index] === true, (query.instrument?.wildIds ?? []).includes(stone.id), !sup(query).inscriptions)).length;
-  if (wildCount === 2 && hasRelic(query.relics, 'the-wild-court')) multipliers.push({ label: 'The Wild Court', factor: 2, relic: 'the-wild-court' });
+  if (wildCount === 2 && hasRelic(query.relics, 'the-wild-court')) multipliers.push({ label: 'The Wild Court', factor: 3, relic: 'the-wild-court' });
   if (query.lastAction && query.lastAction !== query.action && hasRelic(query.relics, 'the-pendulum')) {
-    multipliers.push({ label: 'The Pendulum', factor: 2, relic: 'the-pendulum' });
+    multipliers.push({ label: 'The Pendulum', factor: 3, relic: 'the-pendulum' });
   }
-  if (collectionSize <= 9 && hasRelic(query.relics, 'small-fortune')) multipliers.push({ label: 'Small Fortune', factor: 2, relic: 'small-fortune' });
+  if (collectionSize <= 12 && hasRelic(query.relics, 'small-fortune')) multipliers.push({ label: 'Small Fortune', factor: 2, relic: 'small-fortune' });
   return multipliers;
 }
 
@@ -1171,16 +1173,15 @@ function resolveResonance(
 function sourcePulse(source: MillBreakdown, echo: boolean, crown: boolean): bigint | null {
   if (source.reformed && !echo) return null;
   let pulse = toBig(source.exact ?? source.total);
-  if (source.reformed) pulse /= 2n;
-  if (crown && pulse > 0n) pulse *= 2n;
+  if (crown && pulse > 0n) pulse *= 3n;
   return pulse > 0n ? pulse : null;
 }
 
 function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
   const level = sup(query).formations === 'forgotten' ? 1 : masteryLevel(query, formation);
   let retention = Math.min(100, 50 + Math.max(0, level - 1) * 5);
-  if (hasRelic(query.relics, 'perpetuity')) retention = Math.max(retention, 100);
-  if (hasRelic(query.relics, 'amplifier')) retention += 20;
+  if (hasRelic(query.relics, 'perpetuity')) retention = Math.max(retention, 125);
+  if (hasRelic(query.relics, 'amplifier')) retention += 40;
   return retention;
 }
 
@@ -1260,7 +1261,7 @@ function propagate(
       conductor: hop.conductor,
       seal: hop.seal,
       amethyst: hop.amethyst,
-      road: road ? depth * 20 : 0,
+      road: road ? depth * 60 : 0,
       color,
     });
   }
@@ -1328,7 +1329,7 @@ function aftershockValue(query: ScoreQuery, resonance: readonly ResonanceAward[]
     if (award.distance === best.distance && award.millId < best.millId) return award;
     return best;
   });
-  return toBig(farthest.exact ?? farthest.points);
+  return toBig(farthest.exact ?? farthest.points) * 2n;
 }
 
 function ninthBell(
@@ -1342,10 +1343,10 @@ function ninthBell(
   if (query.ninth || !hasRelic(query.relics, 'the-ninth-bell')) return query.ninth ?? false;
   const prior = new Set(query.scoredLines);
   const discovered = fresh.filter((id) => !prior.has(id)).length;
-  if (prior.size >= 9 || prior.size + discovered < 9) return false;
+  if (prior.size >= 6 || prior.size + discovered < 6) return false;
   relics.add('the-ninth-bell');
   for (const millId of formed) {
-    bonuses.push({ label: 'The Ninth Bell', amount: lineBase(query, geometry.mills[millId]), relic: 'the-ninth-bell' });
+    bonuses.push({ label: 'The Ninth Bell', amount: 5 * lineBase(query, geometry.mills[millId]), relic: 'the-ninth-bell' });
   }
   return true;
 }
@@ -1397,7 +1398,7 @@ function returningNote(
     prodigies: prodigyIds(query),
   }, []);
   if (!played.part.notes.includes('Retrigger')) played.part.notes.push('Retrigger');
-  bonuses.push({ label: 'The Returning Note', amount: played.part.amount, relic: 'the-returning-note' });
+  bonuses.push({ label: 'The Returning Note', amount: 3 * played.part.amount, relic: 'the-returning-note' });
   relics.add('the-returning-note');
   for (const id of played.relics) relics.add(id);
   money.push(...played.money);
@@ -1423,7 +1424,7 @@ function returningNote(
       prodigies: prodigyIds(query),
     }, []);
     again.part.notes.unshift('Ember again');
-    bonuses[bonuses.length - 1].amount += again.part.amount;
+    bonuses[bonuses.length - 1].amount += 3 * again.part.amount;
     for (const id of again.relics) relics.add(id);
     money.push(...again.money);
     addGain(rubyMap, chosen.stone.id, again.growth);

@@ -24,6 +24,7 @@ import {
   RELIC_DEFS,
   RELIC_IDS,
   RELIC_OFFER_WEIGHTS,
+  DIRECT_FORMATIONS,
   relicPrice,
   SERVICE_IDS,
   SPECIAL_TYPES,
@@ -37,7 +38,7 @@ import {
   targetForRound,
 } from './defs';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
-import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
+import { intrinsicOf, rarityOf, rollIntrinsic, rollStockStone } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
@@ -437,14 +438,14 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const paid = pay(state, price);
   return {
     ok: true,
-    state: {
+    state: bringNature({
       ...state,
       money: paid.money,
       memory: paid.memory,
       relics,
       relicsAcquired: acquire(state.relicsAcquired, offer.id),
       shop,
-    },
+    }, offer.id),
   };
 }
 
@@ -563,11 +564,25 @@ export function grantMoney(state: GameState, amount: number): GameState {
 export function grantRelic(state: GameState, id: RelicId): GameState {
   if (!RELIC_IDS.includes(id)) return state;
   if (state.relics.includes(id)) return state;
-  return {
+  return bringNature({
     ...state,
     relics: [...state.relics, id],
     relicsAcquired: acquire(state.relicsAcquired, id),
-  };
+  }, id);
+}
+
+/**
+ * The Last Word and Hall of Mirrors bring the stone they need: on arrival, the plainest innate Stone
+ * of the collection becomes an Eternal or a Mirror. Nothing changes when there is no plain Stone.
+ */
+function bringNature(state: GameState, id: RelicId): GameState {
+  const nature = id === 'the-last-word' ? 'eternal' : id === 'hall-of-mirrors' ? 'mirror' : null;
+  if (!nature) return state;
+  const plain = allStones(state)
+    .filter((stone) => intrinsicOf(stone) === 'stone' && stone.color !== 'prismatic')
+    .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))[0];
+  if (!plain) return state;
+  return remap(state, (stone) => (stone.id === plain.id ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone));
 }
 
 export function upgradeStone(state: GameState, stoneId: string, type: StoneType): GameState {
@@ -749,7 +764,7 @@ function commit(
   let memory = state.memory;
   let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
-    actions += 1;
+    actions += 2;
     memory = { ...memory, accompanist: true };
     accompanied = true;
   }
@@ -837,7 +852,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
   let spectrumAwarded = state.spectrumAwarded;
   const mastery = { ...state.mastery };
-  if (score.aftermath.pact) mastery[score.aftermath.pact] += 1;
+  if (score.aftermath.pact) for (const id of DIRECT_FORMATIONS) mastery[id] += 1;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
@@ -1322,7 +1337,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
 
 function dividendActions(state: GameState): number {
   if (!hasRelic(state.relics, 'the-dividend')) return 0;
-  return Math.floor((state.memory?.spent ?? 0) / 5);
+  return Math.floor((state.memory?.spent ?? 0) / 8);
 }
 
 function servicePrice(state: GameState, id: ServiceId): number {
@@ -1343,7 +1358,7 @@ function pay(state: GameState, amount: number, service = false): { money: number
 function inherit(state: GameState, stone: Stone): Stone {
   if (!hasRelic(state.relics, 'the-inheritance')) return stone;
   const highest = allStones(state).reduce((max, entry) => Math.max(max, entry.baseValue), 0);
-  return { ...stone, baseValue: stone.baseValue + Math.floor(highest * 0.2) };
+  return { ...stone, baseValue: stone.baseValue + Math.floor(highest * 0.5) };
 }
 
 function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {

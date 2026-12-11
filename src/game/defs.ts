@@ -353,7 +353,7 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
 
 export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
-export const HOURGLASS_ACTIONS = 3;
+export const HOURGLASS_ACTIONS = 2;
 export const BASE_VALUE = 10;
 
 export interface EngravingDef {
@@ -636,8 +636,9 @@ export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double'
 export function formationBonus(id: FormationId, level: number, rosetta = false): number {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
-  const per = rosetta ? def.perLevel * 2 : def.perLevel;
-  return def.base + steps * per;
+  const bonus = def.base + steps * def.perLevel;
+  // The Rosetta Stone doubles a formation's bonus at every level. A penalty stays as it is.
+  return rosetta && bonus > 0 ? bonus * 2 : bonus;
 }
 
 export function emptyFormationLevels(level: number): FormationLevels {
