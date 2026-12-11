@@ -129,37 +129,73 @@ describe('the Omen schedule', () => {
     expect(OMEN_POOLS.final).toHaveLength(10);
   });
 
-  it('places challenges on the Nine-Measure rhythm', () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
-      expect(kinds[0].kind).toBe('clear');
-      expect(kinds[1].kind).toBe('clear');
-      expect(kinds[2]).toMatchObject({ kind: 'omen', tier: 'lesser', omens: [source.schedule[0]] });
-      expect(['clear', 'affliction']).toContain(kinds[3].kind);
-      expect(kinds[4]).toMatchObject({ kind: 'affliction', severity: 'moderate' });
-      expect(kinds[5]).toMatchObject({ kind: 'omen', tier: 'greater', omens: [source.schedule[1]] });
-      expect(['clear', 'affliction']).toContain(kinds[6].kind);
-      expect(kinds[7]).toMatchObject({ kind: 'affliction', severity: 'severe' });
-      expect(kinds[8]).toMatchObject({ kind: 'omen', tier: 'final', omens: [source.schedule[2]] });
-      for (const measure of [kinds[3], kinds[6]]) {
-        if (measure.kind === 'affliction') expect(measure.severity).toBe('minor');
+  it('places challenges on the Nine-Measure rhythm, on every board', () => {
+    for (const boardId of BOARD_IDS) {
+      const points = boardOf(boardId).points.length;
+      const [, most] = budgetCounts(points, CHALLENGE_CONFIG.budgets.minor);
+      for (let seed = 1; seed <= 40; seed++) {
+        const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+        const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
+        const where = `${boardId}/${seed}`;
+        expect(kinds[0].kind, where).toBe('clear');
+        // Measure II: a small pattern of Sealed Points and nothing else.
+        const second = kinds[1];
+        expect(second, where).toMatchObject({ kind: 'affliction', severity: 'minor', afflictions: ['sealed'] });
+        expect(second.sealed.length, where).toBeGreaterThanOrEqual(1);
+        expect(second.sealed.length, where).toBeLessThanOrEqual(most);
+        expect(second.severed.length + second.dormant.length + second.bound.length + second.insulated.length
+          + second.fracture.length + second.seals.length + second.unstable.length, where).toBe(0);
+        expect(kinds[2], where).toMatchObject({ kind: 'omen', tier: 'lesser', omens: [source.schedule[0]] });
+        expect(kinds[3], where).toMatchObject({ kind: 'affliction', severity: 'moderate' });
+        expect(kinds[4], where).toMatchObject({ kind: 'affliction', severity: 'moderate' });
+        expect(kinds[5], where).toMatchObject({ kind: 'omen', tier: 'greater', omens: [source.schedule[1]] });
+        expect(kinds[6], where).toMatchObject({ kind: 'affliction', severity: 'severe' });
+        expect(kinds[7], where).toMatchObject({ kind: 'affliction', severity: 'final' });
+        expect(kinds[8], where).toMatchObject({ kind: 'omen', tier: 'final', omens: [source.schedule[2]] });
+        // Every Affliction passed the board's validation: enough lines usable, Seals all openable.
+        for (const measure of [kinds[1], kinds[3], kinds[4], kinds[6], kinds[7]]) {
+          const need = Math.max(2, Math.ceil(measure.report.totalMills * CHALLENGE_CONFIG.minUsable[measure.severity!]));
+          expect(measure.report.usableMills, `${where} M${measure.round}`).toBeGreaterThanOrEqual(need);
+          expect(measure.report.reachableMills, `${where} M${measure.round}`).toBeGreaterThanOrEqual(measure.report.usableMills);
+        }
       }
     }
   });
 
-  it('gives Measures IV and VII a minor Affliction about a third of the time', () => {
-    let hits = 0;
-    let total = 0;
-    for (let seed = 1; seed <= 600; seed++) {
-      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      for (const round of [4, 7]) {
-        total += 1;
-        if (prepareMeasure(source, round).kind === 'affliction') hits += 1;
+  it('draws each scheduled Affliction to its severity\'s budget', () => {
+    for (const boardId of BOARD_IDS) {
+      const points = boardOf(boardId).points.length;
+      for (let seed = 1; seed <= 30; seed++) {
+        const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+        for (const round of [2, 4, 5, 7, 8]) {
+          const measure = prepareMeasure(source, round);
+          const [, most] = budgetCounts(points, CHALLENGE_CONFIG.budgets[measure.severity as 'minor' | 'moderate' | 'severe' | 'final']);
+          expect(measure.report.budget, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
+          expect(measure.report.positions, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
+        }
       }
     }
-    expect(hits / total).toBeGreaterThan(CHALLENGE_CONFIG.minorChance - 0.06);
-    expect(hits / total).toBeLessThan(CHALLENGE_CONFIG.minorChance + 0.06);
+  });
+
+  it('can still roll a scheduled Affliction by chance, as Measures IV and VII once did', () => {
+    const saved = CHALLENGE_CONFIG.afflictions[4];
+    CHALLENGE_CONFIG.afflictions[4] = { severity: 'minor', chance: 0.35 };
+    try {
+      let hits = 0;
+      const total = 600;
+      for (let seed = 1; seed <= total; seed++) {
+        const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+        const measure = prepareMeasure(source, 4);
+        if (measure.kind === 'affliction') {
+          hits += 1;
+          expect(measure.severity).toBe('minor');
+        }
+      }
+      expect(hits / total).toBeGreaterThan(0.35 - 0.06);
+      expect(hits / total).toBeLessThan(0.35 + 0.06);
+    } finally {
+      CHALLENGE_CONFIG.afflictions[4] = saved;
+    }
   });
 
   it('continues Beyond the Ninth: ordinary, Affliction, then a Final-tier Omen, never repeated twice running', () => {
@@ -696,13 +732,14 @@ describe('rewards, reveals and the Attempt', () => {
 
   it('keeps what an instrument has learned through an Omen that closes it', () => {
     let state = asOrdinary(createRun(5, { instrument: 'reckoner' }));
-    state = { ...state, instrument: { ...state.instrument, knowledge: 30 } };
+    // Below the Reckoner's carry cap, so every point of it crosses into the next Measure.
+    state = { ...state, instrument: { ...state.instrument, knowledge: 15 } };
     for (const omen of ['closed-eye', 'dissonance'] as const) {
       let closed = forceChallenge(state, { omens: [omen] });
       closed = placeStone(closed, 0, placementTargets(closed)[0]).state;
-      expect(closed.instrument.knowledge).toBe(30);
+      expect(closed.instrument.knowledge).toBe(15);
       const after = reach(setTarget(closed, 0), closed.round + 1);
-      expect(after.instrument.knowledge).toBeGreaterThanOrEqual(30);
+      expect(after.instrument.knowledge).toBeGreaterThanOrEqual(15);
     }
   });
 

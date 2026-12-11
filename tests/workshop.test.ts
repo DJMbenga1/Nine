@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard } from '../src/game/board';
-import { HAND_SIZE, MIN_BAG, PRICES, STARTING_ACTIONS } from '../src/game/defs';
+import { HAND_SIZE, MIN_BAG, PRICES, actionsForRound } from '../src/game/defs';
 import {
   allStones,
   buyService,
@@ -47,7 +47,8 @@ describe('workshop', () => {
     expect(added.enhancements).toBeUndefined();
     const next = leaveShop(carved.state);
     expect(next.hand).toHaveLength(HAND_SIZE);
-    expect(next.actions).toBe(STARTING_ACTIONS);
+    expect(next.round).toBe(2);
+    expect(next.actions).toBe(actionsForRound(2));
     expect(next.bag).toHaveLength(12);
     expect(allStones(next).map((stone) => stone.id)).toContain('s16');
     expect(buyService(carved.state, 0, null, 'blue').reason).toBe('sold');

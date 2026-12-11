@@ -27,12 +27,13 @@ import {
   RELIC_OFFER_WEIGHTS,
   SERVICE_IDS,
   SPECIAL_TYPES,
-  STARTING_ACTIONS,
   STARTING_MONEY,
+  actionsForRound,
   clearReward,
   emptyFormationLevels,
   hasEnhancement,
   hasRelic,
+  measureTargetExact,
   targetExactForRound,
   targetForRound,
 } from './defs';
@@ -104,7 +105,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     runExact: '0',
     target: targetForRound(1),
     targetExact: targetExactForRound(1),
-    actions: allowance(instrumentId, []),
+    actions: allowance(instrumentId, [], 1),
     money: STARTING_MONEY,
     millUpgrade: 0,
     boardId,
@@ -505,11 +506,10 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
   const round = state.round + 1;
+  // beginRound sets the target, once the Measure's Omens are known.
   return beginRound({
     ...state,
     round,
-    target: targetForRound(round),
-    targetExact: targetExactForRound(round),
     endless: state.endless || round > 9,
     shop: null,
   });
@@ -689,10 +689,14 @@ function beginRound(state: GameState): GameState {
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const hold = Math.max(1, HAND_SIZE + rules.hand);
-  const actions = Math.max(1, allowance(instrumentId, relics) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
+  const actions = Math.max(1, allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
+  // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
+  const targetExact = measureTargetExact(state.round, prepared.omens);
   return {
     ...state,
     challenge,
+    target: publish(toBig(targetExact)),
+    targetExact,
     rng: shuffled.rng,
     bag: shuffled.items.slice(hold),
     hand: shuffled.items.slice(0, hold),
@@ -1104,9 +1108,10 @@ function scoreQuery(
   };
 }
 
-function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[]): number {
+/** The Measure's base actions, with the Hourglass and the Automaton. Omens and The Dividend are added by beginRound. */
+function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[], round: number): number {
   const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
-  return STARTING_ACTIONS + bonus - (instrumentId === 'automaton' ? 2 : 0);
+  return actionsForRound(round) + bonus - (instrumentId === 'automaton' ? 2 : 0);
 }
 
 function settleInstrument(

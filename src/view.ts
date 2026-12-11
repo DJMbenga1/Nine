@@ -44,16 +44,16 @@ import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
-import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
+import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
@@ -2407,7 +2407,10 @@ function instrumentStatus(model: Model): string {
     return count === 1 ? 'one stone wild' : `${count} stones wild`;
   }
   const known = state.known.length ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ') : 'nothing yet';
-  return `+${state.knowledge} · found ${known}`;
+  // Only part of what it knows may carry into the next Measure.
+  const carried = carriedKnowledge(state.knowledge);
+  const keeps = carried < state.knowledge ? ` (+${carried} carries on)` : '';
+  return `+${state.knowledge}${keeps} · found ${known}`;
 }
 
 /** A stone's whole name: its innate type, then whatever has been cut into it. */
@@ -2526,6 +2529,23 @@ function codexEntry(art: string, name: string, rule: string, note = '', aside = 
   </div></div>`;
 }
 
+/** Which of the first nine Measures carry an Affliction, read from the schedule itself. */
+function afflictionRhythm(): string {
+  const list = (rounds: number[]) => rounds.length === 1
+    ? roman(rounds[0])
+    : `${rounds.slice(0, -1).map((round) => roman(round)).join(', ')} and ${roman(rounds[rounds.length - 1])}`;
+  const steps = Object.entries(CHALLENGE_CONFIG.afflictions)
+    .map(([round, step]) => ({ round: Number(round), step }))
+    .filter((entry) => entry.round >= 1 && entry.round <= 9 && entry.step)
+    .sort((a, b) => a.round - b.round);
+  const always = steps.filter((entry) => entry.step!.chance == null || entry.step!.chance >= 1).map((entry) => entry.round);
+  const sometimes = steps.filter((entry) => entry.step!.chance != null && entry.step!.chance < 1).map((entry) => entry.round);
+  if (!always.length && !sometimes.length) return '';
+  const fixed = always.length ? `Afflictions fall on Measure${always.length === 1 ? '' : 's'} ${list(always)}` : 'Afflictions fall only by chance';
+  const chance = sometimes.length ? `${always.length ? ', and sometimes on' : ', on'} ${list(sometimes)}` : '';
+  return ` ${fixed}${chance}, and grow heavier as the Attempt goes on.`;
+}
+
 /** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
 function codexOmens(met: readonly string[]): string {
   const known = new Set(met);
@@ -2543,7 +2563,7 @@ function codexOmens(met: readonly string[]): string {
   }).join('');
   return `
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a point sealed, a line severed, a point that waits for a condition. An Omen changes the rules: something that usually helps you is silent, or something that usually holds does not.</p>
-      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that something waits there. An Affliction is recorded in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
+      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that something waits there.${afflictionRhythm()} An Affliction is recorded in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
       <p>Overcoming an Omen is paid for: three dollars for a Lesser, five and one more relic on the counter for a Greater. Beyond the Ninth, every third Measure is governed by a Final Omen, revealed three Measures ahead, and each one overcome pays five dollars and one more relic.</p>
       <p>Whatever an Omen silences is only silent: it comes back at the next Measure exactly as it was. Every mark an Affliction lays is lifted when its Measure ends, and nothing is lost from your bag, your relics or the board.</p>
       <h4 class="codex-sub">Afflictions</h4>
@@ -2691,7 +2711,7 @@ function playMarkup(model: Model): string {
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
-          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">60</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" hidden></button></div>
+          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" hidden></button></div>
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
@@ -2710,7 +2730,7 @@ function playMarkup(model: Model): string {
         <aside class="flank left">
           <div class="measure-disc" id="measure-disc" role="group" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b><div class="disc-signs" id="disc-signs"></div></div>
           <button type="button" class="challenge-plate" id="challenge-plate" data-act="inspect" data-tip="challenge" hidden></button>
-          <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">14</b></span><div class="pegs" id="pegs"></div></div>
+          <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>
           <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>
           <div class="fitting-mount" id="fitting" data-tip="instrument"></div>
@@ -3003,7 +3023,7 @@ function omenRecord(model: Model, stats: RunStats): string {
     carried = `<div class="record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
   } else if (ended?.kind === 'affliction' && !stats.victory) {
     const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');
-    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : 'a severe'} Affliction: ${kinds}.</p>`;
+    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : ended.severity === 'final' ? 'a final' : 'a severe'} Affliction: ${kinds}.</p>`;
   }
   return `<div class="stats omen-stats">${rows.join('')}</div>${carried}`;
 }

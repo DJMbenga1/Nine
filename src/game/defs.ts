@@ -1,6 +1,6 @@
 import { publish, toBig } from './points';
 import { RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
-import type { DirectFormation, EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
+import type { DirectFormation, EngravingId, FormationId, FormationLevels, OmenId, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export type { RelicDef } from './relics';
 export { RELIC_DEFS, RELIC_OFFER_WEIGHTS };
@@ -118,7 +118,21 @@ export const SPECIAL_TYPES: StoneType[] = STONE_TYPES.filter((type) => STONE_DEF
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
 
-export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 150, 200, 260, 340, 440, 600];
+/** Score targets for Measures I to IX. Beyond the Ninth each target is half again the last, starting from the standard Ninth. */
+export const ROUND_TARGETS: readonly number[] = [70, 100, 125, 150, 210, 275, 375, 450, 660];
+
+/**
+ * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
+ * Hourglass, the Automaton, The Dividend, The Short Measure, The Hollow). Beyond the Ninth every
+ * Measure uses the last entry.
+ */
+export const ROUND_ACTIONS: readonly number[] = [12, 12, 13, 13, 13, 14, 14, 14, 14];
+
+/**
+ * The Ninth's target when The Hollow falls on it, in place of the standard ROUND_TARGETS[8]. The
+ * Hollow still silences every relic. Set to null to give that Ninth the standard target.
+ */
+export const HOLLOW_NINTH_TARGET: number | null = 400;
 
 export const PRICES = {
   stone: 3,
@@ -176,7 +190,6 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
 export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
 export const STARTING_MONEY = 6;
-export const STARTING_ACTIONS = 14;
 export const HOURGLASS_ACTIONS = 3;
 export const HAND_SIZE = 4;
 export const BASE_VALUE = 10;
@@ -367,6 +380,25 @@ export function targetExactForRound(round: number): string {
 
 export function targetForRound(round: number): number {
   return publish(toBig(targetExactForRound(round)));
+}
+
+/** A Measure's base actions, before the instrument, relics and Omens. */
+export function actionsForRound(round: number): number {
+  return ROUND_ACTIONS[Math.min(ROUND_ACTIONS.length, Math.max(1, Math.floor(round))) - 1];
+}
+
+/** Whether a Measure's target is lowered because The Hollow falls on the Ninth. */
+export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
+  return round === 9 && HOLLOW_NINTH_TARGET != null && omens.includes('hollow');
+}
+
+/**
+ * The target a Measure is played to, given the Omens on it: the standard target, except that The
+ * Hollow on the Ninth asks for HOLLOW_NINTH_TARGET. Targets Beyond the Ninth never change.
+ */
+export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
+  if (hollowNinth(round, omens)) return String(HOLLOW_NINTH_TARGET);
+  return targetExactForRound(round);
 }
 
 /** $7, plus $1 for every two unused actions, capped at $3. */

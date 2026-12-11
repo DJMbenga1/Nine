@@ -31,10 +31,31 @@ import type {
  * ids and engravings are never changed, and the overlay is replaced when the next Measure begins.
  */
 
+/** One Measure's place in the Affliction schedule. */
+export interface AfflictionStep {
+  severity: Exclude<Severity, 'endless'>;
+  /** The only kinds it may draw. Left out, it draws from the severity's own pool. */
+  kinds?: readonly AfflictionKind[];
+  /** Below 1, a seeded roll decides whether the Measure carries it at all. Left out, it always does. */
+  chance?: number;
+}
+
 /** Provisional values. Everything a balancing pass is likely to touch lives here. */
 export const CHALLENGE_CONFIG = {
-  /** Chance of a minor Affliction on Measures IV and VII. */
-  minorChance: 0.35,
+  /**
+   * The Afflictions of the first nine Measures. A Measure not listed is clear, and an Omen Measure
+   * (III, VI, IX) never carries one. Every entry is generated and validated for the board in play,
+   * to the budget, pairing chance and usable-line floor of its severity below. The schedule before
+   * this playtest build was { 4: { severity: 'minor', chance: 0.35 }, 5: { severity: 'moderate' },
+   * 7: { severity: 'minor', chance: 0.35 }, 8: { severity: 'severe' } }.
+   */
+  afflictions: {
+    2: { severity: 'minor', kinds: ['sealed'] },
+    4: { severity: 'moderate' },
+    5: { severity: 'moderate' },
+    7: { severity: 'severe' },
+    8: { severity: 'final' },
+  } as Partial<Record<number, AfflictionStep>>,
   /** Share of the board's points each severity touches, low to high. */
   budgets: {
     minor: [0.05, 0.1],
@@ -228,14 +249,21 @@ export function revealsAfter(round: number): number[] {
 /** The physical severity of a Measure that has no Omen, or null for an unrestricted one. */
 export function severityAt(seed: number, round: number, enabled = true): Severity | null {
   if (!enabled) return null;
-  if (round === 4 || round === 7) {
+  if (round > 9) return (round - 9) % 3 === 2 ? 'endless' : null;
+  const step = CHALLENGE_CONFIG.afflictions[round];
+  if (!step) return null;
+  if (step.chance != null && step.chance < 1) {
     const roll = nextRng(streamOf(seed, STREAM.chance, round)).value;
-    return roll < CHALLENGE_CONFIG.minorChance ? 'minor' : null;
+    if (roll >= step.chance) return null;
   }
-  if (round === 5) return 'moderate';
-  if (round === 8) return 'severe';
-  if (round > 9 && (round - 9) % 3 === 2) return 'endless';
-  return null;
+  return step.severity;
+}
+
+/** The kinds a scheduled Affliction is limited to, or null to draw from its severity's pool. */
+export function kindsAt(round: number): readonly AfflictionKind[] | null {
+  if (round > 9) return null;
+  const kinds = CHALLENGE_CONFIG.afflictions[round]?.kinds;
+  return kinds?.length ? kinds : null;
 }
 
 function budgetRange(severity: Severity, round: number): readonly [number, number] {
@@ -304,10 +332,10 @@ function pick<T>(rng: Rng, items: readonly T[]): { rng: Rng; item: T } {
   return { rng: drawn.rng, item: items[drawn.value] };
 }
 
-/** Choose a theme and split the budget between its kinds. */
-function plan(rng: Rng, severity: Severity, budget: number): { rng: Rng; request: Request } {
+/** Choose a theme and split the budget between its kinds. `only` replaces the severity's pool. */
+function plan(rng: Rng, severity: Severity, budget: number, only: readonly AfflictionKind[] | null = null): { rng: Rng; request: Request } {
   let cursor = rng;
-  const pool = POOLS[severity];
+  const pool = only?.length ? [...only] : POOLS[severity];
   const pairs = PAIRS.filter(([a, b]) => pool.includes(a) && pool.includes(b));
   const roll = nextRng(cursor);
   cursor = roll.rng;
@@ -624,8 +652,10 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     rng = counted.rng;
     const level = severity;
     const forced = force.kinds;
+    // A scheduled Affliction may be limited to some kinds (Measure II's Sealed Points); a forced one is not.
+    const only = force.severity !== undefined || forced ? null : kindsAt(round);
     const made = generate(rng, geometry, level, counted.count, sup, (cursor, budget) => {
-      if (!forced?.length) return plan(cursor, level, budget);
+      if (!forced?.length) return plan(cursor, level, budget, only);
       // Debug: split the budget evenly between the chosen kinds, at least one point each.
       const share = Math.max(1, Math.floor(budget / forced.length));
       return { rng: cursor, request: { severity: level, parts: forced.map((kind, index) => ({ kind, units: index === forced.length - 1 ? Math.max(1, budget - share * index) : share })) } };

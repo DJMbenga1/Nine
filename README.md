@@ -16,11 +16,28 @@ Open the address Vite prints (usually http://localhost:5173). The game runs enti
 Other commands:
 
 ```bash
-npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions
+npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the playtest build's numbers
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
+
+## Balance playtest build
+
+This build trials a set of balance numbers. Each lives in one place, so it can be tuned or reverted on its own:
+
+| Measure | I | II | III | IV | V | VI | VII | VIII | IX |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Target | 70 | 100 | 125 | 150 | 210 | 275 | 375 | 450 | 660 |
+| Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
+| Challenge | clear | Sealed Points | Lesser Omen | moderate | moderate | Greater Omen | severe | final | Final Omen |
+
+- **Targets and base actions:** `ROUND_TARGETS` and `ROUND_ACTIONS` in `src/game/defs.ts`. The Hourglass (+3), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow adjust the base as before.
+- **The Hollow on the Ninth:** `HOLLOW_NINTH_TARGET` in `src/game/defs.ts` (400; `null` gives that Ninth the standard 660). Its relic shutdown is unchanged.
+- **Afflictions:** `CHALLENGE_CONFIG.afflictions` in `src/game/challenge.ts`. Every one is drawn by the existing generator and passes the existing board validation.
+- **The Reckoner:** `RECKONER_CARRY_CAP` in `src/game/instruments.ts`. The Reckoner learns in full within a Measure; at most 20 of what it knows carries into the next (`null` carries everything, as before). Its readout on the case shows how much will carry.
+
+The starting bag (15 stones), the opening hand (four), Workshop prices, relic effects and mill scoring are unchanged.
 
 ## How an Attempt works
 
@@ -28,9 +45,9 @@ The study is the main menu: New Attempt, the Codex and Settings. A first Attempt
 
 Before the First Stone you choose one of six boards (the Classic, the Weaver, the Nexus, the Labyrinth, the Ascetic, the Fractured) and one of six instruments. Each board plate gives its points and lines and each instrument its rule in a few words; pointing at or focusing any of them shows it in full on the card below without choosing it, so two can be compared. The instrument keeps one rule for the whole Attempt and does not take a relic slot. Then the cord of the bag is loosened and its 15 stones are set out so you can see them. Every stone has a color and a nature (Stone, Gold, Ruby, Ember, Mirror, Crown, Void, Eternal); a stone's nature does not depend on its color, and the rarer natures are set in finer bezels.
 
-Each Measure shuffles the bag, draws four stones, and gives 14 actions (17 with the Hourglass). Drag a stone onto an empty point, or drag one along a line. A click does the same. Three stones of one color on a straight line make a mill and score. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
+Each Measure shuffles the bag, draws four stones, and gives 12 actions in Measures I and II, 13 in III to V and 14 from VI on (three more with the Hourglass, two fewer with the Automaton). Drag a stone onto an empty point, or drag one along a line. A click does the same. Three stones of one color on a straight line make a mill and score. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
 
-An Attempt starts with $6 in the purse. Reach the Measure's target before the actions run out. Formations (a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, a perfect ring) each earn their own bonus, recorded in the Formation Ledger. A mill that has not yet scored this Measure can resonate through the mills that share its stones.
+An Attempt starts with $6 in the purse. Reach the Measure's target before the actions run out: 70, 100, 125, 150, 210, 275, 375, 450 and 660 for Measures I to IX (400 for a Ninth that falls under The Hollow). Formations (a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, a perfect ring) each earn their own bonus, recorded in the Formation Ledger. A mill that has not yet scored this Measure can resonate through the mills that share its stones.
 
 When a Measure is kept, the camera climbs to the Workshop above the table. The Shopkeeper's counter is laid out in two wings of three trays, each wing under a painted sign. For your bag, on the left: Stones (join your bag), Services (one job on a stone: a cull, which removes a stone, is there every visit, beside one of carve, dye, replicate or polish; the bag never goes below six stones) and Inscriptions (cut into a stone). For your board, on the right: Relics (kept beside the board), Engravings (cut into a point) and Studies (one a visit, deepening a formation's mastery). Each tray's brass placard gives its name and, beneath it, those few words. Each ware is one button, the object and its tag together; its tag shows only the name and the price, and says how much is lacking when the purse cannot pay. Until a ware is chosen, the showing card between his paws is the Measure's receipt: what was scored and earned, and how the counter works. Pressing a ware lays it on that card, which shows it large with its rarity, what it does, where it goes and what is asked next; pointing at or focusing another shows that one in its place for a moment. One brass key under the card buys it ("Buy · $5", or "Choose a stone · $3" when a stone, point or color is chosen before anything is paid), with the purse beside it. From the keyboard, Enter on a ware moves to the key, and Escape puts the ware back. On narrow screens the card stays at the foot of the window while it holds a ware. After each purchase a paper slip by the purse says what was bought, what it cost and where it went. A stone can carry more than one inscription. Engravings stay on the board for the Attempt and work on whichever stone stands there. Relics stack, and a relic you already own is not offered again. Every relic has its own drawing, and its rim shows its rarity the way a stone's bezel does. The rack beside the board never hides one: it hangs them closer as the count rises, and its name opens the case, where every relic is laid out with its rarity, its rule and whether it is in effect.
 
@@ -46,14 +63,15 @@ Three tempos: Measured, Brisk and Immediate (Immediate gathers the action into o
 
 Some Measures behave in ways nobody can account for. Nothing here is ever permanent: every mark and every silence lasts for one Measure, and what you own (stones, relics, engravings, studies, what your instrument has learned) is kept.
 
-- **The rhythm.** Measures I and II are clear. III carries a Lesser Omen, VI a Greater Omen and IX the Final Omen. IV and VII have about a one-in-three chance of a minor Affliction, V always has a moderate one and VIII a severe one. An Omen Measure never draws a random Affliction on top. Beyond the Ninth the pattern is clear, Affliction, then a Final-tier Omen, again and again, with the Afflictions growing slowly larger.
+- **The rhythm.** Measure I is clear. II has a small pattern of Sealed Points (a minor Affliction of that kind only). III carries a Lesser Omen, VI a Greater Omen and IX the Final Omen. IV and V each have a moderate Affliction, VII a severe one and VIII one of final severity. An Omen Measure never draws an Affliction on top. Beyond the Ninth the pattern is clear, Affliction, then a Final-tier Omen, again and again, with the Afflictions growing slowly larger.
 - **Afflictions** are marks laid over the board in ash: Sealed Points, Severance (a connection stones cannot slide along), Dormancy, Binding, Insulation, Fracture, Seals that open when a condition is met (eight kinds: Crimson, Azure, Jade, Harmonic, Royal, Ancient, Celestial and Resonant) and Instability. They are generated for the board in play to a budget of its points, and every draw is checked so that enough lines stay usable, the open points stay connected, and every Seal can actually be opened.
 - **Omens** are 29 named rules (9 Lesser, 10 Greater, 10 Final), each with its own manuscript sign. The three of an Attempt are drawn from its seed when it begins, on streams of their own, so nothing you do and no preview can change them.
 - **When you are told.** The Lesser Omen is revealed after Measure II, the Greater after V and the Final after VI, so there are three Workshops to prepare for the Ninth. An Affliction is shown before the Workshop that precedes it. Every revealed Omen and the next Measure can be inspected on the Measure disc, the plate under it, and the card pinned in the Workshop, with the board drawn small and every mark explained.
 - **Rules in your terms.** On the table and in the Workshop an Omen's rule speaks only of what the Attempt has in play: its instrument, its relics, inscriptions, engravings and natures, its studies (The Dimmed Instrument under the Astrolabe says only what happens to the Astrolabe). The Codex keeps the plain rule.
 - **Rewards.** A Lesser Omen kept pays $3, a Greater $5 and one more relic on the next counter, the Final is the end of the Attempt. Beyond the Ninth each Omen kept pays $5 and one more relic offer.
+- **The Hollow on the Ninth.** Every relic is still silent, but the Ninth's target is 400 instead of 660. Beyond the Ninth The Hollow keeps the usual target, and targets there still grow from the standard 660.
 
-The rules live in `src/game/challenge.ts` (schedule, generation, validation, the Afflictions) and `src/game/omens.ts` (the 29 Omens and what each suppresses). The numbers that tune them are in `CHALLENGE_CONFIG`. Pairs of Omens far Beyond the Ninth are written but switched off (`combinedFrom: null`).
+The rules live in `src/game/challenge.ts` (schedule, generation, validation, the Afflictions) and `src/game/omens.ts` (the 29 Omens and what each suppresses). The numbers that tune them are in `CHALLENGE_CONFIG`; `CHALLENGE_CONFIG.afflictions` is the Measure-by-Measure Affliction schedule, with the schedule it replaced in its comment. Pairs of Omens far Beyond the Ninth are written but switched off (`combinedFrom: null`).
 
 ## The Shopkeeper
 
@@ -85,7 +103,7 @@ The game is built to hold 60 frames a second. Ambient motion moves whole layers 
 
 ## Debug
 
-Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's inscription, set the target or the actions left, force a strain tier, restart the Measure, and play a demonstration crescendo. Its Omens section forces any Omen or any mix of Afflictions on the Measure in play, toggles a single mark on a point or a connection, advances Instability, opens every Seal, replaces the Attempt's schedule, turns challenges or paired Omens on and off, simulates the schedules of other seeds, and prints the whole challenge state, including each Measure's structural report. The same seed and the same choices always produce the same Attempt.
+Add `?debug=1` to the address, or press the backtick key. The panel can set the seed, grant money and relics, change a stone's inscription, set the target or the actions left, force a strain tier, restart the Measure (which gives it back its own target and actions), and play a demonstration crescendo. Its Omens section forces any Omen or any mix of Afflictions on the Measure in play, toggles a single mark on a point or a connection, advances Instability, opens every Seal, replaces the Attempt's schedule, turns challenges or paired Omens on and off, simulates the schedules of other seeds, and prints the whole challenge state, including each Measure's structural report. The same seed and the same choices always produce the same Attempt.
 
 ## Layout
 

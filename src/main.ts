@@ -13,7 +13,7 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { FORMATION_DEFS, emptyFormationLevels, enhancementsOf, hasEnhancement } from './game/defs';
+import { FORMATION_DEFS, actionsForRound, emptyFormationLevels, enhancementsOf, hasEnhancement, targetForRound } from './game/defs';
 import { INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
@@ -1425,10 +1425,10 @@ function present(): Model {
     beyond: !!game && (game.endless || game.round > 9),
     shownScore: session.shownScore,
     scoreExact: game?.scoreExact ?? session.shownScore,
-    target: game?.target ?? 60,
-    targetExact: game?.targetExact ?? String(game?.target ?? 60),
+    target: game?.target ?? targetForRound(1),
+    targetExact: game?.targetExact ?? String(game?.target ?? targetForRound(1)),
     actions: session.snap?.actions ?? game?.actions ?? 0,
-    startActions: game ? startingActions(game) : 14,
+    startActions: game ? startingActions(game) : actionsForRound(1),
     tier: strain.tier,
     level: strain.level,
     strainOverride: session.strainOverride,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { completeMillIds, emptyBoard } from '../src/game/board';
-import { HOURGLASS_ACTIONS, STARTING_ACTIONS } from '../src/game/defs';
+import { HOURGLASS_ACTIONS, actionsForRound } from '../src/game/defs';
 import {
   createRun,
   discardStone,
@@ -154,8 +154,8 @@ describe('instruments', () => {
 
   it('refunds the Automaton on every fourth placement and starts two actions short', () => {
     const opened = createRun(1, { instrument: 'automaton' });
-    expect(opened.actions).toBe(STARTING_ACTIONS - 2);
-    expect(restartRound(grantRelic(opened, 'hourglass')).actions).toBe(STARTING_ACTIONS - 2 + HOURGLASS_ACTIONS);
+    expect(opened.actions).toBe(actionsForRound(1) - 2);
+    expect(restartRound(grantRelic(opened, 'hourglass')).actions).toBe(actionsForRound(1) - 2 + HOURGLASS_ACTIONS);
 
     let state = arrange(createRun(9, { instrument: 'automaton' }), {
       hand: ['s01', 's02', 's03', 's04'],
