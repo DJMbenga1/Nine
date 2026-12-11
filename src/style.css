@@ -35,6 +35,8 @@
   --label: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
   --figure: 'Bodoni Moda', 'Didot', Georgia, serif;
   --hand: 'Caveat', 'Bradley Hand', cursive;
+  /* The Workshop's own lettering: theatre Deco, heavy stems and hairline arms, kin to the crest's NINEFOLD. One weight. */
+  --sign: 'Limelight', 'IM Fell English SC', Palatino, serif;
 
   --strain: 0;
   font-family: var(--text);
@@ -1535,6 +1537,9 @@ svg.tally { height: 20px; }
   overflow: hidden;
   background-color: var(--lacquer);
   color: var(--bone);
+  /* Everything lettered in the Workshop (plates, names, keys, notices) is in his own Deco face; rules stay in the plain one. */
+  --display: var(--sign);
+  --label: var(--sign);
 }
 .den-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* The torches burn a little lower with each visit (--burn, set from the Attempt's wear). */
@@ -1843,7 +1848,7 @@ svg.tally { height: 20px; }
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55);
   clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
 }
-.curio-plate b { font-family: var(--label); font-weight: 400; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+.curio-plate b { font-family: var(--label); font-weight: 400; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.15; }
 .curio-plate small { font-family: var(--text); font-size: 12.5px; line-height: 1.1; color: var(--umber); }
 /* An Omen's relic: earned, not part of the case's turn, so its plate is oxblood and its bay set apart. */
 .curio-plate.omen { background-color: var(--oxblood); background-image: var(--tex-felt); color: var(--bone); box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.4); }
@@ -1889,8 +1894,8 @@ svg.tally { height: 20px; }
 /*
  * Each ware's label is a specimen card pinned to the felt, as in an old cabinet of curiosities: bone
  * paper inside a printed double rule, a brass pin at its head, the name in capitals, the rarity as the
- * little bezel the ware would wear, the rule in the plain face, a line about it in the old italic, and
- * the price written on his own manila tag.
+ * little bezel the ware would wear, the rule in the plain face, and the price written on his own
+ * manila tag.
  */
 .bay-label { position: relative; width: 100%; padding: 13px 14px 11px; background-color: var(--bone); background-image: var(--tex-bone); color: var(--lacquer); box-shadow: 4px 5px 0 var(--shade); transform: rotate(var(--tt, 0deg)); }
 .bay-label::after { content: ""; position: absolute; inset: 4px; border: 3px double rgba(59, 42, 29, 0.42); pointer-events: none; }
@@ -1908,16 +1913,15 @@ svg.tally { height: 20px; }
   background-image: var(--tex-gilt);
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 2px 2px 0 rgba(236, 208, 138, 0.7), 1px 2px 0 var(--shade);
 }
-.bay-name { margin: 0; text-align: center; font-family: var(--display); font-size: 21px; line-height: 1.05; }
+.bay-name { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1.08; }
 /* The rarity, engraved small under the name beside its bezel. */
-.bay-rarity { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; font-family: var(--label); font-weight: 400; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1; }
+.bay-rarity { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; font-family: var(--label); font-weight: 400; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; }
 .bay-rarity .rarity-mark { flex: none; width: 15px; height: 15px; display: block; overflow: visible; }
+/* Engraved like the name above it, not written: wins over the hand that .rarity uses elsewhere. */
+.rarity.bay-rarity { font-family: var(--label); font-weight: 400; }
 .bay-rarity.common { color: var(--umber); }
 .bay-rule { margin: 7px 0 0; font-family: var(--text); font-size: 14.5px; line-height: 1.24; text-wrap: pretty; }
 .bay-rule .swatch { font-style: normal; }
-/* A line about it, apart from the rule, under a short printed rule of its own. */
-.bay-flavor { margin: 7px 2px 0; font-family: var(--flavor); font-style: italic; font-size: 13.5px; line-height: 1.22; text-align: center; text-wrap: balance; color: var(--umber); }
-.bay-flavor::before { content: ""; display: block; width: 26px; height: 1px; margin: 0 auto 6px; background-color: rgba(59, 42, 29, 0.45); }
 .bay-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(59, 42, 29, 0.45); }
 .bay-price { display: grid; justify-items: start; gap: 3px; line-height: 0.85; }
 /* His price tag: a scrap of manila with a punched hole, written in his hand, hung a little askew. */
@@ -1937,7 +1941,7 @@ svg.tally { height: 20px; }
 .bay-price .price-tag::before { content: ""; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background-color: var(--umber); }
 .bay-price em { font-family: var(--hand); font-style: normal; font-weight: 600; font-size: 17px; line-height: 1; color: var(--oxblood); white-space: nowrap; }
 .bay.cannot .bay-price .price-tag { color: var(--umber); opacity: 0.7; }
-.key.curio-buy { padding: 9px 18px 7px; font-size: 16px; white-space: nowrap; }
+.key.curio-buy { padding: 9px 18px 7px; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
 .key.curio-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.8); }
 .key.curio-buy.cannot:hover { background-color: var(--gilt); background-image: var(--tex-gilt); }
 /* In a narrow bay the key says only its first word, Choose, beside the price tag; its label still says the whole. */
@@ -1962,8 +1966,6 @@ svg.tally { height: 20px; }
 .curio-shelf.crowded .bay-rule { font-size: 14px; line-height: 1.22; }
 .curio-shelf.crowded .bay-price .price-tag { font-size: 23px; }
 .curio-shelf.crowded .key.curio-buy { padding: 8px 16px 6px; font-size: 14px; }
-/* Five to the case, the bays are too narrow for a line of flavor as well as the rule. */
-.curio-shelf.crowded .bay-flavor { display: none; }
 @media (min-width: 1061px) { .curio-shelf.crowded .verb-more { display: none; } }
 .cushioned { position: relative; display: block; width: 100%; height: 100%; }
 .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
@@ -1982,7 +1984,7 @@ svg.tally { height: 20px; }
   gap: 14px;
 }
 .den-keys { display: flex; flex-wrap: wrap; gap: 8px 6px; }
-.key.den-key { flex: 1 1 auto; padding: 7px 14px 6px; font-size: 13px; letter-spacing: 0.06em; }
+.key.den-key { flex: 1 1 auto; padding: 7px 14px 6px; font-size: 13px; letter-spacing: 0.04em; }
 .key.den-key b { font-family: var(--hand); font-weight: 700; font-size: 17px; letter-spacing: 0; color: var(--oxblood); }
 .cull-card {
   position: relative;
@@ -2000,7 +2002,7 @@ svg.tally { height: 20px; }
 }
 .cull-card .object { grid-area: object; display: block; width: 46px; height: 46px; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.45)); }
 .cull-card .object svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.cull-card h3 { grid-area: name; margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1; }
+.cull-card h3 { grid-area: name; margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; }
 .cull-card .bay-rule { grid-area: rule; margin-top: 8px; }
 .cull-note { grid-area: note; margin: 6px 0 0; font-family: var(--text); font-style: italic; font-size: 14px; line-height: 1.24; color: var(--umber); }
 .cull-note b { font-family: var(--figure); font-style: normal; font-weight: 700; color: var(--lacquer); }
@@ -2025,6 +2027,11 @@ svg.tally { height: 20px; }
 }
 .den-side .omen-notice { position: relative; left: auto; bottom: auto; width: 100%; grid-template-areas: "eyebrow eyebrow" "sign head" "body body" "key key" "later later"; }
 .den-side .omen-notice .notice-head { align-self: center; }
+/* Limelight runs wider than the Fell: the notice's lettering closes up to keep to its lines. */
+.den-side .notice-eyebrow { margin-top: 8px; font-size: 11px; letter-spacing: 0.04em; }
+.den .key, .den-side .notice-key { letter-spacing: 0.04em; }
+.den-side .notice-key { white-space: nowrap; padding: 3px 10px; font-size: 12.5px; }
+.den-side .notice-head b { font-size: 16px; }
 .den-side .notice-sign .omen-sign { width: 44px; padding: 5px; }
 .den-earned { margin: 0; text-align: right; font-family: var(--hand); font-weight: 600; font-size: 20px; line-height: 1.05; color: var(--bone); }
 .den-earned b { color: var(--gilt); }
@@ -3108,8 +3115,6 @@ body.debug-on .den-side { right: 276px; }
   .bay-name { font-size: 19px; }
   .bay-rarity { margin-top: 3px; }
   .bay-rule { margin-top: 5px; font-size: 14px; line-height: 1.22; }
-  /* A short window keeps the rule and lets the line of flavor go. */
-  .bay-flavor { display: none; }
   .bay-foot { margin-top: 6px; padding-top: 6px; }
   .bay-price .price-tag { font-size: 24px; }
   .cull-card h3 { font-size: 21px; }

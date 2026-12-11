@@ -8,6 +8,7 @@ import '@fontsource/bodoni-moda/500.css';
 import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
+import '@fontsource/limelight/400.css';
 import { installTextures } from './art';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';

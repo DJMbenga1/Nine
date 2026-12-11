@@ -13,6 +13,7 @@ import '@fontsource/bodoni-moda/500.css';
 import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
+import '@fontsource/limelight/400.css';
 import './style.css';
 import './bible.css';
 import {
@@ -75,7 +76,8 @@ const PRINCIPLES: [string, string][] = [
 ];
 
 const TYPE: [string, string, string, string][] = [
-  ['IM Fell English SC', 'display', 'Ninefold · The Ninth Is Complete', 'Titles, menus, manuscript headings, labels on the case and the price tags.'],
+  ['IM Fell English SC', 'display', 'Ninefold · The Ninth Is Complete', 'Titles, menus, manuscript headings and the labels on the table.'],
+  ['Limelight', 'sign', 'Stone · The Unplayed · Choose a stone', 'Everything lettered in the Workshop: the case\'s plates, the wares\' names, his keys and notices. Theatre Deco, kin to the crest.'],
   ['EB Garamond', 'text', 'Three stones of one color in a line form a mill and score.', 'Rules and every mechanical description. The most legible face on the page.'],
   ['IM Fell English italic', 'flavor', 'Its origins are unknown.', 'Flavor and historical notes, one sentence below a rule. Never carries a rule.'],
   ['Bodoni Moda', 'figure', '0 1 2 3 4 5 6 7 8 9 · $56 · +120', 'Every number the board counts: score, purse, floats.'],

@@ -41,7 +41,7 @@ import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, STUDY_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
@@ -3342,8 +3342,6 @@ interface WareFacts {
   art: string;
   /** What it does, in the rules' plain words. */
   rule: string;
-  /** A line about it, in the old italic, under the rule. Never says what it does. */
-  flavor: string | null;
   price: number;
   sold: boolean;
   /** Why it cannot be bought now: the purse is short, every stone already carries it, a study was taken. */
@@ -3375,7 +3373,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from The Inheritance)` : ''}. ${def.ability}`,
-      flavor: NATURE_FLAVOR[innate] ?? null,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
     };
   }
@@ -3388,7 +3385,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: punchDie(item.type, offer),
       rule: def.ability,
-      flavor: INSCRIPTION_FLAVOR[item.type] ?? null,
       price: PRICES.stone, sold: item.sold, why: noneLeft ? 'all cut' : short(PRICES.stone), verb: 'Choose a stone', placard: 'cut into a stone',
     };
   }
@@ -3404,7 +3400,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: serviceTicket(item.id, seed + offer),
       rule: def.effect,
-      flavor: SERVICE_FLAVOR[item.id] ?? null,
       price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
     };
   }
@@ -3416,7 +3411,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: def.effect,
-      flavor: RELIC_FLAVOR[item.id] ?? null,
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'kept beside your board',
     };
   }
@@ -3428,7 +3422,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: stencilPlate(item.id, offer),
       rule: def.effect,
-      flavor: ENGRAVING_FLAVOR[item.id] ?? null,
       price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
     };
   }
@@ -3442,7 +3435,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     kind, offer, name: def.name, rarity: null,
     art: `<span class="page-scrap">${formationSketch(item.id, offer + 10)}</span>`,
     rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.${rosetta && level >= 1 ? ' The Rosetta Stone doubles the rise.' : ''}`,
-    flavor: STUDY_FLAVOR[item.id] ?? null,
     price: PRICES.mastery, sold: item.sold, why: taken ? 'one a visit' : short(PRICES.mastery), verb: 'Buy', placard: 'one a visit',
   };
 }
@@ -3464,7 +3456,7 @@ const PLATES: Record<WareKind, { title: string; sub: string }> = {
 /**
  * One bay of the case: the ware on the felt and its label below. The label is a specimen card pinned
  * to the felt: the name, the rarity as the little bezel it would wear, what it does in the plain face,
- * a line about it in the old italic, the price on his own tag, and its own key. A sold ware leaves its
+ * the price on his own tag, and its own key. A sold ware leaves its
  * label, stamped, so nothing in the case moves until it is restocked.
  */
 function bayMarkup(facts: WareFacts, seed: number): string {
@@ -3486,7 +3478,6 @@ function bayMarkup(facts: WareFacts, seed: number): string {
       <div class="bay-label">
         ${named}
         <p class="bay-rule">${facts.rule}</p>
-        ${facts.flavor ? `<p class="bay-flavor">${facts.flavor}</p>` : ''}
         <div class="bay-foot">
           <span class="bay-price"><b class="price-tag">${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
           <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${kind}" data-offer="${offer}"${refused} aria-label="${plate.title}, ${name}: ${facts.verb}, ${figure}${why ? `, ${why}` : ''}"><span>${verbMarkup(facts.verb)}</span></button>

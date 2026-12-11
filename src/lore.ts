@@ -1,4 +1,4 @@
-import type { BoardId, EngravingId, FormationId, InstrumentId, IntrinsicId, RelicId, ServiceId, StoneType } from './game/types';
+import type { BoardId, InstrumentId, IntrinsicId, RelicId } from './game/types';
 
 /**
  * The world of Ninefold, in the few words the game says about it.
@@ -136,71 +136,6 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-accompanist': 'A little lyre, always in tune. Its owner would play along with anyone.',
   'the-unplayed': 'Some stones are worth more while they are still held.',
   'the-colorless-crown': 'A crown set with a clear prism. It belonged to no house and suited all of them.',
-};
-
-/**
- * A line for each inscription, as it is written on its label in the Workshop's case. Like every
- * line of flavor, it never says what the inscription does; the rule beside it does that.
- */
-export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
-  golden: 'Gold leaf, laid into the cut with a brush no wider than an eyelash.',
-  ruby: "Copied from the margin of a gardener's almanac, beside a drawing of a seedling.",
-  mercury: 'Quicksilver, sealed into the cut under a bead of wax.',
-  crown: 'A small crown, cut upright, as though it expected to be noticed.',
-  emerald: 'A green flaw, cut around rather than out. The cutter thought it the best part of the stone.',
-  sapphire: 'A cool blue line, cut slowly, with the stone held under water.',
-  prism: 'A cut so fine it can only be found by turning the stone in the light.',
-  amethyst: 'A violet hairline, said to have been cut to settle a quarrel.',
-  onyx: 'A black cut, very plain. It was a mourning mark, once.',
-  quartz: 'Clear as water, and cut so cleanly the stone seems to have no inside.',
-  opal: 'A milky cut that shows its fire only when the stone is wet.',
-  amber: 'A golden drop, warm to the touch even on a cold morning.',
-  jasper: 'Banded red and brown, like the stone of an old quarry wall.',
-  topaz: 'A warm yellow mark, most often found on stones that have come a long way.',
-  obsidian: 'A black, glassy line, cut with a flake of the same glass.',
-};
-
-/** A line for each engraving, on its label in the case. */
-export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
-  empowered: 'A deep ring around the point, worn bright by many hands.',
-  gilded: 'A band of gold set into the board, flush with the wood.',
-  royal: 'A small crown beside the point, as at the head of a long table.',
-  prismatic: 'Three fine lines meet at the point, each cut by a different hand.',
-  infusion: 'A shallow well cut around the point, as if to hold something poured.',
-  momentum: 'A sharp, slanting cut, made in a single stroke and never touched again.',
-  foundation: 'A square cut beneath the point, like the first stone of a house.',
-  discovery: 'A small star, of the kind mapmakers drew in their margins.',
-  conductor: 'A copper thread, inlaid in a spiral. It has gone green at the ends.',
-  'amplifying-seal': 'A seal pressed into the board while the wax was still too hot.',
-  echo: 'A round cut, polished at the bottom like the inside of a bell.',
-  sanctuary: 'A small arch cut over the point, like a doorway.',
-  convergence: 'A many-pointed cut, like a compass rose with its letters worn away.',
-  reservoir: 'A cistern drawn in plan, with its steps going down.',
-  anchor: 'An anchor, of the kind cut into old harbor walls.',
-  lens: 'A ring of glass set into the board, ground by a spectacle-maker.',
-  'chromatic-seal': 'A seal in three inks, pressed one over another while each was wet.',
-  keystone: 'The wedge from the top of an arch, cut small.',
-  palimpsest: 'A mark cut over an older one. The first can still be read beneath it.',
-  crucible: 'A small bowl cut into the board, blackened at the bottom.',
-};
-
-/** A line for each of the Shopkeeper's jobs, on its card in the case. */
-export const SERVICE_FLAVOR: Record<ServiceId, string> = {
-  carve: 'He works it from a plain block he keeps under the counter, humming.',
-  cull: 'He wraps it in a cloth and puts it somewhere safe. He has never said where.',
-  dye: 'He keeps the dyes in small stoppered jars, and labels none of them.',
-  replicate: 'He studies the stone for a long while before he begins.',
-  polish: 'A soft cloth, a little oil, and a great deal of patience.',
-};
-
-/** A line for each formation's study, on its page in the case. */
-export const STUDY_FLAVOR: Record<FormationId, string> = {
-  simple: 'The first form taught, and the one practitioners return to most often.',
-  double: 'Every student remembers the first time it came off, and few remember the second.',
-  linked: 'The corner of the page is folded down, where someone once marked their place.',
-  restoration: 'The page has been torn and mended, more than once.',
-  spectrum: 'The oldest copy of this page was colored by hand, and badly.',
-  'perfect-ring': 'Few manuscripts agree on how to draw it, and fewer on who drew it first.',
 };
 
 /** The close of an Attempt that reached the end of the Ninth Measure. */
