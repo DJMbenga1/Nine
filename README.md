@@ -2,6 +2,8 @@
 
 A solitaire of mills. Ninefold is an ancient practice of arranging stones on a board of points and lines, recorded by practitioners who never agreed on its method. Draw stones, set them on the board, and slide them along the lines to build, break and reform scoring mills. An Attempt is nine Measures long. One purse. No opponent.
 
+**Play it in the browser:** https://djmbenga1.github.io/Nine/ (rebuilt from `main` on every push by `.github/workflows/pages.yml`; the art bible is at https://djmbenga1.github.io/Nine/bible.html).
+
 ## Play locally
 
 ```bash
