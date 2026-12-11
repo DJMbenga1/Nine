@@ -1745,7 +1745,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
-      if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
+      if (count) count.textContent = BALANCE.relicSlots !== null ? `${next.relics.length}/${BALANCE.relicSlots}` : next.relics.length ? String(next.relics.length) : '';
       fitRelics(host, next.relics.length);
       // On the first paint of the table the rack has no height yet: fit again once it has.
       const held = next.relics.length;
@@ -1771,7 +1771,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const density = RACK[step];
       host.dataset.density = density.name;
       host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
-      const sockets = Math.max(6, Math.ceil(count / density.cols) * density.cols);
+      // With a limit on relics, the rack has exactly that many sockets.
+      const sockets = BALANCE.relicSlots !== null ? Math.max(count, BALANCE.relicSlots) : Math.max(6, Math.ceil(count / density.cols) * density.cols);
       host.insertAdjacentHTML('beforeend', '<span class="medal empty" aria-hidden="true"></span>'.repeat(sockets - count));
     };
     apply();
@@ -3426,7 +3427,7 @@ function shelfNote(model: Model, kind: WareKind): string {
     const slots = BALANCE.relicSlots;
     if (slots !== null) {
       const left = Math.max(0, slots - model.relics.length);
-      lines.push(left === 0 ? `You keep ${slots} relics, and there is no room for another.` : `There is room beside your board for ${slots} relics: ${left} more.`);
+      lines.push(left === 0 ? `You keep ${slots} relics, and there is no room for another. Open the case to set one aside.` : `There is room beside your board for ${slots} relics: ${left} more.`);
     }
     const extra = model.challenge.extraRelics;
     if (extra > 0) lines.push(`${extra === 1 ? 'One more relic is' : `${extra} more relics are`} on the shelf, for the Omen overcome.`);
@@ -3491,6 +3492,9 @@ function denWaresMarkup(model: Model): string {
       ${SHELVES.filter((shelf) => shelf.wing === side).map(plate).join('')}
     </div>`;
   const bays = wares.map((facts) => bayMarkup(facts, seed + open.title.length * 13 + facts.offer * 7)).join('');
+  // With a limit on relics, the case opens from the Workshop too, to set one aside.
+  const caseKey = open.kind === 'relic' && BALANCE.relicSlots !== null && model.relics.length > 0
+    ? `<p class="curio-case"><button type="button" class="case-act" data-act="case">open the case · ${model.relics.length} of ${BALANCE.relicSlots}</button></p>` : '';
   const reward = model.challenge.reward > 0 ? `<br><span>the Omen paid $${model.challenge.reward} of it</span>` : '';
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">
       <div class="curio-rail" role="tablist" aria-label="Shelves of the case: for your bag, then for your board">${wing('bag')}<span class="curio-boss" aria-hidden="true"></span>${wing('board')}</div>
@@ -3498,7 +3502,7 @@ function denWaresMarkup(model: Model): string {
         ${bays || `<p class="curio-empty">${open.empty}</p>`}
       </div>
     </div>
-    <aside class="curio-note" aria-live="polite"><h3>${open.title}</h3><small>for your ${open.wing}</small><p>${shelfNote(model, open.kind)}</p></aside>
+    <aside class="curio-note" aria-live="polite"><h3>${open.title}</h3><small>for your ${open.wing}</small><p>${shelfNote(model, open.kind)}</p>${caseKey}</aside>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
       <p class="den-earned">Measure ${roman(model.round)}, complete<br>you earned <b>$${model.lastReward}</b>${reward}</p>

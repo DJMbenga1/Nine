@@ -1954,6 +1954,7 @@ svg.tally { height: 20px; }
 .curio-note h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1; }
 .curio-note small { display: block; margin-top: 3px; font-family: var(--text); font-size: 15px; line-height: 1.1; color: var(--umber); }
 .curio-note p { margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed rgba(59, 42, 29, 0.45); font-family: var(--text); font-size: 15px; line-height: 1.28; }
+.curio-note p.curio-case { margin-top: 6px; padding-top: 0; border-top: 0; }
 
 /* The other side: what is recorded for the next Measure, the receipt, the purse and the lever. */
 .den-side {
