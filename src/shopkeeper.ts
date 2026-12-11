@@ -13,6 +13,7 @@ export type Occasion =
   | 'examine'
   | 'bought'
   | 'short'
+  | 'restock'
   | 'leave'
   | 'early'
   | 'third'
@@ -83,6 +84,18 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Thank you, my friend.',
   ],
   // When a price is out of reach he never mentions the purse: he simply offers something else.
+  // The case drawn again: he goes into the back and brings out other things. Sincere, and never
+  // a word about why these, or how they were chosen.
+  restock: [
+    'There are other things in the cabinet.',
+    'Give me a moment. I have some specimens put aside.',
+    'Perhaps something here will better suit your work.',
+    'I had nearly forgotten these.',
+    'Let me see what else I have.',
+    'I keep a few more at the back.',
+    'Here. These have been waiting a while.',
+    'Oh, I meant to show you these.',
+  ],
   short: [
     'Perhaps another time.',
     'There\'s no hurry at all.',

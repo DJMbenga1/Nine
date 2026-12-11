@@ -45,6 +45,7 @@ import {
   previewMove,
   previewPlace,
   restartRound,
+  restockShop,
   setActions,
   setChallenges,
   setHoldRound,
@@ -64,6 +65,7 @@ import { hitStop, milestoneAt, slackLine } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { gather, lengthOf, pointsOf, reckon, type Beat, type Reckoned } from './reckoning';
 import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
+import { inventoryReport } from './game/workshop';
 
 interface Session {
   screen: Model['screen'];
@@ -87,8 +89,8 @@ interface Session {
   bagOpen: boolean;
   ledgerOpen: boolean;
   picking: Model['picking'];
-  /** The shelf of the Workshop's case that stands open. Each visit opens on the stones. */
-  shelf: Model['shelf'];
+  /** He has taken the case away to fill it again. */
+  restocking: boolean;
   animating: boolean;
   /** The figure on the odometer, exact: it counts up beat by beat and ends on the score. */
   shownScore: string;
@@ -166,7 +168,7 @@ const session: Session = {
   bagOpen: false,
   ledgerOpen: false,
   picking: null,
-  shelf: 'stock',
+  restocking: false,
   animating: false,
   shownScore: '0',
   scorePulse: false,
@@ -285,7 +287,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   openCase() {
-    if (session.animating || session.screen !== 'play' || introShowing()) return;
+    if (session.animating || session.screen !== 'play' || introShowing() || session.picking || session.restocking) return;
     session.caseOpen = !session.caseOpen;
     session.sheetOpen = false;
     session.bagOpen = false;
@@ -340,7 +342,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (result.ok) void resolve(result);
   },
   toggleBag() {
-    if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
+    if (session.animating || !browsing() || introShowing()) return;
     session.bagOpen = !session.bagOpen;
     session.ledgerOpen = false;
     session.caseOpen = false;
@@ -351,7 +353,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   toggleLedger() {
-    if (session.animating || session.game?.phase !== 'playing' || introShowing()) return;
+    if (session.animating || !browsing() || introShowing()) return;
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
     session.caseOpen = false;
@@ -405,13 +407,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.game = result.state;
     sold('stock', offer);
   },
-  buyRelic(offer) {
+  buyRelic(offer, bonus = false) {
     const game = session.game;
-    if (!game || game.phase !== 'shop') return;
-    const result = buyRelic(game, offer);
+    if (!game || game.phase !== 'shop' || session.restocking) return;
+    const result = buyRelic(game, offer, bonus);
     if (!result.ok) return;
     session.game = result.state;
-    sold('relic', offer);
+    sold(bonus ? 'bonus' : 'relic', offer);
   },
   buyService(offer) {
     const game = session.game;
@@ -524,11 +526,29 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
     }
   },
-  openShelf(kind) {
-    if (session.game?.phase !== 'shop' || session.leaving || session.shelf === kind) return;
-    session.shelf = kind;
+  restock() {
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || session.leaving || session.restocking || session.picking || session.animating) return;
+    const result = restockShop(game);
+    if (!result.ok) return;
+    // He lowers the case, turns to the shelves behind him, and sets it down again, filled.
+    session.restocking = true;
+    session.bagOpen = false;
+    session.ledgerOpen = false;
+    session.caseOpen = false;
     sound.page();
     paint();
+    window.setTimeout(() => {
+      session.restocking = false;
+      if (session.game !== game) {
+        paint();
+        return;
+      }
+      session.game = result.state;
+      paint();
+      const first = (result.state.shop?.visit?.restocks ?? 0) === 1;
+      window.setTimeout(() => speak(voice.line('restock'), 2400, first), 160);
+    }, motionStill() ? 0 : 320);
   },
   examine() {
     // Now and then, not every time a ware is looked at.
@@ -582,7 +602,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.sheetOpen = false;
       session.caseOpen = false;
       session.screen = 'play';
-      session.shelf = 'stock';
+      session.bagOpen = false;
+      session.ledgerOpen = false;
       paint();
     }, 520);
   },
@@ -792,7 +813,7 @@ function newRun(seed?: number) {
   if (session.screen === 'intro') sound.page();
   session.reveal = null;
   session.picking = null;
-  session.shelf = 'stock';
+  session.restocking = false;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -820,7 +841,7 @@ function startRun() {
   session.sheetOpen = false;
   session.caseOpen = false;
   session.picking = null;
-  session.shelf = 'stock';
+  session.restocking = false;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -1340,6 +1361,13 @@ function paint() {
   view.paint(present());
 }
 
+/** At the table, or in the Workshop with nothing else under way: the bag and the ledger may be opened. */
+function browsing(): boolean {
+  const phase = session.game?.phase;
+  if (phase === 'playing') return true;
+  return phase === 'shop' && !session.picking && !session.leaving && !session.restocking;
+}
+
 /** A sale: he snatches the coins, the ware drops down to the instrument. */
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
@@ -1379,6 +1407,9 @@ function arrive(game: GameState): string {
   const visit = visitOf(game);
   session.visitKey = key;
   session.peculiar = 0;
+  session.bagOpen = false;
+  session.ledgerOpen = false;
+  session.caseOpen = false;
   session.greeting = voice.line(arrivalOccasion(visit));
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
@@ -1477,7 +1508,7 @@ function present(): Model {
     canEndRound: !!game && game.phase === 'playing' && game.holdRound && game.score >= game.target && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
-    shelf: session.shelf,
+    restocking: session.restocking,
     eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,
@@ -1725,6 +1756,26 @@ function omenOccasion(game: GameState): 'lesser-omen' | 'greater-omen' | 'final-
   return upcoming.tier === 'lesser' ? 'lesser-omen' : 'greater-omen';
 }
 
+/** The debug panel's account of the Workshop's case: how it was drawn and what it would weigh now. */
+function workshopDump(game: GameState): string[] {
+  const report = inventoryReport(game);
+  const top = (weights: Record<string, number>) => Object.entries(weights)
+    .sort((a, b) => b[1] - a[1]).slice(0, 6).map(([tag, value]) => `${tag} ${value.toFixed(2)}`).join(' · ') || '-';
+  const lines = [
+    `workshop · Measure ${report.measure} · influence ${report.influence} · restocks ${report.visit.restocks} (next $${report.nextRestock}) · studied ${report.visit.studied} · served ${report.visit.served.join(',') || '-'}`,
+    `  bays ${report.bays.map((bay) => `${bay.kind}:${bay.id}${bay.how === 'adaptive' ? '*' : ''}${bay.standIn ? '(stand-in)' : ''}${bay.sold ? '[sold]' : ''}`).join(' ')}`,
+    `  omen relics ${report.bonus.map((offer) => `${offer.id}${offer.sold ? '[sold]' : ''}`).join(' ') || '-'}`,
+    `  record ${top(report.behaviour as Record<string, number>)}`,
+    `  build ${top(report.build as Record<string, number>)}`,
+  ];
+  for (const [kind, rows] of Object.entries(report.pools)) {
+    const lifted = rows.filter((row) => row.multiplier > 1.05).sort((a, b) => b.multiplier - a.multiplier).slice(0, 5);
+    lines.push(`  ${kind} ${rows.length} · ${lifted.map((row) => `${row.id} ×${row.multiplier}`).join(' ') || 'all ×1'}`);
+  }
+  if (report.rejected.length) lines.push(`  left out ${report.rejected.filter((line) => !line.startsWith('relic ')).join('; ') || '-'} · owned relics ${report.rejected.filter((line) => line.startsWith('relic ')).length}`);
+  return lines;
+}
+
 /** The debug panel's plain account of the challenge state. */
 function challengeDump(game: GameState | null): string {
   if (!session.debug || !game?.challenge) return '';
@@ -1755,6 +1806,7 @@ function challengeDump(game: GameState | null): string {
     ...describe(game.phase === 'playing' ? c.measure : null, 'now'),
     ...(game.phase === 'shop' ? describe(c.upcoming, 'next') : []),
     game.phase === 'playing' ? `closed now ${[...closedNow(game)].map((p) => p + 1).join(',') || '-'}` : '',
+    ...(game.phase === 'shop' ? workshopDump(game) : []),
     session.simulated,
   ];
   return lines.filter(Boolean).join('\n');

@@ -51,6 +51,7 @@ import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
@@ -155,8 +156,8 @@ export interface Model {
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
-  /** The shelf of the Workshop's case that stands open: one kind of ware at a time. */
-  shelf: WareKind;
+  /** He has taken the case away to fill it again; it comes back with the next paint. */
+  restocking: boolean;
   picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
@@ -239,7 +240,8 @@ export interface Hooks {
   buyStone(offer: number): void;
   buyStock(offer: number): void;
   chooseStone(id: string): void;
-  buyRelic(offer: number): void;
+  /** A relic from the case, or with `bonus` one the Omen earned, kept apart from it. */
+  buyRelic(offer: number, bonus?: boolean): void;
   buyEngraving(offer: number): void;
   buyService(offer: number): void;
   chooseServiceStone(id: string): void;
@@ -250,8 +252,8 @@ export interface Hooks {
   cancelPick(): void;
   /** The practitioner is looking at a ware on the counter. */
   examine(kind: WareKind): void;
-  /** Open another shelf of the case. */
-  openShelf(kind: WareKind): void;
+  /** Have the case taken away and filled again, for the fee on its key. */
+  restock(): void;
   /** A price tag was pressed that cannot be paid; the reason is written on the tag. */
   declined(reason: string): void;
   /** The Workshop has been quiet for a while. */
@@ -321,7 +323,8 @@ export interface CrescendoHit {
   milestone: string | null;
 }
 
-export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service';
+/** A kind of ware in the case; `bonus` is a relic an Omen earned, which stands apart from it. */
+export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service' | 'bonus';
 
 type Surface = {
   canvas: HTMLCanvasElement | OffscreenCanvas;
@@ -400,6 +403,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tierKey = -1;
   let spinning = false;
   let denKey = '';
+  /** The visit the case was last drawn for, and how often it had been restocked by then. */
+  let denVisit = '';
+  let denRestocks = 0;
   let atDen = false;
   let panUntil = 0;
   /** Bumped by every pan, so a pan overtaken by another does not finish. */
@@ -486,7 +492,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'ledger') hooks.toggleLedger();
     else if (act === 'close-ledger') hooks.closeLedger();
     else if (act === 'end-round') hooks.endRound();
-    else if (act === 'shelf') hooks.openShelf(actEl.dataset.kind as WareKind);
+    else if (act === 'restock') hooks.restock();
     else if (act === 'buy-ware') {
       const offer = Number(actEl.dataset.offer);
       const kind = actEl.dataset.kind as WareKind;
@@ -494,6 +500,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (kind === 'stone') hooks.buyStone(offer);
       else if (kind === 'service') hooks.buyService(offer);
       else if (kind === 'relic') hooks.buyRelic(offer);
+      else if (kind === 'bonus') hooks.buyRelic(offer, true);
       else if (kind === 'engraving') hooks.buyEngraving(offer);
       else if (kind === 'mastery') hooks.buyMastery(offer);
     }
@@ -652,24 +659,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
   root.addEventListener('focusout', (event) => {
     if ((event.target as HTMLElement).closest?.('.cabinet .slot') && !(event.relatedTarget as HTMLElement | null)?.closest?.('.cabinet .slot')) previewSlot(null);
-  });
-
-  /*
-   * The case's nameplates are one row of tabs: the arrow keys (and Home and End) walk along them
-   * and open each shelf in turn, and Tab goes on from the open plate into its shelf.
-   */
-  root.addEventListener('keydown', (event) => {
-    const tab = (event.target as HTMLElement | null)?.closest?.('.den .curio-tab') as HTMLElement | null;
-    if (!tab) return;
-    const tabs = [...root.querySelectorAll<HTMLElement>('.den .curio-tab')];
-    const at = tabs.indexOf(tab);
-    const to = event.key === 'ArrowRight' ? at + 1 : event.key === 'ArrowLeft' ? at - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
-    if (to == null) return;
-    event.preventDefault();
-    const kind = tabs[(to + tabs.length) % tabs.length].dataset.kind as WareKind;
-    hooks.openShelf(kind);
-    // The plates are drawn again when a shelf opens; the open one takes the focus.
-    (root.querySelector(`.den .curio-tab[data-kind="${kind}"]`) as HTMLElement | null)?.focus();
   });
 
   /*
@@ -1087,18 +1076,35 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating;
     const host = root.querySelector('#den-wares') as HTMLElement;
     if (inDen) {
-      const key = `${shopKey(next)}|${next.shelf}`;
+      const key = shopKey(next);
       if (key !== denKey) {
         denKey = key;
-        // The focus comes back to the same plate or key once the case is drawn again, or else to
-        // the open plate: a purchase or a new shelf never drops it at the top of the page.
+        // The focus comes back to the same key once the case is drawn again, or else to the case's
+        // first: a purchase or a restock never drops it at the top of the page.
         const had = document.activeElement instanceof HTMLElement && host.contains(document.activeElement) ? document.activeElement : null;
-        const again = had?.dataset.act === 'shelf' ? `.curio-tab[data-kind="${had.dataset.kind}"]`
-          : had?.dataset.act === 'buy-ware' ? `.curio-buy[data-kind="${had.dataset.kind}"][data-offer="${had.dataset.offer}"]`
-            : had ? '.curio-tab.on' : null;
+        const again = had?.dataset.act === 'buy-ware' ? `.curio-buy[data-kind="${had.dataset.kind}"][data-offer="${had.dataset.offer}"]`
+          : had?.dataset.act ? `[data-act="${had.dataset.act}"]` : null;
         host.innerHTML = denWaresMarkup(next);
-        if (again) ((host.querySelector(again) ?? host.querySelector('.curio-tab.on')) as HTMLElement | null)?.focus();
+        // A case brought back from the back room is set down again, in front of him. On a narrow
+        // screen its key is far below the case, so the case is brought back into view.
+        const visit = `${next.round}:${next.beyond}`;
+        const restocks = next.shop?.visit?.restocks ?? 0;
+        let shown = false;
+        const curio = host.querySelector('.curio') as HTMLElement | null;
+        if (curio && visit === denVisit && restocks > denRestocks) {
+          if (curio.getBoundingClientRect().top < 0) {
+            curio.scrollIntoView({ block: 'start', behavior: prefersStill() ? 'auto' : 'smooth' });
+            shown = true;
+          }
+          if (!prefersStill()) curio.classList.add('presenting');
+        }
+        denVisit = visit;
+        denRestocks = restocks;
+        if (again) ((host.querySelector(again) ?? host.querySelector('.curio-buy:not([aria-disabled])')) as HTMLElement | null)?.focus({ preventScroll: shown });
       }
+      // While he fills it again, the case is lowered out of reach and he bends to the shelves behind.
+      host.querySelector('.curio')?.classList.toggle('stowing', next.restocking);
+      root.querySelector('.trader')?.classList.toggle('rummaging', next.restocking && !prefersStill());
     }
     if (inDen !== atDen) {
       atDen = inDen;
@@ -1937,7 +1943,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
     }
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
-    if (next.ledgerOpen && !next.shop && !next.picking) return show('book-mode', ledgerMarkup(next));
+    if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
     if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
     if (next.picking?.kind === 'engraving') return show('tray-mode', engravingPickMarkup(next));
     if (next.picking?.kind === 'service') return show('tray-mode', servicePickMarkup(next));
@@ -3251,6 +3257,12 @@ interface WareFacts {
   placard: string;
 }
 
+/** What The Inheritance adds to a new stone: a fifth of the best base value in the collection. */
+function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
+  if (!model.relics.includes('the-inheritance')) return 0;
+  return Math.floor(model.stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.2);
+}
+
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
   const shop = model.shop;
   if (!shop) return null;
@@ -3265,7 +3277,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue}. ${def.ability}`,
+      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from The Inheritance)` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
     };
   }
@@ -3273,7 +3285,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const item = shop.stones[offer];
     if (!item) return null;
     const def = STONE_DEFS[item.type];
-    const noneLeft = model.bag.every((stone) => hasEnhancement(stone, item.type));
+    const noneLeft = model.stones.every((stone) => hasEnhancement(stone, item.type));
     return {
       kind, offer, name: def.name, rarity: null,
       art: punchDie(item.type, offer),
@@ -3296,13 +3308,13 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
     };
   }
-  if (kind === 'relic') {
-    const item = shop.relics[offer];
+  if (kind === 'relic' || kind === 'bonus') {
+    const item = kind === 'bonus' ? shop.bonus?.[offer] : shop.relics[offer];
     if (!item) return null;
     const def = RELIC_DEFS[item.id];
     return {
       kind, offer, name: def.name, rarity: def.rarity,
-      art: relicMedallion(item.id, offer),
+      art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: def.effect,
       price: PRICES.relic, sold: item.sold, why: short(PRICES.relic), verb: 'Buy', placard: 'kept beside your board',
     };
@@ -3323,121 +3335,152 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   const def = FORMATION_DEFS[item.id];
   const level = model.mastery[item.id];
   const rosetta = model.relics.includes('the-rosetta-stone');
-  const taken = shop.mastery.some((entry) => entry.sold) && !item.sold;
+  const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
   return {
     kind, offer, name: def.name, rarity: null,
     art: `<span class="page-scrap">${formationSketch(item.id, offer + 10)}</span>`,
-    rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.`,
+    rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.${rosetta && level >= 1 ? ' The Rosetta Stone doubles the rise.' : ''}`,
     price: PRICES.mastery, sold: item.sold, why: taken ? 'one a visit' : short(PRICES.mastery), verb: 'Buy', placard: 'one a visit',
   };
 }
 
-/** Every ware on the counter, tray by tray. */
-function wareList(model: Model, kind: WareKind): WareFacts[] {
-  const shop = model.shop;
-  if (!shop) return [];
-  const count = kind === 'stock' ? shop.stock?.length ?? 0 : kind === 'stone' ? shop.stones.length : kind === 'service' ? shop.services.length
-    : kind === 'relic' ? shop.relics.length : kind === 'engraving' ? shop.engravings.length : shop.mastery.length;
-  return Array.from({ length: count }, (_, offer) => wareFacts(model, kind, offer)).filter((facts): facts is WareFacts => !!facts);
-}
-
-/** The case's six shelves in their two wings, each under its brass nameplate. */
-const SHELVES: { kind: WareKind; title: string; sub: string; wing: 'bag' | 'board'; empty: string }[] = [
-  { kind: 'stock', title: 'Stones', sub: 'join your bag', wing: 'bag', empty: 'Nothing today' },
-  { kind: 'service', title: 'Services', sub: 'one job on a stone', wing: 'bag', empty: 'Nothing today' },
-  { kind: 'stone', title: 'Inscriptions', sub: 'cut into a stone', wing: 'bag', empty: 'Nothing today' },
-  { kind: 'relic', title: 'Relics', sub: 'kept beside the board', wing: 'board', empty: 'None left' },
-  { kind: 'engraving', title: 'Engravings', sub: 'cut into a point', wing: 'board', empty: 'Every point is cut' },
-  { kind: 'mastery', title: 'Studies', sub: 'deepen a formation', wing: 'board', empty: 'Nothing today' },
-];
-
-/** The note beside the case: what the open shelf's wares are for, and what is asked once one is bought. */
-function shelfNote(model: Model, kind: WareKind): string {
-  const lines: string[] = [];
-  if (kind === 'stock') lines.push('Joins your bag for the rest of the Attempt.');
-  if (kind === 'service') {
-    lines.push('Each job asks you to choose first, a stone or a color, and then you pay. A cull is here every visit.');
-    if (model.stones.length <= MIN_BAG) lines.push(`Your bag is down to ${MIN_BAG} stones, the fewest it can hold, so none can be removed.`);
-    if (model.freeService) lines.push('The Bargain pays for the first service of this visit.');
-  }
-  if (kind === 'stone') lines.push('You choose which of your stones takes it, then pay. A stone can carry more than one inscription.');
-  if (kind === 'relic') {
-    lines.push('Kept beside your board for the rest of the Attempt.');
-    const extra = model.challenge.extraRelics;
-    if (extra > 0) lines.push(`${extra === 1 ? 'One more relic is' : `${extra} more relics are`} on the shelf, for the Omen overcome.`);
-  }
-  if (kind === 'engraving') lines.push('You choose a point of your board, then pay. It works on whichever stone stands there.');
-  if (kind === 'mastery') {
-    lines.push('Your mastery stays for the Attempt. One study a visit.');
-    if (model.millUpgrade > 0) lines.push(`An earlier study still adds +${model.millUpgrade} to every mill.`);
-  }
-  return lines.join(' ');
-}
+/**
+ * The plate over each bay: what kind of ware stands there, and where it goes once bought. An Omen's
+ * relic has a plate of its own colour, for it was earned and is not part of the case's turn.
+ */
+const PLATES: Record<WareKind, { title: string; sub: string }> = {
+  stock: { title: 'Stone', sub: 'joins your bag' },
+  relic: { title: 'Relic', sub: 'beside your board' },
+  stone: { title: 'Inscription', sub: 'cut into a stone' },
+  service: { title: 'Service', sub: 'a job on a stone' },
+  engraving: { title: 'Engraving', sub: 'cut into a point' },
+  mastery: { title: 'Study', sub: 'deepens a formation' },
+  bonus: { title: 'Relic', sub: 'the Omen’s due' },
+};
 
 /**
- * One bay of the open shelf: the ware on the felt and its label below, with what it does, its
- * price and its own key. A sold ware leaves its label, stamped, so nothing on the shelf moves.
+ * One bay of the case: the ware on the felt and its label below, with what it does, its price and
+ * its own key. A sold ware leaves its label, stamped, so nothing in the case moves until it is
+ * restocked.
  */
 function bayMarkup(facts: WareFacts, seed: number): string {
   const { kind, offer, name, rarity, price, why } = facts;
   const tilt = ((rand(seed)() - 0.5) * 1.8).toFixed(2);
+  const plate = PLATES[kind];
   const named = `<p class="bay-name">${name}${rarity ? ` <span class="rarity ${rarity}">${rarity}</span>` : ''}</p>`;
   if (facts.sold) {
-    return `<div class="ware bay ${kind}-ware sold" data-kind="${kind}" data-offer="${offer}" style="--tt:${tilt}deg">
+    return `<div class="ware bay ${kind}-ware sold" role="listitem" aria-label="${plate.title}: ${name}, sold" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" style="--tt:${tilt}deg">
       <span class="object" aria-hidden="true"></span>
       <div class="bay-label">${named}<span class="sold-stamp">Sold</span></div>
     </div>`;
   }
   const figure = price === 0 ? 'free' : `$${price}`;
   const refused = why ? ` aria-disabled="true" data-why="${why}"` : '';
-  return `<div class="ware bay ${kind}-ware${why ? ' cannot' : ''}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}" style="--tt:${tilt}deg">
+  return `<div class="ware bay ${kind}-ware${why ? ' cannot' : ''}" role="listitem" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}" style="--tt:${tilt}deg">
       <span class="object" aria-hidden="true">${facts.art}</span>
       <div class="bay-label">
         ${named}
         <p class="bay-rule">${facts.rule}</p>
         <div class="bay-foot">
           <span class="bay-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
-          <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${kind}" data-offer="${offer}"${refused} aria-label="${facts.verb}: ${name}, ${figure}${why ? `, ${why}` : ''}"><span>${facts.verb}</span></button>
+          <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${kind}" data-offer="${offer}"${refused} aria-label="${plate.title}, ${name}: ${facts.verb}, ${figure}${why ? `, ${why}` : ''}"><span>${verbMarkup(facts.verb)}</span></button>
         </div>
       </div>
     </div>`;
 }
 
+/** A key's words; in a narrow bay only the first of them shows ("Choose"), the rest are said aloud. */
+function verbMarkup(verb: string): string {
+  const [first, ...rest] = verb.split(' ');
+  return rest.length ? `${first}<span class="verb-more"> ${rest.join(' ')}</span>` : first;
+}
+
 /**
- * The Workshop's curio case, held up on the counter in front of him. Brass nameplates along its rail
- * name the six shelves, For your bag on the left and For your board on the right; one shelf stands
- * open on the felt below them. Beside the case: a note on the open shelf, and the Measure's receipt,
- * the purse and the way back down.
+ * The cull, which never takes a bay: a card of its own beside the case, on every visit, once a visit.
+ * When it cannot be done it says why in so many words.
+ */
+function cullMarkup(model: Model, seed: number): string {
+  const shop = model.shop;
+  const offer = shop ? shop.services.findIndex((entry) => entry.id === 'cull') : -1;
+  if (!shop || offer < 0) return '';
+  const item = shop.services[offer];
+  const def = SERVICE_DEFS.cull;
+  const price = model.freeService ? 0 : def.price;
+  const figure = price === 0 ? 'free' : `$${price}`;
+  const fewest = model.stones.length <= MIN_BAG;
+  const why = fewest ? 'too few' : price > model.money ? `short $${price - model.money}` : null;
+  const note = item.sold
+    ? 'Done for this visit. It will be here again next time.'
+    : fewest
+      ? `Your bag is down to ${model.stones.length} stones, the fewest it may hold, so none can be removed.`
+      : 'Here every visit, once a visit.';
+  const foot = item.sold
+    ? '<span class="sold-stamp">Done</span>'
+    : `<span class="bay-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
+      <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${offer}"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: choose a stone, ${figure}${why ? `, ${why}` : ''}"><span>Choose a stone</span></button>`;
+  return `<section class="ware cull-card${item.sold ? ' sold' : ''}${!item.sold && why ? ' cannot' : ''}" data-kind="service" data-offer="${offer}" data-name="${def.name}" data-price="${figure}" data-where="one stone gone" aria-label="${def.name}">
+      <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span>
+      <h3>${def.name}</h3>
+      <p class="bay-rule">${def.effect}</p>
+      <p class="cull-note">${note}</p>
+      <div class="bay-foot">${foot}</div>
+    </section>`;
+}
+
+/** Your own things, to look over without leaving: the bag, the relics, the studies. */
+function denKeysMarkup(model: Model): string {
+  return `<nav class="den-keys" aria-label="What you carry">
+      ${keyButton('bag', `Bag <b>${model.stones.length}</b>`, 'den-key')}
+      ${keyButton('case', `Relics <b>${model.relics.length}</b>`, 'den-key')}
+      ${keyButton('ledger', 'Studies', 'den-key')}
+    </nav>`;
+}
+
+/** The restock key: the fee for the next one is on its tag. */
+function restockMarkup(model: Model): string {
+  const cost = restockCost(model.shop);
+  const short = cost > model.money ? `short $${cost - model.money}` : null;
+  const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
+  return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the case, $${cost}${short ? `, ${short}` : ''}">
+      <span>Restock</span><b class="restock-fee">$${cost}</b>
+    </button>`;
+}
+
+/**
+ * The Workshop's curio case, held up on the counter in front of him: four bays under their brass
+ * plates (a stone, a relic, an inscription or a service, a study or an engraving), and any relic an
+ * Omen earned, under a plate of its own. To one side, what you carry and the cull; to the other,
+ * what is coming, the Measure's receipt, the purse, the restock key and the way back down.
  */
 function denWaresMarkup(model: Model): string {
-  if (!model.shop) return '';
-  const seed = model.round * 97;
-  const open = SHELVES.find((shelf) => shelf.kind === model.shelf) ?? SHELVES[0];
-  const wares = wareList(model, open.kind);
-  const plate = (shelf: typeof SHELVES[number]) => {
-    const on = shelf.kind === open.kind;
-    const left = wareList(model, shelf.kind).filter((facts) => !facts.sold).length;
-    return `<button type="button" class="curio-tab${on ? ' on' : ''}${left ? '' : ' bare'}" role="tab" id="shelf-${shelf.kind}" aria-selected="${on}" aria-controls="curio-shelf" tabindex="${on ? 0 : -1}" data-act="shelf" data-kind="${shelf.kind}">
-        <span class="curio-plate"><b>${shelf.title}<i class="curio-count" aria-label=", ${left} left">${left}</i></b><small>${shelf.sub}</small></span>
-      </button>`;
-  };
-  const wing = (side: 'bag' | 'board') => `<div class="curio-wing">
-      <p class="curio-sign" aria-hidden="true">For your ${side}</p>
-      ${SHELVES.filter((shelf) => shelf.wing === side).map(plate).join('')}
-    </div>`;
-  const bays = wares.map((facts) => bayMarkup(facts, seed + open.title.length * 13 + facts.offer * 7)).join('');
+  const shop = model.shop;
+  if (!shop) return '';
+  const seed = model.round * 97 + (shop.visit?.restocks ?? 0) * 31;
+  const wares = [
+    ...baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)),
+    ...(shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)),
+  ].filter((facts): facts is WareFacts => !!facts);
+  const plates = wares.map((facts) => {
+    const plate = PLATES[facts.kind];
+    return `<span class="curio-plate${facts.kind === 'bonus' ? ' omen' : ''}"><b>${plate.title}</b><small>${plate.sub}</small></span>`;
+  }).join('');
+  const bays = wares.map((facts, index) => bayMarkup(facts, seed + index * 13 + facts.offer * 7)).join('');
   const reward = model.challenge.reward > 0 ? `<br><span>the Omen paid $${model.challenge.reward} of it</span>` : '';
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">
-      <div class="curio-rail" role="tablist" aria-label="Shelves of the case: for your bag, then for your board">${wing('bag')}<span class="curio-boss" aria-hidden="true"></span>${wing('board')}</div>
-      <div class="curio-shelf${wares.length > 3 ? ' crowded' : ''}" id="curio-shelf" role="tabpanel" aria-labelledby="shelf-${open.kind}">
-        ${bays || `<p class="curio-empty">${open.empty}</p>`}
+      <div class="curio-rail" aria-hidden="true">${plates}</div>
+      <div class="curio-shelf${wares.length > 4 ? ' crowded' : ''}" role="list" aria-label="The case">
+        ${bays || '<p class="curio-empty">Nothing today</p>'}
       </div>
     </div>
-    <aside class="curio-note" aria-live="polite"><h3>${open.title}</h3><small>for your ${open.wing}</small><p>${shelfNote(model, open.kind)}</p></aside>
+    <div class="den-left">
+      ${denKeysMarkup(model)}
+      ${cullMarkup(model, seed)}
+    </div>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
       <p class="den-earned">Measure ${roman(model.round)}, complete<br>you earned <b>$${model.lastReward}</b>${reward}</p>
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>
+      ${restockMarkup(model)}
       ${keyButton('leave', 'Return to the board ↓', 'gilt lever')}
     </div>`;
 }
@@ -3468,7 +3511,7 @@ function stonePickMarkup(model: Model): string {
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
       <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${PRICES.stone}</p>
       <h2 class="hand-title">Which stone takes the cut?</h2>
-      <p class="hand-note">Paid when you choose. The mark is added; a stone can carry more than one.</p></div>
+      <p class="hand-note">Paid when you choose. The mark is added; a stone can carry more than one.${model.relics.includes('the-lapidary') ? ' The Lapidary adds 10 to its base.' : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
     <div class="tray-actions">${keyButton('cancel-pick', 'Put the die back')}</div>
@@ -3575,7 +3618,7 @@ function servicePickMarkup(model: Model): string {
     </header>
     ${pots}
     ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color)}</p>
+    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model))}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
       ${keyButton('cancel-pick', 'Not today')}
@@ -3583,8 +3626,8 @@ function servicePickMarkup(model: Model): string {
   </div>`;
 }
 
-function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null): string {
-  if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth 10.` : 'Choose a color for the new stone.';
+function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null, inherited = 0): string {
+  if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth ${10 + inherited}.` : 'Choose a color for the new stone.';
   if (!stone) return 'Choose a stone.';
   const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
   if (id === 'cull') return `${name} leaves the Attempt for good.`;
@@ -3601,11 +3644,15 @@ function shopKey(model: Model): string {
     model.millUpgrade,
     model.roundScore,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
-    (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.sold}`).join(','),
+    (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.stone.intrinsic}:${offer.stone.color}:${offer.sold}`).join(','),
     shop.services.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    (shop.bays ?? []).map((bay) => `${bay.kind}${bay.offer}`).join(','),
+    (shop.bonus ?? []).map((offer) => `${offer.id}:${offer.sold}`).join(','),
+    shop.visit ? `${shop.visit.restocks}:${shop.visit.studied}:${shop.visit.served.join('+')}` : '',
+    model.freeService,
     FORMATION_IDS.map((id) => model.mastery[id]).join(','),
     model.relics.join(','),
     model.bag.map((stone) => stoneLabel(stone)).join(','),
