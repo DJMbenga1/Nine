@@ -121,10 +121,10 @@ describe('the playtest targets and base actions', () => {
 
   it('keep the Omens\' adjustments: The Short Measure, The Closed Eye and The Hollow', () => {
     const measures = nine('automaton', ['short-measure', 'closed-eye', 'hollow'], ['hourglass']);
-    // III: 13, the Hourglass +3, the Automaton −2, The Short Measure −3.
-    expect(measures[2].actions).toBe(13 + 3 - 2 - 3);
+    // III: 13, the Hourglass +2, the Automaton −2, The Short Measure −3.
+    expect(measures[2].actions).toBe(13 + 2 - 2 - 3);
     // VI: The Closed Eye silences the Automaton's penalty with the rest of it.
-    expect(measures[5].actions).toBe(14 + 3);
+    expect(measures[5].actions).toBe(14 + 2);
     // IX: The Hollow silences the Hourglass; the Automaton still costs two.
     expect(measures[8].actions).toBe(14 - 2);
     for (const state of measures) expect(startingActions(state)).toBe(state.actions);
@@ -136,7 +136,7 @@ describe('the playtest targets and base actions', () => {
     state = { ...state, memory: { ...state.memory, spent: 10 } };
     const next = leaveShop(state);
     expect(next.round).toBe(2);
-    expect(next.actions).toBe(ACTIONS[1] + 2);
+    expect(next.actions).toBe(ACTIONS[1] + 1);
   });
 });
 

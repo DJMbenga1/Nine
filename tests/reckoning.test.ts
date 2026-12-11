@@ -22,6 +22,7 @@ import { toBig } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { ActionResult, BoardId, GameState, InstrumentId, RelicId, Stone } from '../src/game/types';
 import { gather, lengthOf, pointsOf, reckon, totalOf, type Beat } from '../src/reckoning';
+import { arrange, colorsBySize } from './helpers';
 
 /** A small seeded generator for the test's own choices, apart from the game's. */
 function chooser(seed: number) {
@@ -145,6 +146,13 @@ describe('the reckoning', () => {
       const state = laden(seed, boards[run % boards.length], instruments[run % instruments.length], hand, true);
       play({ ...state, actions: 90 }, seed, 90, seen);
     }
+    // The Ninth Bell rings as a bonus beat: five lines already scored this Measure, and the sixth closes.
+    let bell = laden(0x6006, 'classic', 'astrolabe', ['the-ninth-bell'], true);
+    const [first, second, third] = colorsBySize(bell)[0].ids;
+    bell = arrange(bell, { board: { 0: first, 1: second }, hand: [third], scoredLines: [1, 2, 3, 4, 5] });
+    const rung = placeStone(bell, 0, 2);
+    expect(rung.score?.aftermath.ninth).toBe(true);
+    check(rung, seen);
     // The run covered the kinds of beat the reckoning knows, not only plain mills.
     for (const kind of ['mill', 'resonance', 'aftershock', 'bonus', 'growth', 'money', 'fate', 'action']) {
       expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(0);
@@ -179,7 +187,7 @@ describe('the reckoning', () => {
         kinds: ['formation', 'mastery'],
       },
       {
-        result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')]], { relics: ['the-ninth-bell'], scoredLines: [1, 2, 3, 4, 5, 6, 7, 8] }),
+        result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')]], { relics: ['the-ninth-bell'], scoredLines: [1, 2, 3, 4, 5] }),
         kinds: ['bonus'],
       },
       {
@@ -207,7 +215,7 @@ describe('the reckoning', () => {
     }
     // The Long Road's points are shown, kept apart from the resonance they ride on.
     const road = reckon(cases[2].result).find((beat) => beat.kind === 'resonance');
-    expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(20n);
+    expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(60n);
   });
 
   it('plays the same beats for the same seed and moves', () => {

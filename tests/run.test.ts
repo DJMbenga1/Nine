@@ -243,10 +243,10 @@ describe('rounds, economy, and determinism', () => {
 
     const next = leaveShop(state);
     expect(next.round).toBe(2);
-    expect(next.actions).toBe(BALANCE.actions[1] + 3);
+    expect(next.actions).toBe(BALANCE.actions[1] + 2);
     const granted = grantRelic(restartRound(createRun(1)), 'hourglass');
     expect(granted.actions).toBe(BALANCE.actions[0]);
-    expect(restartRound(granted).actions).toBe(BALANCE.actions[0] + 3);
+    expect(restartRound(granted).actions).toBe(BALANCE.actions[0] + 2);
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
 
     const owned = RELIC_IDS.slice(0, RELIC_IDS.length - 1);

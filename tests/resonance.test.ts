@@ -69,9 +69,9 @@ describe('resonance', () => {
 
     const echoed = line(board, { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] });
     expect(echoed.resonance).toEqual([
-      expect.objectContaining({ millId: 12, sourceId: 0, points: 6, distance: 1 }),
+      expect.objectContaining({ millId: 12, sourceId: 0, points: 12, distance: 1 }),
     ]);
-    expect(echoed.points).toBe(31);
+    expect(echoed.points).toBe(37);
   });
 
   it('keeps a previously scored line inside a double mill from starting resonance', () => {
@@ -126,20 +126,20 @@ describe('resonance', () => {
     }));
 
     const grown = chain({ relics: ['perpetuity', 'amplifier'] });
-    expect(grown.resonance.map((award) => award.points)).toEqual([120, 144, 172]);
-    expect(grown.resonance[0]?.retention).toBe(120);
+    expect(grown.resonance.map((award) => award.points)).toEqual([165, 272, 448]);
+    expect(grown.resonance[0]?.retention).toBe(165);
     const mastered = chain({ mastery: { linked: 11 } });
     expect(mastered.resonance[0]?.retention).toBe(100);
     expect(mastered.mills[0]?.total).toBe(250);
 
     const amplified = chain({ relics: ['amplifier'] });
-    expect(amplified.resonance[0]?.retention).toBe(70);
+    expect(amplified.resonance[0]?.retention).toBe(90);
   });
 
-  it('pays aftershock once for the farthest recipient and ignores a zero pulse', () => {
+  it('pays aftershock twice more for the farthest recipient and ignores a pulse that fades to nothing', () => {
     const shocked = chain({ relics: ['aftershock'] });
-    expect(shocked.aftershock).toBe(12);
-    expect(shocked.points).toBe(199);
+    expect(shocked.aftershock).toBe(24);
+    expect(shocked.points).toBe(211);
 
     const faint = line(
       [
@@ -165,7 +165,7 @@ describe('resonance', () => {
       { relics: ['isolation', 'the-hermit'] },
     );
     expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Isolation']);
-    expect(alone.mills[0]?.total).toBe(186);
+    expect(alone.mills[0]?.total).toBe(144);
     expect(alone.resonance).toEqual([]);
 
     const linked = line(

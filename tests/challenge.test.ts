@@ -370,7 +370,7 @@ describe('Afflictions', () => {
     expect(mirrored.money).toEqual([]);
     // Mill-level bonuses still apply.
     const mason = score(SIMPLE_LINE, { relics: ['master-mason'] }, [], { dormant: [0, 1, 2] });
-    expect(mason.mills[0].total).toBe(15);
+    expect(mason.mills[0].total).toBe(20);
   });
 
   it('Binding: a bound stone cannot move, and can still be destroyed', () => {
@@ -492,7 +492,7 @@ describe('Lesser Omens', () => {
       { previousCompleted: [12], relics: ['perpetuity'] },
       ['waning'],
     );
-    expect(perpetual.resonance[0].points).toBe(50);
+    expect(perpetual.resonance[0].points).toBe(62);
   });
 
   it('The Pale Stone silences one nature, and a Mirror cannot copy it', () => {
@@ -624,7 +624,7 @@ describe('Final Omens', () => {
     const run = grantRelic(plainRun(1), 'hourglass');
     const restarted = forceChallenge(run, { severity: null });
     const hollow = forceChallenge(run, { omens: ['hollow'] });
-    expect(hollow.actions).toBe(restarted.actions - 3);
+    expect(hollow.actions).toBe(restarted.actions - 2);
   });
 
   it('The Unwritten silences every engraving', () => {
