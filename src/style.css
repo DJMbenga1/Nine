@@ -1954,6 +1954,7 @@ svg.tally { height: 20px; }
 .cull-card h3 { grid-area: name; margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1; }
 .cull-card .bay-rule { grid-area: rule; margin-top: 8px; }
 .cull-note { grid-area: note; margin: 6px 0 0; font-family: var(--text); font-style: italic; font-size: 14px; line-height: 1.24; color: var(--umber); }
+.cull-note b { font-family: var(--figure); font-style: normal; font-weight: 700; color: var(--lacquer); }
 .cull-card .bay-foot { grid-area: foot; }
 .cull-card.sold .bay-foot { justify-content: center; }
 .cull-card.sold .object { opacity: 0.45; }
@@ -2947,6 +2948,7 @@ body.debug-on .den-side { right: 276px; }
 .pile:first-child { border-top: 0; }
 .pile-label { margin: 0; font-family: var(--hand); font-size: 22px; color: var(--gilt); }
 .pile-label b { font-family: var(--figure); font-size: 18px; color: var(--bone); margin-left: 4px; }
+.pile-label small { font-size: 19px; color: var(--bone); opacity: 0.75; }
 .pile .felt-grid { margin: 6px 0 10px; }
 .tray .swatch { margin-right: 10px; font-family: var(--hand); font-size: 22px; }
 .tray .swatch.red { color: #e09a8c; }

@@ -737,7 +737,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
     if (performance.now() < panUntil || pointerDrag?.active) return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
-    if (host && !!host.closest('.den') === atDen) {
+    // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
+    if (host && (!!host.closest('.den') === atDen || !!host.closest('#overlay'))) {
       showTip(host, event.clientX, event.clientY);
       tipBy = 'pointer';
     }
@@ -3455,11 +3456,13 @@ function cullMarkup(model: Model, seed: number): string {
   const figure = price === 0 ? 'free' : `$${price}`;
   const fewest = model.stones.length <= MIN_BAG;
   const why = fewest ? 'too few' : price > model.money ? `short $${price - model.money}` : null;
+  // How many stones the bag holds is always on the card, so the choice is made knowing it.
+  const held = `Your bag holds <b>${model.stones.length}</b> stones.`;
   const note = item.sold
-    ? 'Done for this visit. It will be here again next time.'
+    ? `Done for this visit. ${held}`
     : fewest
-      ? `Your bag is down to ${model.stones.length} stones, the fewest it may hold, so none can be removed.`
-      : 'Here every visit, once a visit.';
+      ? `Your bag is down to <b>${model.stones.length}</b> stones, the fewest it may hold, so none can be removed.`
+      : `${held} Here every visit, once a visit.`;
   const foot = item.sold
     ? '<span class="sold-stamp">Done</span>'
     : `<span class="bay-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
@@ -3548,7 +3551,7 @@ function denMarkup(): string {
 
 function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
-  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}">
+  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
     ${stoneSvg(stone)}
     <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
@@ -3645,7 +3648,7 @@ function servicePickMarkup(model: Model): string {
   const needsStone = offer.id !== 'carve';
   const needsColor = offer.id === 'carve' || offer.id === 'dye';
   const cards = needsStone
-    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}">
+    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
         ${stoneSvg(stone)}
         <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
       </button>`).join('')
@@ -3663,8 +3666,9 @@ function servicePickMarkup(model: Model): string {
       <p class="hand-note">${def.effect}</p></div>
     </header>
     ${pots}
+    ${offer.id === 'cull' ? `<p class="pile-label">In your bag <b>${model.stones.length}</b> <small>· never fewer than ${MIN_BAG}</small></p>` : ''}
     ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model))}</p>
+    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
       ${keyButton('cancel-pick', 'Not today')}
@@ -3672,11 +3676,11 @@ function servicePickMarkup(model: Model): string {
   </div>`;
 }
 
-function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null, inherited = 0): string {
+function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null, inherited = 0, held = 0): string {
   if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth ${10 + inherited}.` : 'Choose a color for the new stone.';
   if (!stone) return 'Choose a stone.';
   const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
-  if (id === 'cull') return `${name} leaves the Attempt for good.`;
+  if (id === 'cull') return `${name} leaves the Attempt for good. Your bag goes from ${held} stones to ${held - 1}.`;
   if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. It stays a ${INTRINSIC_DEFS[intrinsicOf(stone)].name}.` : 'Now choose a different color.';
   if (id === 'replicate') return `A second ${name} joins the bag.`;
   return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
