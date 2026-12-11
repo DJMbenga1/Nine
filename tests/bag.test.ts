@@ -75,8 +75,8 @@ describe('starting collections', () => {
     const dyed = buyService({
       ...shop,
       money: 10,
-      shop: { ...shop.shop!, service: { id: 'dye', sold: false } },
-    }, allStones(shop).find((stone) => stone.color === 'red')!.id, 'blue');
+      shop: { ...shop.shop!, services: [{ id: 'dye', sold: false }] },
+    }, 0, allStones(shop).find((stone) => stone.color === 'red')!.id, 'blue');
     const carried = leaveShop(dyed.state);
     expect(counts(carried)).toEqual({ ...tally, red: tally.red - 1, blue: tally.blue + 1 });
     expect(counts(createRun(21))).toEqual(tally);

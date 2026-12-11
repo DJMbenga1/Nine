@@ -304,10 +304,10 @@ describe('intrinsic stones', () => {
     state = {
       ...bought.state,
       money: 30,
-      shop: { ...bought.state.shop!, service: { id: 'replicate', sold: false } },
+      shop: { ...bought.state.shop!, services: [{ id: 'replicate', sold: false }] },
     };
     const owned = new Set(allStones(state).map((entry) => entry.id));
-    const copied = buyService(state, added!.id, null);
+    const copied = buyService(state, 0, added!.id, null);
     const duplicate = allStones(copied.state).find((entry) => !owned.has(entry.id));
     expect(duplicate).toMatchObject({
       color: added!.color,
@@ -319,10 +319,10 @@ describe('intrinsic stones', () => {
 
     const prism = allStones(copied.state)[0];
     const dyedBag = copied.state.bag.map((entry) => entry.id === prism.id ? { ...entry, color: 'prismatic' as const } : entry);
-    const shop = { ...copied.state.shop!, service: { id: 'dye' as const, sold: false } };
-    const blocked = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, prism.id, 'prismatic');
+    const shop = { ...copied.state.shop!, services: [{ id: 'dye' as const, sold: false }] };
+    const blocked = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, 0, prism.id, 'prismatic');
     expect(blocked.ok).toBe(false);
-    const dyed = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, prism.id, 'red');
+    const dyed = buyService({ ...copied.state, bag: dyedBag, shop, money: 20 }, 0, prism.id, 'red');
     const found = allStones(dyed.state).find((entry) => entry.id === prism.id);
     expect(found?.color).toBe('red');
     expect(found?.intrinsic).toBe(prism.intrinsic);

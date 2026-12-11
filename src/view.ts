@@ -50,7 +50,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, enhancementsOf, formationBonus, hasEnhancement, stoneTitle } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
@@ -158,7 +158,7 @@ export interface Model {
   shop: Shop | null;
   /** The ware laid on the showing card in the Workshop, chosen but not yet bought. */
   ware: { kind: WareKind; offer: number } | null;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; stoneId: string | null; color: Color | null };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -242,7 +242,7 @@ export interface Hooks {
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
   buyEngraving(offer: number): void;
-  buyService(): void;
+  buyService(offer: number): void;
   chooseServiceStone(id: string): void;
   chooseServiceColor(color: Color): void;
   confirmService(): void;
@@ -496,7 +496,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const kind = actEl.dataset.kind as WareKind;
       if (kind === 'stock') hooks.buyStock(offer);
       else if (kind === 'stone') hooks.buyStone(offer);
-      else if (kind === 'service') hooks.buyService();
+      else if (kind === 'service') hooks.buyService(offer);
       else if (kind === 'relic') hooks.buyRelic(offer);
       else if (kind === 'engraving') hooks.buyEngraving(offer);
       else if (kind === 'mastery') hooks.buyMastery(offer);
@@ -2427,7 +2427,7 @@ function stoneAttrs(stone: Stone): string {
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
-  if (picking.kind === 'service') return `service:${picking.stoneId}:${picking.color}`;
+  if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}`;
   if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}`;
   return `stone:${picking.offer}`;
 }
@@ -2622,7 +2622,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>An engraving is cut into a point of the board. It stays for the whole Attempt and works on whichever stone stands there.</p>
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
-      <p>A service is one piece of work on one stone, done while you wait.</p>
+      <p>A service is one piece of work on one stone, done while you wait. A cull is offered at every visit, beside one other service; each is done once a visit, and the bag is never culled below six stones.</p>
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
       <p>Relics are kept beside the board and work for the rest of the Attempt.</p>
@@ -3340,17 +3340,22 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     };
   }
   if (kind === 'service') {
-    const item = shop.service;
+    const item = shop.services[offer];
     if (!item) return null;
     const def = SERVICE_DEFS[item.id];
     const price = model.freeService ? 0 : def.price;
     const carve = item.id === 'carve';
+    // A cull is on the counter every visit, but the bag never goes below its fewest stones.
+    const fewest = item.id === 'cull' && model.stones.length <= MIN_BAG;
+    const always = item.id === 'cull' ? ' A cull is on the counter every visit.' : '';
     return {
-      kind, offer: 0, name: def.name, family: 'Service', rarity: null,
-      art: serviceTicket(item.id, seed),
+      kind, offer, name: def.name, family: 'Service', rarity: null,
+      art: serviceTicket(item.id, seed + offer),
       rule: def.effect,
-      where: `${carve ? 'You choose the color, then pay.' : 'You choose the stone, then pay.'}${model.freeService ? ' The Bargain pays for the first service of this visit.' : ''}`,
-      price, sold: item.sold, why: short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
+      where: fewest
+        ? `Your bag is down to ${MIN_BAG} stones, the fewest it can hold, so none can be removed.`
+        : `${carve ? 'You choose the color, then pay.' : 'You choose the stone, then pay.'}${always}${model.freeService ? ' The Bargain pays for the first service of this visit.' : ''}`,
+      price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
     };
   }
   if (kind === 'relic') {
@@ -3397,7 +3402,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
 function wareList(model: Model, kind: WareKind): WareFacts[] {
   const shop = model.shop;
   if (!shop) return [];
-  const count = kind === 'stock' ? shop.stock?.length ?? 0 : kind === 'stone' ? shop.stones.length : kind === 'service' ? (shop.service ? 1 : 0)
+  const count = kind === 'stock' ? shop.stock?.length ?? 0 : kind === 'stone' ? shop.stones.length : kind === 'service' ? shop.services.length
     : kind === 'relic' ? shop.relics.length : kind === 'engraving' ? shop.engravings.length : shop.mastery.length;
   return Array.from({ length: count }, (_, offer) => wareFacts(model, kind, offer)).filter((facts): facts is WareFacts => !!facts);
 }
@@ -3652,7 +3657,7 @@ function bagMarkup(model: Model): string {
 /** The workshop: choose the stone (and the color, for dye and carve), then pay for the job. */
 function servicePickMarkup(model: Model): string {
   const picking = model.picking?.kind === 'service' ? model.picking : null;
-  const offer = model.shop?.service;
+  const offer = picking ? model.shop?.services[picking.offer] : null;
   if (!picking || !offer) return '';
   const def = SERVICE_DEFS[offer.id];
   const price = model.freeService ? 'free' : `$${def.price}`;
@@ -3707,7 +3712,7 @@ function shopKey(model: Model): string {
     model.roundScore,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.sold}`).join(','),
-    shop.service ? `${shop.service.id}:${shop.service.sold}` : '',
+    shop.services.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.relics.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.engravings.map((offer) => `${offer.id}:${offer.sold}`).join(','),
     shop.mastery.map((offer) => `${offer.id}:${offer.sold}`).join(','),

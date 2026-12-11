@@ -413,33 +413,34 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.game = result.state;
     sold('relic', offer);
   },
-  buyService() {
+  buyService(offer) {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || !game.shop?.service || game.shop.service.sold) return;
-    session.picking = { kind: 'service', stoneId: null, color: null };
+    const item = game?.phase === 'shop' ? game.shop?.services[offer] : undefined;
+    if (!item || item.sold) return;
+    session.picking = { kind: 'service', offer, stoneId: null, color: null };
     paint();
   },
   chooseServiceStone(id) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { kind: 'service', stoneId: id, color: picking.color };
+    session.picking = { ...picking, stoneId: id };
     paint();
   },
   chooseServiceColor(color) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { kind: 'service', stoneId: picking.stoneId, color };
+    session.picking = { ...picking, color };
     paint();
   },
   confirmService() {
     const game = session.game;
     const picking = session.picking;
     if (!game || picking?.kind !== 'service') return;
-    const result = buyService(game, picking.stoneId, picking.color);
+    const result = buyService(game, picking.offer, picking.stoneId, picking.color);
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
-    sold('service', 0);
+    sold('service', picking.offer);
   },
   cancelPick() {
     session.picking = null;
