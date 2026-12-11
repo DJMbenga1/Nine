@@ -1,7 +1,7 @@
 import type { InstrumentId } from './game/types';
 
 /**
- * Each instrument has a slot for a supplied track at /music/<id>.mp3.
+ * Each instrument has a slot for a supplied track at music/<id>.mp3, beside the page.
  * Nothing is generated. A missing file leaves the run silent.
  */
 export function createMusic(muted: () => boolean) {
@@ -13,7 +13,7 @@ export function createMusic(muted: () => boolean) {
 
   return {
     start(id: InstrumentId) {
-      const src = `/music/${id}.mp3`;
+      const src = `music/${id}.mp3`;
       if (current === src) {
         if (playing && !muted() && playing.paused) void playing.play().catch(() => undefined);
         return;
@@ -50,7 +50,7 @@ export function createMusic(muted: () => boolean) {
         probe.preload = 'metadata';
         probe.addEventListener('loadedmetadata', () => finish(true), { once: true });
         probe.addEventListener('error', () => finish(false), { once: true });
-        probe.src = `/music/${id}.mp3`;
+        probe.src = `music/${id}.mp3`;
       });
       return Promise.all(ids.map(one)).then((found) => found.some(Boolean));
     },

@@ -1512,12 +1512,19 @@ svg.tally { height: 20px; }
 /* Whichever storey is off camera stops moving. The view pauses those loops one by one (see holdLoops() in view.ts):
    a rule here would restyle every element in both storeys on the frame the camera starts. */
 
+/* Once the camera has settled, the storey it left is not drawn at all (view.ts sets this): kept
+   composited, the Workshop upstairs cost the table as many layers and tiles as the table itself.
+   Its rendering state is kept, so it is ready again a frame before the camera sets off. */
+.offstage { content-visibility: hidden; }
+
 /* ───────────── the den ───────────── */
 
 .den {
-  --counter: 36vh;
+  --counter: 38vh;
   --trader-h: 52vh;
   --trader-w: calc(var(--trader-h) * 320 / 380);
+  /* The showing card, laid on the counter between his hands. */
+  --show-w: clamp(290px, 27vw, 420px);
   position: relative;
   height: 100vh;
   overflow: hidden;
@@ -1821,13 +1828,13 @@ svg.tally { height: 20px; }
   12% { transform: rotate(0deg); }
 }
 
-/* Wares sit on the counter top; their tags hang down the front. */
+/* Wares sit on the counter top; their tags hang down the front. The card lies between the wings. */
 .den-wares {
   position: absolute;
-  z-index: 4;
+  z-index: 2;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--trader-w) * 0.8) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--show-w) minmax(0, 1fr);
   pointer-events: none;
 }
 .wares-left, .wares-right {
@@ -1836,34 +1843,44 @@ svg.tally { height: 20px; }
   min-width: 0;
   gap: 8px;
   align-items: start;
-  margin-top: calc(-1 * clamp(54px, min(9vh, 4.8vw), 82px) * 0.55);
   pointer-events: auto;
 }
-.wares-left { grid-column: 1; justify-content: flex-end; padding: 0 6px 0 1.2vw; }
-.wares-right { grid-column: 3; justify-content: flex-start; padding: 0 1.2vw 0 6px; }
+.wares-left { grid-column: 1; justify-content: flex-end; padding: 0 10px 0 1.2vw; }
+.wares-right { grid-column: 3; justify-content: flex-start; padding: 0 1.2vw 0 10px; }
 
+/* A ware is one button: the object on the counter and its tag hanging below it, pressed anywhere. */
 .ware {
   --size: clamp(54px, min(9vh, 4.8vw), 82px);
   width: calc(var(--size) + 24px);
   flex: none;
   display: grid;
   justify-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
   transform: rotate(var(--tilt, 0deg));
 }
+button.ware { cursor: pointer; }
 .ware .object {
+  display: block;
   width: var(--size);
   height: var(--size);
   position: relative;
   z-index: 1;
-  cursor: help;
   transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
   filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.7));
 }
 .ware .object svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.ware:hover .object { transform: translateY(-7px) rotate(-5deg); }
+button.ware:hover .object, button.ware:focus-visible .object { transform: translateY(-8px) rotate(-5deg); }
+button.ware.chosen .object { transform: translateY(-12px); }
 .ware.sold .object { visibility: hidden; }
 .mastery-ware .object { width: calc(var(--size) * 1.1); }
 .page-scrap {
+  display: block;
   width: 100%;
   height: 100%;
   padding: 3px;
@@ -1875,9 +1892,11 @@ svg.tally { height: 20px; }
 
 .tag {
   position: relative;
+  display: grid;
+  justify-items: center;
   width: 100%;
   margin-top: calc(var(--size) * 0.38);
-  padding: 9px 6px 6px;
+  padding: 9px 4px 6px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
   color: var(--lacquer);
@@ -1886,6 +1905,7 @@ svg.tally { height: 20px; }
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px);
   transform: rotate(calc(var(--tilt, 0deg) * -2.2));
   transform-origin: 50% 0;
+  transition: transform 160ms ease;
 }
 .tag::before {
   content: "";
@@ -1907,26 +1927,33 @@ svg.tally { height: 20px; }
   border-left: 1.5px dashed var(--vellum);
   opacity: 0.8;
 }
-.tag b { display: block; font-family: var(--label); font-weight: 400; font-size: 13px; letter-spacing: 0.03em; line-height: 1.05; min-height: 2.1em; }
-.price {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  border: 0;
-  padding: 0 2px;
-  background: none;
-  color: var(--oxblood);
-  font-family: var(--hand);
-  font-weight: 600;
+.ware-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1em;
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: clamp(11px, calc(var(--size) * 0.2), 13px);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
-.price b { font-family: var(--hand); font-size: 25px; letter-spacing: 0; border-bottom: 2px solid var(--oxblood); line-height: 0.9; }
-.price span { font-size: 18px; white-space: nowrap; }
-.price:hover:not([aria-disabled="true"]) span { text-decoration: underline wavy; }
-.price[aria-disabled="true"] { color: var(--umber); opacity: 0.55; cursor: default; }
-.price[aria-disabled="true"] b { border-color: currentColor; text-decoration: line-through; }
+/* A long word closes up rather than breaking, where it can. */
+.ware-name.long { font-size: clamp(10px, calc(var(--size) * 0.18), 12px); letter-spacing: 0; }
+.ware-price { display: grid; justify-items: center; margin-top: 2px; }
+.ware-price b { font-family: var(--hand); font-weight: 700; font-size: 27px; line-height: 0.95; color: var(--oxblood); }
+.ware-price em { font-family: var(--hand); font-style: normal; font-weight: 600; font-size: 15px; line-height: 1; color: var(--umber); white-space: nowrap; }
+.ware.cannot .ware-price b { color: var(--umber); opacity: 0.6; }
+/* Pointed at, its tag swings forward; chosen, it is lit like everything that matters now. */
+button.ware:hover .tag, button.ware:focus-visible .tag { transform: rotate(0deg) translateY(2px); }
+button.ware.chosen .tag { background-color: var(--gilt); background-image: var(--tex-gilt); transform: rotate(0deg) translateY(3px); }
+button.ware:focus-visible { outline: none; }
+button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-offset: 5px; }
 .sold-stamp {
   display: inline-block;
-  margin: 2px 0;
+  margin: 4px 0 2px;
   padding: 0 8px;
   border: 3px double var(--oxblood);
   color: var(--oxblood);
@@ -1937,52 +1964,120 @@ svg.tally { height: 20px; }
   opacity: 0.9;
 }
 
-/* The round's receipt, spiked on a nail. */
-.receipt {
+/*
+ * The showing card: a sheet of bone paper laid on the counter in front of him. It holds the chosen
+ * ware large, says what it does and where it goes, and carries the one key that buys it, beside
+ * the purse that pays. His paws rest on its top edge.
+ */
+.showing {
   position: absolute;
-  left: 3vw;
-  bottom: 3vh;
-  padding: 12px 18px 10px;
+  z-index: 1;
+  left: 50%;
+  top: calc(var(--trader-w) * 0.13);
+  bottom: 2.2vh;
+  width: var(--show-w);
+  margin-left: calc(var(--show-w) / -2);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 20px 18px 12px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
   color: var(--lacquer);
-  font-family: var(--hand);
-  font-size: 21px;
-  line-height: 1.04;
-  box-shadow: 4px 6px 0 var(--shade);
-  transform: rotate(var(--tilt, -1deg));
-  clip-path: polygon(0 3%, 6% 0, 12% 3%, 18% 0, 24% 3%, 30% 0, 36% 3%, 42% 0, 48% 3%, 54% 0, 60% 3%, 66% 0, 72% 3%, 78% 0, 84% 3%, 90% 0, 96% 3%, 100% 0, 100% 100%, 0 100%);
+  box-shadow: 6px 8px 0 var(--shade);
+  clip-path: polygon(0 1%, 28% 0, 66% 1.5%, 100% 0, 99.4% 50%, 100% 100%, 62% 99%, 30% 100%, 0 99.5%, 0.6% 48%);
+  transform: rotate(-0.5deg);
+  pointer-events: auto;
+  container: showing / inline-size;
 }
-.receipt p { margin: 0; }
-.receipt b { color: var(--oxblood); }
-.receipt .nail {
-  position: absolute;
-  left: 50%;
-  top: 6px;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
-  border-radius: 50%;
-  background: var(--umber);
-  box-shadow: inset 2px 2px 0 rgba(236, 208, 138, 0.5);
+.show-face {
+  min-height: 0;
+  overflow: hidden;
+}
+/* The ware sits at the top corner and the words run round it and on beneath, using the whole card. */
+.show-art {
+  float: left;
+  width: var(--show-art, 84px);
+  height: var(--show-art, 84px);
+  margin: 4px 16px 6px 2px;
+  filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.55));
+  transform: rotate(-3deg);
+}
+.show-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.show-art .page-scrap { box-shadow: none; }
+.show-text { min-width: 0; }
+.show-eyebrow { margin: 0; font-family: var(--label); font-size: 14px; letter-spacing: 0.12em; color: var(--umber); }
+.show-eyebrow .rarity { letter-spacing: 0; font-size: 18px; }
+.show-look { margin-left: 8px; font-family: var(--hand); font-size: 16px; letter-spacing: 0; color: var(--lapis); }
+.show-name { margin: 0 0 4px; font-family: var(--display); font-size: 25px; line-height: 1.05; color: var(--lacquer); }
+.show-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.3; }
+.show-where { clear: both; margin: 6px 0 0; padding-top: 5px; border-top: 1px dashed rgba(59, 42, 29, 0.45); font-family: var(--text); font-size: 15px; line-height: 1.28; color: var(--umber); }
+.show-text .flavor { margin: 6px 0 0; font-family: var(--flavor); font-style: italic; font-size: 14px; line-height: 1.3; color: var(--umber); opacity: 0.85; }
+.show-face.previewing .show-name { color: var(--lapis); }
+.show-face.idle .show-name { color: var(--umber); }
+.show-earned { font-family: var(--figure); color: var(--oxblood); }
+.show-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(59, 42, 29, 0.5);
+}
+.show-key { min-width: 0; }
+.show-hint { margin: 0; font-family: var(--hand); font-size: 21px; line-height: 1.05; color: var(--umber); }
+.show-hint b { margin-left: 6px; color: var(--oxblood); }
+.key.show-buy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 18px 9px;
+  font-size: 17px;
+}
+.show-buy b { font-family: var(--figure); font-weight: 700; font-size: 21px; letter-spacing: 0; line-height: 1; }
+.show-key { display: flex; align-items: center; gap: 8px; }
+.show-why { font-family: var(--hand); font-style: normal; font-weight: 600; font-size: 18px; line-height: 1; color: var(--oxblood); white-space: nowrap; }
+.show-face.tight .flavor { display: none; }
+.show-face.tighter .show-rule { font-size: 14px; line-height: 1.22; }
+.show-face.tighter .show-where { font-size: 13px; line-height: 1.2; }
+/* Past that, nothing is cut off: the card scrolls. */
+.showing.squeezed .show-art { --show-art: 46px; margin: 2px 10px 2px 0; }
+.showing.squeezed .den-purse span { display: none; }
+.showing.squeezed .show-face { overflow-y: auto; scrollbar-width: thin; }
+.key.show-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.8); }
+.key.show-buy.cannot:hover { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.key.show-buy:not(.cannot) { animation: offer 2.4s steps(2) 1; }
+/* On a narrow card the key and the purse close up, and the purse keeps only its figure. */
+@container showing (max-width: 380px) {
+  .key.show-buy { gap: 6px; padding: 9px 13px 8px; font-size: 15px; letter-spacing: 0.05em; }
+  .show-buy b { font-size: 19px; }
+  .den-purse { padding: 5px 10px 5px 8px; }
+  .den-purse .coins { width: 20px; height: 32px; }
+  .den-purse b { font-size: 22px; }
+  .den-purse span { font-size: 13px; }
+}
+@container showing (max-width: 320px) {
+  .den-purse .coins { display: none; }
+}
+@keyframes offer {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.7), inset 0 -2px 0 rgba(59, 42, 29, 0.55), 0 3px 0 var(--umber), 3px 6px 0 var(--shade); }
+  50% { box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.7), inset 0 -2px 0 rgba(59, 42, 29, 0.55), 0 3px 0 var(--umber), 3px 6px 0 var(--shade), 0 0 0 3px var(--bone), 0 0 0 5px var(--brass); }
 }
 
-/* Your purse, on your side of the counter. His arm comes for it. */
+/* Your purse, at the foot of the showing card beside the key. His arm comes for it. */
 .den-purse {
-  position: absolute;
-  left: 50%;
-  bottom: 3vh;
+  flex: none;
   display: flex;
   align-items: end;
-  gap: 10px;
-  transform: translateX(-50%) rotate(-1.5deg);
-  padding: 8px 18px 8px 12px;
+  gap: 8px;
+  transform: rotate(-1.5deg);
+  padding: 6px 14px 6px 10px;
   background-color: var(--oxblood);
   background-image: var(--tex-felt);
-  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), 5px 7px 0 var(--shade);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), 4px 5px 0 var(--shade);
   clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px));
 }
-.den-purse .coins { width: 42px; height: 66px; }
+.den-purse .coins { width: 26px; height: 42px; }
 /* The slip by the purse after a purchase: what, how much, and where it went. */
 .sale-slip {
   position: absolute;
@@ -2011,8 +2106,8 @@ svg.tally { height: 20px; }
   85% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -112%) rotate(-2deg); }
 }
-.den-purse b { display: block; font-family: var(--figure); font-weight: 700; font-size: 34px; color: var(--gilt); line-height: 1; text-shadow: 2px 3px 0 var(--lacquer); }
-.den-purse span { font-family: var(--hand); font-size: 19px; color: var(--bone); }
+.den-purse b { display: block; font-family: var(--figure); font-weight: 700; font-size: 25px; color: var(--gilt); line-height: 1; text-shadow: 2px 3px 0 var(--lacquer); }
+.den-purse span { font-family: var(--hand); font-size: 15px; color: var(--bone); white-space: nowrap; }
 
 .den-leave { position: absolute; z-index: 5; right: 3vw; bottom: 3.4vh; }
 .key.lever { font-size: 18px; padding: 12px 26px 10px; }
@@ -2021,6 +2116,10 @@ svg.tally { height: 20px; }
 .den.grabbing .trader-hands .paw.right { visibility: hidden; }
 .snatch { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .drops { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+/* Empty, these two full-room overlays would still be layers over the whole Workshop. While his arm is
+   out it is redrawn every frame, on a layer of its own, so the counter and the wares are not repainted. */
+.snatch:empty, .drops:empty { display: none; }
+.den.grabbing .snatch { will-change: transform; }
 .dropping { position: absolute; filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.7)); }
 .dropping svg { width: 100%; height: 100%; display: block; overflow: visible; }
 
@@ -2344,14 +2443,14 @@ svg.tally { height: 20px; }
 
 .omen-notice {
   position: absolute;
-  right: calc(50% + 104px);
+  left: 3vw;
   bottom: 2.6vh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "eyebrow eyebrow" "sign head" "sign body" "key key" "later later";
   column-gap: 12px;
   align-items: start;
-  width: clamp(240px, 21vw, 330px);
+  width: min(clamp(240px, 22vw, 340px), calc(50vw - var(--show-w) / 2 - 3vw - 28px));
   padding: 12px 16px 10px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
@@ -2360,7 +2459,9 @@ svg.tally { height: 20px; }
   rotate: 1deg;
   pointer-events: auto;
 }
-.omen-notice.clear { opacity: 0.9; }
+.omen-notice.clear { width: auto; opacity: 0.85; padding: 8px 14px 7px; }
+.omen-notice.clear .notice-body { display: none; }
+.omen-notice.clear .notice-head b { font-size: 16px; }
 .omen-notice[class*="tier-"] { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 4px var(--bone), 0 0 0 5px var(--ash), 5px 7px 0 var(--shade); }
 .omen-notice .pin { position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ash); box-shadow: 1px 2px 0 var(--shade); }
 .notice-eyebrow { grid-area: eyebrow; margin: 2px 0 4px; font-family: var(--label); letter-spacing: 0.12em; font-size: 12px; color: var(--ash); text-align: center; }
@@ -2380,7 +2481,6 @@ svg.tally { height: 20px; }
 .notice-key:hover { background: var(--gilt); }
 .notice-later { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding: 6px 4px 0; border: 0; border-top: 1px dashed var(--vellum); background: none; color: var(--lacquer); font-family: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
 .notice-later .omen-sign { width: 30px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
-.receipt .omen-paid { font-size: 18px; color: var(--umber); }
 /* Before an Omen the Workshop's torches burn a touch lower, as before the Ninth. */
 .den[data-omen] .flame { animation-duration: 1.5s; }
 .den[data-omen="final"] .mote:nth-child(3n) { display: none; }
@@ -2933,12 +3033,55 @@ body.debug-on .den-leave { right: 276px; }
 
 /* ───────────── the counter: trays, placards, tags ───────────── */
 
-.den-wares { --ware: clamp(46px, min(8vh, 4.2vw), 74px); --plac: 52px; }
+/* A ware is sized from the room each wing has, so six to a wing sit side by side without crowding. */
+.den-wares { --ware: clamp(44px, min(8.4vh, ((100vw - var(--show-w)) / 2 - 150px) / 5 - 10px), 76px); --plac: 46px; }
 .wares-left, .wares-right {
-  gap: 10px;
+  gap: 8px;
   margin-top: calc(-1 * (var(--ware) * 0.55 + var(--plac)));
 }
-.counter-tray { position: relative; min-width: 0; flex: 0 1 auto; padding-top: var(--plac); }
+/* A wing: the three trays under one sign. */
+.wing { position: relative; display: flex; min-width: 0; gap: 8px; align-items: start; }
+/*
+ * The wing's sign, painted on a board fixed to the wall over its three trays. A brass bracket runs
+ * from it to either end of the wing, so what belongs together is seen together.
+ */
+.wing-sign {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+.wing-sign::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  bottom: -8px;
+  border: 2px solid rgba(179, 138, 62, 0.7);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+}
+.wing-sign b {
+  position: relative;
+  padding: 6px 20px 5px;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  color: var(--gilt);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 1px 2px 0 var(--lacquer);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(179, 138, 62, 0.75), inset 0 0 0 4px var(--lacquer), 4px 5px 0 var(--shade);
+}
+.counter-tray { position: relative; min-width: 0; flex: 0 1 auto; display: grid; justify-items: center; }
 /* The compartment: a brass-edged well let into the counter, one per tray. */
 .counter-tray::before {
   content: "";
@@ -2952,15 +3095,15 @@ body.debug-on .den-leave { right: 276px; }
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.7), inset 3px 5px 0 2px rgba(23, 18, 13, 0.55);
   clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
-/* The placard stands on a brass rod stuck into the tray. It may be wider than its tray. */
+/* The placard stands on a brass rod stuck into the tray, and its tray is always as wide as it is. */
 .placard {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 50%;
-  top: 0;
+  height: var(--plac);
   display: grid;
   justify-items: center;
-  transform: translateX(-50%) rotate(var(--tilt, 0deg));
+  align-content: start;
+  transform: rotate(var(--tilt, 0deg));
   transform-origin: 50% 100%;
 }
 .placard::after {
@@ -2968,49 +3111,46 @@ body.debug-on .den-leave { right: 276px; }
   position: absolute;
   z-index: -1;
   left: 50%;
-  top: 100%;
+  bottom: calc(var(--ware) * -0.4);
   width: 3px;
-  height: calc(var(--ware) * 0.4);
+  height: calc(var(--ware) * 0.4 + 10px);
   margin-left: -1.5px;
   background: var(--brass);
   box-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer);
 }
-.placard b {
-  padding: 4px 12px 3px;
+.placard .plate {
+  display: grid;
+  justify-items: center;
+  padding: 4px 13px 4px;
   background-color: var(--brass);
   background-image: var(--tex-gilt);
   color: var(--lacquer);
-  font-family: var(--label);
-  font-weight: 400;
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   white-space: nowrap;
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
-  clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
 }
-.placard span {
-  margin-top: -1px;
-  padding: 0 8px 1px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--oxblood);
-  font-family: var(--hand);
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.05;
-  white-space: nowrap;
-  transform: rotate(calc(var(--tilt, 0deg) * -2));
-  box-shadow: 2px 3px 0 var(--shade);
+.placard b {
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
-.tray-wares { position: relative; z-index: 1; display: flex; min-width: 0; gap: 6px; align-items: start; }
+.placard small {
+  font-family: var(--text);
+  font-size: 12.5px;
+  line-height: 1.1;
+  color: var(--umber);
+}
+.tray-wares { position: relative; z-index: 1; display: flex; min-width: 0; max-width: 100%; gap: 6px; align-items: start; }
 .tray-empty { margin: calc(var(--ware) * 0.5) 0 0; font-family: var(--hand); font-size: 18px; color: var(--vellum); white-space: nowrap; }
-.ware { --size: var(--ware); width: calc(var(--size) + 20px); }
+.ware { --size: var(--ware); }
+/* A set width, not the art's: drawings have no size of their own, and the trays must know theirs. */
 .den-wares .ware {
-  flex: 0 1 calc(var(--size) + 20px);
-  width: auto;
+  flex: 0 1 auto;
+  width: calc(var(--size) + 10px);
   min-width: 0;
-  max-width: calc(var(--size) + 20px);
 }
 .den-wares .ware .object {
   width: 100%;
@@ -3018,17 +3158,10 @@ body.debug-on .den-leave { right: 276px; }
   height: auto;
   aspect-ratio: 1;
 }
-.den-wares .tag b,
-.den-wares .price span { white-space: normal; }
-.tag b { font-size: 12px; }
-.tag .rarity { display: block; margin-top: 1px; font-size: 14px; letter-spacing: 0; line-height: 1; }
-.price span { font-size: 17px; }
-.price.cannot { opacity: 1; color: var(--umber); }
-.price.cannot b { opacity: 0.6; }
-.price.cannot span { font-size: 15px; color: var(--oxblood); }
 .cushioned { position: relative; display: block; width: 100%; height: 100%; }
-.ware .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
-.ware .cushioned .stone-art { position: absolute; left: 14%; top: 2%; width: 72%; height: 72%; }
+.ware .cushioned .cushion-art, .show-art .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
+.ware .cushioned .stone-art, .show-art .cushioned .stone-art { position: absolute; left: 14%; top: 2%; width: 72%; height: 72%; }
+
 .ticket { transform: rotate(-4deg); }
 
 /* ───────────── narrow and short screens ───────────── */
@@ -3061,7 +3194,8 @@ body.debug-on .den-leave { right: 276px; }
   .track > .table { height: auto; min-height: 100vh; overflow: visible; }
   .world[data-at="table"] .den { display: none; }
   .world[data-at="den"] .track > .table { display: none; }
-  .den { --counter: auto; --trader-h: 38vh; height: auto; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; }
+  /* Clipped, not hidden: a hidden overflow would make the den its own scroller and unpin the card. */
+  .den { --counter: auto; --trader-h: 38vh; height: auto; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; overflow: clip; }
   .trader { position: relative; left: auto; bottom: auto; margin: 16vh auto -6vh; transform: none; }
   .speech { left: auto; right: 4vw; bottom: auto; top: 3vh; }
   .counter { position: relative; height: auto; padding: 0 0 18px; }
@@ -3069,8 +3203,14 @@ body.debug-on .den-leave { right: 276px; }
   .counter-front { top: 70px; }
   .counter-panel { display: none; }
   .trader-hands-wrap { display: none; }
-  .den-wares { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px; }
-  .wares-left, .wares-right { display: contents; }
+  .den-wares { --ware: 60px; position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px; }
+  /* The showing card follows the reader down the counter, held at the foot of the window. */
+  .showing { position: relative; z-index: 3; order: 5; left: auto; top: auto; bottom: auto; flex: 0 0 100%; width: auto; max-width: 560px; min-height: 0; margin: 16px auto 0; }
+  .showing.holding { position: sticky; bottom: 8px; }
+  .den-wares > .omen-notice { order: 6; }
+  .wares-left, .wares-right, .wing { display: contents; }
+  .wing-sign { position: relative; left: auto; right: auto; bottom: auto; flex: 0 0 100%; margin: 14px 0 2px; }
+  .wing-sign::before { left: 8%; right: 8%; bottom: -10px; }
   .counter-tray { margin-top: 8px; padding-top: 0; display: grid; justify-items: center; }
   .placard { position: relative; left: auto; transform: rotate(var(--tilt, 0deg)); margin-bottom: 6px; }
   .counter-tray::before { display: none; }
@@ -3078,7 +3218,8 @@ body.debug-on .den-leave { right: 276px; }
   .ware { margin-top: 0; }
   .cabinet-bay { grid-template-columns: 1fr; }
   .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .den-wares > .receipt, .den-purse, .den-leave, .den-wares > .omen-notice { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
+  .den-leave, .den-wares > .omen-notice { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
+  .den-wares > .omen-notice { width: min(340px, 100%); }
   .den-leave { display: flex; justify-content: center; }
   .notebook { grid-template-columns: 1fr; }
   .spine { display: none; }
@@ -3091,6 +3232,24 @@ body.debug-on .den-leave { right: 276px; }
 @media (max-height: 820px) and (min-width: 1061px) {
   .flank { gap: 10px; }
   .flank.left .cog { display: none; }
+  /* In the Workshop the card's words close up and its flavor goes; the receipt and the lever shrink. */
+  .showing { padding: 16px 14px 9px; }
+  .show-art { --show-art: 62px; margin: 2px 12px 4px 0; }
+  .show-eyebrow { font-size: 12px; }
+  .show-name { font-size: 21px; margin-bottom: 2px; }
+  .show-rule { font-size: 14.5px; line-height: 1.24; }
+  .show-where { margin-top: 4px; padding-top: 3px; font-size: 13.5px; line-height: 1.22; }
+  .show-text .flavor { display: none; }
+  .show-foot { margin-top: 5px; padding-top: 7px; }
+  .key.lever { font-size: 16px; padding: 10px 20px 8px; }
+}
+
+/* Middling widths: the plates and signs close up so neighbouring placards keep clear of each other. */
+@media (max-width: 1200px) and (min-width: 1061px) {
+  .placard .plate { padding: 3px 9px; }
+  .placard b { letter-spacing: 0.1em; }
+  .placard small { font-size: 11.5px; }
+  .wing-sign b { padding: 5px 16px 4px; font-size: 17px; }
 }
 
 @media (max-height: 760px) and (min-width: 1061px) {

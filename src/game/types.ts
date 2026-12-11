@@ -421,8 +421,11 @@ export interface Shop {
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
-  /** One workshop service, or none when every service lacks a valid target. */
-  service: ShopServiceOffer | null;
+  /**
+   * The workshop's services. A cull is always first, so a stone can be removed on any visit; after
+   * it comes one other service, when any has a valid target. Each is done once a visit.
+   */
+  services: ShopServiceOffer[];
 }
 
 export type FormationLevels = Record<FormationId, number>;

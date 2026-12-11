@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard } from '../src/game/board';
-import { HAND_SIZE, MIN_BAG, STARTING_ACTIONS } from '../src/game/defs';
+import { HAND_SIZE, MIN_BAG, PRICES, STARTING_ACTIONS } from '../src/game/defs';
 import {
   allStones,
   buyService,
@@ -19,7 +19,7 @@ function shopped(seed: number, service: ServiceId, money = 40): GameState {
   return {
     ...opened,
     money,
-    shop: { ...opened.shop!, service: { id: service, sold: false } },
+    shop: { ...opened.shop!, services: [{ id: service, sold: false }] },
   };
 }
 
@@ -32,15 +32,15 @@ function findStone(state: GameState, id: string): Stone {
 describe('workshop', () => {
   it('carves a new ordinary stone without growing the hand or the action count', () => {
     const opened = shopped(1, 'carve', 6);
-    const declined = buyService(opened, null, null);
+    const declined = buyService(opened, 0, null, null);
     expect(declined.ok).toBe(false);
     expect(declined.state.money).toBe(6);
-    expect(declined.state.shop?.service?.sold).toBe(false);
+    expect(declined.state.shop?.services[0]?.sold).toBe(false);
 
-    const carved = buyService(opened, null, 'red');
+    const carved = buyService(opened, 0, null, 'red');
     expect(carved.ok).toBe(true);
     expect(carved.state.money).toBe(3);
-    expect(carved.state.shop?.service?.sold).toBe(true);
+    expect(carved.state.shop?.services[0]?.sold).toBe(true);
     expect(allStones(carved.state)).toHaveLength(16);
     const added = findStone(carved.state, 's16');
     expect(added).toMatchObject({ color: 'red', type: 'ordinary', baseValue: 10 });
@@ -50,26 +50,26 @@ describe('workshop', () => {
     expect(next.actions).toBe(STARTING_ACTIONS);
     expect(next.bag).toHaveLength(12);
     expect(allStones(next).map((stone) => stone.id)).toContain('s16');
-    expect(buyService(carved.state, null, 'blue').reason).toBe('sold');
+    expect(buyService(carved.state, 0, null, 'blue').reason).toBe('sold');
   });
 
-  it('culls down to six stones and then stops offering removal', () => {
+  it('culls down to six stones, then keeps the cull on the counter but refuses it', () => {
     let state = shopped(2, 'cull', 200);
     const primary = colorsBySize(state)[0].color;
     const offer = (id: 'carve' | 'cull') => ({
       ...state,
-      shop: { ...state.shop!, service: { id, sold: false as const } },
+      shop: { ...state.shop!, services: [{ id, sold: false as const }] },
     });
     while (allStones(state).filter((stone) => stone.color === primary).length < MIN_BAG) {
-      state = buyService(offer('carve'), null, primary).state;
+      state = buyService(offer('carve'), 0, null, primary).state;
     }
     while (allStones(state).length > MIN_BAG) {
       const victim = allStones(state).find((stone) => stone.color !== primary) ?? allStones(state)[0];
-      state = buyService(offer('cull'), victim.id, null).state;
+      state = buyService(offer('cull'), 0, victim.id, null).state;
     }
     expect(allStones(state).every((stone) => stone.color === primary)).toBe(true);
     expect(allStones(state)).toHaveLength(MIN_BAG);
-    expect(buyService(offer('cull'), allStones(state)[0].id, null).reason).toBe('bag-minimum');
+    expect(buyService(offer('cull'), 0, allStones(state)[0].id, null).reason).toBe('bag-minimum');
     const left = leaveShop(state);
     expect(allStones(left)).toHaveLength(MIN_BAG);
     expect(left.hand).toHaveLength(HAND_SIZE);
@@ -79,8 +79,27 @@ describe('workshop', () => {
       const run = createRun(seed);
       const six = allStones(run).slice(0, MIN_BAG);
       const offered = setTarget({ ...run, bag: six, hand: [], discard: [], board: emptyBoard() }, 0);
-      expect(offered.shop?.service?.id).not.toBe('cull');
+      expect(offered.shop?.services[0]).toEqual({ id: 'cull', sold: false });
+      expect(buyService({ ...offered, money: 40 }, 0, six[0].id, null).reason).toBe('bag-minimum');
     }
+  });
+
+  it('sells a cull and the other service in the same visit, each once', () => {
+    const opened = { ...setTarget(createRun(6), 0), money: 40 };
+    const [cull, other] = opened.shop!.services;
+    expect(cull).toEqual({ id: 'cull', sold: false });
+    expect(other.id).not.toBe('cull');
+    const victim = allStones(opened)[0].id;
+    const culled = buyService(opened, 0, victim, null);
+    expect(culled.ok).toBe(true);
+    expect(allStones(culled.state).map((stone) => stone.id)).not.toContain(victim);
+    expect(culled.state.money).toBe(40 - PRICES.cull);
+    expect(buyService(culled.state, 0, allStones(culled.state)[0].id, null).reason).toBe('sold');
+    const target = allStones(culled.state)[0];
+    const color = other.id === 'carve' || other.id === 'dye' ? (target.color === 'red' ? 'blue' : 'red') : null;
+    const second = buyService(culled.state, 1, other.id === 'carve' ? null : target.id, color);
+    expect(second.ok).toBe(true);
+    expect(second.state.shop?.services.map((offer) => offer.sold)).toEqual([true, true]);
   });
 
   it('dyes a stone without resetting its value or enhancements', () => {
@@ -92,9 +111,9 @@ describe('workshop', () => {
         ? { ...stone, type: 'ruby' as const, enhancements: ['prism' as const], baseValue: 24 }
         : stone),
     };
-    expect(buyService(state, id, 'red').reason).toBe('same-color');
-    expect(state.shop?.service?.sold).toBe(false);
-    const dyed = buyService(state, id, 'blue');
+    expect(buyService(state, 0, id, 'red').reason).toBe('same-color');
+    expect(state.shop?.services[0]?.sold).toBe(false);
+    const dyed = buyService(state, 0, id, 'blue');
     const stone = findStone(dyed.state, id);
     expect(stone).toMatchObject({ color: 'blue', type: 'ruby', baseValue: 24, enhancements: ['prism'] });
     const next = leaveShop(dyed.state);
@@ -113,7 +132,7 @@ describe('workshop', () => {
         ? { ...stone, type: 'ruby' as const, enhancements: ['mercury' as const, 'prism' as const], baseValue: 86 }
         : stone),
     };
-    const copied = buyService(state, id, null);
+    const copied = buyService(state, 0, id, null);
     expect(copied.state.money).toBe(33);
     const duplicate = findStone(copied.state, 's16');
     expect(duplicate).toMatchObject({
@@ -127,8 +146,8 @@ describe('workshop', () => {
 
     const polished = buyService({
       ...copied.state,
-      shop: { ...copied.state.shop!, service: { id: 'polish', sold: false } },
-    }, 's16', null);
+      shop: { ...copied.state.shop!, services: [{ id: 'polish', sold: false }] },
+    }, 0, 's16', null);
     expect(findStone(polished.state, 's16').baseValue).toBe(96);
     expect(findStone(polished.state, id).baseValue).toBe(86);
 
@@ -144,18 +163,18 @@ describe('workshop', () => {
   it('polishes repeatedly and lets the new value score', () => {
     let state = shopped(5, 'polish', 9);
     const reds = colorsBySize(state)[0].ids;
-    state = buyService(state, reds[0], null).state;
+    state = buyService(state, 0, reds[0], null).state;
     expect(state.money).toBe(6);
     state = buyService({
       ...state,
-      shop: { ...state.shop!, service: { id: 'polish', sold: false } },
-    }, reds[0], null).state;
+      shop: { ...state.shop!, services: [{ id: 'polish', sold: false }] },
+    }, 0, reds[0], null).state;
     expect(findStone(state, reds[0]).baseValue).toBe(30);
     expect(buyService({
       ...state,
       money: 2,
-      shop: { ...state.shop!, service: { id: 'polish', sold: false } },
-    }, reds[1], null).reason).toBe('funds');
+      shop: { ...state.shop!, services: [{ id: 'polish', sold: false }] },
+    }, 0, reds[1], null).reason).toBe('funds');
 
     const round = leaveShop(state);
     const blues = colorsBySize(round)[1].ids;
@@ -185,15 +204,17 @@ describe('workshop', () => {
     expect(placed.state.actions).toBe(run.actions - 1);
   });
 
-  it('offers each service from a full collection', () => {
+  it('always offers a cull, and draws the other service from the rest', () => {
     const seen = new Set<ServiceId>();
     for (let seed = 1; seed <= 40; seed += 1) {
       const opened = setTarget(createRun(seed), 0);
-      const id = opened.shop?.service?.id;
+      expect(opened.shop?.services[0]).toEqual({ id: 'cull', sold: false });
+      expect(opened.shop?.services).toHaveLength(2);
+      const id = opened.shop?.services[1]?.id;
       if (id) seen.add(id);
       expect(opened.shop?.stones).toHaveLength(3);
       expect(opened.shop?.mastery).toHaveLength(2);
     }
-    expect([...seen].sort()).toEqual(['carve', 'cull', 'dye', 'polish', 'replicate']);
+    expect([...seen].sort()).toEqual(['carve', 'dye', 'polish', 'replicate']);
   });
 });

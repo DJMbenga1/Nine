@@ -447,9 +447,10 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   };
 }
 
-export function buyService(state: GameState, stoneId: string | null, color: Color | null): ActionResult {
-  if (state.phase !== 'shop' || !state.shop?.service) return fail(state, 'bad-shop');
-  const offer = state.shop.service;
+export function buyService(state: GameState, offerIndex: number, stoneId: string | null, color: Color | null): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  const offer = state.shop.services[offerIndex];
+  if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
   const price = servicePrice(state, offer.id);
   if (state.money < price) return fail(state, 'funds');
@@ -461,7 +462,7 @@ export function buyService(state: GameState, stoneId: string | null, color: Colo
   if (offer.id === 'carve' && !color) return fail(state, 'bad-hand');
 
   const shop = cloneShop(state.shop);
-  shop.service = { ...offer, sold: true };
+  shop.services[offerIndex] = { ...offer, sold: true };
   const paid = pay(state, PRICES[offer.id], true);
   let next: GameState = { ...state, money: paid.money, memory: paid.memory, shop };
   if (offer.id === 'carve' && color) {
@@ -944,7 +945,8 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
   );
   const engraved = shuffle(relics.rng, openEngravings);
   const studies = shuffle(engraved.rng, FORMATION_IDS);
-  const openServices = SERVICE_IDS.filter((id) => serviceHasTarget(state, id));
+  // A cull is always on the counter; the other service is drawn from the rest.
+  const openServices = SERVICE_IDS.filter((id) => id !== 'cull' && serviceHasTarget(state, id));
   const services = shuffle(studies.rng, openServices);
   let rng = services.rng;
   const stock = [0, 1].map((index) => {
@@ -960,7 +962,7 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
       relics: relics.ids.map((id) => ({ id, sold: false })),
       engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
       mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
-      service: services.items[0] ? { id: services.items[0], sold: false } : null,
+      services: [{ id: 'cull', sold: false }, ...services.items.slice(0, 1).map((id) => ({ id, sold: false }))],
     },
   };
 }
@@ -968,9 +970,7 @@ function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
 function serviceHasTarget(state: GameState, id: ServiceId): boolean {
   const stones = allStones(state);
   if (id === 'carve') return true;
-  if (stones.length === 0) return false;
-  if (id === 'cull') return stones.length > MIN_BAG;
-  return true;
+  return stones.length > 0;
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {
@@ -1221,7 +1221,7 @@ function cloneShop(shop: Shop): Shop {
     relics: shop.relics.map((offer) => ({ ...offer })),
     engravings: shop.engravings.map((offer) => ({ ...offer })),
     mastery: shop.mastery.map((offer) => ({ ...offer })),
-    service: shop.service ? { ...shop.service } : null,
+    services: shop.services.map((offer) => ({ ...offer })),
   };
 }
 

@@ -597,22 +597,22 @@ describe('shop, services, and a played action', () => {
         relics: [],
         engravings: [],
         mastery: [],
-        service: { id: 'polish' as const, sold: false },
+        services: [{ id: 'polish' as const, sold: false }],
       },
     };
-    const refused = buyService(shopping, null, null);
+    const refused = buyService(shopping, 0, null, null);
     expect(refused.ok).toBe(false);
     expect(refused.state.money).toBe(10);
     expect(refused.state.memory.bargain).toBe(false);
-    const polished = buyService(refused.state, stoneId, null);
+    const polished = buyService(refused.state, 0, stoneId, null);
     expect(polished.ok).toBe(true);
     expect(polished.state.money).toBe(10);
     expect(polished.state.memory.bargain).toBe(true);
     expect(polished.state.bag.find((entry) => entry.id === stoneId)?.baseValue).toBe(20);
     const charged = buyService({
       ...polished.state,
-      shop: { ...polished.state.shop!, service: { id: 'polish', sold: false } },
-    }, polished.state.bag.find((entry) => entry.id !== stoneId)?.id ?? stoneId, null);
+      shop: { ...polished.state.shop!, services: [{ id: 'polish', sold: false }] },
+    }, 0, polished.state.bag.find((entry) => entry.id !== stoneId)?.id ?? stoneId, null);
     expect(charged.state.money).toBe(10 - PRICES.polish);
 
     const next = leaveShop({ ...shopping, memory: { ...shopping.memory, spent: 12 } });
@@ -637,11 +637,11 @@ describe('shop, services, and a played action', () => {
         relics: [],
         engravings: [],
         mastery: [],
-        service: { id: 'replicate', sold: false },
+        services: [{ id: 'replicate', sold: false }],
       },
     }, 0);
     expect(bought.state.bag.at(-1)?.baseValue).toBe(30);
-    const copied = buyService(bought.state, rich[0].id, null);
+    const copied = buyService(bought.state, 0, rich[0].id, null);
     expect(copied.state.bag.at(-1)?.baseValue).toBe(100);
     expect(copied.state.bag.at(-1)?.id).not.toBe(rich[0].id);
 
@@ -656,7 +656,7 @@ describe('shop, services, and a played action', () => {
         relics: [],
         engravings: [],
         mastery: [],
-        service: null,
+        services: [],
       },
     }, 0, run.bag[1].id);
     const inscribed = cut.state.bag.find((entry) => entry.id === run.bag[1].id);

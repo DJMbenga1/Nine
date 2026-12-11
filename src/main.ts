@@ -87,6 +87,8 @@ interface Session {
   bagOpen: boolean;
   ledgerOpen: boolean;
   picking: Model['picking'];
+  /** The ware on the showing card: chosen, not yet bought. */
+  ware: Model['ware'];
   animating: boolean;
   /** The figure on the odometer, exact: it counts up beat by beat and ends on the score. */
   shownScore: string;
@@ -164,6 +166,7 @@ const session: Session = {
   bagOpen: false,
   ledgerOpen: false,
   picking: null,
+  ware: null,
   animating: false,
   shownScore: '0',
   scorePulse: false,
@@ -410,33 +413,34 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.game = result.state;
     sold('relic', offer);
   },
-  buyService() {
+  buyService(offer) {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || !game.shop?.service || game.shop.service.sold) return;
-    session.picking = { kind: 'service', stoneId: null, color: null };
+    const item = game?.phase === 'shop' ? game.shop?.services[offer] : undefined;
+    if (!item || item.sold) return;
+    session.picking = { kind: 'service', offer, stoneId: null, color: null };
     paint();
   },
   chooseServiceStone(id) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { kind: 'service', stoneId: id, color: picking.color };
+    session.picking = { ...picking, stoneId: id };
     paint();
   },
   chooseServiceColor(color) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { kind: 'service', stoneId: picking.stoneId, color };
+    session.picking = { ...picking, color };
     paint();
   },
   confirmService() {
     const game = session.game;
     const picking = session.picking;
     if (!game || picking?.kind !== 'service') return;
-    const result = buyService(game, picking.stoneId, picking.color);
+    const result = buyService(game, picking.offer, picking.stoneId, picking.color);
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
-    sold('service', 0);
+    sold('service', picking.offer);
   },
   cancelPick() {
     session.picking = null;
@@ -520,6 +524,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
     }
   },
+  chooseWare(kind, offer) {
+    if (session.game?.phase !== 'shop' || session.leaving) return;
+    const same = session.ware?.kind === kind && session.ware.offer === offer;
+    session.ware = same ? null : { kind, offer };
+    sound.page();
+    paint();
+  },
   examine() {
     // Now and then, not every time a ware is looked at.
     const now = performance.now();
@@ -559,6 +570,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || game.phase !== 'shop' || session.leaving) return;
     session.leaving = true;
     session.picking = null;
+    session.ware = null;
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
@@ -688,6 +700,7 @@ window.addEventListener('keydown', (event) => {
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking && !session.cutting) session.picking = null;
+    else if (session.ware && session.game?.phase === 'shop') session.ware = null;
     else return;
     paint();
     return;
@@ -781,6 +794,7 @@ function newRun(seed?: number) {
   if (session.screen === 'intro') sound.page();
   session.reveal = null;
   session.picking = null;
+  session.ware = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -808,6 +822,7 @@ function startRun() {
   session.sheetOpen = false;
   session.caseOpen = false;
   session.picking = null;
+  session.ware = null;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -1331,6 +1346,7 @@ function paint() {
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
   view.snatch(kind, offer);
+  session.ware = null;
   sound.buy();
   paint();
   const game = session.game;
@@ -1464,6 +1480,7 @@ function present(): Model {
     canEndRound: !!game && game.phase === 'playing' && game.holdRound && game.score >= game.target && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
+    ware: session.game?.phase === 'shop' ? session.ware : null,
     eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,

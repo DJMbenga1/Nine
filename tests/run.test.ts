@@ -228,7 +228,7 @@ describe('rounds, economy, and determinism', () => {
         ],
         engravings: [],
         mastery: [],
-        service: null,
+        services: [],
         stock: [],
       },
     };
