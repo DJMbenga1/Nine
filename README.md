@@ -29,7 +29,7 @@ Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts`
 
 | Preset | Address | What it is |
 | --- | --- | --- |
-| Playtest 4 (default) | `/` or `/?balance=playtest-4` | Relics priced by rarity and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and a fast climb from the Fourth. Playing well and buying relics at random keeps the Ninth about one Attempt in five; shopping for a build, a little under one in two. See [docs/balance-playtest-4.md](docs/balance-playtest-4.md). |
+| Playtest 4 (default) | `/` or `/?balance=playtest-4` | Relics priced by rarity and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and a fast climb from the Fourth. Buying relics at random keeps the Ninth about one Attempt in fourteen, or one in five when played as well as the lab can; shopping for a build, about two in five. See [docs/balance-playtest-4.md](docs/balance-playtest-4.md). |
 | Playtest 2 | `/?balance=playtest-2` | Each target half again the last, from 100, and every relic $5. A practitioner who never shops is out by about the Fifth; one who shops has a real Ninth to face. |
 | Playtest 3 | `/?balance=playtest-3` | Playtest 2 with the middle about a quarter higher (IV to VIII: 420, 650, 975, 1440, 2000), relics at $6 and The Hollow's Ninth at 1000. Losses spread over V to IX instead of gathering at the Ninth. See [docs/balance-report.md](docs/balance-report.md). |
 | Playtest 2, steep | `/?balance=playtest-2-steep` | The same climb, with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow). |

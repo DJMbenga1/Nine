@@ -141,11 +141,10 @@ Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, no
   - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550, with The Hollow's Ninth at 620. The curve was set under the curio case.
 - **What the lab found** in real Attempts on 144 seeds:
   - `random`, `hoarder` and `casual-hoarder` keep the Ninth 0% of the time.
-  - `newcomer` and `drifter` keep it 4–7%.
-  - `casual-collector` keeps it 14%.
-  - `tactician` and `collector`, which play as well as the search but buy relics relic-first or at random, keep it 15–20%.
-  - `casual` keeps it 27%.
-  - `expert` and `builder` keep it 42–45%.
+  - `newcomer`, `casual-collector`, `tactician` and `drifter` keep it 2–9%.
+  - `collector`, which plays as well as the search but buys random relics, keeps it 19%.
+  - `casual` keeps it 24%.
+  - `expert` and `builder` keep it 40–41%.
 
 The details are in the [Playtest 4 report](balance-playtest-4.md).
 
