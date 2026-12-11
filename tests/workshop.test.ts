@@ -227,12 +227,12 @@ describe('workshop', () => {
           'stock',
           'relic',
           shop.bays?.[2].kind === 'service' ? 'service' : 'stone',
-          shop.bays?.[3].kind === 'engraving' ? 'engraving' : 'mastery',
+          shop.bays?.[3].kind === 'engraving' || shop.bays?.[3].kind === 'relic' ? shop.bays[3].kind : 'mastery',
         ]);
         // One ware a bay: the cull and at most one other service, one inscription, one study.
         expect(shop.services.length).toBeLessThanOrEqual(2);
         expect(shop.stones.length + shop.services.length - 1).toBe(1);
-        expect(shop.mastery.length + shop.engravings.length).toBe(1);
+        expect(shop.mastery.length + shop.engravings.length).toBe(shop.bays?.[3].kind === 'relic' ? 0 : 1);
         for (const offer of shop.services.slice(1)) {
           expect(offer.id).not.toBe('cull');
           seen.add(offer.id);

@@ -22,6 +22,8 @@ The balance should challenge a practitioner and stay fun, and an Attempt should 
 
 The beam search sees the bag, which no person can. Treat `hoarder` and `expert` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people.
 
+The three who shop also restock the Workshop's case when nothing in it is worth buying: at most four times a visit, and only while $3 stays in the purse after the fee (`restock` in `POLICIES`). A restock shows as `restock` in what was bought.
+
 Two modes:
 
 - **Attempts** are played for real: a Measure ends when its target is reached, and the Attempt ends on the first Measure lost.
@@ -107,6 +109,20 @@ The same climb with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollo
 | `expert` | 27/36 | 67/72 (93%) |
 
 Its losses gather at IX. That is a hard last gate; whether it is a good one is a question for people.
+
+## The curio case
+
+The figures above were found with the old counter, which set out about a dozen wares a visit. The Workshop is now a curio case of four bays, with a restock, so the lab ran the shoppers again under Playtest 2, on seeds 1–36. Attempts won:
+
+| Workshop | `newcomer` | `casual` | `expert` |
+| --- | --- | --- | --- |
+| The old counter | 19/36 | 28/36 | 31/36 |
+| The case, never restocked | 6/36 | 7/36 | 24/36 |
+| The case, restocked when nothing suits | 6/36 | 21/36 | 29/36 |
+| The case with a second relic in the fourth bay about a third of the time, restocked | **14/36** | **24/36** | **34/36** |
+| The same, with the first restock of a visit at $1 | 15/36 | 23/36 | 32/36 |
+
+Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). A cheaper first restock made no difference the lab could see, so a restock still costs $2, then $4, $6 and so on.
 
 ## Caveats
 

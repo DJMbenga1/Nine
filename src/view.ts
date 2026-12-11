@@ -3492,7 +3492,7 @@ function restockMarkup(model: Model): string {
 
 /**
  * The Workshop's curio case, held up on the counter in front of him: four bays under their brass
- * plates (a stone, a relic, an inscription or a service, a study or an engraving), and any relic an
+ * plates (a stone, a relic, an inscription or a service, a study or an engraving or a second relic), and any relic an
  * Omen earned, under a plate of its own. To one side, what you carry and the cull; to the other,
  * what is coming, the Measure's receipt, the purse, the restock key and the way back down.
  */

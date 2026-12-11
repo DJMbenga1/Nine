@@ -7,7 +7,8 @@
  *   1. a new stone;
  *   2. a relic;
  *   3. an inscription or a service (never the cull, which stands apart on every visit);
- *   4. a study or an engraving.
+ *   4. a study, an engraving or, about a third of the time, a second relic (one case in four bays
+ *      was too few relics to meet the later targets; see docs/balance-lab.md).
  *
  * A bay whose categories have nothing usable left takes a stand-in from its fallback list. Relics
  * an Omen earned are drawn once when the visit opens and kept apart (`shop.bonus`).
@@ -58,7 +59,7 @@ export const WORKSHOP_CONFIG = {
     { kinds: [{ kind: 'stock', weight: 1 }], fallback: ['stock'] },
     { kinds: [{ kind: 'relic', weight: 1 }], fallback: ['stone', 'engraving', 'service', 'mastery', 'stock'] },
     { kinds: [{ kind: 'stone', weight: 60 }, { kind: 'service', weight: 40 }], fallback: ['engraving', 'mastery', 'relic', 'stock'] },
-    { kinds: [{ kind: 'mastery', weight: 60 }, { kind: 'engraving', weight: 40 }], fallback: ['stone', 'service', 'relic', 'stock'] },
+    { kinds: [{ kind: 'mastery', weight: 40 }, { kind: 'engraving', weight: 27 }, { kind: 'relic', weight: 33 }], fallback: ['stone', 'service', 'relic', 'stock'] },
   ] as readonly { kinds: readonly { kind: ShopWareKind; weight: number }[]; fallback: readonly ShopWareKind[] }[],
   /** The n-th restock of a visit (from 0) costs base + step * n. */
   restock: { base: 2, step: 2 },

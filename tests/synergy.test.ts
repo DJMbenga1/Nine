@@ -568,9 +568,9 @@ describe('shop, services, and a played action', () => {
     const counts = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
     for (let seed = 1; seed <= 180; seed++) {
       let state = shopOf(seed);
-      // The case holds one relic; each restock draws it again by the same rarity weights.
+      // The case holds one relic, or two when the fourth bay holds one; each restock draws again by the same rarity weights.
       for (let restock = 0; restock < 3; restock++) {
-        expect(state.shop?.relics).toHaveLength(1);
+        expect(state.shop?.relics).toHaveLength((state.shop?.bays ?? []).filter((bay) => bay.kind === 'relic').length);
         for (const offer of state.shop?.relics ?? []) counts[RELIC_DEFS[offer.id].rarity] += 1;
         state = restockShop({ ...state, money: 99 }).state;
       }
@@ -582,7 +582,7 @@ describe('shop, services, and a played action', () => {
 
     const owned = RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity !== 'legendary');
     const legendary = shopOf(9, owned).shop?.relics ?? [];
-    expect(legendary).toHaveLength(1);
+    expect(legendary.length).toBeGreaterThanOrEqual(1);
     expect(legendary.every((offer) => RELIC_DEFS[offer.id].rarity === 'legendary')).toBe(true);
     expect(shopOf(4, ['opening-move']).shop?.relics.some((offer) => offer.id === 'opening-move')).toBe(false);
   });

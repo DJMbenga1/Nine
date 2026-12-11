@@ -675,6 +675,11 @@ describe('Final Omens', () => {
   });
 });
 
+/** Relics in the case's own bays: the relic bay's, and the fourth bay's when it holds one. */
+function caseRelics(state: GameState): number {
+  return (state.shop?.bays ?? []).filter((bay) => bay.kind === 'relic').length;
+}
+
 describe('rewards, reveals and the Attempt', () => {
   it('reveals each Omen ahead of time and pays for keeping it', () => {
     let state = plainRun(11);
@@ -689,8 +694,8 @@ describe('rewards, reveals and the Attempt', () => {
     expect(paid.challenge.overcome).toEqual([3]);
     expect(paid.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.lesser);
     expect(paid.money).toBe(money + paid.lastReward + CHALLENGE_CONFIG.rewards.lesser);
-    // The case holds its one relic; a Lesser Omen earns no relic of its own.
-    expect(paid.shop?.relics).toHaveLength(1);
+    // The case holds its own relics (one, or two when the fourth bay holds one); a Lesser Omen earns none.
+    expect(paid.shop?.relics).toHaveLength(caseRelics(paid));
     expect(paid.shop?.bonus).toHaveLength(0);
 
     state = reach(paid, 5);
@@ -701,9 +706,9 @@ describe('rewards, reveals and the Attempt', () => {
     expect(state.challenge.overcome).toEqual([3, 6]);
     expect(state.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.greater);
     // A Greater Omen earns a relic that stands apart from the case.
-    expect(state.shop?.relics).toHaveLength(1);
+    expect(state.shop?.relics).toHaveLength(caseRelics(state));
     expect(state.shop?.bonus).toHaveLength(1);
-    expect(state.shop?.relics[0].id).not.toBe(state.shop?.bonus?.[0].id);
+    expect(state.shop?.relics.map((offer) => offer.id)).not.toContain(state.shop?.bonus?.[0].id);
     expect(state.challenge.revealed).toEqual([3, 6, 9]);
 
     state = reach(state, 9);
@@ -717,7 +722,7 @@ describe('rewards, reveals and the Attempt', () => {
     const before = state.money;
     state = setTarget(state, 0);
     expect(state.money).toBe(before + state.lastReward + CHALLENGE_CONFIG.rewards.endless);
-    expect(state.shop?.relics).toHaveLength(1);
+    expect(state.shop?.relics).toHaveLength(caseRelics(state));
     expect(state.shop?.bonus).toHaveLength(1);
   });
 

@@ -136,12 +136,13 @@ describe('rounds, economy, and determinism', () => {
     state = setTarget(state, 0);
     expect(state.phase).toBe('shop');
     expect(state.money).toBe(6 + clearReward(BALANCE.actions[0]));
-    // Four bays: a stone, a relic, an inscription or service, a study or engraving; the cull apart.
+    // Four bays: a stone, a relic, an inscription or service, a study, engraving or second relic; the cull apart.
     expect(state.shop?.bays).toHaveLength(4);
+    const second = state.shop!.bays![3].kind === 'relic';
     expect(state.shop?.stock).toHaveLength(1);
-    expect(state.shop?.relics).toHaveLength(1);
+    expect(state.shop?.relics).toHaveLength(second ? 2 : 1);
     expect(state.shop!.stones.length + state.shop!.services.length).toBe(2);
-    expect(state.shop!.engravings.length + state.shop!.mastery.length).toBe(1);
+    expect(state.shop!.engravings.length + state.shop!.mastery.length).toBe(second ? 0 : 1);
     expect(state.bag).toHaveLength(15);
 
     const again = setTarget(createRun(21), 0);

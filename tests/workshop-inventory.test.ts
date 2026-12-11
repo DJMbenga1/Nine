@@ -79,30 +79,37 @@ describe('the curio case', () => {
       expect(bays[0].kind).toBe('stock');
       expect(bays[1].kind).toBe('relic');
       expect(['stone', 'service']).toContain(bays[2].kind);
-      expect(['mastery', 'engraving']).toContain(bays[3].kind);
+      expect(['mastery', 'engraving', 'relic']).toContain(bays[3].kind);
       expect(shop.services[0]).toEqual({ id: 'cull', sold: false });
       expect(new Set(face(shop)).size).toBe(4);
       expect(shop.stock).toHaveLength(1);
-      expect(shop.relics).toHaveLength(1);
-      expect(shop.stones.length + shop.services.length + shop.engravings.length + shop.mastery.length).toBe(3);
+      // The relic bay's, and now and then a second in the fourth bay.
+      const second = bays[3].kind === 'relic';
+      expect(shop.relics).toHaveLength(second ? 2 : 1);
+      expect(shop.stones.length + shop.services.length + shop.engravings.length + shop.mastery.length).toBe(second ? 2 : 3);
       expect(shop.visit).toEqual({ restocks: 0, studied: false, served: [] });
     }
   });
 
-  it('offers studies somewhat more often than engravings, and inscriptions more than services', () => {
+  it('offers studies somewhat more often than engravings, now and then a second relic, and inscriptions more than services', () => {
     let study = 0;
     let engraving = 0;
+    let relic = 0;
     let inscription = 0;
     let service = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const bays = baysOf(visit(seed).shop!);
       if (bays[3].kind === 'mastery') study++;
-      else engraving++;
+      else if (bays[3].kind === 'engraving') engraving++;
+      else relic++;
       if (bays[2].kind === 'stone') inscription++;
       else service++;
     }
     expect(study).toBeGreaterThan(engraving);
-    expect(engraving).toBeGreaterThan(60);
+    expect(engraving).toBeGreaterThan(50);
+    // About a third of the fourth bays.
+    expect(relic).toBeGreaterThan(70);
+    expect(relic).toBeLessThan(130);
     expect(inscription).toBeGreaterThan(service);
     expect(service).toBeGreaterThan(60);
   });
@@ -140,10 +147,13 @@ describe('the curio case', () => {
     const types = new Set(draws(inscribed, 80, 'stone'));
     expect([...types]).toEqual(['sapphire']);
 
-    // Every point carries every engraving: no engraving, and the fourth bay holds a study.
+    // Every point carries every engraving: no engraving, and the fourth bay holds a study or a relic.
     const engraved = { ...base, engravings: base.engravings.map(() => [...ENGRAVING_IDS]) };
     expect(draws(engraved, 80, 'engraving')).toHaveLength(0);
-    expect(draws(engraved, 80, 'mastery')).toHaveLength(80);
+    for (let seed = 1; seed <= 80; seed++) {
+      const fourth = baysOf(rollBays(engraved, { state: seed * 7919 }, null).shop)[3];
+      expect(['mastery', 'relic']).toContain(fourth.kind);
+    }
   });
 
   it('draws the same case whether or not the practitioner can afford it', () => {
