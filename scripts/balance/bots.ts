@@ -9,13 +9,12 @@
  *   buys the best value for money while it helps.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicsFull, stoneSignature } from '../../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPriceFor, stoneSignature } from '../../src/game/defs';
 import {
   allStones,
   buyEngraving,
   buyMastery,
   buyRelic,
-  releaseRelic,
   buyService,
   buyStock,
   buyStone,
@@ -311,25 +310,9 @@ export function purchases(state: GameState): Purchase[] {
   const junctions = geometry.points.map((point) => point.id).sort((a, b) => (geometry.millsAt[b]?.length ?? 0) - (geometry.millsAt[a]?.length ?? 0));
 
   shop.relics.forEach((offer, index) => {
-    if (offer.sold || state.relics.includes(offer.id) || relicsFull(state)) return;
-    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: BALANCE.relicPrice, buy: (s) => buyRelic(s, index) });
+    if (offer.sold || state.relics.includes(offer.id)) return;
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPriceFor(state), buy: (s) => buyRelic(s, index) });
   });
-  // With every place taken, a relic on the counter can replace one held: set the old aside, buy the new.
-  if (relicsFull(state)) {
-    shop.relics.forEach((offer, index) => {
-      if (offer.sold || state.relics.includes(offer.id)) return;
-      for (const held of state.relics) {
-        out.push({
-          label: `relic ${offer.id} for ${held}`, kind: 'swap', id: offer.id, price: BALANCE.relicPrice,
-          buy: (s) => {
-            if (s.money < BALANCE.relicPrice) return { ok: false, state: s, reason: 'funds' };
-            const released = releaseRelic(s, held);
-            return released.ok ? buyRelic(released.state, index) : released;
-          },
-        });
-      }
-    });
-  }
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
@@ -401,17 +384,6 @@ export interface ShopLog {
  * Buy what most improves the next Measure for its price, one ware at a time, while a ware still
  * helps by at least `threshold` of the Measure's score. Leaves the Workshop afterwards.
  */
-/**
- * The gain a relic must promise before a weighing shopper buys it. With no limit on relics it is
- * the usual bar; when places are limited the bar rises as they fill, from a twentieth of the
- * outlook on an empty shelf to nearly a seventh with one place left.
- */
-function relicFloor(state: GameState, base: number, threshold: number): number {
-  const usual = Math.max(1, base * threshold);
-  if (BALANCE.relicSlots === null) return usual;
-  return Math.max(usual, base * (0.05 + (0.1 * state.relics.length) / Math.max(1, BALANCE.relicSlots)));
-}
-
 export function shopByOutlook(state: GameState, opts: { rollouts: number; picks: number; threshold: number }): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
@@ -426,10 +398,7 @@ export function shopByOutlook(state: GameState, opts: { rollouts: number; picks:
       const gain = outlook(bought.state, opts.rollouts, salt) - base;
       if (pick === 0) log.appraisals.push({ kind: purchase.kind, id: purchase.id, price: purchase.price, gain: Math.round(gain) });
       const rate = gain / Math.max(1, purchase.price);
-      // A swap gives up what the old relic was worth, so its gain is already net: a twentieth keeps it from churning.
-      const floor = purchase.kind === 'relic' ? relicFloor(current, base, opts.threshold)
-        : purchase.kind === 'swap' ? Math.max(1, base * Math.max(opts.threshold, 0.05))
-        : Math.max(1, base * opts.threshold);
+      const floor = Math.max(1, base * opts.threshold);
       if (gain > floor && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
     }
     if (!chosen) break;

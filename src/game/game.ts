@@ -34,7 +34,7 @@ import {
   measureTargetExact,
   targetExactForRound,
   targetForRound,
-  relicsFull,
+  relicPriceFor,
 } from './defs';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
@@ -427,14 +427,14 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const offer = state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  if (state.money < BALANCE.relicPrice) return fail(state, 'funds');
+  const price = relicPriceFor(state);
+  if (state.money < price) return fail(state, 'funds');
   if (state.relics.includes(offer.id)) return fail(state, 'relic-owned');
-  if (relicsFull(state)) return fail(state, 'relics-full');
 
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
-  const paid = pay(state, BALANCE.relicPrice);
+  const paid = pay(state, price);
   return {
     ok: true,
     state: {
@@ -554,16 +554,6 @@ export function setHoldRound(state: GameState, hold: boolean): GameState {
 export function endRound(state: GameState): GameState {
   if (state.phase !== 'playing' || cmpExact(state.scoreExact || state.score, goalOf(state)) < 0) return state;
   return payRound(state).state;
-}
-
-/**
- * Set a relic aside in the Workshop to make room for another. It leaves the case for the rest of
- * the Attempt, and nothing is paid back.
- */
-export function releaseRelic(state: GameState, id: RelicId): ActionResult {
-  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  if (!state.relics.includes(id)) return fail(state, 'relic-missing');
-  return { ok: true, state: { ...state, relics: state.relics.filter((held) => held !== id) } };
 }
 
 export function grantMoney(state: GameState, amount: number): GameState {

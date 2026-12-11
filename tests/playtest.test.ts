@@ -8,6 +8,7 @@ import {
   useBalance,
   actionsForRound,
   measureTargetExact,
+  relicPriceFor,
   targetExactForRound,
   targetForRound,
 } from '../src/game/defs';
@@ -15,7 +16,6 @@ import {
   activeRelics,
   allStones,
   buyRelic,
-  releaseRelic,
   continueEndless,
   createRun,
   forceChallenge,
@@ -224,29 +224,24 @@ describe('balance presets', () => {
     }
   });
 
-  it('can limit the relics kept: a full shelf refuses another', () => {
-    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicSlots).toBeNull();
-    useBalance({ relicSlots: 1 });
+  it('can make each relic dearer for every relic held, with no limit on how many', () => {
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPriceStep).toBe(0);
+    useBalance({ relicPrice: 4, relicPriceStep: 2 });
     try {
       const shop = setTarget(createRun(5), 0);
       const offers = shop.shop!.relics.map((offer, index) => index).filter((index) => !shop.relics.includes(shop.shop!.relics[index].id));
       expect(offers.length).toBeGreaterThanOrEqual(2);
-      const first = buyRelic({ ...shop, relics: [], money: 20 }, offers[0]);
+      const start = { ...shop, relics: [], money: 20 };
+      expect(relicPriceFor(start)).toBe(4);
+      const first = buyRelic(start, offers[0]);
       expect(first.ok).toBe(true);
+      expect(first.state.money).toBe(16);
+      expect(relicPriceFor(first.state)).toBe(6);
+      expect(buyRelic({ ...first.state, money: 5 }, offers[1]).ok).toBe(false);
       const second = buyRelic(first.state, offers[1]);
-      expect(second.ok).toBe(false);
-      expect(second.state.money).toBe(first.state.money);
-      expect(second.state.relics).toHaveLength(1);
-      // Setting the first aside makes room, and nothing is paid back.
-      const kept = first.state.relics[0];
-      const released = releaseRelic(first.state, kept);
-      expect(released.ok).toBe(true);
-      expect(released.state.relics).toEqual([]);
-      expect(released.state.money).toBe(first.state.money);
-      expect(releaseRelic(released.state, kept).ok).toBe(false);
-      expect(buyRelic(released.state, offers[1]).ok).toBe(true);
-      // Only in the Workshop.
-      expect(releaseRelic({ ...first.state, phase: 'playing' }, kept).ok).toBe(false);
+      expect(second.ok).toBe(true);
+      expect(second.state.money).toBe(10);
+      expect(second.state.relics).toHaveLength(2);
     } finally {
       useBalance(DEFAULT_BALANCE);
     }

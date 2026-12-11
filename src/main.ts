@@ -22,7 +22,6 @@ import {
   buyEngraving,
   buyMastery,
   buyRelic,
-  releaseRelic,
   buyService,
   buyStock,
   buyStone,
@@ -91,8 +90,6 @@ interface Session {
   reckoning: Reckoned | null;
   sheetOpen: boolean;
   caseOpen: boolean;
-  /** The relic the player asked to set aside, waiting for a second word. */
-  releasing: RelicId | null;
   debug: boolean;
   selectedHand: number | null;
   selectedPos: number | null;
@@ -172,7 +169,6 @@ const session: Session = {
   reckoning: null,
   sheetOpen: false,
   caseOpen: false,
-  releasing: null,
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
   selectedPos: null,
@@ -301,7 +297,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   openCase() {
     if (session.animating || session.screen !== 'play' || introShowing()) return;
     session.caseOpen = !session.caseOpen;
-    session.releasing = null;
     session.sheetOpen = false;
     session.bagOpen = false;
     session.ledgerOpen = false;
@@ -310,26 +305,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   closeCase() {
     session.caseOpen = false;
-    session.releasing = null;
-    paint();
-  },
-  releaseRelic(id) {
-    const game = session.game;
-    if (!game || game.phase !== 'shop' || !session.caseOpen) return;
-    if (session.releasing !== id) {
-      session.releasing = id;
-      paint();
-      return;
-    }
-    const result = releaseRelic(game, id);
-    session.releasing = null;
-    if (!result.ok) return;
-    session.game = result.state;
-    sound.page();
-    paint();
-  },
-  keepRelic() {
-    session.releasing = null;
     paint();
   },
   toggleDebug() {
@@ -1488,7 +1463,6 @@ function present(): Model {
     reckoning: session.screen === 'play' ? session.reckoning : null,
     sheetOpen: session.sheetOpen && !!session.reckoning && !session.animating && session.screen === 'play',
     caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
-    releasing: session.releasing,
     quip: session.quip,
     chain: session.chain,
     greeting: game?.phase === 'shop' ? arrive(game) : null,

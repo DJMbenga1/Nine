@@ -49,7 +49,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicsFull } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPriceFor } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -102,8 +102,6 @@ export interface Model {
   sheetOpen: boolean;
   /** The case: every relic held, at full size, with what each does and whether it is in effect. */
   caseOpen: boolean;
-  /** The relic the player asked to set aside, waiting for a second word. */
-  releasing: RelicId | null;
   debug: boolean;
   /** Playtest notes on the closing record: whether they are offered, and whether they were just copied. */
   playlogShown: boolean;
@@ -245,8 +243,6 @@ export interface Hooks {
   buyStock(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
-  releaseRelic(id: RelicId): void;
-  keepRelic(): void;
   buyEngraving(offer: number): void;
   buyService(offer: number): void;
   chooseServiceStone(id: string): void;
@@ -480,8 +476,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'case') hooks.openCase();
     else if (act === 'close-case') hooks.closeCase();
-    else if (act === 'release-relic') hooks.releaseRelic((actEl.dataset.relic ?? '') as RelicId);
-    else if (act === 'keep-relic') hooks.keepRelic();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
@@ -1745,7 +1739,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
-      if (count) count.textContent = BALANCE.relicSlots !== null ? `${next.relics.length}/${BALANCE.relicSlots}` : next.relics.length ? String(next.relics.length) : '';
+      if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
       fitRelics(host, next.relics.length);
       // On the first paint of the table the rack has no height yet: fit again once it has.
       const held = next.relics.length;
@@ -1771,8 +1765,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const density = RACK[step];
       host.dataset.density = density.name;
       host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
-      // With a limit on relics, the rack has exactly that many sockets.
-      const sockets = BALANCE.relicSlots !== null ? Math.max(count, BALANCE.relicSlots) : Math.max(6, Math.ceil(count / density.cols) * density.cols);
+      const sockets = Math.max(6, Math.ceil(count / density.cols) * density.cols);
       host.insertAdjacentHTML('beforeend', '<span class="medal empty" aria-hidden="true"></span>'.repeat(sockets - count));
     };
     apply();
@@ -1935,7 +1928,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}:${next.phase}:${next.releasing ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -3118,28 +3111,18 @@ function caseMarkup(model: Model): string {
     .filter((rarity) => counts[rarity] > 0)
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
     .join(' · ');
-  // With a limit on relics, one can be set aside in the Workshop to make room: a second word confirms it.
-  const releasable = model.phase === 'shop' && BALANCE.relicSlots !== null;
-  const release = (id: RelicId) => {
-    if (!releasable) return '';
-    if (model.releasing !== id) return `<p class="case-release"><button type="button" class="case-act" data-act="release-relic" data-relic="${id}">set it aside</button></p>`;
-    return `<p class="case-release armed">Set ${RELIC_DEFS[id].name} aside for the rest of the Attempt? Nothing is paid back. <button type="button" class="case-act" data-act="release-relic" data-relic="${id}">set it aside</button> · <button type="button" class="case-act" data-act="keep-relic">keep it</button></p>`;
-  };
   const entries = model.relics.map((id) => {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}${release(id)}</div>
+      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');
-  const slots = BALANCE.relicSlots;
-  const room = slots === null ? '' : `<p class="case-tally">Room for ${slots} relics beside your board${releasable ? '. In the Workshop a relic can be set aside to make room for another.' : '.'}</p>`;
   const count = model.relics.length;
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
-    ${room}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
     ${count ? `<ol class="case-list">${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
@@ -3365,7 +3348,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer),
       rule: def.effect,
-      price: BALANCE.relicPrice, sold: item.sold, why: relicsFull(model) ? 'no room' : short(BALANCE.relicPrice), verb: 'Buy', placard: 'kept beside your board',
+      price: relicPriceFor(model), sold: item.sold, why: short(relicPriceFor(model)), verb: 'Buy', placard: 'kept beside your board',
     };
   }
   if (kind === 'engraving') {
@@ -3424,11 +3407,7 @@ function shelfNote(model: Model, kind: WareKind): string {
   if (kind === 'stone') lines.push('You choose which of your stones takes it, then pay. A stone can carry more than one inscription.');
   if (kind === 'relic') {
     lines.push('Kept beside your board for the rest of the Attempt.');
-    const slots = BALANCE.relicSlots;
-    if (slots !== null) {
-      const left = Math.max(0, slots - model.relics.length);
-      lines.push(left === 0 ? `You keep ${slots} relics, and there is no room for another. Open the case to set one aside.` : `There is room beside your board for ${slots} relics: ${left} more.`);
-    }
+    if (BALANCE.relicPriceStep > 0) lines.push(`Each relic you hold makes the next $${BALANCE.relicPriceStep} dearer: the next is $${relicPriceFor(model)}.`);
     const extra = model.challenge.extraRelics;
     if (extra > 0) lines.push(`${extra === 1 ? 'One more relic is' : `${extra} more relics are`} on the shelf, for the Omen overcome.`);
   }
@@ -3492,9 +3471,6 @@ function denWaresMarkup(model: Model): string {
       ${SHELVES.filter((shelf) => shelf.wing === side).map(plate).join('')}
     </div>`;
   const bays = wares.map((facts) => bayMarkup(facts, seed + open.title.length * 13 + facts.offer * 7)).join('');
-  // With a limit on relics, the case opens from the Workshop too, to set one aside.
-  const caseKey = open.kind === 'relic' && BALANCE.relicSlots !== null && model.relics.length > 0
-    ? `<p class="curio-case"><button type="button" class="case-act" data-act="case">open the case · ${model.relics.length} of ${BALANCE.relicSlots}</button></p>` : '';
   const reward = model.challenge.reward > 0 ? `<br><span>the Omen paid $${model.challenge.reward} of it</span>` : '';
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">
       <div class="curio-rail" role="tablist" aria-label="Shelves of the case: for your bag, then for your board">${wing('bag')}<span class="curio-boss" aria-hidden="true"></span>${wing('board')}</div>
@@ -3502,7 +3478,7 @@ function denWaresMarkup(model: Model): string {
         ${bays || `<p class="curio-empty">${open.empty}</p>`}
       </div>
     </div>
-    <aside class="curio-note" aria-live="polite"><h3>${open.title}</h3><small>for your ${open.wing}</small><p>${shelfNote(model, open.kind)}</p>${caseKey}</aside>
+    <aside class="curio-note" aria-live="polite"><h3>${open.title}</h3><small>for your ${open.wing}</small><p>${shelfNote(model, open.kind)}</p></aside>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
       <p class="den-earned">Measure ${roman(model.round)}, complete<br>you earned <b>$${model.lastReward}</b>${reward}</p>

@@ -155,8 +155,8 @@ export interface BalanceConfig {
   clearReward: { base: number; cap: number };
   /** The price of every relic in the Workshop, whatever its rarity. */
   relicPrice: number;
-  /** The most relics a practitioner may buy and keep, or null for no limit. */
-  relicSlots: number | null;
+  /** How much dearer each relic is for every relic already held: 0 for one price throughout. */
+  relicPriceStep: number;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -191,7 +191,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicSlots: null,
+    relicPriceStep: 0,
   },
   'playtest-2-steep': {
     label: 'Playtest 2, steep',
@@ -205,11 +205,11 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicSlots: null,
+    relicPriceStep: 0,
   },
   'playtest-4': {
     label: 'Playtest 4',
-    note: 'Room for five relics, set one aside in the Workshop to make room, relics at $5, fewer actions late (twelve down to ten) and a steeper climb from the Fourth: a build chosen with care wins, buying every relic does not, and the last Measures ask for nearly every action.',
+    note: 'Fewer actions late (twelve down to ten) and a steeper climb from the Fourth: the last Measures ask for nearly every action. Work in progress.',
     targets: [100, 160, 260, 470, 760, 1150, 1450, 1750, 2100],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
     hollowNinthTarget: 840,
@@ -219,7 +219,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicSlots: 5,
+    relicPriceStep: 0,
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -233,7 +233,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 6,
-    relicSlots: null,
+    relicPriceStep: 0,
   },
   'playtest-1': {
     label: 'Playtest 1',
@@ -247,7 +247,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicSlots: null,
+    relicPriceStep: 0,
   },
   original: {
     label: 'Original',
@@ -261,7 +261,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicSlots: null,
+    relicPriceStep: 0,
   },
 };
 
@@ -281,9 +281,9 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
 /** The balance in play. Change it with useBalance, never field by field, so a whole preset applies at once. */
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
 
-/** Whether the balance in play limits relics and every place is taken. */
-export function relicsFull(holder: { relics: readonly string[] }): boolean {
-  return BALANCE.relicSlots !== null && holder.relics.length >= BALANCE.relicSlots;
+/** What the next relic costs the holder: the balance's price, and its step for each relic held. */
+export function relicPriceFor(holder: { relics: readonly string[] }): number {
+  return BALANCE.relicPrice + BALANCE.relicPriceStep * holder.relics.length;
 }
 
 /** The id of the preset in play, or 'custom' after an override. */
