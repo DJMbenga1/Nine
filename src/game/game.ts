@@ -556,6 +556,16 @@ export function endRound(state: GameState): GameState {
   return payRound(state).state;
 }
 
+/**
+ * Set a relic aside in the Workshop to make room for another. It leaves the case for the rest of
+ * the Attempt, and nothing is paid back.
+ */
+export function releaseRelic(state: GameState, id: RelicId): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  if (!state.relics.includes(id)) return fail(state, 'relic-missing');
+  return { ok: true, state: { ...state, relics: state.relics.filter((held) => held !== id) } };
+}
+
 export function grantMoney(state: GameState, amount: number): GameState {
   return { ...state, money: state.money + Math.trunc(amount) };
 }

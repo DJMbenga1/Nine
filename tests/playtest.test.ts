@@ -15,6 +15,7 @@ import {
   activeRelics,
   allStones,
   buyRelic,
+  releaseRelic,
   continueEndless,
   createRun,
   forceChallenge,
@@ -236,6 +237,16 @@ describe('balance presets', () => {
       expect(second.ok).toBe(false);
       expect(second.state.money).toBe(first.state.money);
       expect(second.state.relics).toHaveLength(1);
+      // Setting the first aside makes room, and nothing is paid back.
+      const kept = first.state.relics[0];
+      const released = releaseRelic(first.state, kept);
+      expect(released.ok).toBe(true);
+      expect(released.state.relics).toEqual([]);
+      expect(released.state.money).toBe(first.state.money);
+      expect(releaseRelic(released.state, kept).ok).toBe(false);
+      expect(buyRelic(released.state, offers[1]).ok).toBe(true);
+      // Only in the Workshop.
+      expect(releaseRelic({ ...first.state, phase: 'playing' }, kept).ok).toBe(false);
     } finally {
       useBalance(DEFAULT_BALANCE);
     }

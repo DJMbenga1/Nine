@@ -102,6 +102,8 @@ export interface Model {
   sheetOpen: boolean;
   /** The case: every relic held, at full size, with what each does and whether it is in effect. */
   caseOpen: boolean;
+  /** The relic the player asked to set aside, waiting for a second word. */
+  releasing: RelicId | null;
   debug: boolean;
   /** Playtest notes on the closing record: whether they are offered, and whether they were just copied. */
   playlogShown: boolean;
@@ -243,6 +245,8 @@ export interface Hooks {
   buyStock(offer: number): void;
   chooseStone(id: string): void;
   buyRelic(offer: number): void;
+  releaseRelic(id: RelicId): void;
+  keepRelic(): void;
   buyEngraving(offer: number): void;
   buyService(offer: number): void;
   chooseServiceStone(id: string): void;
@@ -476,6 +480,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'case') hooks.openCase();
     else if (act === 'close-case') hooks.closeCase();
+    else if (act === 'release-relic') hooks.releaseRelic((actEl.dataset.relic ?? '') as RelicId);
+    else if (act === 'keep-relic') hooks.keepRelic();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
@@ -1928,7 +1934,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}:${next.phase}:${next.releasing ?? ''}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -3111,18 +3117,28 @@ function caseMarkup(model: Model): string {
     .filter((rarity) => counts[rarity] > 0)
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
     .join(' · ');
+  // With a limit on relics, one can be set aside in the Workshop to make room: a second word confirms it.
+  const releasable = model.phase === 'shop' && BALANCE.relicSlots !== null;
+  const release = (id: RelicId) => {
+    if (!releasable) return '';
+    if (model.releasing !== id) return `<p class="case-release"><button type="button" class="case-act" data-act="release-relic" data-relic="${id}">set it aside</button></p>`;
+    return `<p class="case-release armed">Set ${RELIC_DEFS[id].name} aside for the rest of the Attempt? Nothing is paid back. <button type="button" class="case-act" data-act="release-relic" data-relic="${id}">set it aside</button> · <button type="button" class="case-act" data-act="keep-relic">keep it</button></p>`;
+  };
   const entries = model.relics.map((id) => {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
+      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}${release(id)}</div>
     </li>`;
   }).join('');
+  const slots = BALANCE.relicSlots;
+  const room = slots === null ? '' : `<p class="case-tally">Room for ${slots} relics beside your board${releasable ? '. In the Workshop a relic can be set aside to make room for another.' : '.'}</p>`;
   const count = model.relics.length;
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
+    ${room}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
     ${count ? `<ol class="case-list">${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
