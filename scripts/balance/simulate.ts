@@ -4,7 +4,7 @@
 import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { createRun, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, shopByOutlook, shopNaively, type ShopLog } from './bots';
+import { playBeam, playGreedy, shopByOutlook, shopNaively, type RestockHabit, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
@@ -20,6 +20,8 @@ export interface Policy {
   picks?: number;
   /** Least gain, as a share of the next Measure's score, worth paying for. */
   threshold?: number;
+  /** Restocks the case when nothing in it is worth buying: at most `most` a visit, keeping `reserve`. Omit to never restock. */
+  restock?: RestockHabit;
 }
 
 export const POLICIES: Record<string, Policy> = {
@@ -28,11 +30,11 @@ export const POLICIES: Record<string, Policy> = {
   /** Plays like a newcomer, never shops. */
   'casual-hoarder': { name: 'casual-hoarder', play: 'greedy', shop: 'none' },
   /** Plays like a newcomer, shops like one: relics and inscriptions first, nothing weighed. */
-  newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6 },
+  newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays like a newcomer, shops sensibly. */
-  casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02 },
+  casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02, restock: { most: 4, reserve: 3 } },
   /** Plays well and shops sensibly. */
-  expert: { name: 'expert', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 4, threshold: 0.02 },
+  expert: { name: 'expert', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 4, threshold: 0.02, restock: { most: 4, reserve: 3 } },
 };
 
 export interface MeasureRecord {
@@ -78,8 +80,8 @@ function play(state: GameState, policy: Policy): GameState {
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
-  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6);
-  return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02 });
+  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock);
+  return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02, restock: policy.restock });
 }
 
 function describe(state: GameState): string {
