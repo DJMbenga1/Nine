@@ -1,5 +1,17 @@
 import type { FormationId, InstrumentId, InstrumentPulse, InstrumentState, Stone } from './types';
 
+/**
+ * Playtest trial: the most Reckoner knowledge that carries from one Measure into the next. Within a
+ * Measure it still learns in full; when the next Measure begins, anything above this is let go.
+ * Set to null to carry everything, as before.
+ */
+export const RECKONER_CARRY_CAP: number | null = 20;
+
+/** The knowledge that crosses into the next Measure. */
+export function carriedKnowledge(knowledge: number, cap: number | null = RECKONER_CARRY_CAP): number {
+  return cap == null ? knowledge : Math.min(knowledge, cap);
+}
+
 export interface InstrumentDef {
   id: InstrumentId;
   name: string;
@@ -42,7 +54,9 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'reckoner',
     name: 'The Reckoner',
     blurb: 'Every discovery becomes knowledge.',
-    ability: 'The first time each formation scores in a Measure permanently adds 5 points to every later mill.',
+    ability: RECKONER_CARRY_CAP == null
+      ? 'The first time each formation scores in a Measure permanently adds 5 points to every later mill.'
+      : `The first time each formation scores in a Measure adds 5 points to every later mill. At most ${RECKONER_CARRY_CAP} of those points carry into the next Measure.`,
   },
 };
 
@@ -78,6 +92,7 @@ export function balanceAmount(board: readonly (Stone | null)[]): number {
   return 0;
 }
 
+/** The instrument as a new Measure begins: counters reset, and the Reckoner keeps what it may carry. */
 export function roundInstrument(state: InstrumentState): InstrumentState {
   return {
     ...state,
@@ -86,6 +101,7 @@ export function roundInstrument(state: InstrumentState): InstrumentState {
     placements: 0,
     wilds: [],
     known: [],
+    knowledge: carriedKnowledge(state.knowledge),
     roundKnowledge: 0,
   };
 }

@@ -1,6 +1,6 @@
 import { publish, toBig } from './points';
 import { RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
-import type { DirectFormation, EngravingId, FormationId, FormationLevels, RelicId, ServiceId, Stone, StoneType } from './types';
+import type { DirectFormation, EngravingId, FormationId, FormationLevels, OmenId, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export type { RelicDef } from './relics';
 export { RELIC_DEFS, RELIC_OFFER_WEIGHTS };
@@ -118,7 +118,148 @@ export const SPECIAL_TYPES: StoneType[] = STONE_TYPES.filter((type) => STONE_DEF
 
 export const RELIC_IDS = Object.keys(RELIC_DEFS) as RelicId[];
 
-export const ROUND_TARGETS: readonly number[] = [60, 90, 120, 150, 200, 260, 340, 440, 600];
+/* ───────────── balance ───────────── */
+
+export interface StartingBag {
+  /** Stones of each of the three colors, largest first. Their sum is the size of the starting bag. */
+  counts: readonly [number, number, number];
+  weight: number;
+}
+
+/**
+ * Every number a balance playtest is likely to change, in one place. The game reads BALANCE, the
+ * live copy, so a preset can be chosen for an Attempt (?balance=<id> in the address) or swept by
+ * the balance lab (npm run balance) without touching the rules.
+ */
+export interface BalanceConfig {
+  /** A short name for playtesters. */
+  label: string;
+  /** What the preset is trying, in a sentence. */
+  note: string;
+  /** Score targets for Measures I to IX. Beyond the Ninth each is half again the last, from the Ninth. */
+  targets: readonly number[];
+  /**
+   * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
+   * Hourglass, the Automaton, The Dividend, The Short Measure, The Hollow). Beyond the Ninth, the last.
+   */
+  actions: readonly number[];
+  /** The Ninth's target when The Hollow falls on it, or null for the standard target. Its relics stay silent. */
+  hollowNinthTarget: number | null;
+  handSize: number;
+  startingMoney: number;
+  /** The color makeups a starting bag is drawn from. */
+  startingBags: readonly StartingBag[];
+  /** How often each rarity of nature rolls on a starting stone, out of 1000. All common Stone and Gold: [{ common: 1000 }]. */
+  startingNatures: readonly { rarity: Rarity; weight: number }[];
+  /** Paid for keeping a Measure: base, plus $1 for every two unused actions up to the cap. */
+  clearReward: { base: number; cap: number };
+}
+
+const STANDARD_BAGS: readonly StartingBag[] = [
+  { counts: [5, 5, 5], weight: 15 },
+  { counts: [7, 5, 3], weight: 25 },
+  { counts: [8, 5, 2], weight: 25 },
+  { counts: [7, 6, 2], weight: 20 },
+  { counts: [9, 4, 2], weight: 15 },
+];
+
+const STANDARD_NATURES: readonly { rarity: Rarity; weight: number }[] = [
+  { rarity: 'common', weight: 750 },
+  { rarity: 'uncommon', weight: 190 },
+  { rarity: 'rare', weight: 55 },
+  { rarity: 'legendary', weight: 5 },
+];
+
+/**
+ * Named balance presets, chosen for a playtest with ?balance=<id>. The balance lab (npm run balance;
+ * docs/balance-lab.md) is how they were found and how a new one can be checked.
+ */
+export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
+  'playtest-2': {
+    label: 'Playtest 2',
+    note: 'Each target half again the last, from 100: a practitioner who never shops is out by about the Fifth, one who shops has a real Ninth to face.',
+    targets: [100, 150, 230, 350, 520, 780, 1150, 1700, 2500],
+    actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
+    hollowNinthTarget: 1250,
+    handSize: 4,
+    startingMoney: 6,
+    startingBags: STANDARD_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 7, cap: 3 },
+  },
+  'playtest-2-steep': {
+    label: 'Playtest 2, steep',
+    note: 'Playtest 2 with a harder Eighth and Ninth, for practitioners who find it easy.',
+    targets: [100, 150, 240, 360, 540, 800, 1200, 2000, 3300],
+    actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
+    hollowNinthTarget: 1650,
+    handSize: 4,
+    startingMoney: 6,
+    startingBags: STANDARD_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 7, cap: 3 },
+  },
+  'playtest-1': {
+    label: 'Playtest 1',
+    note: 'The first balance playtest build: lower early action budgets, a steeper climb, The Hollow\'s Ninth at 400.',
+    targets: [70, 100, 125, 150, 210, 275, 375, 450, 660],
+    actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
+    hollowNinthTarget: 400,
+    handSize: 4,
+    startingMoney: 6,
+    startingBags: STANDARD_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 7, cap: 3 },
+  },
+  original: {
+    label: 'Original',
+    note: 'The targets and action budgets before the balance playtests, for comparison. Afflictions and the Reckoner stay as in this build.',
+    targets: [60, 90, 120, 150, 200, 260, 340, 440, 600],
+    actions: [14, 14, 14, 14, 14, 14, 14, 14, 14],
+    hollowNinthTarget: null,
+    handSize: 4,
+    startingMoney: 6,
+    startingBags: STANDARD_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 7, cap: 3 },
+  },
+};
+
+export const DEFAULT_BALANCE = 'playtest-2';
+
+function copyBalance(config: BalanceConfig): BalanceConfig {
+  return {
+    ...config,
+    targets: [...config.targets],
+    actions: [...config.actions],
+    startingBags: config.startingBags.map((bag) => ({ counts: [...bag.counts] as [number, number, number], weight: bag.weight })),
+    startingNatures: config.startingNatures.map((row) => ({ ...row })),
+    clearReward: { ...config.clearReward },
+  };
+}
+
+/** The balance in play. Change it with useBalance, never field by field, so a whole preset applies at once. */
+export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
+
+/** The id of the preset in play, or 'custom' after an override. */
+export let balanceId = DEFAULT_BALANCE;
+
+/**
+ * Put a preset (by id) or a whole configuration in play for every Attempt begun after this. A
+ * partial configuration is laid over the default preset. Returns false for an unknown id.
+ */
+export function useBalance(choice: string | Partial<BalanceConfig>): boolean {
+  if (typeof choice === 'string') {
+    const preset = BALANCE_PRESETS[choice];
+    if (!preset) return false;
+    Object.assign(BALANCE, copyBalance(preset));
+    balanceId = choice;
+    return true;
+  }
+  Object.assign(BALANCE, copyBalance({ ...BALANCE_PRESETS[DEFAULT_BALANCE], ...choice }));
+  balanceId = 'custom';
+  return true;
+}
 
 export const PRICES = {
   stone: 3,
@@ -175,20 +316,8 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
 
 export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
-export const STARTING_MONEY = 6;
-export const STARTING_ACTIONS = 14;
 export const HOURGLASS_ACTIONS = 3;
-export const HAND_SIZE = 4;
 export const BASE_VALUE = 10;
-
-/** Starting color counts. Weights are relative and currently sum to 100. */
-export const STARTING_BAGS: readonly { counts: readonly [number, number, number]; weight: number }[] = [
-  { counts: [5, 5, 5], weight: 15 },
-  { counts: [7, 5, 3], weight: 25 },
-  { counts: [8, 5, 2], weight: 25 },
-  { counts: [7, 6, 2], weight: 20 },
-  { counts: [9, 4, 2], weight: 15 },
-];
 
 export interface EngravingDef {
   id: EngravingId;
@@ -359,8 +488,9 @@ export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string 
 
 /** Exact endless target. Half-up rounding matches the earlier Math.round(target * 1.5) loop. */
 export function targetExactForRound(round: number): string {
-  if (round <= 9) return String(ROUND_TARGETS[Math.max(0, round - 1)] ?? ROUND_TARGETS[0]);
-  let target = BigInt(ROUND_TARGETS[8]);
+  const targets = BALANCE.targets;
+  if (round <= 9) return String(targets[Math.max(0, round - 1)] ?? targets[0]);
+  let target = BigInt(targets[8]);
   for (let current = 10; current <= round; current++) target = (target * 3n + 1n) / 2n;
   return target.toString();
 }
@@ -369,9 +499,30 @@ export function targetForRound(round: number): number {
   return publish(toBig(targetExactForRound(round)));
 }
 
-/** $7, plus $1 for every two unused actions, capped at $3. */
+/** A Measure's base actions, before the instrument, relics and Omens. */
+export function actionsForRound(round: number): number {
+  const actions = BALANCE.actions;
+  return actions[Math.min(actions.length, Math.max(1, Math.floor(round))) - 1];
+}
+
+/** Whether a Measure's target is lowered because The Hollow falls on the Ninth. */
+export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
+  return round === 9 && BALANCE.hollowNinthTarget != null && omens.includes('hollow');
+}
+
+/**
+ * The target a Measure is played to, given the Omens on it: the standard target, except that The
+ * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
+ */
+export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
+  if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);
+  return targetExactForRound(round);
+}
+
+/** The reward for keeping a Measure: $7, plus $1 for every two unused actions, capped at $3 (in the default balance). */
 export function clearReward(actionsLeft: number): number {
-  return 7 + Math.min(3, Math.floor(Math.max(0, actionsLeft) / 2));
+  const { base, cap } = BALANCE.clearReward;
+  return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / 2));
 }
 
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {

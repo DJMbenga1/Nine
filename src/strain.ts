@@ -1,4 +1,4 @@
-import { enhancementsOf, hasRelic, STARTING_ACTIONS, HOURGLASS_ACTIONS } from './game/defs';
+import { actionsForRound, enhancementsOf, hasRelic, HOURGLASS_ACTIONS } from './game/defs';
 import { suppressionFor } from './game/challenge';
 import type { GameState, Stone } from './game/types';
 
@@ -82,12 +82,12 @@ export function surgeOf(points: number, target: number): number {
   return points / target;
 }
 
-/** The actions a Measure begins with, as the pegboard shows them. An Omen can take relics, the instrument or actions away. */
+/** The actions a Measure begins with, as the pegboard shows them: the Measure's base, then relics, the instrument and Omens. */
 export function startingActions(game: GameState): number {
   const rules = suppressionFor(game.challenge?.measure);
   const relics = rules.relics ? [] : game.relics;
   const automaton = game.instrumentId === 'automaton' && rules.instrument !== 'closed' ? 2 : 0;
-  return Math.max(1, STARTING_ACTIONS + (hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0) - automaton + rules.actions);
+  return Math.max(1, actionsForRound(game.round) + (hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0) - automaton + rules.actions);
 }
 
 /** The practitioner's notes, written in the margin under a large action. Sincere, short, and more astonished as the board stirs. */

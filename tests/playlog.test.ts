@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { BALANCE, DEFAULT_BALANCE, useBalance } from '../src/game/defs';
+import { buyRelic, createRun, leaveShop, setTarget } from '../src/game/game';
+import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from '../src/playlog';
+
+afterEach(() => {
+  useBalance(DEFAULT_BALANCE);
+});
+
+describe('playtest notes', () => {
+  it('records each Measure, what it asked, what was used and what was bought after it', () => {
+    const log = createPlaylog();
+    let state = createRun(7, { challenges: false });
+    observe(log, state);
+    const given = state.actions;
+    // Keep the Measure at once: a target of nothing is reached before any action.
+    state = setTarget(state, 0);
+    observe(log, state);
+    expect(state.phase).toBe('shop');
+    expect(log.measures).toHaveLength(1);
+    expect(log.measures[0]).toMatchObject({ round: 1, given, left: given, kept: true, challenge: 'clear' });
+
+    state = { ...state, money: 20 };
+    observe(log, state);
+    const bought = buyRelic(state, 0);
+    expect(bought.ok).toBe(true);
+    state = bought.state;
+    notePurchase(log, wareLabel(state, 'relic', 0));
+    observe(log, state);
+    state = leaveShop(state);
+    observe(log, state);
+    expect(log.measures[0].spent).toBe(5);
+    expect(log.measures[0].bought).toHaveLength(1);
+
+    const text = playlogText(log, { board: 'Classic', instrument: 'the Astrolabe' });
+    expect(text).toContain(`seed 7`);
+    expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |');
+    expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | $5 |`);
+  });
+
+  it('starts over with a new Attempt', () => {
+    const log = createPlaylog();
+    let state = setTarget(createRun(7, { challenges: false }), 0);
+    observe(log, createRun(7, { challenges: false }));
+    observe(log, state);
+    state = leaveShop(state);
+    observe(log, state);
+    expect(log.measures).toHaveLength(1);
+    observe(log, createRun(8, { challenges: false }));
+    expect(log.measures).toHaveLength(0);
+    expect(log.seed).toBe(8);
+  });
+
+  it('names the balance it was played under', () => {
+    useBalance('original');
+    const log = createPlaylog();
+    observe(log, createRun(3));
+    expect(playlogText(log, { board: 'Classic', instrument: 'the Astrolabe' })).toContain(`${BALANCE.label} balance (original)`);
+  });
+});

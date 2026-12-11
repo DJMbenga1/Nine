@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard } from '../src/game/board';
-import { HAND_SIZE, MIN_BAG, PRICES, STARTING_ACTIONS } from '../src/game/defs';
+import { BALANCE, MIN_BAG, PRICES, actionsForRound } from '../src/game/defs';
 import {
   allStones,
   buyService,
@@ -47,8 +47,9 @@ describe('workshop', () => {
     expect(added).toMatchObject({ color: 'red', type: 'ordinary', baseValue: 10 });
     expect(added.enhancements).toBeUndefined();
     const next = leaveShop(carved.state);
-    expect(next.hand).toHaveLength(HAND_SIZE);
-    expect(next.actions).toBe(STARTING_ACTIONS);
+    expect(next.hand).toHaveLength(BALANCE.handSize);
+    expect(next.round).toBe(2);
+    expect(next.actions).toBe(actionsForRound(2));
     expect(next.bag).toHaveLength(12);
     expect(allStones(next).map((stone) => stone.id)).toContain('s16');
     expect(buyService(carved.state, 0, null, 'blue').reason).toBe('sold');
@@ -74,7 +75,7 @@ describe('workshop', () => {
     expect(buyService(offer('cull'), 0, allStones(state)[0].id, null).reason).toBe('bag-minimum');
     const left = leaveShop(state);
     expect(allStones(left)).toHaveLength(MIN_BAG);
-    expect(left.hand).toHaveLength(HAND_SIZE);
+    expect(left.hand).toHaveLength(BALANCE.handSize);
     expect(left.bag).toHaveLength(2);
 
     for (let seed = 1; seed <= 12; seed += 1) {

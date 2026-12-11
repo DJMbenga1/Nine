@@ -1,0 +1,335 @@
+/**
+ * Scripted practitioners for the balance lab. They play through the real rules (src/game), never a
+ * copy of them, so whatever the game does, they do.
+ *
+ * - greedy: looks one action ahead, as a casual player might. It never sees the bag.
+ * - beam: searches whole Measures, keeping the best few lines of play at every step. It plays on the
+ *   real state, so it knows the order of the bag: treat it as an upper bound on skill, not a person.
+ * - shop: rates every ware on the counter by playing the next Measure with and without it, then
+ *   buys the best value for money while it helps.
+ */
+import { boardOf, type BoardGeometry } from '../../src/game/board';
+import { ENGRAVING_DEFS, PRICES, hasEnhancement, stoneSignature } from '../../src/game/defs';
+import {
+  allStones,
+  buyEngraving,
+  buyMastery,
+  buyRelic,
+  buyService,
+  buyStock,
+  buyStone,
+  discardStone,
+  leaveShop,
+  moveStone,
+  moveTargets,
+  placeStone,
+  placementTargets,
+  previewMove,
+  previewPlace,
+  setHoldRound,
+  setTarget,
+} from '../../src/game/game';
+import type { ActionResult, Color, GameState, OrdinaryColor, Stone } from '../../src/game/types';
+
+/* ───────────── reading the board ───────────── */
+
+const geometryCache = new Map<string, BoardGeometry>();
+function geometryOf(state: GameState): BoardGeometry {
+  let geometry = geometryCache.get(state.boardId);
+  if (!geometry) {
+    geometry = boardOf(state.boardId);
+    geometryCache.set(state.boardId, geometry);
+  }
+  return geometry;
+}
+
+function wild(stone: Stone): boolean {
+  return stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
+}
+
+/**
+ * How promising a board is, in rough points: standing mills can be broken and formed again, two
+ * stones of a color on an open line are a mill waiting, one is a start.
+ */
+export function potential(board: readonly (Stone | null)[], geometry: BoardGeometry): number {
+  let total = 0;
+  for (const line of geometry.mills) {
+    let count = 0;
+    let color: string | null = null;
+    let clash = false;
+    for (const pos of line) {
+      const stone = board[pos];
+      if (!stone) continue;
+      count += 1;
+      if (wild(stone)) continue;
+      if (color && color !== stone.color) clash = true;
+      color = stone.color;
+    }
+    if (clash) continue;
+    if (count === 3) total += 12;
+    else if (count === 2) total += 8;
+    else if (count === 1) total += 2;
+  }
+  return total;
+}
+
+const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}|${stone.baseValue}|${stoneSignature(stone)}`;
+
+/* ───────────── playing a Measure ───────────── */
+
+type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number };
+
+function legal(state: GameState): Act[] {
+  const acts: Act[] = [];
+  const seen = new Set<string>();
+  const open = placementTargets(state);
+  state.hand.forEach((stone, hand) => {
+    const key = stoneKey(stone);
+    if (seen.has(key)) return;
+    seen.add(key);
+    for (const pos of open) acts.push({ kind: 'place', hand, pos });
+    if (state.bag.length > 0) acts.push({ kind: 'discard', hand });
+  });
+  for (let from = 0; from < state.board.length; from++) {
+    if (!state.board[from]) continue;
+    for (const to of moveTargets(state, from)) acts.push({ kind: 'move', from, to });
+  }
+  return acts;
+}
+
+function apply(state: GameState, act: Act): ActionResult {
+  if (act.kind === 'place') return placeStone(state, act.hand, act.pos);
+  if (act.kind === 'move') return moveStone(state, act.from, act.to);
+  return discardStone(state, act.hand);
+}
+
+/** One action, chosen by its preview: points now, plus what it leaves on the board. Sees nothing of the bag. */
+export function greedyAct(state: GameState): ActionResult | null {
+  const geometry = geometryOf(state);
+  const here = potential(state.board, geometry);
+  let best: { act: Act; value: number } | null = null;
+  for (const act of legal(state)) {
+    let value: number;
+    if (act.kind === 'discard') {
+      // A discard spends an action to change the hand: worth it only when nothing else helps.
+      value = here - 6;
+    } else {
+      const preview = act.kind === 'place' ? previewPlace(state, act.hand, act.pos) : previewMove(state, act.from, act.to);
+      if (!preview) continue;
+      const board = state.board.slice();
+      if (act.kind === 'place') board[act.pos] = state.hand[act.hand];
+      else {
+        board[act.to] = board[act.from];
+        board[act.from] = null;
+      }
+      value = preview.points + potential(board, geometry);
+    }
+    if (!best || value > best.value) best = { act, value };
+  }
+  if (!best) return null;
+  const result = apply(state, best.act);
+  return result.ok ? result : null;
+}
+
+/** Play the Measure in hand to its end with the greedy practitioner. */
+export function playGreedy(state: GameState): GameState {
+  let current = state;
+  for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    const result = greedyAct(current);
+    if (!result) break;
+    current = result.state;
+  }
+  return current;
+}
+
+function keyOf(state: GameState): string {
+  return `${state.board.map((stone) => (stone ? stoneKey(stone) : '.')).join(',')}#${state.hand.map(stoneKey).sort().join(',')}#${state.scoreExact}#${state.actions}`;
+}
+
+const points = (state: GameState) => Number(state.scoreExact || state.score);
+
+/**
+ * Search the Measure in hand, keeping the `width` most promising lines of play at each step. Returns
+ * the state at the Measure's end: kept as soon as the target is reached, or with every action spent.
+ */
+export function playBeam(state: GameState, width: number): GameState {
+  if (state.phase !== 'playing') return state;
+  const geometry = geometryOf(state);
+  const value = (node: GameState) => points(node) + potential(node.board, geometry);
+  let frontier: GameState[] = [state];
+  let kept: GameState | null = null;
+  let lost: GameState | null = null;
+  for (let depth = 0; depth < 60 && frontier.length && !kept; depth++) {
+    const next: GameState[] = [];
+    const keys = new Set<string>();
+    for (const node of frontier) {
+      for (const act of legal(node)) {
+        const result = apply(node, act);
+        if (!result.ok) continue;
+        const child = result.state;
+        if (child.phase === 'shop' || child.phase === 'victory') {
+          // Kept: the sooner the better (more money), then the higher.
+          if (!kept || child.money > kept.money || (child.money === kept.money && points(child) > points(kept))) kept = child;
+        } else if (child.phase === 'defeat') {
+          if (!lost || points(child) > points(lost)) lost = child;
+        } else {
+          const key = keyOf(child);
+          if (keys.has(key)) continue;
+          keys.add(key);
+          next.push(child);
+        }
+      }
+    }
+    next.sort((a, b) => value(b) - value(a));
+    frontier = next.slice(0, width);
+  }
+  return kept ?? lost ?? playGreedy(frontier[0] ?? state);
+}
+
+/* ───────────── the Workshop ───────────── */
+
+interface Purchase {
+  label: string;
+  kind: string;
+  price: number;
+  buy: (state: GameState) => ActionResult;
+}
+
+const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
+
+function colorCounts(state: GameState): Record<OrdinaryColor, number> {
+  const counts: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
+  for (const stone of allStones(state)) if (stone.color !== 'prismatic') counts[stone.color] += 1;
+  return counts;
+}
+
+/** The wares worth considering, each with the stone, point or color a sensible practitioner would choose. */
+export function purchases(state: GameState): Purchase[] {
+  const shop = state.shop;
+  if (state.phase !== 'shop' || !shop) return [];
+  const out: Purchase[] = [];
+  const stones = allStones(state);
+  const counts = colorCounts(state);
+  const ranked = [...COLORS].sort((a, b) => counts[b] - counts[a]);
+  const major = ranked[0];
+  const minor = ranked[2];
+  const best = (pool: Stone[]) => pool.slice().sort((a, b) => b.baseValue - a.baseValue || (b.enhancements?.length ?? 0) - (a.enhancements?.length ?? 0))[0];
+  const geometry = geometryOf(state);
+  // Points where most lines meet, for engravings.
+  const junctions = geometry.points.map((point) => point.id).sort((a, b) => (geometry.millsAt[b]?.length ?? 0) - (geometry.millsAt[a]?.length ?? 0));
+
+  shop.relics.forEach((offer, index) => {
+    if (offer.sold || state.relics.includes(offer.id)) return;
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', price: PRICES.relic, buy: (s) => buyRelic(s, index) });
+  });
+  shop.bonus?.forEach((offer, index) => {
+    if (offer.sold || state.relics.includes(offer.id)) return;
+    out.push({ label: `relic ${offer.id} (Omen)`, kind: 'relic', price: PRICES.relic, buy: (s) => buyRelic(s, index, true) });
+  });
+  shop.stones.forEach((offer, index) => {
+    if (offer.sold) return;
+    // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
+    const pool = stones.filter((stone) => !hasEnhancement(stone, offer.type) && stone.color !== 'prismatic');
+    const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
+    if (!target) return;
+    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', price: PRICES.stone, buy: (s) => buyStone(s, index, target.id) });
+  });
+  shop.stock.forEach((offer, index) => {
+    if (offer.sold) return;
+    out.push({ label: `stone ${offer.stone.intrinsic ?? 'stone'} ${offer.stone.color}`, kind: 'stone', price: offer.price, buy: (s) => buyStock(s, index) });
+  });
+  shop.engravings.forEach((offer, index) => {
+    if (offer.sold) return;
+    const spots = junctions.filter((pos) => !state.engravings[pos].includes(offer.id)).slice(0, 2);
+    for (const pos of spots) {
+      out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos) });
+    }
+  });
+  if (!shop.mastery.some((offer) => offer.sold)) {
+    shop.mastery.forEach((offer, index) => {
+      out.push({ label: `study ${offer.id}`, kind: 'study', price: PRICES.mastery, buy: (s) => buyMastery(s, index) });
+    });
+  }
+  shop.services.forEach((offer, index) => {
+    if (offer.sold) return;
+    const price = state.relics.includes('the-bargain') && !state.memory.bargain ? 0 : PRICES[offer.id];
+    const weakest = stones.filter((stone) => stone.color === minor).sort((a, b) => a.baseValue - b.baseValue)[0];
+    const strongest = best(stones.filter((stone) => stone.color === major));
+    if (offer.id === 'cull' && weakest) out.push({ label: `cull a ${minor}`, kind: 'service', price, buy: (s) => buyService(s, index, weakest.id, null) });
+    if (offer.id === 'dye' && weakest) out.push({ label: `dye a ${minor} ${major}`, kind: 'service', price, buy: (s) => buyService(s, index, weakest.id, major as Color) });
+    if (offer.id === 'polish' && strongest) out.push({ label: 'polish', kind: 'service', price, buy: (s) => buyService(s, index, strongest.id, null) });
+    if (offer.id === 'replicate' && strongest) out.push({ label: 'replicate', kind: 'service', price, buy: (s) => buyService(s, index, strongest.id, null) });
+    if (offer.id === 'carve') out.push({ label: `carve ${major}`, kind: 'service', price, buy: (s) => buyService(s, index, null, major as Color) });
+  });
+  return out.filter((entry) => entry.price <= state.money);
+}
+
+/** The next Measure's score, played in full by the greedy practitioner, over a few shuffles of the bag. */
+function outlook(state: GameState, rollouts: number, salt: number): number {
+  let total = 0;
+  for (let k = 0; k < rollouts; k++) {
+    let next = leaveShop({ ...state, rng: { state: (salt * 7919 + k * 104729 + 17) >>> 0 } });
+    // Held, so the whole Measure is played whatever its target.
+    next = setTarget(setHoldRound(next, true), 0);
+    total += points(playGreedy(next));
+  }
+  return total / rollouts;
+}
+
+export interface ShopLog {
+  round: number;
+  money: number;
+  bought: { label: string; kind: string; price: number; gain: number }[];
+}
+
+/**
+ * Buy what most improves the next Measure for its price, one ware at a time, while a ware still
+ * helps by at least `threshold` of the Measure's score. Leaves the Workshop afterwards.
+ */
+export function shopByOutlook(state: GameState, opts: { rollouts: number; picks: number; threshold: number }): { state: GameState; log: ShopLog } {
+  const log: ShopLog = { round: state.round, money: state.money, bought: [] };
+  let current = state;
+  const salt = (state.seed ^ (state.round * 2654435761)) >>> 0;
+  for (let pick = 0; pick < opts.picks; pick++) {
+    const base = outlook(current, opts.rollouts, salt);
+    let chosen: { purchase: Purchase; state: GameState; gain: number; rate: number } | null = null;
+    for (const purchase of purchases(current)) {
+      const bought = purchase.buy(current);
+      if (!bought.ok) continue;
+      const gain = outlook(bought.state, opts.rollouts, salt) - base;
+      const rate = gain / Math.max(1, purchase.price);
+      if (gain > Math.max(1, base * opts.threshold) && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
+    }
+    if (!chosen) break;
+    log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
+    current = chosen.state;
+  }
+  return { state: current, log };
+}
+
+const NAIVE_ORDER = ['relic', 'inscription', 'stone', 'study', 'engraving'];
+
+/**
+ * Shop as a newcomer might, without weighing anything: the first relic on the counter, then
+ * inscriptions on strong stones of the main color, then stones, studies and engravings, until the
+ * purse is empty. Services are left alone.
+ */
+export function shopNaively(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+  const log: ShopLog = { round: state.round, money: state.money, bought: [] };
+  let current = state;
+  for (let pick = 0; pick < picks; pick++) {
+    const wares = purchases(current).filter((entry) => NAIVE_ORDER.includes(entry.kind));
+    wares.sort((a, b) => NAIVE_ORDER.indexOf(a.kind) - NAIVE_ORDER.indexOf(b.kind));
+    let bought = false;
+    for (const ware of wares) {
+      const result = ware.buy(current);
+      if (!result.ok) continue;
+      log.bought.push({ label: ware.label, kind: ware.kind, price: ware.price, gain: 0 });
+      current = result.state;
+      bought = true;
+      break;
+    }
+    if (!bought) break;
+  }
+  return { state: current, log };
+}

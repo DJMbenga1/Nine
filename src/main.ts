@@ -13,8 +13,8 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { FORMATION_DEFS, emptyFormationLevels, enhancementsOf, hasEnhancement } from './game/defs';
-import { INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import { BALANCE_PRESETS, FORMATION_DEFS, actionsForRound, emptyFormationLevels, enhancementsOf, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
 import {
@@ -66,6 +66,16 @@ import { formatPoints, toBig } from './game/points';
 import { gather, lengthOf, pointsOf, reckon, type Beat, type Reckoned } from './reckoning';
 import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
+import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
+
+// A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
+const balanceChoice = new URLSearchParams(location.search).get('balance');
+if (balanceChoice && !useBalance(balanceChoice)) {
+  console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
+}
+/** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
+const playlog = createPlaylog();
+let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
 
 interface Session {
   screen: Model['screen'];
@@ -545,6 +555,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
         return;
       }
       session.game = result.state;
+      notePurchase(playlog, `restock ($${game.money - result.state.money})`);
       paint();
       const first = (result.state.shop?.visit?.restocks ?? 0) === 1;
       window.setTimeout(() => speak(voice.line('restock'), 2400, first), 160);
@@ -606,6 +617,18 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.ledgerOpen = false;
       paint();
     }, 520);
+  },
+  copyPlaylog() {
+    const game = session.game;
+    if (!game) return;
+    const text = playlogText(playlog, { board: boardOf(game.boardId).name, instrument: INSTRUMENT_DEFS[game.instrumentId].name });
+    console.info(text);
+    const done = (state: 'copied' | 'failed') => {
+      playlogCopied = state;
+      paint();
+    };
+    if (!navigator.clipboard) done('failed');
+    else navigator.clipboard.writeText(text).then(() => done('copied'), () => done('failed'));
   },
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
@@ -829,6 +852,7 @@ function startRun() {
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
+  playlogCopied = 'ready';
   music.start(session.choice.instrument);
   session.remarked = new Set();
   session.visitKey = '';
@@ -1358,6 +1382,7 @@ function animateScore(target: bigint, last = false): Promise<void> {
 }
 
 function paint() {
+  observe(playlog, session.game);
   view.paint(present());
 }
 
@@ -1371,6 +1396,7 @@ function browsing(): boolean {
 /** A sale: he snatches the coins, the ware drops down to the instrument. */
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
+  if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
   view.snatch(kind, offer);
   sound.buy();
   paint();
@@ -1448,15 +1474,17 @@ function present(): Model {
     settings: session.settings,
     musicSupplied: session.musicSupplied,
     debug: session.debug,
+    playlogShown: balanceChoice !== null || session.debug,
+    playlog: playlogCopied,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,
     beyond: !!game && (game.endless || game.round > 9),
     shownScore: session.shownScore,
     scoreExact: game?.scoreExact ?? session.shownScore,
-    target: game?.target ?? 60,
-    targetExact: game?.targetExact ?? String(game?.target ?? 60),
+    target: game?.target ?? targetForRound(1),
+    targetExact: game?.targetExact ?? String(game?.target ?? targetForRound(1)),
     actions: session.snap?.actions ?? game?.actions ?? 0,
-    startActions: game ? startingActions(game) : 14,
+    startActions: game ? startingActions(game) : actionsForRound(1),
     tier: strain.tier,
     level: strain.level,
     strainOverride: session.strainOverride,

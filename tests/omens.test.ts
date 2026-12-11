@@ -227,7 +227,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
 
   it('says plainly when the Omen has nothing of yours to touch', () => {
     const ctx = ruleContext(plain, [], [[], []], emptyFormationLevels(1), 'astrolabe');
-    expect(omenRule('hollow', null, ctx)).toBe('Every relic is inactive. You have none at present.');
+    expect(omenRule('hollow', null, ctx)).toBe('Every relic is inactive. You have none at present. When it falls on the Ninth, that Measure\'s target is 1250 instead of 2500.');
     expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
     expect(omenRule('erasure', null, ctx)).toBe('Every acquired inscription is inactive. None of your stones carries one at present.');
     expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Ruby at present.');

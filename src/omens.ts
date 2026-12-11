@@ -2,7 +2,7 @@ import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered } from './game/chall
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
 import type {
   AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, RelicId, Stone, StoneType, Suppression,
@@ -206,9 +206,9 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `No stone's innate ability works${lost}. Every stone still scores its base value, and keeps its inscriptions and its nature.`;
     }
     case 'hollow': {
-      if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
+      if (!ctx.relics.length) return `Every relic is inactive. You have none at present.${hollowNinthNote()}`;
       const names = ctx.relics.map((relic) => RELIC_DEFS[relic].name);
-      return `Every relic is inactive: ${named(names, 'relics')}. No bonus, multiplier, retention, income, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You keep ${ctx.relics.length === 1 ? 'it' : 'them all'}.`;
+      return `Every relic is inactive: ${named(names, 'relics')}. No bonus, multiplier, retention, income, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You keep ${ctx.relics.length === 1 ? 'it' : 'them all'}.${hollowNinthNote()}`;
     }
     case 'unwritten': {
       if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';
@@ -384,7 +384,7 @@ export function challengeSummary(measure: MeasureChallenge, ctx: RuleContext | n
       });
     }
     counted('unstable', measure.unstable.length);
-    const severity = measure.severity === 'minor' ? 'A minor Affliction' : measure.severity === 'moderate' ? 'A moderate Affliction' : 'A severe Affliction';
+    const severity = measure.severity === 'minor' ? 'A minor Affliction' : measure.severity === 'moderate' ? 'A moderate Affliction' : measure.severity === 'final' ? 'A final Affliction' : 'A severe Affliction';
     return { title: severity, tier: 'Affliction', lines };
   }
   return { title: 'An ordinary Measure', tier: '', lines: [{ name: '', text: 'Nothing unusual has been recorded for it.' }] };

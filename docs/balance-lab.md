@@ -1,0 +1,141 @@
+# The balance lab
+
+`npm run balance` plays whole Attempts headless, through the real rules in `src/game`, with scripted practitioners. This page records how Playtest 2 was found, and how to check a new preset.
+
+## The question
+
+The balance should challenge a practitioner and stay fun, and an Attempt should not be winnable without the Workshop. In numbers:
+
+1. **Without the Workshop, nobody keeps the Ninth.** This holds even for a practitioner who plays as well as the lab can, on every board and instrument. Such an Attempt should end in the middle Measures, not at the last gate.
+2. **With the Workshop, the Ninth is there to be kept, and is not certain.** A practitioner who buys sensibly should win often, one who buys carelessly about half the time, and the losses should come late rather than in the first Measures.
+3. **Early mistakes are survivable.** Measures I and II should almost never end an Attempt.
+
+## The practitioners
+
+| Name | Plays | Shops |
+| --- | --- | --- |
+| `hoarder` | well: a beam search over the whole Measure (8 lines kept) that sees the order of the bag | never |
+| `casual-hoarder` | one action ahead: points now, plus mills taking shape | never |
+| `newcomer` | one action ahead | without weighing anything: the first relic, then inscriptions on its strongest stones, then stones, studies and engravings, until the purse is empty |
+| `casual` | one action ahead | rates every ware on the counter by playing the next Measure with it and without it (three shuffles of the bag), and buys the best value for money while it helps |
+| `expert` | well | as `casual` |
+
+The beam search sees the bag, which no person can. Treat `hoarder` and `expert` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people.
+
+Two modes:
+
+- **Attempts** are played for real: a Measure ends when its target is reached, and the Attempt ends on the first Measure lost.
+- **Ceilings** play every action of every Measure, whatever the target. They show how far the stones can go, Measure by Measure.
+
+## What Playtest 1 did
+
+Seeds 1–36, spread over the six boards and six instruments:
+
+| Practitioner | Playtest 1 (70 … 660) | Original (60 … 600, 14 actions) |
+| --- | --- | --- |
+| `hoarder` (never shops) | **15/36 won** | **15/36 won** |
+| `casual-hoarder` (never shops) | 7/36 won | 5/36 won |
+| `casual` | 35/36 | 36/36 |
+| `expert` | 36/36 | 36/36 |
+
+Under both, a good practitioner who never shops kept the Ninth in 42% of Attempts. Those who shopped kept almost every Measure with 8 to 11 of their 12–14 actions unspent.
+
+## Where the points come from
+
+Median score over a whole Measure, playing every action (ceilings, seeds 1–36):
+
+| Measure | I | II | III | IV | V | VI | VII | VIII | IX |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hoarder` (never shops) | 403 | 430 | 535 | 508 | 481 | 615 | 724 | 552 | 650 |
+| `hoarder`, best of 36 | 962 | 912 | 1159 | 1182 | 1705 | 1438 | 1452 | 1564 | 2390 |
+| `newcomer` | 367 | 415 | 633 | 938 | 1338 | 1615 | 2197 | 2749 | 3746 |
+| `casual` | 367 | 498 | 922 | 1388 | 1541 | 2262 | 3529 | 3466 | 3773 |
+| `expert` | 403 | 615 | 1280 | 1652 | 2623 | 2950 | 4599 | 4647 | 5170 |
+
+Without the Workshop, a Measure is worth about 400–700 points, from first to last. It only grows by luck, through Rubies and the rarer natures in the starting bag. With the Workshop, scores grow about half again each Measure, whether the wares are weighed or simply bought. The gap opens at IV and is wide by VI.
+
+So the targets should rise about half again each Measure. Then they stay under what shopping builds and pass what the free stones can do.
+
+## Other levers
+
+Each lever was checked against the Playtest 2 targets on the ceiling data (seeds 1–36). The figure is the share of Attempts that kept every target:
+
+| Lever | `hoarder` | `casual-hoarder` | `newcomer` | `casual` |
+| --- | --- | --- | --- | --- |
+| Playtest 2 as it is | 0% | 0% | 56% | 78% |
+| Two fewer actions every Measure | 0% | 0% | 31% | 44% |
+| A starting bag of 12 | **3%** | 0% | 44% | 64% |
+| A hand of three | 0% | 0% | 50% | 72% |
+| Every starting nature common | 0% | 0% | 44% | 67% |
+| Rarer natures halved | 0% | 0% | 50% | 67% |
+| A starting purse of $3 | 0% | 0% | 53% | 67% |
+
+Once the targets climb, the free stones are already beaten. Every other lever only makes things harder for those who shop. A smaller bag even helps the practitioner who never shops, because its few good stones come round more often. Playtest 2 keeps the actions, bag, hand, purse and natures of Playtest 1.
+
+## Playtest 2
+
+| Measure | I | II | III | IV | V | VI | VII | VIII | IX |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Target | 100 | 150 | 230 | 350 | 520 | 780 | 1150 | 1700 | 2500 |
+| Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
+
+The Hollow's Ninth is 1250, half the Ninth; its relics stay silent. Beyond the Ninth, each target is half again the last.
+
+The curve was fitted on seeds 1–36, then checked on fresh seeds the fit never saw (101–244 for those who never shop, 101–172 for those who do):
+
+| Practitioner | Seeds 1–36 | Fresh seeds | Where lost Attempts ended (fresh) |
+| --- | --- | --- | --- |
+| `hoarder` (never shops) | 0/36 | **0/144** | mostly V and VI |
+| `casual-hoarder` (never shops) | 0/36 | **0/144** | mostly IV to VI |
+| `newcomer` | 19/36 | 48/72 (67%) | mostly VIII and IX |
+| `casual` | 28/36 | 62/72 (86%) | mostly IX |
+| `expert` | 30/36 | 68/72 (94%) | VIII and IX |
+
+(The seeds 1–36 run had The Hollow's Ninth at 1500; it was lowered to 1250 after three shoppers lost there.)
+
+Even playing every action of every Measure, none of the 144 fresh seeds kept every target without the Workshop; only 15% kept every target as far as the Sixth. Measures I and II ended 1 and 3 of the 144 Attempts of the weaker no-shop practitioner, and never one that had shopped.
+
+### Playtest 2, steep
+
+The same climb with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow), for practitioners who find Playtest 2 easy:
+
+| Practitioner | Seeds 1–36 | Fresh seeds |
+| --- | --- | --- |
+| `hoarder`, `casual-hoarder` | 0/36, 0/36 | 0/144, 0/144 |
+| `newcomer` | 15/36 | 30/72 (42%) |
+| `casual` | 19/36 | 50/72 (69%) |
+| `expert` | 27/36 | 67/72 (93%) |
+
+Its losses gather at IX. That is a hard last gate; whether it is a good one is a question for people.
+
+## Caveats
+
+- With 36–72 Attempts a practitioner, a win rate is good to about ±10 points. Use 72 or more seeds to compare two close presets, and fresh seeds (`--first-seed 101`) to check a preset fitted on others.
+- The practitioners do not use every mechanic on purpose: they discard only when nothing else helps, never hold a stone back for a formation, and buy services only by rollout. A person may find lines they miss.
+- People play better than the one-action practitioners and worse than the search. Most people also judge wares worse than the rollouts do. Expect human win rates somewhere between `newcomer` and `expert`. Human playtests, with the notes below, are what should settle the curve.
+
+## Running it
+
+```bash
+npm run balance -- --help
+npm run balance                                              # the default preset, all five practitioners, seeds 1–36 (about five minutes on four cores)
+npm run balance -- --preset playtest-2-steep --seeds 72 --first-seed 101
+npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700 --set hollowNinthTarget=1350
+npm run balance -- --mode ceiling --ceilings hoarder,newcomer,casual --json ceilings.json
+npm run balance -- --policies hoarder --seeds 144 --boards classic,ascetic
+```
+
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+
+- how many Attempts kept the Ninth, and where the others ended;
+- how far past the target each kept Measure went (`margin`), and how many actions were left;
+- what was bought;
+- the win rate by board and by instrument.
+
+It ends with a two-line verdict: how many Attempts kept the Ninth without the Workshop (it should be none), and how often each shopper did. `--json` writes every record for a closer look.
+
+To add a preset, add it to `BALANCE_PRESETS` in `src/game/defs.ts`. It can then be played at `/?balance=<id>` and run in the lab with `--preset <id>`. To make it the default, change `DEFAULT_BALANCE`.
+
+## Human playtests
+
+Open the game with the preset in the address, for example `http://localhost:5173/?balance=playtest-2-steep`. The debug panel (backtick) names the balance in play. At the end of each Attempt, **Copy playtest notes** on the closing record copies a table, one row a Measure: its challenge, target, score, actions used, money spent after it and what was bought. Paste the tables from a few Attempts side by side with the lab's figures. Two signs of a well-set curve: people who shop lose in VII–IX, not in III–V; and kept Measures leave a few actions in hand, not most of them.

@@ -17,18 +17,17 @@ import {
   ENGRAVING_DEFS,
   ENGRAVING_IDS,
   FORMATION_IDS,
-  HAND_SIZE,
+  BALANCE,
   HOURGLASS_ACTIONS,
   MIN_BAG,
   PRICES,
-  STARTING_BAGS,
   RELIC_IDS,
-  STARTING_ACTIONS,
-  STARTING_MONEY,
+  actionsForRound,
   clearReward,
   emptyFormationLevels,
   hasEnhancement,
   hasRelic,
+  measureTargetExact,
   targetExactForRound,
   targetForRound,
 } from './defs';
@@ -102,8 +101,8 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     runExact: '0',
     target: targetForRound(1),
     targetExact: targetExactForRound(1),
-    actions: allowance(instrumentId, []),
-    money: STARTING_MONEY,
+    actions: allowance(instrumentId, [], 1),
+    money: BALANCE.startingMoney,
     millUpgrade: 0,
     boardId,
     instrumentId,
@@ -117,7 +116,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     holdRound: false,
     relics: [],
     relicsAcquired: [],
-    nextStoneId: 16,
+    nextStoneId: opened.stones.length + 1,
     bag: opened.stones,
     hand: [],
     discard: [],
@@ -168,7 +167,7 @@ export function activeInstrument(state: GameState): InstrumentId | null {
 
 /** Hand size for this Measure. The Empty Hand holds one fewer. */
 export function handSize(state: GameState): number {
-  return Math.max(1, HAND_SIZE + suppressionOfState(state).hand);
+  return Math.max(1, BALANCE.handSize + suppressionOfState(state).hand);
 }
 
 /** Points that cannot be occupied right now. */
@@ -537,11 +536,10 @@ export function restockShop(state: GameState): ActionResult {
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
   const round = state.round + 1;
+  // beginRound sets the target, once the Measure's Omens are known.
   return beginRound({
     ...state,
     round,
-    target: targetForRound(round),
-    targetExact: targetExactForRound(round),
     endless: state.endless || round > 9,
     shop: null,
   });
@@ -662,8 +660,8 @@ export function setChallenges(state: GameState, enabled: boolean): GameState {
 }
 
 function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
-  const picked = weightedIndex(rng, STARTING_BAGS.map((row) => row.weight));
-  const row = STARTING_BAGS[picked.index];
+  const picked = weightedIndex(rng, BALANCE.startingBags.map((row) => row.weight));
+  const row = BALANCE.startingBags[picked.index];
   const colors = shuffle(picked.rng, [...COLORS]);
   const countOf: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
   colors.items.forEach((color, index) => {
@@ -721,11 +719,15 @@ function beginRound(state: GameState): GameState {
   const rules = suppressionFor(prepared);
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
-  const hold = Math.max(1, HAND_SIZE + rules.hand);
-  const actions = Math.max(1, allowance(instrumentId, relics) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
+  const hold = Math.max(1, BALANCE.handSize + rules.hand);
+  const actions = Math.max(1, allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
+  // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
+  const targetExact = measureTargetExact(state.round, prepared.omens);
   return {
     ...state,
     challenge,
+    target: publish(toBig(targetExact)),
+    targetExact,
     rng: shuffled.rng,
     bag: shuffled.items.slice(hold),
     hand: shuffled.items.slice(0, hold),
@@ -1107,9 +1109,10 @@ function scoreQuery(
   };
 }
 
-function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[]): number {
+/** The Measure's base actions, with the Hourglass and the Automaton. Omens and The Dividend are added by beginRound. */
+function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[], round: number): number {
   const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
-  return STARTING_ACTIONS + bonus - (instrumentId === 'automaton' ? 2 : 0);
+  return actionsForRound(round) + bonus - (instrumentId === 'automaton' ? 2 : 0);
 }
 
 function settleInstrument(

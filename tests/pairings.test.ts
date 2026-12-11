@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_IDS, boardOf, emptyBoard } from '../src/game/board';
-import { STARTING_ACTIONS } from '../src/game/defs';
+import { actionsForRound } from '../src/game/defs';
 import { createRun, moveStone, placeStone, restartRound } from '../src/game/game';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import { evaluateTransition } from '../src/game/scoring';
@@ -36,7 +36,7 @@ describe('board and instrument pairings', () => {
         expect(run.board, `${board}/${instrument}`).toHaveLength(geometry.points.length);
         expect(run.engravings).toHaveLength(geometry.points.length);
         expect(run.ringsAwarded).toHaveLength(geometry.rings.length);
-        expect(run.actions).toBe(STARTING_ACTIONS - (instrument === 'automaton' ? 2 : 0));
+        expect(run.actions).toBe(actionsForRound(1) - (instrument === 'automaton' ? 2 : 0));
         const placed = placeStone(run, 0, 0);
         expect(placed.ok, `${board}/${instrument}`).toBe(true);
         const neighbor = geometry.neighbors[0][0];

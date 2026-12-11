@@ -152,6 +152,7 @@ function severityWords(measure: MeasureChallenge): string {
   if (measure.severity === 'minor') return 'A minor Affliction';
   if (measure.severity === 'moderate') return 'A moderate Affliction';
   if (measure.severity === 'severe') return 'A severe Affliction';
+  if (measure.severity === 'final') return 'A final Affliction';
   return 'An Affliction';
 }
 
