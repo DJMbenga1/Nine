@@ -387,7 +387,8 @@ describe('the practitioner’s leanings', () => {
 
   it('never moves rarity: the same stream rolls the same rarities, leaning or not', () => {
     const leaning = doubleBuild(17);
-    const plain = { ...leaning, affinity: emptyAffinity(), relics: [], relicsAcquired: [], mastery: visit(17).mastery, round: 1 };
+    const plain = { ...leaning, affinity: emptyAffinity(), relics: [], relicsAcquired: [], mastery: visit(17).mastery };
+    // Same Measure for both: the odds of each rarity move with the Measure, never with the leanings.
     const tally = (state: GameState) => {
       const relics: Rarity[] = [];
       const stones: Rarity[] = [];
