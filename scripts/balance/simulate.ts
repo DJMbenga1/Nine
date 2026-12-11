@@ -5,16 +5,16 @@ import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, shopByOutlook, shopNaively, type Appraisal, type ShopLog } from './bots';
+import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, type Appraisal, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
   name: string;
-  play: 'greedy' | 'beam';
+  play: 'greedy' | 'beam' | 'random';
   /** Lines kept by the beam. */
   width?: number;
-  /** none: never; naive: fixed priorities, no weighing; outlook: rate each ware by playing ahead. */
-  shop: 'none' | 'naive' | 'outlook';
+  /** none: never; naive: fixed priorities, no weighing; outlook: rate each ware by playing ahead; random: anything. */
+  shop: 'none' | 'naive' | 'outlook' | 'random';
   /** Shuffles of the bag used to rate a ware. */
   rollouts?: number;
   /** Most wares bought on one visit. */
@@ -34,6 +34,10 @@ export const POLICIES: Record<string, Policy> = {
   casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02 },
   /** Plays well and shops sensibly. */
   expert: { name: 'expert', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 4, threshold: 0.02 },
+  /** Does anything: a random legal action, a random ware. Should never keep the Ninth. */
+  random: { name: 'random', play: 'random', shop: 'random', picks: 6 },
+  /** Plays well, shops like a newcomer: every relic, then inscriptions, nothing weighed. */
+  tactician: { name: 'tactician', play: 'beam', width: 8, shop: 'naive', picks: 6 },
 };
 
 export interface MeasureRecord {
@@ -81,6 +85,8 @@ export interface CeilingRecord {
   targets: number[];
   /** What was changed at the start, for a trial: a relic granted, or nothing. */
   arm?: string;
+  /** Per Measure, the score after each action: how many actions any target would have needed. */
+  trails?: number[][];
 }
 
 /** One Measure of a challenge trial, played with every action under one forced challenge. */
@@ -102,12 +108,14 @@ export interface ChallengeTrialRecord {
 
 const points = (state: GameState) => Number(state.scoreExact || state.score);
 
-function play(state: GameState, policy: Policy): GameState {
-  return policy.play === 'beam' ? playBeam(state, policy.width ?? 8) : playGreedy(state);
+function play(state: GameState, policy: Policy, trail?: number[]): GameState {
+  if (policy.play === 'random') return playRandom(state, 1, trail);
+  return policy.play === 'beam' ? playBeam(state, policy.width ?? 8, trail) : playGreedy(state, trail);
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
   if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6);
+  if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6);
   return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02 });
 }
 
@@ -184,10 +192,13 @@ export function runCeiling(seed: number, options: RunOptions, policy: Policy, se
   const scores: number[] = [];
   const targets: number[] = [];
   const spent: number[] = [];
+  const trails: number[][] = [];
   for (let round = 1; round <= 9; round++) {
     targets.push(state.target);
     state = setTarget(setHoldRound(state, true), 0);
-    state = play(state, policy);
+    const trail: number[] = [];
+    state = play(state, policy, trail);
+    trails.push(trail);
     scores.push(points(state));
     if (state.phase !== 'shop') break;
     if (policy.shop !== 'none') {
@@ -197,7 +208,7 @@ export function runCeiling(seed: number, options: RunOptions, policy: Policy, se
     }
     state = leaveShop(state);
   }
-  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, scores, targets, spent, arm: setup?.arm };
+  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, scores, targets, spent, arm: setup?.arm, trails: setup ? undefined : trails };
 }
 
 /**
@@ -229,6 +240,66 @@ export function runChallengeTrial(
     state = leaveShop(state);
   }
   return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, arms: results };
+}
+
+/** One Measure of a skill trial: the same position played by the search, the one-action player and at random. */
+export interface SkillRound {
+  round: number;
+  target: number;
+  given: number;
+  /** Scores playing every action. */
+  beam: number;
+  greedy: number;
+  random: number;
+  /** Actions spent before the target was reached, playing to keep it; null when it was not reached. */
+  beamUsed: number | null;
+  greedyUsed: number | null;
+}
+
+export interface SkillTrialRecord {
+  seed: number;
+  board: BoardId;
+  instrument: InstrumentId;
+  policy: string;
+  rounds: SkillRound[];
+}
+
+function usedToKeep(state: GameState, given: number): number | null {
+  return state.phase === 'shop' || state.phase === 'victory' ? given - state.actions : null;
+}
+
+/**
+ * Follow a practitioner's build as runCeiling does, and at the start of each Measure play that same
+ * position three ways: the search, the one-action player and at random. How far apart they land says
+ * how much the Measure asks of decisions; how many actions the search needs to reach the target says
+ * how tight the Measure is.
+ */
+export function runSkillTrial(seed: number, options: RunOptions, policy: Policy): SkillTrialRecord {
+  let state = createRun(seed, options);
+  const rounds: SkillRound[] = [];
+  for (let round = 1; round <= 9; round++) {
+    const target = state.target;
+    const given = state.actions;
+    // The main line is played held; each branch says for itself whether it plays to keep or to the end.
+    const live = setHoldRound(state, false);
+    const held = setHoldRound(state, true);
+    rounds.push({
+      round,
+      target,
+      given,
+      beam: points(playBeam(held, 8)),
+      greedy: points(playGreedy(held)),
+      random: points(playRandom(held)),
+      beamUsed: usedToKeep(playBeam(live, 8), given),
+      greedyUsed: usedToKeep(playGreedy(live), given),
+    });
+    state = setTarget(held, 0);
+    state = play(state, policy);
+    if (state.phase !== 'shop') break;
+    if (policy.shop !== 'none') state = shop(state, policy).state;
+    state = leaveShop(state);
+  }
+  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, rounds };
 }
 
 export { BALANCE, useBalance, type BalanceConfig };

@@ -22,10 +22,12 @@ import {
   runAttempt,
   runCeiling,
   runChallengeTrial,
+  runSkillTrial,
   type AttemptRecord,
   type CeilingRecord,
   type ChallengeTrialRecord,
   type Policy,
+  type SkillTrialRecord,
 } from './simulate';
 
 const BOARDS: BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
@@ -33,7 +35,7 @@ const INSTRUMENTS: InstrumentId[] = ['astrolabe', 'carillon', 'balance', 'automa
 
 interface Task {
   id: number;
-  kind: 'attempt' | 'ceiling' | 'relic' | 'challenge';
+  kind: 'attempt' | 'ceiling' | 'relic' | 'challenge' | 'skill';
   seed: number;
   board: BoardId;
   instrument: InstrumentId;
@@ -46,7 +48,8 @@ interface Task {
 type Result =
   | { id: number; kind: 'attempt'; record: AttemptRecord }
   | { id: number; kind: 'ceiling' | 'relic'; record: CeilingRecord }
-  | { id: number; kind: 'challenge'; record: ChallengeTrialRecord };
+  | { id: number; kind: 'challenge'; record: ChallengeTrialRecord }
+  | { id: number; kind: 'skill'; record: SkillTrialRecord };
 
 /**
  * The challenge trial's branches: each Omen of a tier on its Measure, each Affliction kind at the
@@ -82,6 +85,7 @@ function work(task: Task): Result {
     return { id: task.id, kind: 'relic', record: runCeiling(task.seed, options, task.policy, { arm: relic, apply }) };
   }
   if (task.kind === 'challenge') return { id: task.id, kind: 'challenge', record: runChallengeTrial(task.seed, options, task.policy, CHALLENGE_ARMS) };
+  if (task.kind === 'skill') return { id: task.id, kind: 'skill', record: runSkillTrial(task.seed, options, task.policy) };
   return { id: task.id, kind: 'attempt', record: runAttempt(task.seed, options, task.policy) };
 }
 
@@ -94,7 +98,7 @@ if (!isMainThread && workerData === 'lab') {
 interface Options {
   preset: string;
   sets: string[];
-  mode: 'ceiling' | 'attempt' | 'both' | 'relics' | 'challenges';
+  mode: 'ceiling' | 'attempt' | 'both' | 'relics' | 'challenges' | 'skill';
   policies: string[];
   ceilings: string[];
   /** The practitioner of a relic or challenge trial. */
@@ -122,6 +126,7 @@ const HELP = `Ninefold balance lab
                          targets=70,100,...      nine targets (or targetScale=0.9)
                          actions=12,12,...       nine budgets, or one for all (or actionsDelta=-1)
                          handSize=4  startingMoney=6  relicPrice=5  hollowNinthTarget=400 (or none)
+                         relicSlots=6 (or none)  the most relics kept
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
@@ -129,6 +134,8 @@ const HELP = `Ninefold balance lab
                          relics      each relic granted before Measure I, against none, on the same seeds
                          challenges  each Omen on its Measure, each Affliction kind at its severity, against a
                                      clear board, from the same build and draw
+                         skill       each Measure of the practitioner's build played by the search, the one-action
+                                     player and at random, from the same position
   --trial <name>       the practitioner of a trial (default newcomer)
   --relics <list>      the relics of a relic trial (default all)
   --grid               every board with every instrument for each seed (seeds × 36 Attempts)
@@ -139,6 +146,8 @@ const HELP = `Ninefold balance lab
                          newcomer        plays one action ahead, buys relics and inscriptions as they come
                          casual          plays one action ahead, rates each ware by playing ahead with it
                          expert          plays well, rates each ware by playing ahead with it
+                         tactician       plays well, buys relics and inscriptions as they come (not in the default five)
+                         random          does anything: random actions, random wares (not in the default five)
   --ceilings <list>    practitioners who play every action of every Measure, to see how far the stones go; default hoarder
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments
                        (36 seeds of all five take about five minutes on four cores)
@@ -262,6 +271,7 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     else if (key === 'handSize') config.handSize = Number(value);
     else if (key === 'startingMoney') config.startingMoney = Number(value);
     else if (key === 'relicPrice') config.relicPrice = Number(value);
+    else if (key === 'relicSlots') config.relicSlots = value === 'none' ? null : Number(value);
     else if (key === 'hollowNinthTarget') config.hollowNinthTarget = value === 'none' ? null : Number(value);
     else if (key === 'bagSize') config.startingBags = config.startingBags.map((bag) => scaleBag(bag, Number(value)));
     else if (key === 'natures') {
@@ -333,6 +343,23 @@ export interface WareRow {
   perDollar: number;
 }
 
+/** One Measure of the skill trial, over every seed. */
+export interface SkillRow {
+  round: number;
+  n: number;
+  given: number;
+  /** Medians of the one-action player's and the random player's score ÷ the search's, on the same position. */
+  greedy: number;
+  random: number;
+  /** Share of positions where each reached the target playing every action. */
+  beamPass: number;
+  greedyPass: number;
+  randomPass: number;
+  /** Median share of the actions given that the search and the one-action player spent to reach the target. */
+  beamUsed: number;
+  greedyUsed: number;
+}
+
 /** A challenge met in the Attempts: how often it was reached and how often it ended the Attempt. */
 export interface MetRow {
   round: number;
@@ -348,6 +375,7 @@ export interface Summary {
   challenges?: ChallengeRow[];
   wares?: WareRow[];
   met?: MetRow[];
+  skill?: SkillRow[];
   /** Per practitioner, per Measure: p10, median, p90 and best score playing every action, and the share of seeds that reach that target, and every target so far. */
   ceilings: Record<string, { round: number; target: number; p10: number; p50: number; p90: number; max: number; reach: number; through: number; spent: number }[]>;
   attempts: Record<
@@ -539,6 +567,28 @@ export function summarizeWares(attempts: AttemptRecord[]): WareRow[] {
     .sort((a, b) => a.kind.localeCompare(b.kind) || b.bought / b.offered - a.bought / a.offered);
 }
 
+export function summarizeSkill(records: SkillTrialRecord[]): SkillRow[] {
+  const rows: SkillRow[] = [];
+  for (let round = 1; round <= 9; round++) {
+    const at = records.flatMap((record) => record.rounds.filter((entry) => entry.round === round));
+    if (!at.length) continue;
+    const share = (used: number | null, given: number) => (used === null ? 1.01 : used / Math.max(1, given));
+    rows.push({
+      round,
+      n: at.length,
+      given: median(at.map((entry) => entry.given)),
+      greedy: median(at.filter((entry) => entry.beam > 0).map((entry) => entry.greedy / entry.beam)),
+      random: median(at.filter((entry) => entry.beam > 0).map((entry) => entry.random / entry.beam)),
+      beamPass: at.filter((entry) => entry.beam >= entry.target).length / at.length,
+      greedyPass: at.filter((entry) => entry.greedy >= entry.target).length / at.length,
+      randomPass: at.filter((entry) => entry.random >= entry.target).length / at.length,
+      beamUsed: median(at.map((entry) => share(entry.beamUsed, entry.given))),
+      greedyUsed: median(at.map((entry) => share(entry.greedyUsed, entry.given))),
+    });
+  }
+  return rows;
+}
+
 export function summarizeMet(attempts: AttemptRecord[]): MetRow[] {
   const groups = new Map<string, MetRow>();
   for (const record of attempts) {
@@ -564,7 +614,7 @@ export function report(summary: Summary): string {
   lines.push(`Balance: ${balance.label}`);
   lines.push(`  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'}`);
   lines.push(
-    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics $${balance.relicPrice}`,
+    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics $${balance.relicPrice}${balance.relicSlots === null ? '' : `, at most ${balance.relicSlots}`}`,
   );
   for (const [policy, ceiling] of Object.entries(summary.ceilings)) {
     lines.push('', `${policy}, playing every action of every Measure (how far the stones go):`);
@@ -595,6 +645,15 @@ export function report(summary: Summary): string {
     for (const row of summary.challenges) {
       rows.push([row.round === round ? '' : ROMAN[row.round - 1], row.arm, row.n, row.arm === 'clear' ? '' : signed(row.ratio), pct(row.pass, 1)]);
       round = row.round;
+    }
+    lines.push(table(rows));
+  }
+  if (summary.skill?.length) {
+    lines.push('', 'The same position played three ways, Measure by Measure (score ÷ the search\'s; pass = reached the target playing every action; used = median share of the actions spent to reach it, over 100% when it was not):');
+    const rows: (string | number)[][] = [['Measure', 'n', 'actions', 'one-action', 'random', 'pass: search', 'one-action', 'random', 'used: search', 'one-action']];
+    const share = (n: number) => (n > 1 ? 'not' : `${Math.round(n * 100)}%`);
+    for (const row of summary.skill) {
+      rows.push([ROMAN[row.round - 1], row.n, row.given, `${Math.round(row.greedy * 100)}%`, `${Math.round(row.random * 100)}%`, pct(row.beamPass, 1), pct(row.greedyPass, 1), pct(row.randomPass, 1), share(row.beamUsed), share(row.greedyUsed)]);
     }
     lines.push(table(rows));
   }
@@ -651,6 +710,8 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
     }
   } else if (options.mode === 'challenges') {
     for (const slot of slots) tasks.push({ id: tasks.length, kind: 'challenge', ...slot, policy: POLICIES[options.trial], balance });
+  } else if (options.mode === 'skill') {
+    for (const slot of slots) tasks.push({ id: tasks.length, kind: 'skill', ...slot, policy: POLICIES[options.trial], balance });
   } else {
     if (options.mode !== 'attempt') {
       for (const name of options.ceilings) for (const slot of slots) tasks.push({ id: tasks.length, kind: 'ceiling', ...slot, policy: POLICIES[name], balance });
@@ -660,7 +721,7 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
     }
   }
   // Slowest first, so the threads finish together.
-  const cost = (task: Task) => (task.policy.shop === 'outlook' ? 3 : 0) + (task.policy.play === 'beam' ? 1 : 0) + (task.kind === 'ceiling' ? 1 : 0);
+  const cost = (task: Task) => (task.policy.shop === 'outlook' ? 3 : 0) + (task.policy.play === 'beam' ? 1 : 0) + (task.kind === 'ceiling' ? 1 : 0) + (task.kind === 'skill' ? 4 : 0);
   const queue = [...tasks].sort((a, b) => cost(b) - cost(a));
   const results: Result[] = [];
   const started = Date.now();
@@ -696,10 +757,12 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
   const attempts = results.filter((result) => result.kind === 'attempt').map((result) => result.record as AttemptRecord);
   const relicTrials = results.filter((result) => result.kind === 'relic').map((result) => result.record as CeilingRecord);
   const challengeTrials = results.filter((result) => result.kind === 'challenge').map((result) => result.record as ChallengeTrialRecord);
-  if (options.json) writeFileSync(options.json, JSON.stringify({ balance, ceilings, attempts, relicTrials, challengeTrials }, null, 1));
+  const skillTrials = results.filter((result) => result.kind === 'skill').map((result) => result.record as SkillTrialRecord);
+  if (options.json) writeFileSync(options.json, JSON.stringify({ balance, ceilings, attempts, relicTrials, challengeTrials, skillTrials }, null, 1));
   const summary = summarize(balance, ceilings, attempts);
   if (relicTrials.length) summary.relics = summarizeRelics(relicTrials);
   if (challengeTrials.length) summary.challenges = summarizeChallenges(challengeTrials);
+  if (skillTrials.length) summary.skill = summarizeSkill(skillTrials);
   if (options.detail) {
     summary.wares = summarizeWares(attempts);
     summary.met = summarizeMet(attempts);

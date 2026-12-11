@@ -223,6 +223,24 @@ describe('balance presets', () => {
     }
   });
 
+  it('can limit the relics kept: a full shelf refuses another', () => {
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicSlots).toBeNull();
+    useBalance({ relicSlots: 1 });
+    try {
+      const shop = setTarget(createRun(5), 0);
+      const offers = shop.shop!.relics.map((offer, index) => index).filter((index) => !shop.relics.includes(shop.shop!.relics[index].id));
+      expect(offers.length).toBeGreaterThanOrEqual(2);
+      const first = buyRelic({ ...shop, relics: [], money: 20 }, offers[0]);
+      expect(first.ok).toBe(true);
+      const second = buyRelic(first.state, offers[1]);
+      expect(second.ok).toBe(false);
+      expect(second.state.money).toBe(first.state.money);
+      expect(second.state.relics).toHaveLength(1);
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
+  });
+
   it('puts a chosen preset in play for the next Attempt, its Ninth, its Hollow and its rule text', () => {
     expect(useBalance('playtest-1')).toBe(true);
     expect(balanceId).toBe('playtest-1');

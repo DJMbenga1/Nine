@@ -155,6 +155,8 @@ export interface BalanceConfig {
   clearReward: { base: number; cap: number };
   /** The price of every relic in the Workshop, whatever its rarity. */
   relicPrice: number;
+  /** The most relics a practitioner may buy and keep, or null for no limit. */
+  relicSlots: number | null;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -189,6 +191,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
+    relicSlots: null,
   },
   'playtest-2-steep': {
     label: 'Playtest 2, steep',
@@ -202,6 +205,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
+    relicSlots: null,
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -215,6 +219,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 6,
+    relicSlots: null,
   },
   'playtest-1': {
     label: 'Playtest 1',
@@ -228,6 +233,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
+    relicSlots: null,
   },
   original: {
     label: 'Original',
@@ -241,6 +247,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
+    relicSlots: null,
   },
 };
 
@@ -259,6 +266,11 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
 
 /** The balance in play. Change it with useBalance, never field by field, so a whole preset applies at once. */
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
+
+/** Whether the balance in play limits relics and every place is taken. */
+export function relicsFull(holder: { relics: readonly string[] }): boolean {
+  return BALANCE.relicSlots !== null && holder.relics.length >= BALANCE.relicSlots;
+}
 
 /** The id of the preset in play, or 'custom' after an override. */
 export let balanceId = DEFAULT_BALANCE;

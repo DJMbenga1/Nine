@@ -49,7 +49,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicsFull } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -3348,7 +3348,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer),
       rule: def.effect,
-      price: BALANCE.relicPrice, sold: item.sold, why: short(BALANCE.relicPrice), verb: 'Buy', placard: 'kept beside your board',
+      price: BALANCE.relicPrice, sold: item.sold, why: relicsFull(model) ? 'no room' : short(BALANCE.relicPrice), verb: 'Buy', placard: 'kept beside your board',
     };
   }
   if (kind === 'engraving') {
@@ -3407,6 +3407,11 @@ function shelfNote(model: Model, kind: WareKind): string {
   if (kind === 'stone') lines.push('You choose which of your stones takes it, then pay. A stone can carry more than one inscription.');
   if (kind === 'relic') {
     lines.push('Kept beside your board for the rest of the Attempt.');
+    const slots = BALANCE.relicSlots;
+    if (slots !== null) {
+      const left = Math.max(0, slots - model.relics.length);
+      lines.push(left === 0 ? `You keep ${slots} relics, and there is no room for another.` : `There is room beside your board for ${slots} relics: ${left} more.`);
+    }
     const extra = model.challenge.extraRelics;
     if (extra > 0) lines.push(`${extra === 1 ? 'One more relic is' : `${extra} more relics are`} on the shelf, for the Omen overcome.`);
   }

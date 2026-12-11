@@ -9,7 +9,7 @@
  *   buys the best value for money while it helps.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, stoneSignature } from '../../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicsFull, stoneSignature } from '../../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -164,13 +164,44 @@ export function greedyAct(state: GameState): ActionResult | null {
   return result.ok ? result : null;
 }
 
+/** A small seeded generator, so random practitioners repeat on the same seed. */
+function randomSource(seed: number): () => number {
+  let r = seed >>> 0 || 1;
+  return () => {
+    r = (Math.imul(r, 1664525) + 1013904223) >>> 0;
+    return r / 4294967296;
+  };
+}
+
+/** Play the Measure in hand to its end with any legal action, chosen at random. */
+export function playRandom(state: GameState, salt = 1, trail?: number[]): GameState {
+  const next = randomSource((state.seed * 2654435761) ^ (state.round * 40503) ^ salt);
+  let current = state;
+  for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    const acts = legal(current);
+    if (!acts.length) break;
+    let moved = false;
+    for (let tries = 0; tries < 8 && !moved; tries++) {
+      const result = apply(current, acts[Math.floor(next() * acts.length)]);
+      if (result.ok) {
+        current = result.state;
+        moved = true;
+        trail?.push(points(current));
+      }
+    }
+    if (!moved) break;
+  }
+  return current;
+}
+
 /** Play the Measure in hand to its end with the greedy practitioner. */
-export function playGreedy(state: GameState): GameState {
+export function playGreedy(state: GameState, trail?: number[]): GameState {
   let current = state;
   for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
     const result = greedyAct(current);
     if (!result) break;
     current = result.state;
+    trail?.push(points(current));
   }
   return current;
 }
@@ -185,10 +216,12 @@ const points = (state: GameState) => Number(state.scoreExact || state.score);
  * Search the Measure in hand, keeping the `width` most promising lines of play at each step. Returns
  * the state at the Measure's end: kept as soon as the target is reached, or with every action spent.
  */
-export function playBeam(state: GameState, width: number): GameState {
+export function playBeam(state: GameState, width: number, trail?: number[]): GameState {
   if (state.phase !== 'playing') return state;
   const geometry = geometryOf(state);
   const credit = new Map<GameState, number>();
+  // Each line's previous position, so the line chosen can be read back as a score after each action.
+  const parent = new Map<GameState, GameState>();
   const value = (node: GameState) => points(node) + potential(node.board, geometry) + (credit.get(node) ?? 0);
   let frontier: GameState[] = [state];
   let kept: GameState | null = null;
@@ -203,15 +236,22 @@ export function playBeam(state: GameState, width: number): GameState {
         const child = result.state;
         if (child.phase === 'shop' || child.phase === 'victory') {
           // Kept: the sooner the better (more money), then the higher.
-          if (!kept || child.money > kept.money || (child.money === kept.money && points(child) > points(kept))) kept = child;
+          if (!kept || child.money > kept.money || (child.money === kept.money && points(child) > points(kept))) {
+            kept = child;
+            if (trail) parent.set(child, node);
+          }
         } else if (child.phase === 'defeat') {
-          if (!lost || points(child) > points(lost)) lost = child;
+          if (!lost || points(child) > points(lost)) {
+            lost = child;
+            if (trail) parent.set(child, node);
+          }
         } else {
           const key = keyOf(child);
           if (keys.has(key)) continue;
           keys.add(key);
           const bonus = reformCredit(node, act, child, geometry);
           if (bonus) credit.set(child, bonus);
+          if (trail) parent.set(child, node);
           next.push(child);
         }
       }
@@ -219,7 +259,20 @@ export function playBeam(state: GameState, width: number): GameState {
     next.sort((a, b) => value(b) - value(a));
     frontier = next.slice(0, width);
   }
-  return kept ?? lost ?? playGreedy(frontier[0] ?? state);
+  const line = (end: GameState) => {
+    if (!trail) return;
+    const scores: number[] = [];
+    for (let node: GameState | undefined = end; node && node !== state; node = parent.get(node)) scores.push(points(node));
+    trail.push(...scores.reverse());
+  };
+  const end = kept ?? lost;
+  if (end) {
+    line(end);
+    return end;
+  }
+  const from = frontier[0] ?? state;
+  line(from);
+  return playGreedy(from, trail);
 }
 
 /* ───────────── the Workshop ───────────── */
@@ -257,7 +310,7 @@ export function purchases(state: GameState): Purchase[] {
   const junctions = geometry.points.map((point) => point.id).sort((a, b) => (geometry.millsAt[b]?.length ?? 0) - (geometry.millsAt[a]?.length ?? 0));
 
   shop.relics.forEach((offer, index) => {
-    if (offer.sold || state.relics.includes(offer.id)) return;
+    if (offer.sold || state.relics.includes(offer.id) || relicsFull(state)) return;
     out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: BALANCE.relicPrice, buy: (s) => buyRelic(s, index) });
   });
   shop.stones.forEach((offer, index) => {
@@ -350,6 +403,23 @@ export function shopByOutlook(state: GameState, opts: { rollouts: number; picks:
     if (!chosen) break;
     log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, id: chosen.purchase.id, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
     current = chosen.state;
+  }
+  return { state: current, log };
+}
+
+/** Shop without a thought: any ware the purse allows, at random, until the purse or the picks run out. */
+export function shopRandomly(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+  const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
+  const next = randomSource((state.seed * 40503) ^ (state.round * 2654435761) ^ 7);
+  let current = state;
+  for (let pick = 0; pick < picks; pick++) {
+    const wares = purchases(current);
+    if (!wares.length) break;
+    const ware = wares[Math.floor(next() * wares.length)];
+    const result = ware.buy(current);
+    if (!result.ok) continue;
+    log.bought.push({ label: ware.label, kind: ware.kind, id: ware.id, price: ware.price, gain: 0 });
+    current = result.state;
   }
   return { state: current, log };
 }
