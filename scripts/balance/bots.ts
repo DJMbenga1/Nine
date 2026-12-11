@@ -15,6 +15,7 @@ import {
   buyEngraving,
   buyMastery,
   buyRelic,
+  releaseRelic,
   buyService,
   buyStock,
   buyStone,
@@ -313,6 +314,22 @@ export function purchases(state: GameState): Purchase[] {
     if (offer.sold || state.relics.includes(offer.id) || relicsFull(state)) return;
     out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: BALANCE.relicPrice, buy: (s) => buyRelic(s, index) });
   });
+  // With every place taken, a relic on the counter can replace one held: set the old aside, buy the new.
+  if (relicsFull(state)) {
+    shop.relics.forEach((offer, index) => {
+      if (offer.sold || state.relics.includes(offer.id)) return;
+      for (const held of state.relics) {
+        out.push({
+          label: `relic ${offer.id} for ${held}`, kind: 'swap', id: offer.id, price: BALANCE.relicPrice,
+          buy: (s) => {
+            if (s.money < BALANCE.relicPrice) return { ok: false, state: s, reason: 'funds' };
+            const released = releaseRelic(s, held);
+            return released.ok ? buyRelic(released.state, index) : released;
+          },
+        });
+      }
+    });
+  }
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
@@ -409,7 +426,10 @@ export function shopByOutlook(state: GameState, opts: { rollouts: number; picks:
       const gain = outlook(bought.state, opts.rollouts, salt) - base;
       if (pick === 0) log.appraisals.push({ kind: purchase.kind, id: purchase.id, price: purchase.price, gain: Math.round(gain) });
       const rate = gain / Math.max(1, purchase.price);
-      const floor = purchase.kind === 'relic' ? relicFloor(current, base, opts.threshold) : Math.max(1, base * opts.threshold);
+      // A swap gives up what the old relic was worth, so its gain is already net: a twentieth keeps it from churning.
+      const floor = purchase.kind === 'relic' ? relicFloor(current, base, opts.threshold)
+        : purchase.kind === 'swap' ? Math.max(1, base * Math.max(opts.threshold, 0.05))
+        : Math.max(1, base * opts.threshold);
       if (gain > floor && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
     }
     if (!chosen) break;
