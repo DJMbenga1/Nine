@@ -128,6 +128,19 @@ Its losses gather at IX. That is a hard last gate; whether it is a good one is a
 
 A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6 and sets The Hollow's Ninth at 1000. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
 
+### Playtest 4
+
+Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, not a pile of relics, carry the Attempt.
+
+- **What it changes.** Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity. The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth (100 160 260 470 760 1150 1450 1750 2100, with The Hollow's Ninth at 840).
+- **What the lab found** on fresh seeds:
+  - `random` and `hoarder` keep the Ninth 0% of the time.
+  - `drifter` and `newcomer` keep it 2–10%.
+  - `collector` and `tactician`, which play as well as the search but buy relics at random or relic-first, keep it 12–21%.
+  - `expert` and `builder` keep it 44–56%.
+
+The details are in the [Playtest 4 report](balance-playtest-4.md).
+
 ## Caveats
 
 - With 36–72 Attempts a practitioner, a win rate is good to about ±10 points. Use 72 or more seeds to compare two close presets, and fresh seeds (`--first-seed 101`) to check a preset fitted on others.
@@ -138,7 +151,7 @@ A later, larger round of playtests found that Playtest 2 is easy for shoppers un
 
 ```bash
 npm run balance -- --help
-npm run balance                                              # the default preset, all five practitioners, seeds 1–36 (about five minutes on four cores)
+npm run balance                                              # the default preset (Playtest 4), the five default practitioners, seeds 1–36
 npm run balance -- --preset playtest-2-steep --seeds 72 --first-seed 101
 npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700 --set hollowNinthTarget=1350
 npm run balance -- --mode ceiling --ceilings hoarder,newcomer,casual --json ceilings.json

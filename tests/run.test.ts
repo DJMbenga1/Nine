@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE, ENGRAVING_DEFS, RELIC_IDS, clearReward, targetForRound } from '../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, RELIC_IDS, actionsForRound, clearReward, targetForRound } from '../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -260,10 +260,10 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('opens victory on round nine and endless targets rise by half', () => {
-    expect(targetForRound(9)).toBe(2500);
-    expect(targetForRound(10)).toBe(3750);
-    expect(targetForRound(11)).toBe(5625);
-    expect(targetForRound(12)).toBe(8438);
+    expect(targetForRound(9)).toBe(2100);
+    expect(targetForRound(10)).toBe(3150);
+    expect(targetForRound(11)).toBe(4725);
+    expect(targetForRound(12)).toBe(7088);
 
     let state = createRun(8);
     state = { ...state, round: 9, target: 50 };
@@ -275,9 +275,9 @@ describe('rounds, economy, and determinism', () => {
     expect(state.endless).toBe(true);
     state = leaveShop(state);
     expect(state.round).toBe(10);
-    expect(state.target).toBe(3750);
+    expect(state.target).toBe(3150);
     expect(state.phase).toBe('playing');
-    expect(state.actions).toBe(14);
+    expect(state.actions).toBe(actionsForRound(10));
   });
 
   it('can keep a Measure by forming and reforming one mill', () => {

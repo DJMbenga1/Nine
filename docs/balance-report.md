@@ -1,5 +1,7 @@
 # Balance report: Playtest 2
 
+> Playtest 4 is now the default. It acts on several of the findings below: relic prices by rarity, rarity-ordered relic power, rares that can fire, and a harder climb. See the [Playtest 4 report](balance-playtest-4.md). This report still describes Playtest 2 and the relic effects of its time.
+
 About 12,700 Attempts and ceilings, and 11,500 Measures replayed under forced Omens and Afflictions, run headless through the real rules by the [balance lab](balance-lab.md) under the default balance, Playtest 2. The question: are the targets, actions, relics, Omens and Afflictions balanced?
 
 **Short answer.** The frame is right: nobody keeps the Ninth without the Workshop, and practitioners who shop usually do. Inside that frame, four things are off:

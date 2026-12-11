@@ -25,27 +25,28 @@ npm run preview   # serve the production build
 
 ## Balance playtest build
 
-Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones, the money for keeping a Measure and the price of a relic. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 2**, and a playtest can choose another in the address, with no rebuild:
+Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones, the money for keeping a Measure and the price of a relic of each rarity. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 4**, and a playtest can choose another in the address, with no rebuild:
 
 | Preset | Address | What it is |
 | --- | --- | --- |
-| Playtest 2 (default) | `/` or `/?balance=playtest-2` | Each target half again the last, from 100. A practitioner who never shops is out by about the Fifth; one who shops has a real Ninth to face. |
+| Playtest 4 (default) | `/` or `/?balance=playtest-4` | Relics priced by rarity, fewer actions late (twelve down to ten) and a fast climb from the Fourth. Playing well and buying relics at random keeps the Ninth about one Attempt in six; shopping for a build, about one in two. See [docs/balance-playtest-4.md](docs/balance-playtest-4.md). |
+| Playtest 2 | `/?balance=playtest-2` | Each target half again the last, from 100, and every relic $5. A practitioner who never shops is out by about the Fifth; one who shops has a real Ninth to face. |
 | Playtest 3 | `/?balance=playtest-3` | Playtest 2 with the middle about a quarter higher (IV to VIII: 420, 650, 975, 1440, 2000), relics at $6 and The Hollow's Ninth at 1000. Losses spread over V to IX instead of gathering at the Ninth. See [docs/balance-report.md](docs/balance-report.md). |
 | Playtest 2, steep | `/?balance=playtest-2-steep` | The same climb, with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow). |
 | Playtest 1 | `/?balance=playtest-1` | The first playtest build: 70 to 660, The Hollow's Ninth at 400. |
 | Original | `/?balance=original` | The targets (60 to 600) and the 14 actions a Measure from before the playtests. |
 
-Playtest 2:
+Playtest 4:
 
 | Measure | I | II | III | IV | V | VI | VII | VIII | IX |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Target | 100 | 150 | 230 | 350 | 520 | 780 | 1150 | 1700 | 2500 |
-| Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
+| Target | 100 | 160 | 260 | 470 | 760 | 1150 | 1450 | 1750 | 2100 |
+| Base actions | 12 | 12 | 12 | 12 | 11 | 11 | 11 | 10 | 10 |
 | Challenge | clear | Sealed Points | Lesser Omen | moderate | moderate | Greater Omen | severe | final | Final Omen |
 
-A Ninth under The Hollow asks 1250, with its relics still silent. Beyond the Ninth each target is half again the last. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, Workshop prices, relic effects and mill scoring are unchanged.
+A Ninth under The Hollow asks 840, with its relics still silent. Beyond the Ninth each target is half again the last. A relic costs $5 common, $7 uncommon, $10 rare and $15 legendary, above a stone of the same rarity ($3, $5, $8, $12). Relic effects are tuned so that power rises with rarity, under every preset. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, the other Workshop prices and mill scoring are unchanged.
 
-- **Base actions** are adjusted by the Hourglass (+3), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow, as before.
+- **Base actions** are adjusted by the Hourglass (+2), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow, as before.
 - **Afflictions:** `CHALLENGE_CONFIG.afflictions` in `src/game/challenge.ts`. Every one is drawn by the existing generator and passes the existing board validation.
 - **The Reckoner:** `RECKONER_CARRY_CAP` in `src/game/instruments.ts`. The Reckoner learns in full within a Measure; at most 20 of what it knows carries into the next (`null` carries everything, as before). Its readout on the case shows how much will carry.
 

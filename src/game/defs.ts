@@ -205,7 +205,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-4': {
     label: 'Playtest 4',
-    note: 'Fewer actions late (twelve down to ten) and a steeper climb from the Fourth: the last Measures ask for nearly every action. Work in progress.',
+    note: 'Relics priced by rarity ($5, $7, $10, $15), fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
     targets: [100, 160, 260, 470, 760, 1150, 1450, 1750, 2100],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
     hollowNinthTarget: 840,
@@ -257,7 +257,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-2';
+export const DEFAULT_BALANCE = 'playtest-4';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {

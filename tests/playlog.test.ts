@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { BALANCE, DEFAULT_BALANCE, useBalance } from '../src/game/defs';
+import { BALANCE, DEFAULT_BALANCE, relicPrice, useBalance } from '../src/game/defs';
 import { buyRelic, createRun, leaveShop, setTarget } from '../src/game/game';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from '../src/playlog';
 
@@ -22,6 +22,8 @@ describe('playtest notes', () => {
 
     state = { ...state, money: 20 };
     observe(log, state);
+    // Relics are priced by rarity.
+    const price = relicPrice(state.shop!.relics[0].id);
     const bought = buyRelic(state, 0);
     expect(bought.ok).toBe(true);
     state = bought.state;
@@ -29,13 +31,13 @@ describe('playtest notes', () => {
     observe(log, state);
     state = leaveShop(state);
     observe(log, state);
-    expect(log.measures[0].spent).toBe(5);
+    expect(log.measures[0].spent).toBe(price);
     expect(log.measures[0].bought).toHaveLength(1);
 
     const text = playlogText(log, { board: 'Classic', instrument: 'the Astrolabe' });
     expect(text).toContain(`seed 7`);
     expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |');
-    expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | $5 |`);
+    expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | $${price} |`);
   });
 
   it('starts over with a new Attempt', () => {
