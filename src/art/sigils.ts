@@ -1,5 +1,5 @@
 import { RELIC_DEFS, RELIC_IDS } from '../game/defs';
-import type { EngravingId, IntrinsicId, RelicId, ServiceId, StoneType } from '../game/types';
+import type { EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
@@ -400,6 +400,53 @@ export function relicMedallion(id: RelicId, seed = 0): string {
     <path d="${inner}" fill="${INK.gilt}" stroke="${INK.umber}" stroke-width="0.6"/>
     <path d="M9 9.4 Q12 6.8 16 6.6" stroke="${INK.bone}" stroke-width="0.9" fill="none" opacity="0.7" stroke-linecap="round"/>
     <g transform="translate(6.4 6.4) scale(0.8)">${glyph}</g>
+  </svg>`;
+}
+
+/**
+ * A rarity, drawn small for a label: the rim a stone's bezel or a relic's medallion would wear,
+ * with nothing inside it. Plain brass, gilt beads, a milled edge with a bone jewel, gilt with a sunburst.
+ */
+export function rarityMark(rarity: Rarity, seed = 0): string {
+  const r = rand(hash(`rarity${rarity}`) + seed);
+  const legendary = rarity === 'legendary';
+  const rim = roughCircle(10, 10, 6.2, r, 0.25, 18);
+  const hole = roughCircle(10, 10, 3.4, r, 0.18, 12);
+  let under = '';
+  let over = '';
+  if (rarity === 'uncommon') {
+    let beads = '';
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.5) / 8) * Math.PI * 2;
+      beads += roughCircle(10 + Math.cos(a) * 6.3, 10 + Math.sin(a) * 6.3, 1.05, r, 0.05, 6);
+    }
+    over = `<path d="${beads}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.45"/>`;
+  } else if (rarity === 'rare') {
+    let mill = '';
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      mill += roughLine(10 + Math.cos(a) * 4.6, 10 + Math.sin(a) * 4.6, 10 + Math.cos(a) * 6, 10 + Math.sin(a) * 6, r, 0.05, 1);
+    }
+    const jewel = roughPoly([{ x: 10, y: 1.2 }, { x: 11.8, y: 3 }, { x: 10, y: 4.8 }, { x: 8.2, y: 3 }], r, 0.05);
+    over = `<path d="${mill}" stroke="${INK.umber}" stroke-width="0.6" fill="none"/><path d="${jewel}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.55"/>`;
+  } else if (legendary) {
+    let rays = '';
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) / 12) * Math.PI * 2;
+      const long = i % 2 === 0 ? 9.6 : 8.6;
+      rays += roughPoly([
+        { x: 10 + Math.cos(a - 0.2) * 6, y: 10 + Math.sin(a - 0.2) * 6 },
+        { x: 10 + Math.cos(a) * long, y: 10 + Math.sin(a) * long },
+        { x: 10 + Math.cos(a + 0.2) * 6, y: 10 + Math.sin(a + 0.2) * 6 },
+      ], r, 0.04);
+    }
+    under = `<path d="${rays}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.45"/>`;
+  }
+  return `<svg class="rarity-mark" viewBox="0 0 20 20" aria-hidden="true">
+    ${under}
+    <path d="${rim}" fill="${legendary ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8"/>
+    ${over}
+    <path d="${hole}" fill="${INK.bone}" stroke="${INK.umber}" stroke-width="0.6"/>
   </svg>`;
 }
 

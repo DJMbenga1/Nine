@@ -10,6 +10,7 @@ export {
   drawSigil,
   engravingMark,
   intrinsicSigil,
+  rarityMark,
   relicGlyph,
   relicMedallion,
   relicSvg,

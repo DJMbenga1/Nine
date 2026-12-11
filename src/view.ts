@@ -20,6 +20,7 @@ import {
   peg,
   pouch,
   punchDie,
+  rarityMark,
   relicMedallion,
   rivet,
   roman,
@@ -40,7 +41,7 @@ import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, STUDY_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
@@ -55,7 +56,7 @@ import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -367,8 +368,16 @@ function setHidden(el: HTMLElement | null | undefined, hidden: boolean) {
   if (el && el.hidden !== hidden) el.hidden = hidden;
 }
 
-/** How long the camera takes between the table and the Workshop. Matches .track's transition. */
-const PAN_MS = 1500;
+/**
+ * The way between the table and the Workshop is a blink, not a climb: the room darkens to lacquer,
+ * the storeys change places while nothing can be seen, and the light comes back. Nothing large ever
+ * slides across the screen, so the passage is easy on the eyes and costs the compositor one layer.
+ */
+const DIM_MS = 300;
+const DARK_MS = 90;
+const LIFT_MS = 460;
+/** The whole passage, from the first shade to the last. */
+const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
   root.innerHTML = `<div id="screen"></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
@@ -415,7 +424,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let panUntil = 0;
   /** Bumped by every pan, so a pan overtaken by another does not finish. */
   let panSerial = 0;
-  /** Ambient loops held while out of view or while the camera moves. */
+  /** Ambient loops held while out of view or while the room is dark between storeys. */
   const held = new Set<Animation>();
   let settling = false;
   let slackTimer = 0;
@@ -894,7 +903,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.innerHTML = playMarkup(next);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
-        // The Workshop starts out of view, upstairs: its loops wait until the camera goes there.
+        // The Workshop starts out of view, upstairs: its loops wait until you go there.
         held.clear();
         panSerial++;
         requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
@@ -1129,35 +1138,62 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       ambience(inDen);
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
-      panUntil = performance.now() + PAN_MS + 120;
-      // The storey the camera is going to is drawn again now, so it is laid out and painted in the
-      // next frame with everything else just built (the wares, a new hand), while nothing is moving;
-      // the camera sets off on the frame after, with nothing left to do but move.
+      const still = prefersStill();
+      panUntil = performance.now() + (still ? 0 : PAN_MS) + 120;
+      // The storey being gone to is drawn again now, while the room dims: it is laid out and painted
+      // under the veil, and by the time the light comes back there is nothing left to do but show it.
       const table = root.querySelector('.track > .table') as HTMLElement | null;
       (inDen ? den : table)?.classList.remove('offstage');
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (serial !== panSerial) return;
-        holdLoops();
+      const veil = root.querySelector('#veil') as HTMLElement | null;
+      const current = (): boolean => serial === panSerial && world.isConnected;
+      // The storeys change places while nothing can be seen.
+      const swap = () => {
+        if (!current()) return;
         world.dataset.at = inDen ? 'den' : 'table';
-        panUntil = performance.now() + PAN_MS + 60;
-        window.setTimeout(() => {
-          if (serial !== panSerial) return;
-          // The storey the camera has left is not drawn at all: no layers, no tiles, no paint.
-          (inDen ? table : den)?.classList.add('offstage');
-          releaseLoops(inDen ? 'den' : 'table');
-          // Where he looks is measured once the camera has settled, so it is measured right.
-          if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
-          // He speaks once he is in view: talking redraws him, and the camera should have nothing to wait on.
-          if (inDen && greeting) say(greeting, 3600);
-        }, PAN_MS);
-      }));
-      if (inDen) window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, 900);
+        // The storey left behind is not drawn at all: no layers, no tiles, no paint.
+        (inDen ? table : den)?.classList.add('offstage');
+        releaseLoops(inDen ? 'den' : 'table');
+      };
+      // Once the light is back: he looks at you, and then he speaks. Talking redraws him, and the
+      // passage should have nothing to wait on.
+      const settle = () => {
+        if (!current()) return;
+        if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
+        if (inDen && greeting) say(greeting, 3600);
+      };
+      // The loops on both storeys hold while the room is dark; those of the storey arrived at play on.
+      requestAnimationFrame(() => { if (current()) holdLoops(); });
+      if (still || !veil || typeof veil.animate !== 'function') {
+        requestAnimationFrame(() => {
+          swap();
+          settle();
+        });
+      } else {
+        // Overtaken mid-passage, the veil dims again from wherever it stands.
+        const from = Number(getComputedStyle(veil).opacity) || 0;
+        for (const anim of veil.getAnimations()) anim.cancel();
+        veil.hidden = false;
+        const dim = veil.animate([{ opacity: from }, { opacity: 1 }], { duration: DIM_MS * (1 - from), easing: 'ease-in', fill: 'forwards' });
+        dim.finished.then(() => {
+          if (!current()) return;
+          swap();
+          const lift = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS, delay: DARK_MS, easing: 'ease-out', fill: 'backwards' });
+          dim.cancel();
+          return lift.finished.then(() => {
+            if (!current()) return;
+            veil.hidden = true;
+            settle();
+          });
+        }).catch(() => { /* a cancelled passage was overtaken by another */ });
+      }
+      // The bell over the door rings as the room comes into view.
+      if (inDen) window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
     }
   }
 
   /**
-   * While the camera moves, the ambient loops on both storeys hold still: each one that redraws an SVG
-   * would otherwise repaint part of the moving track on every frame. When the camera arrives, the loops
+   * While the room is dark between storeys, the ambient loops on both hold still: each one that redraws
+   * an SVG would otherwise repaint under the veil on every frame. When the storeys change places, the loops
    * of the storey in view play on; those of the storey out of view stay held, so they cost nothing.
    * This works on the animations themselves, so no style is recalculated anywhere.
    */
@@ -1241,7 +1277,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /**
-   * While the camera is in the Workshop: now and then a quiet spell lets him wander off in
+   * While you are in the Workshop: now and then a quiet spell lets him wander off in
    * thought, and very occasionally something in the room does what it should not. Neither touches
    * the game; both draw on Math.random, never on the Attempt's seed.
    */
@@ -1566,9 +1602,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /**
-   * Rings of sound spreading out from the line across the whole instrument. They are stroked on
+   * Rings of sound spreading out from the line to the edge of the brass frame. They are stroked on
    * one canvas: as elements, each ring was a layer up to twice the dial's size that had to be
-   * rasterised, six to a hit, and that alone cost a long crescendo a quarter of its frames.
+   * rasterised, six to a hit, and that alone cost a long crescendo a quarter of its frames. The
+   * canvas covers the frame, not the window, and is hidden while no ring is alive: spread over the
+   * whole table, it had every frame of a long crescendo recomposite the whole screen.
    */
   function ripples(lines: number[], grade: Grade, milestone: boolean) {
     const canvas = root.querySelector('#ripples') as HTMLCanvasElement | null;
@@ -1581,7 +1619,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const fr = face.getBoundingClientRect();
     const lr = canvas.getBoundingClientRect();
     // One pixel per point: the rings are faint and gone within a second, and every pixel of this
-    // full-screen canvas is handed to the compositor on every frame they are alive.
+    // canvas is handed to the compositor on every frame they are alive.
     const scale = 1;
     const w = Math.round(lr.width * scale);
     const h = Math.round(lr.height * scale);
@@ -1596,7 +1634,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const x = fr.left - lr.left + (cx / 100) * fr.width;
     const y = fr.top - lr.top + (cy / 100) * fr.height;
     const count = Math.min(5, 1 + grade + (milestone ? 1 : 0));
-    const size = fr.width * (0.55 + grade * 0.28 + (milestone ? 0.4 : 0));
+    // The loudest rings reach the frame's far side from any line; the canvas ends at the frame.
+    const size = fr.width * Math.min(1.5, 0.55 + grade * 0.28 + (milestone ? 0.4 : 0));
     const inks = grade >= 4 || milestone ? [INK.gilt, INK.oxblood, INK.lapis, INK.verdigris] : [INK.gilt];
     const now = performance.now();
     for (let i = 0; i < count; i++) {
@@ -1609,6 +1648,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         path: ringPaths[(ripplesSeed++) % ringPaths.length],
       });
     }
+    if (canvas.style.visibility !== 'visible') canvas.style.visibility = 'visible';
     if (!rippleFrame) rippleFrame = requestAnimationFrame(drawRipples);
   }
 
@@ -1651,12 +1691,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ctx.globalAlpha = 1;
     rippleBox = box ? [Math.max(0, Math.floor(box[0])), Math.max(0, Math.floor(box[1])), Math.min(canvas.width, Math.ceil(box[2])), Math.min(canvas.height, Math.ceil(box[3]))] : null;
     if (rings.length) rippleFrame = requestAnimationFrame(drawRipples);
-    else if (rippleBox) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    else {
+      if (rippleBox) ctx.clearRect(0, 0, canvas.width, canvas.height);
       rippleBox = null;
+      // An empty canvas still costs the compositor its whole area on every frame: put it away.
+      el.style.visibility = 'hidden';
     }
   }
 
+  /**
+   * A thin wash of gilt over the board for a heartbeat. It lies over the frame only, and is taken
+   * away the moment it has faded: over the whole table, and kept after, it had every frame of a long
+   * crescendo recomposite the screen, and it flickered at the edges of sight.
+   */
   function flash(grade: Grade, milestone: boolean) {
     const el = root.querySelector('#hitflash') as HTMLElement | null;
     const now = performance.now();
@@ -1664,6 +1711,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     lastFlash = now;
     el.style.setProperty('--peak', String(Math.min(0.32, 0.05 + grade * 0.04 + (milestone ? 0.1 : 0))));
     el.classList.toggle('ink', grade >= 4);
+    el.onanimationend = () => el.classList.remove('on');
     restart(el, 'on');
   }
 
@@ -2090,14 +2138,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     disc.dataset.round = String(next.round);
     if (turned) {
       // The dial turns as the table comes back into view.
-      window.setTimeout(() => hooks.cue('measure'), 700);
+      window.setTimeout(() => hooks.cue('measure'), DIM_MS + DARK_MS + 120);
     }
     (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
     // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
     // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
-    // every frame of it redraws the candle, which the camera should not have to wait on.
+    // every frame of it redraws the candle, which the passage should not have to wait on.
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
       const round = next.round;
@@ -2672,8 +2720,6 @@ function playMarkup(model: Model): string {
   <div class="table" data-strain="0">
     ${tableProps()}
     <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
-    <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
-    <div class="hitflash" id="hitflash" aria-hidden="true"></div>
     <div class="instrument">
       <header class="pediment">
         <div class="gauge tally">
@@ -2709,6 +2755,8 @@ function playMarkup(model: Model): string {
             ${crackArt()}
             ${rivets}
             ${bridgeMarkup()}
+            <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
+            <div class="hitflash" id="hitflash" aria-hidden="true"></div>
             <div class="face board-${geometry.id}">
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
@@ -2742,7 +2790,7 @@ function playMarkup(model: Model): string {
       </div>
     </div>
   </div>
-  </div></div>
+  </div><div class="veil" id="veil" aria-hidden="true" hidden></div></div>
   <div class="reveal" id="reveal" data-act="reveal" hidden></div>
   <div class="omen-intro" id="omen-intro" hidden></div>
   <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
@@ -3290,10 +3338,12 @@ interface WareFacts {
   kind: WareKind;
   offer: number;
   name: string;
-  rarity: string | null;
+  rarity: Rarity | null;
   art: string;
   /** What it does, in the rules' plain words. */
   rule: string;
+  /** A line about it, in the old italic, under the rule. Never says what it does. */
+  flavor: string | null;
   price: number;
   sold: boolean;
   /** Why it cannot be bought now: the purse is short, every stone already carries it, a study was taken. */
@@ -3325,6 +3375,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from The Inheritance)` : ''}. ${def.ability}`,
+      flavor: NATURE_FLAVOR[innate] ?? null,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
     };
   }
@@ -3337,6 +3388,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: punchDie(item.type, offer),
       rule: def.ability,
+      flavor: INSCRIPTION_FLAVOR[item.type] ?? null,
       price: PRICES.stone, sold: item.sold, why: noneLeft ? 'all cut' : short(PRICES.stone), verb: 'Choose a stone', placard: 'cut into a stone',
     };
   }
@@ -3352,6 +3404,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: serviceTicket(item.id, seed + offer),
       rule: def.effect,
+      flavor: SERVICE_FLAVOR[item.id] ?? null,
       price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
     };
   }
@@ -3363,6 +3416,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: def.effect,
+      flavor: RELIC_FLAVOR[item.id] ?? null,
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'kept beside your board',
     };
   }
@@ -3374,6 +3428,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       art: stencilPlate(item.id, offer),
       rule: def.effect,
+      flavor: ENGRAVING_FLAVOR[item.id] ?? null,
       price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
     };
   }
@@ -3387,6 +3442,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     kind, offer, name: def.name, rarity: null,
     art: `<span class="page-scrap">${formationSketch(item.id, offer + 10)}</span>`,
     rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.${rosetta && level >= 1 ? ' The Rosetta Stone doubles the rise.' : ''}`,
+    flavor: STUDY_FLAVOR[item.id] ?? null,
     price: PRICES.mastery, sold: item.sold, why: taken ? 'one a visit' : short(PRICES.mastery), verb: 'Buy', placard: 'one a visit',
   };
 }
@@ -3406,15 +3462,17 @@ const PLATES: Record<WareKind, { title: string; sub: string }> = {
 };
 
 /**
- * One bay of the case: the ware on the felt and its label below, with what it does, its price and
- * its own key. A sold ware leaves its label, stamped, so nothing in the case moves until it is
- * restocked.
+ * One bay of the case: the ware on the felt and its label below. The label is a specimen card pinned
+ * to the felt: the name, the rarity as the little bezel it would wear, what it does in the plain face,
+ * a line about it in the old italic, the price on his own tag, and its own key. A sold ware leaves its
+ * label, stamped, so nothing in the case moves until it is restocked.
  */
 function bayMarkup(facts: WareFacts, seed: number): string {
   const { kind, offer, name, rarity, price, why } = facts;
   const tilt = ((rand(seed)() - 0.5) * 1.8).toFixed(2);
   const plate = PLATES[kind];
-  const named = `<p class="bay-name">${name}${rarity ? ` <span class="rarity ${rarity}">${rarity}</span>` : ''}</p>`;
+  const rarityLine = rarity ? `<span class="bay-rarity rarity ${rarity}">${rarityMark(rarity, seed)}<span>${rarity}</span></span>` : '';
+  const named = `<p class="bay-name">${name}${rarityLine}</p>`;
   if (facts.sold) {
     return `<div class="ware bay ${kind}-ware sold" role="listitem" aria-label="${plate.title}: ${name}, sold" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" style="--tt:${tilt}deg">
       <span class="object" aria-hidden="true"></span>
@@ -3428,8 +3486,9 @@ function bayMarkup(facts: WareFacts, seed: number): string {
       <div class="bay-label">
         ${named}
         <p class="bay-rule">${facts.rule}</p>
+        ${facts.flavor ? `<p class="bay-flavor">${facts.flavor}</p>` : ''}
         <div class="bay-foot">
-          <span class="bay-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
+          <span class="bay-price"><b class="price-tag">${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
           <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${kind}" data-offer="${offer}"${refused} aria-label="${plate.title}, ${name}: ${facts.verb}, ${figure}${why ? `, ${why}` : ''}"><span>${verbMarkup(facts.verb)}</span></button>
         </div>
       </div>
@@ -3465,7 +3524,7 @@ function cullMarkup(model: Model, seed: number): string {
       : `${held} Here every visit, once a visit.`;
   const foot = item.sold
     ? '<span class="sold-stamp">Done</span>'
-    : `<span class="bay-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
+    : `<span class="bay-price"><b class="price-tag">${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
       <button type="button" class="key gilt curio-buy${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${offer}"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: choose a stone, ${figure}${why ? `, ${why}` : ''}"><span>Choose a stone</span></button>`;
   return `<section class="ware cull-card${item.sold ? ' sold' : ''}${!item.sold && why ? ' cannot' : ''}" data-kind="service" data-offer="${offer}" data-name="${def.name}" data-price="${figure}" data-where="one stone gone" aria-label="${def.name}">
       <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span>
