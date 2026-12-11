@@ -29,7 +29,7 @@ Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts`
 
 | Preset | Address | What it is |
 | --- | --- | --- |
-| Playtest 4 (default) | `/` or `/?balance=playtest-4` | Relics priced by rarity and offered less often as commons, fewer actions late (twelve down to ten) and a fast climb from the Fourth. Playing well and buying relics at random keeps the Ninth about one Attempt in five; shopping for a build, a little under one in two. See [docs/balance-playtest-4.md](docs/balance-playtest-4.md). |
+| Playtest 4 (default) | `/` or `/?balance=playtest-4` | Relics priced by rarity and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and a fast climb from the Fourth. Playing well and buying relics at random keeps the Ninth about one Attempt in five; shopping for a build, a little under one in two. See [docs/balance-playtest-4.md](docs/balance-playtest-4.md). |
 | Playtest 2 | `/?balance=playtest-2` | Each target half again the last, from 100, and every relic $5. A practitioner who never shops is out by about the Fifth; one who shops has a real Ninth to face. |
 | Playtest 3 | `/?balance=playtest-3` | Playtest 2 with the middle about a quarter higher (IV to VIII: 420, 650, 975, 1440, 2000), relics at $6 and The Hollow's Ninth at 1000. Losses spread over V to IX instead of gathering at the Ninth. See [docs/balance-report.md](docs/balance-report.md). |
 | Playtest 2, steep | `/?balance=playtest-2-steep` | The same climb, with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow). |
@@ -44,7 +44,7 @@ Playtest 4:
 | Base actions | 12 | 12 | 12 | 12 | 11 | 11 | 11 | 10 | 10 |
 | Challenge | clear | Sealed Points | Lesser Omen | moderate | moderate | Greater Omen | severe | final | Final Omen |
 
-A Ninth under The Hollow asks 620, with its relics still silent. Beyond the Ninth each target is half again the last. A relic costs $5 common, $7 uncommon, $10 rare and $15 legendary, above a stone of the same rarity ($3, $5, $8, $12). A relic offered is common 30% of the time, uncommon 40%, rare 25% and legendary 5% (the other presets keep 45/35/17/3). Relic effects are tuned so that power rises with rarity, under every preset. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, the other Workshop prices and mill scoring are unchanged.
+A Ninth under The Hollow asks 620, with its relics still silent. Beyond the Ninth each target is half again the last. A relic costs $5 common, $7 uncommon, $10 rare and $15 legendary, above a stone of the same rarity ($3, $5, $8, $12). A relic offered after the First Measure is common 50% of the time, uncommon 30%, rare 15% and legendary 5%. The odds move evenly, Measure by Measure, to 35/30/25/10 after the Ninth, so rarer relics turn up as the Attempt goes on; common stays the likeliest throughout. The other presets keep 45/35/17/3. Relic effects are tuned so that power rises with rarity, under every preset. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, the other Workshop prices and mill scoring are unchanged.
 
 - **Base actions** are adjusted by the Hourglass (+2), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow, as before.
 - **Afflictions:** `CHALLENGE_CONFIG.afflictions` in `src/game/challenge.ts`. Every one is drawn by the existing generator and passes the existing board validation.

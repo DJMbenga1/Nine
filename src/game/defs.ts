@@ -155,8 +155,12 @@ export interface BalanceConfig {
   clearReward: { base: number; cap: number };
   /** What a relic costs in the Workshop, by its rarity. Relics are worth more than stones of the same rarity. */
   relicPrices: Record<Rarity, number>;
-  /** How often each rarity is offered among relics. Omitted: the standard odds, RELIC_OFFER_WEIGHTS. */
-  relicOdds?: Record<Rarity, number>;
+  /**
+   * How often each rarity is offered among relics, out of 100: `first` in the Workshop after the First
+   * Measure, `ninth` after the Ninth and beyond, moving evenly Measure by Measure between them.
+   * Omitted: the standard odds, RELIC_OFFER_WEIGHTS, throughout.
+   */
+  relicOdds?: { first: Record<Rarity, number>; ninth: Record<Rarity, number> };
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -207,7 +211,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-4': {
     label: 'Playtest 4',
-    note: 'Relics priced by rarity ($5, $7, $10, $15) and offered less often as commons, fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
+    note: 'Relics priced by rarity ($5, $7, $10, $15) and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
     targets: [100, 160, 240, 390, 610, 900, 1150, 1280, 1550],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
     hollowNinthTarget: 620,
@@ -217,7 +221,10 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
-    relicOdds: { common: 30, uncommon: 40, rare: 25, legendary: 5 },
+    relicOdds: {
+      first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
+      ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
+    },
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -271,7 +278,7 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
     startingNatures: config.startingNatures.map((row) => ({ ...row })),
     clearReward: { ...config.clearReward },
     relicPrices: { ...config.relicPrices },
-    ...(config.relicOdds ? { relicOdds: { ...config.relicOdds } } : {}),
+    ...(config.relicOdds ? { relicOdds: { first: { ...config.relicOdds.first }, ninth: { ...config.relicOdds.ninth } } } : {}),
   };
 }
 
@@ -283,10 +290,15 @@ export function relicPrice(id: RelicId): number {
   return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
 }
 
-/** How often each rarity is offered among relics under the balance in play. */
-export function relicOfferWeights(): readonly { rarity: Rarity; weight: number }[] {
+/** How often each rarity is offered among relics in the Workshop after Measure `round`, under the balance in play. */
+export function relicOfferWeights(round = 1): readonly { rarity: Rarity; weight: number }[] {
   const odds = BALANCE.relicOdds;
-  return odds ? RELIC_OFFER_WEIGHTS.map(({ rarity }) => ({ rarity, weight: odds[rarity] })) : RELIC_OFFER_WEIGHTS;
+  if (!odds) return RELIC_OFFER_WEIGHTS;
+  const along = Math.min(1, Math.max(0, (round - 1) / 8));
+  return RELIC_OFFER_WEIGHTS.map(({ rarity }) => ({
+    rarity,
+    weight: odds.first[rarity] + (odds.ninth[rarity] - odds.first[rarity]) * along,
+  }));
 }
 
 /** The id of the preset in play, or 'custom' after an override. */

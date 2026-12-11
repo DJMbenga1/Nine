@@ -246,18 +246,29 @@ describe('balance presets', () => {
     }
   });
 
-  it('offers fewer common relics under Playtest 4, and the original odds elsewhere', () => {
-    expect(BALANCE_PRESETS['playtest-4'].relicOdds).toEqual({ common: 30, uncommon: 40, rare: 25, legendary: 5 });
+  it('offers rarer relics as Playtest 4 goes on, and the original odds elsewhere', () => {
+    expect(BALANCE_PRESETS['playtest-4'].relicOdds).toEqual({
+      first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
+      ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
+    });
+    const odds = (round: number) => Object.fromEntries(relicOfferWeights(round).map((row) => [row.rarity, row.weight]));
     expect(useBalance('playtest-4')).toBe(true);
     try {
-      expect(relicOfferWeights()).toEqual([
-        { rarity: 'common', weight: 30 },
-        { rarity: 'uncommon', weight: 40 },
-        { rarity: 'rare', weight: 25 },
-        { rarity: 'legendary', weight: 5 },
-      ]);
+      expect(odds(1)).toEqual({ common: 50, uncommon: 30, rare: 15, legendary: 5 });
+      // Halfway, after the Fifth: halfway between.
+      expect(odds(5)).toEqual({ common: 42.5, uncommon: 30, rare: 20, legendary: 7.5 });
+      expect(odds(9)).toEqual({ common: 35, uncommon: 30, rare: 25, legendary: 10 });
+      expect(odds(12)).toEqual(odds(9));
+      // Common stays the likeliest and legendary the rarest at every Measure.
+      for (let round = 1; round <= 9; round++) {
+        const at = odds(round);
+        expect(at.common).toBeGreaterThan(at.uncommon);
+        expect(at.uncommon).toBeGreaterThan(at.rare);
+        expect(at.rare).toBeGreaterThan(at.legendary);
+      }
       expect(useBalance('playtest-3')).toBe(true);
-      expect(relicOfferWeights()).toEqual(RELIC_OFFER_WEIGHTS);
+      expect(relicOfferWeights(1)).toEqual(RELIC_OFFER_WEIGHTS);
+      expect(relicOfferWeights(9)).toEqual(RELIC_OFFER_WEIGHTS);
     } finally {
       useBalance(DEFAULT_BALANCE);
     }

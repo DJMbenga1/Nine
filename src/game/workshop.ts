@@ -251,7 +251,7 @@ function drawWare(
   let candidates = rows;
   let rarity: Rarity | null = null;
   if (kind === 'relic') {
-    const rolled = rollRarity(cursor, relicOfferWeights(), new Set(rows.map((row) => row.rarity!)));
+    const rolled = rollRarity(cursor, relicOfferWeights(round), new Set(rows.map((row) => row.rarity!)));
     cursor = rolled.rng;
     rarity = rolled.rarity;
     candidates = rows.filter((row) => row.rarity === rarity);
@@ -401,14 +401,14 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 
 /**
  * Relics an Omen earned, drawn once when the visit opens, plainly and by the game's own rarity
- * weights, never one already owned or already in the case.
+ * weights for this Measure, never one already owned or already in the case.
  */
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
   const bonus: ShopRelicOffer[] = [];
   let eligible = RELIC_IDS.filter((id) => !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
-    const rolled = rollRarity(cursor, relicOfferWeights(), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
+    const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
     const chosen = nextInt(rolled.rng, within.length);
     cursor = chosen.rng;

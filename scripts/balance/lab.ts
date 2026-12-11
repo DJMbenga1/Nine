@@ -16,7 +16,7 @@ import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
 import { grantRelic, restartRound } from '../../src/game/game';
 import { OMEN_POOLS } from '../../src/game/omens';
-import type { BoardId, InstrumentId, RelicId } from '../../src/game/types';
+import type { BoardId, InstrumentId, Rarity, RelicId } from '../../src/game/types';
 import {
   POLICIES,
   runAttempt,
@@ -125,7 +125,7 @@ const HELP = `Ninefold balance lab
   --set <key=value>    change one number of the preset; repeat for more:
                          targets=70,100,...      nine targets (or targetScale=0.9)
                          actions=12,12,...       nine budgets, or one for all (or actionsDelta=-1)
-                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  relicOdds=45,35,17,3  hollowNinthTarget=400 (or none)
+                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  relicOdds=50,30,15,5 (all Measures) or 50,30,15,5/35,32,25,8 (after the First / after the Ninth)  hollowNinthTarget=400 (or none)
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
@@ -252,6 +252,9 @@ const NATURES: Record<string, BalanceConfig['startingNatures']> = {
 
 const list = (text: string) => text.split(',').map((entry) => Number(entry.trim()));
 
+const standardOdds = () => Object.fromEntries(RELIC_OFFER_WEIGHTS.map(({ rarity, weight }) => [rarity, weight])) as Record<Rarity, number>;
+const oddsText = (odds: Record<Rarity, number>) => `${odds.common}/${odds.uncommon}/${odds.rare}/${odds.legendary}`;
+
 export function buildBalance(preset: string, sets: string[]): BalanceConfig {
   const base = BALANCE_PRESETS[preset];
   const config: BalanceConfig = {
@@ -265,8 +268,8 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     // Spelled out even for a preset with the standard odds: the worker lays this over the default preset,
     // whose own odds would otherwise stand in.
     relicOdds: base.relicOdds
-      ? { ...base.relicOdds }
-      : (Object.fromEntries(RELIC_OFFER_WEIGHTS.map(({ rarity, weight }) => [rarity, weight])) as BalanceConfig['relicOdds']),
+      ? { first: { ...base.relicOdds.first }, ninth: { ...base.relicOdds.ninth } }
+      : { first: standardOdds(), ninth: standardOdds() },
   };
   for (const set of sets) {
     const [key, value] = set.split('=');
@@ -284,8 +287,11 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
       const [common, uncommon, rare, legendary] = list(value);
       config.relicPrices = { common, uncommon, rare, legendary };
     } else if (key === 'relicOdds') {
-      const [common, uncommon, rare, legendary] = list(value);
-      config.relicOdds = { common, uncommon, rare, legendary };
+      const [first, ninth = first] = value.split('/').map((part) => {
+        const [common, uncommon, rare, legendary] = list(part);
+        return { common, uncommon, rare, legendary };
+      });
+      config.relicOdds = { first, ninth };
     }
     else if (key === 'hollowNinthTarget') config.hollowNinthTarget = value === 'none' ? null : Number(value);
     else if (key === 'bagSize') config.startingBags = config.startingBags.map((bag) => scaleBag(bag, Number(value)));
@@ -629,7 +635,7 @@ export function report(summary: Summary): string {
   lines.push(`Balance: ${balance.label}`);
   lines.push(`  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'}`);
   lines.push(
-    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}${balance.relicOdds ? ` · offered ${balance.relicOdds.common}/${balance.relicOdds.uncommon}/${balance.relicOdds.rare}/${balance.relicOdds.legendary}` : ''}`,
+    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}${balance.relicOdds ? ` · offered ${oddsText(balance.relicOdds.first)}${oddsText(balance.relicOdds.ninth) === oddsText(balance.relicOdds.first) ? '' : ` → ${oddsText(balance.relicOdds.ninth)} by the Ninth`}` : ''}`,
   );
   for (const [policy, ceiling] of Object.entries(summary.ceilings)) {
     lines.push('', `${policy}, playing every action of every Measure (how far the stones go):`);

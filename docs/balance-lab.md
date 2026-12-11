@@ -137,7 +137,7 @@ Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, no
 
 - **What it changes.**
   - Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity.
-  - Relics are offered by rarity at 30/40/25/5 (common, uncommon, rare, legendary) instead of 45/35/17/3.
+  - Relic offers start at 50/30/15/5 (common, uncommon, rare, legendary) after the First Measure and move evenly to 35/30/25/10 after the Ninth, instead of 45/35/17/3 throughout.
   - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550, with The Hollow's Ninth at 620. The curve was set under the curio case.
 - **What the lab found** in real Attempts on 144 seeds:
   - `random`, `hoarder` and `casual-hoarder` keep the Ninth 0% of the time.
@@ -194,7 +194,7 @@ npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
 npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
-`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order, as `30,40,25,5`), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order: `50,30,15,5` for every Measure, or `50,30,15,5/35,30,25,10` for after the First and after the Ninth, moving evenly between), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
 
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;

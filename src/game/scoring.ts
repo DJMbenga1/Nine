@@ -845,8 +845,9 @@ function contribute(
     if (vacant > 0) add(5 * vacant, `Open sides +${5 * vacant}`);
   }
   if (cut(query, stone, 'sapphire') && !context.reformed) add(15, 'New line +15');
-  if (intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable')) {
-    add(30, 'Unremarkable +30');
+  if (intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
+    // Its own base value again: an untouched Stone gains 10, a polished one more.
+    add(base, `Unremarkable +${base}`);
     triggered.push('the-unremarkable');
   }
   if (enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {

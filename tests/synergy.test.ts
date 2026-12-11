@@ -251,7 +251,7 @@ describe('intrinsic and enhancement relics', () => {
       [1, piece('b')],
       [2, piece('c', { intrinsic: 'eternal', rarity: 'legendary' })],
     ], { relics: ['the-unremarkable', 'the-unadorned'] });
-    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50);
+    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
     expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(20);
     const cut = play(reds(['a', 'b', 'c'], { type: 'ruby' }), { relics: ['the-unremarkable', 'the-unadorned'] });
     expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('Unremarkable'))).toBe(true);
@@ -743,7 +743,7 @@ describe('shop, services, and a played action', () => {
       }
     }
     // Offers follow the preset's odds: the likelier rarity turns up more often, and none is left out.
-    const likeliest = [...relicOfferWeights()].sort((a, b) => b.weight - a.weight).map((row) => row.rarity);
+    const likeliest = [...relicOfferWeights(shopOf(1).round)].sort((a, b) => b.weight - a.weight).map((row) => row.rarity);
     for (let index = 0; index + 1 < likeliest.length; index++) {
       expect(counts[likeliest[index]]).toBeGreaterThan(counts[likeliest[index + 1]]);
     }
@@ -754,6 +754,36 @@ describe('shop, services, and a played action', () => {
     expect(legendary.length).toBeGreaterThanOrEqual(1);
     expect(legendary.every((offer) => RELIC_DEFS[offer.id].rarity === 'legendary')).toBe(true);
     expect(shopOf(4, ['opening-move']).shop?.relics.some((offer) => offer.id === 'opening-move')).toBe(false);
+  });
+
+  it('draws relic offers by the odds of the Measure just kept', () => {
+    const rarer = (round: number) => {
+      let rare = 0;
+      let all = 0;
+      for (let seed = 1; seed <= 120; seed++) {
+        let state = { ...shopOf(seed), round };
+        for (let restock = 0; restock < 3; restock++) {
+          state = restockShop({ ...state, money: 99 }).state;
+          for (const offer of state.shop?.relics ?? []) {
+            all += 1;
+            if (RELIC_DEFS[offer.id].rarity === 'rare' || RELIC_DEFS[offer.id].rarity === 'legendary') rare += 1;
+          }
+        }
+      }
+      return rare / all;
+    };
+    const share = (round: number) => {
+      const rows = relicOfferWeights(round);
+      const total = rows.reduce((sum, row) => sum + row.weight, 0);
+      return rows.filter((row) => row.rarity === 'rare' || row.rarity === 'legendary').reduce((sum, row) => sum + row.weight, 0) / total;
+    };
+    // Under Playtest 4 a rare or legendary is 20% of offers after the First and 35% after the Ninth.
+    expect(share(9)).toBeGreaterThan(share(1));
+    const early = rarer(1);
+    const late = rarer(9);
+    expect(late).toBeGreaterThan(early + 0.08);
+    expect(Math.abs(early - share(1))).toBeLessThan(0.06);
+    expect(Math.abs(late - share(9))).toBeLessThan(0.06);
   });
 
   it('makes the first workshop service free and turns spent money into later actions', () => {
@@ -1034,17 +1064,17 @@ describe('extreme builds', () => {
     const purist = play(reds(['a', 'b', 'c']), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
-    // Each plain stone is 10 + Unremarkable 30 + Unadorned 10, plus First Principles 15. Uncut
+    // Each plain stone is 10 + Unremarkable 10 (its base again) + Unadorned 10, plus First Principles 15. Uncut
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
-    expect(purist.points).toBe(165);
-    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 40 + 15) × 3.
+    expect(purist.points).toBe(105);
+    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 15) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
     expect(sworn.relics).toContain('brotherhood');
     expect(sworn.relics).not.toContain('the-unadorned');
-    expect(sworn.points).toBe(405);
+    expect(sworn.points).toBe(225);
 
     const collector = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],

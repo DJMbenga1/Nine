@@ -176,7 +176,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-unremarkable',
     name: 'The Unremarkable',
     rarity: 'common',
-    effect: 'An innate Stone gains +30 points whenever it activates, inscriptions included.',
+    effect: 'An innate Stone gains its own base value again whenever it activates, inscribed or not.',
   },
   'second-life': {
     id: 'second-life',
