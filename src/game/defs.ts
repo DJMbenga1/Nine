@@ -153,8 +153,8 @@ export interface BalanceConfig {
   startingNatures: readonly { rarity: Rarity; weight: number }[];
   /** Paid for keeping a Measure: base, plus $1 for every two unused actions up to the cap. */
   clearReward: { base: number; cap: number };
-  /** The price of every relic in the Workshop, whatever its rarity. */
-  relicPrice: number;
+  /** What a relic costs in the Workshop, by its rarity. Relics are worth more than stones of the same rarity. */
+  relicPrices: Record<Rarity, number>;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -188,7 +188,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 5,
+    relicPrices: { common: 5, uncommon: 5, rare: 5, legendary: 5 },
   },
   'playtest-2-steep': {
     label: 'Playtest 2, steep',
@@ -201,7 +201,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 5,
+    relicPrices: { common: 5, uncommon: 5, rare: 5, legendary: 5 },
   },
   'playtest-4': {
     label: 'Playtest 4',
@@ -214,7 +214,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 5,
+    relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -227,7 +227,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 6,
+    relicPrices: { common: 6, uncommon: 6, rare: 6, legendary: 6 },
   },
   'playtest-1': {
     label: 'Playtest 1',
@@ -240,7 +240,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 5,
+    relicPrices: { common: 5, uncommon: 5, rare: 5, legendary: 5 },
   },
   original: {
     label: 'Original',
@@ -253,7 +253,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
-    relicPrice: 5,
+    relicPrices: { common: 5, uncommon: 5, rare: 5, legendary: 5 },
   },
 };
 
@@ -267,11 +267,17 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
     startingBags: config.startingBags.map((bag) => ({ counts: [...bag.counts] as [number, number, number], weight: bag.weight })),
     startingNatures: config.startingNatures.map((row) => ({ ...row })),
     clearReward: { ...config.clearReward },
+    relicPrices: { ...config.relicPrices },
   };
 }
 
 /** The balance in play. Change it with useBalance, never field by field, so a whole preset applies at once. */
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
+
+/** What this relic costs in the Workshop under the balance in play. */
+export function relicPrice(id: RelicId): number {
+  return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
+}
 
 /** The id of the preset in play, or 'custom' after an override. */
 export let balanceId = DEFAULT_BALANCE;

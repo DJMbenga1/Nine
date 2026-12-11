@@ -24,6 +24,7 @@ import {
   RELIC_DEFS,
   RELIC_IDS,
   RELIC_OFFER_WEIGHTS,
+  relicPrice,
   SERVICE_IDS,
   SPECIAL_TYPES,
   actionsForRound,
@@ -426,13 +427,14 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const offer = state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  if (state.money < BALANCE.relicPrice) return fail(state, 'funds');
+  const price = relicPrice(offer.id);
+  if (state.money < price) return fail(state, 'funds');
   if (state.relics.includes(offer.id)) return fail(state, 'relic-owned');
 
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
-  const paid = pay(state, BALANCE.relicPrice);
+  const paid = pay(state, price);
   return {
     ok: true,
     state: {

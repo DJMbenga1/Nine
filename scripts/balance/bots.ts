@@ -9,7 +9,7 @@
  *   buys the best value for money while it helps.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, stoneSignature } from '../../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature } from '../../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -311,7 +311,7 @@ export function purchases(state: GameState): Purchase[] {
 
   shop.relics.forEach((offer, index) => {
     if (offer.sold || state.relics.includes(offer.id)) return;
-    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: BALANCE.relicPrice, buy: (s) => buyRelic(s, index) });
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index) });
   });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;

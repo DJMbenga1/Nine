@@ -49,7 +49,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -3348,7 +3348,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer),
       rule: def.effect,
-      price: BALANCE.relicPrice, sold: item.sold, why: short(BALANCE.relicPrice), verb: 'Buy', placard: 'kept beside your board',
+      price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'kept beside your board',
     };
   }
   if (kind === 'engraving') {

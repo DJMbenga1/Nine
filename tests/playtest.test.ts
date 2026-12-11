@@ -8,6 +8,7 @@ import {
   useBalance,
   actionsForRound,
   measureTargetExact,
+  relicPrice,
   targetExactForRound,
   targetForRound,
 } from '../src/game/defs';
@@ -203,8 +204,8 @@ describe('balance presets', () => {
   it('offers Playtest 3: a harder middle, relics at $6 and The Hollow\'s Ninth at 1000', () => {
     expect(BALANCE_PRESETS['playtest-3'].targets).toEqual([100, 160, 260, 420, 650, 975, 1440, 2000, 2500]);
     expect(BALANCE_PRESETS['playtest-3'].hollowNinthTarget).toBe(1000);
-    expect(BALANCE_PRESETS['playtest-3'].relicPrice).toBe(6);
-    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPrice).toBe(5);
+    expect(BALANCE_PRESETS['playtest-3'].relicPrices).toEqual({ common: 6, uncommon: 6, rare: 6, legendary: 6 });
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPrices).toEqual({ common: 5, uncommon: 5, rare: 5, legendary: 5 });
     expect(useBalance('playtest-3')).toBe(true);
     try {
       expect(createRun(5).target).toBe(100);
@@ -216,6 +217,25 @@ describe('balance presets', () => {
       const offered = shop.shop!.relics.findIndex((offer) => !shop.relics.includes(offer.id));
       expect(buyRelic({ ...shop, money: 5 }, offered).ok).toBe(false);
       const bought = buyRelic({ ...shop, money: 6 }, offered);
+      expect(bought.ok).toBe(true);
+      expect(bought.state.money).toBe(0);
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
+  });
+
+  it('prices relics by rarity under Playtest 4, above stones of the same rarity', () => {
+    expect(useBalance('playtest-4')).toBe(true);
+    try {
+      expect(relicPrice('the-mint')).toBe(5);
+      expect(relicPrice('brotherhood')).toBe(7);
+      expect(relicPrice('hourglass')).toBe(10);
+      expect(relicPrice('trinity')).toBe(15);
+      const shop = setTarget(createRun(5), 0);
+      const offer = shop.shop!.relics.findIndex((item) => !item.sold && !shop.relics.includes(item.id));
+      const price = relicPrice(shop.shop!.relics[offer].id);
+      expect(buyRelic({ ...shop, money: price - 1 }, offer).ok).toBe(false);
+      const bought = buyRelic({ ...shop, money: price }, offer);
       expect(bought.ok).toBe(true);
       expect(bought.state.money).toBe(0);
     } finally {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS, MILLS_AT } from '../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, FORMATION_IDS, PRICES } from '../src/game/defs';
+import { BALANCE, relicPrice, ENGRAVING_DEFS, FORMATION_IDS, PRICES } from '../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -187,7 +187,7 @@ function shop(state: GameState, policy: Policy): GameState {
   for (const id of policy.relics) {
     if (!state.shop) break;
     const index = state.shop.relics.findIndex((offer) => offer.id === id && !offer.sold);
-    if (index < 0 || state.money < BALANCE.relicPrice) continue;
+    if (index < 0 || state.money < relicPrice(id)) continue;
     const bought = buyRelic(state, index);
     if (bought.ok) state = bought.state;
   }
