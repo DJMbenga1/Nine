@@ -22,12 +22,13 @@ The balance should challenge a practitioner and stay fun, and an Attempt should 
 | `builder` | well | as `expert`, up to six wares, and buys anything that helps at all: it weighs each ware against what it already holds, so it shops for its build |
 | `tactician` | well | as `newcomer`: relics first, nothing weighed |
 | `collector` | well | random relics and nothing else, while the purse allows |
+| `casual-collector` | one action ahead | as `collector` |
 | `drifter` | well | any ware at random |
 | `random` | a random legal action | any ware at random |
 
 The beam search sees the bag, which no person can. Treat `hoarder`, `expert` and `builder` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people. The default run plays `hoarder`, `casual-hoarder`, `newcomer`, `casual` and `expert`; name the others with `--policies` or `--ceilings`.
 
-`tactician`, `collector` and `drifter` play as well as `expert` and differ only in how they shop. They are the test of whether the shop needs judgement: playing well while buying relics at random, or anything at random, should not be enough to keep the Ninth often.
+`tactician`, `collector` and `drifter` play as well as `expert` and differ only in how they shop. They are the test of whether the shop needs judgement: playing well while buying relics at random, or anything at random, should not be enough to keep the Ninth often. `casual-collector` is the same test for the ordinary player who buys whatever relic turns up.
 
 The one-action practitioners place stones while the bag holds any. Once it is empty, nothing more will be drawn, so they break a mill to form it again whenever that beats the stones left in hand. The beam search weighs the same thing.
 
@@ -134,14 +135,19 @@ A later, larger round of playtests found that Playtest 2 is easy for shoppers un
 
 Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, not a pile of relics, carry the Attempt.
 
-- **What it changes.** Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity. The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth (100 160 260 470 760 1150 1450 1750 2100, with The Hollow's Ninth at 840).
-- **What the lab found** on fresh seeds:
-  - `random` and `hoarder` keep the Ninth 0% of the time.
-  - `drifter` and `newcomer` keep it 2–10%.
-  - `collector` and `tactician`, which play as well as the search but buy relics at random or relic-first, keep it 12–21%.
-  - `expert` and `builder` keep it 44–56%.
+- **What it changes.**
+  - Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity.
+  - Relics are offered by rarity at 30/40/25/5 (common, uncommon, rare, legendary) instead of 45/35/17/3.
+  - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550, with The Hollow's Ninth at 620. The curve was set under the curio case.
+- **What the lab found** in real Attempts on 144 seeds:
+  - `random`, `hoarder` and `casual-hoarder` keep the Ninth 0% of the time.
+  - `newcomer` and `drifter` keep it 4–7%.
+  - `casual-collector` keeps it 14%.
+  - `tactician` and `collector`, which play as well as the search but buy relics relic-first or at random, keep it 15–20%.
+  - `casual` keeps it 27%.
+  - `expert` and `builder` keep it 42–45%.
 
-The details are in the [Playtest 4 report](balance-playtest-4.md), which also has the figures under the curio case.
+The details are in the [Playtest 4 report](balance-playtest-4.md).
 
 ## The curio case
 
@@ -188,7 +194,7 @@ npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
 npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
-`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order, as `30,40,25,5`), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
 
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;
