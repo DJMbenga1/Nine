@@ -125,7 +125,7 @@ const HELP = `Ninefold balance lab
   --set <key=value>    change one number of the preset; repeat for more:
                          targets=70,100,...      nine targets (or targetScale=0.9)
                          actions=12,12,...       nine budgets, or one for all (or actionsDelta=-1)
-                         handSize=4  startingMoney=6  relicPrice=5  relicPriceStep=1  relicPriceRise=1  hollowNinthTarget=400 (or none)
+                         handSize=4  startingMoney=6  relicPrice=5  hollowNinthTarget=400 (or none)
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
@@ -146,6 +146,8 @@ const HELP = `Ninefold balance lab
                          casual          plays one action ahead, rates each ware by playing ahead with it
                          expert          plays well, rates each ware by playing ahead with it
                          tactician       plays well, buys relics and inscriptions as they come (not in the default five)
+                         drifter         plays well, shops at random (not in the default five)
+                         collector       plays well, buys random relics and nothing else (not in the default five)
                          random          does anything: random actions, random wares (not in the default five)
   --ceilings <list>    practitioners who play every action of every Measure, to see how far the stones go; default hoarder
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments
@@ -270,8 +272,6 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     else if (key === 'handSize') config.handSize = Number(value);
     else if (key === 'startingMoney') config.startingMoney = Number(value);
     else if (key === 'relicPrice') config.relicPrice = Number(value);
-    else if (key === 'relicPriceStep') config.relicPriceStep = Number(value);
-    else if (key === 'relicPriceRise') config.relicPriceRise = Number(value);
     else if (key === 'hollowNinthTarget') config.hollowNinthTarget = value === 'none' ? null : Number(value);
     else if (key === 'bagSize') config.startingBags = config.startingBags.map((bag) => scaleBag(bag, Number(value)));
     else if (key === 'natures') {
@@ -614,7 +614,7 @@ export function report(summary: Summary): string {
   lines.push(`Balance: ${balance.label}`);
   lines.push(`  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'}`);
   lines.push(
-    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics $${balance.relicPrice}${balance.relicPriceStep ? ` +$${balance.relicPriceStep} each held` : ''}${balance.relicPriceRise ? ` +$${balance.relicPriceRise} each Workshop` : ''}`,
+    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics $${balance.relicPrice}`,
   );
   for (const [policy, ceiling] of Object.entries(summary.ceilings)) {
     lines.push('', `${policy}, playing every action of every Measure (how far the stones go):`);

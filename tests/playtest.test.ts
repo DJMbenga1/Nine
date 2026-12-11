@@ -8,7 +8,6 @@ import {
   useBalance,
   actionsForRound,
   measureTargetExact,
-  relicPriceFor,
   targetExactForRound,
   targetForRound,
 } from '../src/game/defs';
@@ -217,48 +216,6 @@ describe('balance presets', () => {
       const offered = shop.shop!.relics.findIndex((offer) => !shop.relics.includes(offer.id));
       expect(buyRelic({ ...shop, money: 5 }, offered).ok).toBe(false);
       const bought = buyRelic({ ...shop, money: 6 }, offered);
-      expect(bought.ok).toBe(true);
-      expect(bought.state.money).toBe(0);
-    } finally {
-      useBalance(DEFAULT_BALANCE);
-    }
-  });
-
-  it('can make each relic dearer for every relic held, with no limit on how many', () => {
-    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPriceStep).toBe(0);
-    useBalance({ relicPrice: 4, relicPriceStep: 2 });
-    try {
-      const shop = setTarget(createRun(5), 0);
-      const offers = shop.shop!.relics.map((offer, index) => index).filter((index) => !shop.relics.includes(shop.shop!.relics[index].id));
-      expect(offers.length).toBeGreaterThanOrEqual(2);
-      const start = { ...shop, relics: [], money: 20 };
-      expect(relicPriceFor(start)).toBe(4);
-      const first = buyRelic(start, offers[0]);
-      expect(first.ok).toBe(true);
-      expect(first.state.money).toBe(16);
-      expect(relicPriceFor(first.state)).toBe(6);
-      expect(buyRelic({ ...first.state, money: 5 }, offers[1]).ok).toBe(false);
-      const second = buyRelic(first.state, offers[1]);
-      expect(second.ok).toBe(true);
-      expect(second.state.money).toBe(10);
-      expect(second.state.relics).toHaveLength(2);
-    } finally {
-      useBalance(DEFAULT_BALANCE);
-    }
-  });
-
-  it('can make relics dearer at each Workshop visit', () => {
-    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPriceRise).toBe(0);
-    useBalance({ relicPrice: 5, relicPriceRise: 2 });
-    try {
-      const shop = setTarget(createRun(5), 0);
-      expect(shop.round).toBe(1);
-      expect(relicPriceFor(shop)).toBe(5);
-      const later = { ...shop, round: 4, relics: [], money: 10 };
-      expect(relicPriceFor(later)).toBe(11);
-      const offer = later.shop!.relics.findIndex((item) => !item.sold);
-      expect(buyRelic(later, offer).ok).toBe(false);
-      const bought = buyRelic({ ...later, money: 11 }, offer);
       expect(bought.ok).toBe(true);
       expect(bought.state.money).toBe(0);
     } finally {

@@ -5,7 +5,7 @@ import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, type Appraisal, type ShopLog } from './bots';
+import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
@@ -14,7 +14,7 @@ export interface Policy {
   /** Lines kept by the beam. */
   width?: number;
   /** none: never; naive: fixed priorities, no weighing; outlook: rate each ware by playing ahead; random: anything. */
-  shop: 'none' | 'naive' | 'outlook' | 'random';
+  shop: 'none' | 'naive' | 'outlook' | 'random' | 'relics';
   /** Shuffles of the bag used to rate a ware. */
   rollouts?: number;
   /** Most wares bought on one visit. */
@@ -38,6 +38,10 @@ export const POLICIES: Record<string, Policy> = {
   random: { name: 'random', play: 'random', shop: 'random', picks: 6 },
   /** Plays well, shops like a newcomer: every relic, then inscriptions, nothing weighed. */
   tactician: { name: 'tactician', play: 'beam', width: 8, shop: 'naive', picks: 6 },
+  /** Plays well, shops at random: whatever ware comes to hand. No build. */
+  drifter: { name: 'drifter', play: 'beam', width: 8, shop: 'random', picks: 6 },
+  /** Plays well, buys random relics and nothing else: no stones, inscriptions or studies. */
+  collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6 },
 };
 
 export interface MeasureRecord {
@@ -116,6 +120,7 @@ function play(state: GameState, policy: Policy, trail?: number[]): GameState {
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
   if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6);
   if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6);
+  if (policy.shop === 'relics') return shopRelicsRandomly(state, policy.picks ?? 6);
   return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02 });
 }
 

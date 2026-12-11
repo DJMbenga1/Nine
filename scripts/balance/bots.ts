@@ -9,7 +9,7 @@
  *   buys the best value for money while it helps.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPriceFor, stoneSignature } from '../../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, stoneSignature } from '../../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -311,7 +311,7 @@ export function purchases(state: GameState): Purchase[] {
 
   shop.relics.forEach((offer, index) => {
     if (offer.sold || state.relics.includes(offer.id)) return;
-    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPriceFor(state), buy: (s) => buyRelic(s, index) });
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: BALANCE.relicPrice, buy: (s) => buyRelic(s, index) });
   });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
@@ -419,6 +419,23 @@ export function shopRandomly(state: GameState, picks: number): { state: GameStat
     const ware = wares[Math.floor(next() * wares.length)];
     const result = ware.buy(current);
     if (!result.ok) continue;
+    log.bought.push({ label: ware.label, kind: ware.kind, id: ware.id, price: ware.price, gain: 0 });
+    current = result.state;
+  }
+  return { state: current, log };
+}
+
+/** Buy relics and nothing else, any relic the purse allows, at random, until the purse or the picks run out. */
+export function shopRelicsRandomly(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+  const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
+  const next = randomSource((state.seed * 69069) ^ (state.round * 2654435761) ^ 11);
+  let current = state;
+  for (let pick = 0; pick < picks; pick++) {
+    const wares = purchases(current).filter((ware) => ware.kind === 'relic' && current.money >= ware.price);
+    if (!wares.length) break;
+    const ware = wares[Math.floor(next() * wares.length)];
+    const result = ware.buy(current);
+    if (!result.ok) break;
     log.bought.push({ label: ware.label, kind: ware.kind, id: ware.id, price: ware.price, gain: 0 });
     current = result.state;
   }

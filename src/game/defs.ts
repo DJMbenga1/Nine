@@ -155,10 +155,6 @@ export interface BalanceConfig {
   clearReward: { base: number; cap: number };
   /** The price of every relic in the Workshop, whatever its rarity. */
   relicPrice: number;
-  /** How much dearer each relic is for every relic already held: 0 for one price throughout. */
-  relicPriceStep: number;
-  /** How much dearer relics are in each Workshop after the first: 0 for one price throughout. */
-  relicPriceRise: number;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -193,8 +189,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
   'playtest-2-steep': {
     label: 'Playtest 2, steep',
@@ -208,8 +202,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
   'playtest-4': {
     label: 'Playtest 4',
@@ -223,8 +215,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -238,8 +228,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 6,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
   'playtest-1': {
     label: 'Playtest 1',
@@ -253,8 +241,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
   original: {
     label: 'Original',
@@ -268,8 +254,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrice: 5,
-    relicPriceStep: 0,
-    relicPriceRise: 0,
   },
 };
 
@@ -288,14 +272,6 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
 
 /** The balance in play. Change it with useBalance, never field by field, so a whole preset applies at once. */
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
-
-/**
- * What the next relic costs: the balance's price, its step for each relic already held, and its rise
- * for each Workshop after the first (the Workshop after Measure n is the n-th).
- */
-export function relicPriceFor(holder: { relics: readonly string[]; round: number }): number {
-  return BALANCE.relicPrice + BALANCE.relicPriceStep * holder.relics.length + BALANCE.relicPriceRise * Math.max(0, holder.round - 1);
-}
 
 /** The id of the preset in play, or 'custom' after an override. */
 export let balanceId = DEFAULT_BALANCE;

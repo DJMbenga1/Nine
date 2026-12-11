@@ -34,7 +34,6 @@ import {
   measureTargetExact,
   targetExactForRound,
   targetForRound,
-  relicPriceFor,
 } from './defs';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
@@ -427,14 +426,13 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const offer = state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  const price = relicPriceFor(state);
-  if (state.money < price) return fail(state, 'funds');
+  if (state.money < BALANCE.relicPrice) return fail(state, 'funds');
   if (state.relics.includes(offer.id)) return fail(state, 'relic-owned');
 
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
-  const paid = pay(state, price);
+  const paid = pay(state, BALANCE.relicPrice);
   return {
     ok: true,
     state: {
