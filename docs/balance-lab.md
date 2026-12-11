@@ -124,6 +124,16 @@ The figures above were found with the old counter, which set out about a dozen w
 
 Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). A cheaper first restock made no difference the lab could see, so a restock still costs $2, then $4, $6 and so on.
 
+The case was chosen on seeds 1–36. On the fresh seeds (101–172) it is still harder than the old counter, by about 20 points for each shopper:
+
+| Practitioner | The old counter | The case as it stands |
+| --- | --- | --- |
+| `newcomer` | 48/72 (67%) | 31/72 (43%) |
+| `casual` | 62/72 (86%) | 48/72 (67%) |
+| `expert` | 68/72 (94%) | 54/72 (75%) |
+
+Most of the case's losses come at the Ninth: 13, 13 and 14 of them. The shoppers still meet the question's terms (often for those who buy sensibly, about half the time for those who don't, and late). But Playtest 2's curve was set against the old counter, and its Ninth is now harder than it was meant to be.
+
 ## Caveats
 
 - With 36–72 Attempts a practitioner, a win rate is good to about ±10 points. Use 72 or more seeds to compare two close presets, and fresh seeds (`--first-seed 101`) to check a preset fitted on others.
