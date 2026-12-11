@@ -24,7 +24,7 @@ The practitioners and modes are described in [balance-lab.md](balance-lab.md). I
 | --- | --- | --- | --- |
 | Grid | Every board with every instrument, all five practitioners, Attempts | 301–306 × 36 pairings | 1,080 Attempts |
 | Relic trial | Each of the 60 relics granted before Measure I, against none, playing every action (`newcomer`) | 401–544 | 8,784 ceilings |
-| Relic trial | The same with `casual` | 1001–1024 | 1,464 ceilings |
+| Relic trial | 17 of the relics with `casual` | 1001–1016 | 288 ceilings |
 | Challenge trial | Each Omen on its Measure and each Affliction kind at its severity, against a clear board, from the same build and draw (`casual`) | 601–744 | 10,368 Measures |
 | Challenge trial | The same with `expert` | 801–836 | 2,592 Measures |
 | Levers | Targets ×0.9 and ×1.1, one action fewer or more, relic price $6 and $7 (`newcomer`, `casual`, `expert`) | 901–972 | 1,152 Attempts |
@@ -102,21 +102,79 @@ TODO_VALIDATION
 
 ### What each is worth
 
-Each relic was given to the practitioner before Measure I, and every Measure was played to its last action. The score is compared with the same seed without the relic. The per-seed ratio is the geometric mean over V–IX. The table gives the median ratio over 144 seeds (`newcomer`), and the late figure for `casual` (24 seeds).
+Each relic was given to the practitioner before Measure I, and every Measure was played to its last action. The score is compared with the same seed without the relic. The table gives the median ratio over 144 seeds (`newcomer`) for single Measures and for V–IX (the geometric mean of the five ratios on each seed). It also gives how often every target was reached (78% without a relic). For 17 relics it adds the V–IX figure for `casual` (16 seeds), who buys services and studies and weighs what it buys.
 
-| Relic | Rarity | I | III | VI | IX | V–IX | V–IX, `casual` |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-TODO_RELIC_TABLE
+| Relic | Rarity | I | III | VI | IX | V–IX | Every target reached | V–IX, `casual` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hourglass | rare | +34% | +42% | +44% | +39% | **+50%** | 88% | +41% |
+| The Dividend | rare | +0% | +31% | +39% | +34% | **+39%** | 85% | +15% |
+| The Mint | common | +0% | +11% | +19% | +27% | **+30%** | 92% | +9% |
+| Brotherhood | uncommon | +100% | +52% | +31% | +9% | **+28%** | 88% | +61% |
+| The Menagerie | uncommon | +21% | +24% | +19% | +27% | **+27%** | 90% |  |
+| Isolation | uncommon | +27% | +31% | +28% | +16% | **+27%** | 89% |  |
+| Merchant's Coin | common | +0% | +6% | +14% | +32% | **+26%** | 92% | +7% |
+| The Second Draft | uncommon | +15% | +15% | +17% | +14% | **+23%** | 85% |  |
+| Ouroboros | uncommon | +7% | +17% | +12% | +24% | **+22%** | 79% |  |
+| The Hermit | common | +89% | +50% | +24% | +9% | **+20%** | 87% | +18% |
+| Empty Throne | rare | +15% | +19% | +16% | +17% | **+19%** | 86% |  |
+| The Pendulum | uncommon | +0% | +0% | +14% | +10% | **+18%** | 78% |  |
+| Ancient Foundation | uncommon | +36% | +24% | +15% | +10% | **+18%** | 85% |  |
+| Perpetuity | legendary | +23% | +16% | +18% | +15% | **+18%** | 81% |  |
+| First Principles | common | +23% | +25% | +16% | +14% | **+18%** | 87% |  |
+| The Unremarkable | common | +102% | +57% | +27% | +4% | **+17%** | 85% | +23% |
+| The Unadorned | common | +91% | +44% | +17% | +7% | **+17%** | 82% |  |
+| The Prodigy | rare | +38% | +14% | +13% | +8% | **+16%** | 79% |  |
+| Communion | uncommon | +0% | +0% | +9% | +11% | **+15%** | 81% |  |
+| Trinity | legendary | +12% | +10% | +23% | +11% | **+15%** | 77% | +21% |
+| Monochrome | uncommon | +60% | +34% | +16% | +8% | **+15%** | 85% |  |
+| The Lapidary | uncommon | +0% | +8% | +11% | +12% | **+13%** | 82% |  |
+| The Accompanist | rare | +6% | +9% | +8% | +3% | **+12%** | 81% |  |
+| The Collector | uncommon | +37% | +23% | +12% | +5% | **+12%** | 85% |  |
+| Architect's Seal | uncommon | +32% | +18% | +13% | +9% | **+11%** | 78% |  |
+| The Collector's Eye | uncommon | +0% | +5% | +8% | +9% | **+10%** | 81% |  |
+| The Junction | uncommon | +31% | +17% | +11% | +6% | **+10%** | 80% |  |
+| Gilded Lineage | uncommon | +0% | +1% | +7% | +12% | **+9%** | 83% |  |
+| Master Mason | common | +27% | +16% | +8% | +5% | **+9%** | 81% | +5% |
+| The Returning Note | legendary | +7% | +9% | +8% | +8% | **+9%** | 81% |  |
+| The Single Cut | uncommon | +0% | +3% | +4% | +6% | **+9%** | 83% |  |
+| Aftershock | rare | +15% | +12% | +9% | +8% | **+9%** | 81% |  |
+| The Grand Design | rare | +27% | +18% | +10% | +6% | **+8%** | 81% |  |
+| Redoubled | rare | +0% | +4% | +8% | +5% | **+7%** | 81% |  |
+| Sympathetic Cut | common | +0% | +0% | +0% | +7% | **+7%** | 78% |  |
+| Amplifier | rare | +9% | +8% | +8% | +5% | **+7%** | 80% |  |
+| The Unplayed | common | +7% | +8% | +5% | +6% | **+6%** | 81% |  |
+| Ouroboric Echo | rare | +0% | +0% | +6% | +5% | **+6%** | 80% |  |
+| Twin Crown | rare | +0% | +0% | +0% | +0% | **+6%** | 81% |  |
+| Second Life | uncommon | +0% | +0% | +5% | +3% | **+5%** | 81% |  |
+| Crownless Fortune | rare | +25% | +6% | +5% | +3% | **+4%** | 83% |  |
+| Alchemist's Eye | common | +0% | +0% | +0% | +2% | **+4%** | 79% |  |
+| Threefold Pact | uncommon | +0% | +0% | +0% | +3% | **+3%** | 83% |  |
+| The Long Road | rare | +13% | +7% | +3% | +1% | **+3%** | 81% |  |
+| Opening Move | common | +9% | +4% | +2% | +6% | **+2%** | 79% |  |
+| Traveler | common | +0% | +0% | +1% | +4% | **+2%** | 78% |  |
+| The Hoarder | uncommon | +0% | +0% | +0% | +0% | **+1%** | 80% |  |
+| The Chisel | uncommon | +0% | +0% | +0% | +0% | **+1%** | 80% |  |
+| Chromatic Bridge | rare | +0% | +0% | +0% | +0% | **+0%** | 81% | +2% |
+| The Ninth Bell | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +0% |
+| The Rosetta Stone | rare | +0% | +0% | +0% | +0% | **+0%** | 81% | +8% |
+| Crown of Rings | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +0% |
+| Hall of Mirrors | rare | +0% | +0% | +0% | +0% | **+0%** | 81% |  |
+| The Last Word | legendary | +0% | +0% | +0% | +0% | **+0%** | 79% |  |
+| The Inheritance | rare | +0% | +0% | +0% | +0% | **+0%** | 80% |  |
+| Harmonic Crown | rare | +0% | +0% | +0% | +0% | **+0%** | 81% | +0% |
+| The Bargain | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +8% |
+| Small Fortune | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +0% |
+| The Wild Court | rare | +0% | +0% | +0% | +0% | **+0%** | 76% | +2% |
+| The Colorless Crown | rare | +0% | +0% | +0% | +0% | **+0%** | 76% |  |
 
 ### What stands out
 
-- **Extra actions are the strongest thing in the game.** The Hourglass (+3 actions) adds half again to every Measure. The Dividend adds 39% late. Both are rare, which is right, but each is worth about twice the next relic.
+- **Extra actions are the strongest thing in the game.** The Hourglass (+3 actions) adds 40–50% to every Measure for both shoppers. The Dividend adds 15–39% late. Both are rare, which is right, but the Hourglass is worth about twice any other relic but Brotherhood.
 - **The plain-stone commons are enormous early and fade late.** The Unremarkable, The Hermit, The Unadorned (all common), Brotherhood and Monochrome add 50–100% to Measure I. That is before a practitioner has bought anything, and by IX it is under 10%. Being common, they are offered most often. Early power matters less here because I–III are easy anyway. Still, a first relic that doubles the Measure makes every other first purchase look poor.
-- **The income commons are among the best for a buyer who spends.** The Mint and Merchant's Coin earn nothing in one Measure, so the rollout shoppers never bought them (0 of 582 offers). Over a whole Attempt they add 26–30% late and lift the rate of keeping every target from 78% to 92%, the highest of any relic.
+- **The income commons are among the best for a buyer who spends.** The Mint and Merchant's Coin earn nothing in one Measure, so the rollout shoppers never bought them (0 of 582 offers). Over a whole Attempt, for `newcomer`, who turns every dollar into another relic, they add 26–30% late. They lift its rate of keeping every target from 78% to 92%, the highest of any relic. For `casual` they add 7–9%.
 - **Rarity runs backwards.** The median late gain is +13% for commons, +12% for uncommons, +3% for rares and +12% for legendaries. Rares are offered 17% of the time and cost the same $5.
-- **Twelve relics did nothing for either shopper** (under 2%): Chromatic Bridge, The Ninth Bell, The Rosetta Stone, Crown of Rings, Hall of Mirrors, The Last Word, The Inheritance, Harmonic Crown, The Bargain, Small Fortune, The Wild Court and The Colorless Crown. Most are build-arounds: they need Perfect Rings, Mirrors, Eternals, natural prismatic stones, two wild stones in one mill, mastery above I, Linked resonance or bought stones. A practitioner who doesn't plan for them gets nothing, and a person who does may get a lot (see the caveats). Two are dead whatever the plan:
-  - **Small Fortune** needs nine or fewer stones. Every starting bag holds 15, so a player needs six culls ($24) before it does anything.
-  - **The Bargain** saves one service a Workshop ($3–7). The newcomer never buys services, and the rollout shoppers bought it 0 of 95 times.
+- **Twelve relics did nothing for `newcomer`** (under 2%): Chromatic Bridge, The Ninth Bell, The Rosetta Stone, Crown of Rings, Hall of Mirrors, The Last Word, The Inheritance, Harmonic Crown, The Bargain, Small Fortune, The Wild Court and The Colorless Crown. Most are build-arounds: they need Perfect Rings, Mirrors, Eternals, natural prismatic stones, two wild stones in one mill, mastery above I, Linked resonance or bought stones. A practitioner who doesn't plan for them gets nothing, and a person who does may get a lot (see the caveats). For `casual`, who buys services and studies, The Bargain and The Rosetta Stone add 8%. Small Fortune, Crown of Rings, Harmonic Crown and The Ninth Bell stayed at nothing for `casual` too. Hall of Mirrors, The Last Word, The Inheritance and The Colorless Crown rated 0% every time the rollout shoppers were offered them. One is dead whatever the plan: **Small Fortune** needs nine or fewer stones, and every starting bag holds 15, so it does nothing until six culls ($24).
+- **Brotherhood is the strongest relic for a careful shopper.** Every mill of stones with no inscriptions scores ×2. `casual`, who buys few inscriptions, scored 61% more late with it, more than with the Hourglass.
 - **The Hoarder** (+5 a mill for each stone above 15) starts at nothing with a 15-stone bag.
 
 ### Buying every relic
@@ -221,7 +279,40 @@ Most inscriptions and most studies are bought for a build that pays later, and a
 
 In order of how much each would change play:
 
-TODO_RECS
+Listed in order of how much each would change play.
+
+**1. Raise the middle and keep the Ninth.** Use targets 100 160 260 420 650 975 1440 2000 2500. Measures IV–VIII then ask for a real share of a shopper's actions, and losses spread over V–IX instead of gathering at IX. Nobody who never shops gets further.
+
+**2. Make relics cost something.** Raise the relic price to $6 alongside the new curve, or to $7 without it. This is the only lever that separates careless buying from careful buying.
+
+VALIDATION_RECS
+
+**3. Even out the final Omens.** The Ninth should be hard whichever Omen falls, not a coin toss between The Hollow and The Black Sun.
+- The Hollow's Ninth: 1250 → 1000.
+- The Ninth Seal: close about a fifth of the board instead of a quarter.
+- The Dissonance: disable two of resonance, the instrument and extra activations, not all three.
+- Or keep those three as they are and give The Black Sun, The Eclipse and The Unwritten more bite. Each costs under 11%.
+
+**4. Give the Omen Measures stakes.** As things stand, Measures III and VI are free money and a free relic offer.
+- Either raise an Omen Measure's target by about a quarter, so its reward pays for a real risk, or strengthen the Omens that cost under 5%.
+- Soften The Short Measure to two fewer actions, so the one Lesser Omen with teeth stops causing the few early losses.
+
+**5. Rein in the outlier relics, and give the dead ones a floor.** Each change below needs a small code change, and then a relic trial checks it (`--mode relics --relics …`).
+- The Hourglass: +3 → +2 actions, which should still leave it among the strongest rares.
+- The plain-stone commons, which double Measure I before anything is bought: The Unremarkable +30 → +15, The Unadorned +15 → +10, The Hermit +3 → +2 a point.
+- Brotherhood: drop "or when none of them has one", or make it rare. As written it doubles nearly every early mill, and every late one for a shopper who doesn't inscribe.
+- Small Fortune: "nine or fewer" → "twelve or fewer" stones (three culls), so it can trigger at all. The Hoarder: count from 12, not 15.
+- The build-around rares (The Ninth Bell, Crown of Rings, Harmonic Crown, Hall of Mirrors, The Last Word, The Inheritance, The Colorless Crown, The Wild Court, Chromatic Bridge): give each a small effect that works without its build. A rare that pays nothing until planned for sits beside a common that pays at once, at the same $5.
+
+**6. Make movement Afflictions matter, or weight the draw away from them.** Severance, Binding, Fracture and Instability cost nothing, because nine actions in ten are placements.
+- Either let the generator favour Sealed Point, Seal and Dormancy at severe and final, or deal the movement kinds only paired with a sealing kind.
+- The Affliction at VIII is meant to be severe, and as drawn its median cost is 0%.
+
+**7. Boards and instruments.** The Ascetic and Classic run 18–24 points behind The Weaver, and The Prism and The Balance about 10 behind the other instruments. Six seeds a pairing is enough to see the order, not to tune it. Before changing a board, run `--grid --seeds 24` on it, or name The Ascetic as the hard board.
+
+**8. Wares need no change yet.** Prism inscriptions, Linked studies and four engravings are the clear buys, and most other inscriptions and studies pay only for a build. That is fine while relics do most of the work; it is worth a second look once relics cost more.
+
+A new opt-in preset, **Playtest 3** (`/?balance=playtest-3`), holds recommendations 1 and 2 and The Hollow's Ninth from 3, for people to play against Playtest 2. The other recommendations change rules, and are left for a decision.
 
 ## Caveats
 
