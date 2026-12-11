@@ -3034,10 +3034,52 @@ body.debug-on .den-leave { right: 276px; }
 /* ───────────── the counter: trays, placards, tags ───────────── */
 
 /* A ware is sized from the room each wing has, so six to a wing sit side by side without crowding. */
-.den-wares { --ware: clamp(44px, min(8.4vh, ((100vw - var(--show-w)) / 2 - 150px) / 5 - 10px), 76px); --plac: 34px; }
+.den-wares { --ware: clamp(44px, min(8.4vh, ((100vw - var(--show-w)) / 2 - 150px) / 5 - 10px), 76px); --plac: 46px; }
 .wares-left, .wares-right {
   gap: 8px;
   margin-top: calc(-1 * (var(--ware) * 0.55 + var(--plac)));
+}
+/* A wing: the three trays under one sign. */
+.wing { position: relative; display: flex; min-width: 0; gap: 8px; align-items: start; }
+/*
+ * The wing's sign, painted on a board fixed to the wall over its three trays. A brass bracket runs
+ * from it to either end of the wing, so what belongs together is seen together.
+ */
+.wing-sign {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+.wing-sign::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  bottom: -8px;
+  border: 2px solid rgba(179, 138, 62, 0.7);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+}
+.wing-sign b {
+  position: relative;
+  padding: 6px 20px 5px;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  color: var(--gilt);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 1px 2px 0 var(--lacquer);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(179, 138, 62, 0.75), inset 0 0 0 4px var(--lacquer), 4px 5px 0 var(--shade);
 }
 .counter-tray { position: relative; min-width: 0; flex: 0 1 auto; display: grid; justify-items: center; }
 /* The compartment: a brass-edged well let into the counter, one per tray. */
@@ -3076,19 +3118,30 @@ body.debug-on .den-leave { right: 276px; }
   background: var(--brass);
   box-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer);
 }
-.placard b {
-  padding: 4px 12px 3px;
+.placard .plate {
+  display: grid;
+  justify-items: center;
+  padding: 4px 13px 4px;
   background-color: var(--brass);
   background-image: var(--tex-gilt);
   color: var(--lacquer);
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.placard b {
   font-family: var(--label);
   font-weight: 400;
   font-size: 12px;
+  line-height: 1.15;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
-  clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+}
+.placard small {
+  font-family: var(--text);
+  font-size: 12.5px;
+  line-height: 1.1;
+  color: var(--umber);
 }
 .tray-wares { position: relative; z-index: 1; display: flex; min-width: 0; max-width: 100%; gap: 6px; align-items: start; }
 .tray-empty { margin: calc(var(--ware) * 0.5) 0 0; font-family: var(--hand); font-size: 18px; color: var(--vellum); white-space: nowrap; }
@@ -3155,7 +3208,9 @@ body.debug-on .den-leave { right: 276px; }
   .showing { position: relative; z-index: 3; order: 5; left: auto; top: auto; bottom: auto; flex: 0 0 100%; width: auto; max-width: 560px; min-height: 0; margin: 16px auto 0; }
   .showing.holding { position: sticky; bottom: 8px; }
   .den-wares > .omen-notice { order: 6; }
-  .wares-left, .wares-right { display: contents; }
+  .wares-left, .wares-right, .wing { display: contents; }
+  .wing-sign { position: relative; left: auto; right: auto; bottom: auto; flex: 0 0 100%; margin: 14px 0 2px; }
+  .wing-sign::before { left: 8%; right: 8%; bottom: -10px; }
   .counter-tray { margin-top: 8px; padding-top: 0; display: grid; justify-items: center; }
   .placard { position: relative; left: auto; transform: rotate(var(--tilt, 0deg)); margin-bottom: 6px; }
   .counter-tray::before { display: none; }
@@ -3187,6 +3242,14 @@ body.debug-on .den-leave { right: 276px; }
   .show-text .flavor { display: none; }
   .show-foot { margin-top: 5px; padding-top: 7px; }
   .key.lever { font-size: 16px; padding: 10px 20px 8px; }
+}
+
+/* Middling widths: the plates and signs close up so neighbouring placards keep clear of each other. */
+@media (max-width: 1200px) and (min-width: 1061px) {
+  .placard .plate { padding: 3px 9px; }
+  .placard b { letter-spacing: 0.1em; }
+  .placard small { font-size: 11.5px; }
+  .wing-sign b { padding: 5px 16px 4px; font-size: 17px; }
 }
 
 @media (max-height: 760px) and (min-width: 1061px) {

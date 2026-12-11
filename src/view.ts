@@ -3497,14 +3497,14 @@ function showKey(facts: WareFacts | null, previewing: boolean): string {
 }
 
 /**
- * One compartment of the counter, under a brass placard saying what it sells. Where its wares go is
- * said on the showing card, so the placard carries only the word.
+ * One compartment of the counter, under a brass placard: what it sells, and below that in a few
+ * plain words what becomes of it.
  */
 function trayMarkup(kind: string, title: string, where: string, wares: string, seed: number, empty = ''): string {
   const r = rand(seed);
   const tilt = ((r() - 0.5) * 2).toFixed(2);
   return `<section class="counter-tray tray-${kind}" aria-label="${title}: ${where}">
-    <header class="placard" style="--tilt:${tilt}deg"><b>${title}</b></header>
+    <header class="placard" style="--tilt:${tilt}deg"><span class="plate"><b>${title}</b><small>${where}</small></span></header>
     <div class="tray-wares">${wares || `<p class="tray-empty">${empty}</p>`}</div>
   </section>`;
 }
@@ -3517,15 +3517,23 @@ function denWaresMarkup(model: Model): string {
   const tray = (kind: WareKind, base: number) => wareList(model, kind)
     .map((facts) => wareButton(facts, seed + base + facts.offer, chosen?.kind === kind && chosen.offer === facts.offer)).join('');
   const shown = chosen ? wareFacts(model, chosen.kind, chosen.offer) : null;
+  // Two wings, each under its own sign: on the left everything for the stones in your bag, on the
+  // right everything for the board.
   return `<div class="wares-left">
-      ${trayMarkup('stock', 'Stones', 'join your bag', tray('stock', 10), seed + 1)}
-      ${trayMarkup('service', 'Services', 'one job on a stone', tray('service', 30), seed + 3, 'Nothing today')}
-      ${trayMarkup('stone', 'Inscriptions', 'cut into a stone', tray('stone', 20), seed + 2)}
+      <div class="wing" role="group" aria-label="For your bag">
+        <p class="wing-sign" aria-hidden="true"><b>For your bag</b></p>
+        ${trayMarkup('stock', 'Stones', 'join your bag', tray('stock', 10), seed + 1)}
+        ${trayMarkup('service', 'Services', 'one job on a stone', tray('service', 30), seed + 3, 'Nothing today')}
+        ${trayMarkup('stone', 'Inscriptions', 'cut into a stone', tray('stone', 20), seed + 2)}
+      </div>
     </div>
     <div class="wares-right">
-      ${trayMarkup('relic', 'Relics', 'kept beside your board', tray('relic', 0), seed + 4, 'None left')}
-      ${trayMarkup('engraving', 'Engravings', 'cut into a point', tray('engraving', 40), seed + 5, 'Every point is cut')}
-      ${trayMarkup('mastery', 'Studies', 'one a visit', tray('mastery', 60), seed + 6)}
+      <div class="wing" role="group" aria-label="For your board">
+        <p class="wing-sign" aria-hidden="true"><b>For your board</b></p>
+        ${trayMarkup('relic', 'Relics', 'kept beside the board', tray('relic', 0), seed + 4, 'None left')}
+        ${trayMarkup('engraving', 'Engravings', 'cut into a point', tray('engraving', 40), seed + 5, 'Every point is cut')}
+        ${trayMarkup('mastery', 'Studies', 'deepen a formation', tray('mastery', 60), seed + 6)}
+      </div>
     </div>
     <section class="showing${shown ? ' holding' : ''}" id="den-showing" aria-label="The showing card">
       <div class="show-face${shown ? '' : ' idle'}" id="show-face" aria-live="polite">${showFace(model, shown, false)}</div>
