@@ -295,8 +295,8 @@ export interface View {
   floatAt(x: number, y: number, text: string, tone: string, life?: number): void;
   /** Musical notes escaping the grille. */
   notes(kind: NoteKind, count: number): void;
-  /** The whole instrument jolts. 0 is a nudge, 1 is a slam. */
-  jolt(power: number): void;
+  /** The board jolts in its brass frame, or with `whole` the entire case. 0 is a nudge, 1 is a slam. */
+  jolt(power: number, whole?: boolean): void;
   /** The tally needle whips round this many times before settling. */
   spin(turns: number): void;
   /** One rivet leaves its hole and comes back. */
@@ -1740,7 +1740,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       ray.classList.toggle('lit', i < [0, 3, 7, 11, 15][next.tier]);
     });
     if (rising) {
-      jolt(0.6);
+      jolt(0.6, true);
       popRivet();
     }
   }
@@ -2052,8 +2052,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  function jolt(power: number) {
-    const body = root.querySelector('.instrument') as HTMLElement | null;
+  /**
+   * A knock. A hit moves only the board in its brass frame: a moving case is redrawn whole on every
+   * frame, under everything stacked on it, and a long crescendo of whole-case knocks cost an
+   * eighth of its frames where the browser draws without a graphics card. The case itself is
+   * knocked only on the rare moments that stand alone, as when the phenomena rise.
+   */
+  function jolt(power: number, whole = false) {
+    const body = root.querySelector(whole ? '.instrument' : '.track > .table .frame') as HTMLElement | null;
     if (!body || prefersStill()) return;
     const p = Math.max(0, Math.min(1.4, power));
     body.animate([
