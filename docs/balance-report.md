@@ -1,13 +1,13 @@
 # Balance report: Playtest 2
 
-About 17,000 Attempts, ceilings and controlled trials, run headless through the real rules by the [balance lab](balance-lab.md) under the default balance, Playtest 2. The question: are the targets, actions, relics, Omens and Afflictions balanced?
+About 12,700 Attempts and ceilings, and 11,500 Measures replayed under forced Omens and Afflictions, run headless through the real rules by the [balance lab](balance-lab.md) under the default balance, Playtest 2. The question: are the targets, actions, relics, Omens and Afflictions balanced?
 
 **Short answer.** The frame is right: nobody keeps the Ninth without the Workshop, and practitioners who shop usually do. Inside that frame, four things are off:
 
-1. **The danger is almost all at the Ninth.** Practitioners who shop keep Measures I to VIII with about half their actions unspent, and lose fewer than 3% of them at each Measure. Then 6–14% fall at IX.
-2. **Buying every relic is a winning plan.** Relics cost $5 whatever their rarity, with no limit. A practitioner who buys every relic it is offered, without weighing one, holds 17 by the Ninth and wins 71–84%.
-3. **Rarity runs backwards.** The median rare relic adds less than the median common. Eleven rares and one legendary did nothing for either shopper. Small Fortune cannot trigger with a 15-stone bag.
-4. **Most challenges are decoration.** Lesser and Greater Omens never threaten a Measure. Final Omens decide the Ninth, and they are very uneven: The Hollow and The Ninth Seal are four times as deadly as The Black Sun. Of the eight Affliction kinds, only Sealed Point, Seal and Dormancy cost anything.
+1. **The danger is almost all at the Ninth.** Practitioners who shop keep Measures I to VIII with about half their actions unspent, and lose 0–4% of those who reach each one. Then 4–14% fall at IX.
+2. **Buying every relic is a winning plan.** Relics cost $5 whatever their rarity, with no limit. A practitioner who buys every relic it is offered, without weighing one, holds 17 by the Ninth and wins 69–84%.
+3. **Rarity runs backwards.** The median rare relic adds less than the median common. Twelve relics, eleven rares and a legendary, did nothing for a practitioner who doesn't build around them. Small Fortune cannot trigger with a 15-stone bag.
+4. **Most challenges are decoration.** Lesser and Greater Omens never threaten a Measure. Final Omens decide the Ninth, and they are very uneven: The Hollow and The Ninth Seal end about a quarter of the Ninths a careful shopper faces, The Black Sun one in twenty. Of the eight Affliction kinds, only Sealed Point, Seal and Dormancy cost anything.
 
 Recommendations are at the end. Each is a change to one table or one rule, and the lab can check it before people play it.
 
@@ -25,10 +25,11 @@ The practitioners and modes are described in [balance-lab.md](balance-lab.md). I
 | Grid | Every board with every instrument, all five practitioners, Attempts | 301–306 × 36 pairings | 1,080 Attempts |
 | Relic trial | Each of the 60 relics granted before Measure I, against none, playing every action (`newcomer`) | 401–544 | 8,784 ceilings |
 | Relic trial | 17 of the relics with `casual` | 1001–1016 | 288 ceilings |
-| Challenge trial | Each Omen on its Measure and each Affliction kind at its severity, against a clear board, from the same build and draw (`casual`) | 601–744 | 10,368 Measures |
-| Challenge trial | The same with `expert` | 801–836 | 2,592 Measures |
-| Levers | Targets ×0.9 and ×1.1, one action fewer or more, relic price $6 and $7 (`newcomer`, `casual`, `expert`) | 901–972 | 1,152 Attempts |
+| Challenge trial | Each Omen on its Measure and each Affliction kind at its severity, against a clear board, from the same build and draw (`casual`) | 601–744 | 9,216 Measures |
+| Challenge trial | The same with `expert` | 801–836 | 2,304 Measures |
+| Levers | Targets ×0.9 and ×1.1, one action fewer or more, relic price $6 and $7 (`newcomer`, `casual`, `expert`) | 901–972 | 1,224 Attempts |
 | Ceilings | Every action of every Measure, all five practitioners, to fit target curves | 1201–1272 | 360 ceilings |
+| Validation | Playtest 2, the new curve, and the curve with dearer relics, as Attempts | 1301–1372 | 792 Attempts |
 
 Before these runs, the one-action practitioners were taught to break a mill and form it again once the bag is empty. Before that they wasted every spare action, which hid the worth of the Hourglass and of every relic that rewards a restored mill.
 
@@ -49,7 +50,7 @@ None of the 432 grid Attempts by `hoarder` and `casual-hoarder` kept the Ninth. 
 | --- | --- | --- | --- |
 | `newcomer` | 84% | 71% | 11 of 35; 11 of 21 |
 | `casual` | 76% | 79% | 27 of 52; 10 of 15 |
-| `expert` | 94% | 94% | 8 of 12 |
+| `expert` | 94% | 97% | 8 of 12; 1 of 2 |
 
 Measure by Measure, for those who shop (grid):
 
@@ -61,9 +62,9 @@ Measure by Measure, for those who shop (grid):
 | Actions left on keeping (median), `casual` | 5 of 12 | 5 of 12 | 5 of 13 | 6 of 13 | 6 of 13 | 6 of 14 | 6 of 14 | 5 of 14 | 4 of 14 |
 | `expert` | 5 | 6 | 6 | 6 | 6 | 7 | 7 | 6 | 6 |
 
-Playing every action, `casual` scores a median 4.9× the target at III, 4.1× at VI, 2.8× at VIII and 2.4× at IX; `expert` scores 5.5×, 4.5×, 3.9× and 2.8×. From the Fourth on, someone who shops is never in a hurry until the Ninth. The [balance-lab.md](balance-lab.md) goal for a well-set curve was "kept Measures leave a few actions in hand, not most of them"; at present they leave nearly half.
+Playing every action (the challenge trials' seeds), `casual` scores a median 4.9× the target at III, 4.1× at VI, 2.8× at VIII and 2.4× at IX; `expert` scores 5.5×, 4.5×, 3.9× and 2.8×. From the Fourth on, someone who shops is never in a hurry until the Ninth. The [balance-lab.md](balance-lab.md) goal for a well-set curve was "kept Measures leave a few actions in hand, not most of them"; at present they leave nearly half.
 
-The middle can rise without touching the Workshop rule. Practitioners who never shop are already out by VI or VII, so higher targets at IV–VIII make no difference to them.
+The middle can rise without touching the Workshop rule. Practitioners who never shop are mostly out by VII already, so higher targets at IV–VIII change little for them.
 
 ### Sensitivity (seeds 901–972)
 
@@ -96,7 +97,22 @@ Every action of every Measure was played on 72 fresh seeds (1201–1272) by all 
 
 The steep preset makes the Ninth harder still, which concentrates the danger even more. Raising IV–VIII by about a quarter and leaving the Ninth alone spreads the danger over V–IX. It costs the careless shopper ten points and the expert one, and it puts those who never shop out at IV to VI.
 
-TODO_VALIDATION
+### Checked in real Attempts
+
+The curve alone, and the curve with the relic price and The Hollow's Ninth from the recommendations, were played as Attempts on 72 more fresh seeds (1301–1372):
+
+| Balance | `newcomer` | `casual` | `expert` | Never shops |
+| --- | --- | --- | --- | --- |
+| Playtest 2 | 69% | 74% | 93% | |
+| Middle ×1.25 | 64% | 67% | 96% | |
+| Middle ×1.25, relics $6, The Hollow's Ninth 1000 (**Playtest 3**) | 60% | 63% | 88% | 0 of 144 |
+
+| Where Attempts ended (IV / V / VI / VII / VIII / IX) | `newcomer` | `casual` | `expert` |
+| --- | --- | --- | --- |
+| Playtest 2 | 3 / 0 / 1 / 0 / 4 / 10 | 0 / 1 / 0 / 1 / 5 / 8 | 0 / 0 / 0 / 0 / 0 / 5 |
+| Playtest 3 | 3 / 4 / 3 / 4 / 8 / 3 | 1 / 3 / 0 / 2 / 7 / 10 | 0 / 0 / 0 / 3 / 4 / 2 |
+
+Under Playtest 3, those who never shop are out mostly at IV–VI (`hoarder`) and IV–V (`casual-hoarder`). Those who shop lose across V–IX instead of mostly at IX, and the expert can lose before the Ninth. Kept Measures still leave four to six actions: the last actions of a Measure score the most, so a quarter on the target costs only one action or two. Measures III and IV ended 6 of the 72 newcomer Attempts under both balances. Those are weak first draws, not the new curve.
 
 ## Relics
 
@@ -170,7 +186,7 @@ Each relic was given to the practitioner before Measure I, and every Measure was
 ### What stands out
 
 - **Extra actions are the strongest thing in the game.** The Hourglass (+3 actions) adds 40–50% to every Measure for both shoppers. The Dividend adds 15–39% late. Both are rare, which is right, but the Hourglass is worth about twice any other relic but Brotherhood.
-- **The plain-stone commons are enormous early and fade late.** The Unremarkable, The Hermit, The Unadorned (all common), Brotherhood and Monochrome add 50–100% to Measure I. That is before a practitioner has bought anything, and by IX it is under 10%. Being common, they are offered most often. Early power matters less here because I–III are easy anyway. Still, a first relic that doubles the Measure makes every other first purchase look poor.
+- **The plain-stone commons are enormous early and fade late.** The Unremarkable, The Hermit, The Unadorned (all common), Brotherhood and Monochrome add 60–100% to Measure I. That is before a practitioner has bought anything, and by IX it is under 10%. Being common, they are offered most often. Early power matters less here because I–III are easy anyway. Still, a first relic that doubles the Measure makes every other first purchase look poor.
 - **The income commons are among the best for a buyer who spends.** The Mint and Merchant's Coin earn nothing in one Measure, so the rollout shoppers never bought them (0 of 582 offers). Over a whole Attempt, for `newcomer`, who turns every dollar into another relic, they add 26–30% late. They lift its rate of keeping every target from 78% to 92%, the highest of any relic. For `casual` they add 7–9%.
 - **Rarity runs backwards.** The median late gain is +13% for commons, +12% for uncommons, +3% for rares and +12% for legendaries. Rares are offered 17% of the time and cost the same $5.
 - **Twelve relics did nothing for `newcomer`** (under 2%): Chromatic Bridge, The Ninth Bell, The Rosetta Stone, Crown of Rings, Hall of Mirrors, The Last Word, The Inheritance, Harmonic Crown, The Bargain, Small Fortune, The Wild Court and The Colorless Crown. Most are build-arounds: they need Perfect Rings, Mirrors, Eternals, natural prismatic stones, two wild stones in one mill, mastery above I, Linked resonance or bought stones. A practitioner who doesn't plan for them gets nothing, and a person who does may get a lot (see the caveats). For `casual`, who buys services and studies, The Bargain and The Rosetta Stone add 8%. Small Fortune, Crown of Rings, Harmonic Crown and The Ninth Bell stayed at nothing for `casual` too. Hall of Mirrors, The Last Word, The Inheritance and The Colorless Crown rated 0% every time the rollout shoppers were offered them. One is dead whatever the plan: **Small Fortune** needs nine or fewer stones, and every starting bag holds 15, so it does nothing until six culls ($24).
@@ -179,7 +195,7 @@ Each relic was given to the practitioner before Measure I, and every Measure was
 
 ### Buying every relic
 
-There is no limit on relics, every relic costs $5, and each Workshop offers two (three after a Greater Omen). `newcomer` buys every one it can afford. It holds a median 4 relics at III, 10 at VI and 17 at IX, against 6 for `casual` and `expert`. Thoughtless relic stacking alone wins 71–84%; the careless shopper does as well as the careful one.
+There is no limit on relics, every relic costs $5, and each Workshop offers two (three after a Greater Omen). `newcomer` buys every one it can afford. It holds a median 4 relics at III, 10 at VI and 17 at IX, against 6 for `casual` and `expert`. Thoughtless relic stacking alone wins 69–84%; the careless shopper does about as well as the careful one.
 
 Raising the price of a relic, on seeds 901–972:
 
@@ -189,7 +205,7 @@ Raising the price of a relic, on seeds 901–972:
 | $6 | 64% | 72% | 92% | 1 / 3 / 3 / 4 / 3 / 10 |
 | $7 | **47%** | 64% | 89% | 2 / 2 / 5 / 7 / 6 / 14 |
 
-The price is the lever that separates careless buying from careful buying. At $7 the shopper who buys every relic wins about half its Attempts and loses them all through V–IX; the careful shoppers lose less. The lab can't test a relic limit, a different price for each rarity, or selling relics, so these remain design choices.
+The price is the lever that separates careless buying from careful buying. At $7 the shopper who buys every relic wins about half its Attempts, and its losses spread through V–IX. The careful shoppers give up less. The lab can't test a relic limit, a different price for each rarity, or selling relics, so these remain design choices.
 
 ## Omens
 
@@ -219,10 +235,10 @@ Each Omen was forced on its Measure from the same build and draw, and compared w
 | | The Black Sun | −3% | 95% | 100% |
 | | *(clear board)* | | 96% | 100% |
 
-- **Lesser and Greater Omens never decide anything.** At III and VI the targets are 4–5 times what a shopper scores, so even The Short Measure passes 97%. Meanwhile they pay $3, or $5 and an extra relic offer. They are a bonus, not a hazard. Across the whole grid they ended 2% of the shoppers' Measures III and under 1% of their Measures VI.
+- **Lesser and Greater Omens never decide anything.** At III and VI a shopper scores 4–5 times the target, so even The Short Measure passes 97%. Meanwhile they pay $3, or $5 and an extra relic offer. They are a bonus, not a hazard. Across the whole grid they ended 2% of the shoppers' Measures III and under 1% of their Measures VI.
 - **The Short Measure is the only Lesser Omen with teeth.** Three of 13 actions cost 40% of the score, because the last actions of a Measure score the most. It caused most of the few early losses: 10 of the 14 grid Attempts that shoppers lost at III (9 of them on one seed).
-- **Final Omens are a lottery at the Ninth.** Drawing The Hollow, The Ninth Seal or The Dissonance costs a careful shopper 15–22 points of win chance. Drawing The Black Sun or The Eclipse costs 1–2. The Hollow is harsh even with its target halved: it silences every relic, and the practitioners hold 6 to 17.
-- Several Omens did nothing measurable for these practitioners: The Empty Hand, Severance, Stillness, The Pale Stone, Unison, The Broken Circle, Division and Erasure. Some only matter to a player using a mechanic the practitioners rarely use (moves, Spectrum, Perfect Rings, inscriptions), so a person may feel them more. Still, none of the five takes more than a few percent off a Measure that has four times its target to spare.
+- **Final Omens are a lottery at the Ninth.** Drawing The Hollow, The Ninth Seal or The Dissonance costs a careful shopper 15–22 points of its chance to keep the Ninth. Drawing The Black Sun or The Eclipse costs 1–2. The Hollow is harsh even with its target halved: it silences every relic, and the practitioners hold 6 to 17.
+- Several Omens did nothing measurable for these practitioners: The Empty Hand, Severance, Stillness, The Pale Stone, Unison, The Broken Circle, Division and Erasure. Some only matter to a player using a mechanic the practitioners rarely use (moves, Spectrum, Perfect Rings, inscriptions), so a person may feel them more. Still, none of them takes more than a few percent off a Measure that has four times its target to spare.
 
 ## Afflictions
 
@@ -277,15 +293,13 @@ Most inscriptions and most studies are bought for a build that pays later, and a
 
 ## Recommendations
 
-In order of how much each would change play:
-
 Listed in order of how much each would change play.
 
 **1. Raise the middle and keep the Ninth.** Use targets 100 160 260 420 650 975 1440 2000 2500. Measures IV–VIII then ask for a real share of a shopper's actions, and losses spread over V–IX instead of gathering at IX. Nobody who never shops gets further.
 
 **2. Make relics cost something.** Raise the relic price to $6 alongside the new curve, or to $7 without it. This is the only lever that separates careless buying from careful buying.
 
-VALIDATION_RECS
+Together, on fresh seeds: `newcomer` 60%, `casual` 63%, `expert` 88%, nobody without the Workshop. Losses fall from the Fifth to the Ninth (above). That is a little harder than Playtest 2 for every shopper; relics at $7 instead of $6 would push the careless shopper towards half (47% at $7 under Playtest 2's curve).
 
 **3. Even out the final Omens.** The Ninth should be hard whichever Omen falls, not a coin toss between The Hollow and The Black Sun.
 - The Hollow's Ninth: 1250 → 1000.

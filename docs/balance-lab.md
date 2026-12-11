@@ -117,6 +117,10 @@ The same climb with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollo
 
 Its losses gather at IX. That is a hard last gate; whether it is a good one is a question for people.
 
+### Playtest 3
+
+A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6 and sets The Hollow's Ninth at 1000. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
+
 ## Caveats
 
 - With 36–72 Attempts a practitioner, a win rate is good to about ±10 points. Use 72 or more seeds to compare two close presets, and fresh seeds (`--first-seed 101`) to check a preset fitted on others.

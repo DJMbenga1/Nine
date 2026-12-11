@@ -14,6 +14,7 @@ import {
 import {
   activeRelics,
   allStones,
+  buyRelic,
   continueEndless,
   createRun,
   forceChallenge,
@@ -197,6 +198,29 @@ describe('balance presets', () => {
     expect(BALANCE_PRESETS.original.actions).toEqual(Array(9).fill(14));
     expect(BALANCE_PRESETS['playtest-2-steep'].targets).toEqual([100, 150, 240, 360, 540, 800, 1200, 2000, 3300]);
     expect(BALANCE_PRESETS['playtest-2-steep'].hollowNinthTarget).toBe(1650);
+  });
+
+  it('offers Playtest 3: a harder middle, relics at $6 and The Hollow\'s Ninth at 1000', () => {
+    expect(BALANCE_PRESETS['playtest-3'].targets).toEqual([100, 160, 260, 420, 650, 975, 1440, 2000, 2500]);
+    expect(BALANCE_PRESETS['playtest-3'].hollowNinthTarget).toBe(1000);
+    expect(BALANCE_PRESETS['playtest-3'].relicPrice).toBe(6);
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPrice).toBe(5);
+    expect(useBalance('playtest-3')).toBe(true);
+    try {
+      expect(createRun(5).target).toBe(100);
+      expect(measureTargetExact(9, ['hollow'])).toBe('1000');
+      expect(OMEN_DEFS.hollow.effect).toContain('target is 1000 instead of 2500.');
+      // A relic costs $6: a purse of $5 cannot buy one.
+      const shop = setTarget(createRun(5), 0);
+      expect(shop.phase).toBe('shop');
+      const offered = shop.shop!.relics.findIndex((offer) => !shop.relics.includes(offer.id));
+      expect(buyRelic({ ...shop, money: 5 }, offered).ok).toBe(false);
+      const bought = buyRelic({ ...shop, money: 6 }, offered);
+      expect(bought.ok).toBe(true);
+      expect(bought.state.money).toBe(0);
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
   });
 
   it('puts a chosen preset in play for the next Attempt, its Ninth, its Hollow and its rule text', () => {
