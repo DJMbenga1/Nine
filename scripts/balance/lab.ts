@@ -125,7 +125,7 @@ const HELP = `Ninefold balance lab
   --set <key=value>    change one number of the preset; repeat for more:
                          targets=70,100,...      nine targets (or targetScale=0.9)
                          actions=12,12,...       nine budgets, or one for all (or actionsDelta=-1)
-                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  hollowNinthTarget=400 (or none)
+                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  relicOdds=45,35,17,3  hollowNinthTarget=400 (or none)
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
@@ -276,6 +276,9 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     else if (key === 'relicPrices') {
       const [common, uncommon, rare, legendary] = list(value);
       config.relicPrices = { common, uncommon, rare, legendary };
+    } else if (key === 'relicOdds') {
+      const [common, uncommon, rare, legendary] = list(value);
+      config.relicOdds = { common, uncommon, rare, legendary };
     }
     else if (key === 'hollowNinthTarget') config.hollowNinthTarget = value === 'none' ? null : Number(value);
     else if (key === 'bagSize') config.startingBags = config.startingBags.map((bag) => scaleBag(bag, Number(value)));
@@ -619,7 +622,7 @@ export function report(summary: Summary): string {
   lines.push(`Balance: ${balance.label}`);
   lines.push(`  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'}`);
   lines.push(
-    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}`,
+    `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}${balance.relicOdds ? ` · offered ${balance.relicOdds.common}/${balance.relicOdds.uncommon}/${balance.relicOdds.rare}/${balance.relicOdds.legendary}` : ''}`,
   );
   for (const [policy, ceiling] of Object.entries(summary.ceilings)) {
     lines.push('', `${policy}, playing every action of every Measure (how far the stones go):`);

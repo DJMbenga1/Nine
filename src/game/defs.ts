@@ -155,6 +155,8 @@ export interface BalanceConfig {
   clearReward: { base: number; cap: number };
   /** What a relic costs in the Workshop, by its rarity. Relics are worth more than stones of the same rarity. */
   relicPrices: Record<Rarity, number>;
+  /** How often each rarity is offered among relics. Omitted: the standard odds, RELIC_OFFER_WEIGHTS. */
+  relicOdds?: Record<Rarity, number>;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -268,6 +270,7 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
     startingNatures: config.startingNatures.map((row) => ({ ...row })),
     clearReward: { ...config.clearReward },
     relicPrices: { ...config.relicPrices },
+    ...(config.relicOdds ? { relicOdds: { ...config.relicOdds } } : {}),
   };
 }
 
@@ -277,6 +280,12 @@ export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANC
 /** What this relic costs in the Workshop under the balance in play. */
 export function relicPrice(id: RelicId): number {
   return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
+}
+
+/** How often each rarity is offered among relics under the balance in play. */
+export function relicOfferWeights(): readonly { rarity: Rarity; weight: number }[] {
+  const odds = BALANCE.relicOdds;
+  return odds ? RELIC_OFFER_WEIGHTS.map(({ rarity }) => ({ rarity, weight: odds[rarity] })) : RELIC_OFFER_WEIGHTS;
 }
 
 /** The id of the preset in play, or 'custom' after an override. */

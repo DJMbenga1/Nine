@@ -25,7 +25,7 @@
  * base weight, and nothing is ever guaranteed. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
-import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, SERVICE_IDS, SPECIAL_TYPES, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, relicPrice } from './defs';
+import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, relicOfferWeights, relicPrice } from './defs';
 import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
@@ -251,7 +251,7 @@ function drawWare(
   let candidates = rows;
   let rarity: Rarity | null = null;
   if (kind === 'relic') {
-    const rolled = rollRarity(cursor, RELIC_OFFER_WEIGHTS, new Set(rows.map((row) => row.rarity!)));
+    const rolled = rollRarity(cursor, relicOfferWeights(), new Set(rows.map((row) => row.rarity!)));
     cursor = rolled.rng;
     rarity = rolled.rarity;
     candidates = rows.filter((row) => row.rarity === rarity);
@@ -408,7 +408,7 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
   const bonus: ShopRelicOffer[] = [];
   let eligible = RELIC_IDS.filter((id) => !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
-    const rolled = rollRarity(cursor, RELIC_OFFER_WEIGHTS, new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
+    const rolled = rollRarity(cursor, relicOfferWeights(), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
     const chosen = nextInt(rolled.rng, within.length);
     cursor = chosen.rng;
