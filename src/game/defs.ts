@@ -632,7 +632,7 @@ export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
-/** Level 1 pays the base. The Rosetta Stone doubles only the steps above level 1. */
+/** Level 1 pays the base. The Rosetta Stone doubles the whole bonus at every level; a penalty stays as it is. */
 export function formationBonus(id: FormationId, level: number, rosetta = false): number {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);

@@ -42,6 +42,8 @@ export const POLICIES: Record<string, Policy> = {
   drifter: { name: 'drifter', play: 'beam', width: 8, shop: 'random', picks: 6 },
   /** Plays well, buys random relics and nothing else: no stones, inscriptions or studies. */
   collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6 },
+  /** Plays well and shops for the build: weighs every ware against what it holds and spends more freely than the expert. */
+  builder: { name: 'builder', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 6, threshold: 0.005 },
 };
 
 export interface MeasureRecord {

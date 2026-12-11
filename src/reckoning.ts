@@ -6,7 +6,7 @@
  * says which relic did what. The points beats always add up to the action's exact total, so
  * the counter never has to correct itself when the sequence ends (tests/reckoning.test.ts).
  */
-import { FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { DIRECT_FORMATIONS, FORMATION_DEFS, STONE_DEFS } from './game/defs';
 import { toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
@@ -85,7 +85,6 @@ export interface BonusBeat {
   kind: 'bonus';
   label: string;
   points: bigint;
-  /** Lines the bonus rang on: The Ninth Bell pays each standing line. */
   count: number;
   position: number | null;
   relics: RelicId[];
@@ -98,7 +97,8 @@ export interface Growth {
   sources: { label: string; amount: number }[];
 }
 export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[] }
-export interface MasteryBeat { kind: 'mastery'; formation: DirectFormation; name: string; relics: RelicId[] }
+/** The Threefold Pact raises every direct formation at once. */
+export interface MasteryBeat { kind: 'mastery'; formations: DirectFormation[]; relics: RelicId[] }
 export interface MoneyBeat {
   kind: 'money';
   gains: { source: string; amount: number; position: number | null; relic?: RelicId }[];
@@ -295,19 +295,7 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({ kind: 'aftershock', millId: farthest.millId, points: aftershock, relics: ['aftershock'] });
     }
 
-    const bells = score.bonuses.filter((bonus) => bonus.label === 'The Ninth Bell');
-    if (bells.length > 0) {
-      beats.push({
-        kind: 'bonus',
-        label: 'The Ninth Bell',
-        points: bells.reduce((sum, bonus) => sum + BigInt(bonus.amount), 0n),
-        count: bells.length,
-        position: null,
-        relics: ['the-ninth-bell'],
-      });
-    }
     for (const bonus of score.bonuses) {
-      if (bonus.label === 'The Ninth Bell') continue;
       const returning = bonus.label === 'The Returning Note' ? score.returning : null;
       beats.push({
         kind: 'bonus',
@@ -317,9 +305,6 @@ export function reckon(result: ActionResult): Beat[] {
         position: returning?.position ?? null,
         relics: bonus.relic ? [bonus.relic] : [],
       });
-    }
-    if (score.openingMove) {
-      beats.push({ kind: 'bonus', label: 'Opening Move', points: BigInt(score.openingMove), count: 1, position: null, relics: ['opening-move'] });
     }
     if (score.instrument.bonus > 0) {
       beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: BigInt(score.instrument.bonus), relics: [] });
@@ -351,7 +336,7 @@ export function reckon(result: ActionResult): Beat[] {
     }
     if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
     if (score.aftermath.pact) {
-      beats.push({ kind: 'mastery', formation: score.aftermath.pact, name: FORMATION_DEFS[score.aftermath.pact].name, relics: ['threefold-pact'] });
+      beats.push({ kind: 'mastery', formations: [...DIRECT_FORMATIONS], relics: ['threefold-pact'] });
     }
 
     if (score.money.length > 0) {

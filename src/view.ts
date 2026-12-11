@@ -3173,7 +3173,9 @@ function reckoningMarkup(record: Reckoned): string {
         }
         break;
       case 'mastery':
-        kept.push(`<li><span>${beat.name} studied to ${roman(record.mastery[beat.formation])}</span><i>Threefold Pact</i></li>`);
+        for (const formation of beat.formations) {
+          kept.push(`<li><span>${FORMATION_DEFS[formation].name} studied to ${roman(record.mastery[formation])}</span><i>Threefold Pact</i></li>`);
+        }
         break;
       case 'money':
         purse.push(`<li><span>${beat.gains.map((gain) => `${gain.source} +$${gain.amount}`).join(', ')}</span><b>+$${beat.total}</b></li>`);

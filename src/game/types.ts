@@ -346,7 +346,6 @@ export interface RoundMemory {
   cast: string[];
   /** Formation types scored by earlier actions this round. */
   seen: FormationId[];
-  ninth: boolean;
   secondLife: boolean;
   sanctuary: boolean[];
   echo: boolean[];
@@ -593,7 +592,6 @@ export interface ScoreAftermath {
   seal: (OrdinaryColor | null)[];
   sanctuary: boolean[];
   secondLife: boolean;
-  ninth: boolean;
 }
 
 export interface MoneyGain {
@@ -616,7 +614,6 @@ export interface RubyGain {
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
 export interface ActionScore {
   mills: MillBreakdown[];
-  openingMove: number;
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];

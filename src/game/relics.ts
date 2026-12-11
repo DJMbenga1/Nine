@@ -50,7 +50,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'brotherhood',
     name: 'Brotherhood',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 when its stones share an inscription, or when none of them has one.',
+    effect: 'A direct mill scores ×3 when all three of its stones share an inscription.',
   },
   communion: {
     id: 'communion',
@@ -68,7 +68,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'merchants-coin',
     name: "Merchant's Coin",
     rarity: 'common',
-    effect: 'Earn $1 the first time each of the first two distinct lines scores in a Measure.',
+    effect: 'Earn $1 the first time a new line scores in each Measure.',
   },
   'alchemists-eye': {
     id: 'alchemists-eye',
@@ -104,7 +104,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'isolation',
     name: 'Isolation',
     rarity: 'uncommon',
-    effect: 'A direct mill that shares no point with another completed mill scores ×2.',
+    effect: 'A direct mill scores ×2 while it is the only completed mill on the board.',
   },
   aftershock: {
     id: 'aftershock',
@@ -128,7 +128,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'first-principles',
     name: 'First Principles',
     rarity: 'common',
-    effect: 'Simple Mills score ×2.',
+    effect: 'Simple Mills gain 15 points for each level of Simple mastery.',
   },
   'the-grand-design': {
     id: 'the-grand-design',
@@ -140,7 +140,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-ninth-bell',
     name: 'The Ninth Bell',
     rarity: 'rare',
-    effect: 'Discovering the sixth distinct line in a Measure awards five times the base value of every completed mill. Those awards do not retrigger or resonate.',
+    effect: 'A direct mill completed by the last action of a Measure scores ×4.',
   },
   'the-rosetta-stone': {
     id: 'the-rosetta-stone',
@@ -254,7 +254,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chromatic-bridge',
     name: 'Chromatic Bridge',
     rarity: 'rare',
-    effect: 'Resonance keeps an extra 50 percentage points when it crosses between mills of different ordinary colors.',
+    effect: 'Resonance retention gains 20 percentage points for each different ordinary color among completed mills.',
   },
   'ancient-foundation': {
     id: 'ancient-foundation',
@@ -284,13 +284,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'harmonic-crown',
     name: 'Harmonic Crown',
     rarity: 'rare',
-    effect: 'Mills completed together in a Double Mill or larger send resonance at three times their starting pulse. Restored mills still need Ouroboric Echo.',
+    effect: 'Double Mills and Linked Mills send resonance at three times their starting pulse. Restored mills still need Ouroboric Echo.',
   },
   'the-returning-note': {
     id: 'the-returning-note',
     name: 'The Returning Note',
     rarity: 'legendary',
-    effect: 'The first resonance recipient retriggers its highest-base-value stone once, for three times its score. That score stands alone.',
+    effect: 'The first resonance recipient retriggers its highest-base-value stone once, for five times its score. That score stands alone.',
   },
   'the-collector': {
     id: 'the-collector',
@@ -314,7 +314,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'small-fortune',
     name: 'Small Fortune',
     rarity: 'rare',
-    effect: 'Direct mills score ×2 while your collection holds twelve or fewer stones.',
+    effect: 'Direct mills score ×2 while your collection holds thirteen or fewer stones.',
   },
   'the-hoarder': {
     id: 'the-hoarder',
@@ -332,13 +332,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-mint',
     name: 'The Mint',
     rarity: 'common',
-    effect: 'Earn $1 the first time each of red, blue, and green scores during a Measure.',
+    effect: 'Earn $1 for each ordinary color that scores in a Measure after the first.',
   },
   trinity: {
     id: 'trinity',
     name: 'Trinity',
     rarity: 'legendary',
-    effect: 'Three stones of three different ordinary colors form a mill when none of them is wild, and that mill scores ×2. It is multicolored, not red, blue, and green at once.',
+    effect: 'Three stones of three different ordinary colors form a mill when none of them is wild, and that mill scores ×3. It is multicolored, not red, blue, and green at once.',
   },
   monochrome: {
     id: 'monochrome',
@@ -374,6 +374,6 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-colorless-crown',
     name: 'The Colorless Crown',
     rarity: 'rare',
-    effect: 'A naturally prismatic stone triples its own contribution. A wild inscription does not.',
+    effect: 'A naturally prismatic stone triples its own contribution. A wild inscription does not. On arrival, your plainest stone becomes prismatic.',
   },
 };

@@ -576,6 +576,14 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
  * of the collection becomes an Eternal or a Mirror. Nothing changes when there is no plain Stone.
  */
 function bringNature(state: GameState, id: RelicId): GameState {
+  if (id === 'the-colorless-crown') {
+    // The plainest stone of an ordinary color turns clear.
+    const plain = allStones(state)
+      .filter((stone) => stone.color !== 'prismatic')
+      .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))[0];
+    if (!plain) return state;
+    return remap(state, (stone) => (stone.id === plain.id ? { ...stone, color: 'prismatic' } : stone));
+  }
   const nature = id === 'the-last-word' ? 'eternal' : id === 'hall-of-mirrors' ? 'mirror' : null;
   if (!nature) return state;
   const plain = allStones(state)
@@ -1084,6 +1092,7 @@ function scoreQuery(
     relics: state.relics,
     millUpgrade: state.millUpgrade,
     firstMillScored: state.firstMillScored,
+    finalAction: state.actions <= 1,
     action,
     movedStoneId: action === 'move' ? actorId : null,
     placedStoneId: action === 'place' ? actorId : null,
@@ -1107,7 +1116,6 @@ function scoreQuery(
     seal: memory.seal,
     cast: memory.cast,
     seen: memory.seen,
-    ninth: memory.ninth,
     echo: memory.echo,
     amber: memory.amber,
     jasper: memory.jasper,
@@ -1282,7 +1290,6 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     seal: Array.from({ length: points }, () => null),
     cast: Array.from({ length: mills }, () => ''),
     seen: [],
-    ninth: false,
     secondLife: false,
     sanctuary: Array.from({ length: points }, () => false),
     echo: Array.from({ length: points }, () => false),
@@ -1322,7 +1329,6 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     seal: score.aftermath.seal,
     cast: score.aftermath.cast,
     seen: score.aftermath.seen,
-    ninth: score.aftermath.ninth,
     secondLife: score.aftermath.secondLife,
     sanctuary: score.aftermath.sanctuary,
     echo,

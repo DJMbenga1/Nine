@@ -148,6 +148,7 @@ const HELP = `Ninefold balance lab
                          tactician       plays well, buys relics and inscriptions as they come (not in the default five)
                          drifter         plays well, shops at random (not in the default five)
                          collector       plays well, buys random relics and nothing else (not in the default five)
+                         builder         plays well, weighs every ware against the build and spends freely (not in the default five)
                          random          does anything: random actions, random wares (not in the default five)
   --ceilings <list>    practitioners who play every action of every Measure, to see how far the stones go; default hoarder
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments

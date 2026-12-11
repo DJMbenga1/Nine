@@ -1151,8 +1151,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'mastery': {
-      const level = at.result.state.mastery[beat.formation];
-      view.floatAt(50, 56, `${beat.name} studied: ${roman(level)}`, 'mastery', 1800);
+      view.floatAt(50, 56, 'Every direct formation studied', 'mastery', 1800);
       if (!quick) sound.page();
       paint();
       await pace(240);

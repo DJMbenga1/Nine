@@ -18,9 +18,16 @@ The balance should challenge a practitioner and stay fun, and an Attempt should 
 | `casual-hoarder` | one action ahead: points now, plus mills taking shape | never |
 | `newcomer` | one action ahead | without weighing anything: the first relic, then inscriptions on its strongest stones, then stones, studies and engravings, until the purse is empty |
 | `casual` | one action ahead | rates every ware on the counter by playing the next Measure with it and without it (three shuffles of the bag), and buys the best value for money while it helps |
-| `expert` | well | as `casual` |
+| `expert` | well | as `casual`, up to four wares a Workshop |
+| `builder` | well | as `expert`, up to six wares, and buys anything that helps at all: it weighs each ware against what it already holds, so it shops for its build |
+| `tactician` | well | as `newcomer`: relics first, nothing weighed |
+| `collector` | well | random relics and nothing else, while the purse allows |
+| `drifter` | well | any ware at random |
+| `random` | a random legal action | any ware at random |
 
-The beam search sees the bag, which no person can. Treat `hoarder` and `expert` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people.
+The beam search sees the bag, which no person can. Treat `hoarder`, `expert` and `builder` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people. The default run plays `hoarder`, `casual-hoarder`, `newcomer`, `casual` and `expert`; name the others with `--policies` or `--ceilings`.
+
+`tactician`, `collector` and `drifter` play as well as `expert` and differ only in how they shop. They are the test of whether the shop needs judgement: playing well while buying relics at random, or anything at random, should not be enough to keep the Ninth often.
 
 The one-action practitioners place stones while the bag holds any. Once it is empty, nothing more will be drawn, so they break a mill to form it again whenever that beats the stones left in hand. The beam search weighs the same thing.
 
@@ -142,7 +149,7 @@ npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
 npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
-`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice`, `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
 
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;
