@@ -77,7 +77,26 @@ The middle can rise without touching the Workshop rule. Practitioners who never 
 
 A 10% change in targets is within the noise (about ±10 points at 72 seeds). Actions are the strong lever: one action is worth more than 10% on every target, and it hurts the careless shopper most. Change targets for fine adjustment and actions only for a large one.
 
-TODO: candidate curve
+### A curve with a middle
+
+Every action of every Measure was played on 72 fresh seeds (1201–1272) by all five practitioners. Candidate curves were then scored against those ceilings. The table gives the share of Attempts that kept every target, and where in the climb the losses fall: the share of those reaching each Measure who lost it.
+
+| Curve | Targets I–IX | `newcomer` | `casual` | `expert` | Never shops |
+| --- | --- | --- | --- | --- | --- |
+| Playtest 2 | 100 150 230 350 520 780 1150 1700 2500 | 75% | 83% | 90% | 0% |
+| Playtest 2, steep | 100 150 240 360 540 800 1200 2000 3300 | 64% | 65% | 76% | 0% |
+| **Middle ×1.25** | 100 160 260 420 650 975 1440 2000 2500 | 65% | 75% | 89% | 0% |
+| Middle ×1.4 | 100 165 280 460 720 1100 1600 2200 2700 | 60% | 65% | 83% | 0% |
+
+| Lost, of those who reached it (`casual`) | IV | V | VI | VII | VIII | IX |
+| --- | --- | --- | --- | --- | --- | --- |
+| Playtest 2 | 0% | 1% | 0% | 1% | 3% | 12% |
+| Playtest 2, steep | 0% | 1% | 0% | 3% | 6% | **28%** |
+| Middle ×1.25 | 0% | 1% | 3% | 6% | 6% | 10% |
+
+The steep preset makes the Ninth harder still, which concentrates the danger even more. Raising IV–VIII by about a quarter and leaving the Ninth alone spreads the danger over V–IX. It costs the careless shopper ten points and the expert one, and it puts those who never shop out at IV to VI.
+
+TODO_VALIDATION
 
 ## Relics
 
@@ -104,7 +123,15 @@ TODO_RELIC_TABLE
 
 There is no limit on relics, every relic costs $5, and each Workshop offers two (three after a Greater Omen). `newcomer` buys every one it can afford. It holds a median 4 relics at III, 10 at VI and 17 at IX, against 6 for `casual` and `expert`. Thoughtless relic stacking alone wins 71–84%; the careless shopper does as well as the careful one.
 
-TODO: relic price
+Raising the price of a relic, on seeds 901–972:
+
+| Relic price | `newcomer` | `casual` | `expert` | Where `newcomer` lost (IV / V / VI / VII / VIII / IX) |
+| --- | --- | --- | --- | --- |
+| $5 (now) | 71% | 79% | 97% | 1 / 1 / 1 / 1 / 4 / 11 |
+| $6 | 64% | 72% | 92% | 1 / 3 / 3 / 4 / 3 / 10 |
+| $7 | **47%** | 64% | 89% | 2 / 2 / 5 / 7 / 6 / 14 |
+
+The price is the lever that separates careless buying from careful buying. At $7 the shopper who buys every relic wins about half its Attempts and loses them all through V–IX; the careful shoppers lose less. The lab can't test a relic limit, a different price for each rarity, or selling relics, so these remain design choices.
 
 ## Omens
 
