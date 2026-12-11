@@ -2,9 +2,10 @@
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
 import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
-import { createRun, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
+import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
+import type { MeasureForce } from '../../src/game/challenge';
 import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, shopByOutlook, shopNaively, type ShopLog } from './bots';
+import { playBeam, playGreedy, shopByOutlook, shopNaively, type Appraisal, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
@@ -43,10 +44,19 @@ export interface MeasureRecord {
   actionsLeft: number;
   kept: boolean;
   challenge: string;
+  omens: string[];
+  severity: string | null;
+  afflictions: string[];
+  /** Relics owned while the Measure was played. */
+  relics: string[];
   /** Money on reaching the Workshop, before spending. */
   money: number;
   bought: string[];
+  boughtIds: { kind: string; id: string }[];
   spent: number;
+  /** How the rollout shopper rated every ware on arrival, and the next Measure's score without any. */
+  appraisals?: Appraisal[];
+  outlook?: number;
 }
 
 export interface AttemptRecord {
@@ -69,6 +79,25 @@ export interface CeilingRecord {
   /** The most the practitioner scored in each Measure, playing every action. */
   scores: number[];
   targets: number[];
+  /** What was changed at the start, for a trial: a relic granted, or nothing. */
+  arm?: string;
+}
+
+/** One Measure of a challenge trial, played with every action under one forced challenge. */
+export interface ChallengeArm {
+  round: number;
+  arm: string;
+  score: number;
+  target: number;
+  given: number;
+}
+
+export interface ChallengeTrialRecord {
+  seed: number;
+  board: BoardId;
+  instrument: InstrumentId;
+  policy: string;
+  arms: ChallengeArm[];
 }
 
 const points = (state: GameState) => Number(state.scoreExact || state.score);
@@ -96,6 +125,8 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     const target = state.target;
     const actionsGiven = state.actions;
     const challenge = describe(state);
+    const measure = measureOf(state);
+    const relics = [...state.relics];
     const round = state.round;
     state = play(state, policy);
     const kept = state.phase === 'shop' || state.phase === 'victory';
@@ -107,8 +138,13 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
       actionsLeft: state.actions,
       kept,
       challenge,
+      omens: measure?.omens ?? [],
+      severity: measure?.kind === 'affliction' ? measure.severity : null,
+      afflictions: measure?.kind === 'affliction' ? [...new Set(measure.afflictions)] : [],
+      relics,
       money: state.money,
       bought: [],
+      boughtIds: [],
       spent: 0,
     };
     measures.push(record);
@@ -116,6 +152,11 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     if (policy.shop !== 'none') {
       const shopped = shop(state, policy);
       record.bought = shopped.log.bought.map((entry) => entry.label);
+      record.boughtIds = shopped.log.bought.map((entry) => ({ kind: entry.kind, id: entry.id }));
+      if (shopped.log.appraisals.length) {
+        record.appraisals = shopped.log.appraisals;
+        record.outlook = shopped.log.outlook;
+      }
       record.spent = state.money - shopped.state.money;
       state = shopped.state;
     }
@@ -137,8 +178,9 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
  * scored: how far the stones can go. A practitioner who shops still shops between Measures, on the
  * keeping money alone (no unused actions are left to pay for).
  */
-export function runCeiling(seed: number, options: RunOptions, policy: Policy): CeilingRecord {
+export function runCeiling(seed: number, options: RunOptions, policy: Policy, setup?: { arm: string; apply: (state: GameState) => GameState }): CeilingRecord {
   let state = createRun(seed, options);
+  if (setup) state = setup.apply(state);
   const scores: number[] = [];
   const targets: number[] = [];
   const spent: number[] = [];
@@ -155,7 +197,38 @@ export function runCeiling(seed: number, options: RunOptions, policy: Policy): C
     }
     state = leaveShop(state);
   }
-  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, scores, targets, spent };
+  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, scores, targets, spent, arm: setup?.arm };
+}
+
+/**
+ * Play an Attempt as runCeiling does, and at the start of each listed Measure branch off: play that
+ * Measure once under each forced challenge (an Omen, an Affliction, a clear board), from the same
+ * build and the same draw, and record the score and the target. The Attempt itself goes on under
+ * the challenge it drew.
+ */
+export function runChallengeTrial(
+  seed: number,
+  options: RunOptions,
+  policy: Policy,
+  arms: Record<number, { arm: string; force: MeasureForce }[]>,
+): ChallengeTrialRecord {
+  let state = createRun(seed, options);
+  const results: ChallengeArm[] = [];
+  for (let round = 1; round <= 9; round++) {
+    for (const { arm, force } of arms[round] ?? []) {
+      let branch = forceChallenge(state, force);
+      const target = branch.target;
+      const given = branch.actions;
+      branch = play(setHoldRound(branch, true), policy);
+      results.push({ round, arm, score: points(branch), target, given });
+    }
+    state = setTarget(setHoldRound(state, true), 0);
+    state = play(state, policy);
+    if (state.phase !== 'shop') break;
+    if (policy.shop !== 'none') state = shop(state, policy).state;
+    state = leaveShop(state);
+  }
+  return { seed, board: state.boardId, instrument: state.instrumentId, policy: policy.name, arms: results };
 }
 
 export { BALANCE, useBalance, type BalanceConfig };

@@ -12,24 +12,62 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
-import { BALANCE_PRESETS, DEFAULT_BALANCE, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
-import type { BoardId, InstrumentId } from '../../src/game/types';
-import { POLICIES, runAttempt, runCeiling, type AttemptRecord, type CeilingRecord, type Policy } from './simulate';
+import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
+import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
+import { grantRelic, restartRound } from '../../src/game/game';
+import { OMEN_POOLS } from '../../src/game/omens';
+import type { BoardId, InstrumentId, RelicId } from '../../src/game/types';
+import {
+  POLICIES,
+  runAttempt,
+  runCeiling,
+  runChallengeTrial,
+  type AttemptRecord,
+  type CeilingRecord,
+  type ChallengeTrialRecord,
+  type Policy,
+} from './simulate';
 
 const BOARDS: BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
 const INSTRUMENTS: InstrumentId[] = ['astrolabe', 'carillon', 'balance', 'automaton', 'prism', 'reckoner'];
 
 interface Task {
   id: number;
-  kind: 'attempt' | 'ceiling';
+  kind: 'attempt' | 'ceiling' | 'relic' | 'challenge';
   seed: number;
   board: BoardId;
   instrument: InstrumentId;
   policy: Policy;
   balance: BalanceConfig;
+  /** A relic trial: the relic granted before Measure I, or 'none'. */
+  relic?: string;
 }
 
-type Result = { id: number; kind: 'attempt'; record: AttemptRecord } | { id: number; kind: 'ceiling'; record: CeilingRecord };
+type Result =
+  | { id: number; kind: 'attempt'; record: AttemptRecord }
+  | { id: number; kind: 'ceiling' | 'relic'; record: CeilingRecord }
+  | { id: number; kind: 'challenge'; record: ChallengeTrialRecord };
+
+/**
+ * The challenge trial's branches: each Omen of a tier on its Measure, each Affliction kind at the
+ * severity of its Measure, the challenge as drawn, and a clear board to compare them all with.
+ */
+export const CHALLENGE_ARMS: Record<number, { arm: string; force: MeasureForce }[]> = (() => {
+  const clear = { arm: 'clear', force: { omens: [], severity: null } as MeasureForce };
+  const drawn = { arm: 'as drawn', force: {} as MeasureForce };
+  const kinds = (severity: 'moderate' | 'severe' | 'final') =>
+    AFFLICTION_KINDS.map((kind) => ({ arm: `${severity} ${kind}`, force: { severity, kinds: [kind] } as MeasureForce }));
+  const omens = (tier: 'lesser' | 'greater' | 'final') => OMEN_POOLS[tier].map((id) => ({ arm: id, force: { omens: [id] } as MeasureForce }));
+  return {
+    2: [clear, drawn],
+    3: [clear, ...omens('lesser')],
+    4: [clear, drawn, ...kinds('moderate')],
+    6: [clear, ...omens('greater')],
+    7: [clear, drawn, ...kinds('severe')],
+    8: [clear, drawn, ...kinds('final')],
+    9: [clear, ...omens('final')],
+  };
+})();
 
 /* ───────────── worker ───────────── */
 
@@ -37,6 +75,13 @@ function work(task: Task): Result {
   useBalance(task.balance);
   const options = { board: task.board, instrument: task.instrument };
   if (task.kind === 'ceiling') return { id: task.id, kind: 'ceiling', record: runCeiling(task.seed, options, task.policy) };
+  if (task.kind === 'relic') {
+    const relic = task.relic ?? 'none';
+    // Granted before Measure I, which is then begun again so the relic counts from its first action (the Hourglass's included).
+    const apply = (state: Parameters<typeof restartRound>[0]) => restartRound(relic === 'none' ? state : grantRelic(state, relic as RelicId));
+    return { id: task.id, kind: 'relic', record: runCeiling(task.seed, options, task.policy, { arm: relic, apply }) };
+  }
+  if (task.kind === 'challenge') return { id: task.id, kind: 'challenge', record: runChallengeTrial(task.seed, options, task.policy, CHALLENGE_ARMS) };
   return { id: task.id, kind: 'attempt', record: runAttempt(task.seed, options, task.policy) };
 }
 
@@ -49,9 +94,16 @@ if (!isMainThread && workerData === 'lab') {
 interface Options {
   preset: string;
   sets: string[];
-  mode: 'ceiling' | 'attempt' | 'both';
+  mode: 'ceiling' | 'attempt' | 'both' | 'relics' | 'challenges';
   policies: string[];
   ceilings: string[];
+  /** The practitioner of a relic or challenge trial. */
+  trial: string;
+  relics: string[];
+  /** Every board with every instrument, for each seed. */
+  grid: boolean;
+  /** Also print the Workshop's appraisals and each challenge met in the Attempts. */
+  detail: boolean;
   seeds: number;
   firstSeed: number;
   boards: BoardId[];
@@ -73,7 +125,14 @@ const HELP = `Ninefold balance lab
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
-  --mode <m>           ceiling | attempt | both (default both)
+  --mode <m>           attempt | ceiling | both (default both), or a controlled trial:
+                         relics      each relic granted before Measure I, against none, on the same seeds
+                         challenges  each Omen on its Measure, each Affliction kind at its severity, against a
+                                     clear board, from the same build and draw
+  --trial <name>       the practitioner of a trial (default newcomer)
+  --relics <list>      the relics of a relic trial (default all)
+  --grid               every board with every instrument for each seed (seeds × 36 Attempts)
+  --detail             also print how the rollout shoppers rated each ware, and how each challenge met went
   --policies <list>    practitioners who make Attempts; default all five:
                          hoarder         plays well (a search that sees the bag), never shops
                          casual-hoarder  plays one action ahead, never shops
@@ -98,6 +157,10 @@ function parse(argv: string[]): Options {
     mode: 'both',
     policies: ['hoarder', 'casual-hoarder', 'newcomer', 'casual', 'expert'],
     ceilings: ['hoarder'],
+    trial: 'newcomer',
+    relics: [...RELIC_IDS],
+    grid: false,
+    detail: false,
     seeds: 36,
     firstSeed: 1,
     boards: BOARDS,
@@ -121,6 +184,10 @@ function parse(argv: string[]): Options {
     else if (flag === '--mode') options.mode = value() as Options['mode'];
     else if (flag === '--policies') options.policies = value().split(',');
     else if (flag === '--ceilings') options.ceilings = value().split(',');
+    else if (flag === '--trial') options.trial = value();
+    else if (flag === '--relics') options.relics = value().split(',');
+    else if (flag === '--grid') options.grid = true;
+    else if (flag === '--detail') options.detail = true;
     else if (flag === '--seeds') options.seeds = Number(value());
     else if (flag === '--first-seed') options.firstSeed = Number(value());
     else if (flag === '--boards') options.boards = value().split(',') as BoardId[];
@@ -131,7 +198,8 @@ function parse(argv: string[]): Options {
     else throw new Error(`Unknown option ${flag}. Try --help.`);
   }
   if (!BALANCE_PRESETS[options.preset]) throw new Error(`Unknown preset ${options.preset}`);
-  for (const name of [...options.policies, ...options.ceilings]) if (!POLICIES[name]) throw new Error(`Unknown practitioner ${name}`);
+  for (const name of [...options.policies, ...options.ceilings, options.trial]) if (!POLICIES[name]) throw new Error(`Unknown practitioner ${name}`);
+  for (const id of options.relics) if (!RELIC_IDS.includes(id as RelicId)) throw new Error(`Unknown relic ${id}`);
   return options;
 }
 
@@ -229,8 +297,56 @@ function table(rows: (string | number)[][]): string {
   return rows.map((row) => row.map((cell, col) => String(cell).padStart(widths[col])).join('  ')).join('\n');
 }
 
+/** A relic against no relic, on the same seeds: how much more the Attempt scored with it. */
+export interface RelicRow {
+  relic: string;
+  rarity: string;
+  n: number;
+  /** Median, over seeds, of the geometric mean of score with ÷ score without, Measures I–III and V–IX. */
+  early: number;
+  late: number;
+  /** Share of seeds that reached every target playing every action, with the relic and without. */
+  reach: number;
+  baseReach: number;
+}
+
+/** One forced challenge on one Measure, against a clear board from the same build and draw. */
+export interface ChallengeRow {
+  round: number;
+  arm: string;
+  n: number;
+  /** Share that reached the target playing every action. */
+  pass: number;
+  /** Median of score ÷ the clear board's score. */
+  ratio: number;
+}
+
+/** How the rollout shoppers rated a ware when it was on the counter. */
+export interface WareRow {
+  kind: string;
+  id: string;
+  offered: number;
+  bought: number;
+  /** Median gain to the next Measure, as a share of what it would score without, and that per dollar. */
+  gain: number;
+  perDollar: number;
+}
+
+/** A challenge met in the Attempts: how often it was reached and how often it ended the Attempt. */
+export interface MetRow {
+  round: number;
+  challenge: string;
+  policy: string;
+  n: number;
+  lost: number;
+}
+
 export interface Summary {
   balance: BalanceConfig;
+  relics?: RelicRow[];
+  challenges?: ChallengeRow[];
+  wares?: WareRow[];
+  met?: MetRow[];
   /** Per practitioner, per Measure: p10, median, p90 and best score playing every action, and the share of seeds that reach that target, and every target so far. */
   ceilings: Record<string, { round: number; target: number; p10: number; p50: number; p90: number; max: number; reach: number; through: number; spent: number }[]>;
   attempts: Record<
@@ -257,7 +373,7 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
   const byPolicy = new Map<string, CeilingRecord[]>();
   for (const record of ceilings) byPolicy.set(record.policy, [...(byPolicy.get(record.policy) ?? []), record]);
   for (const [policy, records] of byPolicy) {
-    const rows = [];
+    const rows: Summary['ceilings'][string] = [];
     for (let round = 1; round <= 9; round++) {
       const scores = records.map((record) => record.scores[round - 1]).filter((n) => n !== undefined);
       const target = balance.targets[round - 1];
@@ -314,6 +430,133 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
   return summary;
 }
 
+const median = (values: number[]) => {
+  if (!values.length) return NaN;
+  const sorted = [...values].sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+const geometric = (values: number[]) => (values.length ? Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length) : NaN);
+
+const reachedAll = (record: CeilingRecord) => record.scores.length === 9 && record.scores.every((score, k) => score >= record.targets[k]);
+
+export function summarizeRelics(records: CeilingRecord[]): RelicRow[] {
+  const key = (record: CeilingRecord) => `${record.seed}|${record.board}|${record.instrument}`;
+  const base = new Map(records.filter((record) => record.arm === 'none').map((record) => [key(record), record]));
+  const arms = new Map<string, CeilingRecord[]>();
+  for (const record of records) if (record.arm && record.arm !== 'none') arms.set(record.arm, [...(arms.get(record.arm) ?? []), record]);
+  const rows: RelicRow[] = [];
+  for (const [relic, list] of arms) {
+    const early: number[] = [];
+    const late: number[] = [];
+    let reach = 0;
+    let baseReach = 0;
+    let n = 0;
+    for (const record of list) {
+      const without = base.get(key(record));
+      if (!without) continue;
+      n += 1;
+      const ratios = (from: number, to: number) => {
+        const out: number[] = [];
+        for (let k = from; k <= to; k++) {
+          const a = record.scores[k];
+          const b = without.scores[k];
+          if (a > 0 && b > 0) out.push(a / b);
+        }
+        return out;
+      };
+      early.push(geometric(ratios(0, 2)));
+      late.push(geometric(ratios(4, 8)));
+      if (reachedAll(record)) reach += 1;
+      if (reachedAll(without)) baseReach += 1;
+    }
+    const def = RELIC_DEFS[relic as RelicId];
+    rows.push({
+      relic,
+      rarity: def?.rarity ?? '?',
+      n,
+      early: median(early.filter((v) => Number.isFinite(v))),
+      late: median(late.filter((v) => Number.isFinite(v))),
+      reach: n ? reach / n : NaN,
+      baseReach: n ? baseReach / n : NaN,
+    });
+  }
+  return rows.sort((a, b) => b.late - a.late);
+}
+
+export function summarizeChallenges(records: ChallengeTrialRecord[]): ChallengeRow[] {
+  const groups = new Map<string, { round: number; arm: string; pass: number; n: number; ratios: number[] }>();
+  for (const record of records) {
+    const clear = new Map(record.arms.filter((entry) => entry.arm === 'clear').map((entry) => [entry.round, entry.score]));
+    for (const entry of record.arms) {
+      const id = `${entry.round}|${entry.arm}`;
+      const group = groups.get(id) ?? { round: entry.round, arm: entry.arm, pass: 0, n: 0, ratios: [] };
+      group.n += 1;
+      if (entry.score >= entry.target) group.pass += 1;
+      const base = clear.get(entry.round);
+      if (base && base > 0) group.ratios.push(entry.score / base);
+      groups.set(id, group);
+    }
+  }
+  return [...groups.values()]
+    .map((group) => ({ round: group.round, arm: group.arm, n: group.n, pass: group.pass / group.n, ratio: median(group.ratios) }))
+    .sort((a, b) => a.round - b.round || (a.arm === 'clear' ? -1 : b.arm === 'clear' ? 1 : a.ratio - b.ratio));
+}
+
+export function summarizeWares(attempts: AttemptRecord[]): WareRow[] {
+  const groups = new Map<string, { kind: string; id: string; offered: number; bought: number; gains: number[]; perDollar: number[] }>();
+  for (const record of attempts) {
+    for (const measure of record.measures) {
+      if (!measure.appraisals || !measure.outlook) continue;
+      const seen = new Set<string>();
+      for (const appraisal of measure.appraisals) {
+        const id = `${appraisal.kind}|${appraisal.id}`;
+        // A ware offered at two points (an engraving) is one offer.
+        if (seen.has(id)) {
+          const group = groups.get(id)!;
+          const share = appraisal.gain / measure.outlook;
+          if (share > group.gains[group.gains.length - 1]) {
+            group.gains[group.gains.length - 1] = share;
+            group.perDollar[group.perDollar.length - 1] = share / Math.max(1, appraisal.price);
+          }
+          continue;
+        }
+        seen.add(id);
+        const group = groups.get(id) ?? { kind: appraisal.kind, id: appraisal.id, offered: 0, bought: 0, gains: [], perDollar: [] };
+        group.offered += 1;
+        if (measure.boughtIds.some((entry) => entry.kind === appraisal.kind && entry.id === appraisal.id)) group.bought += 1;
+        const share = appraisal.gain / measure.outlook;
+        group.gains.push(share);
+        group.perDollar.push(share / Math.max(1, appraisal.price));
+        groups.set(id, group);
+      }
+    }
+  }
+  return [...groups.values()]
+    .map((group) => ({ kind: group.kind, id: group.id, offered: group.offered, bought: group.bought, gain: median(group.gains), perDollar: median(group.perDollar) }))
+    .sort((a, b) => a.kind.localeCompare(b.kind) || b.bought / b.offered - a.bought / a.offered);
+}
+
+export function summarizeMet(attempts: AttemptRecord[]): MetRow[] {
+  const groups = new Map<string, MetRow>();
+  for (const record of attempts) {
+    for (const measure of record.measures) {
+      const labels = measure.omens.length ? measure.omens : measure.severity ? [`${measure.severity} affliction`, ...measure.afflictions.map((kind) => `${measure.severity} ${kind}`)] : ['clear'];
+      for (const challenge of labels) {
+        const id = `${record.policy}|${measure.round}|${challenge}`;
+        const row = groups.get(id) ?? { round: measure.round, challenge, policy: record.policy, n: 0, lost: 0 };
+        row.n += 1;
+        if (!measure.kept) row.lost += 1;
+        groups.set(id, row);
+      }
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.policy.localeCompare(b.policy) || a.round - b.round || b.lost / b.n - a.lost / a.n);
+}
+
+const signed = (ratio: number) => (Number.isFinite(ratio) ? `${ratio >= 1 ? '+' : ''}${Math.round((ratio - 1) * 100)}%` : '–');
+
 export function report(summary: Summary): string {
   const lines: string[] = [];
   const balance = summary.balance;
@@ -338,6 +581,36 @@ export function report(summary: Summary): string {
     lines.push(`  boards    ${Object.entries(data.byBoard).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
     lines.push(`  instr.    ${Object.entries(data.byInstrument).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
   }
+  if (summary.relics?.length) {
+    lines.push('', 'Each relic granted before Measure I, against none, on the same seeds (score with ÷ without; reach = every target, playing every action):');
+    const rows: (string | number)[][] = [['relic', 'rarity', 'seeds', 'I–III', 'V–IX', 'reach', 'without']];
+    for (const row of summary.relics) rows.push([row.relic, row.rarity, row.n, signed(row.early), signed(row.late), pct(row.reach, 1), pct(row.baseReach, 1)]);
+    lines.push(table(rows));
+  }
+  if (summary.challenges?.length) {
+    lines.push('', 'Each challenge forced on its Measure, from the same build and draw (score ÷ the clear board\'s; pass = reached the target playing every action):');
+    let round = 0;
+    const rows: (string | number)[][] = [['Measure', 'challenge', 'n', 'score', 'pass']];
+    for (const row of summary.challenges) {
+      rows.push([row.round === round ? '' : ROMAN[row.round - 1], row.arm, row.n, row.arm === 'clear' ? '' : signed(row.ratio), pct(row.pass, 1)]);
+      round = row.round;
+    }
+    lines.push(table(rows));
+  }
+  if (summary.wares?.length) {
+    lines.push('', 'How the rollout shoppers rated each ware on the counter (gain = the next Measure\'s score, with ÷ without):');
+    const rows: (string | number)[][] = [['kind', 'ware', 'offered', 'bought', 'gain', 'gain per $']];
+    for (const row of summary.wares) {
+      rows.push([row.kind, row.id, row.offered, pct(row.bought, row.offered), `${Math.round(row.gain * 100)}%`, `${(row.perDollar * 100).toFixed(1)}%`]);
+    }
+    lines.push(table(rows));
+  }
+  if (summary.met?.length) {
+    lines.push('', 'Challenges met in the Attempts: how often each ended one:');
+    const rows: (string | number)[][] = [['practitioner', 'Measure', 'challenge', 'met', 'ended']];
+    for (const row of summary.met) if (row.round <= 9 && row.challenge !== 'clear') rows.push([row.policy, ROMAN[row.round - 1], row.challenge, row.n, pct(row.lost, row.n)]);
+    lines.push(table(rows));
+  }
   // The question the lab was built for: can the Ninth be kept without the Workshop?
   const entries = Object.entries(summary.attempts);
   const without = entries.filter(([policy]) => POLICIES[policy]?.shop === 'none');
@@ -358,19 +631,31 @@ export function report(summary: Summary): string {
 
 export async function runLab(options: Options, balance: BalanceConfig, entry: string): Promise<Summary> {
   const tasks: Task[] = [];
-  const slot = (k: number) => ({
-    seed: options.firstSeed + k,
-    board: options.boards[k % options.boards.length],
-    instrument: options.instruments[Math.floor(k / options.boards.length) % options.instruments.length],
-  });
-  if (options.mode !== 'attempt') {
-    for (const name of options.ceilings) {
-      for (let k = 0; k < options.seeds; k++) tasks.push({ id: tasks.length, kind: 'ceiling', ...slot(k), policy: POLICIES[name], balance });
+  // Each seed on one board and instrument in turn, or (--grid) on every pairing.
+  const slots: { seed: number; board: BoardId; instrument: InstrumentId }[] = [];
+  for (let k = 0; k < options.seeds; k++) {
+    if (options.grid) {
+      for (const board of options.boards) for (const instrument of options.instruments) slots.push({ seed: options.firstSeed + k, board, instrument });
+    } else {
+      slots.push({
+        seed: options.firstSeed + k,
+        board: options.boards[k % options.boards.length],
+        instrument: options.instruments[Math.floor(k / options.boards.length) % options.instruments.length],
+      });
     }
   }
-  if (options.mode !== 'ceiling') {
-    for (const name of options.policies) {
-      for (let k = 0; k < options.seeds; k++) tasks.push({ id: tasks.length, kind: 'attempt', ...slot(k), policy: POLICIES[name], balance });
+  if (options.mode === 'relics') {
+    for (const slot of slots) {
+      for (const relic of ['none', ...options.relics]) tasks.push({ id: tasks.length, kind: 'relic', ...slot, policy: POLICIES[options.trial], balance, relic });
+    }
+  } else if (options.mode === 'challenges') {
+    for (const slot of slots) tasks.push({ id: tasks.length, kind: 'challenge', ...slot, policy: POLICIES[options.trial], balance });
+  } else {
+    if (options.mode !== 'attempt') {
+      for (const name of options.ceilings) for (const slot of slots) tasks.push({ id: tasks.length, kind: 'ceiling', ...slot, policy: POLICIES[name], balance });
+    }
+    if (options.mode !== 'ceiling') {
+      for (const name of options.policies) for (const slot of slots) tasks.push({ id: tasks.length, kind: 'attempt', ...slot, policy: POLICIES[name], balance });
     }
   }
   // Slowest first, so the threads finish together.
@@ -408,8 +693,17 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
   results.sort((a, b) => a.id - b.id);
   const ceilings = results.filter((result) => result.kind === 'ceiling').map((result) => result.record as CeilingRecord);
   const attempts = results.filter((result) => result.kind === 'attempt').map((result) => result.record as AttemptRecord);
-  if (options.json) writeFileSync(options.json, JSON.stringify({ balance, ceilings, attempts }, null, 1));
-  return summarize(balance, ceilings, attempts);
+  const relicTrials = results.filter((result) => result.kind === 'relic').map((result) => result.record as CeilingRecord);
+  const challengeTrials = results.filter((result) => result.kind === 'challenge').map((result) => result.record as ChallengeTrialRecord);
+  if (options.json) writeFileSync(options.json, JSON.stringify({ balance, ceilings, attempts, relicTrials, challengeTrials }, null, 1));
+  const summary = summarize(balance, ceilings, attempts);
+  if (relicTrials.length) summary.relics = summarizeRelics(relicTrials);
+  if (challengeTrials.length) summary.challenges = summarizeChallenges(challengeTrials);
+  if (options.detail) {
+    summary.wares = summarizeWares(attempts);
+    summary.met = summarizeMet(attempts);
+  }
+  return summary;
 }
 
 if (isMainThread) {

@@ -48,8 +48,8 @@ function wild(stone: Stone): boolean {
 }
 
 /**
- * How promising a board is, in rough points: standing mills can be broken and formed again, two
- * stones of a color on an open line are a mill waiting, one is a start.
+ * How promising a board is, in rough points: a standing mill, two stones of a color with the third
+ * point open, one stone as a start.
  */
 export function potential(board: readonly (Stone | null)[], geometry: BoardGeometry): number {
   let total = 0;
@@ -71,6 +71,22 @@ export function potential(board: readonly (Stone | null)[], geometry: BoardGeome
     else if (count === 1) total += 2;
   }
   return total;
+}
+
+/** Whether the stone at `pos` stands in a formed mill. */
+function inMill(board: readonly (Stone | null)[], geometry: BoardGeometry, pos: number): boolean {
+  return geometry.mills.some((line) => {
+    if (!line.includes(pos)) return false;
+    let color: string | null = null;
+    for (const at of line) {
+      const stone = board[at];
+      if (!stone) return false;
+      if (wild(stone)) continue;
+      if (color && color !== stone.color) return false;
+      color = stone.color;
+    }
+    return true;
+  });
 }
 
 const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}|${stone.baseValue}|${stoneSignature(stone)}`;
@@ -103,6 +119,19 @@ function apply(state: GameState, act: Act): ActionResult {
   return discardStone(state, act.hand);
 }
 
+/**
+ * Once the bag is empty nothing more will be drawn, and spare actions are best spent breaking a mill
+ * to form it again. A move that breaks one is credited half of what sliding back would score, the
+ * other half belonging to the action that does it. Before then, placing stones builds the bigger
+ * mills, and the credit would only tempt a player away from them.
+ */
+function reformCredit(state: GameState, act: Act, next: GameState, geometry: BoardGeometry): number {
+  if (act.kind !== 'move' || state.bag.length > 0 || next.phase !== 'playing' || next.actions < 1) return 0;
+  if (!inMill(state.board, geometry, act.from)) return 0;
+  const back = previewMove(next, act.to, act.from);
+  return back ? back.points / 2 : 0;
+}
+
 /** One action, chosen by its preview: points now, plus what it leaves on the board. Sees nothing of the bag. */
 export function greedyAct(state: GameState): ActionResult | null {
   const geometry = geometryOf(state);
@@ -123,6 +152,10 @@ export function greedyAct(state: GameState): ActionResult | null {
         board[act.from] = null;
       }
       value = preview.points + potential(board, geometry);
+      if (act.kind === 'move') {
+        const next = apply(state, act);
+        if (next.ok) value += reformCredit(state, act, next.state, geometry);
+      }
     }
     if (!best || value > best.value) best = { act, value };
   }
@@ -155,7 +188,8 @@ const points = (state: GameState) => Number(state.scoreExact || state.score);
 export function playBeam(state: GameState, width: number): GameState {
   if (state.phase !== 'playing') return state;
   const geometry = geometryOf(state);
-  const value = (node: GameState) => points(node) + potential(node.board, geometry);
+  const credit = new Map<GameState, number>();
+  const value = (node: GameState) => points(node) + potential(node.board, geometry) + (credit.get(node) ?? 0);
   let frontier: GameState[] = [state];
   let kept: GameState | null = null;
   let lost: GameState | null = null;
@@ -176,6 +210,8 @@ export function playBeam(state: GameState, width: number): GameState {
           const key = keyOf(child);
           if (keys.has(key)) continue;
           keys.add(key);
+          const bonus = reformCredit(node, act, child, geometry);
+          if (bonus) credit.set(child, bonus);
           next.push(child);
         }
       }
@@ -191,6 +227,8 @@ export function playBeam(state: GameState, width: number): GameState {
 interface Purchase {
   label: string;
   kind: string;
+  /** The ware itself: a relic, inscription, nature, engraving, formation or service id. */
+  id: string;
   price: number;
   buy: (state: GameState) => ActionResult;
 }
@@ -220,7 +258,7 @@ export function purchases(state: GameState): Purchase[] {
 
   shop.relics.forEach((offer, index) => {
     if (offer.sold || state.relics.includes(offer.id)) return;
-    out.push({ label: `relic ${offer.id}`, kind: 'relic', price: PRICES.relic, buy: (s) => buyRelic(s, index) });
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: PRICES.relic, buy: (s) => buyRelic(s, index) });
   });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
@@ -228,22 +266,22 @@ export function purchases(state: GameState): Purchase[] {
     const pool = stones.filter((stone) => !hasEnhancement(stone, offer.type) && stone.color !== 'prismatic');
     const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
     if (!target) return;
-    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', price: PRICES.stone, buy: (s) => buyStone(s, index, target.id) });
+    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: PRICES.stone, buy: (s) => buyStone(s, index, target.id) });
   });
   shop.stock.forEach((offer, index) => {
     if (offer.sold) return;
-    out.push({ label: `stone ${offer.stone.intrinsic ?? 'stone'} ${offer.stone.color}`, kind: 'stone', price: offer.price, buy: (s) => buyStock(s, index) });
+    out.push({ label: `stone ${offer.stone.intrinsic ?? 'stone'} ${offer.stone.color}`, kind: 'stone', id: offer.stone.intrinsic ?? 'stone', price: offer.price, buy: (s) => buyStock(s, index) });
   });
   shop.engravings.forEach((offer, index) => {
     if (offer.sold) return;
     const spots = junctions.filter((pos) => !state.engravings[pos].includes(offer.id)).slice(0, 2);
     for (const pos of spots) {
-      out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos) });
+      out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', id: offer.id, price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos) });
     }
   });
   if (!shop.mastery.some((offer) => offer.sold)) {
     shop.mastery.forEach((offer, index) => {
-      out.push({ label: `study ${offer.id}`, kind: 'study', price: PRICES.mastery, buy: (s) => buyMastery(s, index) });
+      out.push({ label: `study ${offer.id}`, kind: 'study', id: offer.id, price: PRICES.mastery, buy: (s) => buyMastery(s, index) });
     });
   }
   shop.services.forEach((offer, index) => {
@@ -251,11 +289,11 @@ export function purchases(state: GameState): Purchase[] {
     const price = state.relics.includes('the-bargain') && !state.memory.bargain ? 0 : PRICES[offer.id];
     const weakest = stones.filter((stone) => stone.color === minor).sort((a, b) => a.baseValue - b.baseValue)[0];
     const strongest = best(stones.filter((stone) => stone.color === major));
-    if (offer.id === 'cull' && weakest) out.push({ label: `cull a ${minor}`, kind: 'service', price, buy: (s) => buyService(s, index, weakest.id, null) });
-    if (offer.id === 'dye' && weakest) out.push({ label: `dye a ${minor} ${major}`, kind: 'service', price, buy: (s) => buyService(s, index, weakest.id, major as Color) });
-    if (offer.id === 'polish' && strongest) out.push({ label: 'polish', kind: 'service', price, buy: (s) => buyService(s, index, strongest.id, null) });
-    if (offer.id === 'replicate' && strongest) out.push({ label: 'replicate', kind: 'service', price, buy: (s) => buyService(s, index, strongest.id, null) });
-    if (offer.id === 'carve') out.push({ label: `carve ${major}`, kind: 'service', price, buy: (s) => buyService(s, index, null, major as Color) });
+    if (offer.id === 'cull' && weakest) out.push({ label: `cull a ${minor}`, kind: 'service', id: 'cull', price, buy: (s) => buyService(s, index, weakest.id, null) });
+    if (offer.id === 'dye' && weakest) out.push({ label: `dye a ${minor} ${major}`, kind: 'service', id: 'dye', price, buy: (s) => buyService(s, index, weakest.id, major as Color) });
+    if (offer.id === 'polish' && strongest) out.push({ label: 'polish', kind: 'service', id: 'polish', price, buy: (s) => buyService(s, index, strongest.id, null) });
+    if (offer.id === 'replicate' && strongest) out.push({ label: 'replicate', kind: 'service', id: 'replicate', price, buy: (s) => buyService(s, index, strongest.id, null) });
+    if (offer.id === 'carve') out.push({ label: `carve ${major}`, kind: 'service', id: 'carve', price, buy: (s) => buyService(s, index, null, major as Color) });
   });
   return out.filter((entry) => entry.price <= state.money);
 }
@@ -272,10 +310,21 @@ function outlook(state: GameState, rollouts: number, salt: number): number {
   return total / rollouts;
 }
 
+export interface Appraisal {
+  kind: string;
+  id: string;
+  price: number;
+  /** Points the ware added to the next Measure, on average over the shuffles. */
+  gain: number;
+}
+
 export interface ShopLog {
   round: number;
   money: number;
-  bought: { label: string; kind: string; price: number; gain: number }[];
+  bought: { label: string; kind: string; id: string; price: number; gain: number }[];
+  /** Every ware rated on arrival, before anything was bought, and the next Measure's score without any. */
+  appraisals: Appraisal[];
+  outlook: number;
 }
 
 /**
@@ -283,21 +332,23 @@ export interface ShopLog {
  * helps by at least `threshold` of the Measure's score. Leaves the Workshop afterwards.
  */
 export function shopByOutlook(state: GameState, opts: { rollouts: number; picks: number; threshold: number }): { state: GameState; log: ShopLog } {
-  const log: ShopLog = { round: state.round, money: state.money, bought: [] };
+  const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
   const salt = (state.seed ^ (state.round * 2654435761)) >>> 0;
   for (let pick = 0; pick < opts.picks; pick++) {
     const base = outlook(current, opts.rollouts, salt);
+    if (pick === 0) log.outlook = Math.round(base);
     let chosen: { purchase: Purchase; state: GameState; gain: number; rate: number } | null = null;
     for (const purchase of purchases(current)) {
       const bought = purchase.buy(current);
       if (!bought.ok) continue;
       const gain = outlook(bought.state, opts.rollouts, salt) - base;
+      if (pick === 0) log.appraisals.push({ kind: purchase.kind, id: purchase.id, price: purchase.price, gain: Math.round(gain) });
       const rate = gain / Math.max(1, purchase.price);
       if (gain > Math.max(1, base * opts.threshold) && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
     }
     if (!chosen) break;
-    log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
+    log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, id: chosen.purchase.id, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
     current = chosen.state;
   }
   return { state: current, log };
@@ -311,7 +362,7 @@ const NAIVE_ORDER = ['relic', 'inscription', 'stone', 'study', 'engraving'];
  * purse is empty. Services are left alone.
  */
 export function shopNaively(state: GameState, picks: number): { state: GameState; log: ShopLog } {
-  const log: ShopLog = { round: state.round, money: state.money, bought: [] };
+  const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
   for (let pick = 0; pick < picks; pick++) {
     const wares = purchases(current).filter((entry) => NAIVE_ORDER.includes(entry.kind));
@@ -320,7 +371,7 @@ export function shopNaively(state: GameState, picks: number): { state: GameState
     for (const ware of wares) {
       const result = ware.buy(current);
       if (!result.ok) continue;
-      log.bought.push({ label: ware.label, kind: ware.kind, price: ware.price, gain: 0 });
+      log.bought.push({ label: ware.label, kind: ware.kind, id: ware.id, price: ware.price, gain: 0 });
       current = result.state;
       bought = true;
       break;

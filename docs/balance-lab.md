@@ -22,10 +22,19 @@ The balance should challenge a practitioner and stay fun, and an Attempt should 
 
 The beam search sees the bag, which no person can. Treat `hoarder` and `expert` as upper bounds on skill, not as people. The rollout shopper is also a stronger judge of wares than most people.
 
+The one-action practitioners place stones while the bag holds any. Once it is empty, nothing more will be drawn, so they break a mill to form it again whenever that beats the stones left in hand. The beam search weighs the same thing.
+
 Two modes:
 
 - **Attempts** are played for real: a Measure ends when its target is reached, and the Attempt ends on the first Measure lost.
 - **Ceilings** play every action of every Measure, whatever the target. They show how far the stones can go, Measure by Measure.
+
+And two controlled trials, which compare like with like on the same seeds:
+
+- **Relic trials** (`--mode relics`) give the practitioner one relic before Measure I and play a ceiling, once for each relic and once with none. Every relic meets the same bag, board and instrument. The trial reports how much each relic raised the Measure's score, early (I–III) and late (V–IX), as the median over seeds of the geometric mean of the ratios. It also reports how often every target was reached with and without the relic.
+- **Challenge trials** (`--mode challenges`) take one practitioner through a ceiling. At each Omen or Affliction Measure, they play that Measure several times from the same build and the same draw: clear, as drawn, and under each Omen of its tier or each kind of Affliction of its severity. The trial reports each challenge's score against the clear Measure, and how often the target was still reached.
+
+`--grid` plays every board with every instrument for each seed (36 Attempts a seed). `--detail` also reports how the rollout shoppers rated each ware on the counter and how each challenge met went.
 
 ## What Playtest 1 did
 
@@ -123,6 +132,10 @@ npm run balance -- --preset playtest-2-steep --seeds 72 --first-seed 101
 npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700 --set hollowNinthTarget=1350
 npm run balance -- --mode ceiling --ceilings hoarder,newcomer,casual --json ceilings.json
 npm run balance -- --policies hoarder --seeds 144 --boards classic,ascetic
+npm run balance -- --mode relics --trial newcomer --seeds 144 --first-seed 401
+npm run balance -- --mode relics --trial casual --relics hourglass,trinity,ouroboros --seeds 24
+npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
+npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
 `--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
