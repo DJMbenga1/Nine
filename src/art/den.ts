@@ -276,22 +276,6 @@ export function trader(seed = 8): string {
   </svg>`;
 }
 
-/** Two long hands resting on the counter, fingers ready to drum. */
-export function traderHands(seed = 9): string {
-  const r = rand(seed);
-  const hand = (cx: number, flip: 1 | -1) => {
-    const palm = roughPoly([{ x: cx - 30, y: 30 }, { x: cx + 30, y: 26 }, { x: cx + 34, y: 50 }, { x: cx - 28, y: 54 }], r, 2);
-    const fingers = [-24, -8, 8, 24].map((dx, i) => {
-      const fx = cx + dx * flip;
-      const d = `M${fx - 5} 48 C${fx - 6} 66 ${fx - 3} 84 ${fx + 1} 92 C${fx + 5} 92 ${fx + 7} 88 ${fx + 6} 80 C${fx + 6} 66 ${fx + 6} 56 ${fx + 5} 46 Z`;
-      return `<g class="finger" style="--f:${i};transform-origin:${fx}px 48px"><path d="${d}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M${fx - 4} 68 h8 M${fx - 3} 80 h7" stroke="${INK.umber}" stroke-width="1.2"/></g>`;
-    }).join('');
-    const cuff = roughPoly([{ x: cx - 38, y: 0 }, { x: cx + 38, y: -4 }, { x: cx + 36, y: 32 }, { x: cx - 36, y: 36 }], r, 2);
-    return `<g class="paw ${flip === 1 ? 'left' : 'right'}"><path d="${cuff}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="2.4"/><path d="${palm}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2.4"/>${fingers}</g>`;
-  };
-  return `<svg class="trader-hands" viewBox="0 -6 320 104" aria-hidden="true">${hand(70, 1)}${hand(250, -1)}</svg>`;
-}
-
 /** The snatching hand, open or closed, drawn pointing right from (0, 0). */
 export function grabHand(closed: boolean, seed = 4): string {
   const r = rand(seed);
