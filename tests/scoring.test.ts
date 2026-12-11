@@ -147,11 +147,12 @@ describe('scoring', () => {
     expect(stacked.points).toBe(190);
     expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
+    // Brotherhood needs a shared inscription: all three stones carry Ruby, which adds nothing here.
     const engine = line(
       [
-        [0, stone({ id: 'a' })],
-        [1, stone({ id: 'b' })],
-        [2, stone({ id: 'c' })],
+        [0, stone({ id: 'a', type: 'ruby' })],
+        [1, stone({ id: 'b', type: 'ruby' })],
+        [2, stone({ id: 'c', type: 'ruby' })],
       ],
       {
         action: 'move',
@@ -160,11 +161,11 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + mason 20 − restoration 5 = 45, then Brotherhood ×2, Ouroboros ×2, and Empty Throne ×2.
+    // 30 + mason 20 − restoration 5 = 45, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×2.
     expect(engine.mills[0]?.raw).toBe(45);
-    expect(engine.mills[0]?.factor).toBe(8);
-    expect(engine.points).toBe(360);
-    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 2, 2]);
+    expect(engine.mills[0]?.factor).toBe(12);
+    expect(engine.points).toBe(540);
+    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 2]);
   });
 
   it('pays emerald for each empty neighbor after the action', () => {
@@ -228,10 +229,10 @@ describe('scoring', () => {
       ],
       { relics: ['opening-move', 'twin-crown'] },
     );
-    expect(first.openingMove).toBe(0);
     expect(first.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Opening Move']);
     expect(first.mills[0]?.factor).toBe(2);
     expect(first.points).toBe(60);
+    expect(first.relics).toContain('opening-move');
 
     const later = line(
       [
@@ -241,7 +242,8 @@ describe('scoring', () => {
       ],
       { relics: ['opening-move'], firstMillScored: true },
     );
-    expect(later.openingMove).toBe(0);
+    expect(later.mills[0]?.multipliers).toEqual([]);
+    expect(later.relics).not.toContain('opening-move');
     expect(later.points).toBe(30);
   });
 
@@ -254,7 +256,31 @@ describe('scoring', () => {
       ],
       { relics: ['brotherhood'] },
     );
-    expect(same.points).toBe(60);
+    expect(same.mills[0]?.multipliers).toEqual([{ label: 'Brotherhood', factor: 3, relic: 'brotherhood' }]);
+    expect(same.points).toBe(90);
+
+    // Three uncut stones share no inscription.
+    const uncut = line(
+      [
+        [0, stone({ id: 'a' })],
+        [1, stone({ id: 'b' })],
+        [2, stone({ id: 'c' })],
+      ],
+      { relics: ['brotherhood'] },
+    );
+    expect(uncut.points).toBe(30);
+    expect(uncut.relics).not.toContain('brotherhood');
+
+    // A cut the third stone lacks breaks the bond, even when the other two share it.
+    const partial = line(
+      [
+        [0, stone({ id: 'a', type: 'ruby' })],
+        [1, stone({ id: 'b', type: 'ruby' })],
+        [2, stone({ id: 'c', type: 'golden' })],
+      ],
+      { relics: ['brotherhood'] },
+    );
+    expect(partial.relics).not.toContain('brotherhood');
 
     const mixedTypes = line(
       [
@@ -312,7 +338,23 @@ describe('scoring', () => {
     );
     expect(scored.points).toBe(100);
     expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
-    expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toHaveLength(2);
+    // Merchant's Coin pays once for the Measure's first new lines, however many close together.
+    expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([
+      { source: "Merchant's Coin", amount: 1, relic: 'merchants-coin' },
+    ]);
+
+    // A new line after another has scored this Measure earns nothing.
+    const second = line(
+      [
+        [0, stone({ id: 'a' })],
+        [1, stone({ id: 'b' })],
+        [2, stone({ id: 'c' })],
+      ],
+      { relics: ['merchants-coin'], scoredLines: [5] },
+    );
+    expect(second.mills[0]?.reformed).toBe(false);
+    expect(second.money).toEqual([]);
+    expect(second.relics).not.toContain('merchants-coin');
 
     const reformed = line(
       [

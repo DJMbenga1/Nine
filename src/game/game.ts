@@ -572,8 +572,9 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
 }
 
 /**
- * The Last Word and Hall of Mirrors bring the stone they need: on arrival, the plainest innate Stone
- * of the collection becomes an Eternal or a Mirror. Nothing changes when there is no plain Stone.
+ * Some relics bring the stone they need. On arrival, The Last Word and Hall of Mirrors turn the
+ * plainest innate Stone into an Eternal or a Mirror, and The Colorless Crown turns the plainest stone
+ * prismatic. Nothing changes when there is no such stone.
  */
 function bringNature(state: GameState, id: RelicId): GameState {
   if (id === 'the-colorless-crown') {
@@ -1125,6 +1126,7 @@ function scoreQuery(
     rings: memory.rings,
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
+    bell: memory.bell,
     challenge: measure
       ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated }
       : undefined,
@@ -1291,6 +1293,7 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     cast: Array.from({ length: mills }, () => ''),
     seen: [],
     secondLife: false,
+    bell: false,
     sanctuary: Array.from({ length: points }, () => false),
     echo: Array.from({ length: points }, () => false),
     amber: [],
@@ -1330,6 +1333,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     cast: score.aftermath.cast,
     seen: score.aftermath.seen,
     secondLife: score.aftermath.secondLife,
+    bell: score.aftermath.bell,
     sanctuary: score.aftermath.sanctuary,
     echo,
     amber,

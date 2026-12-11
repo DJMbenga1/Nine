@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '../src/game/board';
-import { ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from '../src/game/defs';
+import { DIRECT_FORMATIONS, ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import {
   allStones,
@@ -146,12 +146,16 @@ describe('the reckoning', () => {
       const state = laden(seed, boards[run % boards.length], instruments[run % instruments.length], hand, true);
       play({ ...state, actions: 90 }, seed, 90, seen);
     }
-    // The Ninth Bell rings as a bonus beat: five lines already scored this Measure, and the sixth closes.
-    let bell = laden(0x6006, 'classic', 'astrolabe', ['the-ninth-bell'], true);
-    const [first, second, third] = colorsBySize(bell)[0].ids;
-    bell = arrange(bell, { board: { 0: first, 1: second }, hand: [third], scoredLines: [1, 2, 3, 4, 5] });
-    const rung = placeStone(bell, 0, 2);
-    expect(rung.score?.aftermath.ninth).toBe(true);
+    // The Measure's last action closes mill 1 against mill 0, which already stands: The Ninth Bell
+    // multiplies the new mill, and The Returning Note plays its bonus beat on mill 0.
+    let bell = laden(0x6006, 'classic', 'astrolabe', ['the-ninth-bell', 'the-returning-note'], true);
+    const [first, second, third, fourth, fifth] = colorsBySize(bell)[0].ids;
+    bell = arrange(bell, { board: { 0: first, 1: second, 2: third, 3: fourth }, hand: [fifth], actions: 1 });
+    const rung = placeStone(bell, 0, 4);
+    expect(rung.score?.mills.map((mill) => mill.millId)).toEqual([1]);
+    expect(rung.score?.mills[0]?.multipliers.map((mult) => mult.label)).toContain('The Ninth Bell');
+    expect(rung.score?.bonuses.map((bonus) => bonus.label)).toEqual(['The Returning Note']);
+    expect(reckon(rung).filter((beat) => beat.kind === 'bonus')).toHaveLength(1);
     check(rung, seen);
     // The run covered the kinds of beat the reckoning knows, not only plain mills.
     for (const kind of ['mill', 'resonance', 'aftershock', 'bonus', 'growth', 'money', 'fate', 'action']) {
@@ -187,8 +191,8 @@ describe('the reckoning', () => {
         kinds: ['formation', 'mastery'],
       },
       {
-        result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')]], { relics: ['the-ninth-bell'], scoredLines: [1, 2, 3, 4, 5] }),
-        kinds: ['bonus'],
+        result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')]], { relics: ['the-ninth-bell'], finalAction: true }),
+        kinds: ['mill'],
       },
       {
         result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')], [3, piece('d')], [4, piece('e')], [6, piece('f')], [7, piece('g')]],
@@ -216,6 +220,19 @@ describe('the reckoning', () => {
     // The Long Road's points are shown, kept apart from the resonance they ride on.
     const road = reckon(cases[2].result).find((beat) => beat.kind === 'resonance');
     expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(60n);
+    // The Threefold Pact's beat names every direct formation it raises.
+    const pact = reckon(cases[0].result).find((beat) => beat.kind === 'mastery');
+    expect(pact).toEqual({ kind: 'mastery', formations: [...DIRECT_FORMATIONS], relics: ['threefold-pact'] });
+    // The Ninth Bell has no beat of its own: it is the ×4 on the mill it rang for, 30 × 4.
+    const bell = reckon(cases[1].result);
+    expect(bell.map((beat) => beat.kind)).toEqual(['mill']);
+    const rang = bell[0];
+    expect(rang.kind === 'mill' ? rang.multipliers : []).toEqual([{ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' }]);
+    expect(rang.relics).toContain('the-ninth-bell');
+    expect(pointsOf(rang)).toBe(120n);
+    // The Returning Note's beat is five times the retriggered stone's 40, at that stone's point.
+    const note = reckon(cases[3].result).find((beat) => beat.kind === 'bonus');
+    expect(note).toEqual({ kind: 'bonus', label: 'The Returning Note', points: 200n, count: 1, position: 0, relics: ['the-returning-note'] });
   });
 
   it('plays the same beats for the same seed and moves', () => {

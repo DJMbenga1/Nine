@@ -347,6 +347,8 @@ export interface RoundMemory {
   /** Formation types scored by earlier actions this round. */
   seen: FormationId[];
   secondLife: boolean;
+  /** The Ninth Bell has rung this Measure. */
+  bell: boolean;
   sanctuary: boolean[];
   echo: boolean[];
   amber: string[];
@@ -592,6 +594,7 @@ export interface ScoreAftermath {
   seal: (OrdinaryColor | null)[];
   sanctuary: boolean[];
   secondLife: boolean;
+  bell: boolean;
 }
 
 export interface MoneyGain {

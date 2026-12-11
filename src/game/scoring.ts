@@ -83,6 +83,8 @@ export interface ScoreQuery {
   rings?: readonly number[];
   sanctuary?: readonly boolean[];
   secondLife?: boolean;
+  /** The Ninth Bell has rung this Measure. */
+  bell?: boolean;
   challenge?: ScoreChallenge;
   /** The Division compares candidate lines by scoring each alone against the same snapshot. */
   only?: number;
@@ -250,7 +252,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
     const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks);
     const flats = flatBonuses(query, stones, line, color, occupied, formed, millId, collection);
-    if (formation === 'simple' && hasRelic(query.relics, 'first-principles')) {
+    if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: 'First Principles', amount: 15 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
     const discovered = dim(astrolabe.bonus.get(millId) ?? 0);
@@ -427,6 +429,7 @@ function emptyAftermath(points: number, mills: number): ScoreAftermath {
     seal: Array.from({ length: points }, () => null),
     sanctuary: Array.from({ length: points }, () => false),
     secondLife: false,
+    bell: false,
   };
 }
 
@@ -1098,7 +1101,7 @@ function multiplierList(
   color: string,
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
-  if (query.finalAction && hasRelic(query.relics, 'the-ninth-bell')) multipliers.push({ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' });
+  if (query.finalAction && !query.bell && hasRelic(query.relics, 'the-ninth-bell')) multipliers.push({ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' });
   if (!query.firstMillScored && hasRelic(query.relics, 'opening-move')) multipliers.push({ label: 'Opening Move', factor: 2, relic: 'opening-move' });
   if (color === 'trinity' && hasRelic(query.relics, 'trinity')) multipliers.push({ label: 'Trinity', factor: 3, relic: 'trinity' });
   if (reformed && hasRelic(query.relics, 'ouroboros')) multipliers.push({ label: 'Ouroboros', factor: 2, relic: 'ouroboros' });
@@ -1490,6 +1493,7 @@ function buildAftermath(
   pact: DirectFormation | null,
   split: { sanctuary: boolean[]; secondLife: boolean },
 ): ScoreAftermath {
+  const bell = (query.bell ?? false) || mills.some((mill) => mill.multipliers.some((multiplier) => multiplier.relic === 'the-ninth-bell'));
   const reservoir = (query.reservoir ?? query.board.map(() => 0)).slice();
   for (const mill of mills) {
     for (const position of geometry.mills[mill.millId]) reservoir[position] = (reservoir[position] ?? 0) + 1;
@@ -1533,5 +1537,6 @@ function buildAftermath(
     seal,
     sanctuary: split.sanctuary,
     secondLife: split.secondLife,
+    bell,
   };
 }

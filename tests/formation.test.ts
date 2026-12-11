@@ -210,8 +210,9 @@ describe('formations', () => {
       ],
       { previousCompleted: [4, 8], relics: ['brotherhood'] },
     );
-    expect(spectrum.mills[0]?.total).toBe(60);
-    expect(spectrum.points).toBe(210);
+    // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum's 150 stays outside it.
+    expect(spectrum.mills[0]?.total).toBe(90);
+    expect(spectrum.points).toBe(240);
   });
 
   it('sells one formation study per visit and keeps the level for the run', () => {

@@ -529,8 +529,10 @@ describe('Greater Omens', () => {
 
   it('The Erasure silences inscriptions without changing what is owned', () => {
     const cut: [number, Stone][] = [[0, red('a', 10, { type: 'sapphire' })], [1, red('b', 10, { type: 'sapphire' })], [2, red('c', 10, { type: 'sapphire' })]];
-    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(150);
-    expect(score(cut, { relics: ['brotherhood'] }, ['erasure']).mills[0].total).toBe(60);
+    // (10 + Sapphire 15) × 3, then Brotherhood ×3 for the shared Sapphire.
+    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(225);
+    // Silenced, the Sapphires add nothing, but they are still owned: Brotherhood still sees them.
+    expect(score(cut, { relics: ['brotherhood'] }, ['erasure']).mills[0].total).toBe(90);
     const prism: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, blue('p')]];
     prism[2][1] = { ...prism[2][1], type: 'prism' };
     expect(score(prism).mills).toHaveLength(1);
@@ -640,6 +642,9 @@ describe('Final Omens', () => {
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
     const forgotten = score(ring, { previousCompleted: [1, 2, 3] }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
+    // First Principles grows with Simple mastery, so it is silent too.
+    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 20 + 45);
+    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }, ['great-forgetting']).mills[0].total).toBe(30);
   });
 
   it('The Vanishing seals one vacant point for each line that scores', () => {

@@ -140,7 +140,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-ninth-bell',
     name: 'The Ninth Bell',
     rarity: 'rare',
-    effect: 'A direct mill completed by the last action of a Measure scores ×4.',
+    effect: 'Direct mills completed while one action remains score ×4, once a Measure.',
   },
   'the-rosetta-stone': {
     id: 'the-rosetta-stone',
