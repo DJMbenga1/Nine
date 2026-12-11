@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARTING_BAGS } from '../src/game/defs';
+import { BALANCE } from '../src/game/defs';
 import { allStones, buyService, createRun, leaveShop, restartRound, setTarget } from '../src/game/game';
 import type { GameState, OrdinaryColor } from '../src/game/types';
 
@@ -44,14 +44,14 @@ describe('starting collections', () => {
       expect(again.hand.map((stone) => stone.id)).toEqual(run.hand.map((stone) => stone.id));
       expect(counts(again)).toEqual(tally);
     }
-    const allowed = new Set(STARTING_BAGS.map((row) => [...row.counts].sort((a, b) => b - a).join('/')));
+    const allowed = new Set(BALANCE.startingBags.map((row) => [...row.counts].sort((a, b) => b - a).join('/')));
     for (const key of seen.keys()) expect(allowed.has(key)).toBe(true);
     const expectShare = (key: string, weight: number) => {
       const share = (seen.get(key) ?? 0) / sample;
       expect(share).toBeGreaterThan(weight / 100 - 0.025);
       expect(share).toBeLessThan(weight / 100 + 0.025);
     };
-    for (const row of STARTING_BAGS) {
+    for (const row of BALANCE.startingBags) {
       expectShare([...row.counts].sort((a, b) => b - a).join('/'), row.weight);
     }
     for (const color of COLORS) {

@@ -1,0 +1,120 @@
+/**
+ * Playtest notes: a plain record of each Measure of an Attempt (its target, the score, the actions
+ * used, what was bought after it), kept as the table is painted and copied from the closing record
+ * as a Markdown table. It reads the rules' state and never changes it.
+ */
+import { BALANCE, ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, SERVICE_DEFS, STONE_DEFS, balanceId } from './game/defs';
+import { INTRINSIC_DEFS } from './game/intrinsic';
+import { measureOf } from './game/game';
+import { formatPoints } from './game/points';
+import type { BoardId, GameState, InstrumentId, Phase } from './game/types';
+
+export interface PlaylogMeasure {
+  round: number;
+  challenge: string;
+  target: string;
+  score: string;
+  given: number;
+  left: number;
+  kept: boolean;
+  spent: number;
+  bought: string[];
+}
+
+export interface Playlog {
+  seed: number | null;
+  board: BoardId | null;
+  instrument: InstrumentId | null;
+  measures: PlaylogMeasure[];
+  /** The Measure being played, its actions at the start, and the last phase seen. */
+  round: number;
+  given: number;
+  phase: Phase | null;
+  /** Money when last seen: what goes down in the Workshop was spent there. */
+  money: number;
+}
+
+export function createPlaylog(): Playlog {
+  return { seed: null, board: null, instrument: null, measures: [], round: 0, given: 0, phase: null, money: 0 };
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const roman = (round: number) => ROMAN[round - 1] ?? String(round);
+
+function challengeOf(state: GameState): string {
+  const measure = measureOf(state);
+  if (!measure || measure.kind === 'clear') return 'clear';
+  if (measure.kind === 'omen') return measure.omens.join(' + ');
+  return `${measure.severity ?? ''} affliction: ${measure.afflictions.join(', ')}`.trim();
+}
+
+/** Note what changed since the last look. Called whenever the table is painted. */
+export function observe(log: Playlog, state: GameState | null): void {
+  if (!state) return;
+  if (log.seed !== state.seed || state.round < log.round || (state.round === 1 && log.round > 1)) {
+    Object.assign(log, createPlaylog(), { seed: state.seed, board: state.boardId, instrument: state.instrumentId });
+  }
+  if (state.phase === 'playing' && (state.round !== log.round || log.phase !== 'playing')) {
+    // A Measure begins (or is begun again from the debug panel).
+    log.measures = log.measures.filter((entry) => entry.round < state.round);
+    log.round = state.round;
+    log.given = state.actions;
+  }
+  if (log.phase === 'playing' && state.phase !== 'playing' && state.round === log.round) {
+    log.measures.push({
+      round: state.round,
+      challenge: challengeOf(state),
+      target: state.targetExact || String(state.target),
+      score: state.scoreExact || String(state.score),
+      given: log.given,
+      left: state.actions,
+      kept: state.phase === 'shop' || state.phase === 'victory',
+      spent: 0,
+      bought: [],
+    });
+  }
+  const last = log.measures[log.measures.length - 1];
+  if (last && log.phase === 'shop' && state.phase === 'shop' && state.money < log.money) last.spent += log.money - state.money;
+  log.money = state.money;
+  log.phase = state.phase;
+}
+
+/** What a ware on the counter is called in the notes. Read after it is bought (it stays on the counter, sold). */
+export function wareLabel(state: GameState, kind: 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service', offer: number): string {
+  const shop = state.shop;
+  if (!shop) return kind;
+  if (kind === 'relic') return RELIC_DEFS[shop.relics[offer]?.id]?.name ?? 'a relic';
+  if (kind === 'stone') return `${STONE_DEFS[shop.stones[offer]?.type]?.name ?? 'an'} inscription`;
+  if (kind === 'stock') {
+    const stone = shop.stock[offer]?.stone;
+    return stone ? `${stone.color} ${INTRINSIC_DEFS[stone.intrinsic ?? 'stone'].name}` : 'a stone';
+  }
+  if (kind === 'engraving') return `${ENGRAVING_DEFS[shop.engravings[offer]?.id]?.name ?? 'an'} engraving`;
+  if (kind === 'mastery') return `${FORMATION_DEFS[shop.mastery[offer]?.id]?.name ?? 'a'} study`;
+  return SERVICE_DEFS[shop.services[offer]?.id]?.name ?? 'a service';
+}
+
+/** A ware was bought in the Workshop after the last Measure. */
+export function notePurchase(log: Playlog, label: string): void {
+  log.measures[log.measures.length - 1]?.bought.push(label);
+}
+
+/** The notes as a Markdown table, ready to paste into a message or an issue. */
+export function playlogText(log: Playlog, names: { board: string; instrument: string }): string {
+  const last = log.measures[log.measures.length - 1];
+  const won = !!last && last.kept && last.round >= 9;
+  const result = won ? 'kept the Ninth' : last ? `ended in Measure ${roman(last.round)}` : 'no Measure finished';
+  const lines = [
+    `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument} · ${result}`,
+    '',
+    '| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |',
+    '| --- | --- | ---: | ---: | --- | ---: | --- |',
+  ];
+  for (const entry of log.measures) {
+    const used = `${entry.given - entry.left} of ${entry.given}`;
+    lines.push(
+      `| ${roman(entry.round)}${entry.kept ? '' : ' (lost)'} | ${entry.challenge} | ${formatPoints(entry.target)} | ${formatPoints(entry.score)} | ${used} | $${entry.spent} | ${entry.bought.join('; ') || '–'} |`,
+    );
+  }
+  return lines.join('\n');
+}

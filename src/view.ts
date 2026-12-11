@@ -50,7 +50,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -104,6 +104,9 @@ export interface Model {
   /** The case: every relic held, at full size, with what each does and whether it is in effect. */
   caseOpen: boolean;
   debug: boolean;
+  /** Playtest notes on the closing record: whether they are offered, and whether they were just copied. */
+  playlogShown: boolean;
+  playlog: 'ready' | 'copied' | 'failed';
   seed: number;
   round: number;
   /** Past the Ninth Measure, in the Attempt's continuation. */
@@ -268,6 +271,8 @@ export interface Hooks {
   drop(pos: number): void;
   dragEnd(): void;
   endless(): void;
+  /** Copy the Attempt's playtest notes from its closing record. */
+  copyPlaylog(): void;
   debugSeed(seed: number): void;
   debugMoney(amount: number): void;
   debugRelic(id: RelicId): void;
@@ -510,6 +515,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'leave') hooks.leave();
     else if (act === 'endless') hooks.endless();
     else if (act === 'beyond') hooks.beyond();
+    else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
     else if (act === 'choose-stone') hooks.chooseStone(actEl.dataset.id ?? '');
     else if (act === 'debug-seed') hooks.debugSeed(readNumber('#dbg-seed'));
@@ -966,6 +972,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(endRound, !next.canEndRound);
     const hold = root.querySelector('[data-act="debug-hold"]');
     if (hold) hold.textContent = next.holdRound ? 'Holding the Measure' : 'Hold Measure';
+    const notes = root.querySelector('[data-act="copy-playlog"] span');
+    if (notes) notes.textContent = playlogLabel(next);
     root.querySelectorAll<HTMLElement>('[data-act="debug-strain"]').forEach((button) => {
       const raw = button.dataset.tier;
       button.classList.toggle('on', raw === 'auto' ? next.strainOverride == null : Number(raw) === next.strainOverride);
@@ -2004,7 +2012,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const label = root.querySelector('#debug-seed');
     if (label) {
       label.textContent = next.stones.length
-        ? `Seed ${next.seed} · Measure ${next.round} · $${next.money} · strain ${next.tier}`
+        ? `Seed ${next.seed} · Measure ${next.round} · $${next.money} · strain ${next.tier} · balance ${BALANCE.label}`
         : 'No Attempt yet';
     }
     const dump = root.querySelector('#dbg-challenge') as HTMLElement | null;
@@ -3041,8 +3049,9 @@ function endMarkup(model: Model): string {
       <div class="menu">
         ${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}
         ${keyButton('title', 'Conclude Attempt')}
+        ${playlogButton(model)}
       </div>
-      <p class="fine seal">Seed ${stats.seed}</p>
+      <p class="fine seal">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
   </section></div>`;
   }
@@ -3058,10 +3067,25 @@ function endMarkup(model: Model): string {
       <div class="menu">
         ${keyButton('new-run', 'New Attempt', 'gilt')}
         ${keyButton('title', 'Return to the study')}
+        ${playlogButton(model)}
       </div>
-      <p class="fine seal">Seed ${stats.seed}</p>
+      <p class="fine seal">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
   </section></div>`;
+}
+
+/** Offered on a playtest's record: copies a table of every Measure for the playtest report. */
+function playlogButton(model: Model): string {
+  return model.playlogShown ? keyButton('copy-playlog', playlogLabel(model)) : '';
+}
+
+function playlogLabel(model: Model): string {
+  return model.playlog === 'copied' ? 'Notes copied' : model.playlog === 'failed' ? 'Notes are in the console' : 'Copy playtest notes';
+}
+
+/** A playtest chosen with ?balance= names its preset on the record, so a report says which numbers it was played under. */
+function balanceSeal(): string {
+  return balanceId === DEFAULT_BALANCE ? '' : ` · ${BALANCE.label} balance`;
 }
 
 /** Said once, between the Ninth and the first Measure after it. */

@@ -1,4 +1,4 @@
-import { BASE_VALUE } from './defs';
+import { BALANCE, BASE_VALUE } from './defs';
 import { nextInt } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
 
@@ -62,14 +62,6 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
 
 export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
 
-/** Weights sum to 1000, so each point is 0.1%. */
-export const RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number }[] = [
-  { rarity: 'common', weight: 750 },
-  { rarity: 'uncommon', weight: 190 },
-  { rarity: 'rare', weight: 55 },
-  { rarity: 'legendary', weight: 5 },
-];
-
 export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; price: number }[] = [
   { rarity: 'common', weight: 45, price: 3 },
   { rarity: 'uncommon', weight: 35, price: 5 },
@@ -108,8 +100,9 @@ export function rarityOf(id: IntrinsicId): Rarity {
   return INTRINSIC_DEFS[id].rarity;
 }
 
+/** A starting stone's nature, rolled at the rarities of the balance in play (out of 1000 in the default). */
 export function rollIntrinsic(rng: Rng): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
-  const rarity = weighted(rng, RARITY_WEIGHTS);
+  const rarity = weighted(rng, BALANCE.startingNatures);
   const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }

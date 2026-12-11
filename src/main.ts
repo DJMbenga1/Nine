@@ -13,8 +13,8 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { FORMATION_DEFS, actionsForRound, emptyFormationLevels, enhancementsOf, hasEnhancement, targetForRound } from './game/defs';
-import { INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import { BALANCE_PRESETS, FORMATION_DEFS, actionsForRound, emptyFormationLevels, enhancementsOf, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
 import {
@@ -64,6 +64,16 @@ import { hitStop, milestoneAt, slackLine } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { gather, lengthOf, pointsOf, reckon, type Beat, type Reckoned } from './reckoning';
 import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
+import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
+
+// A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
+const balanceChoice = new URLSearchParams(location.search).get('balance');
+if (balanceChoice && !useBalance(balanceChoice)) {
+  console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
+}
+/** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
+const playlog = createPlaylog();
+let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
 
 interface Session {
   screen: Model['screen'];
@@ -587,6 +597,18 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
     }, 520);
   },
+  copyPlaylog() {
+    const game = session.game;
+    if (!game) return;
+    const text = playlogText(playlog, { board: boardOf(game.boardId).name, instrument: INSTRUMENT_DEFS[game.instrumentId].name });
+    console.info(text);
+    const done = (state: 'copied' | 'failed') => {
+      playlogCopied = state;
+      paint();
+    };
+    if (!navigator.clipboard) done('failed');
+    else navigator.clipboard.writeText(text).then(() => done('copied'), () => done('failed'));
+  },
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
@@ -810,6 +832,7 @@ function startRun() {
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
+  playlogCopied = 'ready';
   music.start(session.choice.instrument);
   session.remarked = new Set();
   session.visitKey = '';
@@ -1339,12 +1362,14 @@ function animateScore(target: bigint, last = false): Promise<void> {
 }
 
 function paint() {
+  observe(playlog, session.game);
   view.paint(present());
 }
 
 /** A sale: he snatches the coins, the ware drops down to the instrument. */
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
+  if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
   view.snatch(kind, offer);
   session.ware = null;
   sound.buy();
@@ -1420,6 +1445,8 @@ function present(): Model {
     settings: session.settings,
     musicSupplied: session.musicSupplied,
     debug: session.debug,
+    playlogShown: balanceChoice !== null || session.debug,
+    playlog: playlogCopied,
     seed: game?.seed ?? 0,
     round: game?.round ?? 1,
     beyond: !!game && (game.endless || game.round > 9),

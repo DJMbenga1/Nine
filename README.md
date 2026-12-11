@@ -16,28 +16,41 @@ Open the address Vite prints (usually http://localhost:5173). The game runs enti
 Other commands:
 
 ```bash
-npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the playtest build's numbers
+npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the balance presets, the lab's practitioners
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
+npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
 
 ## Balance playtest build
 
-This build trials a set of balance numbers. Each lives in one place, so it can be tuned or reverted on its own:
+Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones and the money for keeping a Measure. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 2**, and a playtest can choose another in the address, with no rebuild:
+
+| Preset | Address | What it is |
+| --- | --- | --- |
+| Playtest 2 (default) | `/` or `/?balance=playtest-2` | Each target half again the last, from 100. A practitioner who never shops is out by about the Fifth; one who shops has a real Ninth to face. |
+| Playtest 2, steep | `/?balance=playtest-2-steep` | The same climb, with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow). |
+| Playtest 1 | `/?balance=playtest-1` | The first playtest build: 70 to 660, The Hollow's Ninth at 400. |
+| Original | `/?balance=original` | The targets (60 to 600) and the 14 actions a Measure from before the playtests. |
+
+Playtest 2:
 
 | Measure | I | II | III | IV | V | VI | VII | VIII | IX |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Target | 70 | 100 | 125 | 150 | 210 | 275 | 375 | 450 | 660 |
+| Target | 100 | 150 | 230 | 350 | 520 | 780 | 1150 | 1700 | 2500 |
 | Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
 | Challenge | clear | Sealed Points | Lesser Omen | moderate | moderate | Greater Omen | severe | final | Final Omen |
 
-- **Targets and base actions:** `ROUND_TARGETS` and `ROUND_ACTIONS` in `src/game/defs.ts`. The Hourglass (+3), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow adjust the base as before.
-- **The Hollow on the Ninth:** `HOLLOW_NINTH_TARGET` in `src/game/defs.ts` (400; `null` gives that Ninth the standard 660). Its relic shutdown is unchanged.
+A Ninth under The Hollow asks 1250, with its relics still silent. Beyond the Ninth each target is half again the last. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, Workshop prices, relic effects and mill scoring are unchanged.
+
+- **Base actions** are adjusted by the Hourglass (+3), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow, as before.
 - **Afflictions:** `CHALLENGE_CONFIG.afflictions` in `src/game/challenge.ts`. Every one is drawn by the existing generator and passes the existing board validation.
 - **The Reckoner:** `RECKONER_CARRY_CAP` in `src/game/instruments.ts`. The Reckoner learns in full within a Measure; at most 20 of what it knows carries into the next (`null` carries everything, as before). Its readout on the case shows how much will carry.
 
-The starting bag (15 stones), the opening hand (four), Workshop prices, relic effects and mill scoring are unchanged.
+**Playtest notes.** A preset chosen in the address is named on the closing record ("Seed 123 · Playtest 1 balance") and in the debug panel. With `?balance=` in the address, or the debug panel on, the closing record also has a **Copy playtest notes** key: it copies a Markdown table of the Attempt, one row a Measure (its challenge, target, score, actions used, money spent in the Workshop after it, and what was bought), ready to paste into a message or an issue. The same table is printed in the browser console.
+
+**The balance lab.** `npm run balance` plays thousands of Attempts headless, with scripted practitioners who never shop and ones who do, and reports how far each gets under a preset or any variation of it. How Playtest 2 was found, and how to check a new preset, is in [docs/balance-lab.md](docs/balance-lab.md).
 
 ## How an Attempt works
 
@@ -47,7 +60,7 @@ Before the First Stone you choose one of six boards (the Classic, the Weaver, th
 
 Each Measure shuffles the bag, draws four stones, and gives 12 actions in Measures I and II, 13 in III to V and 14 from VI on (three more with the Hourglass, two fewer with the Automaton). Drag a stone onto an empty point, or drag one along a line. A click does the same. Three stones of one color on a straight line make a mill and score. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
 
-An Attempt starts with $6 in the purse. Reach the Measure's target before the actions run out: 70, 100, 125, 150, 210, 275, 375, 450 and 660 for Measures I to IX (400 for a Ninth that falls under The Hollow). Formations (a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, a perfect ring) each earn their own bonus, recorded in the Formation Ledger. A mill that has not yet scored this Measure can resonate through the mills that share its stones.
+An Attempt starts with $6 in the purse. Reach the Measure's target before the actions run out: 100, 150, 230, 350, 520, 780, 1150, 1700 and 2500 for Measures I to IX (1250 for a Ninth that falls under The Hollow). A bag that is never added to will not reach the later targets: the Workshop is how an Attempt grows. Formations (a simple mill, a double mill, a linked mill, a restoration, a spectrum of all three colors, a perfect ring) each earn their own bonus, recorded in the Formation Ledger. A mill that has not yet scored this Measure can resonate through the mills that share its stones.
 
 When a Measure is kept, the camera climbs to the Workshop above the table. The Shopkeeper's counter is laid out in two wings of three trays, each wing under a painted sign. For your bag, on the left: Stones (join your bag), Services (one job on a stone: a cull, which removes a stone, is there every visit, beside one of carve, dye, replicate or polish; the bag never goes below six stones) and Inscriptions (cut into a stone). For your board, on the right: Relics (kept beside the board), Engravings (cut into a point) and Studies (one a visit, deepening a formation's mastery). Each tray's brass placard gives its name and, beneath it, those few words. Each ware is one button, the object and its tag together; its tag shows only the name and the price, and says how much is lacking when the purse cannot pay. Until a ware is chosen, the showing card between his paws is the Measure's receipt: what was scored and earned, and how the counter works. Pressing a ware lays it on that card, which shows it large with its rarity, what it does, where it goes and what is asked next; pointing at or focusing another shows that one in its place for a moment. One brass key under the card buys it ("Buy · $5", or "Choose a stone · $3" when a stone, point or color is chosen before anything is paid), with the purse beside it. From the keyboard, Enter on a ware moves to the key, and Escape puts the ware back. On narrow screens the card stays at the foot of the window while it holds a ware. After each purchase a paper slip by the purse says what was bought, what it cost and where it went. A stone can carry more than one inscription. Engravings stay on the board for the Attempt and work on whichever stone stands there. Relics stack, and a relic you already own is not offered again. Every relic has its own drawing, and its rim shows its rarity the way a stone's bezel does. The rack beside the board never hides one: it hangs them closer as the count rises, and its name opens the case, where every relic is laid out with its rarity, its rule and whether it is in effect.
 
@@ -107,4 +120,4 @@ Add `?debug=1` to the address, or press the backtick key. The panel can set the 
 
 ## Layout
 
-Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the study, the preparation, the table, the Workshop and the closing pages. `src/art` draws everything (stones, sigils, boards, instruments, the Workshop, the study, the table's props, the Ledger, the Omen signs, the textures). `src/lore.ts` holds the opening, the traditions and every line of flavor; `src/shopkeeper.ts` the Shopkeeper's lines and when he says them; `src/omens.ts` and `src/omenview.ts` how Omens and Afflictions are written and drawn on the table; `src/strain.ts` how stirred the board is; `src/crescendo.ts` the chain's milestones and pitch ladder; `src/reckoning.ts` the beats a scoring action is played out in; `src/audio.ts` the music-box, plucked-string and tactile sounds; `src/settings.ts` the practitioner's settings. Stone, relic and target tables are in `src/game/defs.ts`.
+Rules live in `src/game` and do not touch the page. `src/main.ts` and `src/view.ts` are the study, the preparation, the table, the Workshop and the closing pages. `src/art` draws everything (stones, sigils, boards, instruments, the Workshop, the study, the table's props, the Ledger, the Omen signs, the textures). `src/lore.ts` holds the opening, the traditions and every line of flavor; `src/shopkeeper.ts` the Shopkeeper's lines and when he says them; `src/omens.ts` and `src/omenview.ts` how Omens and Afflictions are written and drawn on the table; `src/strain.ts` how stirred the board is; `src/crescendo.ts` the chain's milestones and pitch ladder; `src/reckoning.ts` the beats a scoring action is played out in; `src/audio.ts` the music-box, plucked-string and tactile sounds; `src/settings.ts` the practitioner's settings. Stone, relic and target tables are in `src/game/defs.ts`; `src/playlog.ts` keeps the playtest notes. `scripts/balance` is the balance lab.
