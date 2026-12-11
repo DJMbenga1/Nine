@@ -40,11 +40,11 @@ Playtest 4:
 
 | Measure | I | II | III | IV | V | VI | VII | VIII | IX |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Target | 100 | 160 | 260 | 470 | 760 | 1150 | 1450 | 1750 | 2100 |
+| Target | 100 | 160 | 240 | 390 | 610 | 900 | 1150 | 1280 | 1550 |
 | Base actions | 12 | 12 | 12 | 12 | 11 | 11 | 11 | 10 | 10 |
 | Challenge | clear | Sealed Points | Lesser Omen | moderate | moderate | Greater Omen | severe | final | Final Omen |
 
-A Ninth under The Hollow asks 840, with its relics still silent. Beyond the Ninth each target is half again the last. A relic costs $5 common, $7 uncommon, $10 rare and $15 legendary, above a stone of the same rarity ($3, $5, $8, $12). Relic effects are tuned so that power rises with rarity, under every preset. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, the other Workshop prices and mill scoring are unchanged.
+A Ninth under The Hollow asks 620, with its relics still silent. Beyond the Ninth each target is half again the last. A relic costs $5 common, $7 uncommon, $10 rare and $15 legendary, above a stone of the same rarity ($3, $5, $8, $12). Relic effects are tuned so that power rises with rarity, under every preset. The starting bag (15 stones), the opening hand (four), the starting purse ($6), the money for keeping a Measure, the other Workshop prices and mill scoring are unchanged.
 
 - **Base actions** are adjusted by the Hourglass (+2), the Automaton (−2), The Dividend, The Short Measure (−3), The Closed Eye and The Hollow, as before.
 - **Afflictions:** `CHALLENGE_CONFIG.afflictions` in `src/game/challenge.ts`. Every one is drawn by the existing generator and passes the existing board validation.

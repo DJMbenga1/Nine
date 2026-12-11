@@ -206,9 +206,9 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   'playtest-4': {
     label: 'Playtest 4',
     note: 'Relics priced by rarity ($5, $7, $10, $15), fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
-    targets: [100, 160, 260, 470, 760, 1150, 1450, 1750, 2100],
+    targets: [100, 160, 240, 390, 610, 900, 1150, 1280, 1550],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 840,
+    hollowNinthTarget: 620,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,

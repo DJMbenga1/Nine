@@ -38,10 +38,10 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// The default preset, Playtest 4: a fast climb from the Fourth and fewer actions late.
-const TARGETS = [100, 160, 260, 470, 760, 1150, 1450, 1750, 2100];
+// The default preset, Playtest 4: a fast climb from the Fourth and fewer actions late, set for the curio case.
+const TARGETS = [100, 160, 240, 390, 610, 900, 1150, 1280, 1550];
 const ACTIONS = [12, 12, 12, 12, 11, 11, 11, 10, 10];
-const HOLLOW = 840;
+const HOLLOW = 620;
 
 afterEach(() => {
   useBalance(DEFAULT_BALANCE);
@@ -84,7 +84,7 @@ describe('the playtest targets and base actions', () => {
     // Beyond the Ninth: the last base, and half again the standard Ninth each Measure.
     expect(actionsForRound(10)).toBe(10);
     expect(actionsForRound(30)).toBe(10);
-    expect(targetForRound(10)).toBe(3150);
+    expect(targetForRound(10)).toBe(2325);
   });
 
   it('begin each of the nine Measures with its own target and actions', () => {
@@ -141,7 +141,7 @@ describe('the playtest targets and base actions', () => {
 });
 
 describe('The Hollow on the Ninth', () => {
-  it('lowers the Ninth\'s target to 840 and still silences every relic', () => {
+  it('lowers the Ninth\'s target to 620 and still silences every relic', () => {
     const relics: RelicId[] = ['hourglass', 'master-mason', 'twin-crown'];
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'], relics)[8];
     expect(ninth.round).toBe(9);
@@ -154,7 +154,7 @@ describe('The Hollow on the Ninth', () => {
     expect(ninth.actions).toBe(ACTIONS[8]);
   });
 
-  it('keeps the Ninth at 840, not 2100', () => {
+  it('keeps the Ninth at 620, not 1550', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const short = setActions({ ...ninth, score: HOLLOW - 1, scoreExact: String(HOLLOW - 1) }, 5);
     expect(short.phase).toBe('playing');
@@ -162,13 +162,13 @@ describe('The Hollow on the Ninth', () => {
     expect(kept.phase).toBe('victory');
   });
 
-  it('leaves every other Final Omen at 2100, and the Measures beyond at their usual targets', () => {
+  it('leaves every other Final Omen at 1550, and the Measures beyond at their usual targets', () => {
     for (const final of ['black-sun', 'unwritten', 'ninth-seal', 'eclipse'] as const) {
       expect(nine('astrolabe', ['fading', 'unison', final])[8].target).toBe(TARGETS[8]);
     }
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const tenth = reach(ninth, 10);
-    expect(tenth.target).toBe(3150);
+    expect(tenth.target).toBe(2325);
     // The Hollow Beyond the Ninth keeps the usual target.
     const twelfth = forceChallenge(reach(ninth, 12), { omens: ['hollow'] });
     expect(twelfth.target).toBe(targetForRound(12));
@@ -187,7 +187,7 @@ describe('The Hollow on the Ninth', () => {
 
   it('says so in its rule', () => {
     expect(OMEN_DEFS.hollow.effect).toContain('Every relic is inactive');
-    expect(OMEN_DEFS.hollow.effect).toContain('When it falls on the Ninth, that Measure\'s target is 840 instead of 2100.');
+    expect(OMEN_DEFS.hollow.effect).toContain('When it falls on the Ninth, that Measure\'s target is 620 instead of 1550.');
   });
 });
 

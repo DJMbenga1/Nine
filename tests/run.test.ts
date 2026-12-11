@@ -274,10 +274,10 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('opens victory on round nine and endless targets rise by half', () => {
-    expect(targetForRound(9)).toBe(2100);
-    expect(targetForRound(10)).toBe(3150);
-    expect(targetForRound(11)).toBe(4725);
-    expect(targetForRound(12)).toBe(7088);
+    expect(targetForRound(9)).toBe(1550);
+    expect(targetForRound(10)).toBe(2325);
+    expect(targetForRound(11)).toBe(3488);
+    expect(targetForRound(12)).toBe(5232);
 
     let state = createRun(8);
     state = { ...state, round: 9, target: 50 };
@@ -289,7 +289,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.endless).toBe(true);
     state = leaveShop(state);
     expect(state.round).toBe(10);
-    expect(state.target).toBe(3150);
+    expect(state.target).toBe(2325);
     expect(state.phase).toBe('playing');
     expect(state.actions).toBe(actionsForRound(10));
   });
