@@ -97,8 +97,8 @@ interface Session {
   bagOpen: boolean;
   ledgerOpen: boolean;
   picking: Model['picking'];
-  /** The ware on the showing card: chosen, not yet bought. */
-  ware: Model['ware'];
+  /** The shelf of the Workshop's case that stands open. Each visit opens on the stones. */
+  shelf: Model['shelf'];
   animating: boolean;
   /** The figure on the odometer, exact: it counts up beat by beat and ends on the score. */
   shownScore: string;
@@ -176,7 +176,7 @@ const session: Session = {
   bagOpen: false,
   ledgerOpen: false,
   picking: null,
-  ware: null,
+  shelf: 'stock',
   animating: false,
   shownScore: '0',
   scorePulse: false,
@@ -534,10 +534,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
     }
   },
-  chooseWare(kind, offer) {
-    if (session.game?.phase !== 'shop' || session.leaving) return;
-    const same = session.ware?.kind === kind && session.ware.offer === offer;
-    session.ware = same ? null : { kind, offer };
+  openShelf(kind) {
+    if (session.game?.phase !== 'shop' || session.leaving || session.shelf === kind) return;
+    session.shelf = kind;
     sound.page();
     paint();
   },
@@ -580,7 +579,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || game.phase !== 'shop' || session.leaving) return;
     session.leaving = true;
     session.picking = null;
-    session.ware = null;
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
@@ -594,6 +592,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.sheetOpen = false;
       session.caseOpen = false;
       session.screen = 'play';
+      session.shelf = 'stock';
       paint();
     }, 520);
   },
@@ -722,7 +721,6 @@ window.addEventListener('keydown', (event) => {
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking && !session.cutting) session.picking = null;
-    else if (session.ware && session.game?.phase === 'shop') session.ware = null;
     else return;
     paint();
     return;
@@ -816,7 +814,7 @@ function newRun(seed?: number) {
   if (session.screen === 'intro') sound.page();
   session.reveal = null;
   session.picking = null;
-  session.ware = null;
+  session.shelf = 'stock';
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -845,7 +843,7 @@ function startRun() {
   session.sheetOpen = false;
   session.caseOpen = false;
   session.picking = null;
-  session.ware = null;
+  session.shelf = 'stock';
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -1371,7 +1369,6 @@ function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
   if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
   view.snatch(kind, offer);
-  session.ware = null;
   sound.buy();
   paint();
   const game = session.game;
@@ -1507,7 +1504,7 @@ function present(): Model {
     canEndRound: !!game && game.phase === 'playing' && game.holdRound && game.score >= game.target && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
-    ware: session.game?.phase === 'shop' ? session.ware : null,
+    shelf: session.shelf,
     eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,

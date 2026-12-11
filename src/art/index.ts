@@ -25,5 +25,5 @@ export { burin, coinStack, cushion, notebookIcon, pouch, punchDie, serviceTicket
 export { instrumentArt } from './instruments';
 export { COMPOSURE, cog, composureAngle, composureDial, peg, rivet, tallyAngle, tallyDial } from './gauges';
 export { musicNote } from './notes';
-export { denScene, grabHand, trader, traderHands } from './den';
+export { denScene, grabHand, trader } from './den';
 export { emblem, studyScene } from './study';
