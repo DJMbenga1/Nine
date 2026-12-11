@@ -7,6 +7,8 @@
  *   real state, so it knows the order of the bag: treat it as an upper bound on skill, not a person.
  * - shop: rates every ware on the counter by playing the next Measure with and without it, then
  *   buys the best value for money while it helps.
+ * - restock: when nothing in the case is worth buying, and the fee leaves a little in the purse, the
+ *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature } from '../../src/game/defs';
@@ -26,9 +28,11 @@ import {
   placementTargets,
   previewMove,
   previewPlace,
+  restockShop,
   setHoldRound,
   setTarget,
 } from '../../src/game/game';
+import { restockCost, visitOf } from '../../src/game/workshop';
 import type { ActionResult, Color, GameState, OrdinaryColor, Stone } from '../../src/game/types';
 
 /* ───────────── reading the board ───────────── */
@@ -313,6 +317,10 @@ export function purchases(state: GameState): Purchase[] {
     if (offer.sold || state.relics.includes(offer.id)) return;
     out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index) });
   });
+  shop.bonus?.forEach((offer, index) => {
+    if (offer.sold || state.relics.includes(offer.id)) return;
+    out.push({ label: `relic ${offer.id} (Omen)`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index, true) });
+  });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
@@ -371,6 +379,20 @@ export interface Appraisal {
   gain: number;
 }
 
+/** How a practitioner restocks: at most `most` times a visit, and only while `reserve` stays in the purse after the fee. */
+export interface RestockHabit {
+  most: number;
+  reserve: number;
+}
+
+/** The case restocked, if the habit allows it now; null otherwise. */
+function restocked(state: GameState, habit: RestockHabit): GameState | null {
+  if (!state.shop || visitOf(state.shop).restocks >= habit.most) return null;
+  if (state.money - restockCost(state.shop) < habit.reserve) return null;
+  const result = restockShop(state);
+  return result.ok ? result.state : null;
+}
+
 export interface ShopLog {
   round: number;
   money: number;
@@ -384,7 +406,10 @@ export interface ShopLog {
  * Buy what most improves the next Measure for its price, one ware at a time, while a ware still
  * helps by at least `threshold` of the Measure's score. Leaves the Workshop afterwards.
  */
-export function shopByOutlook(state: GameState, opts: { rollouts: number; picks: number; threshold: number }): { state: GameState; log: ShopLog } {
+export function shopByOutlook(
+  state: GameState,
+  opts: { rollouts: number; picks: number; threshold: number; restock?: RestockHabit },
+): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
   const salt = (state.seed ^ (state.round * 2654435761)) >>> 0;
@@ -401,21 +426,39 @@ export function shopByOutlook(state: GameState, opts: { rollouts: number; picks:
       const floor = Math.max(1, base * opts.threshold);
       if (gain > floor && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
     }
-    if (!chosen) break;
+    if (!chosen) {
+      // Nothing here is worth it: look at a fresh case, if the habit allows. A restock is not a pick.
+      const fresh = opts.restock ? restocked(current, opts.restock) : null;
+      if (!fresh) break;
+      log.bought.push({ label: 'restock', kind: 'restock', id: 'restock', price: current.money - fresh.money, gain: 0 });
+      current = fresh;
+      pick -= 1;
+      continue;
+    }
     log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, id: chosen.purchase.id, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
     current = chosen.state;
   }
   return { state: current, log };
 }
 
-/** Shop without a thought: any ware the purse allows, at random, until the purse or the picks run out. */
-export function shopRandomly(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+/**
+ * Shop without a thought: any ware the purse allows, at random, until the purse or the picks run out.
+ * With a restock habit, a bare case is restocked before giving up.
+ */
+export function shopRandomly(state: GameState, picks: number, restock?: RestockHabit): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   const next = randomSource((state.seed * 40503) ^ (state.round * 2654435761) ^ 7);
   let current = state;
   for (let pick = 0; pick < picks; pick++) {
     const wares = purchases(current);
-    if (!wares.length) break;
+    if (!wares.length) {
+      const fresh = restock ? restocked(current, restock) : null;
+      if (!fresh) break;
+      log.bought.push({ label: 'restock', kind: 'restock', id: 'restock', price: current.money - fresh.money, gain: 0 });
+      current = fresh;
+      pick -= 1;
+      continue;
+    }
     const ware = wares[Math.floor(next() * wares.length)];
     const result = ware.buy(current);
     if (!result.ok) continue;
@@ -425,14 +468,24 @@ export function shopRandomly(state: GameState, picks: number): { state: GameStat
   return { state: current, log };
 }
 
-/** Buy relics and nothing else, any relic the purse allows, at random, until the purse or the picks run out. */
-export function shopRelicsRandomly(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+/**
+ * Buy relics and nothing else, any relic the purse allows, at random, until the purse or the picks run
+ * out. With a restock habit, a case with no affordable relic is restocked before giving up.
+ */
+export function shopRelicsRandomly(state: GameState, picks: number, restock?: RestockHabit): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   const next = randomSource((state.seed * 69069) ^ (state.round * 2654435761) ^ 11);
   let current = state;
   for (let pick = 0; pick < picks; pick++) {
     const wares = purchases(current).filter((ware) => ware.kind === 'relic' && current.money >= ware.price);
-    if (!wares.length) break;
+    if (!wares.length) {
+      const fresh = restock ? restocked(current, restock) : null;
+      if (!fresh) break;
+      log.bought.push({ label: 'restock', kind: 'restock', id: 'restock', price: current.money - fresh.money, gain: 0 });
+      current = fresh;
+      pick -= 1;
+      continue;
+    }
     const ware = wares[Math.floor(next() * wares.length)];
     const result = ware.buy(current);
     if (!result.ok) break;
@@ -449,7 +502,7 @@ const NAIVE_ORDER = ['relic', 'inscription', 'stone', 'study', 'engraving'];
  * inscriptions on strong stones of the main color, then stones, studies and engravings, until the
  * purse is empty. Services are left alone.
  */
-export function shopNaively(state: GameState, picks: number): { state: GameState; log: ShopLog } {
+export function shopNaively(state: GameState, picks: number, restock?: RestockHabit): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
   for (let pick = 0; pick < picks; pick++) {
@@ -464,7 +517,13 @@ export function shopNaively(state: GameState, picks: number): { state: GameState
       bought = true;
       break;
     }
-    if (!bought) break;
+    if (!bought) {
+      const fresh = restock ? restocked(current, restock) : null;
+      if (!fresh) break;
+      log.bought.push({ label: 'restock', kind: 'restock', id: 'restock', price: current.money - fresh.money, gain: 0 });
+      current = fresh;
+      pick -= 1;
+    }
   }
   return { state: current, log };
 }

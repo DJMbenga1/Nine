@@ -7,7 +7,7 @@ import { BALANCE, ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, SERVICE_DEFS, STON
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
-import type { BoardId, GameState, InstrumentId, Phase } from './game/types';
+import type { BoardId, GameState, InstrumentId, Phase, RelicId } from './game/types';
 
 export interface PlaylogMeasure {
   round: number;
@@ -80,10 +80,11 @@ export function observe(log: Playlog, state: GameState | null): void {
 }
 
 /** What a ware on the counter is called in the notes. Read after it is bought (it stays on the counter, sold). */
-export function wareLabel(state: GameState, kind: 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service', offer: number): string {
+export function wareLabel(state: GameState, kind: 'relic' | 'bonus' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service', offer: number): string {
   const shop = state.shop;
   if (!shop) return kind;
   if (kind === 'relic') return RELIC_DEFS[shop.relics[offer]?.id]?.name ?? 'a relic';
+  if (kind === 'bonus') return `${RELIC_DEFS[shop.bonus?.[offer]?.id as RelicId]?.name ?? 'a relic'} (the Omen's)`;
   if (kind === 'stone') return `${STONE_DEFS[shop.stones[offer]?.type]?.name ?? 'an'} inscription`;
   if (kind === 'stock') {
     const stone = shop.stock[offer]?.stone;

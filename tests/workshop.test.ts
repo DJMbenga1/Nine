@@ -9,6 +9,7 @@ import {
   discardStone,
   leaveShop,
   placeStone,
+  restockShop,
   setTarget,
 } from '../src/game/game';
 import type { GameState, ServiceId, Stone } from '../src/game/types';
@@ -57,9 +58,10 @@ describe('workshop', () => {
   it('culls down to six stones, then keeps the cull on the counter but refuses it', () => {
     let state = shopped(2, 'cull', 200);
     const primary = colorsBySize(state)[0].color;
+    // Each cut and cull here stands for its own visit: one visit allows each service once.
     const offer = (id: 'carve' | 'cull') => ({
       ...state,
-      shop: { ...state.shop!, services: [{ id, sold: false as const }] },
+      shop: { ...state.shop!, services: [{ id, sold: false as const }], visit: undefined },
     });
     while (allStones(state).filter((stone) => stone.color === primary).length < MIN_BAG) {
       state = buyService(offer('carve'), 0, null, primary).state;
@@ -86,7 +88,11 @@ describe('workshop', () => {
   });
 
   it('sells a cull and the other service in the same visit, each once', () => {
-    const opened = { ...setTarget(createRun(6), 0), money: 40 };
+    // A visit whose third bay holds a service.
+    const seed = Array.from({ length: 60 }, (_, index) => index + 1)
+      .find((entry) => (setTarget(createRun(entry), 0).shop?.services.length ?? 0) === 2)!;
+    expect(seed).toBeDefined();
+    const opened = { ...setTarget(createRun(seed), 0), money: 40 };
     const [cull, other] = opened.shop!.services;
     expect(cull).toEqual({ id: 'cull', sold: false });
     expect(other.id).not.toBe('cull');
@@ -166,15 +172,20 @@ describe('workshop', () => {
     const reds = colorsBySize(state)[0].ids;
     state = buyService(state, 0, reds[0], null).state;
     expect(state.money).toBe(6);
-    state = buyService({
+    // Once a visit: the same visit refuses a second polish, and a later one allows it.
+    expect(buyService({
       ...state,
       shop: { ...state.shop!, services: [{ id: 'polish', sold: false }] },
+    }, 0, reds[0], null).reason).toBe('sold');
+    state = buyService({
+      ...state,
+      shop: { ...state.shop!, services: [{ id: 'polish', sold: false }], visit: undefined },
     }, 0, reds[0], null).state;
     expect(findStone(state, reds[0]).baseValue).toBe(30);
     expect(buyService({
       ...state,
       money: 2,
-      shop: { ...state.shop!, services: [{ id: 'polish', sold: false }] },
+      shop: { ...state.shop!, services: [{ id: 'polish', sold: false }], visit: undefined },
     }, 0, reds[1], null).reason).toBe('funds');
 
     const round = leaveShop(state);
@@ -208,13 +219,26 @@ describe('workshop', () => {
   it('always offers a cull, and draws the other service from the rest', () => {
     const seen = new Set<ServiceId>();
     for (let seed = 1; seed <= 40; seed += 1) {
-      const opened = setTarget(createRun(seed), 0);
-      expect(opened.shop?.services[0]).toEqual({ id: 'cull', sold: false });
-      expect(opened.shop?.services).toHaveLength(2);
-      const id = opened.shop?.services[1]?.id;
-      if (id) seen.add(id);
-      expect(opened.shop?.stones).toHaveLength(3);
-      expect(opened.shop?.mastery).toHaveLength(2);
+      let opened = setTarget(createRun(seed), 0);
+      for (let restock = 0; restock < 3; restock += 1) {
+        const shop = opened.shop!;
+        expect(shop.services[0]).toEqual({ id: 'cull', sold: false });
+        expect(shop.bays?.map((bay) => bay.kind)).toEqual([
+          'stock',
+          'relic',
+          shop.bays?.[2].kind === 'service' ? 'service' : 'stone',
+          shop.bays?.[3].kind === 'engraving' || shop.bays?.[3].kind === 'relic' ? shop.bays[3].kind : 'mastery',
+        ]);
+        // One ware a bay: the cull and at most one other service, one inscription, one study.
+        expect(shop.services.length).toBeLessThanOrEqual(2);
+        expect(shop.stones.length + shop.services.length - 1).toBe(1);
+        expect(shop.mastery.length + shop.engravings.length).toBe(shop.bays?.[3].kind === 'relic' ? 0 : 1);
+        for (const offer of shop.services.slice(1)) {
+          expect(offer.id).not.toBe('cull');
+          seen.add(offer.id);
+        }
+        opened = restockShop({ ...opened, money: 99 }).state;
+      }
     }
     expect([...seen].sort()).toEqual(['carve', 'dye', 'polish', 'replicate']);
   });

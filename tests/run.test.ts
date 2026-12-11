@@ -136,17 +136,29 @@ describe('rounds, economy, and determinism', () => {
     state = setTarget(state, 0);
     expect(state.phase).toBe('shop');
     expect(state.money).toBe(6 + clearReward(BALANCE.actions[0]));
-    expect(state.shop?.stones).toHaveLength(3);
-    expect(state.shop?.relics).toHaveLength(2);
-    expect(state.shop?.engravings).toHaveLength(2);
-    expect(state.shop?.mastery).toHaveLength(2);
+    // Four bays: a stone, a relic, an inscription or service, a study, engraving or second relic; the cull apart.
+    expect(state.shop?.bays).toHaveLength(4);
+    const second = state.shop!.bays![3].kind === 'relic';
+    expect(state.shop?.stock).toHaveLength(1);
+    expect(state.shop?.relics).toHaveLength(second ? 2 : 1);
+    expect(state.shop!.stones.length + state.shop!.services.length).toBe(2);
+    expect(state.shop!.engravings.length + state.shop!.mastery.length).toBe(second ? 0 : 1);
     expect(state.bag).toHaveLength(15);
 
     const again = setTarget(createRun(21), 0);
-    expect(again.shop?.stones.map((offer) => offer.type)).toEqual(state.shop?.stones.map((offer) => offer.type));
-    expect(again.shop?.relics.map((offer) => offer.id)).toEqual(state.shop?.relics.map((offer) => offer.id));
-    expect(again.shop?.engravings.map((offer) => offer.id)).toEqual(state.shop?.engravings.map((offer) => offer.id));
-    expect(again.shop?.mastery.map((offer) => offer.id)).toEqual(state.shop?.mastery.map((offer) => offer.id));
+    expect(again.shop).toEqual(state.shop);
+    expect(again.rng).toEqual(state.rng);
+
+    // The rest of this works the wares themselves, so it sets them rather than trust the draw.
+    state = {
+      ...state,
+      shop: {
+        ...state.shop!,
+        stones: [{ type: 'amethyst', sold: false }],
+        relics: [{ id: 'merchants-coin', sold: false }],
+        engravings: [{ id: 'lens', sold: false }],
+      },
+    };
 
     const stoneOffer = state.shop!.stones[0].type;
     const broke = buyStone({ ...state, money: 2 }, 0, ordinary!.id);
@@ -253,10 +265,12 @@ describe('rounds, economy, and determinism', () => {
     const almost = setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0);
     expect(almost.shop?.relics).toHaveLength(1);
     expect(almost.shop?.relics[0]?.id).toBe(RELIC_IDS[RELIC_IDS.length - 1]);
+    // With every relic owned, the relic bay takes a stand-in and the case still holds four wares.
     const full = setTarget({ ...createRun(4), relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }, 0);
     expect(full.shop?.relics).toHaveLength(0);
-    expect(full.shop?.stones).toHaveLength(3);
-    expect(full.shop?.engravings.length).toBeGreaterThan(0);
+    expect(full.shop?.bays).toHaveLength(4);
+    expect(full.shop?.bays?.[1]).toMatchObject({ standIn: true });
+    expect(full.shop?.bays?.[1].kind).not.toBe('relic');
   });
 
   it('opens victory on round nine and endless targets rise by half', () => {

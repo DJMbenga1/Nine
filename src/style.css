@@ -1797,18 +1797,18 @@ svg.tally { height: 20px; }
 }
 
 /*
- * The curio case: a wooden case held up on the counter in front of him. Brass plates along its rail
- * name the six shelves, For your bag on the left and For your board on the right, and the open one
- * points down to its shelf on the felt. A ware stands in its bay with its label below it: the name,
- * what it does, the price and its own key. Beside the case, a note on the open shelf; on the other
- * side the Measure's receipt, the purse and the way back down.
+ * The curio case: a wooden case held up on the counter in front of him, four bays of felt under four
+ * brass plates (a stone, a relic, an inscription or a service, a study or an engraving), and any relic
+ * an Omen earned under an oxblood plate of its own. A ware stands in its bay with its label below it:
+ * the name, what it does, the price and its own key. To one side of the case, your own things and
+ * the cull; to the other, what is coming, the receipt, the purse, the restock key and the way down.
  */
 .den-wares { position: absolute; z-index: 2; inset: 0; pointer-events: none; color: var(--lacquer); }
 .den-wares > * { pointer-events: auto; }
 .curio {
   position: absolute;
   left: 50%;
-  top: -5vh;
+  top: -9vh;
   bottom: 2.4vh;
   width: var(--case-w);
   margin-left: calc(var(--case-w) / -2);
@@ -1823,34 +1823,12 @@ svg.tally { height: 20px; }
 .curio::before, .curio::after { content: ""; position: absolute; top: -4px; width: 24px; height: 24px; background-color: var(--brass); background-image: var(--tex-brass); }
 .curio::before { left: -4px; clip-path: polygon(0 0, 100% 0, 100% 34%, 34% 34%, 34% 100%, 0 100%); }
 .curio::after { right: -4px; clip-path: polygon(0 0, 100% 0, 100% 100%, 66% 100%, 66% 34%, 0 34%); }
-.curio-rail { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); align-items: center; gap: 10px; padding: 2px 2px 12px; }
-.curio-wing { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-/* Each wing's name, painted on the wall over its three plates. */
-.curio-sign {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 18px);
-  margin: 0;
-  text-align: center;
-  white-space: nowrap;
-  font-family: var(--display);
-  font-size: 18px;
-  letter-spacing: 0.08em;
-  color: var(--gilt);
-  text-shadow: 1px 2px 0 var(--lacquer);
-  pointer-events: none;
-}
-.curio-boss { justify-self: center; width: 28px; height: 28px; border-radius: 50%; background-color: var(--brass); background-image: var(--tex-brass); box-shadow: inset -2px -3px 0 var(--umber), 0 0 0 2px var(--lacquer); }
-/* A plate is a tab: the open one is lit and stands a little proud; the others are in the case's shadow. */
-.curio-tab { position: relative; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; filter: brightness(0.72) saturate(0.85); transition: filter 140ms ease, transform 140ms ease; }
-.curio-tab:hover { filter: brightness(0.9); }
-.curio-tab.bare { filter: brightness(0.55) saturate(0.6); }
-.curio-tab.on { filter: none; transform: translateY(2px); }
-.curio-tab:focus-visible { outline: 2px dashed var(--gilt); outline-offset: 4px; }
+.curio-rail { display: grid; grid-template-columns: repeat(var(--bays), minmax(0, 1fr)); align-items: end; padding: 2px 0 10px; }
+/* Each bay's brass plate: what kind of ware stands below it, and where it goes once bought. */
 .curio-plate {
   display: grid;
   justify-items: center;
+  margin: 0 10px;
   padding: 6px 4px 5px;
   background-color: var(--brass);
   background-image: var(--tex-gilt);
@@ -1859,11 +1837,12 @@ svg.tally { height: 20px; }
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55);
   clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
 }
-.curio-plate b { display: flex; align-items: baseline; font-family: var(--label); font-weight: 400; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+.curio-plate b { font-family: var(--label); font-weight: 400; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
 .curio-plate small { font-family: var(--text); font-size: 12.5px; line-height: 1.1; color: var(--umber); }
-.curio-count { margin-left: 5px; font-family: var(--hand); font-style: normal; font-weight: 700; font-size: 17px; letter-spacing: 0; line-height: 1; color: var(--oxblood); }
-.curio-tab.on::after { content: ""; position: absolute; left: 50%; top: calc(100% + 3px); width: 18px; height: 9px; margin-left: -9px; background: var(--gilt); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-/* The open shelf: felt, parted into bays by thin wooden partitions. */
+/* An Omen's relic: earned, not part of the case's turn, so its plate is oxblood and its bay set apart. */
+.curio-plate.omen { background-color: var(--oxblood); background-image: var(--tex-felt); color: var(--bone); box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.4); }
+.curio-plate.omen small { color: var(--vellum); }
+/* The felt, parted into bays by thin wooden partitions. */
 .curio-shelf {
   position: relative;
   min-height: 0;
@@ -1874,8 +1853,9 @@ svg.tally { height: 20px; }
   box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 12px 0 rgba(23, 18, 13, 0.5), inset 7px 0 0 rgba(23, 18, 13, 0.35), inset -7px 0 0 rgba(23, 18, 13, 0.35);
 }
 .curio-empty { grid-column: 1 / -1; align-self: center; margin: 0; text-align: center; font-family: var(--hand); font-size: 24px; color: var(--vellum); }
-.bay { --obj: clamp(56px, 9vh, 100px); min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 14px; }
+.bay { --obj: clamp(52px, 8vh, 92px); min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 12px 12px; }
 .bay + .bay { box-shadow: inset 3px 0 0 var(--lacquer), inset 7px 0 0 var(--umber), inset 9px 0 0 var(--lacquer); }
+.bay + .bay.bonus-ware { box-shadow: inset 3px 0 0 var(--lacquer), inset 8px 0 0 var(--brass), inset 11px 0 0 var(--lacquer); }
 .bay .object {
   position: relative;
   display: block;
@@ -1900,10 +1880,10 @@ svg.tally { height: 20px; }
   clip-path: polygon(0 3%, 30% 0, 62% 4%, 100% 0, 97% 48%, 100% 100%, 54% 97%, 22% 100%, 0 96%, 3% 50%);
 }
 .page-scrap .sketch { width: 100%; height: 100%; display: block; }
-.bay-label { width: 100%; padding: 10px 14px; background-color: var(--bone); background-image: var(--tex-bone); color: var(--lacquer); box-shadow: 4px 5px 0 var(--shade); transform: rotate(var(--tt, 0deg)); }
+.bay-label { width: 100%; padding: 9px 12px; background-color: var(--bone); background-image: var(--tex-bone); color: var(--lacquer); box-shadow: 4px 5px 0 var(--shade); transform: rotate(var(--tt, 0deg)); }
 .bay-name { margin: 0; text-align: center; font-family: var(--display); font-size: 21px; line-height: 1.05; }
 .bay-name .rarity { display: block; font-size: 16px; }
-.bay-rule { margin: 7px 0 0; font-family: var(--text); font-size: 15px; line-height: 1.26; }
+.bay-rule { margin: 6px 0 0; font-family: var(--text); font-size: 14.5px; line-height: 1.24; }
 .bay-rule .swatch { font-style: normal; }
 .bay-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(59, 42, 29, 0.45); }
 .bay-price { display: grid; line-height: 0.85; }
@@ -1913,6 +1893,8 @@ svg.tally { height: 20px; }
 .key.curio-buy { padding: 9px 18px 7px; font-size: 16px; white-space: nowrap; }
 .key.curio-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.8); }
 .key.curio-buy.cannot:hover { background-color: var(--gilt); background-image: var(--tex-gilt); }
+/* In a narrow bay the key says only its first word, Choose; its label still says the whole. */
+@media (max-width: 1400px) and (min-width: 1061px) { .bay .verb-more { display: none; } }
 .bay.sold .bay-label { display: grid; justify-items: center; opacity: 0.85; }
 .sold-stamp {
   display: inline-block;
@@ -1926,34 +1908,56 @@ svg.tally { height: 20px; }
   transform: rotate(-9deg);
   opacity: 0.9;
 }
-/* Four wares or more to a shelf: they and their words close up. */
+/* Five wares to the case, with an Omen's relic: they and their words close up. */
 .curio-shelf.crowded .bay { --obj: clamp(48px, 7.5vh, 70px); padding: 16px 10px 12px; }
 .curio-shelf.crowded .bay-label { padding: 8px 10px; }
 .curio-shelf.crowded .bay-name { font-size: 18px; }
 .curio-shelf.crowded .bay-rule { font-size: 14px; line-height: 1.22; }
 .curio-shelf.crowded .bay-price b { font-size: 27px; }
-.curio-shelf.crowded .key.curio-buy { padding: 8px 12px 6px; font-size: 14px; }
+.curio-shelf.crowded .key.curio-buy { padding: 8px 16px 6px; font-size: 14px; }
+@media (min-width: 1061px) { .curio-shelf.crowded .verb-more { display: none; } }
 .cushioned { position: relative; display: block; width: 100%; height: 100%; }
 .cushioned .cushion-art { position: absolute; left: -14%; bottom: -12%; width: 128%; height: auto; }
 .cushioned .stone-art { position: absolute; left: 14%; top: 2%; width: 72%; height: 72%; }
 .ticket { transform: rotate(-4deg); }
 
-/* The note beside the case, on the open shelf: what its wares are for and what is asked after. */
-.curio-note {
+/* Beside the case: your own things, to look over without leaving, and the cull, here every visit. */
+.den-left {
   position: absolute;
   left: 2.2vw;
   bottom: 3vh;
-  width: min(230px, calc((100% - var(--case-w)) / 2 - 2.2vw - 20px));
-  padding: 14px 16px;
+  width: min(240px, calc((100% - var(--case-w)) / 2 - 2.2vw - 20px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+.den-keys { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.key.den-key { flex: 1 1 auto; padding: 7px 14px 6px; font-size: 13px; letter-spacing: 0.06em; }
+.key.den-key b { font-family: var(--hand); font-weight: 700; font-size: 17px; letter-spacing: 0; color: var(--oxblood); }
+.cull-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "object name" "rule rule" "note note" "foot foot";
+  align-items: center;
+  column-gap: 10px;
+  padding: 12px 14px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
   color: var(--lacquer);
   box-shadow: 5px 7px 0 var(--shade);
   transform: rotate(-1.2deg);
 }
-.curio-note h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1; }
-.curio-note small { display: block; margin-top: 3px; font-family: var(--text); font-size: 15px; line-height: 1.1; color: var(--umber); }
-.curio-note p { margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed rgba(59, 42, 29, 0.45); font-family: var(--text); font-size: 15px; line-height: 1.28; }
+.cull-card .object { grid-area: object; display: block; width: 46px; height: 46px; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.45)); }
+.cull-card .object svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cull-card h3 { grid-area: name; margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1; }
+.cull-card .bay-rule { grid-area: rule; margin-top: 8px; }
+.cull-note { grid-area: note; margin: 6px 0 0; font-family: var(--text); font-style: italic; font-size: 14px; line-height: 1.24; color: var(--umber); }
+.cull-card .bay-foot { grid-area: foot; }
+.cull-card.sold .bay-foot { justify-content: center; }
+.cull-card.sold .object { opacity: 0.45; }
+.cull-card.cannot .bay-price b { color: var(--umber); opacity: 0.6; }
 
 /* The other side: what is recorded for the next Measure, the receipt, the purse and the lever. */
 .den-side {
@@ -1973,6 +1977,38 @@ svg.tally { height: 20px; }
 .den-earned b { color: var(--gilt); }
 .den-earned span { font-size: 17px; color: var(--vellum); }
 .den-side .key.lever { font-size: 15px; padding: 10px 16px 8px; }
+/* The restock key: the fee for the next one is written on its tag, and rises each time. */
+.key.restock-key { display: inline-flex; align-items: center; gap: 10px; padding: 7px 10px 6px 18px; font-size: 14px; }
+.restock-fee {
+  position: relative;
+  padding: 1px 8px 0;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0;
+  line-height: 1.1;
+  color: var(--oxblood);
+  box-shadow: 2px 2px 0 var(--shade);
+  transform: rotate(3deg);
+}
+.key.restock-key.cannot { cursor: default; filter: saturate(0.35) brightness(0.8); }
+.key.restock-key.cannot:hover { background-color: var(--brass); background-image: var(--tex-brass); }
+
+/*
+ * A restock: he lowers the case below the counter and bends to the shelves behind him, then sets it
+ * down again, filled. Reduced motion skips all of it: the case is simply filled.
+ */
+.curio { transition: translate 300ms cubic-bezier(0.55, 0, 0.8, 0.2), rotate 300ms ease-in; }
+.curio.stowing { translate: 0 46vh; rotate: -1.5deg; pointer-events: none; }
+.curio.presenting { animation: case-present 460ms cubic-bezier(0.2, 0.9, 0.3, 1.12) both; }
+@keyframes case-present {
+  from { translate: 0 46vh; rotate: 1.5deg; }
+  to { translate: 0 0; rotate: 0deg; }
+}
+.trader { transition: transform 900ms cubic-bezier(0.3, 1.5, 0.5, 1) 700ms, translate 320ms ease-in-out; }
+.trader.rummaging { translate: 0 5vh; }
 
 /* Your purse, beside the case. His arm comes for it. */
 .den-purse {
@@ -2979,13 +3015,17 @@ body.debug-on .den-side { right: 276px; }
      and the note and the purse follow it down the page. */
   .den-wares { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 12px; }
   .curio { position: relative; left: auto; top: auto; bottom: auto; width: min(920px, 100%); margin: 0; }
-  .curio-rail { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .curio-boss { display: none; }
-  .curio-sign { position: static; grid-column: 1 / -1; font-size: 17px; }
-  .curio-shelf { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-  .bay + .bay { box-shadow: none; }
-  .curio-note, .den-side { position: relative; left: auto; right: auto; bottom: auto; width: min(440px, 100%); }
-  .curio-note { transform: none; }
+  /* Two bays a row, each with its plate laid on top of it. */
+  .curio-rail { display: none; }
+  .curio-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bay { position: relative; padding-top: 44px; }
+  .bay::before { content: attr(data-plate); position: absolute; top: 10px; left: 50%; translate: -50% 0; padding: 3px 12px 2px; background-color: var(--brass); background-image: var(--tex-gilt); color: var(--lacquer); font-family: var(--label); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--lacquer); }
+  .bay.bonus-ware::before { background-color: var(--oxblood); background-image: var(--tex-felt); color: var(--bone); }
+  .bay + .bay, .bay + .bay.bonus-ware { box-shadow: none; }
+  .bay:nth-child(even) { box-shadow: inset 3px 0 0 var(--lacquer), inset 7px 0 0 var(--umber), inset 9px 0 0 var(--lacquer); }
+  .bay:nth-child(n + 3) { border-top: 4px solid var(--umber); }
+  .den-left, .den-side { position: relative; left: auto; right: auto; bottom: auto; width: min(440px, 100%); }
+  .cull-card { transform: none; }
   .den-side { align-items: center; }
   .den-earned { text-align: center; }
   .cabinet-bay { grid-template-columns: 1fr; }
@@ -3002,37 +3042,41 @@ body.debug-on .den-side { right: 276px; }
   .flank { gap: 10px; }
   .flank.left .cog { display: none; }
   /* In the Workshop the case rises a little and its bays and their labels close up. */
-  .curio { top: -8vh; }
-  .bay { --obj: clamp(40px, 7vh, 62px); padding: 14px 12px 10px; }
+  .curio { top: -12vh; }
+  .bay { --obj: clamp(40px, 7vh, 62px); padding: 12px 10px 10px; }
+  .curio-shelf.crowded .bay { --obj: clamp(34px, 6vh, 50px); padding: 10px 8px 8px; }
+  .curio-shelf.crowded .bay-label { padding: 7px 9px; }
+  .curio-shelf.crowded .bay-name { font-size: 17px; }
+  .curio-shelf.crowded .bay-rule { font-size: 13px; line-height: 1.18; }
+  .curio-shelf.crowded .bay-price b { font-size: 24px; }
+  .curio-shelf.crowded .key.curio-buy { padding: 7px 14px 5px; font-size: 13px; }
   .bay-label { padding: 8px 12px; }
   .bay-name { font-size: 19px; }
   .bay-name .rarity { font-size: 15px; }
   .bay-rule { margin-top: 5px; font-size: 14px; line-height: 1.22; }
   .bay-foot { margin-top: 6px; padding-top: 6px; }
   .bay-price b { font-size: 28px; }
-  .curio-note h3 { font-size: 23px; }
-  .curio-note p { font-size: 14px; }
+  .cull-card h3 { font-size: 21px; }
+  .cull-card .bay-rule { font-size: 14px; }
+  .cull-note { font-size: 13px; }
   .key.lever { font-size: 16px; padding: 10px 20px 8px; }
 }
 
 /* Middling widths: the case's plates close up so their names keep clear of each other, and the note
    and the purse draw in toward the walls; the lever's words may take two lines. */
 @media (max-width: 1366px) and (min-width: 1061px) {
+  .curio-plate { margin: 0 6px; }
   .curio-plate b { font-size: 11.5px; letter-spacing: 0.05em; }
   .curio-plate small { font-size: 11.5px; }
-  .curio-count { font-size: 15px; margin-left: 3px; }
 }
 @media (max-width: 1150px) and (min-width: 1061px) {
   .den { --case-w: 66vw; }
 }
 @media (max-width: 1240px) and (min-width: 1061px) {
-  .curio-rail { grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr); gap: 8px; }
-  .curio-boss { width: 22px; height: 22px; }
-  .curio-wing { gap: 5px; }
+  .curio-plate { margin: 0 4px; }
   .curio-plate b { font-size: 10.5px; letter-spacing: 0.02em; }
   .curio-plate small { font-size: 10.5px; }
-  .curio-count { font-size: 14px; margin-left: 2px; }
-  .curio-note { left: 1.4vw; width: min(230px, calc((100% - var(--case-w)) / 2 - 1.4vw - 12px)); }
+  .den-left { left: 1.4vw; width: min(240px, calc((100% - var(--case-w)) / 2 - 1.4vw - 12px)); }
   .den-side { right: 1.4vw; width: calc((100% - var(--case-w)) / 2 - 1.4vw - 12px); }
   .den-side .key.lever { max-width: 100%; white-space: normal; text-align: center; line-height: 1.2; font-size: 14px; padding: 9px 16px 7px; }
 }
@@ -3081,12 +3125,10 @@ body.debug-on .den-side { right: 276px; }
   /* On a phone the case's plates close up, and their words may wrap. */
   .den-wares { padding: 0 8px; }
   .curio { padding: 8px 8px 10px; }
-  .curio-wing { gap: 5px; }
-  .curio-plate { padding: 5px 3px 4px; white-space: normal; text-align: center; }
-  .curio-plate b { font-size: 11px; letter-spacing: 0.03em; }
-  .curio-plate small { font-size: 11px; }
-  .curio-count { font-size: 14px; margin-left: 3px; }
-  .bay { padding: 16px 10px 12px; }
+  .curio-shelf { grid-template-columns: minmax(0, 1fr); }
+  .bay { padding: 40px 10px 12px; }
+  .bay:nth-child(even) { box-shadow: none; }
+  .bay:nth-child(n + 2) { border-top: 4px solid var(--umber); }
 }
 
 /* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */

@@ -60,7 +60,8 @@ describe('starting collections', () => {
       expect(smallest[color] / uneven).toBeGreaterThan(0.28);
       expect(smallest[color] / uneven).toBeLessThan(0.4);
     }
-  });
+    // Twenty thousand Attempts opened: about 2-4 s, and past vitest's 5 s default on a slow CI runner.
+  }, 30_000);
 
   it('keeps the collection between rounds and replaces it when a new run starts', () => {
     const run = createRun(21);

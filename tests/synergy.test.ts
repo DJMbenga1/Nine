@@ -15,6 +15,7 @@ import {
   leaveShop,
   placeStone,
   previewPlace,
+  restockShop,
   setTarget,
 } from '../src/game/game';
 import { NO_SUPPRESSION } from '../src/game/omens';
@@ -725,10 +726,13 @@ describe('shop, services, and a played action', () => {
   it('weights relic offers and still offers every remaining rarity', () => {
     const counts = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
     for (let seed = 1; seed <= 180; seed++) {
-      const shop = shopOf(seed).shop;
-      expect(shop?.relics).toHaveLength(2);
-      expect(new Set(shop?.relics.map((offer) => offer.id)).size).toBe(2);
-      for (const offer of shop?.relics ?? []) counts[RELIC_DEFS[offer.id].rarity] += 1;
+      let state = shopOf(seed);
+      // The case holds one relic, or two when the fourth bay holds one; each restock draws again by the same rarity weights.
+      for (let restock = 0; restock < 3; restock++) {
+        expect(state.shop?.relics).toHaveLength((state.shop?.bays ?? []).filter((bay) => bay.kind === 'relic').length);
+        for (const offer of state.shop?.relics ?? []) counts[RELIC_DEFS[offer.id].rarity] += 1;
+        state = restockShop({ ...state, money: 99 }).state;
+      }
     }
     expect(counts.common).toBeGreaterThan(counts.uncommon);
     expect(counts.uncommon).toBeGreaterThan(counts.rare);
@@ -737,7 +741,7 @@ describe('shop, services, and a played action', () => {
 
     const owned = RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity !== 'legendary');
     const legendary = shopOf(9, owned).shop?.relics ?? [];
-    expect(legendary).toHaveLength(2);
+    expect(legendary.length).toBeGreaterThanOrEqual(1);
     expect(legendary.every((offer) => RELIC_DEFS[offer.id].rarity === 'legendary')).toBe(true);
     expect(shopOf(4, ['opening-move']).shop?.relics.some((offer) => offer.id === 'opening-move')).toBe(false);
   });
@@ -768,11 +772,18 @@ describe('shop, services, and a played action', () => {
     expect(polished.state.money).toBe(10);
     expect(polished.state.memory.bargain).toBe(true);
     expect(polished.state.bag.find((entry) => entry.id === stoneId)?.baseValue).toBe(20);
-    const charged = buyService({
+    // A second polish waits for the next visit; another service the same visit is charged.
+    const again = buyService({
       ...polished.state,
       shop: { ...polished.state.shop!, services: [{ id: 'polish', sold: false }] },
     }, 0, polished.state.bag.find((entry) => entry.id !== stoneId)?.id ?? stoneId, null);
-    expect(charged.state.money).toBe(10 - PRICES.polish);
+    expect(again.reason).toBe('sold');
+    const charged = buyService({
+      ...polished.state,
+      shop: { ...polished.state.shop!, services: [{ id: 'replicate', sold: false }] },
+    }, 0, polished.state.bag.find((entry) => entry.id !== stoneId)?.id ?? stoneId, null);
+    expect(charged.ok).toBe(true);
+    expect(charged.state.money).toBe(10 - PRICES.replicate);
 
     const next = leaveShop({ ...shopping, memory: { ...shopping.memory, spent: 12 } });
     const unpaid = leaveShop({ ...run, phase: 'shop' });

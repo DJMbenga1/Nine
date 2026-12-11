@@ -5,7 +5,7 @@ import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type ShopLog } from './bots';
+import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
@@ -21,6 +21,8 @@ export interface Policy {
   picks?: number;
   /** Least gain, as a share of the next Measure's score, worth paying for. */
   threshold?: number;
+  /** Restocks the case when nothing in it is worth buying: at most `most` a visit, keeping `reserve`. Omit to never restock. */
+  restock?: RestockHabit;
 }
 
 export const POLICIES: Record<string, Policy> = {
@@ -29,21 +31,21 @@ export const POLICIES: Record<string, Policy> = {
   /** Plays like a newcomer, never shops. */
   'casual-hoarder': { name: 'casual-hoarder', play: 'greedy', shop: 'none' },
   /** Plays like a newcomer, shops like one: relics and inscriptions first, nothing weighed. */
-  newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6 },
+  newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays like a newcomer, shops sensibly. */
-  casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02 },
+  casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02, restock: { most: 4, reserve: 3 } },
   /** Plays well and shops sensibly. */
-  expert: { name: 'expert', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 4, threshold: 0.02 },
+  expert: { name: 'expert', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 4, threshold: 0.02, restock: { most: 4, reserve: 3 } },
   /** Does anything: a random legal action, a random ware. Should never keep the Ninth. */
   random: { name: 'random', play: 'random', shop: 'random', picks: 6 },
   /** Plays well, shops like a newcomer: every relic, then inscriptions, nothing weighed. */
-  tactician: { name: 'tactician', play: 'beam', width: 8, shop: 'naive', picks: 6 },
-  /** Plays well, shops at random: whatever ware comes to hand. No build. */
-  drifter: { name: 'drifter', play: 'beam', width: 8, shop: 'random', picks: 6 },
-  /** Plays well, buys random relics and nothing else: no stones, inscriptions or studies. */
-  collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6 },
+  tactician: { name: 'tactician', play: 'beam', width: 8, shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
+  /** Plays well, shops at random: whatever ware comes to hand, restocking when the case is bare. No build. */
+  drifter: { name: 'drifter', play: 'beam', width: 8, shop: 'random', picks: 6, restock: { most: 4, reserve: 3 } },
+  /** Plays well, buys random relics and nothing else, restocking to find more: no stones, inscriptions or studies. */
+  collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays well and shops for the build: weighs every ware against what it holds and spends more freely than the expert. */
-  builder: { name: 'builder', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 6, threshold: 0.005 },
+  builder: { name: 'builder', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 6, threshold: 0.005, restock: { most: 4, reserve: 3 } },
 };
 
 export interface MeasureRecord {
@@ -120,10 +122,10 @@ function play(state: GameState, policy: Policy, trail?: number[]): GameState {
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
-  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6);
-  if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6);
-  if (policy.shop === 'relics') return shopRelicsRandomly(state, policy.picks ?? 6);
-  return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02 });
+  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock);
+  if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6, policy.restock);
+  if (policy.shop === 'relics') return shopRelicsRandomly(state, policy.picks ?? 6, policy.restock);
+  return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02, restock: policy.restock });
 }
 
 function describe(state: GameState): string {

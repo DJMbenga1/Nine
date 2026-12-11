@@ -31,6 +31,8 @@ The beam search sees the bag, which no person can. Treat `hoarder`, `expert` and
 
 The one-action practitioners place stones while the bag holds any. Once it is empty, nothing more will be drawn, so they break a mill to form it again whenever that beats the stones left in hand. The beam search weighs the same thing.
 
+The three who shop also restock the Workshop's case when nothing in it is worth buying: at most four times a visit, and only while $3 stays in the purse after the fee (`restock` in `POLICIES`). A restock shows as `restock` in what was bought.
+
 Two modes:
 
 - **Attempts** are played for real: a Measure ends when its target is reached, and the Attempt ends on the first Measure lost.
@@ -139,7 +141,31 @@ Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, no
   - `collector` and `tactician`, which play as well as the search but buy relics at random or relic-first, keep it 12–21%.
   - `expert` and `builder` keep it 44–56%.
 
-The details are in the [Playtest 4 report](balance-playtest-4.md).
+The details are in the [Playtest 4 report](balance-playtest-4.md), which also has the figures under the curio case.
+
+## The curio case
+
+The figures above were found with the old counter, which set out about a dozen wares a visit. The Workshop is now a curio case of four bays, with a restock, so the lab ran the shoppers again under Playtest 2, on seeds 1–36. Attempts won:
+
+| Workshop | `newcomer` | `casual` | `expert` |
+| --- | --- | --- | --- |
+| The old counter | 19/36 | 28/36 | 31/36 |
+| The case, never restocked | 6/36 | 7/36 | 24/36 |
+| The case, restocked when nothing suits | 6/36 | 21/36 | 29/36 |
+| The case with a second relic in the fourth bay about a third of the time, restocked | **14/36** | **24/36** | **34/36** |
+| The same, with the first restock of a visit at $1 | 15/36 | 23/36 | 32/36 |
+
+Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). A cheaper first restock made no difference the lab could see, so a restock still costs $2, then $4, $6 and so on.
+
+The case was chosen on seeds 1–36. On the fresh seeds (101–172) it is still harder than the old counter, by about 20 points for each shopper:
+
+| Practitioner | The old counter | The case as it stands |
+| --- | --- | --- |
+| `newcomer` | 48/72 (67%) | 31/72 (43%) |
+| `casual` | 62/72 (86%) | 48/72 (67%) |
+| `expert` | 68/72 (94%) | 54/72 (75%) |
+
+Most of the case's losses come at the Ninth: 13, 13 and 14 of them. The shoppers still meet the question's terms (often for those who buy sensibly, about half the time for those who don't, and late). But Playtest 2's curve was set against the old counter, and its Ninth is now harder than it was meant to be.
 
 ## Caveats
 
