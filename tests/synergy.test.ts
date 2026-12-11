@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { engravingMark, relicSvg, stoneSvg } from '../src/art';
 import { boardOf, emptyBoard } from '../src/game/board';
-import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, formationBonus } from '../src/game/defs';
+import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, formationBonus, relicOfferWeights } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import {
@@ -228,13 +228,21 @@ describe('formation and identity relics', () => {
 describe('intrinsic and enhancement relics', () => {
   it('lets Brotherhood, Communion, and The Menagerie fire together', () => {
     const scored = play([
-      [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
+      [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
       [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'ruby' })],
     ], { relics: ['brotherhood', 'communion', 'the-menagerie'] });
-    // Brotherhood ×3 (all three carry Mercury), Communion ×2, The Menagerie ×2.
-    expect(scored.mills[0]?.factor).toBe(12);
-    expect(scored.points).toBe(360);
+    // Brotherhood ×3 (all three carry Mercury), Communion ×2, The Menagerie ×3.
+    expect(scored.mills[0]?.factor).toBe(18);
+    expect(scored.points).toBe(540);
+
+    // A plain Stone among the three keeps The Menagerie out.
+    const plain = play([
+      [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
+      [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
+      [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'ruby' })],
+    ], { relics: ['the-menagerie'] });
+    expect(plain.relics).not.toContain('the-menagerie');
   });
 
   it('pays The Unremarkable and The Unadorned on ordinary stones, enhanced or not', () => {
@@ -734,9 +742,11 @@ describe('shop, services, and a played action', () => {
         state = restockShop({ ...state, money: 99 }).state;
       }
     }
-    expect(counts.common).toBeGreaterThan(counts.uncommon);
-    expect(counts.uncommon).toBeGreaterThan(counts.rare);
-    expect(counts.rare).toBeGreaterThan(counts.legendary);
+    // Offers follow the preset's odds: the likelier rarity turns up more often, and none is left out.
+    const likeliest = [...relicOfferWeights()].sort((a, b) => b.weight - a.weight).map((row) => row.rarity);
+    for (let index = 0; index + 1 < likeliest.length; index++) {
+      expect(counts[likeliest[index]]).toBeGreaterThan(counts[likeliest[index + 1]]);
+    }
     expect(counts.legendary).toBeGreaterThan(0);
 
     const owned = RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity !== 'legendary');
@@ -1037,15 +1047,15 @@ describe('extreme builds', () => {
     expect(sworn.points).toBe(405);
 
     const collector = play([
-      [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
+      [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
       [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'void', rarity: 'legendary' })],
     ], { relics: ['the-menagerie', 'brotherhood', 'communion', 'the-collector', 'the-collectors-eye', 'sympathetic-cut'] });
     expect(collector.relics).toEqual(expect.arrayContaining([
       'the-menagerie', 'brotherhood', 'communion', 'the-collector', 'the-collectors-eye', 'sympathetic-cut',
     ]));
-    // The Menagerie ×2, Brotherhood ×3 on the shared Mercury, Communion ×2.
-    expect(collector.mills[0]?.factor).toBe(12);
+    // The Menagerie ×3, Brotherhood ×3 on the shared Mercury, Communion ×2.
+    expect(collector.mills[0]?.factor).toBe(18);
 
     const merchant = play([
       [0, piece('g', { intrinsic: 'gold', rarity: 'uncommon', type: 'golden' })],

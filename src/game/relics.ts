@@ -170,7 +170,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-menagerie',
     name: 'The Menagerie',
     rarity: 'uncommon',
-    effect: 'A direct mill of three different innate stone types scores ×2.',
+    effect: 'A direct mill of three different innate types, none of them a plain Stone, scores ×3.',
   },
   'the-unremarkable': {
     id: 'the-unremarkable',

@@ -1118,8 +1118,9 @@ function multiplierList(
     const current = stones.map((stone) => stone.id).sort().join(',');
     if (previousCast && previousCast !== current) multipliers.push({ label: 'The Second Draft', factor: 3, relic: 'the-second-draft' });
   }
-  if (hasRelic(query.relics, 'the-menagerie') && new Set(stones.map((stone) => intrinsicOf(stone))).size === 3) {
-    multipliers.push({ label: 'The Menagerie', factor: 2, relic: 'the-menagerie' });
+  const innate = stones.map((stone) => intrinsicOf(stone));
+  if (hasRelic(query.relics, 'the-menagerie') && new Set(innate).size === 3 && !innate.includes('stone')) {
+    multipliers.push({ label: 'The Menagerie', factor: 3, relic: 'the-menagerie' });
   }
   const wildCount = stones.filter((stone, index) => isWildStone(stone, wilds[index] === true, (query.instrument?.wildIds ?? []).includes(stone.id), !sup(query).inscriptions)).length;
   if (wildCount === 2 && hasRelic(query.relics, 'the-wild-court')) multipliers.push({ label: 'The Wild Court', factor: 3, relic: 'the-wild-court' });

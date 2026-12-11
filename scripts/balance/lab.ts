@@ -13,7 +13,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
-import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
+import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
 import { grantRelic, restartRound } from '../../src/game/game';
 import { OMEN_POOLS } from '../../src/game/omens';
 import type { BoardId, InstrumentId, RelicId } from '../../src/game/types';
@@ -148,6 +148,7 @@ const HELP = `Ninefold balance lab
                          tactician       plays well, buys relics and inscriptions as they come (not in the default five)
                          drifter         plays well, shops at random (not in the default five)
                          collector       plays well, buys random relics and nothing else (not in the default five)
+                         casual-collector plays one action ahead, buys random relics and nothing else (not in the default five)
                          builder         plays well, weighs every ware against the build and spends freely (not in the default five)
                          random          does anything: random actions, random wares (not in the default five)
   --ceilings <list>    practitioners who play every action of every Measure, to see how far the stones go; default hoarder
@@ -260,6 +261,12 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     startingBags: base.startingBags.map((bag) => ({ counts: [...bag.counts] as [number, number, number], weight: bag.weight })),
     startingNatures: base.startingNatures.map((row) => ({ ...row })),
     clearReward: { ...base.clearReward },
+    relicPrices: { ...base.relicPrices },
+    // Spelled out even for a preset with the standard odds: the worker lays this over the default preset,
+    // whose own odds would otherwise stand in.
+    relicOdds: base.relicOdds
+      ? { ...base.relicOdds }
+      : (Object.fromEntries(RELIC_OFFER_WEIGHTS.map(({ rarity, weight }) => [rarity, weight])) as BalanceConfig['relicOdds']),
   };
   for (const set of sets) {
     const [key, value] = set.split('=');

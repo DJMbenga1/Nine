@@ -4,10 +4,12 @@ import {
   BALANCE_PRESETS,
   DEFAULT_BALANCE,
   HOURGLASS_ACTIONS,
+  RELIC_OFFER_WEIGHTS,
   balanceId,
   useBalance,
   actionsForRound,
   measureTargetExact,
+  relicOfferWeights,
   relicPrice,
   targetExactForRound,
   targetForRound,
@@ -239,6 +241,23 @@ describe('balance presets', () => {
       const bought = buyRelic({ ...shop, money: price }, offer);
       expect(bought.ok).toBe(true);
       expect(bought.state.money).toBe(0);
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
+  });
+
+  it('offers fewer common relics under Playtest 4, and the original odds elsewhere', () => {
+    expect(BALANCE_PRESETS['playtest-4'].relicOdds).toEqual({ common: 30, uncommon: 40, rare: 25, legendary: 5 });
+    expect(useBalance('playtest-4')).toBe(true);
+    try {
+      expect(relicOfferWeights()).toEqual([
+        { rarity: 'common', weight: 30 },
+        { rarity: 'uncommon', weight: 40 },
+        { rarity: 'rare', weight: 25 },
+        { rarity: 'legendary', weight: 5 },
+      ]);
+      expect(useBalance('playtest-3')).toBe(true);
+      expect(relicOfferWeights()).toEqual(RELIC_OFFER_WEIGHTS);
     } finally {
       useBalance(DEFAULT_BALANCE);
     }

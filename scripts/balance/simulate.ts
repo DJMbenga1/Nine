@@ -44,6 +44,8 @@ export const POLICIES: Record<string, Policy> = {
   drifter: { name: 'drifter', play: 'beam', width: 8, shop: 'random', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays well, buys random relics and nothing else, restocking to find more: no stones, inscriptions or studies. */
   collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6, restock: { most: 4, reserve: 3 } },
+  /** Plays like a newcomer, buys random relics and nothing else: the ordinary player who shops without a plan. */
+  'casual-collector': { name: 'casual-collector', play: 'greedy', shop: 'relics', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays well and shops for the build: weighs every ware against what it holds and spends more freely than the expert. */
   builder: { name: 'builder', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 6, threshold: 0.005, restock: { most: 4, reserve: 3 } },
 };

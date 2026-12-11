@@ -207,7 +207,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-4': {
     label: 'Playtest 4',
-    note: 'Relics priced by rarity ($5, $7, $10, $15), fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
+    note: 'Relics priced by rarity ($5, $7, $10, $15) and offered less often as commons, fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
     targets: [100, 160, 240, 390, 610, 900, 1150, 1280, 1550],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
     hollowNinthTarget: 620,
@@ -217,6 +217,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
     relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
+    relicOdds: { common: 30, uncommon: 40, rare: 25, legendary: 5 },
   },
   'playtest-3': {
     label: 'Playtest 3',
@@ -299,13 +300,19 @@ export function useBalance(choice: string | Partial<BalanceConfig>): boolean {
   if (typeof choice === 'string') {
     const preset = BALANCE_PRESETS[choice];
     if (!preset) return false;
-    Object.assign(BALANCE, copyBalance(preset));
+    replaceBalance(copyBalance(preset));
     balanceId = choice;
     return true;
   }
-  Object.assign(BALANCE, copyBalance({ ...BALANCE_PRESETS[DEFAULT_BALANCE], ...choice }));
+  replaceBalance(copyBalance({ ...BALANCE_PRESETS[DEFAULT_BALANCE], ...choice }));
   balanceId = 'custom';
   return true;
+}
+
+/** Swap every field, so an optional one the new balance leaves out (relicOdds) does not linger from the last. */
+function replaceBalance(next: BalanceConfig): void {
+  for (const key of Object.keys(BALANCE) as (keyof BalanceConfig)[]) delete BALANCE[key];
+  Object.assign(BALANCE, next);
 }
 
 export const PRICES = {
