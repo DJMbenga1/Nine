@@ -3348,7 +3348,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       art: relicMedallion(item.id, offer),
       rule: def.effect,
-      price: PRICES.relic, sold: item.sold, why: short(PRICES.relic), verb: 'Buy', placard: 'kept beside your board',
+      price: BALANCE.relicPrice, sold: item.sold, why: short(BALANCE.relicPrice), verb: 'Buy', placard: 'kept beside your board',
     };
   }
   if (kind === 'engraving') {

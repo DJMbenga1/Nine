@@ -25,7 +25,7 @@ npm run preview   # serve the production build
 
 ## Balance playtest build
 
-Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones and the money for keeping a Measure. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 2**, and a playtest can choose another in the address, with no rebuild:
+Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones, the money for keeping a Measure and the price of a relic. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 2**, and a playtest can choose another in the address, with no rebuild:
 
 | Preset | Address | What it is |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ A Ninth under The Hollow asks 1250, with its relics still silent. Beyond the Nin
 
 **Playtest notes.** A preset chosen in the address is named on the closing record ("Seed 123 · Playtest 1 balance") and in the debug panel. With `?balance=` in the address, or the debug panel on, the closing record also has a **Copy playtest notes** key: it copies a Markdown table of the Attempt, one row a Measure (its challenge, target, score, actions used, money spent in the Workshop after it, and what was bought), ready to paste into a message or an issue. The same table is printed in the browser console.
 
-**The balance lab.** `npm run balance` plays thousands of Attempts headless, with scripted practitioners who never shop and ones who do, and reports how far each gets under a preset or any variation of it. How Playtest 2 was found, and how to check a new preset, is in [docs/balance-lab.md](docs/balance-lab.md).
+**The balance lab.** `npm run balance` plays thousands of Attempts headless, with scripted practitioners who never shop and ones who do, and reports how far each gets under a preset or any variation of it. Its controlled trials grant each relic before Measure I, and replay each Omen and Affliction from the same build and draw, to measure what each is worth. How Playtest 2 was found, and how to check a new preset, is in [docs/balance-lab.md](docs/balance-lab.md).
 
 ## How an Attempt works
 

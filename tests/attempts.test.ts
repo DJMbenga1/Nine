@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_IDS, boardOf, type BoardGeometry } from '../src/game/board';
 import { closedPoints } from '../src/game/challenge';
-import { ENGRAVING_DEFS, PRICES } from '../src/game/defs';
+import { BALANCE, ENGRAVING_DEFS, PRICES } from '../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -97,7 +97,7 @@ function choose(state: GameState, geometry: BoardGeometry, at: number[][]): { re
 function shop(state: GameState, at: number[][]): GameState {
   if (state.phase !== 'shop' || !state.shop) return state;
   for (let index = 0; index < (state.shop?.relics.length ?? 0); index++) {
-    if (state.shop!.relics[index].sold || state.money < PRICES.relic) continue;
+    if (state.shop!.relics[index].sold || state.money < BALANCE.relicPrice) continue;
     const bought = buyRelic(state, index);
     if (bought.ok) state = bought.state;
   }

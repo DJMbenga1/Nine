@@ -426,13 +426,13 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
   const offer = state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  if (state.money < PRICES.relic) return fail(state, 'funds');
+  if (state.money < BALANCE.relicPrice) return fail(state, 'funds');
   if (state.relics.includes(offer.id)) return fail(state, 'relic-owned');
 
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
   shop.relics[offerIndex] = { ...offer, sold: true };
-  const paid = pay(state, PRICES.relic);
+  const paid = pay(state, BALANCE.relicPrice);
   return {
     ok: true,
     state: {

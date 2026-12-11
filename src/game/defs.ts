@@ -153,6 +153,8 @@ export interface BalanceConfig {
   startingNatures: readonly { rarity: Rarity; weight: number }[];
   /** Paid for keeping a Measure: base, plus $1 for every two unused actions up to the cap. */
   clearReward: { base: number; cap: number };
+  /** The price of every relic in the Workshop, whatever its rarity. */
+  relicPrice: number;
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -186,6 +188,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
+    relicPrice: 5,
   },
   'playtest-2-steep': {
     label: 'Playtest 2, steep',
@@ -198,6 +201,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
+    relicPrice: 5,
   },
   'playtest-1': {
     label: 'Playtest 1',
@@ -210,6 +214,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
+    relicPrice: 5,
   },
   original: {
     label: 'Original',
@@ -222,6 +227,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     startingBags: STANDARD_BAGS,
     startingNatures: STANDARD_NATURES,
     clearReward: { base: 7, cap: 3 },
+    relicPrice: 5,
   },
 };
 
@@ -263,7 +269,6 @@ export function useBalance(choice: string | Partial<BalanceConfig>): boolean {
 
 export const PRICES = {
   stone: 3,
-  relic: 5,
   mastery: 4,
   carve: 3,
   cull: 4,
