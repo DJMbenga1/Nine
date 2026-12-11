@@ -3407,7 +3407,9 @@ function shelfNote(model: Model, kind: WareKind): string {
   if (kind === 'stone') lines.push('You choose which of your stones takes it, then pay. A stone can carry more than one inscription.');
   if (kind === 'relic') {
     lines.push('Kept beside your board for the rest of the Attempt.');
-    if (BALANCE.relicPriceStep > 0) lines.push(`Each relic you hold makes the next $${BALANCE.relicPriceStep} dearer: the next is $${relicPriceFor(model)}.`);
+    if (BALANCE.relicPriceStep > 0) lines.push(`Each relic you hold makes the next $${BALANCE.relicPriceStep} dearer.`);
+    if (BALANCE.relicPriceRise > 0) lines.push(`Relics are $${BALANCE.relicPriceRise} dearer at each visit.`);
+    if (BALANCE.relicPriceStep > 0 || BALANCE.relicPriceRise > 0) lines.push(`Today a relic costs $${relicPriceFor(model)}.`);
     const extra = model.challenge.extraRelics;
     if (extra > 0) lines.push(`${extra === 1 ? 'One more relic is' : `${extra} more relics are`} on the shelf, for the Omen overcome.`);
   }

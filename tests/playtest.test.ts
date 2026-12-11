@@ -247,6 +247,25 @@ describe('balance presets', () => {
     }
   });
 
+  it('can make relics dearer at each Workshop visit', () => {
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPriceRise).toBe(0);
+    useBalance({ relicPrice: 5, relicPriceRise: 2 });
+    try {
+      const shop = setTarget(createRun(5), 0);
+      expect(shop.round).toBe(1);
+      expect(relicPriceFor(shop)).toBe(5);
+      const later = { ...shop, round: 4, relics: [], money: 10 };
+      expect(relicPriceFor(later)).toBe(11);
+      const offer = later.shop!.relics.findIndex((item) => !item.sold);
+      expect(buyRelic(later, offer).ok).toBe(false);
+      const bought = buyRelic({ ...later, money: 11 }, offer);
+      expect(bought.ok).toBe(true);
+      expect(bought.state.money).toBe(0);
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
+  });
+
   it('puts a chosen preset in play for the next Attempt, its Ninth, its Hollow and its rule text', () => {
     expect(useBalance('playtest-1')).toBe(true);
     expect(balanceId).toBe('playtest-1');
