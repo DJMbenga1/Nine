@@ -177,12 +177,14 @@ export function denScene(seed = 5): string {
       blocks += roughPoly([{ x, y }, { x: x + w, y }, { x: x + w, y: y + 58 }, { x, y: y + 58 }], r, 2);
     }
   }
-  const hangers = `
-    <path d="${roughLine(300, 0, 300, 120, r, 1)}" stroke="${INK.umber}" stroke-width="3"/>
-    <g class="cage"><path d="${roughPoly([{ x: 270, y: 120 }, { x: 330, y: 120 }, { x: 336, y: 196 }, { x: 264, y: 196 }], r, 1)}" fill="none" stroke="${INK.brass}" stroke-width="3"/>
+  // The cage sways on its own layer. It is drawn last: anything painted after a moving part that
+  // overlaps it has to be lifted onto a layer of its own, and the light pools and shelves are large.
+  const chain = `<path d="${roughLine(300, 0, 300, 120, r, 1)}" stroke="${INK.umber}" stroke-width="3"/>`;
+  const cage = `<g class="cage"><path d="${roughPoly([{ x: 270, y: 120 }, { x: 330, y: 120 }, { x: 336, y: 196 }, { x: 264, y: 196 }], r, 1)}" fill="none" stroke="${INK.brass}" stroke-width="3"/>
     ${[282, 294, 306, 318].map((bx) => `<path d="${roughLine(bx, 122, bx + (bx - 300) * 0.2, 196, r, 0.6)}" stroke="${INK.brass}" stroke-width="1.6"/>`).join('')}
     <path d="M270 120 Q300 92 330 120" fill="none" stroke="${INK.brass}" stroke-width="3"/>
-    <path d="${roughCircle(300, 178, 10, r, 1, 10)}" fill="${INK.umber}"/><path d="M296 186 l-3 8 M304 186 l3 8" stroke="${INK.umber}" stroke-width="1.5"/></g>
+    <path d="${roughCircle(300, 178, 10, r, 1, 10)}" fill="${INK.umber}"/><path d="M296 186 l-3 8 M304 186 l3 8" stroke="${INK.umber}" stroke-width="1.5"/></g>`;
+  const hangers = `${chain}
     <path d="${roughLine(1290, 0, 1290, 80, r, 1)}" stroke="${INK.umber}" stroke-width="3"/>
     ${[0, 1, 2, 3, 4].map((i) => `<path d="${roughLine(1290, 80, 1270 + i * 10, 150 + r() * 30, r, 3)}" stroke="${INK.verdigris}" stroke-width="3" stroke-linecap="round"/>`).join('')}
   `;
@@ -197,6 +199,7 @@ export function denScene(seed = 5): string {
     <g class="den-wear" id="den-wear"></g>
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
+    ${cage}
   </svg>
   <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
 }
