@@ -414,18 +414,101 @@ export interface ShopStockOffer {
   sold: boolean;
 }
 
+/** The lists a ware can stand in. The case shows them together; they stay apart for buying and rules. */
+export type ShopWareKind = 'stock' | 'relic' | 'stone' | 'service' | 'engraving' | 'mastery';
+
+/** One of the case's ordinary bays: the list its ware stands in, and where in that list. */
+export interface ShopBay {
+  kind: ShopWareKind;
+  offer: number;
+  /**
+   * How the ware was drawn, for the developer's report only: plainly, or with the practitioner's
+   * leanings weighed in. A ware drawn for a bay whose own categories had nothing left is a stand-in.
+   */
+  how: 'ordinary' | 'adaptive';
+  standIn?: boolean;
+}
+
+/** What a Workshop visit has already allowed. A restock replaces wares, never these. */
+export interface ShopVisit {
+  /** Restocks paid for this visit. The next costs more. */
+  restocks: number;
+  /** A study was bought this visit. One study a visit, whatever the case holds after a restock. */
+  studied: boolean;
+  /** Services done this visit, the cull included. Each service is done once a visit. */
+  served: ServiceId[];
+}
+
 export interface Shop {
+  /** Inscriptions in the case. */
   stones: ShopStoneOffer[];
-  /** Two stones for sale. They are not inscriptions. */
+  /** Stones for sale. They are not inscriptions. */
   stock: ShopStockOffer[];
+  /** The case's ordinary relic. Relics an Omen earned are kept apart, in `bonus`. */
   relics: ShopRelicOffer[];
   engravings: ShopEngravingOffer[];
   mastery: ShopMasteryOffer[];
   /**
-   * The workshop's services. A cull is always first, so a stone can be removed on any visit; after
-   * it comes one other service, when any has a valid target. Each is done once a visit.
+   * The cull is always first and is kept apart from the case, so a stone can be removed on any
+   * visit; after it comes the case's service, when one of its bays holds a service.
    */
   services: ShopServiceOffer[];
+  /**
+   * The case's ordinary bays, in order, each pointing into one of the lists above. A restock draws
+   * them all again. Shops built before bays existed have none and show every list instead.
+   */
+  bays?: ShopBay[];
+  /** Relics earned by an Omen overcome. They stay through every restock until bought or the visit ends. */
+  bonus?: ShopRelicOffer[];
+  /** Missing on shops built before visits were tracked: nothing has been allowed yet. */
+  visit?: ShopVisit;
+}
+
+/**
+ * Words for what a ware works with, shared by the practitioner's record, the build in hand and every
+ * ware the Workshop can offer. `src/game/tags.ts` documents each one and gives every ware its tags.
+ */
+export type SynergyTag =
+  | FormationId
+  | 'move'
+  | 'place'
+  | 'isolated'
+  | 'shared'
+  | 'sparse'
+  | 'crowded'
+  | 'tenure'
+  | 'fresh-line'
+  | 'repeat-line'
+  | 'resonance'
+  | 'high-value'
+  | 'growth'
+  | 'inscribed'
+  | 'uninscribed'
+  | 'retrigger'
+  | 'engraved'
+  | 'mastery'
+  | 'bag-small'
+  | 'bag-large'
+  | 'variety'
+  | OrdinaryColor
+  | 'mono'
+  | 'polychrome'
+  | 'wild'
+  | 'economy'
+  | 'actions'
+  | 'instrument'
+  | `innate:${IntrinsicId}`;
+
+export type TagWeights = Partial<Record<SynergyTag, number>>;
+
+/**
+ * What the practitioner has been doing successfully this Attempt, as evidence per tag. It is never
+ * shown. Evidence from the Measure in play waits in `pending`: it is banked when the Measure is kept
+ * and dropped if the Measure is begun again. Banked evidence fades as Measures pass.
+ */
+export interface Affinity {
+  banked: TagWeights;
+  pending: TagWeights;
 }
 
 export type FormationLevels = Record<FormationId, number>;
@@ -497,6 +580,8 @@ export interface GameState {
   memory: RoundMemory;
   /** Omens, Afflictions and the schedule that places them. */
   challenge: ChallengeState;
+  /** The practitioner's leanings this Attempt, read by the Workshop. Missing on older states: none yet. */
+  affinity?: Affinity;
 }
 
 export interface StonePart {

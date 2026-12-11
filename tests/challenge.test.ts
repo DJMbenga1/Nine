@@ -653,7 +653,9 @@ describe('rewards, reveals and the Attempt', () => {
     expect(paid.challenge.overcome).toEqual([3]);
     expect(paid.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.lesser);
     expect(paid.money).toBe(money + paid.lastReward + CHALLENGE_CONFIG.rewards.lesser);
-    expect(paid.shop?.relics).toHaveLength(2);
+    // The case holds its one relic; a Lesser Omen earns no relic of its own.
+    expect(paid.shop?.relics).toHaveLength(1);
+    expect(paid.shop?.bonus).toHaveLength(0);
 
     state = reach(paid, 5);
     state = setTarget(state, 0);
@@ -662,7 +664,10 @@ describe('rewards, reveals and the Attempt', () => {
     state = setTarget(state, 0);
     expect(state.challenge.overcome).toEqual([3, 6]);
     expect(state.challenge.lastReward).toBe(CHALLENGE_CONFIG.rewards.greater);
-    expect(state.shop?.relics).toHaveLength(3);
+    // A Greater Omen earns a relic that stands apart from the case.
+    expect(state.shop?.relics).toHaveLength(1);
+    expect(state.shop?.bonus).toHaveLength(1);
+    expect(state.shop?.relics[0].id).not.toBe(state.shop?.bonus?.[0].id);
     expect(state.challenge.revealed).toEqual([3, 6, 9]);
 
     state = reach(state, 9);
@@ -676,7 +681,8 @@ describe('rewards, reveals and the Attempt', () => {
     const before = state.money;
     state = setTarget(state, 0);
     expect(state.money).toBe(before + state.lastReward + CHALLENGE_CONFIG.rewards.endless);
-    expect(state.shop?.relics).toHaveLength(3);
+    expect(state.shop?.relics).toHaveLength(1);
+    expect(state.shop?.bonus).toHaveLength(1);
   });
 
   it('survives a round trip through JSON, mid-Measure', () => {

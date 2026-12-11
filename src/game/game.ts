@@ -22,11 +22,7 @@ import {
   MIN_BAG,
   PRICES,
   STARTING_BAGS,
-  RELIC_DEFS,
   RELIC_IDS,
-  RELIC_OFFER_WEIGHTS,
-  SERVICE_IDS,
-  SPECIAL_TYPES,
   STARTING_ACTIONS,
   STARTING_MONEY,
   clearReward,
@@ -37,10 +33,12 @@ import {
   targetForRound,
 } from './defs';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
-import { intrinsicOf, rollIntrinsic, rollStockStone } from './intrinsic';
+import { bank, emptyAffinity, forgetPending, invest, observe } from './affinity';
+import { intrinsicOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
+import { openInventory, restockCost, rollBays, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -141,6 +139,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     shop: null,
     memory: emptyMemory(geometry),
     challenge,
+    affinity: emptyAffinity(),
   };
   return beginRound(state);
 }
@@ -361,6 +360,7 @@ export function buyStock(state: GameState, offerIndex: number): ActionResult {
   const shop = cloneShop(state.shop);
   shop.stock[offerIndex] = { ...offer, sold: true };
   const paid = pay(state, offer.price);
+  const affinity = invest(state.affinity, wareTags(state.shop, 'stock', offerIndex));
   const stone = inherit(state, {
     ...offer.stone,
     id: minted.id,
@@ -373,6 +373,7 @@ export function buyStock(state: GameState, offerIndex: number): ActionResult {
       money: paid.money,
       memory: paid.memory,
       shop,
+      affinity,
       bag: [...minted.state.bag, stone],
     },
   };
@@ -391,12 +392,13 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
   const shop = cloneShop(state.shop);
   shop.stones[offerIndex] = { ...offer, sold: true };
   const paid = pay(state, PRICES.stone);
+  const affinity = invest(state.affinity, wareTags(state.shop, 'stone', offerIndex));
   return {
     ok: true,
     state: remap(
       state,
       (stone) => (stone.id === stoneId ? cutStone(stone, offer.type, hasRelic(state.relics, 'the-lapidary')) : stone),
-      { money: paid.money, memory: paid.memory, shop },
+      { money: paid.money, memory: paid.memory, shop, affinity },
     ),
   };
 }
@@ -416,15 +418,20 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number):
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos] = [...engravings[pos], offer.id];
   const paid = pay(state, price);
+  const affinity = invest(state.affinity, wareTags(state.shop, 'engraving', offerIndex));
   return {
     ok: true,
-    state: { ...state, money: paid.money, memory: paid.memory, engravings, shop },
+    state: { ...state, money: paid.money, memory: paid.memory, engravings, shop, affinity },
   };
 }
 
-export function buyRelic(state: GameState, offerIndex: number): ActionResult {
+/**
+ * Buy the case's relic, or with `bonus` one of the relics an Omen earned, which stand apart from the
+ * case and stay through restocks.
+ */
+export function buyRelic(state: GameState, offerIndex: number, bonus = false): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  const offer = state.shop.relics[offerIndex];
+  const offer = bonus ? state.shop.bonus?.[offerIndex] : state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
   if (state.money < PRICES.relic) return fail(state, 'funds');
@@ -432,8 +439,10 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
 
   const relics = [...state.relics, offer.id];
   const shop = cloneShop(state.shop);
-  shop.relics[offerIndex] = { ...offer, sold: true };
+  if (bonus) shop.bonus = (shop.bonus ?? []).map((entry, index) => (index === offerIndex ? { ...entry, sold: true } : entry));
+  else shop.relics[offerIndex] = { ...offer, sold: true };
   const paid = pay(state, PRICES.relic);
+  const affinity = invest(state.affinity, wareTags(state.shop, bonus ? 'bonus' : 'relic', offerIndex));
   return {
     ok: true,
     state: {
@@ -443,6 +452,7 @@ export function buyRelic(state: GameState, offerIndex: number): ActionResult {
       relics,
       relicsAcquired: acquire(state.relicsAcquired, offer.id),
       shop,
+      affinity,
     },
   };
 }
@@ -451,7 +461,8 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.services[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
-  if (offer.sold) return fail(state, 'sold');
+  // Each service once a visit, however often the case is restocked.
+  if (offer.sold || visitOf(state.shop).served.includes(offer.id)) return fail(state, 'sold');
   const price = servicePrice(state, offer.id);
   if (state.money < price) return fail(state, 'funds');
   const target = stoneId ? allStones(state).find((stone) => stone.id === stoneId) ?? null : null;
@@ -463,8 +474,10 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
 
   const shop = cloneShop(state.shop);
   shop.services[offerIndex] = { ...offer, sold: true };
+  shop.visit = { ...visitOf(shop), served: [...visitOf(shop).served, offer.id] };
   const paid = pay(state, PRICES[offer.id], true);
-  let next: GameState = { ...state, money: paid.money, memory: paid.memory, shop };
+  const affinity = invest(state.affinity, wareTags(state.shop, 'service', offerIndex));
+  let next: GameState = { ...state, money: paid.money, memory: paid.memory, shop, affinity };
   if (offer.id === 'carve' && color) {
     const minted = mintStone(next);
     next = { ...minted.state, bag: [...minted.state.bag, inherit(state, ordinaryStone(minted.id, color))] };
@@ -485,10 +498,12 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.mastery[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
-  if (offer.sold || state.shop.mastery.some((entry) => entry.sold)) return fail(state, 'sold');
+  // One study a visit, however often the case is restocked.
+  if (offer.sold || visitOf(state.shop).studied || state.shop.mastery.some((entry) => entry.sold)) return fail(state, 'sold');
   if (state.money < PRICES.mastery) return fail(state, 'funds');
   const shop = cloneShop(state.shop);
   shop.mastery[offerIndex] = { ...offer, sold: true };
+  shop.visit = { ...visitOf(shop), studied: true };
   const paid = pay(state, PRICES.mastery);
   return {
     ok: true,
@@ -498,8 +513,25 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
       memory: paid.memory,
       mastery: { ...state.mastery, [offer.id]: state.mastery[offer.id] + 1 },
       shop,
+      affinity: invest(state.affinity, wareTags(state.shop, 'mastery', offerIndex)),
     },
   };
+}
+
+/**
+ * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
+ * earned and everything the visit has already allowed stay as they are. The fee rises with each
+ * restock of the visit. It is not a purchase: The Dividend does not count it, The Bargain does not
+ * cover it, and it says nothing about how the practitioner plays.
+ */
+export function restockShop(state: GameState): ActionResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
+  const cost = restockCost(state.shop);
+  if (state.money < cost) return fail(state, 'funds');
+  const paid: GameState = { ...state, money: state.money - cost };
+  const rolled = rollBays(paid, paid.rng, state.shop);
+  const visit = { ...visitOf(rolled.shop), restocks: visitOf(state.shop).restocks + 1 };
+  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit } } };
 }
 
 export function leaveShop(state: GameState): GameState {
@@ -536,6 +568,7 @@ export function restartRound(state: GameState): GameState {
     formationCounts,
     score: 0,
     shop: null,
+    affinity: forgetPending(state.affinity),
     instrument: {
       ...state.instrument,
       knowledge: state.instrument.knowledge - state.instrument.roundKnowledge,
@@ -762,6 +795,7 @@ function commit(
     completedMills: standing(state, board),
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
+  next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
@@ -902,7 +936,13 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     lastReward: omen.money,
     extraRelics: omen.relics,
   };
-  const paid: GameState = { ...state, money: state.money + reward + omen.money, lastReward: reward, challenge };
+  const paid: GameState = {
+    ...state,
+    money: state.money + reward + omen.money,
+    lastReward: reward,
+    challenge,
+    affinity: bank(state.affinity),
+  };
   const banked = bankStones(paid);
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
@@ -923,7 +963,7 @@ function bankStones(state: GameState): GameState {
 }
 
 function openShop(state: GameState): GameState {
-  const rolled = rollShop(state);
+  const rolled = openInventory(state);
   const revealed = [...state.challenge.revealed];
   for (const round of revealsAfter(state.round)) {
     if (challengeFor(state, round).kind === 'omen' && !revealed.includes(round)) revealed.push(round);
@@ -934,43 +974,6 @@ function openShop(state: GameState): GameState {
     upcoming: challengeFor(state, state.round + 1),
   };
   return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
-}
-
-function rollShop(state: GameState): { rng: GameState['rng']; shop: Shop } {
-  const types = shuffle(state.rng, SPECIAL_TYPES);
-  // A Greater Omen, and each Omen Beyond the Ninth, earns an extra relic offer in the next Workshop.
-  const relics = drawRelics(types.rng, state.relics, 2 + Math.max(0, state.challenge.extraRelics));
-  const openEngravings = ENGRAVING_IDS.filter((id) =>
-    state.engravings.some((marks) => !marks.includes(id)),
-  );
-  const engraved = shuffle(relics.rng, openEngravings);
-  const studies = shuffle(engraved.rng, FORMATION_IDS);
-  // A cull is always on the counter; the other service is drawn from the rest.
-  const openServices = SERVICE_IDS.filter((id) => id !== 'cull' && serviceHasTarget(state, id));
-  const services = shuffle(studies.rng, openServices);
-  let rng = services.rng;
-  const stock = [0, 1].map((index) => {
-    const rolled = rollStockStone(rng, `offer-${index}`);
-    rng = rolled.rng;
-    return { stone: rolled.stone, price: rolled.price, sold: false };
-  });
-  return {
-    rng,
-    shop: {
-      stones: types.items.slice(0, 3).map((type) => ({ type, sold: false })),
-      stock,
-      relics: relics.ids.map((id) => ({ id, sold: false })),
-      engravings: engraved.items.slice(0, 2).map((id) => ({ id, sold: false })),
-      mastery: studies.items.slice(0, 2).map((id) => ({ id, sold: false })),
-      services: [{ id: 'cull', sold: false }, ...services.items.slice(0, 1).map((id) => ({ id, sold: false }))],
-    },
-  };
-}
-
-function serviceHasTarget(state: GameState, id: ServiceId): boolean {
-  const stones = allStones(state);
-  if (id === 'carve') return true;
-  return stones.length > 0;
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {
@@ -1222,6 +1225,9 @@ function cloneShop(shop: Shop): Shop {
     engravings: shop.engravings.map((offer) => ({ ...offer })),
     mastery: shop.mastery.map((offer) => ({ ...offer })),
     services: shop.services.map((offer) => ({ ...offer })),
+    ...(shop.bays ? { bays: shop.bays.map((bay) => ({ ...bay })) } : {}),
+    ...(shop.bonus ? { bonus: shop.bonus.map((offer) => ({ ...offer })) } : {}),
+    ...(shop.visit ? { visit: { ...shop.visit, served: [...shop.visit.served] } } : {}),
   };
 }
 
@@ -1360,47 +1366,6 @@ function instrumentHelped(
   if (id === 'prism') return settled.instrument.wilds.some((wild) => !state.instrument.wilds.includes(wild));
   if (id === 'reckoner') return settled.instrument.knowledge > state.instrument.knowledge;
   return false;
-}
-
-function drawRelics(rng: Rng, owned: readonly RelicId[], count: number): { rng: Rng; ids: RelicId[] } {
-  let cursor = rng;
-  const ids: RelicId[] = [];
-  let eligible = RELIC_IDS.filter((id) => !owned.includes(id));
-  for (let slot = 0; slot < count && eligible.length > 0; slot++) {
-    const drawn = drawRelic(cursor, eligible);
-    cursor = drawn.rng;
-    if (!drawn.id) break;
-    ids.push(drawn.id);
-    eligible = eligible.filter((id) => id !== drawn.id);
-  }
-  return { rng: cursor, ids };
-}
-
-function drawRelic(rng: Rng, eligible: readonly RelicId[]): { rng: Rng; id: RelicId | null } {
-  let cursor = rng;
-  let rows = RELIC_OFFER_WEIGHTS.filter((row) => eligible.some((id) => RELIC_DEFS[id].rarity === row.rarity));
-  while (rows.length > 0) {
-    const total = rows.reduce((sum, row) => sum + row.weight, 0);
-    const drawn = nextInt(cursor, total);
-    cursor = drawn.rng;
-    let acc = 0;
-    let rarity = rows[0].rarity;
-    for (const row of rows) {
-      acc += row.weight;
-      if (drawn.value < acc) {
-        rarity = row.rarity;
-        break;
-      }
-    }
-    const pool = eligible.filter((id) => RELIC_DEFS[id].rarity === rarity);
-    if (pool.length === 0) {
-      rows = rows.filter((row) => row.rarity !== rarity);
-      continue;
-    }
-    const choice = nextInt(cursor, pool.length);
-    return { rng: choice.rng, id: pool[choice.value] };
-  }
-  return { rng: cursor, id: null };
 }
 
 function fail(state: GameState, reason: string): ActionResult {

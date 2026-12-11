@@ -8,6 +8,7 @@ import {
   leaveShop,
   placeStone,
   previewPlace,
+  restockShop,
   setActions,
   setHoldRound,
   setTarget,
@@ -216,14 +217,19 @@ describe('formations', () => {
 
   it('sells one formation study per visit and keeps the level for the run', () => {
     let state = setTarget(createRun(4), 0);
-    expect(state.shop?.mastery).toHaveLength(2);
+    // The fourth bay holds a study or an engraving; this works a study either way.
+    state = { ...state, money: 10, shop: { ...state.shop!, mastery: [{ id: 'double', sold: false }, { id: 'linked', sold: false }] } };
     const offer = state.shop!.mastery[0].id;
-    state = { ...state, money: 10 };
     const bought = buyMastery(state, 0);
     expect(bought.ok).toBe(true);
     expect(bought.state.mastery[offer]).toBe(2);
     expect(bought.state.money).toBe(6);
+    expect(bought.state.shop?.visit?.studied).toBe(true);
     expect(buyMastery(bought.state, 1).reason).toBe('sold');
+    // A restock keeps the rule: no study is offered again this visit, nor sold.
+    const restocked = restockShop({ ...bought.state, money: 20 }).state;
+    expect(restocked.shop?.mastery).toHaveLength(0);
+    expect(buyMastery({ ...restocked, shop: { ...restocked.shop!, mastery: [{ id: 'simple', sold: false }] } }, 0).reason).toBe('sold');
     const next = leaveShop(bought.state);
     expect(next.mastery[offer]).toBe(2);
     expect(next.formationCounts[offer]).toBe(0);

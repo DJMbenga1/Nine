@@ -1,0 +1,199 @@
+/*
+ * What each ware works with, for the Workshop's quiet weighing of its stock.
+ *
+ * Every ware carries a few tags, each weighted from 0 to 1: how much the ware gains when the
+ * practitioner's play or build leans that way. The same words describe three things:
+ *
+ *   - a ware on offer: what it works with (`STOCK_TAGS`, `INSCRIPTION_TAGS`, `RELIC_TAGS`, …);
+ *   - the build in hand: what the owned relics, engravings, inscriptions, innate types, mastery
+ *     and bag already lean on (`src/game/affinity.ts`, `buildSignals`);
+ *   - the practitioner's record: what has actually scored (`observe`).
+ *
+ * The tags describe the rules as the scoring code implements them, never the wording of a card.
+ * A ware may carry several tags; a broadly useful ware may carry none, and is then simply never
+ * favoured. Weights near 1 mean the ware is built around that thing; near 0.3, that it helps.
+ *
+ * Adding content: give every new relic, inscription, engraving, service, innate type or formation
+ * an entry here. The records are typed as complete, so a missing entry fails to compile. Prefer the
+ * existing tags; add a tag only for a mechanic the game really has, and give it a reading in
+ * `buildSignals` (what in the build shows it) and, if play can show it, in `observe`.
+ *
+ * Tags:
+ *   simple, double, linked, restoration, spectrum, perfect-ring — the formations.
+ *   move, place     — mills completed by moving a stone, or by placing one from the hand.
+ *   isolated        — a mill that shares no point with another standing mill.
+ *   shared          — mills that share points: junctions, overlapping and simultaneous mills.
+ *   sparse, crowded — few stones on the board and vacant neighbours, or occupied neighbours.
+ *   tenure          — stones that stay on their point for many actions.
+ *   fresh-line      — a line scoring for the first time in a Measure.
+ *   repeat-line     — a line scoring again in the same Measure.
+ *   resonance       — mills that send or receive resonance.
+ *   high-value      — value concentrated in single stones with a high base value.
+ *   growth          — permanent base value gained in play.
+ *   inscribed       — stones carrying inscriptions, several or shared.
+ *   uninscribed     — stones carrying none.
+ *   retrigger       — extra activations of a stone.
+ *   engraved        — stones scoring on engraved points.
+ *   mastery         — formation mastery above level 1.
+ *   bag-small, bag-large — a thin, refined collection, or a large one.
+ *   variety         — many different innate types.
+ *   red, blue, green, mono — one ordinary colour concentrated in the collection.
+ *   polychrome      — all three ordinary colours scoring, side by side or in turn.
+ *   wild            — prismatic stones, Prism inscriptions, the Prismatic engraving.
+ *   economy         — money earned in play, or held.
+ *   actions         — more actions in a Measure.
+ *   instrument      — the instrument's own help.
+ *   innate:<type>   — stones of that innate type.
+ */
+import type { EngravingId, FormationId, IntrinsicId, RelicId, ServiceId, StoneType, SynergyTag, TagWeights } from './types';
+
+export const SYNERGY_TAGS: readonly SynergyTag[] = [
+  'simple', 'double', 'linked', 'restoration', 'spectrum', 'perfect-ring',
+  'move', 'place', 'isolated', 'shared', 'sparse', 'crowded', 'tenure', 'fresh-line', 'repeat-line',
+  'resonance', 'high-value', 'growth', 'inscribed', 'uninscribed', 'retrigger', 'engraved', 'mastery',
+  'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
+  'economy', 'actions', 'instrument',
+  'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal',
+];
+
+/** A stone for sale, by its innate type. Its colour is weighed apart, when the stone is drawn. */
+export const STOCK_TAGS: Record<IntrinsicId, TagWeights> = {
+  // An innate Stone only answers to what is built for plain stones; it is the common case.
+  stone: { 'innate:stone': 1 },
+  gold: { 'innate:gold': 1, economy: 0.8 },
+  ruby: { 'innate:ruby': 1, growth: 0.8, 'high-value': 0.4 },
+  ember: { 'innate:ember': 1, retrigger: 0.3 },
+  mirror: { 'innate:mirror': 1, variety: 0.4, retrigger: 0.4 },
+  crown: { 'innate:crown': 1, shared: 1, double: 0.6, linked: 0.6 },
+  void: { 'innate:void': 1, 'high-value': 0.3 },
+  eternal: { 'innate:eternal': 1, retrigger: 1, 'high-value': 0.4 },
+};
+
+/**
+ * Inscriptions. Every inscription also answers a little to builds made of inscriptions, so a
+ * collection built around them (Opal, The Collector's Eye, The Lapidary) finds more of them; a
+ * practitioner who has merely bought some does not.
+ */
+export const INSCRIPTION_TAGS: Record<StoneType, TagWeights> = {
+  ordinary: {},
+  golden: { economy: 1, inscribed: 0.3 },
+  ruby: { growth: 1, 'high-value': 0.5, inscribed: 0.3 },
+  mercury: { move: 1, inscribed: 0.3 },
+  crown: { double: 1, shared: 0.6, inscribed: 0.3 },
+  emerald: { sparse: 1, inscribed: 0.3 },
+  sapphire: { 'fresh-line': 1, inscribed: 0.3 },
+  prism: { wild: 1, polychrome: 0.3, inscribed: 0.3 },
+  amethyst: { resonance: 1, inscribed: 0.3 },
+  onyx: { isolated: 1, simple: 0.7, inscribed: 0.3 },
+  quartz: { mastery: 1, inscribed: 0.3 },
+  opal: { inscribed: 1 },
+  amber: { tenure: 1, growth: 0.6, inscribed: 0.3 },
+  jasper: { growth: 0.8, double: 0.3, linked: 0.3, restoration: 0.3, inscribed: 0.3 },
+  topaz: { resonance: 0.7, economy: 0.8, inscribed: 0.3 },
+  obsidian: { 'repeat-line': 1, restoration: 0.6, inscribed: 0.3 },
+};
+
+export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
+  carve: { 'bag-large': 0.7, mono: 0.5, 'innate:stone': 0.5 },
+  cull: { 'bag-small': 1, mono: 0.5 },
+  dye: { mono: 0.8, polychrome: 0.6 },
+  replicate: { 'high-value': 1, inscribed: 0.8, growth: 0.4, 'bag-large': 0.3 },
+  polish: { 'high-value': 0.8, growth: 0.3 },
+};
+
+/** Engravings. Each also answers a little to a board already cut, as The Chisel does. */
+export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
+  empowered: { engraved: 0.3 },
+  gilded: { economy: 1, engraved: 0.3 },
+  royal: { 'high-value': 0.8, engraved: 0.3 },
+  prismatic: { wild: 1, engraved: 0.3 },
+  infusion: { growth: 1, engraved: 0.3 },
+  momentum: { move: 1, engraved: 0.3 },
+  foundation: { place: 1, engraved: 0.3 },
+  discovery: { 'fresh-line': 1, engraved: 0.3 },
+  conductor: { resonance: 1, engraved: 0.3 },
+  'amplifying-seal': { resonance: 1, engraved: 0.3 },
+  echo: { retrigger: 1, 'high-value': 0.6, engraved: 0.3 },
+  sanctuary: { 'innate:ember': 0.8, tenure: 0.5, engraved: 0.3 },
+  convergence: { shared: 1, double: 0.5, linked: 0.5, engraved: 0.3 },
+  reservoir: { 'repeat-line': 0.8, restoration: 0.6, engraved: 0.3 },
+  anchor: { tenure: 1, engraved: 0.3 },
+  lens: { 'high-value': 1, engraved: 0.3 },
+  'chromatic-seal': { polychrome: 1, engraved: 0.3 },
+  keystone: { crowded: 1, engraved: 0.3 },
+  palimpsest: { 'repeat-line': 1, restoration: 0.6, engraved: 0.3 },
+  crucible: { retrigger: 0.8, growth: 0.8, engraved: 0.3 },
+};
+
+/** Studies, by formation. */
+export const STUDY_TAGS: Record<FormationId, TagWeights> = {
+  simple: { simple: 1, isolated: 0.5, mastery: 0.15 },
+  double: { double: 1, shared: 0.5, mastery: 0.15 },
+  linked: { linked: 1, shared: 0.5, mastery: 0.15 },
+  restoration: { restoration: 1, 'repeat-line': 0.4, mastery: 0.15 },
+  spectrum: { spectrum: 1, polychrome: 0.6, mastery: 0.15 },
+  'perfect-ring': { 'perfect-ring': 1, crowded: 0.3, mastery: 0.15 },
+};
+
+export const RELIC_TAGS: Record<RelicId, TagWeights> = {
+  ouroboros: { restoration: 1 },
+  'twin-crown': { double: 1, shared: 0.5 },
+  'architects-seal': { 'fresh-line': 1 },
+  'opening-move': {},
+  traveler: { move: 1 },
+  brotherhood: { inscribed: 0.7, uninscribed: 0.7 },
+  communion: { inscribed: 1 },
+  'empty-throne': { sparse: 1 },
+  'merchants-coin': { economy: 1, 'fresh-line': 0.6 },
+  'alchemists-eye': { wild: 1 },
+  hourglass: { actions: 1 },
+  'master-mason': {},
+  perpetuity: { resonance: 1 },
+  amplifier: { resonance: 1 },
+  isolation: { isolated: 1, simple: 0.6 },
+  aftershock: { resonance: 1 },
+  'ouroboric-echo': { restoration: 1, resonance: 0.7 },
+  'the-hermit': { sparse: 1 },
+  'first-principles': { simple: 1, isolated: 0.5 },
+  'the-grand-design': { double: 0.5, linked: 0.5, restoration: 0.5, spectrum: 0.3 },
+  'the-ninth-bell': { 'fresh-line': 1 },
+  'the-rosetta-stone': { mastery: 1 },
+  'the-second-draft': { restoration: 1 },
+  'crown-of-rings': { 'perfect-ring': 1 },
+  'threefold-pact': { spectrum: 1, mastery: 0.6, polychrome: 0.5 },
+  'the-menagerie': { variety: 1 },
+  'the-unremarkable': { 'innate:stone': 1 },
+  'second-life': { 'innate:ember': 1 },
+  'hall-of-mirrors': { 'innate:mirror': 1 },
+  'gilded-lineage': { 'innate:gold': 1, economy: 0.6 },
+  redoubled: { 'innate:ruby': 1, growth: 0.6 },
+  'the-last-word': { 'innate:eternal': 1, retrigger: 1 },
+  'the-inheritance': { 'high-value': 1 },
+  'the-collectors-eye': { inscribed: 1 },
+  'the-unadorned': { uninscribed: 1 },
+  'the-single-cut': { inscribed: 0.6 },
+  'the-lapidary': { inscribed: 1, 'high-value': 0.4 },
+  'the-prodigy': { 'high-value': 1, growth: 0.6 },
+  'sympathetic-cut': { inscribed: 1 },
+  'chromatic-bridge': { polychrome: 1, resonance: 0.8 },
+  'ancient-foundation': { tenure: 1 },
+  'the-junction': { shared: 1, double: 0.5, linked: 0.5 },
+  'the-chisel': { engraved: 1 },
+  'the-long-road': { resonance: 1 },
+  'harmonic-crown': { double: 1, resonance: 1 },
+  'the-returning-note': { resonance: 0.8, 'high-value': 0.8, retrigger: 0.5 },
+  'the-collector': { variety: 1 },
+  'crownless-fortune': { economy: 1 },
+  'the-bargain': { economy: 0.5 },
+  'small-fortune': { 'bag-small': 1 },
+  'the-hoarder': { 'bag-large': 1 },
+  'the-dividend': { actions: 0.8, economy: 0.6 },
+  'the-mint': { polychrome: 1, economy: 0.8 },
+  trinity: { polychrome: 1 },
+  monochrome: { mono: 1 },
+  'the-wild-court': { wild: 1 },
+  'the-pendulum': { move: 0.8, place: 0.8 },
+  'the-accompanist': { instrument: 1, actions: 0.7 },
+  'the-unplayed': { mono: 0.8, place: 0.5 },
+  'the-colorless-crown': { wild: 0.8 },
+};
