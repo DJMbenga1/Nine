@@ -384,6 +384,17 @@ export interface ShopLog {
  * Buy what most improves the next Measure for its price, one ware at a time, while a ware still
  * helps by at least `threshold` of the Measure's score. Leaves the Workshop afterwards.
  */
+/**
+ * The gain a relic must promise before a weighing shopper buys it. With no limit on relics it is
+ * the usual bar; when places are limited the bar rises as they fill, from a twentieth of the
+ * outlook on an empty shelf to nearly a seventh with one place left.
+ */
+function relicFloor(state: GameState, base: number, threshold: number): number {
+  const usual = Math.max(1, base * threshold);
+  if (BALANCE.relicSlots === null) return usual;
+  return Math.max(usual, base * (0.05 + (0.1 * state.relics.length) / Math.max(1, BALANCE.relicSlots)));
+}
+
 export function shopByOutlook(state: GameState, opts: { rollouts: number; picks: number; threshold: number }): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
@@ -398,7 +409,8 @@ export function shopByOutlook(state: GameState, opts: { rollouts: number; picks:
       const gain = outlook(bought.state, opts.rollouts, salt) - base;
       if (pick === 0) log.appraisals.push({ kind: purchase.kind, id: purchase.id, price: purchase.price, gain: Math.round(gain) });
       const rate = gain / Math.max(1, purchase.price);
-      if (gain > Math.max(1, base * opts.threshold) && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
+      const floor = purchase.kind === 'relic' ? relicFloor(current, base, opts.threshold) : Math.max(1, base * opts.threshold);
+      if (gain > floor && (!chosen || rate > chosen.rate)) chosen = { purchase, state: bought.state, gain, rate };
     }
     if (!chosen) break;
     log.bought.push({ label: chosen.purchase.label, kind: chosen.purchase.kind, id: chosen.purchase.id, price: chosen.purchase.price, gain: Math.round(chosen.gain) });
