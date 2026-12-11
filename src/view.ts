@@ -677,14 +677,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (stamp === showing) return;
     showing = stamp;
     const facts = shown ? wareFacts(next, shown.kind, shown.offer) : null;
-    face.innerHTML = showFace(facts, !!look);
-    // What does not fit is let go in order, flavor first, rather than cut off mid-line.
+    face.innerHTML = showFace(next, facts, !!look);
+    // What does not fit is let go in order, flavor first, rather than cut off mid-line: then the
+    // words close up, and last the picture shrinks and the purse keeps only its figure.
+    const card = face.parentElement;
+    const over = () => face.scrollHeight > face.clientHeight + 1;
     face.classList.remove('tight', 'tighter');
-    if (face.scrollHeight > face.clientHeight + 1) face.classList.add('tight');
-    if (face.scrollHeight > face.clientHeight + 1) face.classList.add('tighter');
+    card?.classList.remove('squeezed');
+    if (over()) face.classList.add('tight');
+    if (over()) face.classList.add('tighter');
+    if (over()) card?.classList.add('squeezed');
     face.classList.toggle('idle', !facts);
     face.classList.toggle('previewing', !!look);
-    face.parentElement?.classList.toggle('holding', !!facts);
+    card?.classList.toggle('holding', !!facts);
     slot.innerHTML = showKey(facts, !!look);
     root.querySelectorAll<HTMLElement>('.den .ware[data-act]').forEach((ware) => {
       const on = !!chosen && ware.dataset.kind === chosen.kind && Number(ware.dataset.offer) === chosen.offer;
@@ -1304,13 +1309,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /**
    * A paper slip by the purse after each purchase: what was bought, what it cost, and where it went,
-   * read off the ware's own tag and its tray's placard so it always agrees with the counter.
+   * read off the ware itself so it always agrees with the counter.
    */
   function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect) {
     if (!ware) return;
     const name = ware.dataset.name ?? '';
     const price = ware.dataset.price ?? '';
-    const where = ware.closest('.counter-tray')?.querySelector('.placard span')?.textContent?.trim() ?? '';
+    const where = ware.dataset.where ?? '';
     if (!name) return;
     den.querySelectorAll('.sale-slip').forEach((slip) => slip.remove());
     const slip = document.createElement('p');
@@ -3433,8 +3438,8 @@ function softBreak(name: string): string {
  */
 function wareButton(facts: WareFacts, seed: number, chosen: boolean): string {
   const { kind, offer, name, rarity, price, why } = facts;
-  const style = tilt(seed, kind === 'service' || kind === 'mastery' ? 3 : 2.4);
-  const label = `<b class="ware-name">${softBreak(name)}</b>${rarity ? `<i class="rarity ${rarity}">${rarity}</i>` : ''}`;
+  const style = tilt(seed, kind === 'service' || kind === 'mastery' ? 1.6 : 1.2);
+  const label = `<b class="ware-name${/[A-Za-z']{10,}/.test(name) ? ' long' : ''}">${softBreak(name)}</b>`;
   if (facts.sold) {
     return `<div class="ware ${kind}-ware sold" data-kind="${kind}" data-offer="${offer}" style="${style}">
       <span class="object" aria-hidden="true"></span>
@@ -3443,20 +3448,29 @@ function wareButton(facts: WareFacts, seed: number, chosen: boolean): string {
   }
   const figure = price === 0 ? 'free' : `$${price}`;
   return `<button type="button" class="ware ${kind}-ware${why ? ' cannot' : ''}${chosen ? ' chosen' : ''}" data-act="pick-ware" data-kind="${kind}" data-offer="${offer}"
-      data-name="${name}" data-price="${figure}" aria-pressed="${chosen}" aria-label="${name}, ${rarity ? `${rarity} ` : ''}${facts.family.toLowerCase()}, ${figure}${why ? `, ${why}` : ''}" style="${style}">
+      data-name="${name}" data-price="${figure}" data-where="${facts.placard}" aria-pressed="${chosen}" aria-label="${name}, ${rarity ? `${rarity} ` : ''}${facts.family.toLowerCase()}, ${figure}${why ? `, ${why}` : ''}" style="${style}">
       <span class="object" aria-hidden="true">${facts.art}</span>
       <span class="tag" aria-hidden="true"><i class="string"></i>${label}<span class="ware-price"><b>${figure}</b>${why ? `<em>${why}</em>` : ''}</span></span>
     </button>`;
 }
 
-/** The showing card's face: the ware large, what it does, where it goes. */
-function showFace(facts: WareFacts | null, previewing: boolean): string {
+/**
+ * The showing card's face: the ware large, what it does, where it goes. With nothing on it, it is
+ * the Measure's receipt: what was scored and earned, and how the counter works.
+ */
+function showFace(model: Model, facts: WareFacts | null, previewing: boolean): string {
   if (!facts) {
+    const paid = [
+      model.challenge.reward > 0 ? `The Omen overcome paid $${model.challenge.reward} of it.` : '',
+      model.challenge.extraRelics > 0 ? `${model.challenge.extraRelics === 1 ? 'One more relic is' : `${model.challenge.extraRelics} more relics are`} on the counter.` : '',
+      model.millUpgrade > 0 ? `An earlier study still adds +${model.millUpgrade} to every mill.` : '',
+    ].filter(Boolean).join(' ');
+    const target = model.targetExact || String(model.target);
     return `<div class="show-text">
-        <p class="show-eyebrow">On the counter</p>
+        <p class="show-eyebrow">Measure ${roman(model.round)}, complete</p>
         <p class="show-name">Choose a ware</p>
-        <p class="show-rule">Press anything on the counter to lay it on this card, with what it does and where it goes.</p>
-        <p class="show-where">Nothing is paid until you press the key below it.</p>
+        <p class="show-rule">${target !== '0' ? `You scored ${formatPoints(model.scoreExact || model.roundScore)} against ${formatPoints(target)} and earned` : 'You earned'} <b class="show-earned">$${model.lastReward}</b>.${paid ? ` ${paid}` : ''}</p>
+        <p class="show-where">Press anything on the counter to lay it on this card and read what it does. Nothing is paid until you press the key below.</p>
       </div>`;
   }
   return `<div class="show-art ${facts.kind}-art" aria-hidden="true">${facts.art}</div>
@@ -3482,12 +3496,15 @@ function showKey(facts: WareFacts | null, previewing: boolean): string {
     </button>${facts.why ? `<em class="show-why">${facts.why}</em>` : ''}`;
 }
 
-/** One compartment of the counter: a brass placard saying what it sells and where it goes. */
+/**
+ * One compartment of the counter, under a brass placard saying what it sells. Where its wares go is
+ * said on the showing card, so the placard carries only the word.
+ */
 function trayMarkup(kind: string, title: string, where: string, wares: string, seed: number, empty = ''): string {
   const r = rand(seed);
-  const tilt = ((r() - 0.5) * 3).toFixed(2);
+  const tilt = ((r() - 0.5) * 2).toFixed(2);
   return `<section class="counter-tray tray-${kind}" aria-label="${title}: ${where}">
-    <header class="placard" style="--tilt:${tilt}deg"><b>${title}</b><span>${where}</span></header>
+    <header class="placard" style="--tilt:${tilt}deg"><b>${title}</b></header>
     <div class="tray-wares">${wares || `<p class="tray-empty">${empty}</p>`}</div>
   </section>`;
 }
@@ -3499,7 +3516,6 @@ function denWaresMarkup(model: Model): string {
   const chosen = model.ware;
   const tray = (kind: WareKind, base: number) => wareList(model, kind)
     .map((facts) => wareButton(facts, seed + base + facts.offer, chosen?.kind === kind && chosen.offer === facts.offer)).join('');
-  const kept = model.millUpgrade > 0 ? `<p>An earlier study still adds +${model.millUpgrade} to every mill.</p>` : '';
   const shown = chosen ? wareFacts(model, chosen.kind, chosen.offer) : null;
   return `<div class="wares-left">
       ${trayMarkup('stock', 'Stones', 'join your bag', tray('stock', 10), seed + 1)}
@@ -3512,18 +3528,12 @@ function denWaresMarkup(model: Model): string {
       ${trayMarkup('mastery', 'Studies', 'one a visit', tray('mastery', 60), seed + 6)}
     </div>
     <section class="showing${shown ? ' holding' : ''}" id="den-showing" aria-label="The showing card">
-      <div class="show-face${shown ? '' : ' idle'}" id="show-face" aria-live="polite">${showFace(shown, false)}</div>
+      <div class="show-face${shown ? '' : ' idle'}" id="show-face" aria-live="polite">${showFace(model, shown, false)}</div>
       <div class="show-foot">
         <div class="show-key" id="show-key">${showKey(shown, false)}</div>
         <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>
       </div>
     </section>
-    <div class="receipt" style="${tilt(seed + 3, 2)}">
-      <i class="nail" aria-hidden="true"></i>
-      <p>Measure ${roman(model.round)}, complete.</p>
-      <p>Scored ${formatPoints(model.scoreExact || model.roundScore)} against ${formatPoints(model.targetExact || model.target)}.</p>
-      <p>Earned <b>$${model.lastReward}</b>.</p>${model.challenge.reward > 0 ? `<p class="omen-paid">The Omen overcome paid $${model.challenge.reward} of it.</p>` : ''}${model.challenge.extraRelics > 0 ? `<p class="omen-paid">${model.challenge.extraRelics === 1 ? 'One more relic is' : `${model.challenge.extraRelics} more relics are`} on the counter.</p>` : ''}${kept}
-    </div>
     ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}`;
 }
 

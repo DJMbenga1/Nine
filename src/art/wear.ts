@@ -223,8 +223,9 @@ const NOTE_SPOTS: readonly Pt[] = [
   { x: 560, y: 52 }, { x: 1066, y: 52 }, { x: 620, y: 176 }, { x: 1118, y: 166 },
 ];
 
+/** The two shelves on each side; nothing stands on the wall behind the counter's trays. */
 const SHELVES: readonly [number, number, number][] = [
-  [40, 440, 230], [60, 470, 400], [30, 450, 560], [1150, 1560, 220], [1130, 1550, 390], [1160, 1570, 550],
+  [40, 440, 230], [60, 470, 400], [1150, 1560, 220], [1130, 1550, 390],
 ];
 
 const TORCHES: readonly Pt[] = [{ x: 560, y: 330 }, { x: 1040, y: 330 }];
@@ -333,7 +334,7 @@ export function denWear(seed: number, done: number): string {
       back += soot(seed, k) + dust(seed, k);
       if (k === 3) back += smallWeb(442, 244, -1, 34, stream(seed, 'web', k));
       if (k === 6) back += smallWeb(1130, 404, 1, 38, stream(seed, 'web', k));
-      if (k === 8) back += smallWeb(450, 574, -1, 30, stream(seed, 'web', k));
+      if (k === 8) back += smallWeb(450, 414, -1, 30, stream(seed, 'web', k));
     } else {
       back += wallAsh(seed, k);
     }

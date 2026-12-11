@@ -1940,7 +1940,8 @@ button.ware.chosen .object { transform: translateY(-12px); }
   hyphens: auto;
   overflow-wrap: break-word;
 }
-.tag .rarity { display: block; margin-top: 1px; font-size: 14px; letter-spacing: 0; line-height: 1; }
+/* A long word closes up rather than breaking, where it can. */
+.ware-name.long { font-size: clamp(10px, calc(var(--size) * 0.18), 12px); letter-spacing: 0; }
 .ware-price { display: grid; justify-items: center; margin-top: 2px; }
 .ware-price b { font-family: var(--hand); font-weight: 700; font-size: 27px; line-height: 0.95; color: var(--oxblood); }
 .ware-price em { font-family: var(--hand); font-style: normal; font-weight: 600; font-size: 15px; line-height: 1; color: var(--umber); white-space: nowrap; }
@@ -2009,10 +2010,11 @@ button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-off
 .show-look { margin-left: 8px; font-family: var(--hand); font-size: 16px; letter-spacing: 0; color: var(--lapis); }
 .show-name { margin: 0 0 4px; font-family: var(--display); font-size: 25px; line-height: 1.05; color: var(--lacquer); }
 .show-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.3; }
-.show-where { margin: 6px 0 0; padding-top: 5px; border-top: 1px dashed rgba(59, 42, 29, 0.45); font-family: var(--text); font-size: 15px; line-height: 1.28; color: var(--umber); }
+.show-where { clear: both; margin: 6px 0 0; padding-top: 5px; border-top: 1px dashed rgba(59, 42, 29, 0.45); font-family: var(--text); font-size: 15px; line-height: 1.28; color: var(--umber); }
 .show-text .flavor { margin: 6px 0 0; font-family: var(--flavor); font-style: italic; font-size: 14px; line-height: 1.3; color: var(--umber); opacity: 0.85; }
 .show-face.previewing .show-name { color: var(--lapis); }
 .show-face.idle .show-name { color: var(--umber); }
+.show-earned { font-family: var(--figure); color: var(--oxblood); }
 .show-foot {
   display: flex;
   align-items: center;
@@ -2038,6 +2040,10 @@ button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-off
 .show-face.tight .flavor { display: none; }
 .show-face.tighter .show-rule { font-size: 14px; line-height: 1.22; }
 .show-face.tighter .show-where { font-size: 13px; line-height: 1.2; }
+/* Past that, nothing is cut off: the card scrolls. */
+.showing.squeezed .show-art { --show-art: 46px; margin: 2px 10px 2px 0; }
+.showing.squeezed .den-purse span { display: none; }
+.showing.squeezed .show-face { overflow-y: auto; scrollbar-width: thin; }
 .key.show-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.8); }
 .key.show-buy.cannot:hover { background-color: var(--gilt); background-image: var(--tex-gilt); }
 .key.show-buy:not(.cannot) { animation: offer 2.4s steps(2) 1; }
@@ -2056,36 +2062,6 @@ button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-off
 @keyframes offer {
   0%, 100% { box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.7), inset 0 -2px 0 rgba(59, 42, 29, 0.55), 0 3px 0 var(--umber), 3px 6px 0 var(--shade); }
   50% { box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.7), inset 0 -2px 0 rgba(59, 42, 29, 0.55), 0 3px 0 var(--umber), 3px 6px 0 var(--shade), 0 0 0 3px var(--bone), 0 0 0 5px var(--brass); }
-}
-
-/* The round's receipt, spiked on a nail. */
-.receipt {
-  position: absolute;
-  right: 3vw;
-  bottom: calc(3.4vh + 66px);
-  padding: 12px 18px 10px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--lacquer);
-  font-family: var(--hand);
-  font-size: 21px;
-  line-height: 1.04;
-  box-shadow: 4px 6px 0 var(--shade);
-  transform: rotate(var(--tilt, -1deg));
-  clip-path: polygon(0 3%, 6% 0, 12% 3%, 18% 0, 24% 3%, 30% 0, 36% 3%, 42% 0, 48% 3%, 54% 0, 60% 3%, 66% 0, 72% 3%, 78% 0, 84% 3%, 90% 0, 96% 3%, 100% 0, 100% 100%, 0 100%);
-}
-.receipt p { margin: 0; }
-.receipt b { color: var(--oxblood); }
-.receipt .nail {
-  position: absolute;
-  left: 50%;
-  top: 6px;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
-  border-radius: 50%;
-  background: var(--umber);
-  box-shadow: inset 2px 2px 0 rgba(236, 208, 138, 0.5);
 }
 
 /* Your purse, at the foot of the showing card beside the key. His arm comes for it. */
@@ -2483,7 +2459,9 @@ button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-off
   rotate: 1deg;
   pointer-events: auto;
 }
-.omen-notice.clear { opacity: 0.9; }
+.omen-notice.clear { width: auto; opacity: 0.85; padding: 8px 14px 7px; }
+.omen-notice.clear .notice-body { display: none; }
+.omen-notice.clear .notice-head b { font-size: 16px; }
 .omen-notice[class*="tier-"] { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 4px var(--bone), 0 0 0 5px var(--ash), 5px 7px 0 var(--shade); }
 .omen-notice .pin { position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ash); box-shadow: 1px 2px 0 var(--shade); }
 .notice-eyebrow { grid-area: eyebrow; margin: 2px 0 4px; font-family: var(--label); letter-spacing: 0.12em; font-size: 12px; color: var(--ash); text-align: center; }
@@ -2503,7 +2481,6 @@ button.ware:focus-visible .object { outline: 2px dashed var(--gilt); outline-off
 .notice-key:hover { background: var(--gilt); }
 .notice-later { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding: 6px 4px 0; border: 0; border-top: 1px dashed var(--vellum); background: none; color: var(--lacquer); font-family: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
 .notice-later .omen-sign { width: 30px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
-.receipt .omen-paid { font-size: 18px; color: var(--umber); }
 /* Before an Omen the Workshop's torches burn a touch lower, as before the Ninth. */
 .den[data-omen] .flame { animation-duration: 1.5s; }
 .den[data-omen="final"] .mote:nth-child(3n) { display: none; }
@@ -3057,7 +3034,7 @@ body.debug-on .den-leave { right: 276px; }
 /* ───────────── the counter: trays, placards, tags ───────────── */
 
 /* A ware is sized from the room each wing has, so six to a wing sit side by side without crowding. */
-.den-wares { --ware: clamp(44px, min(8.4vh, ((100vw - var(--show-w)) / 2 - 150px) / 5 - 10px), 76px); --plac: 52px; }
+.den-wares { --ware: clamp(44px, min(8.4vh, ((100vw - var(--show-w)) / 2 - 150px) / 5 - 10px), 76px); --plac: 34px; }
 .wares-left, .wares-right {
   gap: 8px;
   margin-top: calc(-1 * (var(--ware) * 0.55 + var(--plac)));
@@ -3094,7 +3071,7 @@ body.debug-on .den-leave { right: 276px; }
   left: 50%;
   bottom: calc(var(--ware) * -0.4);
   width: 3px;
-  height: calc(var(--ware) * 0.4 + 14px);
+  height: calc(var(--ware) * 0.4 + 10px);
   margin-left: -1.5px;
   background: var(--brass);
   box-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer);
@@ -3112,20 +3089,6 @@ body.debug-on .den-leave { right: 276px; }
   white-space: nowrap;
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.55), 3px 4px 0 var(--shade);
   clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
-}
-.placard span {
-  margin-top: -1px;
-  padding: 0 7px 1px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--oxblood);
-  font-family: var(--hand);
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 1.05;
-  white-space: nowrap;
-  transform: rotate(calc(var(--tilt, 0deg) * -2));
-  box-shadow: 2px 3px 0 var(--shade);
 }
 .tray-wares { position: relative; z-index: 1; display: flex; min-width: 0; max-width: 100%; gap: 6px; align-items: start; }
 .tray-empty { margin: calc(var(--ware) * 0.5) 0 0; font-family: var(--hand); font-size: 18px; color: var(--vellum); white-space: nowrap; }
@@ -3191,7 +3154,7 @@ body.debug-on .den-leave { right: 276px; }
   /* The showing card follows the reader down the counter, held at the foot of the window. */
   .showing { position: relative; z-index: 3; order: 5; left: auto; top: auto; bottom: auto; flex: 0 0 100%; width: auto; max-width: 560px; min-height: 0; margin: 16px auto 0; }
   .showing.holding { position: sticky; bottom: 8px; }
-  .den-wares > .receipt, .den-wares > .omen-notice { order: 6; }
+  .den-wares > .omen-notice { order: 6; }
   .wares-left, .wares-right { display: contents; }
   .counter-tray { margin-top: 8px; padding-top: 0; display: grid; justify-items: center; }
   .placard { position: relative; left: auto; transform: rotate(var(--tilt, 0deg)); margin-bottom: 6px; }
@@ -3200,7 +3163,7 @@ body.debug-on .den-leave { right: 276px; }
   .ware { margin-top: 0; }
   .cabinet-bay { grid-template-columns: 1fr; }
   .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .den-wares > .receipt, .den-leave, .den-wares > .omen-notice { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
+  .den-leave, .den-wares > .omen-notice { position: relative; left: auto; right: auto; bottom: auto; transform: none; margin: 18px 10px 0; }
   .den-wares > .omen-notice { width: min(340px, 100%); }
   .den-leave { display: flex; justify-content: center; }
   .notebook { grid-template-columns: 1fr; }
@@ -3223,8 +3186,6 @@ body.debug-on .den-leave { right: 276px; }
   .show-where { margin-top: 4px; padding-top: 3px; font-size: 13.5px; line-height: 1.22; }
   .show-text .flavor { display: none; }
   .show-foot { margin-top: 5px; padding-top: 7px; }
-  .receipt { bottom: calc(2.6vh + 50px); padding: 8px 14px 7px; font-size: 17px; line-height: 1; }
-  .receipt .omen-paid { font-size: 15px; }
   .key.lever { font-size: 16px; padding: 10px 20px 8px; }
 }
 

@@ -97,7 +97,7 @@ Handwriting never carries a rule longer than a short label. Large numbers are al
 
 The interface is made of objects on a table: an engraved score gauge, brass pegs for actions, a coin stack for the purse, a pouch for the bag, medallions for relics, a notebook for the Formation Ledger, a disc of nine engraved marks for the Measures, a manuscript for the Codex. Nothing floats in a generic card. Function always wins: score, target, actions and the current Measure are readable at a glance.
 
-In the Workshop a ware and its tag are pressed as one, and the tag carries only the name, the rarity and the price. What a ware does is read on the showing card, the sheet of bone paper laid on the counter between the Shopkeeper's paws, and it is bought with the one brass key under that card, beside the purse. The key says what pressing it does ("Buy · $5", "Choose a stone · $3"); nothing is paid before a choice that must come first.
+In the Workshop a ware and its tag are pressed as one, and the tag carries only the name and the price; a placard carries one word. The rarity, what a ware does and where it goes are read on the showing card, the sheet of bone paper laid on the counter between the Shopkeeper's paws, and it is bought with the one brass key under that card, beside the purse. The key says what pressing it does ("Buy · $5", "Choose a stone · $3"); nothing is paid before a choice that must come first. With nothing chosen, the card is the Measure's receipt rather than a second slip of paper. The wall between the lowest shelf and the counter is left bare, so the trays read at a glance.
 
 ## Stones
 

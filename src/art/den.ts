@@ -194,8 +194,8 @@ export function denScene(seed = 5): string {
     <path d="${roughPoly([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: 34 }, { x: 0, y: 40 }], r, 2)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
     ${cobweb(0, 38, 1, r)}${cobweb(W, 34, -1, r)}
     ${hangers}
-    <g class="shelves left">${shelf(40, 440, 230, r, 1)}${shelf(60, 470, 400, r, 1)}${shelf(30, 450, 560, r, 1)}</g>
-    <g class="shelves right">${shelf(1150, 1560, 220, r, -1)}${shelf(1130, 1550, 390, r, -1)}${shelf(1160, 1570, 550, r, -1)}</g>
+    <g class="shelves left">${shelf(40, 440, 230, r, 1)}${shelf(60, 470, 400, r, 1)}</g>
+    <g class="shelves right">${shelf(1150, 1560, 220, r, -1)}${shelf(1130, 1550, 390, r, -1)}</g>
     <g class="den-wear" id="den-wear"></g>
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
