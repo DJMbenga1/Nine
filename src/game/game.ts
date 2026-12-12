@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings } from './board';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone } from './board';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
@@ -104,6 +104,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     runExact: '0',
     target: targetForRound(1),
     targetExact: targetExactForRound(1),
+    openingActions: 0,
     actions: allowance(instrumentId, [], 1),
     money: BALANCE.startingMoney,
     millUpgrade: 0,
@@ -266,8 +267,8 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
 export function placeStone(state: GameState, handIndex: number, pos: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   if (state.actions <= 0) return fail(state, 'no-actions');
-  if (handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
-  if (pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
+  if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
+  if (!Number.isInteger(pos) || pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
   if (closedNow(state).has(pos)) return fail(state, 'sealed');
 
   const stone = state.hand[handIndex];
@@ -318,7 +319,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
 export function discardStone(state: GameState, handIndex: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   if (state.actions <= 0) return fail(state, 'no-actions');
-  if (handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
+  if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (state.bag.length === 0) return fail(state, 'bag-empty');
 
   const discarded = state.hand[handIndex];
@@ -412,7 +413,7 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number):
   if (offer.sold) return fail(state, 'sold');
   const price = ENGRAVING_DEFS[offer.id].price;
   if (state.money < price) return fail(state, 'funds');
-  if (pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
+  if (!Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
   if (state.engravings[pos].includes(offer.id)) return fail(state, 'engraved');
 
   const shop = cloneShop(state.shop);
@@ -577,7 +578,7 @@ export function restartRound(state: GameState): GameState {
       roundKnowledge: 0,
     },
   };
-  return beginRound(restored);
+  return beginRound(restored, state.memory.dividend);
 }
 
 export function setHoldRound(state: GameState, hold: boolean): GameState {
@@ -587,7 +588,7 @@ export function setHoldRound(state: GameState, hold: boolean): GameState {
 }
 
 export function endRound(state: GameState): GameState {
-  if (state.phase !== 'playing' || cmpExact(state.scoreExact || state.score, goalOf(state)) < 0) return state;
+  if (state.phase !== 'playing' || !targetReached(state)) return state;
   return payRound(state).state;
 }
 
@@ -634,7 +635,7 @@ export function upgradeStone(state: GameState, stoneId: string, type: StoneType)
 }
 
 export function grantEngraving(state: GameState, pos: number, id: EngravingId): GameState {
-  if (!ENGRAVING_IDS.includes(id) || pos < 0 || pos >= state.engravings.length) return state;
+  if (!ENGRAVING_IDS.includes(id) || !Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return state;
   if (state.engravings[pos].includes(id)) return state;
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos] = [...engravings[pos], id];
@@ -642,6 +643,7 @@ export function grantEngraving(state: GameState, pos: number, id: EngravingId): 
 }
 
 export function setTarget(state: GameState, target: number): GameState {
+  if (!Number.isSafeInteger(Math.floor(target))) return state;
   const exact = Math.max(0, Math.floor(target));
   const next = { ...state, target: exact, targetExact: String(exact) };
   if (next.phase !== 'playing') return next;
@@ -649,6 +651,7 @@ export function setTarget(state: GameState, target: number): GameState {
 }
 
 export function setActions(state: GameState, actions: number): GameState {
+  if (!Number.isSafeInteger(Math.floor(actions))) return state;
   const next = { ...state, actions: Math.max(0, Math.floor(actions)) };
   if (next.phase !== 'playing') return next;
   return conclude(next).state;
@@ -674,15 +677,22 @@ export function editMeasure(state: GameState, edit: (measure: MeasureChallenge) 
 
 /** Debug: replace the Attempt's three Omens. Only Measures not yet begun are affected. */
 export function setSchedule(state: GameState, schedule: OmenId[]): GameState {
-  const next = { ...state, challenge: { ...state.challenge, schedule: schedule.slice(0, 3) } };
-  if (next.phase === 'shop') return { ...next, challenge: { ...next.challenge, upcoming: challengeFor(next, next.round + 1) } };
-  return next;
+  return updateSchedule(state, { schedule: schedule.slice(0, 3) });
 }
 
 /** Debug: turn Omens and Afflictions on or off for the Measures still to come. */
 export function setChallenges(state: GameState, enabled: boolean): GameState {
-  const next = { ...state, challenge: { ...state.challenge, enabled } };
-  if (next.phase === 'shop') return { ...next, challenge: { ...next.challenge, upcoming: challengeFor(next, next.round + 1) } };
+  return updateSchedule(state, { enabled });
+}
+
+export function setCombinedFrom(state: GameState, combinedFrom: number | null): GameState {
+  return updateSchedule(state, { combinedFrom });
+}
+
+// The Workshop preview is also the board consumed by beginRound.
+function updateSchedule(state: GameState, change: Partial<Pick<ChallengeState, 'schedule' | 'enabled' | 'combinedFrom'>>): GameState {
+  const next = { ...state, challenge: { ...state.challenge, ...change } };
+  if (next.phase === 'shop') next.challenge.upcoming = challengeFor(next, next.round + 1);
   return next;
 }
 
@@ -727,7 +737,7 @@ function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index:
   return { rng: drawn.rng, index: weights.length - 1 };
 }
 
-function beginRound(state: GameState): GameState {
+function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   const geometry = boardOf(state.boardId);
   const pool = allStones(state);
   const shuffled = shuffle(state.rng, pool);
@@ -747,7 +757,7 @@ function beginRound(state: GameState): GameState {
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const hold = Math.max(1, BALANCE.handSize + rules.hand);
-  const actions = Math.max(1, allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividendActions(state)) + rules.actions);
+  const actions = Math.max(1, allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
   // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
   const targetExact = measureTargetExact(state.round, prepared.omens);
   return {
@@ -764,7 +774,8 @@ function beginRound(state: GameState): GameState {
     score: 0,
     scoreExact: '0',
     actions,
-    memory: emptyMemory(geometry),
+    openingActions: actions,
+    memory: { ...emptyMemory(geometry), dividend },
     instrument: roundInstrument(state.instrument),
     completedMills: [],
     scoredLines: [],
@@ -942,6 +953,10 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   };
 }
 
+export function targetReached(state: GameState): boolean {
+  return cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
+}
+
 function goalOf(state: GameState): string {
   if (!state.targetExact) return String(state.target);
   if (publish(toBig(state.targetExact)) !== state.target) return String(state.target);
@@ -949,7 +964,7 @@ function goalOf(state: GameState): string {
 }
 
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose' } {
-  const reached = cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
+  const reached = targetReached(state);
   if (reached && (!state.holdRound || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
   if (state.actions <= 0 || (!reached && !hasLegalAction(state))) {
     return { state: { ...state, phase: 'defeat' }, outcome: 'lose' };
@@ -1189,7 +1204,8 @@ function settleInstrument(
   let rng = state.rng;
   let actions = state.actions - 1;
   let refunded = false;
-  const mode = suppressionOfState(state).instrument;
+  const rules = suppressionOfState(state);
+  const mode = rules.instrument;
   if (motion.kind === 'place' || motion.kind === 'discard') {
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
@@ -1209,7 +1225,7 @@ function settleInstrument(
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
   if (state.instrumentId === 'prism' && score.mills.length > 0) {
-    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length);
+    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions);
     rng = granted.rng;
     instrument.wilds = granted.wilds;
   }
@@ -1225,15 +1241,11 @@ function settleInstrument(
   return { rng, instrument, actions, refunded };
 }
 
-function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number) {
+function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean) {
   let current = rng;
   const held = [...wilds];
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const eligible = hand.filter((stone) => (
-      stone.color !== 'prismatic'
-      && !hasEnhancement(stone, 'prism')
-      && !held.includes(stone.id)
-    ));
+    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id), inscriptions));
     if (eligible.length === 0) break;
     const drawn = nextInt(current, eligible.length);
     current = drawn.rng;
@@ -1302,6 +1314,7 @@ function canPlace(state: GameState, handIndex: number, pos: number): boolean {
   return (
     state.phase === 'playing' &&
     state.actions > 0 &&
+    Number.isInteger(handIndex) && Number.isInteger(pos) &&
     handIndex >= 0 &&
     handIndex < state.hand.length &&
     pos >= 0 &&
@@ -1342,6 +1355,7 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     lastAction: null,
     accompanist: false,
     rings: [],
+    dividend: 0,
     spent: 0,
     bargain: false,
   };

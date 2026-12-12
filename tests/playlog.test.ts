@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BALANCE, DEFAULT_BALANCE, relicPrice, useBalance } from '../src/game/defs';
-import { buyRelic, createRun, leaveShop, setTarget } from '../src/game/game';
+import { buyRelic, createRun, leaveShop, placeStone, setTarget } from '../src/game/game';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from '../src/playlog';
 
 afterEach(() => {
@@ -38,6 +38,17 @@ describe('playtest notes', () => {
     expect(text).toContain(`seed 7`);
     expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |');
     expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | $${price} |`);
+  });
+
+  it('counts the action that the Automaton refunds', () => {
+    const log = createPlaylog();
+    let state = createRun(7, { instrument: 'automaton' });
+    observe(log, state);
+    const given = state.actions;
+    for (const pos of [0, 2, 4, 6]) state = placeStone(state, 0, pos).state;
+    expect(state.actions).toBe(given - 3);
+    observe(log, setTarget(state, 0));
+    expect(playlogText(log, { board: 'Classic', instrument: 'Automaton' })).toContain(`4 of ${given} (+1 bonus)`);
   });
 
   it('starts over with a new Attempt', () => {

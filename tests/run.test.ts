@@ -9,6 +9,9 @@ import {
   createRun,
   discardStone,
   grantRelic,
+  grantEngraving,
+  previewPlace,
+  setCombinedFrom,
   leaveShop,
   moveStone,
   placeStone,
@@ -28,6 +31,28 @@ function census(state: GameState): string[] {
 }
 
 describe('rounds, economy, and determinism', () => {
+  it('rejects malformed hand and board positions without consuming a stone', () => {
+    const state = createRun(3);
+    for (const index of [NaN, 1.5, Infinity]) {
+      expect(previewPlace(state, index, 0)).toBeNull();
+      expect(previewPlace(state, 0, index)).toBeNull();
+      expect(placeStone(state, index, 0).ok).toBe(false);
+      expect(placeStone(state, 0, index).ok).toBe(false);
+      expect(discardStone(state, index).ok).toBe(false);
+      expect(grantEngraving(state, index, 'echo')).toBe(state);
+    }
+    census(state);
+  });
+
+  it('refreshes the pending Endless board when combined Omens change in the Workshop', () => {
+    const shop = setTarget({ ...createRun(4), round: 11, endless: true }, 0);
+    expect(shop.challenge.upcoming?.omens).toHaveLength(1);
+    const paired = setCombinedFrom(shop, 12);
+    expect(paired.challenge.upcoming?.omens).toHaveLength(2);
+    expect(leaveShop(paired).challenge.measure).toEqual(paired.challenge.upcoming);
+    expect(setCombinedFrom(paired, null).challenge.upcoming).toEqual(shop.challenge.upcoming);
+  });
+
   it('deals 15 ordinary stones and a seeded opening hand', () => {
     const run = createRun(42);
     expect(run.money).toBe(6);

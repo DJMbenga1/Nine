@@ -20,6 +20,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instrum
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
 import {
+  targetReached,
   allStones,
   buyEngraving,
   buyMastery,
@@ -50,6 +51,7 @@ import {
   restockShop,
   setActions,
   setChallenges,
+  setCombinedFrom,
   setHoldRound,
   setSchedule,
   setTarget,
@@ -76,7 +78,7 @@ if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
-const playlog = createPlaylog();
+let playlog = createPlaylog();
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
 
 interface Session {
@@ -282,12 +284,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   title: toStudy,
   menu: setMenu,
-  abandon() {
-    // The bag may still be pouring: nothing of this Attempt plays on over the study.
-    clearRevealTimers();
-    session.reveal = null;
-    toStudy();
-  },
+  abandon: toStudy,
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
@@ -460,7 +457,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   chooseServiceStone(id) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { ...picking, stoneId: id };
+    const stone = session.game?.bag.find((entry) => entry.id === id);
+    if (!stone) return;
+    session.picking = { ...picking, stoneId: id, color: picking.color === stone.color ? null : picking.color };
     paint();
   },
   chooseServiceColor(color) {
@@ -480,6 +479,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     sold('service', picking.offer);
   },
   cancelPick() {
+    if (session.cutting) return;
     session.picking = null;
     paint();
   },
@@ -492,6 +492,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   chooseEngraving(pos) {
+    if (session.cutting) return;
     const game = session.game;
     const picking = session.picking;
     if (!game?.shop || picking?.kind !== 'engraving') return;
@@ -506,16 +507,15 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || picking?.kind !== 'engraving' || picking.pos == null || session.cutting) return;
     const pos = picking.pos;
     const offer = picking.offer;
-    if (!buyEngraving(game, offer, pos).ok) return;
+    const result = buyEngraving(game, offer, pos);
+    if (!result.ok) return;
     // The cut itself: the burin bites, sparks fly, then the tray is put away.
     session.cutting = true;
     sound.engrave();
     view.engraveCut(pos);
-    window.setTimeout(() => {
+    later(() => {
       session.cutting = false;
       if (session.game !== game) return;
-      const result = buyEngraving(game, offer, pos);
-      if (!result.ok) return;
       session.game = result.state;
       session.picking = null;
       session.freshMark = pos;
@@ -573,7 +573,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.caseOpen = false;
     sound.page();
     paint();
-    window.setTimeout(() => {
+    later(() => {
       session.restocking = false;
       if (session.game !== game) {
         paint();
@@ -583,7 +583,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       notePurchase(playlog, `restock ($${game.money - result.state.money})`);
       paint();
       const first = (result.state.shop?.visit?.restocks ?? 0) === 1;
-      window.setTimeout(() => speak(voice.line('restock'), 2400, first), 160);
+      later(() => speak(voice.line('restock'), 2400, first), 160);
     }, motionStill() ? 0 : 320);
   },
   examine() {
@@ -622,17 +622,20 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   leave() {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || session.leaving || session.record) return;
+    if (!game || game.phase !== 'shop' || !browsing() || session.animating || session.record) return;
     session.leaving = true;
     session.backLine = null;
-    session.picking = null;
+    paint();
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
-    window.setTimeout(() => {
+    later(() => {
       session.leaving = false;
+      if (session.screen !== 'play' || session.game !== game) {
+        paint();
+        return;
+      }
       session.inspect = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
-      window.setTimeout(() => { session.freshMark = null; }, 4000);
-      if (session.game !== game) return;
+      later(() => { session.freshMark = null; }, 4000);
       session.game = leaveShop(game);
       session.chain = 0;
       session.shownScore = '0';
@@ -649,7 +652,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game) return;
     const text = playlogText(playlog, { board: boardOf(game.boardId).name, instrument: INSTRUMENT_DEFS[game.instrumentId].name });
     console.info(text);
+    const owner = attempt;
     const done = (state: 'copied' | 'failed') => {
+      if (owner !== attempt) return;
       playlogCopied = state;
       paint();
     };
@@ -689,14 +694,14 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     adopt(setActions(session.game, actions));
   },
   debugRestart() {
-    if (!session.game || session.animating) return;
+    if (!session.game || session.animating || session.game.phase === 'shop' || session.game.phase === 'victory') return;
     session.shownScore = '0';
     session.chain = 0;
     clearSelection();
     adopt(restartRound(session.game));
   },
   debugCrescendo() {
-    void crescendoDemo();
+    void crescendoDemo().catch(ignoreCancellation);
   },
   debugHold() {
     if (!session.game || session.animating) return;
@@ -838,8 +843,10 @@ window.addEventListener('keydown', (event) => {
     else if (session.inspect != null) session.inspect = null;
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
-    else if (session.picking && !session.cutting) session.picking = null;
-    else if (session.screen === 'play') return openMenu();
+    else if (session.picking) {
+      if (session.cutting) return;
+      session.picking = null;
+    } else if (session.screen === 'play') return openMenu();
     else return;
     paint();
     return;
@@ -866,10 +873,48 @@ function setMenu(page: Model['menu']): void {
   paint();
 }
 
-function toStudy(): void {
-  session.menu = null;
-  session.record = null;
+// A delayed sale, score frame or pause belongs only to the Attempt that scheduled it.
+let attempt = 0;
+const cancelled = Symbol('Attempt ended');
+
+function ignoreCancellation(error: unknown) {
+  if (error !== cancelled) throw error;
+}
+
+function later(task: () => void, ms: number) {
+  const owner = attempt;
+  window.setTimeout(() => {
+    if (owner === attempt) task();
+  }, ms);
+}
+
+function endAttempt() {
+  attempt++;
+  for (const wake of [...sleepers]) wake();
   music.stop();
+  clearRevealTimers();
+  session.menu = null;
+  session.game = null;
+  session.reveal = null;
+  session.picking = null;
+  session.restocking = session.leaving = session.cutting = false;
+  session.bagOpen = session.ledgerOpen = session.sheetOpen = session.caseOpen = false;
+  session.inspect = null;
+  session.inspected.clear();
+  session.omenRead = '';
+  session.record = null;
+  session.backLine = null;
+  session.animating = session.hurry = session.hurryHint = false;
+  session.snap = session.freshMark = session.reckoning = null;
+  session.actionCount = session.purchases = 0;
+  session.simulated = '';
+  session.hurriedAt = session.dragEndedAt = -Infinity;
+  clearSelection();
+  clearFx();
+}
+
+function toStudy(): void {
+  endAttempt();
   session.screen = 'title';
   paint();
   window.scrollTo(0, 0);
@@ -948,25 +993,11 @@ function advanceReveal(): void {
 
 /** A new Attempt opens with preparation: a board and an instrument first, and the opening pages the first time. */
 function newRun(seed?: number) {
-  music.stop();
-  clearRevealTimers();
+  endAttempt();
   session.pendingSeed = seed;
   session.choice = { board: 'classic', instrument: 'astrolabe' };
-  session.game = null;
   session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
   if (session.screen === 'intro') sound.page();
-  session.reveal = null;
-  session.picking = null;
-  session.restocking = false;
-  session.bagOpen = false;
-  session.ledgerOpen = false;
-  session.inspect = null;
-  session.inspected.clear();
-  session.omenRead = '';
-  session.record = null;
-  session.backLine = null;
-  clearSelection();
-  clearFx();
   paint();
 }
 
@@ -975,6 +1006,7 @@ function startRun() {
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
+  playlog = createPlaylog();
   playlogCopied = 'ready';
   music.start(session.choice.instrument);
   session.remarked = new Set();
@@ -1026,7 +1058,11 @@ function adopt(next: GameState) {
   paint();
 }
 
-async function resolve(result: ActionResult) {
+function resolve(result: ActionResult) {
+  return playAction(result).catch(ignoreCancellation);
+}
+
+async function playAction(result: ActionResult) {
   if (!result.ok || !result.snapshot || !result.motion) return;
   session.game = result.state;
   session.animating = true;
@@ -1129,6 +1165,7 @@ async function resolve(result: ActionResult) {
   if (session.game?.phase === 'victory' && !session.record) session.screen = 'victory';
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
+  if (session.screen !== 'play') session.menu = null;
   session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
 }
@@ -1446,12 +1483,12 @@ async function crescendoDemo() {
     const line = (i * 7) % geometry().mills.length;
     session.glow = [{ id: line, color: colors[i % 3] }];
     await connect([line], colors[i % 3], tier);
-    await wait(Math.max(260, 560 - i * 18));
+    await sleep(Math.max(260, 560 - i * 18));
   }
   session.glow = [];
-  await wait(500);
+  await sleep(500);
   breakChain();
-  await wait(900);
+  await sleep(900);
   session.animating = false;
   paint();
 }
@@ -1484,8 +1521,10 @@ function animateScore(target: bigint, last = false): Promise<void> {
   }
   const start = performance.now();
   const span = target - from;
-  return new Promise((resolve) => {
+  const owner = attempt;
+  return new Promise((resolve, reject) => {
     const step = (now: number) => {
+      if (owner !== attempt) return reject(cancelled);
       const t = session.hurry && !last ? 1 : Math.min(1, (now - start) / duration);
       const eased = 1 - (1 - t) ** 2;
       session.shownScore = (from + (span * BigInt(Math.round(eased * 1000))) / 1000n).toString();
@@ -1506,6 +1545,7 @@ function animateScore(target: bigint, last = false): Promise<void> {
 }
 
 function paint() {
+  if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   view.paint(present());
 }
@@ -1528,10 +1568,10 @@ function sold(kind: WareKind, offer: number) {
   const stone = kind === 'stock' ? game?.shop?.stock?.[offer]?.stone : null;
   if (stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
     session.remarked.add(stone.id);
-    window.setTimeout(() => speak(voice.line('legendary'), 2600, true), 420);
+    later(() => speak(voice.line('legendary'), 2600, true), 420);
   } else if (Math.random() < 0.5) {
     // Not every purchase needs a word: browsing should stay quiet.
-    window.setTimeout(() => speak(voice.line('bought'), 1900), 420);
+    later(() => speak(voice.line('bought'), 1900), 420);
   }
 }
 
@@ -1660,10 +1700,11 @@ function present(): Model {
     mastery: game?.mastery ?? emptyFormationLevels(1),
     formationCounts: game?.formationCounts ?? emptyFormationLevels(0),
     holdRound: !!game?.holdRound,
-    canEndRound: !!game && game.phase === 'playing' && game.holdRound && game.score >= game.target && !session.animating,
+    canEndRound: !!game && game.phase === 'playing' && game.holdRound && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
     restocking: session.restocking,
+    leaving: session.leaving,
     eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,
@@ -1727,7 +1768,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const label = score ? forecastLabel(score, game) : '';
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && (score.points > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
+    forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
 }
@@ -1802,7 +1843,9 @@ function sortStones(stones: Stone[]): Stone[] {
 }
 
 function playing(): boolean {
-  return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play' && !introShowing() && session.inspect == null;
+  return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play' && !introShowing()
+    && !session.menu && !session.reveal && session.inspect == null && !session.bagOpen
+    && !session.ledgerOpen && !session.sheetOpen && !session.caseOpen;
 }
 
 /* ───────────── Omens ───────────── */
@@ -2011,7 +2054,7 @@ function debugChallenge(command: DebugChallenge) {
     next = forceChallenge(game, { severity: null });
   } else if (command.kind === 'mark') {
     const points = geometry().points.length;
-    if (command.pos < 0 || command.pos >= points) return;
+    if (!Number.isInteger(command.pos) || command.pos < 0 || command.pos >= points) return;
     if (command.mark.startsWith('seal:')) {
       const kind = command.mark.slice(5) as SealKind;
       if (!SEAL_DEFS[kind]) return;
@@ -2043,7 +2086,7 @@ function debugChallenge(command: DebugChallenge) {
   } else if (command.kind === 'combined') {
     const from = command.from;
     if (from != null && (!Number.isInteger(from) || from < 1)) return;
-    next = { ...game, challenge: { ...game.challenge, combinedFrom: from } };
+    next = setCombinedFrom(game, from);
   }
   session.inspected.clear();
   if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {
@@ -2078,20 +2121,21 @@ function swallowed(): boolean {
   return now - session.dragEndedAt < 350 || now - session.hurriedAt < 300;
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
 /** Pauses of a sequence being played out. Hurrying wakes every one of them at once. */
 const sleepers = new Set<() => void>();
 
 function sleep(ms: number): Promise<void> {
   if (ms <= 0) return Promise.resolve();
-  return new Promise((resolve) => {
+  const owner = attempt;
+  return new Promise((resolve, reject) => {
     const wake = () => {
       sleepers.delete(wake);
       window.clearTimeout(timer);
-      resolve();
+      // Escape can hurry a beat and end the Attempt in the same turn.
+      queueMicrotask(() => {
+        if (owner !== attempt) reject(cancelled);
+        else resolve();
+      });
     };
     const timer = window.setTimeout(wake, ms);
     sleepers.add(wake);

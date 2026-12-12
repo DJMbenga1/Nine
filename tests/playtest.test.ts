@@ -25,6 +25,7 @@ import {
   leaveShop,
   placeStone,
   restartRound,
+  targetReached,
   setActions,
   setSchedule,
   setTarget,
@@ -139,6 +140,16 @@ describe('the playtest targets and base actions', () => {
     const next = leaveShop(state);
     expect(next.round).toBe(2);
     expect(next.actions).toBe(ACTIONS[1] + 1);
+    expect(startingActions(next)).toBe(next.actions);
+    expect(restartRound(next).actions).toBe(next.actions);
+    expect(startingActions(setActions(next, next.actions - 1))).toBe(next.actions);
+  });
+
+  it('requires the exact target when both public scores have reached the display limit', () => {
+    const cap = Number.MAX_SAFE_INTEGER;
+    const state = { ...createRun(1), score: cap, target: cap, scoreExact: '9007199254740992', targetExact: '9007199254740993' };
+    expect(targetReached(state)).toBe(false);
+    expect(targetReached({ ...state, scoreExact: state.targetExact })).toBe(true);
   });
 });
 

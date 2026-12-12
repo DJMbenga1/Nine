@@ -360,6 +360,8 @@ export interface RoundMemory {
   accompanist: boolean;
   /** Perfect Rings completed this round, in completion order. */
   rings: number[];
+  /** Actions earned in the preceding Workshop, retained on a Measure restart. */
+  dividend: number;
   /** Money actually paid during the current shop visit. */
   spent: number;
   bargain: boolean;
@@ -528,6 +530,7 @@ export interface GameState {
   runExact: string;
   target: number;
   targetExact: string;
+  openingActions: number;
   actions: number;
   money: number;
   /** Flat points added to every mill. Kept for a run that already bought the old mill cut. */

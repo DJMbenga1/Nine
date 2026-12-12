@@ -45,12 +45,12 @@ import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
-import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
+import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
+import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
@@ -165,6 +165,7 @@ export interface Model {
   shop: Shop | null;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
+  leaving: boolean;
   picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
@@ -321,6 +322,7 @@ export interface Hooks {
 }
 
 export interface View {
+  cancelDrag(): boolean;
   paint(model: Model): void;
   /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
   roll(shown: string): void;
@@ -484,6 +486,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    if (target.closest('[inert]')) return;
     if (target.dataset.act === 'pause-backdrop') {
       hooks.menu(null);
       return;
@@ -626,17 +629,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   dragGhost.className = 'drag-ghost';
   dragGhost.hidden = true;
   document.body.appendChild(dragGhost);
-  let pointerDrag: { token: string; x: number; y: number; active: boolean } | null = null;
+  let pointerDrag: { id: number; token: string; x: number; y: number; active: boolean } | null = null;
 
   root.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary || pointerDrag) return;
     const el = (event.target as HTMLElement).closest?.('[data-drag]') as HTMLElement | null;
     if (!el) return;
-    pointerDrag = { token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
+    pointerDrag = { id: event.pointerId, token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
   });
 
   window.addEventListener('pointermove', (event) => {
-    if (!pointerDrag) return;
+    if (pointerDrag?.id !== event.pointerId) return;
     const dx = event.clientX - pointerDrag.x;
     const dy = event.clientY - pointerDrag.y;
     if (!pointerDrag.active && dx * dx + dy * dy < 36) return;
@@ -656,11 +659,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   window.addEventListener('pointerup', (event) => {
-    if (!pointerDrag) return;
-    const active = pointerDrag.active;
-    pointerDrag = null;
-    dragGhost.hidden = true;
-    if (!active) return;
+    if (pointerDrag?.id !== event.pointerId) return;
+    if (!cancelDrag()) return;
     const seat = nearestDropSeat(event.clientX, event.clientY);
     if (seat) {
       const pos = Number(seat.dataset.pos);
@@ -731,7 +731,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    */
   let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
   let pressTimer = 0;
-  let press: { x: number; y: number; host: HTMLElement } | null = null;
+  let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null) ?? null;
   const hideTip = () => {
     tip.hidden = true;
@@ -755,22 +755,43 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     event.stopPropagation();
     event.preventDefault();
   }, true);
+  function cancelGesture(id?: number) {
+    if (press && (id == null || press.id === id)) {
+      window.clearTimeout(pressTimer);
+      press = null;
+    }
+    if (!pointerDrag || (id != null && pointerDrag.id !== id)) return;
+    if (cancelDrag()) hooks.dragEnd();
+  }
+
+  function cancelDrag(): boolean {
+    if (!pointerDrag) return false;
+    const active = pointerDrag.active;
+    pointerDrag = null;
+    dragGhost.hidden = true;
+    return active;
+  }
+  window.addEventListener('pointercancel', (event) => cancelGesture(event.pointerId));
+  window.addEventListener('blur', () => cancelGesture());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelGesture();
+  });
   root.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch') return;
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
     if (tipBy === 'touch' && !tip.contains(event.target as Node)) hideTip();
     const host = tipHostOf(event.target as HTMLElement);
     window.clearTimeout(pressTimer);
-    press = host ? { x: event.clientX, y: event.clientY, host } : null;
+    press = host ? { id: event.pointerId, x: event.clientX, y: event.clientY, host } : null;
     if (!host) return;
     pressTimer = window.setTimeout(() => {
-      if (!press || pointerDrag?.active) return;
+      if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
       showTip(press.host, press.x, press.y - 60);
       tipBy = 'touch';
       press = null;
     }, 420);
   });
   root.addEventListener('pointermove', (event) => {
-    if (!press || event.pointerType !== 'touch') return;
+    if (press?.id !== event.pointerId) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
     if (dx * dx + dy * dy > 100) {
@@ -779,7 +800,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   });
   root.addEventListener('pointerup', (event) => {
-    if (event.pointerType !== 'touch' || !press) return;
+    if (press?.id !== event.pointerId) return;
     window.clearTimeout(pressTimer);
     // A tap on something that only has words to give (a relic, an Omen's mark, a record) shows them at once.
     if (!press.host.closest('[data-act], [data-drag], button')) {
@@ -915,6 +936,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       : next.screen === 'play' ? next.boardId
         : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
     if (mounted !== next.screen || key !== mountKey) {
+      if (mounted === 'play') {
+        ambience(false);
+        window.clearTimeout(speechTimer);
+        window.clearTimeout(gazeTimer);
+        window.clearTimeout(slackTimer);
+        window.clearTimeout(pressTimer);
+        press = null;
+        cancelAnimationFrame(stringFrame);
+        stringFrame = 0;
+        strings.length = 0;
+        held.clear();
+        hushed.clear();
+        panUntil = 0;
+        lastWare = null;
+      }
       const fresh = mounted !== next.screen;
       mounted = next.screen;
       mountKey = key;
@@ -964,6 +1000,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
       }
     }
+    screen.inert = !!next.menu;
     updatePause(next);
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     setHidden(endRound, !next.canEndRound);
@@ -1123,6 +1160,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateRecord(next);
     updateDen(next);
     updateOverlay(next);
+    // A sheet covers both floors. Off-screen controls must also leave the tab order.
+    const world = root.querySelector<HTMLElement>('#world')!;
+    const overlay = root.querySelector<HTMLElement>('#overlay')!;
+    world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -1181,6 +1222,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // While the record of the Measure just kept lies over its board, the table stays in view.
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
+    host.inert = next.leaving || next.restocking;
     if (inDen) {
       const key = shopKey(next);
       if (key !== denKey) {
@@ -1231,6 +1273,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // The storey being gone to is drawn again now, while the room dims: it is laid out and painted
       // under the veil, and by the time the light comes back there is nothing left to do but show it.
       const table = root.querySelector('.track > .table') as HTMLElement | null;
+      if (den) den.inert = !inDen;
+      if (table) table.inert = inDen;
       (inDen ? den : table)?.classList.remove('offstage');
       const veil = root.querySelector('#veil') as HTMLElement | null;
       const current = (): boolean => serial === panSerial && world.isConnected;
@@ -1275,7 +1319,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         }).catch(() => { /* a cancelled passage was overtaken by another */ });
       }
       // The bell over the door rings as the room comes into view.
-      if (inDen) window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
+      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
     }
   }
 
@@ -1364,7 +1408,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */
   function engraveCut(pos: number) {
     const seat = root.querySelector(`.install-face .pick-seat[data-pos="${pos}"]`) as HTMLElement | null;
-    root.querySelector('[data-act="confirm-engraving"]')?.setAttribute('disabled', '');
+    // The cut is committed. Keep the displayed point fixed until the tray closes.
+    root.querySelectorAll<HTMLButtonElement>('.engrave-tray button').forEach((button) => {
+      button.disabled = true;
+    });
     if (!seat) return;
     seat.classList.add('cutting');
     if (prefersStill()) return;
@@ -1877,7 +1924,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updatePegs(next: Model, playing: boolean) {
     const host = root.querySelector('#pegs') as HTMLElement;
-    const total = Math.max(next.startActions, next.actions);
+    // The debug panel can grant arbitrary action counts. Keep the numeric counter exact
+    // without creating an unbounded number of decorative SVG pegs.
+    const total = Math.min(64, Math.max(next.startActions, next.actions));
     if (String(total) !== pegKey) {
       pegKey = String(total);
       host.innerHTML = Array.from({ length: total }, (_, i) => `<i class="peg" style="--i:${i}">${peg(i)}</i>`).join('');
@@ -1889,7 +1938,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('last', playing && next.actions <= 3 && i < next.actions);
     });
     const cogEl = root.querySelector('#cog') as HTMLElement | null;
-    if (cogEl) cogEl.style.setProperty('--turn', `${(total - next.actions) * (360 / 14)}deg`);
+    if (cogEl) cogEl.style.setProperty('--turn', `${Math.max(0, total - next.actions) * (360 / 14)}deg`);
   }
 
   function updatePurse(next: Model) {
@@ -1987,6 +2036,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const layer = root.querySelector('.pieces') as HTMLElement;
     const seen = new Set<string>();
     const still = prefersStill();
+    const rules = suppressionFor(next.challenge.measure);
     let faceSize = 0;
     next.board.forEach((stone, pos) => {
       if (!stone) return;
@@ -2030,9 +2080,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
-      node.classList.toggle('wild', isWildStone(stone, next.instrument.wilds));
       const measure = next.challenge.measure;
-      node.classList.toggle('dormant', !!measure?.dormant.includes(pos));
+      const dormant = !!measure?.dormant.includes(pos);
+      node.classList.toggle('wild', wildAtPoint(stone, rules.engravings ? undefined : next.engravings[pos],
+        rules.instrument === 'closed' ? [] : next.instrument.wilds, !rules.inscriptions, dormant));
+      node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       markSilence(node, stone, measure);
     });
@@ -2071,12 +2123,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
+    const rules = suppressionFor(next.challenge.measure);
+    const wilds = rules.instrument === 'closed' ? [] : next.instrument.wilds;
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card${isWildStone(stone, next.instrument.wilds) ? ' wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
+            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
               ${stoneSvg(stone)}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
@@ -2086,7 +2140,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
       const stone = next.hand[index];
-      if (stone) markSilence(card, stone, next.challenge.measure);
+      if (stone) {
+        card.classList.toggle('wild', wildAtPoint(stone, undefined, wilds, !rules.inscriptions, false));
+        markSilence(card, stone, next.challenge.measure);
+      }
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
@@ -2098,6 +2155,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.bagOpen ? 'bag' : '',
       next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}:${next.challenge.measure?.omens.join('+') ?? ''}` : '',
       next.picking ? pickingKey(next.picking) : '',
+      next.picking?.kind === 'engraving' ? layerKey(next.challenge.upcoming, []) : '',
       next.bagOpen ? `${next.phase}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}:${next.bag.length}:${next.hand.length}:${next.onBoard}:${next.discard.length}:${next.ashes.length}` : '',
       next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
@@ -2123,8 +2181,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
     if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
-    if (next.picking?.kind === 'engraving') return show('tray-mode', engravingPickMarkup(next));
-    if (next.picking?.kind === 'service') return show('tray-mode', servicePickMarkup(next));
+    if (next.picking?.kind === 'engraving') {
+      show('tray-mode', engravingPickMarkup(next));
+      // Replacing the tray removes the focused button after a selection.
+      const selected = overlay.querySelector<HTMLButtonElement>('.pick-seat.chosen');
+      const first = overlay.querySelector<HTMLButtonElement>('.pick-seat:enabled');
+      (selected ?? first)?.focus({ preventScroll: true });
+      return;
+    }
+    if (next.picking?.kind === 'service') {
+      const active = overlay.contains(document.activeElement) ? document.activeElement : null;
+      const selector = active?.matches('.pot') ? '.pot.chosen:enabled' : '.pick.chosen';
+      show('tray-mode', servicePickMarkup(next));
+      const selected = overlay.querySelector<HTMLButtonElement>(selector);
+      (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
+      return;
+    }
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -2280,7 +2352,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     disc.dataset.round = String(next.round);
     if (turned) {
       // The dial turns as the table comes back into view.
-      window.setTimeout(() => hooks.cue('measure'), DIM_MS + DARK_MS + 120);
+      window.setTimeout(() => {
+        if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
+      }, DIM_MS + DARK_MS + 120);
     }
     (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
     const beyond = next.round > 9;
@@ -2432,7 +2506,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
+  return { cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -2581,9 +2655,6 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
   return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
 }
 
-function isWildStone(stone: Stone, wilds: readonly string[]): boolean {
-  return stone.color === 'prismatic' || hasEnhancement(stone, 'prism') || wilds.includes(stone.id);
-}
 
 function stoneAttrs(stone: Stone): string {
   return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
@@ -3118,10 +3189,11 @@ function bridgeMarkup(): string {
 
 /** Mills standing on the board right now: three stones of one colour on a line. */
 function standingMills(model: Model, geometry: BoardGeometry): number[] {
-  const wildIds = model.board.flatMap((stone) => (
-    stone && (stone.color === 'prismatic' || hasEnhancement(stone, 'prism')) ? [stone.id] : []
-  ));
-  return completeMillIds(model.board, model.engravings, geometry, wildIds, model.relics.includes('trinity'));
+  const measure = model.challenge.measure;
+  const rules = suppressionFor(measure);
+  return completeMillIds(model.board, rules.engravings ? undefined : model.engravings, geometry,
+    rules.instrument === 'closed' ? [] : model.instrument.wilds, !rules.relics && model.relics.includes('trinity'),
+    !rules.inscriptions, measure?.dormant);
 }
 
 interface Ring {
@@ -3811,7 +3883,7 @@ function denWaresMarkup(model: Model): string {
 }
 
 function denMarkup(): string {
-  return `<section class="den offstage" data-strain="0" aria-label="The Workshop">
+  return `<section class="den offstage" inert data-strain="0" aria-label="The Workshop">
     ${denScene()}
     <div class="trader" id="trader">${trader()}</div>
     <p class="speech" id="speech" hidden></p>
@@ -3843,18 +3915,35 @@ function stonePickMarkup(model: Model): string {
   </div>`;
 }
 
-function engravingPickMarkup(model: Model): string {
+export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | 'engravings'> & {
+  challenge: Pick<ChallengeModel, 'upcoming'>;
+  shop: Pick<Shop, 'engravings'> | null;
+}): string {
   const picking = model.picking?.kind === 'engraving' ? model.picking : null;
   const offer = model.shop?.engravings[picking?.offer ?? -1];
   if (!picking || !offer) return '';
   const def = ENGRAVING_DEFS[offer.id];
   const geometry = boardOf(model.boardId);
+  const upcoming = model.challenge.upcoming;
+  // The next Measure starts empty, even when the previous board still holds stones.
+  const layer = boardLayer(upcoming, geometry, []);
+  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
+  const quiet = engravingNote(upcoming);
+  const details = picking.pos == null ? [] : notes[picking.pos];
+  const warning = upcoming && (layer || quiet)
+    ? `<div class="cut-forecast" aria-live="polite"><b>Measure ${roman(upcoming.round)}</b> · ${[
+        quiet,
+        ...details.map((note) => `${note.name}. ${note.text}`),
+        !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
+      ].filter(Boolean).join(' ')}</div>`
+    : '';
   const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const taken = marks.includes(offer.id);
     const selected = picking.pos === point.id;
     const icons = marks.map((id) => engravingMark(id)).join('');
-    return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-label="Point ${point.id + 1}">${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
+    const hint = notes[point.id].map((note) => `${note.name}. ${note.text}`).join(' ');
+    return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
   const chosen = picking.pos == null
     ? 'Choose a point on the board.'
@@ -3866,7 +3955,8 @@ function engravingPickMarkup(model: Model): string {
       <h2 class="hand-title">${def.name}</h2>
       <p class="hand-note">${def.effect}</p></div>
     </header>
-    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}</div>
+    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
+    ${warning}
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${picking.pos == null ? 'disabled' : ''}><span>Cut it here</span></button>
