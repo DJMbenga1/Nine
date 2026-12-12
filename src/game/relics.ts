@@ -430,7 +430,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-phoenix',
     name: 'The Phoenix',
     rarity: 'legendary',
-    effect: 'The first time in a Measure that the bag is empty when an action ends, every stone in the discard pile goes back into the bag, shuffled, and each permanently gains +5 base value. Once a Measure; only when the discard pile holds a stone.',
+    effect: 'The first time in a Measure that an action ends with the bag empty and a stone in the discard pile, the pile is shuffled back into the bag and each of its stones permanently gains +5 base value.',
   },
   'the-inkwell': {
     id: 'the-inkwell',

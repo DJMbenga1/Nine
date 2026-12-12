@@ -139,6 +139,8 @@ interface Session {
   /** Mills, resonance and formations connected in a row: the Crescendo. */
   chain: number;
   bestChain: number;
+  /** Played briefly, the last link of the action, not yet plucked: it sounds once the links are all counted. */
+  owedPluck: { chain: number; tier: Tier } | null;
   /** The bag pours out its fifteen stones at the start of a run. */
   reveal: { id: number; settled: boolean } | null;
   /** What the cabinet has chosen for the next run. */
@@ -225,6 +227,7 @@ const session: Session = {
   leaving: false,
   chain: 0,
   bestChain: 0,
+  owedPluck: null,
   reveal: null,
   choice: { board: 'classic', instrument: 'astrolabe' },
   awake: false,
@@ -982,7 +985,7 @@ function endAttempt() {
   session.record = null;
   session.backLine = null;
   session.animating = session.hurry = session.hurryHint = false;
-  session.snap = session.freshMark = session.reckoning = null;
+  session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.actionCount = session.purchases = 0;
   session.simulated = '';
   session.hurriedAt = session.dragEndedAt = -Infinity;
@@ -1159,6 +1162,7 @@ async function playAction(result: ActionResult) {
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
+  session.owedPluck = null;
   session.actionCount += 1;
   clearSelection();
   const strain = strainOf(result.state, session.strainOverride);
@@ -1191,6 +1195,7 @@ async function playAction(result: ActionResult) {
   }
 
   for (const beat of beats) await playBeat(beat, at);
+  payPluck();
   // Played briefly, the effects beyond the lines are said once, together, in the middle of the board.
   if (at.summary.names.length) {
     // Below the banner and the quip, clear of the Crescendo's figure above them.
@@ -1590,12 +1595,22 @@ async function connect(lines: number[], color: MillColor, tier: Tier) {
   const chain = session.chain;
   const milestone = milestoneAt(chain);
   // Hurried, the links still count; only the last string of a burst is plucked, and milestones still sound.
-  if (!brief() || milestone) sound.pluck(chain, tier);
+  if (!brief() || milestone) {
+    sound.pluck(chain, tier);
+    session.owedPluck = null;
+  } else session.owedPluck = { chain, tier };
   if (milestone) sound.flourish(chain);
   view.crescendo({ mills: lines, color, chain, milestone });
   paint();
   const pause = hitStop(chain);
   if (pause) await pace(pause);
+}
+
+/** Played briefly, the last link of a burst is plucked once the burst is counted. */
+function payPluck() {
+  const owed = session.owedPluck;
+  session.owedPluck = null;
+  if (owed) sound.pluck(owed.chain, owed.tier);
 }
 
 /** An action that connects nothing lets the strings go slack. */
@@ -1622,6 +1637,7 @@ async function crescendoDemo() {
     const line = (i * 7) % geometry().mills.length;
     session.glow = [{ id: line, color: colors[i % 3] }];
     await connect([line], colors[i % 3], tier);
+    payPluck();
     await sleep(Math.max(260, 560 - i * 18));
   }
   session.glow = [];

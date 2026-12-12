@@ -54,6 +54,8 @@ function out(ctx: AudioContext): AudioNode {
  * Voices. A long cascade can ask for more notes than anyone can hear at once, and every one is a
  * set of live nodes. Musical voices (tines, plucks, harmonics) stop being added past MUSIC_VOICES;
  * the short tactile sounds keep a little headroom above that, so a click is never lost to a run.
+ * The Crescendo's own note, the lead string of each link, shares that headroom: it is the melody,
+ * and the strain's ornaments (scheduled first, a second or more ahead) must never crowd it out.
  * A note that cannot sound is simply not started. Nothing is cut off mid-ring.
  */
 const MUSIC_VOICES = 32;
@@ -363,10 +365,12 @@ interface PluckOpts {
   bend?: number;
   /** A palm on the strings: only the low end gets through. */
   mute?: boolean;
+  /** The Crescendo's melody: it may use the headroom above the ornaments. */
+  lead?: boolean;
 }
 
 function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: PluckOpts = {}): void {
-  if (!room(MUSIC_VOICES)) return;
+  if (!room(opts.lead ? ALL_VOICES : MUSIC_VOICES)) return;
   const t = ctx.currentTime + delay;
   const { buffer, actual } = pluckBuffer(ctx, frequency, opts.bright ?? 0.6, opts.t60 ?? 2.4);
   const source = ctx.createBufferSource();
@@ -596,7 +600,7 @@ export function createSounds(muted: () => boolean): Sounds {
         const pan = -0.35 + (step / LADDER_TOP) * 0.7;
         // A strained instrument cannot hold its tuning.
         const wobble = tier >= 4 ? (Math.random() - 0.5) * 26 : tier >= 3 ? (Math.random() - 0.5) * 8 : 0;
-        pluckString(ctx, lead, 0, { gain: 0.42, bright, t60, pan, detune: wobble });
+        pluckString(ctx, lead, 0, { gain: 0.42, bright, t60, pan, detune: wobble, lead: true });
         // Two links: the bass answers.
         if (link >= 2) pluckString(ctx, midi(chord.bass), 0.012, { gain: 0.24, bright: 0.32, t60: 3, pan: -0.2 });
         // Three: a harmonic rings over it.
