@@ -4008,7 +4008,8 @@ function restockMarkup(model: Model): string {
  * The Workshop's curio case, held up on the counter in front of him: four bays under their brass
  * plates (a stone, a relic, an inscription or a service, a study or an engraving or a second relic), and any relic an
  * Omen earned, under a plate of its own. To one side, what you carry and the cull; to the other,
- * what is coming, the Measure's receipt, the purse, the restock key and the way back down.
+ * what is coming, the way back to the board, the purse, the restock key and the lever that starts
+ * the next Measure.
  */
 function denWaresMarkup(model: Model): string {
   const shop = model.shop;
@@ -4035,10 +4036,10 @@ function denWaresMarkup(model: Model): string {
     </div>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
-      ${model.recordable ? `<button type="button" class="key kept-key" data-act="record-open" aria-label="Go down to the table and look again at the record of Measure ${roman(model.round)}"><span>Measure ${roman(model.round)}'s record ↓</span></button>` : ''}
+      ${model.recordable ? `<button type="button" class="key kept-key" data-act="record-open" aria-label="Return to the board, to the record of Measure ${roman(model.round)}"><span>Return to the board</span></button>` : ''}
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>
       ${restockMarkup(model)}
-      ${keyButton('leave', 'Return to the board ↓', 'gilt lever')}
+      ${keyButton('leave', `Start <span class="lever-measure">Measure ${roman(model.round + 1)}</span>`, 'gilt lever')}
     </div>`;
 }
 
