@@ -466,6 +466,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     sold('service', picking.offer);
   },
   cancelPick() {
+    if (session.cutting) return;
     session.picking = null;
     paint();
   },
@@ -478,6 +479,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   chooseEngraving(pos) {
+    if (session.cutting) return;
     const game = session.game;
     const picking = session.picking;
     if (!game?.shop || picking?.kind !== 'engraving') return;
@@ -492,7 +494,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || picking?.kind !== 'engraving' || picking.pos == null || session.cutting) return;
     const pos = picking.pos;
     const offer = picking.offer;
-    if (!buyEngraving(game, offer, pos).ok) return;
+    const result = buyEngraving(game, offer, pos);
+    if (!result.ok) return;
     // The cut itself: the burin bites, sparks fly, then the tray is put away.
     session.cutting = true;
     sound.engrave();
@@ -500,8 +503,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     window.setTimeout(() => {
       session.cutting = false;
       if (session.game !== game) return;
-      const result = buyEngraving(game, offer, pos);
-      if (!result.ok) return;
       session.game = result.state;
       session.picking = null;
       session.freshMark = pos;
@@ -761,8 +762,10 @@ window.addEventListener('keydown', (event) => {
     else if (session.inspect != null) session.inspect = null;
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
-    else if (session.picking && !session.cutting) session.picking = null;
-    else if (session.screen === 'play') return openMenu();
+    else if (session.picking) {
+      if (session.cutting) return;
+      session.picking = null;
+    } else if (session.screen === 'play') return openMenu();
     else return;
     paint();
     return;

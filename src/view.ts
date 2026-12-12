@@ -1310,7 +1310,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */
   function engraveCut(pos: number) {
     const seat = root.querySelector(`.install-face .pick-seat[data-pos="${pos}"]`) as HTMLElement | null;
-    root.querySelector('[data-act="confirm-engraving"]')?.setAttribute('disabled', '');
+    // The cut is committed. Keep the displayed point fixed until the tray closes.
+    root.querySelectorAll<HTMLButtonElement>('.engrave-tray button').forEach((button) => {
+      button.disabled = true;
+    });
     if (!seat) return;
     seat.classList.add('cutting');
     if (prefersStill()) return;
@@ -2070,7 +2073,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
     if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
-    if (next.picking?.kind === 'engraving') return show('tray-mode', engravingPickMarkup(next));
+    if (next.picking?.kind === 'engraving') {
+      show('tray-mode', engravingPickMarkup(next));
+      // Replacing the tray removes the focused button after a selection.
+      const selected = overlay.querySelector<HTMLButtonElement>('.pick-seat.chosen');
+      const first = overlay.querySelector<HTMLButtonElement>('.pick-seat:enabled');
+      (selected ?? first)?.focus({ preventScroll: true });
+      return;
+    }
     if (next.picking?.kind === 'service') return show('tray-mode', servicePickMarkup(next));
     overlay.hidden = true;
     overlay.className = 'overlay';
