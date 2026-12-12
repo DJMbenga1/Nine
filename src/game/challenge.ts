@@ -342,7 +342,7 @@ function plan(rng: Rng, severity: Severity, budget: number, only: readonly Affli
   if (budget >= 2 && pairs.length > 0 && roll.value < CHALLENGE_CONFIG.pairChance[severity]) {
     const chosen = pick(cursor, pairs);
     cursor = chosen.rng;
-    const first = Math.ceil(budget * 0.6);
+    const first = Math.min(budget - 1, Math.ceil(budget * 0.6));
     return {
       rng: cursor,
       request: { severity, parts: [{ kind: chosen.item[0], units: first }, { kind: chosen.item[1], units: budget - first }] },

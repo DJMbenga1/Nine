@@ -129,6 +129,23 @@ describe('the Omen schedule', () => {
     expect(OMEN_POOLS.final).toHaveLength(10);
   });
 
+  it('reserves one unit for each kind when a pair draws only two units', () => {
+    const { budgets, pairChance } = CHALLENGE_CONFIG;
+    const saved = budgets.moderate;
+    const chance = pairChance.moderate;
+    try {
+      budgets.moderate = [2 / 24, 2 / 24];
+      pairChance.moderate = 1;
+      const source = { seed: 1, boardId: 'classic' as const, enabled: true, ...drawSchedule(1), combinedFrom: null };
+      const measure = prepareMeasure(source, 4, { severity: 'moderate' });
+      expect(measure.report.budget).toBe(2);
+      expect(new Set(measure.afflictions).size).toBe(2);
+    } finally {
+      budgets.moderate = saved;
+      pairChance.moderate = chance;
+    }
+  });
+
   it('places challenges on the Nine-Measure rhythm, on every board', () => {
     for (const boardId of BOARD_IDS) {
       const points = boardOf(boardId).points.length;
