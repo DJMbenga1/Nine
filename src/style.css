@@ -1914,12 +1914,36 @@ svg.tally { height: 20px; }
   box-shadow: inset 0 0 0 1px var(--lacquer), inset 2px 2px 0 rgba(236, 208, 138, 0.7), 1px 2px 0 var(--shade);
 }
 .bay-name { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1.08; }
-/* The rarity, engraved small under the name beside its bezel. */
-.bay-rarity { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; font-family: var(--label); font-weight: 400; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; }
-.bay-rarity .rarity-mark { flex: none; width: 15px; height: 15px; display: block; overflow: visible; }
-/* Engraved like the name above it, not written: wins over the hand that .rarity uses elsewhere. */
+/*
+ * The rarity, on a little enamel ribbon under the name, in the color rarity wears everywhere in the
+ * game (umber, verdigris, lapis, oxblood). Filled, so it reads across the case at a glance; the bezel
+ * the ware would wear sits at its head, and the word says it outright.
+ */
+.bay-rarity {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px auto 0;
+  padding: 3px 15px 2px 13px;
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--bone);
+  background-color: var(--umber);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%, 7px 50%);
+}
+.bay-rarity .rarity-mark { flex: none; width: 17px; height: 17px; display: block; overflow: visible; }
+/* The ribbon's own face and colors win over the hand and the colored ink .rarity uses in running text. */
 .rarity.bay-rarity { font-family: var(--label); font-weight: 400; }
-.bay-rarity.common { color: var(--umber); }
+.bay-label .rarity.bay-rarity { color: var(--bone); }
+.bay-label .rarity.bay-rarity.uncommon { background-color: var(--verdigris); }
+.bay-label .rarity.bay-rarity.rare { background-color: var(--lapis); }
+.bay-label .rarity.bay-rarity.legendary { background-color: var(--oxblood); color: var(--gilt); }
 .bay-rule { margin: 7px 0 0; font-family: var(--text); font-size: 14.5px; line-height: 1.24; text-wrap: pretty; }
 .bay-rule .swatch { font-style: normal; }
 .bay-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(59, 42, 29, 0.45); }
