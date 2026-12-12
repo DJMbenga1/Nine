@@ -88,7 +88,7 @@ describe('what an Omen silences is written beside it', () => {
   it('uses the brief\'s own wording for inactive things', () => {
     expect(relicNote(omenMeasure('hollow', 9))).toBe('Inactive during The Hollow.');
     expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Intrinsic ability suppressed by The Black Sun.');
-    expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: Level 1 during The False Geometry\./);
+    expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: level I during The False Geometry\. Studied: level III\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
     expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
     expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Halved during/);

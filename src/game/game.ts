@@ -33,6 +33,7 @@ import {
   formationLevels,
   hasEnhancement,
   hasRelic,
+  inheritanceBonus,
   measureTargetExact,
   targetExactForRound,
   targetForRound,
@@ -1807,9 +1808,8 @@ function pay(state: GameState, amount: number, service = false): { money: number
 }
 
 function inherit(state: GameState, stone: Stone): Stone {
-  if (!hasRelic(state.relics, 'the-inheritance')) return stone;
-  const highest = allStones(state).reduce((max, entry) => Math.max(max, entry.baseValue), 0);
-  return { ...stone, baseValue: stone.baseValue + Math.floor(highest * 0.5) };
+  const bonus = inheritanceBonus(state.relics, allStones(state));
+  return bonus ? { ...stone, baseValue: stone.baseValue + bonus } : stone;
 }
 
 function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {

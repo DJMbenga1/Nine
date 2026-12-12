@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { engravingMark, relicSvg, stoneSvg } from '../src/art';
 import { boardOf, emptyBoard } from '../src/game/board';
-import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, formationBonus, relicOfferWeights } from '../src/game/defs';
+import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS, STONE_TYPES, formationBonus, inheritanceBonus, relicOfferWeights } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import {
@@ -851,6 +851,9 @@ describe('shop, services, and a played action', () => {
       },
     }, 0);
     expect(bought.state.bag.at(-1)?.baseValue).toBe(60);
+    // The Workshop's label reads the same helper the purchase does.
+    expect(10 + inheritanceBonus(['the-inheritance'], rich)).toBe(60);
+    expect(inheritanceBonus([], rich)).toBe(0);
     const copied = buyService(bought.state, 0, rich[0].id, null);
     expect(copied.state.bag.at(-1)?.baseValue).toBe(100);
     expect(copied.state.bag.at(-1)?.id).not.toBe(rich[0].id);

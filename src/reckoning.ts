@@ -324,7 +324,7 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({
         kind: 'bonus',
         label: bonus.label,
-        points: BigInt(bonus.amount),
+        points: toBig(bonus.exact ?? bonus.amount),
         count: 1,
         position: returning?.position ?? null,
         relics: bonus.relic ? [bonus.relic] : [],

@@ -629,7 +629,14 @@ export function sealFeasible(
   if (kind === 'crimson') return mills.some((id) => lineAccepts(geometry, id, 'red', overlay));
   if (kind === 'azure') return mills.some((id) => lineAccepts(geometry, id, 'blue', overlay));
   if (kind === 'jade') return mills.some((id) => lineAccepts(geometry, id, 'green', overlay));
-  const pairs = () => mills.some((a, i) => mills.slice(i + 1).some((b) => sharing(a, b, geometry)));
+  // Lines that share a stone share its color. Without a wild stone, every line a Seal of several
+  // lines asks for is one color, so those Seals are judged color by color: two lines that only
+  // take different colors (two colors of glass, say) can never be joined.
+  const ofColor = (color: OrdinaryColor) => mills.filter((id) => lineAccepts(geometry, id, color, overlay));
+  const pairs = () => ORDINARY_COLORS.some((color) => {
+    const lines = ofColor(color);
+    return lines.some((a, i) => lines.slice(i + 1).some((b) => sharing(a, b, geometry)));
+  });
   if (kind === 'harmonic') return pairs();
   if (kind === 'royal') return !sup.division && pairs();
   if (kind === 'ancient') {
@@ -637,6 +644,7 @@ export function sealFeasible(
     const severed = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
     return mills.some((id) => {
       const line = geometry.mills[id];
+      if (!ORDINARY_COLORS.some((color) => lineAccepts(geometry, id, color, overlay))) return false;
       return line.some((pos) => !overlay.bound.includes(pos) && !overlay.fracture.includes(pos) && geometry.neighbors[pos].some((to) => (
         open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
       )));
@@ -644,27 +652,33 @@ export function sealFeasible(
   }
   if (kind === 'celestial') {
     if (sup.ring) return false;
-    const usable = new Set(mills);
-    return geometry.rings.some((sides) => sides.every((id) => usable.has(id)));
+    // The four sides meet at the corners, so a ring is one color all round.
+    return ORDINARY_COLORS.some((color) => {
+      const usable = new Set(ofColor(color));
+      return geometry.rings.some((sides) => sides.every((id) => usable.has(id)));
+    });
   }
-  // Resonant: three usable lines joined through points that still carry resonance.
+  // Resonant: three usable lines of one color joined through points that still carry resonance.
   if (sup.resonance) return false;
-  const seen = new Set<number>();
-  for (const start of mills) {
-    if (seen.has(start)) continue;
-    const stack = [start];
-    let size = 0;
-    seen.add(start);
-    while (stack.length) {
-      const current = stack.pop()!;
-      size += 1;
-      for (const other of mills) {
-        if (seen.has(other) || !sharing(current, other, geometry, overlay.insulated)) continue;
-        seen.add(other);
-        stack.push(other);
+  for (const color of ORDINARY_COLORS) {
+    const lines = ofColor(color);
+    const seen = new Set<number>();
+    for (const start of lines) {
+      if (seen.has(start)) continue;
+      const stack = [start];
+      let size = 0;
+      seen.add(start);
+      while (stack.length) {
+        const current = stack.pop()!;
+        size += 1;
+        for (const other of lines) {
+          if (seen.has(other) || !sharing(current, other, geometry, overlay.insulated)) continue;
+          seen.add(other);
+          stack.push(other);
+        }
       }
+      if (size >= 3) return true;
     }
-    if (size >= 3) return true;
   }
   return false;
 }

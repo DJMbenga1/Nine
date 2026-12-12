@@ -639,6 +639,30 @@ describe('the discard, as the table plays and shows it', () => {
     expect(discardSlip(table({ hand: [s('a')], bag: [] }), 0)).toBeNull();
   });
 
+  it('the forecast reads the same whatever stone is on top of the bag', () => {
+    const tops = [s('x'), s('x', 'prismatic'), inscribed('x', 'blue'), s('x', 'green', { type: 'ruby', baseValue: 40 })];
+    const relicSets: RelicId[][] = [[...DISCARD_RELICS], ['the-limners-brush'], ['the-limners-brush', 'the-inkwell'], ['the-undertaker', 'the-phoenix']];
+    for (const relics of relicSets) {
+      for (const actions of [1, 3]) {
+        for (const rest of [[], [s('y')]]) {
+          const texts = tops.map((top) => {
+            const state = table({ hand: [s('a'), s('b', 'blue')], bag: [top, ...rest], discard: [s('d')], relics, actions });
+            return discardSlip(state, 0)?.lines.map((line) => line.text).join(' | ');
+          });
+          expect(new Set(texts).size, `${relics.join(',')} with ${actions} actions, bag ${1 + rest.length}`).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('the Undertaker forecast counts the pile the Phoenix leaves', () => {
+    const state = table({ hand: [s('a'), s('b')], bag: [s('x')], discard: [s('d1'), s('d2'), s('d3')], relics: ['the-undertaker', 'the-phoenix'] });
+    const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
+    expect(text).toContain('The Phoenix');
+    expect(text).toContain('The Undertaker: +30 → +0 a mill');
+    expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
+  });
+
   it('the medallions show progress, and say why', () => {
     let state = table({ hand: [inscribed('a', 'green'), s('b', 'blue'), s('c')], bag: [s('x'), s('y'), s('z')], relics: [...DISCARD_RELICS] });
     state = ok(discardStone(state, 0)).state;

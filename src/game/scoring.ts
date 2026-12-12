@@ -192,6 +192,18 @@ function dormantAt(query: ScoreQuery, position: number): boolean {
   return query.challenge?.dormant?.includes(position) ?? false;
 }
 
+/**
+ * A line's stones as the rest of the mill reads them. A dormant stone still stands there, with its
+ * color, nature and identity, but shows no inscription: Dormancy silences what is cut into it.
+ */
+function peersOf(query: ScoreQuery, line: readonly number[]): Stone[] {
+  return line.flatMap((position) => {
+    const stone = query.board[position];
+    if (!stone) return [];
+    return dormantAt(query, position) ? [{ ...stone, type: 'ordinary' as const, enhancements: [] }] : [stone];
+  });
+}
+
 /** The base value a stone scores with. The Alchemist's Folly overrides it; the stored value is untouched. */
 function baseOf(query: ScoreQuery, stone: Stone): number {
   return sup(query).base ?? stone.baseValue;
@@ -318,7 +330,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const { formation, linked, joins, leaves } = classifyMill(millId, eligible, already, shape);
     const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
     const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks);
-    const flats = flatBonuses(query, stones, line, color, occupied, formed, millId, collection);
+    const peers = peersOf(query, line);
+    const flats = flatBonuses(query, peers, line, color, occupied, formed, millId, collection);
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: 'First Principles', amount: 15 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
@@ -330,7 +343,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (bonus !== 0) flats.push({ label: formationName(formation, eligible.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const solitary = formed.every((other) => other === millId);
-    const multipliers = multiplierList(query, stones, line, occupied, double, reformed, solitary, poised, formation, wilds, collection.length, color);
+    const multipliers = multiplierList(query, peers, line, occupied, double, reformed, solitary, poised, formation, wilds, collection.length, color);
     remember(relics, flats, multipliers);
 
     const parts = activated.parts;
@@ -437,7 +450,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += roadExact;
   exact += aftershockExact;
   exact += BigInt(instrument.bonus);
-  exact += BigInt(bonuses.reduce((sum, bonus) => sum + bonus.amount, 0));
+  exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
   const packed = pack(exact);
   const aftermath = buildAftermath(query, geometry, mills, achievements, echoSpent, sparks, amberGains, jasperGains, money, minted, pact, split);
 
@@ -864,6 +877,7 @@ function activateMill(
     stone: stones[line.indexOf(position)],
   }));
   const pending: Activation[] = ordered.map((_, index) => ({ index, retrigger: false, source: 'direct' }));
+  const peers = peersOf(query, line);
   const parts: StonePart[] = [];
   const money: MoneyGain[] = [];
   const growth = new Map<string, number>();
@@ -902,7 +916,7 @@ function activateMill(
     const previous = act.index > 0 ? readable(act.index - 1) : null;
     const next = act.index + 1 < ordered.length ? readable(act.index + 1) : null;
     const resolved = abilityOf(query, current.stone, previous, next, hall);
-    const direct = contribute(query, current.stone, current.position, stones, {
+    const direct = contribute(query, current.stone, current.position, peers, {
       ability: resolved.ability,
       copied: resolved.copied,
       engravings: !act.retrigger,
@@ -930,7 +944,7 @@ function activateMill(
       // The Extinguished: the Ember does not burn twice, but it still leaves the board.
       if (!removed.includes(current.stone.id)) removed.push(current.stone.id);
     } else if (resolved.ability === 'ember') {
-      const again = contribute(query, current.stone, current.position, stones, {
+      const again = contribute(query, current.stone, current.position, peers, {
         ability: resolved.ability,
         copied: resolved.copied,
         engravings: false,
@@ -1150,7 +1164,8 @@ function contribute(
     scale(2, 'Royal ×2');
     hits.push({ position, id: 'royal' });
   }
-  if (context.engravings && marks.includes('lens') && base >= 50) {
+  // The permanent base value: The Alchemist's Folly changes what a stone counts as, not what it is.
+  if (context.engravings && marks.includes('lens') && stone.baseValue >= 50) {
     scale(2, 'Lens ×2');
     hits.push({ position, id: 'lens' });
   }
@@ -1182,7 +1197,8 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: cut(query, stone, 'ruby') ? 2 : 0,
-    innate: context.ability === 'ruby' ? (hasRelic(query.relics, 'redoubled') ? 20 : 5) : 0,
+    // Redoubled is for an innate Ruby; a Mirror copying one grows as it always does.
+    innate: context.ability === 'ruby' ? (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 20 : 5) : 0,
     infusion,
   };
 }
@@ -1561,11 +1577,13 @@ function returningNote(
   // A dormant stone gives nothing, even when an independent effect plays it again.
   if (!chosen || dormantAt(query, chosen.position)) return null;
   const line = geometry.mills[host.millId];
-  const stones = line.map((position) => query.board[position]).filter((stone): stone is Stone => stone != null);
+  const stones = peersOf(query, line);
   const order = readingOrder(line, geometry.points);
   const index = order.indexOf(chosen.position);
-  const previous = index > 0 ? query.board[order[index - 1]] : null;
-  const next = index + 1 < order.length ? query.board[order[index + 1]] : null;
+  // As in the mill itself, a Mirror cannot copy a dormant stone.
+  const readable = (at: number) => (at >= 0 && at < order.length && !dormantAt(query, order[at]) ? query.board[order[at]] : null);
+  const previous = readable(index - 1);
+  const next = readable(index + 1);
   const resolved = abilityOf(query, chosen.stone, previous, next, hasRelic(query.relics, 'hall-of-mirrors'));
   const color = host.color;
   const played = contribute(query, chosen.stone, chosen.position, stones, {
@@ -1586,7 +1604,8 @@ function returningNote(
     prodigies: prodigyIds(query),
   }, []);
   if (!played.part.notes.includes('Retrigger')) played.part.notes.push('Retrigger');
-  bonuses.push({ label: 'The Returning Note', amount: 5 * played.part.amount, relic: 'the-returning-note' });
+  const note = pack(5n * toBig(played.part.exact));
+  bonuses.push({ label: 'The Returning Note', amount: note.n, exact: note.exact, relic: 'the-returning-note' });
   relics.add('the-returning-note');
   for (const id of played.relics) relics.add(id);
   money.push(...played.money);
@@ -1612,7 +1631,8 @@ function returningNote(
       prodigies: prodigyIds(query),
     }, []);
     again.part.notes.unshift('Ember again');
-    bonuses[bonuses.length - 1].amount += 5 * again.part.amount;
+    const both = pack(toBig(bonuses[bonuses.length - 1].exact) + 5n * toBig(again.part.exact));
+    bonuses[bonuses.length - 1] = { ...bonuses[bonuses.length - 1], amount: both.n, exact: both.exact };
     for (const id of again.relics) relics.add(id);
     money.push(...again.money);
     addGain(rubyMap, chosen.stone.id, again.growth);

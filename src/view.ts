@@ -53,7 +53,7 @@ import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, FORMATION_ROWS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, FORMATION_ROWS, MIN_BAG, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
@@ -459,6 +459,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let handKey = '';
   let relicKey = '';
   let markKey = '';
+  /** The discard relics' marks on their medallions, apart from the engravings' `markKey`. */
+  let relicMarkKey = '';
   let overlayKey = '';
   let recordKey = '';
   let pauseKey = '';
@@ -993,6 +995,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       ghostStamp = '';
       introStamp = '';
       markKey = '';
+      relicMarkKey = '';
       pegKey = '';
       purseKey = '';
       denKey = '';
@@ -1321,6 +1324,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // passage should have nothing to wait on.
       const settle = () => {
         if (!current()) return;
+        // The key that brought you up is gone with the record: the focus goes to the case rather than
+        // falling to the top of the page, so the keyboard carries on where the eye is.
+        if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
+          (den.querySelector('.curio-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
+        }
         if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
         if (inDen && greeting) say(greeting, 3600);
       };
@@ -1991,7 +1999,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.relics.join(',');
     if (key !== relicKey) {
       relicKey = key;
-      markKey = '';
+      relicMarkKey = '';
       host.innerHTML = next.relics
         .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
@@ -2009,8 +2017,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     // Progress on the discard relics: small stepped marks at the medallion's foot, never on the board.
     const marks = marksKey(next.relicMarks);
-    if (marks !== markKey) {
-      markKey = marks;
+    if (marks !== relicMarkKey) {
+      relicMarkKey = marks;
       host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
         const id = chip.dataset.relic as RelicId;
         const mark = next.relicMarks[id];
@@ -2183,13 +2191,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /**
-   * The Discard key's tooltip and the pile key beside it. Neither names the stone that would be drawn.
-   * The forecast lives only in the key's tooltip: nothing appears on the table when a stone is picked
-   * up, so the table never shifts.
+   * The Discard key's tip and the pile key beside it. Neither names the stone that would be drawn.
+   * The forecast is only in the key's tip (pointer, keyboard focus or a long press): nothing appears
+   * on the table when a stone is picked up, so the table never shifts.
    */
   function updateDiscard(next: Model, key: HTMLButtonElement) {
     const shown = !key.disabled && !!next.discardSlip && !next.curating;
-    key.title = shown ? `If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}` : '';
+    if (shown) {
+      key.dataset.tip = 'discard';
+      key.setAttribute('aria-label', `Discard. If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}`);
+    } else {
+      delete key.dataset.tip;
+      key.removeAttribute('aria-label');
+    }
     const pile = root.querySelector('#pile-key') as HTMLButtonElement | null;
     if (pile) {
       const count = next.discardCount;
@@ -2643,8 +2657,9 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
   }
-  if (host.dataset.tip === 'ware') {
-    return `<b>${host.dataset.title ?? ''}</b>${host.dataset.meta ? `<div class="meta">${host.dataset.meta}</div>` : ''}<p>${host.dataset.body ?? ''}</p>`;
+  if (host.dataset.tip === 'discard') {
+    const slip = model?.discardSlip;
+    return slip ? `<b>If you discard it</b>${slip.lines.map((line) => `<p class="slip-line slip-${line.tone}">${line.text}</p>`).join('')}` : '';
   }
   const type = host.dataset.type as StoneType;
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
@@ -2854,6 +2869,23 @@ function codexEntry(art: string, name: string, rule: string, note = '', aside = 
   </div></div>`;
 }
 
+const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** A small count in words, as the Codex writes it. */
+function spelled(n: number): string {
+  return SPELLED[n] ?? String(n);
+}
+
+/** What overcoming an Omen pays, read from the rewards themselves. */
+function omenRewards(): string {
+  const { lesser, greater, greaterRelics, endless, endlessRelics, endlessStep } = CHALLENGE_CONFIG.rewards;
+  const dollars = (n: number) => `${spelled(n)} dollar${n === 1 ? '' : 's'}`;
+  const relics = (n: number) => (n === 1 ? ' and one more relic' : n > 1 ? ` and ${spelled(n)} more relics` : '');
+  return `Overcoming an Omen is paid for: ${dollars(lesser)} for a Lesser, ${dollars(greater)}${relics(greaterRelics)} on the counter for a Greater. `
+    + `Beyond the Ninth, every third Measure is governed by a Final Omen, revealed three Measures ahead, and each one overcome pays ${dollars(endless)}${relics(endlessRelics)}, `
+    + `with a dollar more for every ${spelled(endlessStep)} Measures past the Twelfth.`;
+}
+
 /** Which of the first nine Measures carry an Affliction, read from the schedule itself. */
 function afflictionRhythm(): string {
   const list = (rounds: number[]) => rounds.length === 1
@@ -2892,7 +2924,7 @@ function codexOmens(met: readonly string[]): string {
   return `
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a point sealed, a line severed, a point that waits for a condition. An Omen changes the rules: something that usually helps you is silent, or something that usually holds does not.</p>
       <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that something waits there.${afflictionRhythm()} An Affliction is recorded in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
-      <p>Overcoming an Omen is paid for: three dollars for a Lesser, five and one more relic on the counter for a Greater. Beyond the Ninth, every third Measure is governed by a Final Omen, revealed three Measures ahead, and each one overcome pays five dollars and one more relic.</p>
+      <p>${omenRewards()}</p>
       <p>Whatever an Omen silences is only silent: it comes back at the next Measure exactly as it was. Every mark an Affliction lays is lifted when its Measure ends, and nothing is lost from your bag, your relics or the board.</p>
       <h4 class="codex-sub">Afflictions</h4>
       <div class="c-entries">${afflictions}</div>
@@ -2962,7 +2994,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="traditions">${traditions}</div>
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
-      <p>Every stone has a color, red, blue or green, and a base value, which starts at ten. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>
+      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and completes a line of any color; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>
       <div class="c-entries">${natures}</div>`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and travels with it wherever it goes. A stone may carry several.</p>
@@ -2971,14 +3003,14 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>An engraving is cut into a point of the board. It stays for the whole Attempt and works on whichever stone stands there.</p>
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
-      <p>A service is one piece of work on one stone, done while you wait. A cull is offered at every visit, beside one other service; each is done once a visit, and the bag is never culled below six stones.</p>
+      <p>A service is one piece of work on one stone, done while you wait. A cull is offered at every visit, beside one other service; each is done once a visit, and the bag is never culled below ${spelled(MIN_BAG)} stones.</p>
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
       <p>Relics are kept beside the board and work for the rest of the Attempt.</p>
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
       <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics answer a discard, and every discard resolves in the same order: the stone drawn (or chosen, with The Curator); the cost; the stone set aside, and what its relics pay; the stone drawn, and what is done to it; actions given back; money. Then the Measure's clock turns, as it does for every action, a free discard included. The Phoenix rises last, and only then is the Measure kept or lost.</p>
-      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand and rest the pointer on the Discard key: its tooltip says what discarding it would do. It never says which stone would be drawn.</p>`)}
+      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or press and hold it: its tip says what discarding it would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
@@ -3152,7 +3184,7 @@ function playMarkup(model: Model): string {
 /** Each instrument's rule in a few words, under its name in the cabinet, the way a board shows its points and lines. */
 const INSTRUMENT_GIST: Record<InstrumentId, string> = {
   astrolabe: 'new lines, +10 each',
-  carillon: 'every third action',
+  carillon: 'third scoring action',
   balance: 'even colors pay',
   automaton: '−2 actions, refunds',
   prism: 'mills make wilds',
@@ -3394,7 +3426,7 @@ function omenRecord(model: Model, stats: RunStats): string {
     carried = `<div class="record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
   } else if (ended?.kind === 'affliction' && !stats.victory) {
     const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');
-    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : ended.severity === 'final' ? 'a final' : 'a severe'} Affliction: ${kinds}.</p>`;
+    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : ended.severity === 'final' ? 'a final' : ended.severity === 'endless' ? 'an endless' : 'a severe'} Affliction: ${kinds}.</p>`;
   }
   return `<div class="stats omen-stats">${rows.join('')}</div>${carried}`;
 }
@@ -3718,7 +3750,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
     <div class="entry-text">
       <h3>${def.name} ${levelRing(level, index)}</h3>
       <p class="rule">${def.requirement}</p>
-      <p class="sum">worth ${bonusText(id, level, model.relics.includes('the-rosetta-stone'))}</p>
+      <p class="sum">worth ${bonusText(id, level, model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)))}</p>
       ${(() => { const note = masteryNote(model.challenge.measure, level); return note ? `<p class="omen-note">${note}</p>` : ''; })()}
       <p class="count">${count ? tallySvg(count, index) : '<em>not yet</em>'}${count > 40 ? `<span>${count}</span>` : ''}</p>
     </div>
@@ -3780,10 +3812,9 @@ interface WareFacts {
   placard: string;
 }
 
-/** What The Inheritance adds to a new stone: a fifth of the best base value in the collection. */
+/** What The Inheritance adds to a new stone, as the engine reckons it. */
 function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
-  if (!model.relics.includes('the-inheritance')) return 0;
-  return Math.floor(model.stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.2);
+  return inheritanceBonus(model.relics, model.stones);
 }
 
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
@@ -4183,7 +4214,7 @@ function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null,
   if (!stone) return 'Choose a stone.';
   const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
   if (id === 'cull') return `${name} leaves the Attempt for good. Your bag goes from ${held} stones to ${held - 1}.`;
-  if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. It stays a ${INTRINSIC_DEFS[intrinsicOf(stone)].name}.` : 'Now choose a different color.';
+  if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. Its nature, ${INTRINSIC_DEFS[intrinsicOf(stone)].name}, is unchanged.` : 'Now choose a different color.';
   if (id === 'replicate') return `A second ${name} joins the bag.`;
   return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
 }

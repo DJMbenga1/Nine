@@ -720,6 +720,8 @@ export interface StonePart {
 export interface FlatBonus {
   label: string;
   amount: number;
+  /** The amount in full, for totals past the safe integer edge. */
+  exact?: string;
   relic?: RelicId;
 }
 

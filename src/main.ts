@@ -686,6 +686,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.game = leaveShop(game);
       session.chain = 0;
       session.shownScore = '0';
+      // A fresh Measure has no last action yet: the slip would otherwise show the last Measure's.
+      session.reckoning = null;
       session.sheetOpen = false;
       session.caseOpen = false;
       session.screen = 'play';
@@ -749,6 +751,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!session.game || session.animating || session.game.phase === 'shop' || session.game.phase === 'victory') return;
     session.shownScore = '0';
     session.chain = 0;
+    session.reckoning = null;
     clearSelection();
     adopt(restartRound(session.game));
   },
@@ -792,7 +795,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const game = session.game;
     if (step === 'open') {
       // From the Workshop: down to the table again, where the Measure's record lies over its board.
-      if (!game || game.phase !== 'shop' || game.lastMeasure?.round !== game.round) return;
+      // The same test the record uses to show itself, or it could be opened with nothing shown and bar the way out.
+      if (!game || game.phase !== 'shop' || game.lastMeasure?.round !== game.round || game.lastMeasure.endless !== game.endless) return;
       if (session.record || session.leaving || session.restocking || session.picking || session.animating) return;
       session.record = { folded: false, from: 'workshop', at: performance.now() };
       closeSheets();
@@ -856,6 +860,17 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
+  // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
+  // first. A slider, a box to tick or a list is not typed into, and Escape still leaves the page.
+  const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
+  const typing = !!field && (field.tagName === 'TEXTAREA' || ['text', 'search', 'number', 'email', 'url', 'tel', 'password'].includes(field.type));
+  if (typing && !(event.key === 'Escape' && !field!.value)) return;
+  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's
+  // first stone, the record's onward key, the Omen's page.
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    return;
+  }
   if (event.key === '`' || event.code === 'Backquote') {
     event.preventDefault();
     session.debug = !session.debug;
@@ -915,8 +930,8 @@ window.addEventListener('keydown', (event) => {
   // The bag still pouring out at the start of an Attempt: Escape raises the menu rather than hurrying it.
   if (event.key === 'Escape' && session.screen === 'play') return openMenu();
   if (!session.reveal) return;
-  const target = event.target as HTMLElement | null;
-  if (target?.closest?.('input, textarea, select')) return;
+  // Only Space and Enter hurry the bag; Tab, a reload and the like keep their own meaning.
+  if ((event.key !== ' ' && event.key !== 'Enter') || event.ctrlKey || event.metaKey || event.altKey) return;
   event.preventDefault();
   advanceReveal();
 });
@@ -983,7 +998,8 @@ function toStudy(): void {
 }
 
 window.addEventListener('pointerdown', (event) => {
-  unlockAudio();
+  // Muted, the sounds are not made ready at all; unmuting makes them ready then.
+  if (!session.muted) unlockAudio();
   // A press anywhere on the table while an action plays out hurries it; it does not also act.
   if (session.animating && session.screen === 'play' && (event.target as HTMLElement | null)?.closest?.('.table')) hurry();
 });
@@ -1064,7 +1080,7 @@ function newRun(seed?: number) {
 }
 
 function startRun() {
-  unlockAudio();
+  if (!session.muted) unlockAudio();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
@@ -1121,7 +1137,14 @@ function adopt(next: GameState) {
 }
 
 function resolve(result: ActionResult) {
-  return playAction(result).catch(ignoreCancellation);
+  const owner = attempt;
+  return playAction(result).catch((error) => {
+    if (error === cancelled) return;
+    // A fault while the action plays out must not leave the table busy for good: the rules have
+    // already settled the action, so the table settles on it too, and the fault is still reported.
+    console.error(error);
+    if (owner === attempt && session.animating) settleAction(result);
+  });
 }
 
 async function playAction(result: ActionResult) {
@@ -1216,6 +1239,11 @@ async function playAction(result: ActionResult) {
       mastery: { ...result.state.mastery },
     };
   }
+  settleAction(result);
+}
+
+/** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
+function settleAction(result: ActionResult) {
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   session.hurry = false;
@@ -1677,8 +1705,12 @@ function sold(kind: WareKind, offer: number) {
   paint();
   const game = session.game;
   const stone = kind === 'stock' ? game?.shop?.stock?.[offer]?.stone : null;
-  if (stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
-    session.remarked.add(stone.id);
+  if (game && stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
+    // The stone joins the bag under a new name, so it is the bag he has remarked on, not the offer:
+    // otherwise he would greet the same stone again at the next visit.
+    for (const owned of allStones(game)) {
+      if ((owned.rarity ?? rarityOf(intrinsicOf(owned))) === 'legendary') session.remarked.add(owned.id);
+    }
     later(() => speak(voice.line('legendary'), 2600, true), 420);
   } else if (Math.random() < 0.5) {
     // Not every purchase needs a word: browsing should stay quiet.

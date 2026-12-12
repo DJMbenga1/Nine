@@ -456,6 +456,63 @@ describe('board-aware generation', () => {
     expect(sealFeasible('resonant', open, geometry, overlay, suppressionOf([]))).toBe(true);
     expect(sealFeasible('celestial', open, geometry, overlay, suppressionOf([]))).toBe(true);
   });
+
+  it('judges a Seal of several lines color by color: lines that share a stone share its color', () => {
+    const geometry = boardOf('classic');
+    const none = suppressionOf([]);
+    const base = { severed: [], bound: [], insulated: [], fracture: [] };
+    const all = new Set(geometry.points.map((point) => point.id));
+    const ownPoint = (mill: number, others: number[]) => geometry.mills[mill].find((pos) => others.every((id) => !geometry.mills[id].includes(pos)))!;
+    // Every square with glass of two colors on opposite sides: no ring is one color.
+    const split = geometry.rings.flatMap((sides) => [
+      { pos: geometry.mills[sides[0]][1], color: 'red' as const },
+      { pos: geometry.mills[sides[2]][1], color: 'blue' as const },
+    ]);
+    expect(sealFeasible('celestial', all, geometry, { ...base, stained: split }, none)).toBe(false);
+    const same = split.map((glass) => ({ ...glass, color: 'red' as const }));
+    expect(sealFeasible('celestial', all, geometry, { ...base, stained: same }, none)).toBe(true);
+    // Two lines through one point, each held to a different color by its own glass.
+    const [a, b] = geometry.millsAt.find((ids) => ids.length >= 2)!;
+    const pair = new Set([...geometry.mills[a], ...geometry.mills[b]]);
+    const apart = [{ pos: ownPoint(a, [b]), color: 'red' as const }, { pos: ownPoint(b, [a]), color: 'green' as const }];
+    for (const kind of ['harmonic', 'royal'] as const) {
+      expect(sealFeasible(kind, pair, geometry, { ...base, stained: apart }, none)).toBe(false);
+      expect(sealFeasible(kind, pair, geometry, { ...base, stained: apart.map((g) => ({ ...g, color: 'red' as const })) }, none)).toBe(true);
+      expect(sealFeasible(kind, pair, geometry, { ...base, locked: apart }, none)).toBe(false);
+    }
+    // A chain of three lines whose ends take different colors cannot resonate to two mills.
+    let chain: number[] | null = null;
+    for (let x = 0; x < geometry.mills.length && !chain; x++) {
+      for (let y = 0; y < geometry.mills.length && !chain; y++) {
+        for (let z = 0; z < geometry.mills.length && !chain; z++) {
+          const shares = (p: number, q: number) => geometry.mills[p].some((pos) => geometry.mills[q].includes(pos));
+          if (new Set([x, y, z]).size === 3 && shares(x, y) && shares(y, z) && !shares(x, z)) chain = [x, y, z];
+        }
+      }
+    }
+    const [x, y, z] = chain!;
+    const points = new Set([x, y, z].flatMap((id) => geometry.mills[id]));
+    expect(geometry.mills.filter((mill) => mill.every((pos) => points.has(pos)))).toHaveLength(3);
+    const ends = [{ pos: ownPoint(x, [y, z]), color: 'red' as const }, { pos: ownPoint(z, [x, y]), color: 'blue' as const }];
+    expect(sealFeasible('resonant', points, geometry, { ...base, stained: ends }, none)).toBe(false);
+    expect(sealFeasible('resonant', points, geometry, { ...base, stained: ends.map((g) => ({ ...g, color: 'blue' as const })) }, none)).toBe(true);
+  });
+
+  it('only draws Seals that can be opened without a wild stone, colors included', () => {
+    // Seed 57's Ninth once drew a Celestial Seal with every square glazed in two colors.
+    for (const board of ['classic', 'weaver', 'fractured'] as const) {
+      const run = { ...createRun(57, { board }), round: 9 };
+      const measure = forceChallenge(run, {}).challenge.measure;
+      const geometry = boardOf(board);
+      const open = new Set(geometry.points.map((point) => point.id).filter((pos) => !measure.sealed.includes(pos) && !measure.seals.some((seal) => seal.pos === pos)));
+      for (const seal of measure.seals) {
+        open.add(seal.pos);
+      }
+      for (const seal of measure.seals) {
+        expect(sealFeasible(seal.kind, open, geometry, measure, suppressionOf(measure.omens))).toBe(true);
+      }
+    }
+  });
 });
 
 describe('Afflictions', () => {
@@ -491,6 +548,27 @@ describe('Afflictions', () => {
     // Mill-level bonuses still apply.
     const mason = score(SIMPLE_LINE, { relics: ['master-mason'] }, [], { dormant: [0, 1, 2] });
     expect(mason.mills[0].total).toBe(20);
+  });
+
+  it('Dormancy: the rest of the mill reads no inscription on a dormant stone', () => {
+    const asleep = { dormant: [0] };
+    const fired = (result: ReturnType<typeof score>, relic: string) =>
+      [...result.mills[0].flats, ...result.mills[0].multipliers].some((entry) => entry.relic === relic);
+    const prism: [number, Stone][] = [[0, red('a', 10, { type: 'prism' })], [1, red('b')], [2, red('c')]];
+    expect(fired(score(prism, { relics: ['alchemists-eye'] }), 'alchemists-eye')).toBe(true);
+    expect(fired(score(prism, { relics: ['alchemists-eye'] }, [], asleep), 'alchemists-eye')).toBe(false);
+    const gilded: [number, Stone][] = [[0, red('a', 10, { type: 'golden' })], [1, red('b')], [2, red('c')]];
+    expect(fired(score(gilded, { relics: ['the-collectors-eye'] }), 'the-collectors-eye')).toBe(true);
+    expect(fired(score(gilded, { relics: ['the-collectors-eye'] }, [], asleep), 'the-collectors-eye')).toBe(false);
+    // An Opal beside a dormant inscribed stone finds no other cut.
+    const opal: [number, Stone][] = [[0, red('a', 10, { type: 'golden' })], [1, red('o', 10, { type: 'opal' })], [2, red('c')]];
+    const notes = (result: ReturnType<typeof score>) => result.mills[0].parts.flatMap((part) => part.notes);
+    expect(notes(score(opal)).some((note) => note.startsWith('Opal'))).toBe(true);
+    expect(notes(score(opal, {}, [], asleep)).some((note) => note.startsWith('Opal'))).toBe(false);
+    // Three stones sharing a cut stop sharing it when one of them sleeps.
+    const brothers: [number, Stone][] = [0, 1, 2].map((pos) => [pos, red(`g${pos}`, 10, { type: 'golden' })]);
+    expect(fired(score(brothers, { relics: ['brotherhood'] }), 'brotherhood')).toBe(true);
+    expect(fired(score(brothers, { relics: ['brotherhood'] }, [], asleep), 'brotherhood')).toBe(false);
   });
 
   it('Binding: a bound stone cannot move, and can still be destroyed', () => {

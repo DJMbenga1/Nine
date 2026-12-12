@@ -590,6 +590,12 @@ export function clearReward(actionsLeft: number): number {
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / 2));
 }
 
+/** The Inheritance's gift to a stone bought or carved: half the highest base value held, rounded down. */
+export function inheritanceBonus(relics: readonly RelicId[], stones: readonly { baseValue: number }[]): number {
+  if (!hasRelic(relics, 'the-inheritance')) return 0;
+  return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5);
+}
+
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {
   return relics.includes(id);
 }

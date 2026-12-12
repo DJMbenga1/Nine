@@ -172,7 +172,7 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
   const instrument = INSTRUMENT_DEFS[ctx.instrument].name.replace(/^The /, 'the ');
   switch (id) {
     case 'missing-points':
-      return ctx.engraved ? null : 'About one point in ten begins the Measure sealed. A sealed point cannot be occupied.';
+      return ctx.engraved ? null : 'About one point in eight begins the Measure sealed. A sealed point cannot be occupied.';
     case 'pale-stone': {
       if (!pale) return null;
       const name = NATURE_NAMES[pale];
@@ -299,9 +299,9 @@ export function engravingNote(measure: MeasureChallenge | null | undefined): str
 /** Formation mastery as scoring reads it this Measure. */
 export function masteryNote(measure: MeasureChallenge | null | undefined, level: number): string | null {
   const forgotten = culprit(measure, (rules) => rules.formations === 'forgotten');
-  if (forgotten) return `No formation bonus during ${during(forgotten)}. Studied: level ${level}.`;
+  if (forgotten) return `No formation bonus during ${during(forgotten)}. Studied: level ${ROMAN[level] || level}.`;
   const false1 = culprit(measure, (rules) => rules.formations === 'level-one');
-  if (false1 && level > 1) return `Effective mastery: Level 1 during ${during(false1)}. Studied: level ${level}.`;
+  if (false1 && level > 1) return `Effective mastery: level I during ${during(false1)}. Studied: level ${ROMAN[level] || level}.`;
   return null;
 }
 
@@ -471,7 +471,11 @@ export function challengeSummary(measure: MeasureChallenge, ctx: RuleContext | n
       });
     }
     counted('unstable', measure.unstable.length);
-    const severity = measure.severity === 'minor' ? 'A minor Affliction' : measure.severity === 'moderate' ? 'A moderate Affliction' : measure.severity === 'final' ? 'A final Affliction' : 'A severe Affliction';
+    counted('stained', measure.stained?.length ?? 0);
+    counted('locked', measure.locked?.length ?? 0);
+    counted('discord', measure.discord?.length ?? 0);
+    counted('alternating', measure.alternating?.length ?? 0);
+    const severity = measure.severity === 'minor' ? 'A minor Affliction' : measure.severity === 'moderate' ? 'A moderate Affliction' : measure.severity === 'final' ? 'A final Affliction' : measure.severity === 'endless' ? 'An endless Affliction' : 'A severe Affliction';
     return { title: severity, tier: 'Affliction', lines };
   }
   return { title: 'An ordinary Measure', tier: '', lines: [{ name: '', text: 'Nothing unusual has been recorded for it.' }] };

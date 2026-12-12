@@ -10,6 +10,7 @@
 import { stoneSvg } from './art';
 import { DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
 import { activeRelics, peekReplacements, previewDiscard } from './game/game';
+import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import type { Color, DiscardRecord, GameState, OrdinaryColor, RelicId, Stone } from './game/types';
 
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
@@ -68,7 +69,8 @@ function colorsOf(records: readonly DiscardRecord[]): OrdinaryColor[] {
 
 /**
  * The forecast for discarding the stone in `slot`, or null when it cannot be discarded. It is read
- * from the real resolution (top of the bag, or the Curator's first stone), so every line is exact.
+ * from the real resolution (top of the bag, or the Curator's first stone), so every line is exact,
+ * but no line may depend on which stone would be drawn: each says only what is true of any stone.
  */
 export function discardSlip(state: GameState | null, slot: number | null): DiscardSlip | null {
   if (!state || slot == null) return null;
@@ -91,7 +93,8 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
 
   // The drawn stone, unnamed.
   for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: 'the-inkwell' });
-  if (outcome.wild) lines.push({ text: "The Limner's Brush: the drawn stone is wild until played", tone: 'wild', relic: 'the-limners-brush' });
+  // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
+  if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: "The Limner's Brush: the drawn stone is wild until played", tone: 'wild', relic: 'the-limners-brush' });
 
   // Colors and refunds.
   const before = colorsOf(history(state));
@@ -109,7 +112,8 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker;
-    lines.push({ text: `The Undertaker: +${per * state.discard.length} → +${per * outcome.pile} a mill`, tone: 'pile', relic: 'the-undertaker' });
+    // After the Phoenix, if it rises: the pile it takes back no longer counts.
+    lines.push({ text: `The Undertaker: +${per * state.discard.length} → +${per * result.state.discard.length} a mill`, tone: 'pile', relic: 'the-undertaker' });
   }
 
   // The bag.
@@ -117,7 +121,8 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     const count = result.phoenix.returned.length;
     lines.push({ text: `The Phoenix: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
   }
-  if (result.outcome === 'lose') lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
+  // Only when the actions run out: whether the drawn stone could still be played is not foretold.
+  if (state.actions - outcome.cost + outcome.refund <= 0) lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
   return { slot, lines };
 }
 
@@ -216,11 +221,18 @@ export function markMarkup(mark: RelicMark | undefined): string {
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
 }
 
+/** A stone as the Curator's keys name it aloud: its nature, then whatever is cut into it. */
+function spoken(stone: Stone): string {
+  const kind = intrinsicOf(stone);
+  const nature = kind === 'stone' ? 'Stone' : `${INTRINSIC_DEFS[kind].name} stone`;
+  return enhancementsOf(stone).length ? `${nature}, ${stoneTitle(stone)}` : nature;
+}
+
 /** The Curator's tray: two stones from the top of the bag, and the way back out. */
 export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => string): string {
   const choices = offer.offer.map((stone, pick) => `
     <button type="button" class="curate-pick" data-act="curate" data-pick="${pick}" ${pick === 0 ? 'autofocus' : ''}
-      aria-label="Draw ${stoneTitle(stone)}, ${stone.color}, base ${stone.baseValue}${pick === 0 ? ', the top of the bag' : ', the second stone'}">
+      aria-label="Draw ${spoken(stone)}, ${stone.color}, base ${stone.baseValue}${pick === 0 ? ', the top of the bag' : ', the second stone'}">
       ${chip(stone)}
       <span class="pick-note">${pick === 0 ? 'top of the bag' : 'second stone'}</span>
     </button>`).join('');
