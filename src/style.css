@@ -2398,6 +2398,10 @@ svg.tally { height: 20px; }
 /* Small figures for legends. */
 .aff-icon { display: inline-block; width: 26px; height: 26px; flex: none; overflow: visible; vertical-align: middle; }
 .aff-icon .groove { fill: none; stroke: var(--lacquer); stroke-width: 0.9; }
+/* Drawn small in lists and keys, a lock's ring and shackle and the turn's ring need heavier lines to read. */
+.aff-icon .aff.locked .ring, .aff-icon .aff.alternating .ring { stroke-width: 0.75; stroke-dasharray: 1.4 0.8; }
+.aff-icon .aff.locked .shackle { stroke-width: 0.75; }
+.aff-icon .aff.locked .body { stroke-width: 0.45; }
 .seal-icon { display: inline-block; width: 22px; height: 22px; overflow: visible; vertical-align: middle; }
 .seal-icon .seal-glyph path { fill: none; stroke: var(--ash); stroke-width: 0.7; stroke-linejoin: round; }
 

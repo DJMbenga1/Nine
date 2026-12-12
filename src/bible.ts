@@ -250,10 +250,10 @@ function omens(): string {
     </div>
     ${tiers}
     <h4 class="omen-tier">Afflictions</h4>
-    <p class="memo">Marks laid over a point for one Measure. They are drawn in ash on top of the board and never cut into it: when the Measure ends they are gone and the board's own engravings show as before. A Severance is two ash bars across the groove, never the old crack of the Fractured board.</p>
+    <p class="memo dark">Marks laid over a point for one Measure. They are drawn in ash on top of the board and never cut into it: when the Measure ends they are gone and the board's own engravings show as before. A Severance is two ash bars across the groove, never the old crack of the Fractured board.</p>
     <div class="omen-signs">${marks}</div>
     <h4 class="omen-tier">Color marks</h4>
-    <p class="memo">Stained Glass, Color Lock, Discord and Alternation are not ash. The glass is a leaded collar in oxblood, lapis or verdigris; the lock is a small padlock whose keyhole repeats the color's shape (circle, chamfered square, hexagon) so the color is never carried by hue alone; Discord is a lozenge of two crescents set on the groove; Alternation is a three-part dial whose pointer clicks round after every action and whose notch marks the color that comes next.</p>
+    <p class="memo dark">Stained Glass, Color Lock, Discord and Alternation are not ash. The glass is a leaded collar in oxblood, lapis or verdigris; the lock is a small padlock whose keyhole repeats the color's shape (circle, chamfered square, hexagon) so the color is never carried by hue alone; Discord is a lozenge of two crescents set on the groove; Alternation is a three-part dial whose pointer clicks round after every action and whose notch marks the color that comes next.</p>
     <div class="omen-signs">${colorMarks}</div>
     <h4 class="omen-tier">Seals</h4>
     <div class="omen-signs">${seals}</div>`;

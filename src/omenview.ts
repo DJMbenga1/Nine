@@ -161,7 +161,7 @@ export function kindIcon(kind: AfflictionKind, seal: SealKind = 'crimson', optio
   }
   // The dial sits on the point's rim; the icon centres the point a little up and left to keep it in.
   if (kind === 'alternating') return `<svg class="aff-icon" viewBox="42.5 42.5 18 18" aria-hidden="true">${afflictionMark(kind, 50, 50, { steps: options.steps ?? 0 })}</svg>`;
-  if (kind === 'locked') return `<svg class="aff-icon" viewBox="41.5 40 18 18" aria-hidden="true">${afflictionMark(kind, 50, 50, { color: options.color })}</svg>`;
+  if (kind === 'locked') return `<svg class="aff-icon" viewBox="43.5 40 15 15" aria-hidden="true">${afflictionMark(kind, 50, 50, { color: options.color })}</svg>`;
   return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true">${afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : { color: options.color })}</svg>`;
 }
 

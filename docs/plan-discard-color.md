@@ -1,6 +1,6 @@
 # Plan: the discard expansion, color Afflictions and Affliction density
 
-Status: **approved**, with the four open decisions accepted and value adjustments allowed where the simulations call for them. Stage 1 (the discard relics) is implemented; stages 2 and 3 follow in the order below. Results are in `docs/balance-discard-color.md`.
+Status: **approved**, with the four open decisions accepted and value adjustments allowed where the simulations call for them. All three stages are implemented: the discard relics, the color Afflictions and the denser budgets. Results are in `docs/balance-discard-color.md`.
 
 This plan covers the final scope: nine discard relics, four color Afflictions, and one more affected point per Measure from Measure II on. Each part is fully integrated and tested. There are no new natures, stone types, currencies or progression systems, and no change to targets or base actions.
 
