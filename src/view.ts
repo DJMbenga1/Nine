@@ -47,7 +47,7 @@ import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omen
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
-import { curatorMarkup, historyMarkup, markMarkup, marksKey, slipMarkup, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
+import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
@@ -2179,16 +2179,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  /** The discard's slip and the pile key beside it. Neither names the stone that would be drawn. */
+  /**
+   * The Discard key's tooltip and the pile key beside it. Neither names the stone that would be drawn.
+   * The forecast lives only in the key's tooltip: nothing appears on the table when a stone is picked
+   * up, so the table never shifts.
+   */
   function updateDiscard(next: Model, key: HTMLButtonElement) {
-    const slip = root.querySelector('#discard-slip') as HTMLElement | null;
-    if (slip) {
-      const shown = !key.disabled && !!next.discardSlip && !next.curating;
-      const html = shown ? slipMarkup(next.discardSlip) : '';
-      if (slip.innerHTML !== html) slip.innerHTML = html;
-      setHidden(slip, !shown);
-      key.title = shown ? next.discardSlip!.lines.map((line) => line.text).join('. ') : '';
-    }
+    const shown = !key.disabled && !!next.discardSlip && !next.curating;
+    key.title = shown ? `If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}` : '';
     const pile = root.querySelector('#pile-key') as HTMLButtonElement | null;
     if (pile) {
       const count = next.discardCount;
@@ -2977,7 +2975,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
       <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics answer a discard, and every discard resolves in the same order: the stone drawn (or chosen, with The Curator); the cost; the stone set aside, and what its relics pay; the stone drawn, and what is done to it; actions given back; money. Then the Measure's clock turns, as it does for every action, a free discard included. The Phoenix rises last, and only then is the Measure kept or lost.</p>
-      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand, and a slip under the Discard key says what discarding it would do. It never says which stone would be drawn.</p>`)}
+      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand and rest the pointer on the Discard key: its tooltip says what discarding it would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
@@ -3125,7 +3123,6 @@ function playMarkup(model: Model): string {
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Set aside <b id="pile-count">0</b></span></button>
-            <div class="discard-slip" id="discard-slip" role="status" aria-live="polite" hidden></div>
           </div>`)}
           ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">

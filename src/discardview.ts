@@ -1,5 +1,5 @@
 /**
- * The discard, as the table shows it: the forecast slip beside the Discard key, the Curator's tray,
+ * The discard, as the table shows it: the forecast in the Discard key's tooltip, the Curator's tray,
  * the small marks of progress on the discard relics' medallions, and the strip of this Measure's
  * discards in the opened bag.
  *
@@ -157,7 +157,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
   }
   if (held(state, 'the-chromatic-funeral')) {
     const percent = colors.length * DISCARD_VALUES.funeral;
-    // The percentage alone: the colors behind it are on the slip and in the bag's history, and a
+    // The percentage alone: the colors behind it are in the medallion's note and the bag's history, and a
     // medallion has room for one mark.
     marks['the-chromatic-funeral'] = {
       ...(percent ? { figure: `+${percent}%` } : {}),
@@ -214,12 +214,6 @@ export function markMarkup(mark: RelicMark | undefined): string {
   if (mark.figure) parts.push(`<b>${mark.figure}</b>`);
   if (mark.state && !mark.pips) parts.push(`<i class="mark-state ${mark.state}"></i>`);
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
-}
-
-/** The slip beside the Discard key. */
-export function slipMarkup(slip: DiscardSlip | null): string {
-  if (!slip) return '';
-  return `<p class="slip-head">If you discard it</p><ul>${slip.lines.map((line) => `<li class="slip-${line.tone}">${line.text}</li>`).join('')}</ul>`;
 }
 
 /** The Curator's tray: two stones from the top of the bag, and the way back out. */
