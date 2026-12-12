@@ -376,4 +376,90 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: 'A naturally prismatic stone triples its own contribution. A wild inscription does not. On arrival, your plainest stone becomes prismatic.',
   },
+  // ── Discarding ──
+  // Every discard resolves in one order, documented at resolveDiscard in src/game/game.ts.
+  'the-wastebasket': {
+    id: 'the-wastebasket',
+    name: 'The Wastebasket',
+    rarity: 'common',
+    effect: 'The first discard of each Measure costs no action. It still counts as an action for everything that counts actions, such as Instability.',
+  },
+  'the-pawnbroker': {
+    id: 'the-pawnbroker',
+    name: 'The Pawnbroker',
+    rarity: 'uncommon',
+    effect: 'Earn $1 whenever you discard a stone with at least one inscription. At most $3 a Measure.',
+  },
+  'the-kaleidoscope': {
+    id: 'the-kaleidoscope',
+    name: 'The Kaleidoscope',
+    rarity: 'rare',
+    effect: 'Once a red, a blue and a green stone have been discarded in a Measure, gain four actions. Once a Measure.',
+  },
+  'the-curator': {
+    id: 'the-curator',
+    name: 'The Curator',
+    rarity: 'uncommon',
+    effect: 'When you discard, look at the next two stones in the bag and take one as the replacement. The other goes to the bottom of the bag. With one stone left, you draw it.',
+  },
+  'the-limners-brush': {
+    id: 'the-limners-brush',
+    name: "The Limner's Brush",
+    rarity: 'rare',
+    effect: 'A stone drawn to replace a discard is wild until it is played, discarded or the Measure ends.',
+  },
+  'the-phoenix': {
+    id: 'the-phoenix',
+    name: 'The Phoenix',
+    rarity: 'legendary',
+    effect: 'The first time in a Measure that the bag is empty when an action ends, every stone in the discard pile goes back into the bag, shuffled, and each permanently gains +5 base value. Once a Measure; only when the discard pile holds a stone.',
+  },
+  'the-inkwell': {
+    id: 'the-inkwell',
+    name: 'The Inkwell',
+    rarity: 'common',
+    effect: 'A stone drawn to replace a discard permanently gains +2 base value.',
+  },
+  'the-undertaker': {
+    id: 'the-undertaker',
+    name: 'The Undertaker',
+    rarity: 'uncommon',
+    effect: 'Every direct mill gains +10 points for each stone in the discard pile.',
+  },
+  'the-chromatic-funeral': {
+    id: 'the-chromatic-funeral',
+    name: 'The Chromatic Funeral',
+    rarity: 'rare',
+    effect: 'Each ordinary color discarded this Measure adds +15% to every later direct mill (+45% at most), after its multipliers, rounded down.',
+  },
 };
+
+/** The nine relics built around the discard. */
+export const DISCARD_RELICS: readonly RelicId[] = [
+  'the-wastebasket',
+  'the-pawnbroker',
+  'the-kaleidoscope',
+  'the-curator',
+  'the-limners-brush',
+  'the-phoenix',
+  'the-inkwell',
+  'the-undertaker',
+  'the-chromatic-funeral',
+];
+
+/** Values the discard relics use, kept together so balance work changes one place. */
+export const DISCARD_VALUES = {
+  /** The Pawnbroker: dollars per inscribed stone, and its cap per Measure. */
+  pawn: 1,
+  pawnCap: 3,
+  /** The Kaleidoscope: actions once all three ordinary colors are discarded. */
+  kaleidoscope: 4,
+  /** The Phoenix: base value each returned stone gains. */
+  phoenix: 5,
+  /** The Inkwell: base value the replacement gains. */
+  inkwell: 2,
+  /** The Undertaker: points per stone in the discard pile, per direct mill. */
+  undertaker: 10,
+  /** The Chromatic Funeral: percent per distinct ordinary color discarded. */
+  funeral: 15,
+} as const;

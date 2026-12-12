@@ -110,6 +110,19 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
 };
 
 /**
+ * A small regular polygon, flat, for drawing the ordinary colors by their own shapes in a sigil:
+ * eight sides for the round red, four turned square for blue, six for green.
+ */
+function ngon(cx: number, cy: number, r: number, sides: number, rot = -90): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < sides; i++) {
+    const a = ((rot + (360 * i) / sides) * Math.PI) / 180;
+    out.push(Math.round((cx + Math.cos(a) * r) * 100) / 100, Math.round((cy + Math.sin(a) * r) * 100) / 100);
+  }
+  return out;
+}
+
+/**
  * Every relic has its own drawing. Each says what the relic does in the house grammar: dots for
  * stones, lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Three
  * colors appear only where a relic is about color. They are read at the size of a medallion on
@@ -232,6 +245,25 @@ const HAND_RELICS: Record<RelicId, Prim[]> = {
   'the-unplayed': [C(6.8, 9.2, 3), C(12, 7, 3), C(17.2, 9.2, 3), A(12, 9.5, 9.8, 25, 155), L(3.2, 13.6, 5.2, 16.4), L(20.8, 13.6, 18.8, 16.4)],
   // A crown with an empty prism set in it.
   'the-colorless-crown': [P(3, 18, 3.6, 8, 8, 12.4, 12, 4.6, 16, 12.4, 20.4, 8, 21, 18), L(2.4, 21, 21.6, 21), P(12, 10.4, 15.2, 16, 8.8, 16)],
+  // ── The discard ──
+  // A reed basket, a stone dropping into it.
+  'the-wastebasket': [P(4.6, 10, 19.4, 10, 17.2, 21.6, 6.8, 21.6), L(8.8, 10, 9.8, 21.6), L(12, 10, 12, 21.6), L(15.2, 10, 14.2, 21.6), L(5.6, 15.4, 18.4, 15.4), D(12, 4.4, 2.1), L(8.2, 2.2, 8.2, 5.4), L(15.8, 2.2, 15.8, 5.4)],
+  // The pawnbroker's three spheres on their bar, one carrying a cut.
+  'the-pawnbroker': [L(3.5, 3, 20.5, 3), L(12, 3, 12, 6.6), L(7.6, 3, 7.6, 7.6), L(16.4, 3, 16.4, 7.6), C(7.6, 11, 3.4), C(16.4, 11, 3.4), C(12, 18.2, 3.4), L(10, 19.4, 14, 17)],
+  // A tube held to the eye, and three colors turning at its end.
+  'the-kaleidoscope': [P(2, 18.6, 11.2, 11.4, 13.6, 14.4, 4.4, 21.6), L(4.2, 16.8, 6.6, 19.8), C(16.4, 8.4, 6.4), F('oxblood', ...ngon(16.4, 5.2, 1.9, 8, -67.5)), F('lapis', ...ngon(13.6, 10.2, 1.9, 4, -45)), F('verdigris', ...ngon(19.2, 10.2, 1.9, 6, 0))],
+  // Two stones held up to the light: one framed and kept, the other sent to the bottom.
+  'the-curator': [C(7, 9.4, 3.4), P(2.2, 4.6, 11.8, 4.6, 11.8, 14.2, 2.2, 14.2), C(17, 9.4, 3.4), L(17, 14.6, 17, 21), O(14.4, 18.4, 17, 21, 19.6, 18.4), L(2, 21.8, 12, 21.8)],
+  // An illuminator's brush, and the wild it has painted.
+  'the-limners-brush': [L(21.4, 2.6, 13.6, 10.4), P(13.6, 10.4, 15.6, 12.4, 13.4, 14.6, 11.4, 12.6), F(undefined, 11.4, 12.6, 13.4, 14.6, 9.2, 17.4, 8.6, 15.2), P(2.6, 21.6, 6.4, 14.8, 10.2, 21.6), D(6.4, 19.4, 0.9)],
+  // A bird rising out of its own embers.
+  'the-phoenix': [O(1.8, 7.4, 5.4, 10.6, 8.4, 8.6, 12, 12.4, 15.6, 8.6, 18.6, 10.6, 22.2, 7.4), D(12, 7.6, 1.6), L(12, 9.4, 12, 14.4), P(12, 14.4, 15, 18, 12, 22, 9, 18), D(4.6, 19, 1), D(19.4, 19, 1), D(7, 15.8, 0.8), D(17, 15.8, 0.8)],
+  // A squat inkwell, and a step rising out of it.
+  'the-inkwell': [P(4.6, 21.6, 4.6, 15.4, 7.6, 12.6, 16.4, 12.6, 19.4, 15.4, 19.4, 21.6), P(9.2, 12.6, 9.2, 9.4, 14.8, 9.4, 14.8, 12.6), L(4.6, 17.6, 19.4, 17.6), O(8.4, 6.6, 12, 3, 15.6, 6.6)],
+  // A small spade beside a heap of laid-down stones.
+  'the-undertaker': [L(16.8, 2, 16.8, 12.6), L(14.6, 2, 19, 2), P(14.2, 12.6, 19.4, 12.6, 19.4, 16.6, 16.8, 19.6, 14.2, 16.6), D(4.6, 19.6, 1.7), D(8.8, 19.6, 1.7), D(6.7, 16, 1.7), L(1.8, 21.8, 22.2, 21.8)],
+  // An urn, three colors in its belly.
+  'the-chromatic-funeral': [O(7.6, 8.8, 12, 4.8, 16.4, 8.8), P(7.2, 8.8, 16.8, 8.8, 19, 13.8, 16.2, 19.8, 7.8, 19.8, 5, 13.8), L(9.2, 21.8, 14.8, 21.8), L(12, 19.8, 12, 21.8), F('oxblood', ...ngon(8.6, 13.8, 1.7, 8, -67.5)), F('lapis', ...ngon(12, 13.8, 1.7, 4, -45)), F('verdigris', ...ngon(15.4, 13.8, 1.7, 6, 0))],
 };
 
 export const RELIC_SIGILS: Record<RelicId, Prim[]> = Object.fromEntries(

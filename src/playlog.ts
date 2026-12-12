@@ -18,6 +18,9 @@ export interface PlaylogMeasure {
   left: number;
   used: number;
   kept: boolean;
+  /** Discards made in the Measure, and the once-a-Measure discard relics that fired. */
+  discards: number;
+  fired: string[];
   spent: number;
   bought: string[];
 }
@@ -71,6 +74,12 @@ export function observe(log: Playlog, state: GameState | null): void {
       left: state.actions,
       used: measureOf(state)?.steps ?? log.given - state.actions,
       kept: state.phase === 'shop' || state.phase === 'victory',
+      // The Measure's memory is still in place until the next one begins.
+      discards: state.memory.discards?.length ?? 0,
+      fired: [
+        ...(state.memory.phoenix ? [RELIC_DEFS['the-phoenix'].name] : []),
+        ...(state.memory.kaleidoscope ? [RELIC_DEFS['the-kaleidoscope'].name] : []),
+      ],
       spent: 0,
       bought: [],
     });
@@ -110,14 +119,14 @@ export function playlogText(log: Playlog, names: { board: string; instrument: st
   const lines = [
     `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument} · ${result}`,
     '',
-    '| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |',
-    '| --- | --- | ---: | ---: | --- | ---: | --- |',
+    '| Measure | Challenge | Target | Score | Actions used | Discards | Spent after | Bought |',
+    '| --- | --- | ---: | ---: | --- | --- | ---: | --- |',
   ];
   for (const entry of log.measures) {
     const bonus = entry.used + entry.left - entry.given;
     const used = `${entry.used} of ${entry.given}${bonus > 0 ? ` (+${bonus} bonus)` : ''}`;
     lines.push(
-      `| ${roman(entry.round)}${entry.kept ? '' : ' (lost)'} | ${entry.challenge} | ${formatPoints(entry.target)} | ${formatPoints(entry.score)} | ${used} | $${entry.spent} | ${entry.bought.join('; ') || '–'} |`,
+      `| ${roman(entry.round)}${entry.kept ? '' : ' (lost)'} | ${entry.challenge} | ${formatPoints(entry.target)} | ${formatPoints(entry.score)} | ${used} | ${entry.discards ?? 0}${entry.fired?.length ? ` (${entry.fired.join(', ')})` : ''} | $${entry.spent} | ${entry.bought.join('; ') || '–'} |`,
     );
   }
   return lines.join('\n');

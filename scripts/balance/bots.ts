@@ -2,7 +2,8 @@
  * Scripted practitioners for the balance lab. They play through the real rules (src/game), never a
  * copy of them, so whatever the game does, they do.
  *
- * - greedy: looks one action ahead, as a casual player might. It never sees the bag.
+ * - greedy: looks one action ahead, as a casual player might. It never sees the bag. It values a
+ *   discard from the same forecast the player sees: the discard relics' payments and refunds.
  * - beam: searches whole Measures, keeping the best few lines of play at every step. It plays on the
  *   real state, so it knows the order of the bag: treat it as an upper bound on skill, not a person.
  * - shop: rates every ware on the counter by playing the next Measure with and without it, then
@@ -11,7 +12,7 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   allStones,
   buyEngraving,
@@ -24,8 +25,10 @@ import {
   leaveShop,
   moveStone,
   moveTargets,
+  peekReplacements,
   placeStone,
   placementTargets,
+  previewDiscard,
   previewMove,
   previewPlace,
   restockShop,
@@ -97,18 +100,20 @@ const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}
 
 /* ───────────── playing a Measure ───────────── */
 
-type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number };
+type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number; pick?: number };
 
 function legal(state: GameState): Act[] {
   const acts: Act[] = [];
   const seen = new Set<string>();
   const open = placementTargets(state);
+  // The Curator offers two stones: each choice is its own action.
+  const picks = peekReplacements(state).length === 2 ? [0, 1] : [0];
   state.hand.forEach((stone, hand) => {
     const key = stoneKey(stone);
     if (seen.has(key)) return;
     seen.add(key);
     for (const pos of open) acts.push({ kind: 'place', hand, pos });
-    if (state.bag.length > 0) acts.push({ kind: 'discard', hand });
+    if (state.bag.length > 0) for (const pick of picks) acts.push({ kind: 'discard', hand, pick });
   });
   for (let from = 0; from < state.board.length; from++) {
     if (!state.board[from]) continue;
@@ -120,7 +125,7 @@ function legal(state: GameState): Act[] {
 function apply(state: GameState, act: Act): ActionResult {
   if (act.kind === 'place') return placeStone(state, act.hand, act.pos);
   if (act.kind === 'move') return moveStone(state, act.from, act.to);
-  return discardStone(state, act.hand);
+  return discardStone(state, act.hand, { pick: act.pick ?? 0 });
 }
 
 /**
@@ -136,16 +141,91 @@ function reformCredit(state: GameState, act: Act, next: GameState, geometry: Boa
   return back ? back.points / 2 : 0;
 }
 
-/** One action, chosen by its preview: points now, plus what it leaves on the board. Sees nothing of the bag. */
-export function greedyAct(state: GameState): ActionResult | null {
+/**
+ * How well a stone fits the board: lines it would complete or extend, in rough points. Read only for
+ * stones the practitioner can see: the hand, and the Curator's two.
+ */
+function fit(stone: Stone, board: readonly (Stone | null)[], geometry: BoardGeometry): number {
+  let best = 0;
+  for (const line of geometry.mills) {
+    let empty = 0;
+    let match = 0;
+    let clash = false;
+    for (const pos of line) {
+      const at = board[pos];
+      if (!at) empty += 1;
+      else if (wild(at) || wild(stone) || at.color === stone.color) match += 1;
+      else clash = true;
+    }
+    if (clash || empty === 0) continue;
+    best = Math.max(best, match === 2 ? 12 : match === 1 ? 3 : 1);
+  }
+  return best;
+}
+
+/**
+ * What a discard is worth, from the forecast the player sees (never the stone drawn).
+ *
+ * Paid now: actions given back or not spent, money, growth, a wild, the Phoenix's rise.
+ * Paid later, in points over the rest of the Measure: the Funeral's share of later mills, the
+ * Undertaker's flat on each, the Kaleidoscope's progress toward its four actions. A placement's own
+ * later worth is not in its value (only the shape it leaves), so a discard that costs an action has
+ * one action's worth of points taken from what it pays later; the rest is what tempts the player.
+ * With `aware`, also how badly the discarded stone fits the board and, with the Curator, how well
+ * the stone chosen does.
+ */
+function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, here: number, geometry: BoardGeometry, aware: boolean): number {
+  let value = here - 6;
+  const result = previewDiscard(state, act.hand, { pick: act.pick ?? 0 });
+  const outcome = result?.discard;
+  if (!result || !outcome) return value;
+  // Points an action is worth in this Measure: the target spread over the actions it began with. A
+  // ceiling run sets the target to nothing, so the Measure's own target stands in for it there.
+  const target = Math.max(state.target, targetForRound(state.round));
+  const perAction = Math.max(10, target / Math.max(1, state.openingActions));
+  const left = Math.max(0, result.state.actions);
+  // Direct mills still to come, at the rate a one-action player forms them.
+  const millsAhead = Math.max(0, left - 1) / 4;
+  value += (1 - outcome.cost) * perAction + outcome.refund * perAction;
+  value += outcome.money.reduce((sum, gain) => sum + gain.amount, 0) * 6;
+  value += outcome.growth.reduce((sum, gain) => sum + gain.amount, 0) * 1.5;
+  if (outcome.wild) value += 10;
+  if (result.phoenix) value += result.phoenix.returned.length * (DISCARD_VALUES.phoenix * 0.6 + 3);
+  const relics = state.relics;
+  let later = 0;
+  if (relics.includes('the-chromatic-funeral')) {
+    const before = new Set((state.memory.discards ?? []).map((entry) => entry.color).filter((color) => color !== 'prismatic')).size;
+    later += (outcome.colors.length - before) * (DISCARD_VALUES.funeral / 100) * perAction * left * 0.8;
+  }
+  if (relics.includes('the-undertaker')) later += DISCARD_VALUES.undertaker * millsAhead;
+  if (relics.includes('the-kaleidoscope') && !state.memory.kaleidoscope && !outcome.refund) {
+    const before = new Set((state.memory.discards ?? []).map((entry) => entry.color));
+    const color = state.hand[act.hand].color;
+    // A step toward the three colors: a third of the four actions, if the Measure lasts to collect them.
+    if (color !== 'prismatic' && !before.has(color) && left >= 3) later += (DISCARD_VALUES.kaleidoscope * perAction) / 3;
+  }
+  value += Math.max(0, later - outcome.cost * perAction);
+  if (aware) {
+    value -= fit(state.hand[act.hand], state.board, geometry);
+    const offer = peekReplacements(state);
+    if (offer.length === 2) value += fit(offer[act.pick ?? 0], state.board, geometry);
+  }
+  return value;
+}
+
+/**
+ * One action, chosen by its preview: points now, plus what it leaves on the board. Sees nothing of the
+ * bag. With `discards`, the practitioner also weighs how well each stone fits before setting it aside.
+ */
+export function greedyAct(state: GameState, discards = false): ActionResult | null {
   const geometry = geometryOf(state);
   const here = potential(state.board, geometry);
   let best: { act: Act; value: number } | null = null;
   for (const act of legal(state)) {
     let value: number;
     if (act.kind === 'discard') {
-      // A discard spends an action to change the hand: worth it only when nothing else helps.
-      value = here - 6;
+      // A discard spends an action to change the hand: worth it when nothing else helps, or a relic pays for it.
+      value = discardValue(state, act, here, geometry, discards);
     } else {
       const preview = act.kind === 'place' ? previewPlace(state, act.hand, act.pos) : previewMove(state, act.from, act.to);
       if (!preview) continue;
@@ -198,11 +278,11 @@ export function playRandom(state: GameState, salt = 1, trail?: number[]): GameSt
   return current;
 }
 
-/** Play the Measure in hand to its end with the greedy practitioner. */
-export function playGreedy(state: GameState, trail?: number[]): GameState {
+/** Play the Measure in hand to its end with the greedy practitioner; with `discards`, the discard-minded one. */
+export function playGreedy(state: GameState, trail?: number[], discards = false): GameState {
   let current = state;
   for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
-    const result = greedyAct(current);
+    const result = greedyAct(current, discards);
     if (!result) break;
     current = result.state;
     trail?.push(points(current));

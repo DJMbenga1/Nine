@@ -43,6 +43,8 @@
  *   economy         — money earned in play, or held.
  *   actions         — more actions in a Measure.
  *   instrument      — the instrument's own help.
+ *   discard         — discarding on purpose: relics that pay, refund or grow on a discard. Hand
+ *                     manipulation reads as this; bag management reads as bag-small.
  *   innate:<type>   — stones of that innate type.
  */
 import type { EngravingId, FormationId, IntrinsicId, RelicId, ServiceId, StoneType, SynergyTag, TagWeights } from './types';
@@ -52,7 +54,7 @@ export const SYNERGY_TAGS: readonly SynergyTag[] = [
   'move', 'place', 'isolated', 'shared', 'sparse', 'crowded', 'tenure', 'fresh-line', 'repeat-line',
   'resonance', 'high-value', 'growth', 'inscribed', 'uninscribed', 'retrigger', 'engraved', 'mastery',
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
-  'economy', 'actions', 'instrument',
+  'economy', 'actions', 'instrument', 'discard',
   'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal',
 ];
 
@@ -196,4 +198,13 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-accompanist': { instrument: 1, actions: 0.7 },
   'the-unplayed': { mono: 0.8, place: 0.5 },
   'the-colorless-crown': { wild: 0.8 },
+  'the-wastebasket': { discard: 1, actions: 0.6 },
+  'the-pawnbroker': { discard: 0.8, economy: 1, inscribed: 0.5 },
+  'the-kaleidoscope': { discard: 1, actions: 0.8, polychrome: 0.7 },
+  'the-curator': { discard: 1, 'bag-small': 0.3 },
+  'the-limners-brush': { discard: 0.8, wild: 1 },
+  'the-phoenix': { discard: 1, growth: 0.7, 'bag-small': 0.5 },
+  'the-inkwell': { discard: 0.9, growth: 0.8 },
+  'the-undertaker': { discard: 1 },
+  'the-chromatic-funeral': { discard: 1, polychrome: 0.8 },
 };

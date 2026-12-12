@@ -1,5 +1,5 @@
 import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
-import { DIRECT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
+import { DIRECT_FORMATIONS, DISCARD_VALUES, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION } from './omens';
@@ -7,12 +7,14 @@ import { pack, publish, toBig } from './points';
 import type {
   ActionScore,
   BoardAchievement,
+  Color,
   DirectFormation,
   EngravingHit,
   EngravingId,
   FlatBonus,
   FormationId,
   LineHighlight,
+  MillBoost,
   MillBreakdown,
   MillColor,
   MoneyGain,
@@ -85,6 +87,12 @@ export interface ScoreQuery {
   secondLife?: boolean;
   /** The Ninth Bell has rung this Measure. */
   bell?: boolean;
+  /** Stones The Limner's Brush made wild. A relic's doing: The Hollow silences them, The Closed Eye does not. */
+  brushed?: readonly string[];
+  /** Stones in the discard pile when the action begins: The Undertaker. */
+  discardCount?: number;
+  /** Own colors of this Measure's discards, in order, pile and returned alike: The Chromatic Funeral. */
+  discarded?: readonly Color[];
   challenge?: ScoreChallenge;
   /** The Division compares candidate lines by scoring each alone against the same snapshot. */
   only?: number;
@@ -94,7 +102,8 @@ export interface ScoreQuery {
  * One direct action scores in this order:
  * board after the action, new lines, formation, snapshot, stone contributions,
  * individual flats, individual multipliers, explicit retriggers, mill flats,
- * mill multipliers, resonance, independent bonuses, then deferred growth.
+ * mill multipliers, mill percentages (The Chromatic Funeral, rounded down),
+ * Omen penalties, resonance, independent bonuses, then deferred growth.
  * Retriggers do not enqueue further retriggers. Resonance visits each mill once.
  */
 function geo(query: ScoreQuery): BoardGeometry {
@@ -118,7 +127,31 @@ export function effectiveQuery(query: ScoreQuery): ScoreQuery {
     relics: rules.relics ? [] : query.relics,
     engravings: rules.engravings ? [] : query.engravings,
     instrument: rules.instrument === 'closed' ? undefined : query.instrument,
+    brushed: rules.relics ? [] : query.brushed,
   };
+}
+
+/** Every temporary wild the scorer may see: the Prism's grants and the Brush's, each only while its source answers. */
+function wildIdsOf(query: ScoreQuery): readonly string[] {
+  const prism = query.instrument?.wildIds ?? [];
+  const brushed = query.brushed ?? [];
+  if (brushed.length === 0) return prism;
+  return [...prism, ...brushed.filter((id) => !prism.includes(id))];
+}
+
+/** The Chromatic Funeral's boost: +15% for each distinct ordinary color discarded this Measure. */
+function funeralBoost(query: ScoreQuery): MillBoost | null {
+  if (!hasRelic(query.relics, 'the-chromatic-funeral')) return null;
+  const colors = new Set((query.discarded ?? []).filter(isOrdinaryColor));
+  if (colors.size === 0) return null;
+  const percent = DISCARD_VALUES.funeral * colors.size;
+  return { label: 'The Chromatic Funeral', percent, relic: 'the-chromatic-funeral' };
+}
+
+/** Floor division for exact totals, so a boost always rounds down. */
+function floorDiv(value: bigint, by: bigint): bigint {
+  const q = value / by;
+  return value < 0n && q * by !== value ? q - 1n : q;
 }
 
 /** An inscription that is cut into the stone and not silenced by an Omen. */
@@ -165,7 +198,7 @@ export function standingLines(raw: ScoreQuery): number[] {
     query.board,
     query.engravings,
     geo(query),
-    query.instrument?.wildIds ?? [],
+    wildIdsOf(query),
     hasRelic(query.relics, 'trinity'),
     !sup(query).inscriptions,
     query.challenge?.dormant,
@@ -240,6 +273,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const harmony = dim(query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0);
   const knowledge = dim(query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0);
 
+  const funeral = funeralBoost(query);
   const millExacts: bigint[] = [];
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
@@ -273,6 +307,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const factor = multipliers.reduce((product, mult) => product * mult.factor, 1);
     const rawExact = stoneExact + BigInt(flatSum);
     let totalExact = rawExact * BigInt(factor);
+    // Percentages come after every whole-mill multiplier and before Omen penalties.
+    const boost = funeral;
+    if (boost) {
+      totalExact = floorDiv(totalExact * BigInt(100 + boost.percent), 100n);
+      relics.add(boost.relic);
+    }
     const penalties: string[] = [];
     if (rules.fading && reformed) {
       totalExact = halve(totalExact);
@@ -308,6 +348,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       reformed,
       formation,
       ...(penalties.length ? { penalties } : {}),
+      ...(boost ? { boost: { ...boost } } : {}),
     };
   });
 
@@ -435,7 +476,7 @@ function emptyAftermath(points: number, mills: number): ScoreAftermath {
 }
 
 function lineWilds(query: ScoreQuery, line: readonly number[]): boolean[] {
-  const wildIds = query.instrument?.wildIds ?? [];
+  const wildIds = wildIdsOf(query);
   return line.map((pos) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, dormantAt(query, pos)));
 }
 
@@ -1077,11 +1118,14 @@ function flatBonuses(
     if (matched > 0) flats.push({ label: 'Monochrome', amount: 5 * matched, relic: 'monochrome' });
   }
   if (hasRelic(query.relics, 'the-unplayed') && isOrdinaryColor(color)) {
-    const wildIds = query.instrument?.wildIds ?? [];
+    const wildIds = wildIdsOf(query);
     const waiting = (query.hand ?? []).filter((stone) => (
       stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions)
     )).length;
     if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 20 * waiting, relic: 'the-unplayed' });
+  }
+  if (hasRelic(query.relics, 'the-undertaker') && (query.discardCount ?? 0) > 0) {
+    flats.push({ label: 'The Undertaker', amount: DISCARD_VALUES.undertaker * (query.discardCount ?? 0), relic: 'the-undertaker' });
   }
   return flats;
 }

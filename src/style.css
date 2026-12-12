@@ -3759,3 +3759,123 @@ body.debug-on .den-side { right: 276px; }
   .engrave-tray .hand-note { font-size: 19px; }
   .engrave-tray .tray-actions { flex-wrap: wrap; }
 }
+
+/* ───────────── The discard: its slip, the pile key, the relics' marks, the Curator's tray ───────────── */
+
+/* The forecast: a slip of bone tucked under the Discard key. It never names the stone that would be drawn. */
+.discard-slip {
+  width: 100%;
+  max-width: 240px;
+  margin-top: -4px;
+  padding: 5px 10px 6px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: inset 0 0 0 1px var(--lacquer), 2px 3px 0 var(--shade);
+  font-family: var(--hand);
+  font-size: 15px;
+  line-height: 1.15;
+}
+.discard-slip[hidden] { display: none; }
+.discard-slip .slip-head { margin: 0 0 2px; font-family: var(--label); font-size: 11px; letter-spacing: 0.08em; color: var(--umber); }
+.discard-slip ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.discard-slip li { padding-left: 10px; position: relative; }
+.discard-slip li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 5px; height: 5px; background: currentColor; }
+.discard-slip .slip-free, .discard-slip .slip-action { color: var(--verdigris); font-weight: 600; }
+.discard-slip .slip-coin { color: var(--umber); font-weight: 600; }
+.discard-slip .slip-growth { color: var(--oxblood); }
+.discard-slip .slip-wild { color: var(--lapis); }
+.discard-slip .slip-ash { color: var(--ash); font-style: italic; }
+.discard-slip .slip-cost::before { border-radius: 50%; }
+
+.pile-key {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-top: -6px;
+  color: var(--vellum);
+  font-family: var(--label);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.pile-key[hidden] { display: none; }
+.pile-key b { font-family: var(--figure); font-size: 15px; color: var(--gilt); }
+.pile-key:hover:not(:disabled), .pile-key:focus-visible { text-decoration: underline; outline: none; }
+
+/* Small stepped marks at a medallion's foot: colors in their own shapes, coins, a figure, ready or spent. */
+.medal[data-relic] { position: relative; }
+.medal-mark {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -3px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  background: var(--lacquer);
+  border: 1px solid var(--brass);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.medal-mark b { font-family: var(--figure); font-size: 10px; line-height: 1; color: var(--gilt); }
+.medal-mark .color-shape { width: 7px; height: 7px; }
+.medal-mark .color-shape.hollow g { stroke: var(--bone); opacity: 0.55; }
+.medal-mark.spent { opacity: 0.6; }
+.mark-coin { display: block; width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--gilt); }
+.mark-coin.paid { background: var(--gilt); }
+.mark-state { display: block; width: 7px; height: 7px; transform: rotate(45deg); }
+.mark-state.ready { background: var(--verdigris); box-shadow: 0 0 0 1px var(--bone); }
+.mark-state.spent { border: 1px solid var(--ash); }
+.relic-progress { margin-top: 6px; color: var(--umber); }
+.color-shape { display: inline-block; vertical-align: middle; }
+
+/* The Curator: two stones from the top of the bag, side by side; nothing is drawn until one is chosen. */
+.tray.curator { width: min(460px, 100%); }
+.curate-row { display: flex; justify-content: center; gap: 28px; margin: 16px 0 8px; }
+.curate-pick {
+  border: 0;
+  background: none;
+  padding: 6px 6px 4px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--bone);
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+.curate-pick .pick { pointer-events: none; }
+.curate-pick:hover, .curate-pick:focus-visible { transform: translateY(-5px) rotate(-2deg); outline: 2px dashed var(--gilt); outline-offset: 2px; }
+.curate-pick .pick-note { font-family: var(--hand); font-size: 17px; color: var(--gilt); }
+
+/* This Measure's discards, in the opened bag. */
+.pile.discards .discard-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.pile.discards .discard-strip li { display: grid; place-items: center; width: 20px; height: 20px; }
+.pile.discards .discard-strip li.returned { opacity: 0.45; }
+.pile.discards .discard-notes { margin: 0 0 8px; padding-left: 18px; font-family: var(--hand); font-size: 18px; color: var(--bone); }
+
+/* The Brush's glint, and the pouch flaring when the Phoenix returns the pile to it. */
+.float.wild {
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--bone);
+  padding: 3px 12px;
+  background: linear-gradient(90deg, var(--oxblood), var(--lapis), var(--verdigris));
+  box-shadow: inset 0 0 0 1px var(--lacquer), 2px 3px 0 var(--shade);
+  animation: pin var(--life, 1500ms) ease forwards;
+}
+.bag-key.flare .pouch { animation: pouch-flare 900ms steps(6, end); }
+@keyframes pouch-flare {
+  0% { filter: none; }
+  35% { filter: drop-shadow(0 0 0 var(--gilt)) brightness(1.5) sepia(0.6); transform: scale(1.12); }
+  100% { filter: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bag-key.flare .pouch { animation: none; }
+  .curate-pick:hover, .curate-pick:focus-visible { transform: none; }
+}
+[data-motion="still"] .bag-key.flare .pouch { animation: none; }
+[data-motion="still"] .curate-pick:hover, [data-motion="still"] .curate-pick:focus-visible { transform: none; }

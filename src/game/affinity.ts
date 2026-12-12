@@ -22,6 +22,7 @@ import type {
   FormationId,
   GameState,
   OrdinaryColor,
+  RelicId,
   Stone,
   SynergyTag,
   TagWeights,
@@ -51,6 +52,8 @@ export const AFFINITY_CONFIG = {
   wild: 0.6,
   geometry: 0.3,
   line: 0.25,
+  /** A discard that one of the discard relics answered. */
+  discard: 0.6,
   /** A ware bought: deliberate investment, but one purchase never settles anything. */
   purchase: 0.4,
 };
@@ -131,6 +134,22 @@ export function observe(
   if (occupied <= Math.floor(board.length / 4)) add(seen, { sparse: 1 }, config.geometry);
   else if (occupied >= Math.ceil(board.length / 2)) add(seen, { crowded: 1 }, config.geometry);
 
+  const pending: TagWeights = { ...current.pending };
+  add(pending, seen, 1);
+  return { banked: current.banked, pending: tidy(pending) };
+}
+
+/**
+ * What a discard says about the practitioner. Only a discard that a relic answered counts, as only
+ * play that paid off does elsewhere: a plain discard records nothing.
+ */
+export function observeDiscard(affinity: Affinity | undefined, relics: readonly RelicId[]): Affinity {
+  const current = affinity ?? emptyAffinity();
+  if (relics.length === 0) return current;
+  const config = AFFINITY_CONFIG;
+  const seen: TagWeights = {};
+  add(seen, { discard: 1 }, config.discard);
+  for (const id of relics) add(seen, RELIC_TAGS[id], config.relic);
   const pending: TagWeights = { ...current.pending };
   add(pending, seen, 1);
   return { banked: current.banked, pending: tidy(pending) };

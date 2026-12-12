@@ -16,6 +16,7 @@ import type {
   EngravingHit,
   FlatBonus,
   FormationLevels,
+  MillBoost,
   MillColor,
   Motion,
   Multiplier,
@@ -53,6 +54,8 @@ export interface MillBeat {
   multipliers: Multiplier[];
   factor: number;
   penalties: string[];
+  /** The Chromatic Funeral's percentage, after the multipliers and before penalties. */
+  boost: MillBoost | null;
   /** Stones and flats before multipliers. */
   raw: bigint;
   points: bigint;
@@ -92,6 +95,8 @@ export interface BonusBeat {
 export interface Growth {
   stoneId: string;
   position: number | null;
+  /** A stone in the hand: its slot there. */
+  slot?: number | null;
   before: number;
   after: number;
   sources: { label: string; amount: number }[];
@@ -111,7 +116,13 @@ export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[]
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
-export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist'; relics: RelicId[] }
+export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope'; count: number; relics: RelicId[] }
+/** The Wastebasket paid for a discard. */
+export interface FreeBeat { kind: 'free'; relics: RelicId[] }
+/** The Limner's Brush made the drawn stone wild. */
+export interface BrushBeat { kind: 'brushed'; stoneId: string; slot: number; relics: RelicId[] }
+/** The Phoenix returned the discard pile to the bag. */
+export interface PhoenixBeat { kind: 'phoenix'; returned: string[]; amount: number; relics: RelicId[] }
 
 export type Beat =
   | MillBeat
@@ -128,7 +139,10 @@ export type Beat =
   | SealBeat
   | CrackBeat
   | VanishBeat
-  | ActionBeat;
+  | ActionBeat
+  | FreeBeat
+  | BrushBeat
+  | PhoenixBeat;
 
 export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
 
@@ -236,6 +250,7 @@ export function reckon(result: ActionResult): Beat[] {
       const relics = new Set<RelicId>();
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
       for (const mult of mill.multipliers) relics.add(mult.relic);
+      if (mill.boost) relics.add(mill.boost.relic);
       beats.push({
         kind: 'mill',
         millId: mill.millId,
@@ -248,6 +263,7 @@ export function reckon(result: ActionResult): Beat[] {
         multipliers: mill.multipliers.slice(),
         factor: mill.factor,
         penalties: mill.penalties?.slice() ?? [],
+        boost: mill.boost ? { ...mill.boost } : null,
         raw: stones + BigInt(flats),
         points: toBig(mill.exact ?? mill.total),
         hits: mill.hits.slice(),
@@ -377,8 +393,52 @@ export function reckon(result: ActionResult): Beat[] {
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
   if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });
-  if (result.refunded) beats.push({ kind: 'action', source: 'automaton', relics: [] });
-  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', relics: ['the-accompanist'] });
+  if (result.refunded) beats.push({ kind: 'action', source: 'automaton', count: 1, relics: [] });
+  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 2, relics: ['the-accompanist'] });
+  if (result.discard) beats.push(...discardBeats(result));
+  if (result.phoenix) {
+    beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });
+  }
+  return beats;
+}
+
+/**
+ * A discard's beats, in the order it resolved: its cost, the discarded stone's relics, the drawn
+ * stone's relics, then actions given back. The Phoenix follows, from `reckon`. A plain discard has
+ * none. The drawn stone is named only by its slot: the beats never say what was drawn.
+ */
+function discardBeats(result: ActionResult): Beat[] {
+  const outcome = result.discard;
+  if (!outcome) return [];
+  const beats: Beat[] = [];
+  if (outcome.cost === 0) beats.push({ kind: 'free', relics: ['the-wastebasket'] });
+  if (outcome.money.length) {
+    beats.push({
+      kind: 'money',
+      gains: outcome.money.map((gain) => ({ source: gain.source, amount: gain.amount, position: null, ...(gain.relic ? { relic: gain.relic } : {}) })),
+      total: outcome.money.reduce((sum, gain) => sum + gain.amount, 0),
+      relics: [...new Set(outcome.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))],
+    });
+  }
+  if (outcome.growth.length) {
+    const drawn = findStone(result.state, outcome.replacementId);
+    const after = drawn?.baseValue ?? 0;
+    const amount = outcome.growth.reduce((sum, gain) => sum + gain.amount, 0);
+    beats.push({
+      kind: 'growth',
+      stones: [{
+        stoneId: outcome.replacementId,
+        position: null,
+        slot: outcome.slot,
+        before: after - amount,
+        after,
+        sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
+      }],
+      relics: ['the-inkwell'],
+    });
+  }
+  if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
+  if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;
 }
 

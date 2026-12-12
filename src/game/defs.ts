@@ -1,9 +1,9 @@
 import { publish, toBig } from './points';
-import { RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
+import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
 import type { DirectFormation, EngravingId, FormationId, FormationLevels, OmenId, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export type { RelicDef } from './relics';
-export { RELIC_DEFS, RELIC_OFFER_WEIGHTS };
+export { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS };
 
 export interface StoneDef {
   type: StoneType;

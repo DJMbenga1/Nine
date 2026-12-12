@@ -18,6 +18,7 @@ import {
   ENGRAVING_IDS,
   FORMATION_IDS,
   BALANCE,
+  DISCARD_VALUES,
   HOURGLASS_ACTIONS,
   MIN_BAG,
   PRICES,
@@ -27,6 +28,7 @@ import {
   actionsForRound,
   clearReward,
   emptyFormationLevels,
+  enhancementsOf,
   hasEnhancement,
   hasRelic,
   measureTargetExact,
@@ -34,7 +36,7 @@ import {
   targetForRound,
 } from './defs';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
-import { bank, emptyAffinity, forgetPending, invest, observe } from './affinity';
+import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
@@ -46,11 +48,13 @@ import type {
   BoardId,
   ChallengeState,
   Color,
+  DiscardOutcome,
   GameState,
   MeasureChallenge,
   MeasureRecord,
   OmenId,
   OrdinaryColor,
+  PhoenixRise,
   InstrumentId,
   EngravingId,
   FormationId,
@@ -316,40 +320,225 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   });
 }
 
-export function discardStone(state: GameState, handIndex: number): ActionResult {
+export interface DiscardOptions {
+  /** With The Curator and two or more stones in the bag: which of the top two to take. */
+  pick?: number;
+}
+
+/**
+ * The stones The Curator offers for a discard right now, top of the bag first: two when it is active
+ * and the bag holds two or more, otherwise none. Reading it changes nothing. Only the Curator may
+ * show what lies in the bag, and only these two stones.
+ */
+export function peekReplacements(state: GameState): Stone[] {
+  if (state.phase !== 'playing' || state.actions <= 0 || state.bag.length < 2) return [];
+  if (!hasRelic(activeRelics(state), 'the-curator')) return [];
+  return [state.bag[0], state.bag[1]];
+}
+
+/** Stones wild for now, and not by their own nature: the Prism's grants and The Limner's Brush. */
+export function temporaryWilds(state: GameState): string[] {
+  const ids = activeInstrument(state) ? [...state.instrument.wilds] : [];
+  if (hasRelic(activeRelics(state), 'the-limners-brush')) {
+    for (const id of state.memory.brushed ?? []) if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+/**
+ * Discard a stone from the hand. Every discard resolves through `resolveDiscard`, in this order:
+ *
+ *   1. Legality: playing, an action left, a stone at `handIndex`, a stone in the bag. A refused
+ *      discard returns the state untouched and draws no randomness.
+ *   2. The replacement: the top of the bag; with The Curator and two or more stones, the one picked
+ *      of the top two, the other going to the bottom of the bag.
+ *   3. The cost: one action, or none for The Wastebasket's first discard of the Measure.
+ *   4. The stone joins the discard pile and the Measure's discard history. Any temporary wildness on
+ *      it ends, the Prism's and the Brush's alike.
+ *   5. The replacement takes the same hand slot.
+ *   6. The discarded stone's relics: The Pawnbroker.
+ *   7. The replacement's relics: The Inkwell (+2 base, permanent), The Limner's Brush (wild for now).
+ *   8. Colors and refunds: The Kaleidoscope, once.
+ *   9. Money is paid.
+ *  10. Tenure ticks and the Measure settles (`steps` + 1: Instability turns), free discards included.
+ *  11. The bag is replenished: The Phoenix (`afterDraw`).
+ *  12. The Measure is kept or lost (`conclude`), after every refund.
+ *
+ * Nothing here can loop: The Wastebasket, The Kaleidoscope and The Phoenix fire once a Measure, The
+ * Pawnbroker pays at most $3 a Measure, and every discard still needs an action left.
+ */
+export function discardStone(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult {
+  return resolveDiscard(state, handIndex, options);
+}
+
+/**
+ * What a discard would do, resolved on a copy: the outcome, the state after it, and the actions left.
+ * The interface reads it for the forecast and never shows the replacement unless The Curator does.
+ */
+export function previewDiscard(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult | null {
+  const result = resolveDiscard(state, handIndex, options);
+  return result.ok ? result : null;
+}
+
+function resolveDiscard(state: GameState, handIndex: number, options: DiscardOptions): ActionResult {
+  // 1. Legality.
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   if (state.actions <= 0) return fail(state, 'no-actions');
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (state.bag.length === 0) return fail(state, 'bag-empty');
+  const pick = options.pick ?? 0;
+  if (pick !== 0 && pick !== 1) return fail(state, 'bad-pick');
 
+  const relics = activeRelics(state);
+  const rules = suppressionOfState(state);
   const discarded = state.hand[handIndex];
+  const triggered: RelicId[] = [];
+  let memory: RoundMemory = { ...state.memory };
+
+  // 2. The replacement.
+  const offer = peekReplacements(state);
+  let bag: Stone[];
+  let replacement: Stone;
+  if (offer.length === 2) {
+    replacement = offer[pick];
+    bag = [...state.bag.slice(2), offer[1 - pick]];
+    triggered.push('the-curator');
+  } else {
+    replacement = state.bag[0];
+    bag = state.bag.slice(1);
+  }
+
+  // 3. The cost.
+  let cost = 1;
+  if (hasRelic(relics, 'the-wastebasket') && !memory.wastebasket) {
+    cost = 0;
+    memory.wastebasket = true;
+    triggered.push('the-wastebasket');
+  }
+  let actions = state.actions - cost;
+
+  // 4. The stone joins the pile and the history; temporary wildness on it ends.
+  const discard = [...state.discard, discarded];
+  const history = [...(memory.discards ?? []), { id: discarded.id, color: discarded.color }];
+  memory.discards = history;
+  memory.brushed = (memory.brushed ?? []).filter((id) => id !== discarded.id);
+  const instrument = { ...state.instrument, wilds: state.instrument.wilds.filter((id) => id !== discarded.id) };
+
+  // 6. The discarded stone: The Pawnbroker reads ownership, so silenced inscriptions still count.
+  const money: ActionScore['money'] = [];
+  const pawned = memory.pawned ?? 0;
+  if (hasRelic(relics, 'the-pawnbroker') && enhancementsOf(discarded).length > 0 && pawned < DISCARD_VALUES.pawnCap) {
+    const amount = Math.min(DISCARD_VALUES.pawn, DISCARD_VALUES.pawnCap - pawned);
+    memory.pawned = pawned + amount;
+    money.push({ source: 'The Pawnbroker', amount, relic: 'the-pawnbroker', stoneId: discarded.id });
+    triggered.push('the-pawnbroker');
+  }
+
+  // 7. The replacement: The Inkwell, then The Limner's Brush.
+  const growth: ActionScore['rubyGains'] = [];
+  if (hasRelic(relics, 'the-inkwell')) {
+    replacement = { ...replacement, baseValue: replacement.baseValue + DISCARD_VALUES.inkwell };
+    growth.push({ stoneId: replacement.id, amount: DISCARD_VALUES.inkwell, label: 'The Inkwell' });
+    triggered.push('the-inkwell');
+  }
+  let wild = false;
+  if (hasRelic(relics, 'the-limners-brush') && !isWildStone(replacement, false, false, !rules.inscriptions)) {
+    memory.brushed = [...memory.brushed, replacement.id];
+    wild = true;
+    triggered.push('the-limners-brush');
+  }
+
+  // 5. The replacement takes the discarded stone's slot (after its own relics, so the hand holds the grown stone).
   const hand = state.hand.slice();
-  hand[handIndex] = state.bag[0];
-  const next: GameState = {
+  hand[handIndex] = replacement;
+
+  // 8. Colors and refunds.
+  const colors = COLORS.filter((color) => history.some((entry) => entry.color === color));
+  let refund = 0;
+  if (hasRelic(relics, 'the-kaleidoscope') && !memory.kaleidoscope && colors.length === 3) {
+    refund = DISCARD_VALUES.kaleidoscope;
+    actions += refund;
+    memory.kaleidoscope = true;
+    triggered.push('the-kaleidoscope');
+  }
+
+  // 9. Money. 10. Tenure and the Measure's clock.
+  memory = bumpTenure(memory, state.board, null);
+  let next: GameState = {
     ...state,
     hand,
-    bag: state.bag.slice(1),
-    discard: [...state.discard, discarded],
-    actions: state.actions - 1,
-    instrument: {
-      ...state.instrument,
-      wilds: state.instrument.wilds.filter((id) => id !== discarded.id),
-    },
-    memory: bumpTenure(state.memory, state.board, null),
+    bag,
+    discard,
+    actions,
+    money: state.money + money.reduce((sum, gain) => sum + gain.amount, 0),
+    instrument,
+    memory,
   };
   const measure = measureOf(state);
   if (measure) {
     const settled = settleMeasure(measure, boardOf(state.boardId), next.board, null);
     next.challenge = { ...state.challenge, measure: settled.challenge };
   }
+  if (triggered.length) next = { ...next, affinity: observeDiscard(next.affinity, triggered) };
+  const outcome: DiscardOutcome = {
+    stoneId: discarded.id,
+    color: discarded.color,
+    slot: handIndex,
+    replacementId: replacement.id,
+    cost,
+    refund,
+    money,
+    growth,
+    wild,
+    ...(offer.length === 2 ? { offer: offer.map((stone) => stone.id), chosen: pick } : {}),
+    relics: triggered,
+    colors,
+    pile: discard.length,
+  };
+  const snapshot = capture(next);
+
+  // 11. The bag is replenished.
+  const risen = afterDraw(next);
+  next = risen.state;
+  if (risen.phoenix) {
+    outcome.relics = [...outcome.relics, 'the-phoenix'];
+    next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
+  }
+
+  // 12. Kept or lost, after every refund.
   const finished = conclude(next);
   return {
     ok: true,
     state: finished.state,
     outcome: finished.outcome,
-    snapshot: capture(next),
+    snapshot,
     motion: { kind: 'discard', stoneId: discarded.id },
     score: emptyScore(),
+    discard: outcome,
+    ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
+  };
+}
+
+/**
+ * The end of an action's draw. The Phoenix rises the first time in a Measure that the bag is empty
+ * while the discard pile holds a stone: the pile is shuffled on the Attempt's seeded stream and
+ * becomes the bag, each stone keeping its identity and gaining +5 base value for good.
+ */
+function afterDraw(state: GameState): { state: GameState; phoenix?: PhoenixRise } {
+  if (state.bag.length > 0 || state.discard.length === 0) return { state };
+  if (state.memory.phoenix || !hasRelic(activeRelics(state), 'the-phoenix')) return { state };
+  const amount = DISCARD_VALUES.phoenix;
+  const grown = state.discard.map((stone) => ({ ...stone, baseValue: stone.baseValue + amount }));
+  const shuffled = shuffle(state.rng, grown);
+  return {
+    state: {
+      ...state,
+      rng: shuffled.rng,
+      bag: shuffled.items,
+      discard: [],
+      memory: { ...state.memory, phoenix: true },
+    },
+    phoenix: { returned: grown.map((stone) => stone.id), amount },
   };
 }
 
@@ -823,6 +1012,10 @@ function commit(
     memory = { ...memory, accompanist: true };
     accompanied = true;
   }
+  // A stone the Brush made wild stays wild for its own placement's scoring, and no longer.
+  if (motion.kind === 'place' && memory.brushed?.includes(motion.stoneId)) {
+    memory = { ...memory, brushed: memory.brushed.filter((id) => id !== motion.stoneId) };
+  }
   let next: GameState = {
     ...state,
     rng: settled.rng,
@@ -841,6 +1034,10 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
+  // The bag is replenished once Embers have gone back: a Second Life return keeps The Phoenix waiting.
+  const risen = afterDraw(next);
+  next = risen.state;
+  if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
   next = { ...next, memory: bumpTenure(next.memory, next.board, arrived) };
   // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
@@ -867,6 +1064,7 @@ function commit(
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
     ...(cracked ? { cracked } : {}),
+    ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
   };
 }
 
@@ -1178,6 +1376,9 @@ function scoreQuery(
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
     bell: memory.bell,
+    brushed: hasRelic(state.relics, 'the-limners-brush') ? memory.brushed ?? [] : [],
+    discardCount: state.discard.length,
+    discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
       ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated }
       : undefined,
@@ -1225,7 +1426,8 @@ function settleInstrument(
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
   if (state.instrumentId === 'prism' && score.mills.length > 0) {
-    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions);
+    const brushed = hasRelic(activeRelics(state), 'the-limners-brush') ? state.memory.brushed ?? [] : [];
+    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions, brushed);
     rng = granted.rng;
     instrument.wilds = granted.wilds;
   }
@@ -1241,11 +1443,12 @@ function settleInstrument(
   return { rng, instrument, actions, refunded };
 }
 
-function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean) {
+/** The Prism's grants. A stone already wild by the Brush is passed over, so no grant is spent twice. */
+function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean, brushed: readonly string[] = []) {
   let current = rng;
   const held = [...wilds];
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id), inscriptions));
+    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id) || brushed.includes(stone.id), inscriptions));
     if (eligible.length === 0) break;
     const drawn = nextInt(current, eligible.length);
     current = drawn.rng;
@@ -1358,6 +1561,12 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     dividend: 0,
     spent: 0,
     bargain: false,
+    discards: [],
+    wastebasket: false,
+    pawned: 0,
+    kaleidoscope: false,
+    phoenix: false,
+    brushed: [],
   };
 }
 

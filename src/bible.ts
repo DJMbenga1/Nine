@@ -147,7 +147,7 @@ function engravings(): string {
   return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>
     <h3>Relics, brass medallions kept on the case</h3>
-    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing keeps to a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind.</p>
+    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing keeps to a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind. On the rack, a discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
     <div class="medals-grid">${medals}</div>`;
 }
 

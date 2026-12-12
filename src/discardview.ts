@@ -1,0 +1,257 @@
+/**
+ * The discard, as the table shows it: the forecast slip beside the Discard key, the Curator's tray,
+ * the small marks of progress on the discard relics' medallions, and the strip of this Measure's
+ * discards in the opened bag.
+ *
+ * Nothing here decides a rule. The slip is read from `previewDiscard`, which resolves the real
+ * discard on a copy of the state, so what it says is what will happen. It never names the stone that
+ * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
+ */
+import { stoneSvg } from './art';
+import { DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
+import { activeRelics, peekReplacements, previewDiscard } from './game/game';
+import type { Color, DiscardRecord, GameState, OrdinaryColor, RelicId, Stone } from './game/types';
+
+const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
+
+export type SlipTone = 'cost' | 'free' | 'action' | 'coin' | 'growth' | 'wild' | 'color' | 'pile' | 'ash';
+
+export interface SlipLine {
+  text: string;
+  tone: SlipTone;
+  relic?: RelicId;
+}
+
+/** What a discard of the selected stone would do, in the order it resolves. */
+export interface DiscardSlip {
+  slot: number;
+  lines: SlipLine[];
+}
+
+/** The Curator's two stones, offered for the discard of the stone in `slot`. */
+export interface CuratorOffer {
+  slot: number;
+  discarding: Stone;
+  offer: Stone[];
+}
+
+/** A small stepped mark on a held relic's medallion: how far along it is this Measure. */
+export interface RelicMark {
+  /** Ordinary colors, each drawn in its own shape, filled once done. */
+  pips?: { color: OrdinaryColor; done: boolean }[];
+  /** A short figure: "+30", "+45%". */
+  figure?: string;
+  /** Coins paid out of a cap. */
+  coins?: { paid: number; cap: number };
+  /** Ready, or spent for this Measure. */
+  state?: 'ready' | 'spent';
+  /** Why the mark reads as it does, for the medallion's tip. */
+  note: string;
+}
+
+function names(colors: readonly string[]): string {
+  if (colors.length <= 1) return colors.join('');
+  return `${colors.slice(0, -1).join(', ')} and ${colors[colors.length - 1]}`;
+}
+
+function held(state: GameState, id: RelicId): boolean {
+  return activeRelics(state).includes(id);
+}
+
+function history(state: GameState): DiscardRecord[] {
+  return state.memory.discards ?? [];
+}
+
+function colorsOf(records: readonly DiscardRecord[]): OrdinaryColor[] {
+  return ORDINARY.filter((color) => records.some((entry) => entry.color === color));
+}
+
+/**
+ * The forecast for discarding the stone in `slot`, or null when it cannot be discarded. It is read
+ * from the real resolution (top of the bag, or the Curator's first stone), so every line is exact.
+ */
+export function discardSlip(state: GameState | null, slot: number | null): DiscardSlip | null {
+  if (!state || slot == null) return null;
+  const result = previewDiscard(state, slot);
+  const outcome = result?.discard;
+  if (!result || !outcome) return null;
+  const lines: SlipLine[] = [];
+  const stone = state.hand[slot];
+  const curated = peekReplacements(state).length === 2;
+
+  if (outcome.cost === 0) lines.push({ text: 'Costs no action: The Wastebasket', tone: 'free', relic: 'the-wastebasket' });
+  else lines.push({ text: 'Costs one action', tone: 'cost' });
+  if (curated) lines.push({ text: 'The Curator: choose from the next two stones', tone: 'pile', relic: 'the-curator' });
+
+  // The discarded stone.
+  for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });
+  if (held(state, 'the-pawnbroker') && outcome.money.length === 0 && stone && enhancementsOf(stone).length > 0 && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
+    lines.push({ text: `The Pawnbroker has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
+  }
+
+  // The drawn stone, unnamed.
+  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: 'the-inkwell' });
+  if (outcome.wild) lines.push({ text: "The Limner's Brush: the drawn stone is wild until played", tone: 'wild', relic: 'the-limners-brush' });
+
+  // Colors and refunds.
+  const before = colorsOf(history(state));
+  if (outcome.refund > 0) {
+    lines.push({ text: `The Kaleidoscope: +${outcome.refund} actions`, tone: 'action', relic: 'the-kaleidoscope' });
+  } else if (held(state, 'the-kaleidoscope') && !state.memory.kaleidoscope) {
+    const missing = ORDINARY.filter((color) => !outcome.colors.includes(color));
+    lines.push({ text: `The Kaleidoscope: ${names(missing)} still to discard`, tone: 'color', relic: 'the-kaleidoscope' });
+  }
+  if (held(state, 'the-chromatic-funeral')) {
+    const was = before.length * DISCARD_VALUES.funeral;
+    const now = outcome.colors.length * DISCARD_VALUES.funeral;
+    if (now > was) lines.push({ text: `The Chromatic Funeral: +${was}% → +${now}% on later mills`, tone: 'color', relic: 'the-chromatic-funeral' });
+    else if (stone?.color === 'prismatic') lines.push({ text: 'The Chromatic Funeral: a prismatic stone mourns no color', tone: 'ash', relic: 'the-chromatic-funeral' });
+  }
+  if (held(state, 'the-undertaker')) {
+    const per = DISCARD_VALUES.undertaker;
+    lines.push({ text: `The Undertaker: +${per * state.discard.length} → +${per * outcome.pile} a mill`, tone: 'pile', relic: 'the-undertaker' });
+  }
+
+  // The bag.
+  if (result.phoenix) {
+    const count = result.phoenix.returned.length;
+    lines.push({ text: `The Phoenix: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
+  }
+  if (result.outcome === 'lose') lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
+  return { slot, lines };
+}
+
+/** The Curator's offer for a discard of `slot`, or null when it has nothing to offer. */
+export function curatorOffer(state: GameState | null, slot: number | null): CuratorOffer | null {
+  if (!state || slot == null || !state.hand[slot]) return null;
+  const offer = peekReplacements(state);
+  if (offer.length !== 2) return null;
+  return { slot, discarding: state.hand[slot], offer };
+}
+
+/** Progress marks for the held discard relics. Silent relics carry none. */
+export function relicMarks(state: GameState | null): Partial<Record<RelicId, RelicMark>> {
+  const marks: Partial<Record<RelicId, RelicMark>> = {};
+  if (!state || state.phase !== 'playing') return marks;
+  const records = history(state);
+  const colors = colorsOf(records);
+  const memory = state.memory;
+  if (held(state, 'the-wastebasket')) {
+    marks['the-wastebasket'] = memory.wastebasket
+      ? { state: 'spent', note: 'Spent this Measure: discards cost an action again.' }
+      : { state: 'ready', note: 'Your next discard this Measure costs no action.' };
+  }
+  if (held(state, 'the-pawnbroker')) {
+    const paid = memory.pawned ?? 0;
+    marks['the-pawnbroker'] = { coins: { paid, cap: DISCARD_VALUES.pawnCap }, note: `$${paid} of $${DISCARD_VALUES.pawnCap} paid this Measure.` };
+  }
+  if (held(state, 'the-kaleidoscope')) {
+    const missing = ORDINARY.filter((color) => !colors.includes(color));
+    marks['the-kaleidoscope'] = {
+      pips: ORDINARY.map((color) => ({ color, done: colors.includes(color) })),
+      ...(memory.kaleidoscope ? { state: 'spent' as const } : {}),
+      note: memory.kaleidoscope
+        ? 'Paid this Measure.'
+        : colors.length ? `Discarded: ${names(colors)}. Still to discard: ${names(missing)}.` : 'No stone discarded yet this Measure.',
+    };
+  }
+  if (held(state, 'the-chromatic-funeral')) {
+    const percent = colors.length * DISCARD_VALUES.funeral;
+    // The percentage alone: the colors behind it are on the slip and in the bag's history, and a
+    // medallion has room for one mark.
+    marks['the-chromatic-funeral'] = {
+      ...(percent ? { figure: `+${percent}%` } : {}),
+      note: percent ? `${names(colors).replace(/^./, (c) => c.toUpperCase())} discarded: +${percent}% to every direct mill.` : 'No color discarded yet this Measure.',
+    };
+  }
+  if (held(state, 'the-undertaker')) {
+    const count = state.discard.length;
+    const bonus = count * DISCARD_VALUES.undertaker;
+    marks['the-undertaker'] = {
+      ...(bonus ? { figure: `+${bonus}` } : {}),
+      note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} in the discard pile: +${bonus} to each direct mill.` : 'The discard pile is empty.',
+    };
+  }
+  if (held(state, 'the-phoenix')) {
+    marks['the-phoenix'] = memory.phoenix
+      ? { state: 'spent', note: 'Risen this Measure.' }
+      : { state: 'ready', note: state.discard.length ? `Waiting: ${state.bag.length} in the bag, ${state.discard.length} in the discard pile.` : 'Waiting for a stone in the discard pile.' };
+  }
+  return marks;
+}
+
+/** A key for the marks, so the rack redraws only when one changes. */
+export function marksKey(marks: Partial<Record<RelicId, RelicMark>>): string {
+  return Object.entries(marks).map(([id, mark]) => `${id}:${mark?.note}`).join('|');
+}
+
+/** An ordinary color in its own small shape: round red, square blue, hexagonal green. */
+export function colorShape(color: Color, size = 10, filled = true): string {
+  const fill = filled ? `var(--${color === 'red' ? 'oxblood' : color === 'blue' ? 'lapis' : color === 'green' ? 'verdigris' : 'gilt'})` : 'none';
+  const stroke = 'var(--lacquer)';
+  const half = size / 2;
+  let shape: string;
+  if (color === 'red') shape = `<circle cx="${half}" cy="${half}" r="${half - 1}"/>`;
+  else if (color === 'blue') shape = `<rect x="1.2" y="1.2" width="${size - 2.4}" height="${size - 2.4}" rx="1.4"/>`;
+  else if (color === 'green') {
+    const pts = Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i;
+      return `${(half + Math.cos(a) * (half - 1)).toFixed(2)},${(half + Math.sin(a) * (half - 1)).toFixed(2)}`;
+    }).join(' ');
+    shape = `<polygon points="${pts}"/>`;
+  } else shape = `<polygon points="${half},1 ${size - 1},${size - 1} 1,${size - 1}"/>`;
+  return `<svg class="color-shape ${color}${filled ? '' : ' hollow'}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="1">${shape}</g></svg>`;
+}
+
+/** The mark hung at a medallion's foot. */
+export function markMarkup(mark: RelicMark | undefined): string {
+  if (!mark) return '';
+  const parts: string[] = [];
+  if (mark.pips) parts.push(mark.pips.map((pip) => colorShape(pip.color, 8, pip.done)).join(''));
+  if (mark.coins) {
+    parts.push(Array.from({ length: mark.coins.cap }, (_, i) => `<i class="mark-coin${i < mark.coins!.paid ? ' paid' : ''}"></i>`).join(''));
+  }
+  if (mark.figure) parts.push(`<b>${mark.figure}</b>`);
+  if (mark.state && !mark.pips) parts.push(`<i class="mark-state ${mark.state}"></i>`);
+  return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
+}
+
+/** The slip beside the Discard key. */
+export function slipMarkup(slip: DiscardSlip | null): string {
+  if (!slip) return '';
+  return `<p class="slip-head">If you discard it</p><ul>${slip.lines.map((line) => `<li class="slip-${line.tone}">${line.text}</li>`).join('')}</ul>`;
+}
+
+/** The Curator's tray: two stones from the top of the bag, and the way back out. */
+export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => string): string {
+  const choices = offer.offer.map((stone, pick) => `
+    <button type="button" class="curate-pick" data-act="curate" data-pick="${pick}" ${pick === 0 ? 'autofocus' : ''}
+      aria-label="Draw ${stoneTitle(stone)}, ${stone.color}, base ${stone.baseValue}${pick === 0 ? ', the top of the bag' : ', the second stone'}">
+      ${chip(stone)}
+      <span class="pick-note">${pick === 0 ? 'top of the bag' : 'second stone'}</span>
+    </button>`).join('');
+  return `<div class="tray curator" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="curator-title">
+    <header class="tray-head">
+      <div class="tray-die">${stoneSvg(offer.discarding)}</div>
+      <div><p class="hand-eyebrow">${RELIC_DEFS['the-curator'].name}</p>
+      <h2 class="hand-title" id="curator-title">Draw which stone?</h2>
+      <p class="hand-note">The other goes to the bottom of the bag. Nothing is drawn until you choose.</p></div>
+    </header>
+    <div class="curate-row">${choices}</div>
+    <div class="tray-actions"><button type="button" class="key" data-act="cancel-curate"><span>Keep my hand</span></button></div>
+  </div>`;
+}
+
+/** This Measure's discards, for the opened bag: each by its color's shape, in the pile or returned. */
+export function historyMarkup(records: readonly DiscardRecord[], pile: readonly Stone[], marks: Partial<Record<RelicId, RelicMark>>): string {
+  if (records.length === 0) return '';
+  const inPile = new Set(pile.map((stone) => stone.id));
+  const entries = records.map((entry) => `<li class="${inPile.has(entry.id) ? 'in-pile' : 'returned'}" title="${inPile.has(entry.id) ? 'in the discard pile' : 'back in the bag'}">${colorShape(entry.color, 12)}</li>`).join('');
+  const notes = (Object.entries(marks) as [RelicId, RelicMark][])
+    .map(([id, mark]) => `<li><b>${RELIC_DEFS[id].name}.</b> ${mark.note}</li>`).join('');
+  return `<section class="pile discards" id="discard-history">
+    <p class="pile-label">This Measure's discards <b>${records.length}</b></p>
+    <ol class="discard-strip">${entries}</ol>
+    ${notes ? `<ul class="discard-notes">${notes}</ul>` : ''}
+  </section>`;
+}

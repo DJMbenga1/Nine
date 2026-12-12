@@ -33,6 +33,7 @@ import {
   continueEndless,
   createRun,
   discardStone,
+  temporaryWilds,
   editMeasure,
   endRound,
   forceChallenge,
@@ -68,6 +69,7 @@ import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } 
 import { hitStop, milestoneAt, slackLine } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { gather, lengthOf, pointsOf, reckon, type Beat, type Reckoned } from './reckoning';
+import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
@@ -104,6 +106,8 @@ interface Session {
   hover: number | null;
   bagOpen: boolean;
   ledgerOpen: boolean;
+  /** The Curator's tray, open for one discard. Nothing is drawn until a stone is chosen. */
+  curating: CuratorOffer | null;
   picking: Model['picking'];
   /** He has taken the case away to fill it again. */
   restocking: boolean;
@@ -191,6 +195,7 @@ const session: Session = {
   hover: null,
   bagOpen: false,
   ledgerOpen: false,
+  curating: null,
   picking: null,
   restocking: false,
   animating: false,
@@ -368,8 +373,38 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   discard() {
     const game = session.game;
     if (!playing() || !game || session.selectedHand == null) return;
+    // The Curator: the choice is made in its tray first, so a cancelled choice never reaches the rules.
+    const offer = curatorOffer(game, session.selectedHand);
+    if (offer) {
+      session.curating = offer;
+      sound.page();
+      paint();
+      return;
+    }
     const result = discardStone(game, session.selectedHand);
     if (result.ok) void resolve(result);
+  },
+  curate(pick) {
+    const game = session.game;
+    const offer = session.curating;
+    if (!game || !offer || session.animating || game.phase !== 'playing') return;
+    session.curating = null;
+    const result = discardStone(game, offer.slot, { pick });
+    if (result.ok) void resolve(result);
+    else paint();
+  },
+  cancelCurate() {
+    if (!session.curating) return;
+    session.curating = null;
+    paint();
+  },
+  openPile() {
+    if (session.animating || !browsing() || introShowing()) return;
+    session.bagOpen = true;
+    session.ledgerOpen = false;
+    session.caseOpen = false;
+    paint();
+    requestAnimationFrame(() => document.getElementById('discard-history')?.scrollIntoView({ block: 'nearest' }));
   },
   toggleBag() {
     if (session.animating || !browsing() || introShowing()) return;
@@ -837,8 +872,17 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) hurry();
     return;
   }
+  // The Curator's tray: arrows move between its two stones; Escape keeps the hand.
+  if (session.curating && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    const picks = [...document.querySelectorAll<HTMLButtonElement>('.curate-pick')];
+    const at = picks.indexOf(document.activeElement as HTMLButtonElement);
+    picks[(at + (event.key === 'ArrowRight' ? 1 : picks.length - 1)) % picks.length]?.focus();
+    event.preventDefault();
+    return;
+  }
   if (event.key === 'Escape' && !session.reveal) {
-    if (session.sheetOpen) session.sheetOpen = false;
+    if (session.curating) session.curating = null;
+    else if (session.sheetOpen) session.sheetOpen = false;
     else if (session.caseOpen) session.caseOpen = false;
     else if (session.inspect != null) session.inspect = null;
     else if (session.bagOpen) session.bagOpen = false;
@@ -897,6 +941,7 @@ function endAttempt() {
   session.game = null;
   session.reveal = null;
   session.picking = null;
+  session.curating = null;
   session.restocking = session.leaving = session.cutting = false;
   session.bagOpen = session.ledgerOpen = session.sheetOpen = session.caseOpen = false;
   session.inspect = null;
@@ -1141,7 +1186,7 @@ async function playAction(result: ActionResult) {
     await hold(620);
   }
 
-  if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent'))) {
+  if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix)) {
     session.reckoning = {
       beats,
       board: result.snapshot.board,
@@ -1324,7 +1369,9 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'growth': {
       // Growth is permanent: it is pinned beside the stone, not thrown up like points.
       for (const grown of beat.stones) {
-        const point = grown.position != null ? board.points[grown.position] : { x: 50, y: 50 };
+        // A stone in the hand has no point: its tag is pinned at the board's foot, by the drawer.
+        const point = grown.position != null ? board.points[grown.position] : grown.slot != null ? { x: 50, y: 99 } : { x: 50, y: 50 };
+        if (grown.slot != null) session.hot = grown.stoneId;
         const why = grown.sources.map((source) => `${source.label} +${source.amount}`).join(' · ');
         // Towards the middle of the board, so it never covers the line's own figure.
         view.floatAt(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
@@ -1400,10 +1447,44 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'action': {
       session.awake = beat.source === 'automaton' || session.awake;
+      if (beat.source === 'kaleidoscope') {
+        if (!quick) session.banner = 'THE KALEIDOSCOPE';
+        view.floatAt(50, quick ? 81 : 36, `+${beat.count} actions`, 'action', 1700);
+        if (!quick) sound.reveal('rare', 2);
+        paint();
+        await pace(260);
+        return;
+      }
       if (!quick) session.banner = 'Action returned';
-      view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : 'The Accompanist: one more action', 'action', 1500);
+      view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `The Accompanist: ${beat.count} more actions`, 'action', 1500);
       paint();
       await pace(200);
+      return;
+    }
+    case 'free': {
+      // Written by the pegs, in the ink extra actions use: the discard took none.
+      view.floatAt(50, quick ? 81 : 84, 'Free: The Wastebasket', 'action', 1400);
+      paint();
+      await pace(quick ? 120 : 220);
+      return;
+    }
+    case 'brushed': {
+      session.hot = beat.stoneId;
+      view.floatAt(50, quick ? 81 : 88, "The Limner's Brush: the drawn stone is wild", 'wild', 1500);
+      if (!quick) sound.reveal('rare', 1);
+      paint();
+      await pace(quick ? 120 : 240);
+      session.hot = null;
+      return;
+    }
+    case 'phoenix': {
+      const count = beat.returned.length;
+      if (!quick) session.banner = 'THE PHOENIX';
+      view.floatAt(50, quick ? 74 : 44, `${count} ${count === 1 ? 'stone returns' : 'stones return'} to the bag\nbase +${beat.amount} each`, 'growth', 1900);
+      view.flareBag();
+      if (!quick) sound.reveal('legendary', count);
+      paint();
+      await pace(quick ? 160 : 420);
       return;
     }
   }
@@ -1428,7 +1509,11 @@ function flatsLabel(beat: Extract<Beat, { kind: 'mill' }>): string {
 }
 
 function multipliersLabel(beat: Extract<Beat, { kind: 'mill' }>): string {
-  return [...beat.multipliers.map((mult) => `${mult.label} ×${mult.factor}`), ...beat.penalties].join('\n');
+  return [
+    ...beat.multipliers.map((mult) => `${mult.label} ×${mult.factor}`),
+    ...(beat.boost ? [`${beat.boost.label.replace(/^The /, '')} +${beat.boost.percent}%`] : []),
+    ...beat.penalties,
+  ].join('\n');
 }
 
 function roman(n: number): string {
@@ -1718,6 +1803,11 @@ function present(): Model {
     instrument: game?.instrument ?? emptyInstrument(),
     awake: session.awake,
     challenge: challengeOf(game, kept),
+    wilds: game ? temporaryWilds(game) : [],
+    discardSlip: playingNow && session.selectedHand != null ? discardSlip(game, session.selectedHand) : null,
+    curating: session.screen === 'play' ? session.curating : null,
+    relicMarks: game && !kept ? relicMarks(game) : {},
+    discards: game?.phase === 'playing' ? game.memory.discards ?? [] : [],
     record: kept && session.record ? {
       measure: kept,
       folded: session.record.folded,
@@ -1845,7 +1935,7 @@ function sortStones(stones: Stone[]): Stone[] {
 function playing(): boolean {
   return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play' && !introShowing()
     && !session.menu && !session.reveal && session.inspect == null && !session.bagOpen
-    && !session.ledgerOpen && !session.sheetOpen && !session.caseOpen;
+    && !session.ledgerOpen && !session.sheetOpen && !session.caseOpen && !session.curating;
 }
 
 /* ───────────── Omens ───────────── */
@@ -2098,6 +2188,7 @@ function debugChallenge(command: DebugChallenge) {
 }
 
 function clearSelection() {
+  session.curating = null;
   session.selectedHand = null;
   session.selectedPos = null;
   session.hover = null;

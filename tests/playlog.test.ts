@@ -36,8 +36,8 @@ describe('playtest notes', () => {
 
     const text = playlogText(log, { board: 'Classic', instrument: 'the Astrolabe' });
     expect(text).toContain(`seed 7`);
-    expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Spent after | Bought |');
-    expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | $${price} |`);
+    expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Discards | Spent after | Bought |');
+    expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | 0 | $${price} |`);
   });
 
   it('counts the action that the Automaton refunds', () => {

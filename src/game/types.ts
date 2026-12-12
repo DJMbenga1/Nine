@@ -129,7 +129,16 @@ export type RelicId =
   | 'the-pendulum'
   | 'the-accompanist'
   | 'the-unplayed'
-  | 'the-colorless-crown';
+  | 'the-colorless-crown'
+  | 'the-wastebasket'
+  | 'the-pawnbroker'
+  | 'the-kaleidoscope'
+  | 'the-curator'
+  | 'the-limners-brush'
+  | 'the-phoenix'
+  | 'the-inkwell'
+  | 'the-undertaker'
+  | 'the-chromatic-funeral';
 
 /** The color a mill is allowed to claim. Trinity is a mill identity, not a stone color. */
 export type MillColor = OrdinaryColor | 'trinity';
@@ -365,6 +374,32 @@ export interface RoundMemory {
   /** Money actually paid during the current shop visit. */
   spent: number;
   bargain: boolean;
+  /**
+   * This Measure's discards, in order: the stone and its own color when it was discarded. A history,
+   * not the pile: nothing removes an entry, so stones the Phoenix returned are still remembered.
+   * Missing on older states: none yet.
+   */
+  discards?: DiscardRecord[];
+  /** The Wastebasket's free discard is spent this Measure. */
+  wastebasket?: boolean;
+  /** Dollars The Pawnbroker has paid this Measure. */
+  pawned?: number;
+  /** The Kaleidoscope has paid this Measure. */
+  kaleidoscope?: boolean;
+  /** The Phoenix has risen this Measure. */
+  phoenix?: boolean;
+  /**
+   * Stones The Limner's Brush made wild, until each is played, discarded or the Measure ends. Kept
+   * apart from the Prism's wilds, so each Omen silences only its own source. Never copied onto a stone.
+   */
+  brushed?: string[];
+}
+
+/** One discard, as the Measure remembers it. */
+export interface DiscardRecord {
+  id: string;
+  /** The stone's own color when it was discarded. */
+  color: Color;
 }
 
 export interface Stone {
@@ -500,6 +535,7 @@ export type SynergyTag =
   | 'economy'
   | 'actions'
   | 'instrument'
+  | 'discard'
   | `innate:${IntrinsicId}`;
 
 export type TagWeights = Partial<Record<SynergyTag, number>>;
@@ -665,6 +701,17 @@ export interface MillBreakdown {
   formation: DirectFormation;
   /** Omen penalties applied after every mill multiplier, such as The Fading's half. */
   penalties?: string[];
+  /**
+   * A percentage added after every whole-mill multiplier and before Omen penalties, rounded down:
+   * The Chromatic Funeral. `total = floor(raw × factor × (100 + percent) / 100)`.
+   */
+  boost?: MillBoost;
+}
+
+export interface MillBoost {
+  label: string;
+  percent: number;
+  relic: RelicId;
 }
 
 export interface LineHighlight {
@@ -806,4 +853,46 @@ export interface ActionResult {
   vanished?: number[];
   /** Fracture points this action cracked. */
   cracked?: number[];
+  /** What a discard did, in the order it resolved. Present on every successful discard. */
+  discard?: DiscardOutcome;
+  /** The Phoenix rose at the end of this action. */
+  phoenix?: PhoenixRise;
+}
+
+/**
+ * One discard, resolved. `src/game/game.ts` (`resolveDiscard`) documents the order. Replacement
+ * identity is here for the result and for tests; the discard forecast never shows it.
+ */
+export interface DiscardOutcome {
+  stoneId: string;
+  /** The discarded stone's own color. */
+  color: Color;
+  /** The hand slot the replacement took. */
+  slot: number;
+  replacementId: string;
+  /** Actions the discard cost: 0 when The Wastebasket paid for it. */
+  cost: number;
+  /** Actions given back after the discard: The Kaleidoscope. */
+  refund: number;
+  money: MoneyGain[];
+  /** Permanent growth on the replacement: The Inkwell. */
+  growth: RubyGain[];
+  /** The Limner's Brush made the replacement wild. */
+  wild: boolean;
+  /** The Curator's offer, top of the bag first, and the one taken. */
+  offer?: string[];
+  chosen?: number;
+  /** Relics that changed this discard, in resolution order. */
+  relics: RelicId[];
+  /** Distinct ordinary colors discarded this Measure, this one included. */
+  colors: OrdinaryColor[];
+  /** Stones in the discard pile once the discard resolved, before any Phoenix. */
+  pile: number;
+}
+
+/** The Phoenix: the discard pile returned to the bag, shuffled, each stone growing. */
+export interface PhoenixRise {
+  returned: string[];
+  /** Base value each returned stone gained. */
+  amount: number;
 }

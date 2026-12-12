@@ -150,6 +150,8 @@ const HELP = `Ninefold balance lab
                          collector       plays well, buys random relics and nothing else (not in the default five)
                          casual-collector plays one action ahead, buys random relics and nothing else (not in the default five)
                          builder         plays well, weighs every ware against the build and spends freely (not in the default five)
+                         discarder       plays one action ahead and discards with care: weighs each stone's fit and what
+                                         the discard relics pay; never shops (not in the default five)
                          random          does anything: random actions, random wares (not in the default five)
   --ceilings <list>    practitioners who play every action of every Measure, to see how far the stones go; default hoarder
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments

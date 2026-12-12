@@ -11,6 +11,8 @@ export interface Policy {
   /** Short name used in tables. */
   name: string;
   play: 'greedy' | 'beam' | 'random';
+  /** A greedy player who weighs each stone's fit before discarding it, and what the discard relics pay. */
+  discards?: boolean;
   /** Lines kept by the beam. */
   width?: number;
   /** none: never; naive: fixed priorities, no weighing; outlook: rate each ware by playing ahead; random: anything. */
@@ -46,6 +48,8 @@ export const POLICIES: Record<string, Policy> = {
   collector: { name: 'collector', play: 'beam', width: 8, shop: 'relics', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays like a newcomer, buys random relics and nothing else: the ordinary player who shops without a plan. */
   'casual-collector': { name: 'casual-collector', play: 'greedy', shop: 'relics', picks: 6, restock: { most: 4, reserve: 3 } },
+  /** Plays like a newcomer who discards with care: weighs each stone's fit, and what the discard relics pay. Never shops. */
+  discarder: { name: 'discarder', play: 'greedy', discards: true, shop: 'none' },
   /** Plays well and shops for the build: weighs every ware against what it holds and spends more freely than the expert. */
   builder: { name: 'builder', play: 'beam', width: 8, shop: 'outlook', rollouts: 3, picks: 6, threshold: 0.005, restock: { most: 4, reserve: 3 } },
 };
@@ -120,7 +124,7 @@ const points = (state: GameState) => Number(state.scoreExact || state.score);
 
 function play(state: GameState, policy: Policy, trail?: number[]): GameState {
   if (policy.play === 'random') return playRandom(state, 1, trail);
-  return policy.play === 'beam' ? playBeam(state, policy.width ?? 8, trail) : playGreedy(state, trail);
+  return policy.play === 'beam' ? playBeam(state, policy.width ?? 8, trail) : playGreedy(state, trail, !!policy.discards);
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {

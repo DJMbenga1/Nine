@@ -47,6 +47,7 @@ import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omen
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
+import { curatorMarkup, historyMarkup, markMarkup, marksKey, slipMarkup, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
@@ -57,7 +58,7 @@ import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -199,6 +200,16 @@ export interface Model {
   challengeDump: string;
   /** The Omens this player has met in any Attempt; the Codex names only these. */
   metOmens: readonly string[];
+  /** Stones wild for now, not by nature: the Prism's and The Limner's Brush's, as this Measure allows. */
+  wilds: string[];
+  /** What discarding the selected stone would do. */
+  discardSlip: DiscardSlip | null;
+  /** The Curator's tray, open for one discard. */
+  curating: CuratorOffer | null;
+  /** Progress on the held discard relics, hung on their medallions. */
+  relicMarks: Partial<Record<RelicId, RelicMark>>;
+  /** This Measure's discards, in order. */
+  discards: DiscardRecord[];
 }
 
 /** The record of a kept Measure, as the table shows it over the board it was kept on. */
@@ -260,6 +271,11 @@ export interface Hooks {
   piece(pos: number): void;
   hover(pos: number | null): void;
   discard(): void;
+  /** The Curator's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
+  curate(pick: number): void;
+  cancelCurate(): void;
+  /** Open the bag at this Measure's discards. */
+  openPile(): void;
   toggleBag(): void;
   closeBag(): void;
   toggleLedger(): void;
@@ -336,6 +352,8 @@ export interface View {
   spin(turns: number): void;
   /** One rivet leaves its hole and comes back. */
   popRivet(): void;
+  /** The pouch flares gilt: The Phoenix returned the discard pile to it. */
+  flareBag(): void;
   /** The trader's arm shoots out, takes the coins, and the ware drops to the instrument. */
   snatch(kind: WareKind, offer: number): void;
   /** The Shopkeeper says something. */
@@ -492,7 +510,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     if (target.dataset.act === 'backdrop') {
-      if (model?.sheetOpen) hooks.closeReckoning();
+      if (model?.curating) hooks.cancelCurate();
+      else if (model?.sheetOpen) hooks.closeReckoning();
       else if (model?.caseOpen) hooks.closeCase();
       else if (model?.challenge.inspect) hooks.inspect(null);
       else if (model?.bagOpen) hooks.closeBag();
@@ -552,6 +571,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'seat') hooks.seat(Number(actEl.dataset.pos));
     else if (act === 'piece') hooks.piece(Number(actEl.dataset.pos));
     else if (act === 'discard') hooks.discard();
+    else if (act === 'curate') hooks.curate(Number(actEl.dataset.pick ?? 0));
+    else if (act === 'cancel-curate') hooks.cancelCurate();
+    else if (act === 'pile') hooks.openPile();
     else if (act === 'bag') hooks.toggleBag();
     else if (act === 'close-bag') hooks.closeBag();
     else if (act === 'ledger') hooks.toggleLedger();
@@ -1153,6 +1175,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     (root.querySelector('#bag-count') as HTMLElement).textContent = String(next.bagCount);
     const discard = root.querySelector('#discard') as HTMLButtonElement;
     discard.disabled = next.animating || next.phase !== 'playing' || next.selectedHand == null || next.bagCount === 0;
+    updateDiscard(next, discard);
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
     bag.disabled = next.animating || next.phase !== 'playing';
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
@@ -1960,6 +1983,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.relics.join(',');
     if (key !== relicKey) {
       relicKey = key;
+      markKey = '';
       host.innerHTML = next.relics
         .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
@@ -1975,6 +1999,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       chip.classList.toggle('flash', next.flash.includes(chip.dataset.relic as RelicId));
     });
+    // Progress on the discard relics: small stepped marks at the medallion's foot, never on the board.
+    const marks = marksKey(next.relicMarks);
+    if (marks !== markKey) {
+      markKey = marks;
+      host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
+        const id = chip.dataset.relic as RelicId;
+        const mark = next.relicMarks[id];
+        chip.querySelector('.medal-mark')?.remove();
+        if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
+        chip.setAttribute('aria-label', `${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${mark ? `. ${mark.note}` : ''}`);
+      });
+    }
   }
 
   /**
@@ -2083,7 +2119,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const measure = next.challenge.measure;
       const dormant = !!measure?.dormant.includes(pos);
       node.classList.toggle('wild', wildAtPoint(stone, rules.engravings ? undefined : next.engravings[pos],
-        rules.instrument === 'closed' ? [] : next.instrument.wilds, !rules.inscriptions, dormant));
+        next.wilds, !rules.inscriptions, dormant));
       node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       markSilence(node, stone, measure);
@@ -2121,10 +2157,30 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
+  /** The discard's slip and the pile key beside it. Neither names the stone that would be drawn. */
+  function updateDiscard(next: Model, key: HTMLButtonElement) {
+    const slip = root.querySelector('#discard-slip') as HTMLElement | null;
+    if (slip) {
+      const shown = !key.disabled && !!next.discardSlip && !next.curating;
+      const html = shown ? slipMarkup(next.discardSlip) : '';
+      if (slip.innerHTML !== html) slip.innerHTML = html;
+      setHidden(slip, !shown);
+      key.title = shown ? next.discardSlip!.lines.map((line) => line.text).join('. ') : '';
+    }
+    const pile = root.querySelector('#pile-key') as HTMLButtonElement | null;
+    if (pile) {
+      const count = next.discardCount;
+      setHidden(pile, next.phase !== 'playing' || next.discards.length === 0);
+      pile.disabled = next.animating;
+      (pile.querySelector('#pile-count') as HTMLElement).textContent = String(count);
+      pile.setAttribute('aria-label', `${count} ${count === 1 ? 'stone' : 'stones'} in the discard pile; ${next.discards.length} discarded this Measure. Open the bag.`);
+    }
+  }
+
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
-    const wilds = rules.instrument === 'closed' ? [] : next.instrument.wilds;
+    const wilds = next.wilds;
     const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
     if (key !== handKey) {
       handKey = key;
@@ -2163,6 +2219,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
       next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
+      next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
+      next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
@@ -2177,6 +2235,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (inspected) {
       const live = inspected === next.challenge.measure;
       return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
+    }
+    if (next.curating) {
+      show('tray-mode', curatorMarkup(next.curating, stoneChip));
+      overlay.querySelector<HTMLButtonElement>('.curate-pick')?.focus({ preventScroll: true });
+      return;
     }
     if (next.bagOpen) return show('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
@@ -2319,6 +2382,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!rivets.length || prefersStill()) return;
     const pick = rivets[Math.floor(Math.random() * rivets.length)];
     restart(pick, 'popped');
+  }
+
+  /** The Phoenix: the pouch flares gilt as the discard pile goes back into it. */
+  function flareBag() {
+    const key = root.querySelector<HTMLElement>('#bag-btn');
+    if (key) restart(key, 'flare');
   }
 
   /** The Measure disc: the numeral, the nine sockets, and the passage beyond them. */
@@ -2506,7 +2575,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
+  return { cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack };
 }
 
 function prefersStill(): boolean {
@@ -2545,7 +2614,8 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
     const held = !!host.closest('#relics');
     const note = held ? relicNote(measure) : null;
     const state = held ? (note ? ' · <span class="quiet-state">quiet this Measure</span>' : ' · in effect') : '';
-    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> relic${state}</div><p>${relic.effect}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    const progress = held && !note ? model?.relicMarks[id]?.note : null;
+    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> relic${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -2877,7 +2947,10 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
       <p>Relics are kept beside the board and work for the rest of the Attempt.</p>
-      <div class="c-entries">${relics}</div>`)}
+      <div class="c-entries">${relics}</div>
+      <h4 class="codex-sub">Discarding</h4>
+      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics answer a discard, and every discard resolves in the same order: the stone drawn (or chosen, with The Curator); the cost; the stone set aside, and what its relics pay; the stone drawn, and what is done to it; actions given back; money. Then the Measure's clock turns, as it does for every action, a free discard included. The Phoenix rises last, and only then is the Measure kept or lost.</p>
+      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand, and a slip under the Discard key says what discarding it would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
@@ -3023,6 +3096,8 @@ function playMarkup(model: Model): string {
             <span class="label">Your hand</span>
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
+            <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Set aside <b id="pile-count">0</b></span></button>
+            <div class="discard-slip" id="discard-slip" role="status" aria-live="polite" hidden></div>
           </div>`)}
           ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
@@ -3192,7 +3267,7 @@ function standingMills(model: Model, geometry: BoardGeometry): number[] {
   const measure = model.challenge.measure;
   const rules = suppressionFor(measure);
   return completeMillIds(model.board, rules.engravings ? undefined : model.engravings, geometry,
-    rules.instrument === 'closed' ? [] : model.instrument.wilds, !rules.relics && model.relics.includes('trinity'),
+    model.wilds, !rules.relics && model.relics.includes('trinity'),
     !rules.inscriptions, measure?.dormant);
 }
 
@@ -3447,6 +3522,7 @@ function reckoningMarkup(record: Reckoned): string {
         const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${stoneName(stoneAt(touch.position))}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
         const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
         const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
+          + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
         rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}</span></h3>
@@ -3471,8 +3547,18 @@ function reckoningMarkup(record: Reckoned): string {
         break;
       case 'growth':
         for (const grown of beat.stones) {
-          kept.push(`<li><span>${stoneName(stoneById(grown.stoneId))}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+          const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
+          kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
         }
+        break;
+      case 'phoenix':
+        kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>The Phoenix</i></li>`);
+        break;
+      case 'brushed':
+        fates.push(`<li>The Limner's Brush made the drawn stone wild until it is played.</li>`);
+        break;
+      case 'free':
+        actions.push(`<li>The Wastebasket paid for the discard: no action spent.</li>`);
         break;
       case 'mastery':
         for (const formation of beat.formations) {
@@ -3500,7 +3586,7 @@ function reckoningMarkup(record: Reckoned): string {
         measure.push(`<li>The Vanishing sealed ${beat.positions.length === 1 ? 'a point' : `${beat.positions.length} points`}.</li>`);
         break;
       case 'action':
-        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : 'The Accompanist gave one more action.'}</li>`);
+        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `The Kaleidoscope gave ${beat.count} actions: red, blue and green discarded.` : `The Accompanist gave ${beat.count} more actions.`}</li>`);
         break;
     }
   }
@@ -3989,7 +4075,8 @@ function bagMarkup(model: Model): string {
       ]
     : [['The collection', model.stones]];
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
-    `<section class="pile"><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map(stoneChip).join('')}</div></section>`).join('');
+    `<section class="pile"${label === 'Set aside' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map(stoneChip).join('')}</div></section>`).join('')
+    + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${pouch(4)}</div>

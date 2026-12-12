@@ -136,6 +136,15 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-accompanist': 'A little lyre, always in tune. Its owner would play along with anyone.',
   'the-unplayed': 'Some stones are worth more while they are still held.',
   'the-colorless-crown': 'A crown set with a clear prism. It belonged to no house and suited all of them.',
+  'the-wastebasket': 'Woven from reed. Whatever is thrown into it lands more gently than expected.',
+  'the-pawnbroker': 'Three spheres that once hung above a shop. It bought carved stones and asked few questions.',
+  'the-kaleidoscope': 'Turned slowly, it shows the same three colors in an order no one has seen before.',
+  'the-curator': 'A cataloguer\'s frame. Its owner held two pieces to the light before keeping either.',
+  'the-limners-brush': 'An illuminator\'s brush. The color on its tip has never been named.',
+  'the-phoenix': 'Cast in a gilt that warms in the hand. Its maker\'s notes call it only "the returning".',
+  'the-inkwell': 'It has never been refilled, and it has never run dry.',
+  'the-undertaker': 'A small iron spade. The records say it was used to lay stones to rest, never to bury them.',
+  'the-chromatic-funeral': 'Mourners wore three colors, one for each thing that had passed. The urn keeps all three.',
 };
 
 /** The close of an Attempt that reached the end of the Ninth Measure. */
