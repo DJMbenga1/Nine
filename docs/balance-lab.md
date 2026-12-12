@@ -198,7 +198,12 @@ npm run balance -- --mode attempt --grid --seeds 6 --detail
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;
 - what was bought;
-- the win rate by board and by instrument.
+- the win rate by board and by instrument;
+- how actions split between placing, moving and discarding, and how many scoring actions were moves;
+- each formation's rate per Measure, its share, the bonus it paid (each, and per Measure), the line points behind it and the most in one Measure;
+- how often a Workshop offered a study, and which studies were offered and bought.
+
+Only actions a practitioner actually commits are counted; a search's trials and a shopper's rollouts are not.
 
 It ends with a two-line verdict: how many Attempts kept the Ninth without the Workshop (it should be none), and how often each shopper did. `--json` writes every record for a closer look.
 
