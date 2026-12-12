@@ -3581,7 +3581,7 @@ body.debug-on .den-side { right: 276px; }
   background-image: var(--hatch);
   clip-path: polygon(calc(100% - var(--cast-x)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--cast-y)), calc(100% - var(--cast-x)) calc(100% - var(--cast-y)));
 }
-.look-new .instrument { --cast-x: 22px; --cast-y: 26px; }
+.look-new .instrument { --cast-x: 16px; --cast-y: 12px; }
 .look-new .frame { --cast-x: 16px; --cast-y: 18px; --cast-inset: -4px; }
 .look-new .trough { position: relative; isolation: isolate; --cast-x: 10px; --cast-y: 12px; --cast-inset: -4px; }
 
@@ -3603,8 +3603,9 @@ body.debug-on .den-side { right: 276px; }
 /* The study's things lie over the case's edges: the book at its foot, the inkwell, the note pinned at its shoulder. */
 .look-new .case-props { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .case-props .prop { position: absolute; display: block; height: auto; }
-.case-props .prop-book { left: -196px; bottom: -22px; width: 210px; transform: rotate(-9deg); }
-.case-props .prop-quill { right: -86px; bottom: -26px; width: 112px; }
+/* Low enough to lie across the case's corner, high enough not to lengthen the page. */
+.case-props .prop-book { left: -196px; bottom: 2px; width: 210px; transform: rotate(-9deg); }
+.case-props .prop-quill { right: -86px; bottom: -10px; width: 112px; }
 .case-props .prop-note { right: -66px; top: 24px; width: 100px; transform: rotate(6deg); }
 @media (max-width: 1180px), (max-height: 560px) { .look-new .case-props { display: none; } }
 
@@ -3644,24 +3645,31 @@ body.debug-on .den-side { right: 276px; }
 }
 .look-new .medal.empty::before { top: -9px; }
 
-/* Under an Omen its sign is burnt into the case, in the shade below the relics, where the case was bare. */
-.look-new .flank .omen-ghost {
-  position: static;
-  flex: 1 1 0;
-  min-height: 0;
-  width: 100%;
-  display: grid;
-  place-items: center;
-  transform: none;
-  opacity: 0;
+/*
+ * Under an Omen its sign is burnt into the lid, in the bare walnut between the crest and the Phenomena
+ * gauge: beside the reading of the board's mood. The gap's middle sits at three quarters of the case,
+ * less half the gauge's margin.
+ */
+.look-new .instrument > .omen-ghost { display: none; }
+@media (min-width: 1061px) and (min-height: 561px) {
+  .look-new .instrument > .omen-ghost {
+    display: block;
+    position: absolute;
+    z-index: 0;
+    top: 20px;
+    right: auto;
+    left: calc(75% - 22px);
+    width: 84px;
+    margin-left: -42px;
+    transform: rotate(-8deg);
+    opacity: 0;
+  }
 }
-.look-new .flank .omen-ghost .omen-sign { width: min(132px, 58%); rotate: -8deg; }
-.look-new .flank .omen-ghost .o-line, .look-new .flank .omen-ghost .o-faint, .look-new .flank .omen-ghost .o-hatch { stroke: var(--lacquer); }
-.look-new .flank .omen-ghost .o-dark { fill: none; stroke: var(--lacquer); }
-.look-new .table[data-omen] .flank .omen-ghost { opacity: 0.42; }
-.look-new .table[data-omen="greater"] .flank .omen-ghost { opacity: 0.52; }
-.look-new .table[data-omen="final"] .flank .omen-ghost { opacity: 0.62; }
-@media (max-width: 1060px) { .look-new .flank .omen-ghost { display: none; } }
+.look-new .instrument > .omen-ghost .o-line, .look-new .instrument > .omen-ghost .o-faint, .look-new .instrument > .omen-ghost .o-hatch { stroke: var(--lacquer); }
+.look-new .instrument > .omen-ghost .o-dark { fill: none; stroke: var(--lacquer); }
+.look-new .table[data-omen] .instrument > .omen-ghost { opacity: 0.5; }
+.look-new .table[data-omen="greater"] .instrument > .omen-ghost { opacity: 0.6; }
+.look-new .table[data-omen="final"] .instrument > .omen-ghost { opacity: 0.7; }
 
 /* On wide windows the candle stands beside the case it lights, not at the window's edge. The case is its face and 600px of flanks and trim. */
 .look-new .table-props {
@@ -3676,3 +3684,56 @@ body.debug-on .den-side { right: 276px; }
 .look-new .prop-glow { left: calc(var(--candle-x) - var(--candle-w) * 0.62); }
 /* What lies over the case's edges, and its shadow, never widens the page: the table is clipped at the window's sides. */
 .look-new .table { overflow-x: clip; }
+
+/*
+ * The case as a fitted box. Each flank holds three compartments, recessed into the walnut, and the
+ * compartments line up across the board: the Measure beside the hand, the purse and the bag beside
+ * the relics, the instrument beside the keys. Their floors are plain wood, so what lies in them reads
+ * clearly; the candle's shade plays only on the rails between them and on the pediment.
+ */
+.look-new .well { display: contents; }
+@media (min-width: 1061px) {
+  .look-new .works { grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 14px; }
+  .look-new .stage { grid-row: 1 / -1; }
+  .look-new .flank { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; justify-items: stretch; align-items: stretch; padding-top: 0; }
+  .look-new .well {
+    position: relative;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 10px;
+    background-color: var(--umber);
+    background-image: var(--tex-umber);
+    box-shadow: inset 4px 5px 0 rgba(23, 18, 13, 0.55), inset -1px -1px 0 rgba(236, 208, 138, 0.16), 0 0 0 1px rgba(23, 18, 13, 0.75);
+  }
+  .look-new .well-means { justify-content: space-evenly; }
+  .look-new .well-tool .fitting-mount, .look-new .well-keys .flank-keys { margin-top: 0; }
+  /* The cog was an ornament for an empty corner; a fitted box has none. */
+  .look-new .well-tool .cog { display: none; }
+  /* The relics hang in their compartment itself: its floor is the stand. */
+  .look-new .well .medals { padding: 8px 4px 4px; background: none; border: 0; box-shadow: none; }
+}
+@media (min-width: 1061px) {
+  /*
+   * The spare height goes to the Measure and the hand as well as to the middle pair: the top pair is at
+   * least three fifths of what the board leaves after the keys (its frame is the face and 42px; the keys
+   * and the gaps take about 134px), so neither pair is left an empty box on a tall window.
+   */
+  .look-new .well-measure, .look-new .well-hand { min-height: calc(var(--face) * 0.6 - 55px); }
+  /* The relics hang closer to fit their compartment, so they never set its height. */
+  .look-new .well-relics { contain: size; }
+}
+/* On short windows the compartments close up, so the keys stay on screen. */
+@media (min-width: 1061px) and (max-height: 820px) {
+  .look-new .works { row-gap: 8px; }
+  .look-new .well { padding: 8px; gap: 8px; }
+  .look-new .well-means { flex-direction: row; justify-content: space-around; }
+  .look-new .well-means .coin-pile { width: 30px; height: 48px; }
+  .look-new .measure-disc { width: 100px; }
+}
+@media (min-width: 1061px) and (max-height: 760px) {
+  .look-new .hand { grid-auto-rows: 90px; }
+}

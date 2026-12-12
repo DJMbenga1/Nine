@@ -2885,13 +2885,15 @@ function playMarkup(model: Model): string {
   const geometry = boardOf(model.boardId);
   const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
+  // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
+  const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
   <div class="table" data-strain="0">
     ${tableProps(12, LOOK_NEW)}
     ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
     <div class="instrument">
-      ${LOOK_NEW ? `${caseLight()}${caseProps()}` : ''}
+      ${LOOK_NEW ? `${caseLight()}${caseProps()}<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>` : ''}
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
@@ -2912,13 +2914,13 @@ function playMarkup(model: Model): string {
       </header>
       <div class="works">
         <aside class="flank left">
-          <div class="measure-disc" id="measure-disc" role="group" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b><div class="disc-signs" id="disc-signs"></div></div>
+          ${well('measure', `<div class="measure-disc" id="measure-disc" role="group" aria-label="Measure I of nine">${measureDial()}<span class="label">Measure</span><b id="round">I</b><div class="disc-signs" id="disc-signs"></div></div>
           <button type="button" class="challenge-plate" id="challenge-plate" data-act="inspect" data-tip="challenge" hidden></button>
-          <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>
-          <div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
-          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>
-          <div class="fitting-mount" id="fitting" data-tip="instrument"></div>
-          <div class="cog" id="cog">${cog()}</div>
+          <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>`)}
+          ${well('means', `<div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
+          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
+          ${well('tool', `<div class="fitting-mount" id="fitting" data-tip="instrument"></div>
+          <div class="cog" id="cog">${cog()}</div>`)}
         </aside>
         <div class="stage">
           <div class="frame">
@@ -2946,19 +2948,18 @@ function playMarkup(model: Model): string {
           <p class="hurry-hint" id="hurry-hint" hidden>Space, Enter or a press on the table hurries this action</p>
         </div>
         <aside class="flank right">
-          <div class="drawer">
+          ${well('hand', `<div class="drawer">
             <span class="label">Your hand</span>
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
-          </div>
-          <div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>
-          ${LOOK_NEW ? '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>' : ''}
-          <div class="flank-keys">
+          </div>`)}
+          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
+          ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
             <button type="button" class="key quiet-key" data-act="pace" title="How quickly each turn is played out"><span>Tempo</span></button>
             <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End Measure</span></button>
-          </div>
+          </div>`)}
         </aside>
       </div>
     </div>
