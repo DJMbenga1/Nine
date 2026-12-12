@@ -3545,3 +3545,134 @@ body.debug-on .den-side { right: 276px; }
 }
 .debug .dbg-kind input { width: auto; }
 .debug #dbg-sever-a, .debug #dbg-sever-b { width: 40px; }
+
+/* ───────────── the new look: a prototype, for comparison (src/look.ts) ───────────── */
+
+/*
+ * The case in walnut with lacquer only as its trim, so its grain, the hatching and the wear can show;
+ * the candle's light falls across it in engraved shade, and draws in as the candle burns down; things
+ * cast hatched shadows away from the flame; the study's things lie over the case's edges; the relics
+ * hang on a stand of their own. Nothing here changes a rule or a layout a hand has to find again.
+ */
+.case-light, .case-props { display: none; }
+.look-new {
+  /* One hatch for every cast shadow: strokes rising to the right, a hand apart. */
+  --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2L2 -2M0 8L8 0M6 10L10 6' stroke='%2317120d' stroke-width='1.5' stroke-opacity='0.8'/%3E%3C/svg%3E");
+}
+.look-new .instrument {
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
+  box-shadow:
+    inset 0 0 0 3px var(--lacquer),
+    inset 0 0 0 4px var(--brass),
+    inset 0 0 0 7px var(--lacquer),
+    inset 0 0 0 8px rgba(179, 138, 62, 0.45);
+}
+/* The case's shadow on the desk, away from the candle: only the part of it outside the case is drawn. */
+.look-new .instrument::after,
+.look-new .frame::after,
+.look-new .trough::after {
+  content: "";
+  position: absolute;
+  inset: var(--cast-inset, 0);
+  z-index: -1;
+  pointer-events: none;
+  translate: var(--cast-x) var(--cast-y);
+  background-image: var(--hatch);
+  clip-path: polygon(calc(100% - var(--cast-x)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--cast-y)), calc(100% - var(--cast-x)) calc(100% - var(--cast-y)));
+}
+.look-new .instrument { --cast-x: 22px; --cast-y: 26px; }
+.look-new .frame { --cast-x: 16px; --cast-y: 18px; --cast-inset: -4px; }
+.look-new .trough { position: relative; isolation: isolate; --cast-x: 10px; --cast-y: 12px; --cast-inset: -4px; }
+
+/* The candle's light across the case: under everything on it, and its own layer, drawn once. */
+.look-new .case-light {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  will-change: transform;
+}
+.case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1)); transition: r 1.2s ease-out; }
+.look-new .table.beyond .case-light circle[fill] { fill: var(--ash); }
+
+/* The study's things lie over the case's edges: the book at its foot, the inkwell, the note pinned at its shoulder. */
+.look-new .case-props { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.case-props .prop { position: absolute; display: block; height: auto; }
+.case-props .prop-book { left: -196px; bottom: -22px; width: 210px; transform: rotate(-9deg); }
+.case-props .prop-quill { right: -86px; bottom: -26px; width: 112px; }
+.case-props .prop-note { right: -66px; top: 24px; width: 100px; transform: rotate(6deg); }
+@media (max-width: 1180px), (max-height: 560px) { .look-new .case-props { display: none; } }
+
+/* The relics hang on a stand: a board with a brass hook for each, whether a relic hangs there yet or not. */
+@media (min-width: 1061px) {
+  .look-new .flank.right .relic-rack { flex: 0 1 auto; }
+  .look-new .flank.right .medals { flex: 0 1 auto; height: auto; }
+}
+.look-new .medals {
+  padding: 12px 12px 10px;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  border: 1px solid var(--lacquer);
+  /* A scroll box: its shadow is printed, as a hatched one drawn outside it would count as overflow. */
+  box-shadow: inset 0 2px 0 rgba(236, 208, 138, 0.18), 0 0 0 3px var(--brass), 0 0 0 4px var(--lacquer), 8px 10px 0 4px var(--shade);
+  overflow-x: hidden;
+}
+.look-new .medal { position: relative; }
+.look-new .medal::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background-color: var(--brass);
+  box-shadow: 0 0 0 1px var(--lacquer), 1px 2px 0 var(--shade);
+}
+.look-new .medal.empty {
+  background: rgba(23, 18, 13, 0.35);
+  box-shadow: inset 2px 3px 0 rgba(23, 18, 13, 0.55);
+  outline: 1px dashed rgba(179, 138, 62, 0.4);
+  outline-offset: 2px;
+}
+.look-new .medal.empty::before { top: -9px; }
+
+/* Under an Omen its sign is burnt into the case, in the shade below the relics, where the case was bare. */
+.look-new .flank .omen-ghost {
+  position: static;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  transform: none;
+  opacity: 0;
+}
+.look-new .flank .omen-ghost .omen-sign { width: min(132px, 58%); rotate: -8deg; }
+.look-new .flank .omen-ghost .o-line, .look-new .flank .omen-ghost .o-faint, .look-new .flank .omen-ghost .o-hatch { stroke: var(--lacquer); }
+.look-new .flank .omen-ghost .o-dark { fill: none; stroke: var(--lacquer); }
+.look-new .table[data-omen] .flank .omen-ghost { opacity: 0.42; }
+.look-new .table[data-omen="greater"] .flank .omen-ghost { opacity: 0.52; }
+.look-new .table[data-omen="final"] .flank .omen-ghost { opacity: 0.62; }
+@media (max-width: 1060px) { .look-new .flank .omen-ghost { display: none; } }
+
+/* On wide windows the candle stands beside the case it lights, not at the window's edge. The case is its face and 600px of flanks and trim. */
+.look-new .table-props {
+  --case-face: min(calc(100vh - 236px), calc(100vw - 640px), 820px);
+  --candle-w: clamp(48px, 4.6vw, 86px);
+  --candle-x: max(1.2vw, calc((100vw - var(--case-face) - 600px) / 2 - var(--candle-w) - 34px));
+}
+@media (max-height: 760px) and (min-width: 1061px) {
+  .look-new .table-props { --case-face: min(calc(100vh - 270px), calc(100vw - 520px), 760px); }
+}
+.look-new .prop-candle { left: var(--candle-x); }
+.look-new .prop-glow { left: calc(var(--candle-x) - var(--candle-w) * 0.62); }
+/* What lies over the case's edges, and its shadow, never widens the page: the table is clipped at the window's sides. */
+.look-new .table { overflow-x: clip; }

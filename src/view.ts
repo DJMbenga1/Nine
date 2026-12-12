@@ -39,7 +39,8 @@ import {
 import { emblem, studyScene } from './art/study';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
-import { measureDial, tableProps } from './art/props';
+import { caseLight, caseProps, measureDial, tableProps } from './art/props';
+import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
@@ -2298,7 +2299,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // Set on the props, the only things that read them: custom properties are inherited, and set
         // on the table they would restyle every element on it.
         const props = table.querySelector('.table-props') as HTMLElement | null;
-        props?.style.setProperty('--wax', Math.max(0.3, 1 - step * 0.07 - dim).toFixed(2));
+        const wax = Math.max(0.3, 1 - step * 0.07 - dim);
+        props?.style.setProperty('--wax', wax.toFixed(2));
+        // The new look: the candle's light across the case draws in as the candle burns down, and further under an Omen.
+        (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
         table.dataset.measure = String(round);
         if (omenTier) table.dataset.omen = omenTier;
@@ -2308,7 +2312,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (turned) window.setTimeout(keep, PAN_MS + 150);
       else keep();
     }
-    disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} kept`);
+    disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} complete`);
     disc.querySelectorAll<SVGGElement>('.m-mark').forEach((mark, i) => {
       mark.classList.toggle('kept', i < next.roundsKept || beyond);
       mark.classList.toggle('now', !beyond && i === next.round - 1 && i >= next.roundsKept);
@@ -2884,9 +2888,10 @@ function playMarkup(model: Model): string {
   return `<div class="world" id="world" data-at="table"><div class="track">
   ${denMarkup()}
   <div class="table" data-strain="0">
-    ${tableProps()}
-    <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
+    ${tableProps(12, LOOK_NEW)}
+    ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
     <div class="instrument">
+      ${LOOK_NEW ? `${caseLight()}${caseProps()}` : ''}
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
@@ -2947,6 +2952,7 @@ function playMarkup(model: Model): string {
             ${keyButton('discard', 'Discard', '', 'discard')}
           </div>
           <div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>
+          ${LOOK_NEW ? '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>' : ''}
           <div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
@@ -3456,7 +3462,7 @@ function keptMarkup(record: RecordModel, boardName: string): string {
   if (record.folded) {
     return `<div class="kept-slip">
       <button type="button" class="kept-unfold" data-act="record-unfold" aria-label="Open the record of Measure ${n} again">
-        <span class="kept-slip-name">Measure ${n}, kept</span>
+        <span class="kept-slip-name">Measure ${n}, complete</span>
         <span class="kept-slip-figures">${figure(kept.score, '')} <i>of</i> ${figure(kept.target, '')}</span>
         <span class="kept-slip-open">open the record</span>
       </button>
@@ -3473,7 +3479,7 @@ function keptMarkup(record: RecordModel, boardName: string): string {
   return `<div class="kept-sheet page" role="dialog" aria-labelledby="kept-title">
     <div class="kept-body">
       <p class="hand-eyebrow">${boardName} · the record</p>
-      <h2 class="hand-title" id="kept-title">Measure ${n}, kept${underline(kept.round + 3)}</h2>
+      <h2 class="hand-title" id="kept-title">Measure ${n}, complete${underline(kept.round + 3)}</h2>
       ${recordChallengeMarkup(kept.measure)}
       <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span></p>
       <p class="kept-margin">${margin}</p>
@@ -3485,7 +3491,7 @@ function keptMarkup(record: RecordModel, boardName: string): string {
       <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
       <h4 class="kept-purse-head">To the purse${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
       <ul class="kept-purse">
-        <li><span>For keeping the Measure</span><b>$${kept.reward - kept.spare}</b></li>
+        <li><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
         ${kept.spare > 0 ? `<li><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
         ${kept.omenMoney > 0 ? `<li><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
         ${kept.omenRelics > 0 ? `<li class="note"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}

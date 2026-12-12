@@ -2,6 +2,7 @@ import { RELIC_DEFS, RELIC_IDS } from '../game/defs';
 import type { EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
+import { LOOK_NEW } from '../look';
 
 /**
  * Sigils. One geometric grammar, drawn on a 24-unit square:
@@ -49,8 +50,8 @@ function rayAt(cx: number, cy: number, r0: number, r1: number, deg: number): Pri
 }
 
 export const STONE_SIGILS: Record<StoneType, Prim[]> = {
-  // A mill in miniature: three stones on a line.
-  ordinary: [D(6.5, 12, 1.7), D(12, 12, 1.7), D(17.5, 12, 1.7)],
+  // A mill in miniature: three stones on a line. In the new look the line is drawn, so it reads as a mill and not as "more".
+  ordinary: LOOK_NEW ? [L(4.2, 12, 19.8, 12), D(6.5, 12, 2), D(12, 12, 2), D(17.5, 12, 2)] : [D(6.5, 12, 1.7), D(12, 12, 1.7), D(17.5, 12, 1.7)],
   // A coin with a stepped sun around it. Pays when it scores.
   golden: [C(12, 12, 4.4), D(12, 12, 1.5), ...rays(12, 12, 6.6, 10.4, 8, -90, 1.8)],
   // Chevrons stacked like a ziggurat. Grows every time.

@@ -115,8 +115,64 @@ function note(r: Rand): string {
   </svg>`;
 }
 
-/** Everything left on the table, around the case. Purely decorative and hidden on narrow screens. */
-export function tableProps(seed = 12): string {
+/**
+ * Everything left on the table, around the case. Purely decorative and hidden on narrow screens. In the
+ * new look the book, the inkwell and the note lie across the case's edges instead (caseProps).
+ */
+export function tableProps(seed = 12, onCase = false): string {
   const r = rand(seed);
-  return `<div class="table-props" aria-hidden="true"><i class="prop-dusk"></i>${glow(r)}${candle(r)}${book(r)}${quill(r)}${note(r)}</div>`;
+  const glowArt = glow(r);
+  const candleArt = candle(r);
+  const loose = `${book(r)}${quill(r)}${note(r)}`;
+  return `<div class="table-props" aria-hidden="true"><i class="prop-dusk"></i>${glowArt}${candleArt}${onCase ? '' : loose}</div>`;
+}
+
+/** The new look: the book, the inkwell and the note, drawn as on the table, laid across the case's edges. */
+export function caseProps(seed = 12): string {
+  const r = rand(seed);
+  glow(r);
+  candle(r);
+  return `<div class="case-props" aria-hidden="true">${book(r)}${quill(r)}${note(r)}</div>`;
+}
+
+/** One layer of engraved shade: straight strokes a hand apart, each a little off true. */
+function shade(w: number, h: number, angle: number, gap: number, r: Rand): string {
+  const rad = (angle * Math.PI) / 180;
+  const dx = Math.cos(rad);
+  const dy = Math.sin(rad);
+  const reach = Math.hypot(w, h) / 2;
+  let d = '';
+  for (let o = -reach; o <= reach; o += gap * (0.8 + r() * 0.4)) {
+    const px = w / 2 - dy * o;
+    const py = h / 2 + dx * o;
+    const a = reach * (0.9 + r() * 0.1);
+    const b = reach * (0.9 + r() * 0.1);
+    const tilt = jit(r) * 0.012;
+    d += `M${(px - (dx + tilt) * a).toFixed(0)} ${(py - (dy - tilt) * a).toFixed(0)}L${(px + (dx + tilt) * b).toFixed(0)} ${(py + (dy - tilt) * b).toFixed(0)}`;
+  }
+  return d;
+}
+
+/**
+ * The new look: the candle's light across the case, told the way an engraving tells it, by where the
+ * shading stops. Each layer of strokes is masked away within a circle about the candle, each circle
+ * wider than the last, so the case darkens in a few clean steps away from the flame. The circles
+ * follow --light (set with the candle's wax): as the candle burns down, or under an Omen, the light
+ * draws in. The layer lies under everything on the case.
+ */
+export function caseLight(seed = 19): string {
+  const r = rand(seed);
+  const W = 2600;
+  const H = 1700;
+  const layers = [
+    { angle: -38, gap: 9, k: 0.34, a: 0.46 },
+    { angle: 52, gap: 9, k: 0.54, a: 0.42 },
+    { angle: -34, gap: 7, k: 0.74, a: 0.42 },
+    { angle: 6, gap: 5, k: 0.96, a: 0.36 },
+  ];
+  const masks = layers.map((layer, i) => `<mask id="case-light-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+      <rect width="100%" height="100%" fill="#fff"/><circle class="cl-hole" cx="-3%" cy="13%" style="--k:${layer.k}" fill="#000"/></mask>`).join('');
+  const strokes = layers.map((layer, i) => `<path d="${shade(W, H, layer.angle, layer.gap, r)}" mask="url(#case-light-${i})" stroke="${INK.lacquer}" stroke-width="1.2" opacity="${layer.a}"/>`).join('');
+  const pools = [[0.3, 0.06], [0.18, 0.06], [0.09, 0.05]].map(([k, a]) => `<circle class="cl-hole" cx="-3%" cy="13%" style="--k:${k}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
+  return `<svg class="case-light" aria-hidden="true"><defs>${masks}</defs>${pools}${strokes}</svg>`;
 }

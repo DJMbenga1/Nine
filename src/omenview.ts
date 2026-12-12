@@ -374,5 +374,5 @@ export function recordChallengeMarkup(measure: MeasureChallenge | null): string 
   }
   const entries = legend(measure);
   const kinds = entries.map((entry) => `${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`).join(' · ');
-  return `<p class="kept-challenge affliction"><span>Kept under ${severityWords(measure).replace(/^A/, 'a')}${kinds ? `: ${kinds}` : ''}</span></p>`;
+  return `<p class="kept-challenge affliction"><span>Played under ${severityWords(measure).replace(/^A/, 'a')}${kinds ? `: ${kinds}` : ''}</span></p>`;
 }

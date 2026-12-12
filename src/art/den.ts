@@ -1,5 +1,6 @@
 import { INK } from './palette';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
+import { LOOK_NEW } from '../look';
 
 /**
  * The trader's den, up in the dark above the instrument.
@@ -85,12 +86,33 @@ function trinket(kind: number, x: number, base: number, s: number, r: Rand, lit:
   }
 }
 
-function shelf(x0: number, x1: number, y: number, r: Rand, lit: 1 | -1): string {
+/**
+ * The new look: the shelves' things are dealt from a shuffled hand of every kind, so each kind turns up
+ * as often as the next and never twice side by side.
+ */
+function dealer(r: Rand): () => number {
+  let hand: number[] = [];
+  let last = -1;
+  return () => {
+    if (!hand.length) {
+      hand = Array.from({ length: 12 }, (_, i) => i);
+      for (let i = hand.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [hand[i], hand[j]] = [hand[j], hand[i]];
+      }
+      if (hand[hand.length - 1] === last) hand.unshift(hand.pop() as number);
+    }
+    last = hand.pop() as number;
+    return last;
+  };
+}
+
+function shelf(x0: number, x1: number, y: number, r: Rand, lit: 1 | -1, deal?: () => number): string {
   const plank = roughPoly([{ x: x0, y }, { x: x1, y }, { x: x1, y: y + 14 }, { x: x0, y: y + 14 }], r, 1.4);
   let items = '';
   let x = x0 + 26;
   while (x < x1 - 30) {
-    const kind = Math.floor(r() * 12);
+    const kind = deal ? deal() : Math.floor(r() * 12);
     const s = 0.9 + r() * 0.5;
     items += trinket(kind, x, y + 1, s, r, lit);
     x += 40 + r() * 50;
@@ -124,9 +146,26 @@ function lightPool(x: number, y: number, n: number, bands: readonly (readonly [n
 }
 
 /** The wide, faint bands: painted once into the scene, as breathing would shift them by a hundredth. */
-const STILL_BANDS = [[430, 0.035], [300, 0.045]] as const;
-/** The bright core of each pool, which breathes on its own small layer. */
-const BREATHING_BANDS = [[190, 0.06], [110, 0.08]] as const;
+const STILL_BANDS: readonly (readonly [number, number])[] = LOOK_NEW ? [] : [[430, 0.035], [300, 0.045]];
+/** The bright core of each pool, which breathes on its own small layer. In the new look only a small warm core. */
+const BREATHING_BANDS: readonly (readonly [number, number])[] = LOOK_NEW ? [[70, 0.06]] : [[190, 0.06], [110, 0.08]];
+
+/**
+ * The new look: the torchlight scratched into the dark wall the way a white-line engraving shows it.
+ * Three layers of gilt strokes, each kept only within a rough ring about each torch, the rings drawn
+ * in: the strokes gather toward the flame and thin out into the dark, with no flat band of color.
+ */
+function denShade(r: Rand): string {
+  const layers = [
+    { angle: -38, gap: 9, reach: 330, a: 0.065 },
+    { angle: 52, gap: 9, reach: 230, a: 0.11 },
+    { angle: 6, gap: 7, reach: 140, a: 0.13 },
+  ];
+  return layers.map((layer, i) => `<mask id="den-shade-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      ${TORCHES.map(([x, y]) => `<path d="${roughCircle(x, y - 10, layer.reach, r, 22, 34)}" fill="#fff"/>`).join('')}</mask>
+    <path d="${hatch(0, 0, W, H, layer.angle, layer.gap, r, 0.6)}" mask="url(#den-shade-${i})" fill="none" stroke="${INK.gilt}" stroke-width="1.5" opacity="${layer.a}"/>`).join('');
+}
+
 /** Half the side of a breathing layer, in scene units: the largest band plus its roughness. */
 const POOL_REACH = 205;
 const TORCHES = [[560, 330], [1040, 330]] as const;
@@ -168,6 +207,7 @@ function motes(r: Rand): string {
 
 export function denScene(seed = 5): string {
   const r = rand(seed);
+  const deal = LOOK_NEW ? dealer(rand(seed + 20)) : undefined;
   let blocks = '';
   for (let row = 0; row < 9; row++) {
     const y = row * 64;
@@ -194,10 +234,11 @@ export function denScene(seed = 5): string {
     <path d="${roughPoly([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: 34 }, { x: 0, y: 40 }], r, 2)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
     ${cobweb(0, 38, 1, r)}${cobweb(W, 34, -1, r)}
     ${hangers}
-    <g class="shelves left">${shelf(40, 440, 230, r, 1)}${shelf(60, 470, 400, r, 1)}</g>
-    <g class="shelves right">${shelf(1150, 1560, 220, r, -1)}${shelf(1130, 1550, 390, r, -1)}</g>
+    <g class="shelves left">${shelf(40, 440, 230, r, 1, deal)}${shelf(60, 470, 400, r, 1, deal)}</g>
+    <g class="shelves right">${shelf(1150, 1560, 220, r, -1, deal)}${shelf(1130, 1550, 390, r, -1, deal)}</g>
     <g class="den-wear" id="den-wear"></g>
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
+    ${LOOK_NEW ? denShade(rand(seed + 40)) : ''}
     ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
     ${cage}
   </svg>

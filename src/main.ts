@@ -10,6 +10,7 @@ import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/limelight/400.css';
 import { installTextures } from './art';
+import { LOOK_NEW } from './look';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
@@ -234,6 +235,8 @@ const session: Session = {
 const voice = createVoice();
 
 installTextures();
+// The prototype of the table's new look (src/look.ts), for comparison.
+if (LOOK_NEW) document.documentElement.classList.add('look-new');
 
 const sound = createSounds(() => session.muted);
 const music = createMusic(() => session.muted);

@@ -8,7 +8,7 @@ import { rand, type Rand } from './rough';
  * time you sit down at it.
  */
 
-export type TextureName = 'bone' | 'lacquer' | 'wood' | 'felt' | 'grid' | 'brass' | 'gilt' | 'umber';
+export type TextureName = 'bone' | 'lacquer' | 'wood' | 'walnut' | 'felt' | 'grid' | 'brass' | 'gilt' | 'umber';
 
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, r: Rand) => void;
 
@@ -149,6 +149,20 @@ const PAINTERS: Record<TextureName, { w: number; h: number; seed: number; paint:
       }
       specks(ctx, w, h, r, 1600, INK.lacquer, [0.05, 0.16], [0.5, 1.4]);
       fibers(ctx, w, h, r, 40, INK.bone, 0.08, 14);
+    },
+  },
+  // The case in the new look (see src/look.ts): umber with brass laid thinly over it, a long warm figure and a fine dark grain.
+  walnut: {
+    w: 640, h: 360, seed: 37,
+    paint(ctx, w, h, r) {
+      ctx.fillStyle = INK.umber;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = rgba(INK.brass, 0.2);
+      ctx.fillRect(0, 0, w, h);
+      streaks(ctx, w, h, r, 22, INK.brass, [0.05, 0.11], [10, 26], 5);
+      streaks(ctx, w, h, r, 130, INK.lacquer, [0.08, 0.22], [0.5, 2], 6);
+      streaks(ctx, w, h, r, 26, INK.gilt, [0.03, 0.06], [0.4, 1], 6);
+      specks(ctx, w, h, r, 1300, INK.lacquer, [0.05, 0.14], [0.5, 1.3]);
     },
   },
   felt: {
