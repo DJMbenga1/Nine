@@ -38,23 +38,24 @@ export interface AfflictionStep {
   kinds?: readonly AfflictionKind[];
   /** Below 1, a seeded roll decides whether the Measure carries it at all. Left out, it always does. */
   chance?: number;
+  range?: readonly [number, number];
+  pairChance?: number;
+  tripleChance?: number;
 }
 
 /** Provisional values. Everything a balancing pass is likely to touch lives here. */
 export const CHALLENGE_CONFIG = {
-  /**
-   * The Afflictions of the first nine Measures. A Measure not listed is clear, and an Omen Measure
-   * (III, VI, IX) never carries one. Every entry is generated and validated for the board in play,
-   * to the budget, pairing chance and usable-line floor of its severity below. The schedule before
-   * this playtest build was { 4: { severity: 'minor', chance: 0.35 }, 5: { severity: 'moderate' },
-   * 7: { severity: 'minor', chance: 0.35 }, 8: { severity: 'severe' } }.
-   */
+  // Physical Omens supply their own marks instead of drawing a second overlay.
   afflictions: {
-    2: { severity: 'minor', kinds: ['sealed'] },
-    4: { severity: 'moderate' },
-    5: { severity: 'moderate' },
-    7: { severity: 'severe' },
-    8: { severity: 'final' },
+    // One point on the 16-point Ascetic, two on Classic.
+    2: { severity: 'minor', kinds: ['sealed'], range: [0.06, 0.12] },
+    3: { severity: 'minor', kinds: ['binding', 'severance'], range: [0.08, 0.12] },
+    4: { severity: 'moderate', range: [0.12, 0.18], pairChance: 0.55 },
+    5: { severity: 'moderate', range: [0.15, 0.20], pairChance: 1 },
+    6: { severity: 'moderate', range: [0.15, 0.20], pairChance: 0.65 },
+    7: { severity: 'severe', range: [0.20, 0.25], pairChance: 1 },
+    8: { severity: 'final', range: [0.25, 0.30], pairChance: 1, tripleChance: 0.5 },
+    9: { severity: 'final', range: [0.25, 0.35], pairChance: 1, tripleChance: 0.75 },
   } as Partial<Record<number, AfflictionStep>>,
   /** Share of the board's points each severity touches, low to high. */
   budgets: {
@@ -246,7 +247,7 @@ export function revealsAfter(round: number): number[] {
   return out;
 }
 
-/** The physical severity of a Measure that has no Omen, or null for an unrestricted one. */
+/** The physical severity scheduled for a Measure, or null for an unrestricted one. */
 export function severityAt(seed: number, round: number, enabled = true): Severity | null {
   if (!enabled) return null;
   if (round > 9) return (round - 9) % 3 === 2 ? 'endless' : null;
@@ -306,6 +307,14 @@ const PAIRS: readonly (readonly [AfflictionKind, AfflictionKind])[] = [
   ['unstable', 'binding'],
 ];
 
+// Late combinations mix movement, timing and scoring without stacking permanent closures.
+const TRIPLES: readonly (readonly AfflictionKind[])[] = [
+  ['fracture', 'binding', 'insulated'],
+  ['unstable', 'severance', 'seal'],
+  ['seal', 'fracture', 'binding'],
+  ['binding', 'insulated', 'dormant'],
+];
+
 interface Overlay {
   sealed: number[];
   severed: [number, number][];
@@ -332,14 +341,28 @@ function pick<T>(rng: Rng, items: readonly T[]): { rng: Rng; item: T } {
   return { rng: drawn.rng, item: items[drawn.value] };
 }
 
-/** Choose a theme and split the budget between its kinds. `only` replaces the severity's pool. */
-function plan(rng: Rng, severity: Severity, budget: number, only: readonly AfflictionKind[] | null = null): { rng: Rng; request: Request } {
+/** Choose a theme and split the budget between its kinds. A scheduled list replaces the severity's pool. */
+function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, step?: AfflictionStep): { rng: Rng; request: Request } {
   let cursor = rng;
-  const pool = only?.length ? [...only] : POOLS[severity];
+  const pool = (step?.kinds ?? POOLS[severity]).filter((kind) => {
+    if (sup.fixed && (kind === 'binding' || kind === 'severance' || kind === 'fracture')) return false;
+    if (sup.resonance && kind === 'insulated') return false;
+    // The Vanishing already closes points as lines score.
+    if (sup.vanishing && (kind === 'sealed' || kind === 'seal' || kind === 'unstable' || kind === 'fracture')) return false;
+    return true;
+  });
   const pairs = PAIRS.filter(([a, b]) => pool.includes(a) && pool.includes(b));
   const roll = nextRng(cursor);
   cursor = roll.rng;
-  if (budget >= 2 && pairs.length > 0 && roll.value < CHALLENGE_CONFIG.pairChance[severity]) {
+  if (budget >= 3 && roll.value < (step?.tripleChance ?? 0)) {
+    const triples = TRIPLES.filter((group) => group.every((kind) => pool.includes(kind)));
+    if (triples.length) {
+      const chosen = pick(cursor, triples);
+      const parts = chosen.item.map((kind, i) => ({ kind, units: Math.floor((budget + 2 - i) / 3) }));
+      return { rng: chosen.rng, request: { severity, parts } };
+    }
+  }
+  if (budget >= 2 && pairs.length > 0 && roll.value < (step?.pairChance ?? CHALLENGE_CONFIG.pairChance[severity])) {
     const chosen = pick(cursor, pairs);
     cursor = chosen.rng;
     const first = Math.min(budget - 1, Math.ceil(budget * 0.6));
@@ -573,6 +596,11 @@ function generate(
       if (!drawn.overlay) continue;
       const survey = surveyOverlay(geometry, drawn.overlay, sup);
       if (!acceptable(survey, severity)) continue;
+      // Check the worst phase too, with every unstable point vacant and closed.
+      if (drawn.overlay.unstable.length && severity !== 'endless') {
+        const closed = { ...drawn.overlay, sealed: [...drawn.overlay.sealed, ...drawn.overlay.unstable], unstable: [] };
+        if (!acceptable(surveyOverlay(geometry, closed, sup), severity)) continue;
+      }
       const { sealsFeasible: _ok, ...measured } = survey;
       return {
         overlay: drawn.overlay,
@@ -615,7 +643,9 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   const sup = suppressionOf(omens, pale);
   let rng = streamOf(source.seed, STREAM.placement, round);
   const tier = omens.length ? tierAt(round) ?? OMEN_DEFS[omens[0]].tier : null;
-  let severity: Severity | null = omens.length
+  const scheduled = force.omens === undefined && force.severity === undefined && !force.kinds;
+  const step = scheduled ? CHALLENGE_CONFIG.afflictions[round] : undefined;
+  let severity: Severity | null = force.omens !== undefined
     ? null
     : force.severity !== undefined
       ? force.severity
@@ -648,14 +678,12 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     kinds = made.kinds;
     report = made.report;
   } else if (severity) {
-    const counted = countIn(rng, budgetCounts(points, budgetRange(severity, round)));
+    const counted = countIn(rng, budgetCounts(points, step?.range ?? budgetRange(severity, round)));
     rng = counted.rng;
     const level = severity;
     const forced = force.kinds;
-    // A scheduled Affliction may be limited to some kinds (Measure II's Sealed Points); a forced one is not.
-    const only = force.severity !== undefined || forced ? null : kindsAt(round);
     const made = generate(rng, geometry, level, counted.count, sup, (cursor, budget) => {
-      if (!forced?.length) return plan(cursor, level, budget, only);
+      if (!forced?.length) return plan(cursor, level, budget, sup, step);
       // Debug: split the budget evenly between the chosen kinds, at least one point each.
       const share = Math.max(1, Math.floor(budget / forced.length));
       return { rng: cursor, request: { severity: level, parts: forced.map((kind, index) => ({ kind, units: index === forced.length - 1 ? Math.max(1, budget - share * index) : share })) } };

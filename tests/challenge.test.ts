@@ -149,7 +149,7 @@ describe('the Omen schedule', () => {
   it('places challenges on the Nine-Measure rhythm, on every board', () => {
     for (const boardId of BOARD_IDS) {
       const points = boardOf(boardId).points.length;
-      const [, most] = budgetCounts(points, CHALLENGE_CONFIG.budgets.minor);
+      const [, most] = budgetCounts(points, CHALLENGE_CONFIG.afflictions[2]!.range!);
       for (let seed = 1; seed <= 40; seed++) {
         const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
         const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
@@ -170,7 +170,8 @@ describe('the Omen schedule', () => {
         expect(kinds[7], where).toMatchObject({ kind: 'affliction', severity: 'final' });
         expect(kinds[8], where).toMatchObject({ kind: 'omen', tier: 'final', omens: [source.schedule[2]] });
         // Every Affliction passed the board's validation: enough lines usable, Seals all openable.
-        for (const measure of [kinds[1], kinds[3], kinds[4], kinds[6], kinds[7]]) {
+        for (const measure of kinds.slice(1)) {
+          expect(measure.afflictions.length, where).toBeGreaterThan(0);
           const need = Math.max(2, Math.ceil(measure.report.totalMills * CHALLENGE_CONFIG.minUsable[measure.severity!]));
           expect(measure.report.usableMills, `${where} M${measure.round}`).toBeGreaterThanOrEqual(need);
           expect(measure.report.reachableMills, `${where} M${measure.round}`).toBeGreaterThanOrEqual(measure.report.usableMills);
@@ -179,19 +180,41 @@ describe('the Omen schedule', () => {
     }
   });
 
-  it('draws each scheduled Affliction to its severity\'s budget', () => {
+  it('draws each scheduled Affliction to its Measure budget', () => {
     for (const boardId of BOARD_IDS) {
       const points = boardOf(boardId).points.length;
       for (let seed = 1; seed <= 30; seed++) {
         const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-        for (const round of [2, 4, 5, 7, 8]) {
+        for (const round of [2, 3, 4, 5, 6, 7, 8, 9]) {
           const measure = prepareMeasure(source, round);
-          const [, most] = budgetCounts(points, CHALLENGE_CONFIG.budgets[measure.severity as 'minor' | 'moderate' | 'severe' | 'final']);
+          if (measure.omens.some((id) => OMEN_DEFS[id].board)) continue;
+          const [least, most] = budgetCounts(points, CHALLENGE_CONFIG.afflictions[round]!.range!);
+          expect(measure.report.budget).toBeGreaterThanOrEqual(least);
+          if (!measure.report.reduced && (round === 5 || round >= 7)) {
+            expect(measure.afflictions.length).toBeGreaterThanOrEqual(2);
+          }
+          expect(measure.afflictions.length).toBeLessThanOrEqual(round >= 8 ? 3 : round >= 4 ? 2 : 1);
           expect(measure.report.budget, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
           expect(measure.report.positions, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
         }
       }
     }
+  });
+
+  it('draws late triples and avoids conflicts with Omen rules', () => {
+    const triples = new Set<number>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const source = { seed, boardId: 'classic' as const, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      for (const round of [6, 8, 9]) {
+        const m = prepareMeasure(source, round);
+        const sup = suppressionOf(m.omens, m.pale);
+        if (sup.fixed) expect(m.bound.length + m.severed.length + m.fracture.length).toBe(0);
+        if (sup.resonance) expect(m.insulated).toHaveLength(0);
+        if (sup.vanishing) expect(m.sealed.length + m.seals.length + m.fracture.length + m.unstable.length).toBe(0);
+        if (m.afflictions.length === 3) triples.add(round);
+      }
+    }
+    expect([...triples].sort()).toEqual([8, 9]);
   });
 
   it('can still roll a scheduled Affliction by chance, as Measures IV and VII once did', () => {
@@ -285,6 +308,14 @@ describe('board-aware generation', () => {
           if (measure.severity) {
             const need = Math.max(2, Math.ceil(geometry.mills.length * CHALLENGE_CONFIG.minUsable[measure.severity]));
             expect(survey.usableMills).toBeGreaterThanOrEqual(need);
+            if (round <= 9 && measure.unstable.length) {
+              const closed = surveyOverlay(geometry, {
+                ...measure, sealed: [...measure.sealed, ...measure.unstable], unstable: [],
+              }, sup);
+              expect(closed.usableMills).toBeGreaterThanOrEqual(need);
+              expect(closed.sealsFeasible).toBe(true);
+              expect(closed.largestRegion).toBeGreaterThanOrEqual(closed.openPositions * CHALLENGE_CONFIG.minRegion);
+            }
           }
           const points = [
             ...measure.sealed,
@@ -300,16 +331,17 @@ describe('board-aware generation', () => {
           for (const [a, b] of measure.severed) expect(geometry.neighbors[a]).toContain(b);
           for (const pos of measure.insulated) expect(geometry.millsAt[pos].length).toBeGreaterThanOrEqual(2);
           if (measure.kind === 'omen') {
-            // An Omen's physical part is designed; no random Affliction joins it.
             const board = measure.omens.map((id) => OMEN_DEFS[id].board?.kind).find(Boolean);
-            if (!board) expect(points.length + measure.severed.length).toBe(0);
+            if (board) expect(measure.afflictions).toEqual(board === 'ninth-seal' ? ['sealed', 'seal'] : [board]);
+            else if (round > 9) expect(points.length + measure.severed.length).toBe(0);
+            else expect(points.length + measure.severed.length).toBeGreaterThan(0);
           }
           if (measure.severity === 'minor' && measure.kind === 'affliction') {
             for (const kind of measure.afflictions) expect(['sealed', 'severance', 'binding']).toContain(kind);
           }
           if (measure.severity === 'moderate') expect(measure.afflictions).not.toContain('unstable');
           if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
-            const [lo, hi] = budgetCounts(geometry.points.length, CHALLENGE_CONFIG.budgets[measure.severity as 'minor']);
+            const [lo, hi] = budgetCounts(geometry.points.length, CHALLENGE_CONFIG.afflictions[round]!.range!);
             expect(measure.report.budget).toBeGreaterThanOrEqual(lo);
             expect(measure.report.budget).toBeLessThanOrEqual(hi);
           }

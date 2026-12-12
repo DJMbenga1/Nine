@@ -44,7 +44,7 @@ const roman = (round: number) => ROMAN[round - 1] ?? String(round);
 function challengeOf(state: GameState): string {
   const measure = measureOf(state);
   if (!measure || measure.kind === 'clear') return 'clear';
-  if (measure.kind === 'omen') return measure.omens.join(' + ');
+  if (measure.kind === 'omen') return [...measure.omens, ...measure.afflictions].join(' + ');
   return `${measure.severity ?? ''} affliction: ${measure.afflictions.join(', ')}`.trim();
 }
 

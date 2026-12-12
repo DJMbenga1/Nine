@@ -222,7 +222,6 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
   const when = live ? 'Now on the board' : 'Recorded for';
   const art = omen ? `<div class="inspect-signs">${signs(measure.omens)}</div>` : '';
   const body = omen ? omenBlocks(measure, ctx) : measure.kind === 'affliction' ? '' : '<p class="omen-rule">Nothing unusual has been recorded for it.</p>';
-  const hasBoard = measure.kind === 'affliction' || measure.sealed.length || measure.seals.length || measure.severed.length;
   return `<section class="inspect-sheet${omen ? ` tier-${measure.tier ?? 'final'}` : ''}" role="dialog" aria-labelledby="inspect-title">
     <button type="button" class="close-x" data-act="close-inspect" aria-label="Close">×</button>
     <div class="inspect-board">${inspectFace(measure, geometry, board)}${boardCounts(measure)}</div>
@@ -231,7 +230,7 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
       <h3 class="omen-title" id="inspect-title">${title}</h3>
       ${art}
       ${body}
-      ${hasBoard ? legendMarkup(measure) : ''}
+      ${legendMarkup(measure)}
       <p class="fine">The marks last for this Measure only. Nothing on the board itself is changed.</p>
     </div>
   </section>`;
@@ -278,13 +277,13 @@ export function socketKey(sockets: readonly OmenSocket[]): string {
 
 /** The plate under the disc: what the Measure in play carries, at a glance. */
 export function plateMarkup(measure: MeasureChallenge): string {
+  const phase = measure.unstable.length ? instability(measure) : null;
+  const turn = phase ? `<i class="plate-turn">${phase.closed ? 'opens' : 'seals'} in ${phase.left}</i>` : '';
   if (measure.kind === 'omen') {
-    return `<span class="plate-sign">${omenSign(measure.omens[0], 'omen-sign')}</span><span class="plate-text"><b>${omenNames(measure.omens)}</b><i>${tierLabel(measure)}</i></span>`;
+    return `<span class="plate-sign">${omenSign(measure.omens[0], 'omen-sign')}</span><span class="plate-text"><b>${omenNames(measure.omens)}</b>${turn || `<i>${tierLabel(measure)}</i>`}</span>`;
   }
   const entries = legend(measure);
   const icons = entries.slice(0, 4).map((entry) => entry.icon).join('');
-  const phase = measure.unstable.length ? instability(measure) : null;
-  const turn = phase ? `<i class="plate-turn">${phase.closed ? 'opens' : 'seals'} in ${phase.left}</i>` : '';
   return `<span class="plate-icons">${icons}</span><span class="plate-text"><b>${severityWords(measure)}</b>${turn || '<i>inspect the board</i>'}</span>`;
 }
 
@@ -308,9 +307,15 @@ export function socketTip(socket: OmenSocket, measure: MeasureChallenge | null, 
   return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;
 }
 
+// Board Omens already describe their own marks in the rule.
+function additionalMarks(measure: MeasureChallenge): string {
+  if (!measure.afflictions.length || measure.omens.some((id) => OMEN_DEFS[id].board)) return '';
+  return `<p>${measure.afflictions.map((kind) => AFFLICTION_DEFS[kind].name).join(' · ')}</p>`;
+}
+
 export function plateTip(measure: MeasureChallenge, ctx: RuleContext | null = null): string {
   if (measure.kind === 'omen') {
-    return `<div class="meta">Measure ${roman(measure.round)} · ${tierLabel(measure)}</div>${measure.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, measure.pale, ctx)}</p>`).join('')}<p class="meta">Click to inspect.</p>`;
+    return `<div class="meta">Measure ${roman(measure.round)} · ${tierLabel(measure)}</div>${measure.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, measure.pale, ctx)}</p>`).join('')}${additionalMarks(measure)}<p class="meta">Click to inspect.</p>`;
   }
   const entries = legend(measure);
   const phase = measure.unstable.length ? instability(measure) : null;
@@ -328,6 +333,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   if (upcoming.kind === 'omen') {
     head = `<b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}</i>`;
     body = upcoming.omens.map((id) => `<p>${omenRule(id, upcoming.pale, ctx)}</p>`).join('');
+    body += additionalMarks(upcoming);
   } else if (upcoming.kind === 'affliction') {
     const entries = legend(upcoming);
     head = `<b>${severityWords(upcoming)}</b>`;
