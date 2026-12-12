@@ -6,6 +6,7 @@ import {
   COLOR_KINDS,
   colorCapFor,
   introducedBy,
+  afflictionBudget,
   budgetCounts,
   closedPoints,
   drawSchedule,
@@ -138,7 +139,8 @@ describe('the Omen schedule', () => {
     const saved = budgets.moderate;
     const chance = pairChance.moderate;
     try {
-      budgets.moderate = [2 / 24, 2 / 24];
+      // One point from the share and one from the extra unit every budget carries from Measure II.
+      budgets.moderate = [1 / 24, 1 / 24];
       pairChance.moderate = 1;
       const source = { seed: 1, boardId: 'classic' as const, enabled: true, ...drawSchedule(1), combinedFrom: null };
       const measure = prepareMeasure(source, 4, { severity: 'moderate' });
@@ -153,7 +155,7 @@ describe('the Omen schedule', () => {
   it('places challenges on the Nine-Measure rhythm, on every board', () => {
     for (const boardId of BOARD_IDS) {
       const points = boardOf(boardId).points.length;
-      const [, most] = budgetCounts(points, CHALLENGE_CONFIG.afflictions[2]!.range!);
+      const [, most] = afflictionBudget(points, CHALLENGE_CONFIG.afflictions[2]!.range!, 2);
       for (let seed = 1; seed <= 40; seed++) {
         const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
         const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
@@ -192,7 +194,7 @@ describe('the Omen schedule', () => {
         for (const round of [2, 3, 4, 5, 6, 7, 8, 9]) {
           const measure = prepareMeasure(source, round);
           if (measure.omens.some((id) => OMEN_DEFS[id].board)) continue;
-          const [least, most] = budgetCounts(points, CHALLENGE_CONFIG.afflictions[round]!.range!);
+          const [least, most] = afflictionBudget(points, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
           expect(measure.report.budget).toBeGreaterThanOrEqual(least);
           if (!measure.report.reduced && (round === 5 || round >= 7)) {
             expect(measure.afflictions.length).toBeGreaterThanOrEqual(2);
@@ -201,6 +203,49 @@ describe('the Omen schedule', () => {
           expect(measure.report.budget, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
           expect(measure.report.positions, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
         }
+      }
+    }
+  });
+
+  it('gives every budget one more unit from Measure II, and keeps Measure I clear', () => {
+    const classic = (round: number) => afflictionBudget(24, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
+    expect([2, 3, 4, 5, 6, 7, 8, 9].map((round) => classic(round))).toEqual([
+      [3, 3], [3, 3], [4, 5], [5, 5], [5, 5], [6, 7], [7, 8], [7, 9],
+    ]);
+    // The width of each range, and so the one roll that picks a count, is unchanged.
+    for (const round of [2, 3, 4, 5, 6, 7, 8, 9]) {
+      const range = CHALLENGE_CONFIG.afflictions[round]!.range!;
+      const [lo, hi] = budgetCounts(24, range);
+      expect(classic(round)).toEqual([lo + 1, hi + 1]);
+    }
+    expect(afflictionBudget(24, [0.05, 0.1], 1)).toEqual(budgetCounts(24, [0.05, 0.1]));
+    // Beyond the Ninth too.
+    const endless = CHALLENGE_CONFIG.endless[0].range;
+    expect(afflictionBudget(24, endless, 10)).toEqual(budgetCounts(24, endless).map((n) => n + 1));
+    for (let seed = 1; seed <= 30; seed++) {
+      const source = { seed, boardId: 'classic' as const, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      expect(prepareMeasure(source, 1).kind).toBe('clear');
+      const second = prepareMeasure(source, 2);
+      expect(second.report.budget).toBe(3);
+      if (!second.report.reduced) expect(second.sealed.length).toBe(3);
+    }
+  });
+
+  it('gives each physical Omen one more point, and the Severance as many connections as a point has', () => {
+    for (const boardId of BOARD_IDS) {
+      const geometry = boardOf(boardId);
+      const points = geometry.points.length;
+      // On Measure III, where the Lesser Omen falls; Measure I never carries the extra unit.
+      const run = { ...createRun(5, { board: boardId }), round: 3 };
+      for (const id of OMEN_IDS) {
+        const board = OMEN_DEFS[id].board;
+        if (!board) continue;
+        const measure = forceChallenge(run, { omens: [id] }).challenge.measure!;
+        const base = board.kind === 'severance'
+          ? Math.max(1, Math.round(geometry.connections.length * board.fraction))
+          : Math.max(1, Math.round(points * board.fraction));
+        const extra = board.kind === 'severance' ? Math.max(1, Math.round(geometry.connections.length / points)) : 1;
+        expect(measure.report.budget, `${boardId} ${id}`).toBe(base + extra);
       }
     }
   });
@@ -367,7 +412,7 @@ describe('board-aware generation', () => {
           }
           if (measure.severity === 'moderate') expect(measure.afflictions).not.toContain('unstable');
           if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
-            const [lo, hi] = budgetCounts(geometry.points.length, CHALLENGE_CONFIG.afflictions[round]!.range!);
+            const [lo, hi] = afflictionBudget(geometry.points.length, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
             expect(measure.report.budget).toBeGreaterThanOrEqual(lo);
             expect(measure.report.budget).toBeLessThanOrEqual(hi);
           }

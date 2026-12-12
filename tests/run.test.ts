@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { boardOf } from '../src/game/board';
 import { BALANCE, ENGRAVING_DEFS, RELIC_IDS, actionsForRound, clearReward, targetForRound } from '../src/game/defs';
 import {
   allStones,
@@ -239,9 +240,12 @@ describe('rounds, economy, and determinism', () => {
       hand: [rubyId, otherBlues[0], otherBlues[1], filler],
       target: 1,
     });
-    let step = placeStone(played, 0, 0).state;
-    step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[0]), 1).state;
-    step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[1]), 2).state;
+    // A line the Measure leaves open: Measure II seals a few points.
+    const sealed = played.challenge.measure?.sealed ?? [];
+    const line = boardOf(played.boardId).mills.find((mill) => mill.every((pos) => !sealed.includes(pos)))!;
+    let step = placeStone(played, 0, line[0]).state;
+    step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[0]), line[1]).state;
+    step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[1]), line[2]).state;
     expect(step.phase).toBe('shop');
     expect(allStones(step).find((stone) => stone.id === rubyId)?.baseValue).toBe(12);
     const carried = leaveShop(step);

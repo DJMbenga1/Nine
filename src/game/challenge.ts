@@ -50,7 +50,7 @@ export interface AfflictionStep {
 export const CHALLENGE_CONFIG = {
   // Physical Omens supply their own marks instead of drawing a second overlay.
   afflictions: {
-    // One point on the 16-point Ascetic, two on Classic.
+    // With the extra unit below: two points on the 16-point Ascetic, three on Classic.
     2: { severity: 'minor', kinds: ['sealed'], range: [0.06, 0.12] },
     3: { severity: 'minor', kinds: ['binding', 'severance', 'stained'], range: [0.08, 0.12] },
     4: { severity: 'moderate', range: [0.12, 0.18], pairChance: 0.55 },
@@ -90,6 +90,12 @@ export const CHALLENGE_CONFIG = {
     greaterRelics: 1,
     endlessRelics: 1,
   },
+  /**
+   * From Measure II on, every Affliction budget carries this many more units at both ends of its range,
+   * and a physical Omen this many more points (a Severance about as many connections). Measure I stays clear.
+   */
+  extraUnits: 1,
+  extraFrom: 2,
   /** Two Omens at once from this Measure on. Held back until single Omens have been played enough. */
   combinedFrom: null as number | null,
   /**
@@ -327,6 +333,21 @@ function budgetRange(severity: Severity, round: number): readonly [number, numbe
   let range = CHALLENGE_CONFIG.endless[0].range;
   for (const step of CHALLENGE_CONFIG.endless) if (round >= step.from) range = step.range;
   return range;
+}
+
+/** The extra units every budget carries on this Measure: none on the first. */
+export function extraUnits(round: number): number {
+  return round >= CHALLENGE_CONFIG.extraFrom ? CHALLENGE_CONFIG.extraUnits : 0;
+}
+
+/**
+ * The count range an Affliction draws its budget from on this Measure: the share of the board's points,
+ * then the extra units added to both ends, so the draw itself (one roll over the same width) is unchanged.
+ */
+export function afflictionBudget(points: number, range: readonly [number, number], round: number): [number, number] {
+  const [lo, hi] = budgetCounts(points, range);
+  const extra = extraUnits(round);
+  return [lo + extra, hi + extra];
 }
 
 /** Affected points for a severity on a board of `points`: low end rounded up, high end down, at least one. */
@@ -830,10 +851,11 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   if (boards.length) {
     const board = boards[0];
     severity = board.kind === 'ninth-seal' ? 'final' : 'minor';
-    // The Severance counts connections; the others count points.
+    // The Severance counts connections; the others count points. The extra unit is a point, or for the
+    // Severance as many connections as the board has per point.
     const units = board.kind === 'severance'
-      ? Math.max(1, Math.round(geometry.connections.length * board.fraction))
-      : Math.max(1, Math.round(points * board.fraction));
+      ? Math.max(1, Math.round(geometry.connections.length * board.fraction)) + extraUnits(round) * Math.max(1, Math.round(geometry.connections.length / points))
+      : Math.max(1, Math.round(points * board.fraction)) + extraUnits(round);
     const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
       if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
       if (board.kind === 'severance') {
@@ -849,7 +871,7 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     kinds = made.kinds;
     report = made.report;
   } else if (severity) {
-    const counted = countIn(rng, budgetCounts(points, step?.range ?? budgetRange(severity, round)));
+    const counted = countIn(rng, afflictionBudget(points, step?.range ?? budgetRange(severity, round), round));
     rng = counted.rng;
     const level = severity;
     const forced = force.kinds;
