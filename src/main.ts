@@ -237,7 +237,7 @@ const session: Session = {
 const voice = createVoice();
 
 installTextures();
-// The prototype of the table's new look (src/look.ts), for comparison.
+// The table's look (src/look.ts): the new one unless `?look=old` asked for the earlier.
 if (LOOK_NEW) document.documentElement.classList.add('look-new');
 
 const sound = createSounds(() => session.muted);

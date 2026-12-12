@@ -3546,7 +3546,7 @@ body.debug-on .den-side { right: 276px; }
 .debug .dbg-kind input { width: auto; }
 .debug #dbg-sever-a, .debug #dbg-sever-b { width: 40px; }
 
-/* ───────────── the new look: a prototype, for comparison (src/look.ts) ───────────── */
+/* ───────────── the new look, the default; `?look=old` turns it off (src/look.ts) ───────────── */
 
 /*
  * The case in walnut with lacquer only as its trim, so its grain, the hatching and the wear can show;

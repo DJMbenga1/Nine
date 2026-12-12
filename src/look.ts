@@ -1,18 +1,18 @@
 /**
- * A prototype of the table's new look, for comparison: the case in walnut with lacquer only as trim,
- * the candle's light falling across it in engraved shade, the study's things lying over its edges,
- * and the relics on a stand of their own. `?look=new` in the address turns it on and it stays on for
- * later visits; `?look=old` turns it off. Off, everything is drawn as before.
+ * The table's look. The new look is the default: the case in walnut with lacquer only as trim, the
+ * candle's light falling across it in engraved shade, the study's things lying over its edges, and the
+ * relics on a stand of their own. `?look=old` in the address brings back the earlier look and it stays
+ * for later visits; `?look=new` returns to the default.
  */
 function chosen(): boolean {
-  if (typeof location === 'undefined') return false;
+  if (typeof location === 'undefined') return true;
   const asked = new URLSearchParams(location.search).get('look');
   try {
-    if (asked === 'new') localStorage.setItem('ninefold-look', 'new');
-    else if (asked === 'old') localStorage.removeItem('ninefold-look');
-    return (asked ?? localStorage.getItem('ninefold-look')) === 'new';
+    if (asked === 'old') localStorage.setItem('ninefold-look', 'old');
+    else if (asked === 'new') localStorage.removeItem('ninefold-look');
+    return (asked ?? localStorage.getItem('ninefold-look')) !== 'old';
   } catch {
-    return asked === 'new';
+    return asked !== 'old';
   }
 }
 

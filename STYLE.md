@@ -58,7 +58,7 @@ Nine inks, plus one held back. Every surface is one ink or one laid thinly over 
 
 | Ink | Hex | Role (reference) |
 |---|---|---|
-| lacquer | `#17120d` | soot: outlines, cut lines, the case |
+| lacquer | `#17120d` | soot: outlines, cut lines, the case's trim |
 | umber | `#3b2a1d` | dark walnut: wood, leather |
 | bone | `#e8dbbd` | parchment: pages, the board's face |
 | vellum | `#c9b48a` | old paper, text that steps back |
@@ -97,6 +97,8 @@ Handwriting never carries a rule longer than a short label. Large numbers are al
 ## Interface treatments
 
 The interface is made of objects on a table: an engraved score gauge, brass pegs for actions, a coin stack for the purse, a pouch for the bag, medallions for relics, a notebook for the Formation Ledger, a disc of nine engraved marks for the Measures, a manuscript for the Codex. Nothing floats in a generic card. Function always wins: score, target, actions and the current Measure are readable at a glance.
+
+The case is walnut with lacquer only as its trim, and a fitted box: on wide windows each flank holds three recessed compartments with plain umber floors that line up across the board (the Measure beside the hand, the purse and the bag beside the relics, the instrument beside the keys). The candle's light falls across the rails and the lid in engraved shade, drawing in as the candle burns down and further under an Omen, whose sign is burnt into the lid. Cast shadows are hatched away from the flame; the book, the inkwell and the note lie over the case's edges; each relic hangs from a brass hook. In the Workshop the torchlight is scratched in gilt strokes, never laid in flat bands.
 
 The record of a Measure just completed is a sheet of graph paper laid a little askew over the board it was played on, with the board dimmed beneath it: the Measure's name in his hand, the score against the target in Bodoni, the figures behind it under small capitals, and what went to the purse written like a receipt. It is a record, never a verdict: no grades, no stars. Folded, it is a bone slip across the foot of the frame, so the board can be studied as it was left. From the Workshop a small key goes back down to it, and the way back up is the usual passage. It comes with a short fade and nothing else.
 
