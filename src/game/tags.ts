@@ -48,7 +48,7 @@
 import type { EngravingId, FormationId, IntrinsicId, RelicId, ServiceId, StoneType, SynergyTag, TagWeights } from './types';
 
 export const SYNERGY_TAGS: readonly SynergyTag[] = [
-  'simple', 'double', 'linked', 'restoration', 'spectrum', 'perfect-ring',
+  'simple', 'double', 'linked', 'restoration', 'spectrum', 'perfect-ring', 'exchange', 'bridge', 'equilibrium',
   'move', 'place', 'isolated', 'shared', 'sparse', 'crowded', 'tenure', 'fresh-line', 'repeat-line',
   'resonance', 'high-value', 'growth', 'inscribed', 'uninscribed', 'retrigger', 'engraved', 'mastery',
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
@@ -78,7 +78,7 @@ export const INSCRIPTION_TAGS: Record<StoneType, TagWeights> = {
   ordinary: {},
   golden: { economy: 1, inscribed: 0.3 },
   ruby: { growth: 1, 'high-value': 0.5, inscribed: 0.3 },
-  mercury: { move: 1, inscribed: 0.3 },
+  mercury: { move: 1, exchange: 0.4, inscribed: 0.3 },
   crown: { double: 1, shared: 0.6, inscribed: 0.3 },
   emerald: { sparse: 1, inscribed: 0.3 },
   sapphire: { 'fresh-line': 1, inscribed: 0.3 },
@@ -115,7 +115,7 @@ export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
   'amplifying-seal': { resonance: 1, engraved: 0.3 },
   echo: { retrigger: 1, 'high-value': 0.6, engraved: 0.3 },
   sanctuary: { 'innate:ember': 0.8, tenure: 0.5, engraved: 0.3 },
-  convergence: { shared: 1, double: 0.5, linked: 0.5, engraved: 0.3 },
+  convergence: { shared: 1, double: 0.5, linked: 0.5, bridge: 0.5, engraved: 0.3 },
   reservoir: { 'repeat-line': 0.8, restoration: 0.6, engraved: 0.3 },
   anchor: { tenure: 1, engraved: 0.3 },
   lens: { 'high-value': 1, engraved: 0.3 },
@@ -133,6 +133,9 @@ export const STUDY_TAGS: Record<FormationId, TagWeights> = {
   restoration: { restoration: 1, 'repeat-line': 0.4, mastery: 0.15 },
   spectrum: { spectrum: 1, polychrome: 0.6, mastery: 0.15 },
   'perfect-ring': { 'perfect-ring': 1, crowded: 0.3, mastery: 0.15 },
+  exchange: { exchange: 1, move: 0.6, mastery: 0.15 },
+  bridge: { bridge: 1, shared: 0.5, linked: 0.3, mastery: 0.15 },
+  equilibrium: { equilibrium: 1, crowded: 0.3, mastery: 0.15 },
 };
 
 export const RELIC_TAGS: Record<RelicId, TagWeights> = {
@@ -140,7 +143,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'twin-crown': { double: 1, shared: 0.5 },
   'architects-seal': { 'fresh-line': 1 },
   'opening-move': {},
-  traveler: { move: 1 },
+  traveler: { move: 1, exchange: 0.4 },
   brotherhood: { inscribed: 0.7, uninscribed: 0.7 },
   communion: { inscribed: 1 },
   'empty-throne': { sparse: 1 },
@@ -155,7 +158,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'ouroboric-echo': { restoration: 1, resonance: 0.7 },
   'the-hermit': { sparse: 1 },
   'first-principles': { simple: 1, isolated: 0.5 },
-  'the-grand-design': { double: 0.5, linked: 0.5, restoration: 0.5, spectrum: 0.3 },
+  'the-grand-design': { double: 0.5, linked: 0.5, restoration: 0.5, exchange: 0.5, bridge: 0.5, spectrum: 0.3, equilibrium: 0.3 },
   'the-ninth-bell': { 'fresh-line': 1 },
   'the-rosetta-stone': { mastery: 1 },
   'the-second-draft': { restoration: 1 },

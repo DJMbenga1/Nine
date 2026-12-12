@@ -146,7 +146,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-rosetta-stone',
     name: 'The Rosetta Stone',
     rarity: 'rare',
-    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum and Perfect Ring. Penalties and resonance retention are unchanged.',
+    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum, Equilibrium and Perfect Ring. Penalties and resonance retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -284,7 +284,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'harmonic-crown',
     name: 'Harmonic Crown',
     rarity: 'rare',
-    effect: 'Double Mills and Linked Mills send resonance at three times their starting pulse. Restored mills still need Ouroboric Echo.',
+    effect: 'Double Mills, Linked Mills and Bridges send resonance at three times their starting pulse, and so does an Exchange onto a standing mill. Restored mills still need Ouroboric Echo.',
   },
   'the-returning-note': {
     id: 'the-returning-note',

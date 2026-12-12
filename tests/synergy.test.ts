@@ -61,7 +61,7 @@ describe('synergy inventory', () => {
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
     expect(RELIC_IDS).toHaveLength(60);
-    expect(FORMATION_IDS).toHaveLength(6);
+    expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
     for (const id of RELIC_IDS) {

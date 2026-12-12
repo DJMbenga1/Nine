@@ -19,6 +19,7 @@ import { OMEN_POOLS } from '../../src/game/omens';
 import type { BoardId, InstrumentId, Rarity, RelicId } from '../../src/game/types';
 import {
   POLICIES,
+  emptyStats,
   runAttempt,
   runCeiling,
   runChallengeTrial,
@@ -26,6 +27,7 @@ import {
   type AttemptRecord,
   type CeilingRecord,
   type ChallengeTrialRecord,
+  type PlayStats,
   type Policy,
   type SkillTrialRecord,
 } from './simulate';
@@ -414,8 +416,30 @@ export interface Summary {
       /** Win rate by board and by instrument. */
       byBoard: Record<string, [number, number]>;
       byInstrument: Record<string, [number, number]>;
+      /** Every Attempt's play, added together. */
+      play: PlayStats;
+      /** Measures played, for rates per Measure. */
+      measures: number;
     }
   >;
+}
+
+/** Add one Attempt's play into a running total. */
+function addStats(into: PlayStats, from: PlayStats | undefined): void {
+  if (!from) return;
+  for (const key of ['place', 'move', 'discard'] as const) into.actions[key] += from.actions[key];
+  for (const key of ['place', 'move'] as const) into.scoring[key] += from.scoring[key];
+  for (const [id, entry] of Object.entries(from.formations)) {
+    const held = (into.formations[id] ??= { count: 0, bonus: 0, points: 0 });
+    held.count += entry.count;
+    held.bonus += entry.bonus;
+    held.points += entry.points;
+  }
+  for (const [id, n] of Object.entries(from.peak)) into.peak[id] = Math.max(into.peak[id] ?? 0, n);
+  for (const [id, n] of Object.entries(from.studiesOffered)) into.studiesOffered[id] = (into.studiesOffered[id] ?? 0) + n;
+  for (const [id, n] of Object.entries(from.studiesBought)) into.studiesBought[id] = (into.studiesBought[id] ?? 0) + n;
+  into.visits += from.visits;
+  into.visitsWithStudy += from.visitsWithStudy;
 }
 
 export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], attempts: AttemptRecord[]): Summary {
@@ -441,8 +465,12 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
     const purchases: Record<string, number> = {};
     const byBoard: Record<string, [number, number]> = {};
     const byInstrument: Record<string, [number, number]> = {};
+    const play = emptyStats();
+    let measures = 0;
     let spent = 0;
     for (const record of records) {
+      addStats(play, record.play);
+      measures += record.measures.length;
       if (!record.won) ended[Math.min(8, record.measures.length - 1)] += 1;
       for (const measure of record.measures) {
         spent += measure.spent;
@@ -475,6 +503,8 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
       purchases,
       byBoard,
       byInstrument,
+      play,
+      measures,
     };
   }
   return summary;
@@ -627,6 +657,26 @@ export function summarizeMet(attempts: AttemptRecord[]): MetRow[] {
   return [...groups.values()].sort((a, b) => a.policy.localeCompare(b.policy) || a.round - b.round || b.lost / b.n - a.lost / a.n);
 }
 
+/** How the Attempts were played: actions, formations and studies. */
+function playReport(play: PlayStats, measures: number, attempts: number): string[] {
+  const out: string[] = [];
+  const acts = play.actions.place + play.actions.move + play.actions.discard;
+  if (!acts) return out;
+  const scored = play.scoring.place + play.scoring.move;
+  out.push(`  actions   place ${pct(play.actions.place, acts)} · move ${pct(play.actions.move, acts)} · discard ${pct(play.actions.discard, acts)} · scoring actions by move ${pct(play.scoring.move, scored)} (${(play.scoring.move / Math.max(1, measures)).toFixed(2)} a Measure)`);
+  const rows: (string | number)[][] = [['    formation', 'per Measure', 'share', 'bonus each', 'bonus a Measure', 'line points each', 'most in a Measure']];
+  const lines = Object.values(play.formations).reduce((sum, entry) => sum + entry.count, 0);
+  for (const [id, entry] of Object.entries(play.formations).sort((a, b) => b[1].count - a[1].count)) {
+    rows.push([`    ${id}`, (entry.count / Math.max(1, measures)).toFixed(2), pct(entry.count, lines), (entry.bonus / entry.count).toFixed(1), (entry.bonus / Math.max(1, measures)).toFixed(1), Math.round(entry.points / entry.count), play.peak[id] ?? 0]);
+  }
+  if (rows.length > 1) out.push(table(rows));
+  if (play.visits) {
+    const offered = Object.entries(play.studiesOffered).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id} ${n}${play.studiesBought[id] ? `/${play.studiesBought[id]}` : ''}`).join(', ');
+    out.push(`  studies   a study in ${pct(play.visitsWithStudy, play.visits)} of ${play.visits} Workshops (${(play.visits / Math.max(1, attempts)).toFixed(1)} an Attempt); offered/bought: ${offered || 'none'}`);
+  }
+  return out;
+}
+
 const signed = (ratio: number) => (Number.isFinite(ratio) ? `${ratio >= 1 ? '+' : ''}${Math.round((ratio - 1) * 100)}%` : '–');
 
 export function report(summary: Summary): string {
@@ -652,6 +702,7 @@ export function report(summary: Summary): string {
     if (bought.length) lines.push(`  bought    ${bought.map(([kind, n]) => `${kind} ×${n}`).join(', ')}`);
     lines.push(`  boards    ${Object.entries(data.byBoard).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
     lines.push(`  instr.    ${Object.entries(data.byInstrument).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
+    lines.push(...playReport(data.play, data.measures, data.n));
   }
   if (summary.relics?.length) {
     lines.push('', 'Each relic granted before Measure I, against none, on the same seeds (score with ÷ without; reach = every target, playing every action):');

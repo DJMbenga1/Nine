@@ -1,11 +1,12 @@
 /**
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
-import { BALANCE, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { BALANCE, FORMATION_DEFS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { simultaneousName } from '../../src/game/scoring';
 import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
-import type { BoardId, GameState, InstrumentId } from '../../src/game/types';
-import { playBeam, playGreedy, playRandom, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
+import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
+import { playBeam, playGreedy, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
@@ -73,6 +74,62 @@ export interface MeasureRecord {
   outlook?: number;
 }
 
+/**
+ * How an Attempt was actually played: every committed action, every formation scored and what its
+ * bonus was worth, and the studies the case held. Keyed by the formation's own id, so the same
+ * tally reads any set of formations.
+ */
+export interface PlayStats {
+  actions: { place: number; move: number; discard: number };
+  /** Actions that scored at least one line, by how the stone arrived. */
+  scoring: { place: number; move: number };
+  /**
+   * Per formation: lines (or board awards) scored, the formation bonus they carried, and the points
+   * of those lines. A Double Mill counts each of its lines.
+   */
+  formations: Record<string, { count: number; bonus: number; points: number }>;
+  /** The most times each formation scored in a single Measure. */
+  peak: Record<string, number>;
+  /** Studies on the case when a Workshop opened, and studies bought. */
+  studiesOffered: Record<string, number>;
+  studiesBought: Record<string, number>;
+  /** Workshops visited, and the share of them that opened with a study in the case. */
+  visits: number;
+  visitsWithStudy: number;
+}
+
+export function emptyStats(): PlayStats {
+  return { actions: { place: 0, move: 0, discard: 0 }, scoring: { place: 0, move: 0 }, formations: {}, peak: {}, studiesOffered: {}, studiesBought: {}, visits: 0, visitsWithStudy: 0 };
+}
+
+/** The formation bonus carried by a line: the flat named for its formation. */
+function bonusLabel(formation: FormationId, lines: number): string {
+  return formation === 'double' ? simultaneousName(lines) : FORMATION_DEFS[formation]?.name ?? formation;
+}
+
+/** Count one committed action into the Attempt's tally and the Measure's. */
+export function tally(stats: PlayStats, measure: Record<string, number>, result: ActionResult): void {
+  const motion = result.motion?.kind;
+  if (motion) stats.actions[motion] += 1;
+  const score = result.score;
+  if (!score) return;
+  if (score.mills.length > 0 && (motion === 'place' || motion === 'move')) stats.scoring[motion] += 1;
+  const note = (key: string, bonus: number, points: number) => {
+    const entry = (stats.formations[key] ??= { count: 0, bonus: 0, points: 0 });
+    entry.count += 1;
+    entry.bonus += bonus;
+    entry.points += points;
+    measure[key] = (measure[key] ?? 0) + 1;
+    stats.peak[key] = Math.max(stats.peak[key] ?? 0, measure[key]);
+  };
+  for (const mill of score.mills) {
+    const label = bonusLabel(mill.formation, score.mills.length);
+    const bonus = mill.flats.filter((flat) => flat.label === label && !flat.relic).reduce((sum, flat) => sum + flat.amount, 0);
+    note(mill.formation, bonus, Number(mill.exact ?? mill.total));
+  }
+  for (const award of score.achievements) note(award.id, award.points, award.points);
+}
+
 export interface AttemptRecord {
   seed: number;
   board: BoardId;
@@ -82,6 +139,7 @@ export interface AttemptRecord {
   /** Measures kept. 9 is a won Attempt. */
   kept: number;
   measures: MeasureRecord[];
+  play: PlayStats;
 }
 
 export interface CeilingRecord {
@@ -140,6 +198,7 @@ function describe(state: GameState): string {
 export function runAttempt(seed: number, options: RunOptions, policy: Policy): AttemptRecord {
   let state = createRun(seed, options);
   const measures: MeasureRecord[] = [];
+  const stats = emptyStats();
   for (let guard = 0; guard < 12; guard++) {
     const target = state.target;
     const actionsGiven = state.actions;
@@ -147,7 +206,13 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     const measure = measureOf(state);
     const relics = [...state.relics];
     const round = state.round;
-    state = play(state, policy);
+    const inMeasure: Record<string, number> = {};
+    setRecorder((result) => tally(stats, inMeasure, result));
+    try {
+      state = play(state, policy);
+    } finally {
+      setRecorder(null);
+    }
     const kept = state.phase === 'shop' || state.phase === 'victory';
     const record: MeasureRecord = {
       round,
@@ -168,8 +233,13 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     };
     measures.push(record);
     if (state.phase !== 'shop') break;
+    stats.visits += 1;
+    const studies = state.shop?.mastery ?? [];
+    if (studies.length) stats.visitsWithStudy += 1;
+    for (const offer of studies) stats.studiesOffered[offer.id] = (stats.studiesOffered[offer.id] ?? 0) + 1;
     if (policy.shop !== 'none') {
       const shopped = shop(state, policy);
+      for (const entry of shopped.log.bought) if (entry.kind === 'study') stats.studiesBought[entry.id] = (stats.studiesBought[entry.id] ?? 0) + 1;
       record.bought = shopped.log.bought.map((entry) => entry.label);
       record.boughtIds = shopped.log.bought.map((entry) => ({ kind: entry.kind, id: entry.id }));
       if (shopped.log.appraisals.length) {
@@ -189,6 +259,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     won: state.phase === 'victory',
     kept: measures.filter((entry) => entry.kept).length,
     measures,
+    play: stats,
   };
 }
 

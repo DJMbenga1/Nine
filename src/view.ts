@@ -50,7 +50,7 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, FORMATION_ROWS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
@@ -290,6 +290,8 @@ export interface Hooks {
   debugEngraving(id: EngravingId, pos: number): void;
   debugTarget(target: number): void;
   debugActions(actions: number): void;
+  /** Lay the board out one action short of a formation. */
+  debugLayout(id: FormationId): void;
   debugRestart(): void;
   debugHold(): void;
   debugCrescendo(): void;
@@ -569,6 +571,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.debugEngraving(id, readNumber('#dbg-engraving-pos'));
     } else if (act === 'debug-target') hooks.debugTarget(readNumber('#dbg-target'));
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
+    else if (act === 'debug-layout') hooks.debugLayout((root.querySelector('#dbg-formation') as HTMLSelectElement).value as FormationId);
     else if (act === 'debug-restart') hooks.debugRestart();
     else if (act === 'debug-hold') hooks.debugHold();
     else if (act === 'debug-crescendo') hooks.debugCrescendo();
@@ -2757,7 +2760,10 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>An instrument is kept beside the board for the whole Attempt.</p>
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
-      <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of them all.</p>
+      <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of all nine.</p>
+      <p>Every line that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (Harmonic Crown, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new line touches a mill still standing.</p>
+      <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a line between them is a Linked Mill.</p>
+      <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each is earned beside the line that completes it, once a Measure, and is kept until the Measure ends, whatever becomes of the lines.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -3316,12 +3322,13 @@ function reckoningMarkup(record: Reckoned): string {
         const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
-        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}</span></h3>
+        const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
+        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}${shape}</span></h3>
           <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
       case 'formation':
-        rows.push(`<li class="r-plain"><span>${beat.name}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.name}${beat.id === 'equilibrium' ? ': three lines, no stone shared' : ''}</span>${figure(beat.points)}</li>`);
         break;
       case 'resonance':
         rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% kept</span>${figure(beat.points)}</li>`);
@@ -3419,19 +3426,27 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
   </article>`;
 }
 
+/**
+ * The Ledger opens out to three pages, one row of formations each: a line alone or beside another;
+ * the craft of a single action; the board as a whole. The third page folds out from the second.
+ */
 function ledgerMarkup(model: Model): string {
-  const left = FORMATION_IDS.slice(0, 3).map((id, i) => ledgerEntry(model, id, i)).join('');
-  const right = FORMATION_IDS.slice(3).map((id, i) => ledgerEntry(model, id, i + 3)).join('');
-  return `<div class="notebook" data-act="sheet">
+  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i)).join(''));
+  return `<div class="notebook gatefold" data-act="sheet">
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
-      ${left}
+      ${lines}
     </div>
     <div class="spine" aria-hidden="true"></div>
+    <div class="page middle">
+      <p class="margin-note">one name to a line:<br>the first that fits.</p>
+      ${craft}
+    </div>
+    <div class="fold" aria-hidden="true"></div>
     <div class="page right">
       <p class="margin-note">studied: worth more.<br>counted: done so far.</p>
-      ${right}
+      ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
   </div>`;
@@ -3933,6 +3948,8 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-target">Set target</button>
     <label>Actions <input id="dbg-actions" inputmode="numeric" /></label>
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
+    <label>Formation <select id="dbg-formation">${FORMATION_IDS.map((id) => `<option value="${id}">${FORMATION_DEFS[id].name}</option>`).join('')}</select></label>
+    <button type="button" class="btn" data-act="debug-layout">Lay out one action short</button>
     <button type="button" class="btn" data-act="debug-restart">Restart Measure</button>
     <button type="button" class="btn" data-act="debug-hold">Hold Measure</button>
     <button type="button" class="btn" data-act="debug-crescendo">Play a crescendo</button>

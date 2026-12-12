@@ -1,5 +1,5 @@
 import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, winningColor, type BoardGeometry } from './board';
-import { DIRECT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
+import { FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION } from './omens';
@@ -50,10 +50,17 @@ export interface ScoreQuery {
   finalAction?: boolean;
   action: 'place' | 'move';
   movedStoneId: string | null;
+  /**
+   * The point a moved stone left. Exchange reads it: the mills that stood through this point broke as
+   * the stone slid away. Omitted queries take the broken mills to be those standing before and not after.
+   */
+  movedFrom?: number | null;
   placedStoneId?: string | null;
   engravings?: readonly (readonly EngravingId[])[];
   mastery?: Partial<Record<FormationId, number>>;
   spectrumAwarded?: boolean;
+  /** Equilibrium has already paid this Measure. */
+  equilibriumAwarded?: boolean;
   ringsAwarded?: readonly boolean[];
   /** Omitted queries use the Classic board, so older fixtures stay on that geometry. */
   geometry?: BoardGeometry;
@@ -240,6 +247,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const knowledge = dim(query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0);
 
   const millExacts: bigint[] = [];
+  const shape = shapeOf(query, formed, previous, geometry);
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
@@ -248,7 +256,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
-    const formation = classifyMill(millId, eligible, formed, previous, already, geometry);
+    const { formation, linked, joins, leaves } = classifyMill(millId, eligible, already, shape);
     const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
     const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks);
     const flats = flatBonuses(query, stones, line, color, occupied, formed, millId, collection);
@@ -306,6 +314,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       exact: totalPacked.exact,
       reformed,
       formation,
+      linked,
+      ...(joins ? { joins } : {}),
+      ...(leaves ? { leaves } : {}),
       ...(penalties.length ? { penalties } : {}),
     };
   });
@@ -517,26 +528,140 @@ export function simultaneousShout(count: number): string {
 }
 
 function formationName(id: DirectFormation, count = 2): string {
-  if (id === 'simple') return 'Simple Mill';
   if (id === 'double') return simultaneousName(count);
-  if (id === 'linked') return 'Linked Mill';
-  return 'Restoration';
+  return FORMATION_DEFS[id].name;
 }
 
+/**
+ * What the board looked like around an action, as the formations of the lines it completes read it:
+ * the standing lines before and after, which of the earlier ones the action broke, the point a moved
+ * stone arrived on, and the clusters the earlier lines made.
+ */
+interface ActionShape {
+  formed: readonly number[];
+  previous: ReadonlySet<number>;
+  geometry: BoardGeometry;
+  /** The point a moved stone came to rest on, or null when the action was not a move. */
+  arrival: number | null;
+  /** Standing lines through the point a moved stone left: they broke as it slid away. */
+  broken: readonly number[];
+  /** For each line that stood before the action, the cluster of touching lines it belonged to. */
+  cluster: ReadonlyMap<number, number>;
+}
+
+function shapeOf(query: ScoreQuery, formed: readonly number[], previous: ReadonlySet<number>, geometry: BoardGeometry): ActionShape {
+  const standing = new Set(formed);
+  let arrival: number | null = null;
+  let broken: number[] = [];
+  if (query.action === 'move' && query.movedStoneId) {
+    const at = query.board.findIndex((stone) => stone?.id === query.movedStoneId);
+    arrival = at >= 0 ? at : null;
+    const from = query.movedFrom;
+    broken = [...previous].filter((id) => !standing.has(id) && (from == null || geometry.mills[id].includes(from)));
+  }
+  return { formed, previous, geometry, arrival, broken, cluster: clustersOf([...previous], geometry) };
+}
+
+/**
+ * Lines grouped by touch: two lines that share a point are in one cluster, and so is any line that
+ * touches either. Each line maps to the lowest line id in its cluster. Insulation is not read here;
+ * it stops resonance, not the shape of the board.
+ */
+function clustersOf(lines: readonly number[], geometry: BoardGeometry): Map<number, number> {
+  const sorted = [...lines].sort((a, b) => a - b);
+  const root = new Map<number, number>(sorted.map((id) => [id, id]));
+  const find = (id: number): number => {
+    let at = id;
+    while (root.get(at) !== at) at = root.get(at) as number;
+    return at;
+  };
+  for (let i = 0; i < sorted.length; i++) {
+    for (let j = i + 1; j < sorted.length; j++) {
+      if (!millsSharePosition(sorted[i], sorted[j], geometry)) continue;
+      const a = find(sorted[i]);
+      const b = find(sorted[j]);
+      if (a !== b) root.set(Math.max(a, b), Math.min(a, b));
+    }
+  }
+  return new Map(sorted.map((id) => [id, find(id)]));
+}
+
+/**
+ * A line's formation, by priority: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple
+ * Mill. One formation names each line; they never stack. The line is linked, whatever it is named,
+ * when it shares a stone with a mill that stood before the action and stands after it.
+ */
 function classifyMill(
   millId: number,
   fresh: readonly number[],
-  formed: readonly number[],
-  previous: ReadonlySet<number>,
   scored: ReadonlySet<number>,
-  geometry: BoardGeometry,
-): DirectFormation {
-  if (fresh.length >= 2) return 'double';
-  if (scored.has(millId)) return 'restoration';
-  const linked = formed.some(
+  shape: ActionShape,
+): { formation: DirectFormation; linked: boolean; joins?: number[]; leaves?: number[] } {
+  const { formed, previous, geometry } = shape;
+  const supports = formed.filter(
     (other) => other !== millId && previous.has(other) && millsSharePosition(millId, other, geometry),
   );
-  return linked ? 'linked' : 'simple';
+  const linked = supports.length > 0;
+  if (fresh.length >= 2) return { formation: 'double', linked };
+  if (scored.has(millId)) return { formation: 'restoration', linked };
+  if (exchanges(millId, shape)) return { formation: 'exchange', linked, leaves: [...shape.broken].sort((a, b) => a - b) };
+  const joins = bridges(supports, shape);
+  if (joins) return { formation: 'bridge', linked, joins };
+  return { formation: linked ? 'linked' : 'simple', linked };
+}
+
+/**
+ * Exchange: a stone slid out of a standing mill, breaking it, and completed this line. The line is
+ * new this Measure (Restoration is read first) and is not the one it left, which no longer stands.
+ */
+function exchanges(millId: number, shape: ActionShape): boolean {
+  if (shape.arrival == null || shape.broken.length === 0) return false;
+  return shape.geometry.mills[millId].includes(shape.arrival);
+}
+
+/**
+ * Bridge: two of the lines this one touches stood before the action and still stand, share no stone
+ * with each other, and belonged to separate clusters until this line joined them. Each shares a
+ * different stone with the new line, as two lines that share none of their own must. However many
+ * such pairs there are, the line is one Bridge; the pair with the lowest line ids is the one named.
+ */
+function bridges(supports: readonly number[], shape: ActionShape): number[] | null {
+  const sorted = [...supports].sort((a, b) => a - b);
+  for (let i = 0; i < sorted.length; i++) {
+    for (let j = i + 1; j < sorted.length; j++) {
+      const a = sorted[i];
+      const b = sorted[j];
+      if (millsSharePosition(a, b, shape.geometry)) continue;
+      if (shape.cluster.get(a) !== shape.cluster.get(b)) return [a, b];
+    }
+  }
+  return null;
+}
+
+/**
+ * Equilibrium: three standing lines that share no stone, nine points in all. Every set of three is
+ * tried, so a valid three is found among any number of other lines; the lowest line ids are returned.
+ */
+export function disjointTriple(formed: readonly number[], geometry: BoardGeometry): [number, number, number] | null {
+  const lines = [...formed].sort((a, b) => a - b);
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = i + 1; j < lines.length; j++) {
+      if (millsSharePosition(lines[i], lines[j], geometry)) continue;
+      for (let k = j + 1; k < lines.length; k++) {
+        if (millsSharePosition(lines[i], lines[k], geometry) || millsSharePosition(lines[j], lines[k], geometry)) continue;
+        return [lines[i], lines[j], lines[k]];
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * A line that joins the standing structure, as Harmonic Crown, the Harmonic Seal and the old Linked
+ * Mill read it: a Linked Mill, a Bridge, or an Exchange whose new line touches a mill still standing.
+ */
+export function linksStanding(mill: Pick<MillBreakdown, 'formation' | 'linked'>): boolean {
+  return mill.formation === 'linked' || mill.formation === 'bridge' || (mill.formation === 'exchange' && mill.linked === true);
 }
 
 function boardAchievements(
@@ -552,6 +677,12 @@ function boardAchievements(
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push({ id: 'spectrum', points });
+  }
+  const balanced = query.equilibriumAwarded ? null : disjointTriple(formed, geometry);
+  if (balanced) {
+    const points = bonusOf(query, 'equilibrium', rosetta);
+    if (rosetta && points !== bonusOf(query, 'equilibrium')) relics.add('the-rosetta-stone');
+    awards.push({ id: 'equilibrium', mills: balanced, points });
   }
   if (rules.ring) return awards;
   const order = [...(query.rings ?? [])];
@@ -611,6 +742,7 @@ function highlightLines(
   );
   const extra: number[] = [];
   if (spectrum) extra.push(...formed);
+  for (const award of achievements) if (award.id === 'equilibrium') extra.push(...(award.mills ?? []));
   for (const ring of rings) extra.push(...geometry.rings[ring]);
   for (const award of resonance) extra.push(award.millId);
   for (const millId of extra) {
@@ -1155,7 +1287,8 @@ function resolveResonance(
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 20 * colors.size : 0;
   const recipients = new Map<number, ResonanceAward>();
   for (const source of mills) {
-    const crown = harmonic && (double || source.formation === 'linked');
+    // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
+    const crown = harmonic && (double || linksStanding(source));
     const pulse = sourcePulse(source, echo, crown);
     if (pulse == null || pulse <= 0n) continue;
     const retention = globalRetention(query, source.formation) + bridge;
@@ -1422,8 +1555,8 @@ function returningNote(
 
 function spectrumPact(query: ScoreQuery, achievements: readonly BoardAchievement[], relics: Set<RelicId>): DirectFormation | null {
   if (!hasRelic(query.relics, 'threefold-pact') || !achievements.some((award) => award.id === 'spectrum')) return null;
-  let best: DirectFormation = DIRECT_FORMATIONS[0];
-  for (const id of DIRECT_FORMATIONS) {
+  let best: DirectFormation = PACT_FORMATIONS[0];
+  for (const id of PACT_FORMATIONS) {
     if (ownedLevel(query, id) < ownedLevel(query, best)) best = id;
   }
   relics.add('threefold-pact');

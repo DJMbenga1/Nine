@@ -6,12 +6,13 @@
  * says which relic did what. The points beats always add up to the action's exact total, so
  * the counter never has to correct itself when the sequence ends (tests/reckoning.test.ts).
  */
-import { DIRECT_FORMATIONS, FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS } from './game/defs';
 import { toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   ActionResult,
   Color,
+  BoardAchievementId,
   DirectFormation,
   EngravingHit,
   FlatBonus,
@@ -60,11 +61,15 @@ export interface MillBeat {
   reformed: boolean;
   /** The instrument added to this line from inside it. */
   instrument: boolean;
+  /** Bridge: the two mills it joined. Exchange: the mills the moved stone left. Otherwise empty. */
+  joins: number[];
+  leaves: number[];
   relics: RelicId[];
 }
 
 export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
-export interface FormationBeat { kind: 'formation'; id: 'spectrum' | 'perfect-ring'; name: string; ring: number | null; points: bigint; relics: RelicId[] }
+/** Spectrum, Equilibrium or Perfect Ring. An Equilibrium names the three lines that earned it. */
+export interface FormationBeat { kind: 'formation'; id: BoardAchievementId; name: string; ring: number | null; mills: number[]; points: bigint; relics: RelicId[] }
 export interface ResonanceBeat {
   kind: 'resonance';
   millId: number;
@@ -218,7 +223,7 @@ function formationName(formation: DirectFormation, count: number): { name: strin
 
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
- * Spectrum and Perfect Ring, resonance (with the Long Road), Aftershock, the independent bonuses
+ * Spectrum, Equilibrium and Perfect Ring, resonance (with the Long Road), Aftershock, the independent bonuses
  * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
  * spared, the Measure's challenge, and actions given back.
  */
@@ -253,6 +258,8 @@ export function reckon(result: ActionResult): Beat[] {
         hits: mill.hits.slice(),
         reformed: mill.reformed,
         instrument: mill.flats.some((flat) => INSTRUMENT_FLATS.has(flat.label)),
+        joins: mill.joins?.slice() ?? [],
+        leaves: mill.leaves?.slice() ?? [],
         relics: [...relics],
       });
     }
@@ -261,8 +268,9 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({
         kind: 'formation',
         id: award.id,
-        name: award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring',
+        name: FORMATION_DEFS[award.id].name,
         ring: award.ring ?? null,
+        mills: award.mills?.slice() ?? [],
         points: BigInt(award.points),
         relics: score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone'] : [],
       });
@@ -336,7 +344,7 @@ export function reckon(result: ActionResult): Beat[] {
     }
     if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
     if (score.aftermath.pact) {
-      beats.push({ kind: 'mastery', formations: [...DIRECT_FORMATIONS], relics: ['threefold-pact'] });
+      beats.push({ kind: 'mastery', formations: [...PACT_FORMATIONS], relics: ['threefold-pact'] });
     }
 
     if (score.money.length > 0) {
