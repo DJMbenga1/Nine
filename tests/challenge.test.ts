@@ -3,6 +3,9 @@ import { BOARD_IDS, boardOf, emptyBoard } from '../src/game/board';
 import {
   AFFLICTION_KINDS,
   CHALLENGE_CONFIG,
+  COLOR_KINDS,
+  colorCapFor,
+  introducedBy,
   budgetCounts,
   closedPoints,
   drawSchedule,
@@ -309,6 +312,9 @@ describe('board-aware generation', () => {
           if (measure.severity) {
             const need = Math.max(2, Math.ceil(geometry.mills.length * CHALLENGE_CONFIG.minUsable[measure.severity]));
             expect(survey.usableMills).toBeGreaterThanOrEqual(need);
+            // Every color keeps the floor, and may enter half the open points at every phase.
+            for (const color of ['red', 'blue', 'green'] as const) expect(survey.colorMills![color]).toBeGreaterThanOrEqual(need);
+            expect(survey.opening).toBeGreaterThanOrEqual(CHALLENGE_CONFIG.minOpening);
             if (round <= 9 && measure.unstable.length) {
               const closed = surveyOverlay(geometry, {
                 ...measure, sealed: [...measure.sealed, ...measure.unstable], unstable: [],
@@ -326,19 +332,38 @@ describe('board-aware generation', () => {
             ...measure.fracture,
             ...measure.unstable,
             ...measure.seals.map((seal) => seal.pos),
+            ...measure.stained.map((point) => point.pos),
+            ...measure.locked.map((point) => point.pos),
+            ...measure.alternating,
           ];
           expect(new Set(points).size).toBe(points.length);
           for (const pos of points) expect(pos).toBeLessThan(geometry.points.length);
           for (const [a, b] of measure.severed) expect(geometry.neighbors[a]).toContain(b);
+          // Color marks: never two color kinds together, never more than the cap of one color, and a
+          // Discord on a real connection, never severed, never at a closed or colored point.
+          const colorKinds = measure.afflictions.filter((kind) => COLOR_KINDS.includes(kind));
+          expect(colorKinds.length).toBeLessThanOrEqual(1);
+          const colored = [...measure.stained, ...measure.locked];
+          for (const color of ['red', 'blue', 'green'] as const) {
+            expect(colored.filter((point) => point.color === color).length).toBeLessThanOrEqual(colorCapFor(colored.length));
+          }
+          const severedKeys = new Set(measure.severed.map(([a, b]) => `${Math.min(a, b)}:${Math.max(a, b)}`));
+          const avoid = new Set([...measure.sealed, ...measure.seals.map((seal) => seal.pos), ...measure.stained.map((point) => point.pos), ...measure.locked.map((point) => point.pos), ...measure.alternating]);
+          for (const [a, b] of measure.discord) {
+            expect(geometry.neighbors[a]).toContain(b);
+            expect(severedKeys.has(`${Math.min(a, b)}:${Math.max(a, b)}`)).toBe(false);
+            expect(avoid.has(a) || avoid.has(b)).toBe(false);
+          }
+          for (const kind of measure.afflictions) if (round <= 9) expect(introducedBy(kind, round)).toBe(true);
           for (const pos of measure.insulated) expect(geometry.millsAt[pos].length).toBeGreaterThanOrEqual(2);
           if (measure.kind === 'omen') {
             const board = measure.omens.map((id) => OMEN_DEFS[id].board?.kind).find(Boolean);
             if (board) expect(measure.afflictions).toEqual(board === 'ninth-seal' ? ['sealed', 'seal'] : [board]);
-            else if (round > 9) expect(points.length + measure.severed.length).toBe(0);
-            else expect(points.length + measure.severed.length).toBeGreaterThan(0);
+            else if (round > 9) expect(points.length + measure.severed.length + measure.discord.length).toBe(0);
+            else expect(points.length + measure.severed.length + measure.discord.length).toBeGreaterThan(0);
           }
           if (measure.severity === 'minor' && measure.kind === 'affliction') {
-            for (const kind of measure.afflictions) expect(['sealed', 'severance', 'binding']).toContain(kind);
+            for (const kind of measure.afflictions) expect(['sealed', 'severance', 'binding', 'stained']).toContain(kind);
           }
           if (measure.severity === 'moderate') expect(measure.afflictions).not.toContain('unstable');
           if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
@@ -783,10 +808,10 @@ describe('rewards, reveals and the Attempt', () => {
 
   it('survives a round trip through JSON, mid-Measure', () => {
     let state = reach(plainRun(4), 8);
-    state = placeStone(state, 0, placementTargets(state)[0]).state;
+    state = placeStone(state, 0, placementTargets(state, 0)[0]).state;
     const copy = JSON.parse(JSON.stringify(state)) as GameState;
     expect(copy).toEqual(state);
-    const target = placementTargets(state)[0];
+    const target = placementTargets(state, 0)[0];
     expect(placeStone(copy, 0, target)).toEqual(placeStone(state, 0, target));
   });
 
@@ -802,7 +827,7 @@ describe('rewards, reveals and the Attempt', () => {
     state = { ...state, instrument: { ...state.instrument, knowledge: 15 } };
     for (const omen of ['closed-eye', 'dissonance'] as const) {
       let closed = forceChallenge(state, { omens: [omen] });
-      closed = placeStone(closed, 0, placementTargets(closed)[0]).state;
+      closed = placeStone(closed, 0, placementTargets(closed, 0)[0]).state;
       expect(closed.instrument.knowledge).toBe(15);
       const after = reach(setTarget(closed, 0), closed.round + 1);
       expect(after.instrument.knowledge).toBeGreaterThanOrEqual(15);

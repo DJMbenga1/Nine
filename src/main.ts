@@ -43,8 +43,11 @@ import {
   leaveShop,
   measureOf,
   moveStone,
+  moveBlock,
+  moveEntryBlock,
   moveTargets,
   placeStone,
+  placeBlock,
   placementTargets,
   previewMove,
   previewPlace,
@@ -60,7 +63,8 @@ import {
 } from './game/game';
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
-import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { ORDINARY_COLORS, alternationColor } from './game/color';
+import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, isSevered, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { ruleContext } from './omens';
@@ -125,6 +129,8 @@ interface Session {
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
   quip: string | null;
+  /** A color rule's refusal, shown beside the point a stone was offered to. */
+  entryNote: { pos: number; text: string; until: number } | null;
   strainOverride: Tier | null;
   actionCount: number;
   purchases: number;
@@ -211,6 +217,7 @@ const session: Session = {
   shake: false,
   snap: null,
   quip: null,
+  entryNote: null,
   strainOverride: readStrain(),
   actionCount: 0,
   purchases: 0,
@@ -355,7 +362,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (swallowed()) return;
     const game = session.game;
     if (!playing() || !game) return;
-    if (session.selectedHand != null && placementTargets(game).includes(pos)) {
+    if (session.selectedHand != null && placementTargets(game, session.selectedHand).includes(pos)) {
       void resolve(placeStone(game, session.selectedHand, pos));
       return;
     }
@@ -363,6 +370,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       void resolve(moveStone(game, session.selectedPos, pos));
       return;
     }
+    noteRefusal(game, pos);
   },
   hover(pos) {
     // The pointer crosses many edges inside one seat; only a new seat changes anything.
@@ -574,20 +582,23 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   canDrop(pos) {
     const game = session.game;
     if (!playing() || !game) return false;
-    if (session.selectedHand != null) return placementTargets(game).includes(pos);
+    if (session.selectedHand != null) return placementTargets(game, session.selectedHand).includes(pos);
     if (session.selectedPos != null) return moveTargets(game, session.selectedPos).includes(pos);
     return false;
   },
   drop(pos) {
     const game = session.game;
     if (!playing() || !game) return;
-    if (session.selectedHand != null && placementTargets(game).includes(pos)) {
+    if (session.selectedHand != null && placementTargets(game, session.selectedHand).includes(pos)) {
       void resolve(placeStone(game, session.selectedHand, pos));
       return;
     }
     if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
       void resolve(moveStone(game, session.selectedPos, pos));
+      return;
     }
+    // A drop on a point the color rules refuse: the stone goes back, and the reason stays a moment.
+    noteRefusal(game, pos);
   },
   dragEnd() {
     session.dragEndedAt = performance.now();
@@ -986,7 +997,7 @@ if (session.debug) {
       if (!game || game.phase !== 'playing') return null;
       let best: { kind: 'place' | 'move'; a: number; b: number; points: number } | null = null;
       for (let hand = 0; hand < game.hand.length; hand++) {
-        for (const pos of placementTargets(game)) {
+        for (const pos of placementTargets(game, hand)) {
           const points = previewPlace(game, hand, pos)?.points ?? 0;
           if (!best || points > best.points) best = { kind: 'place', a: hand, b: pos, points };
         }
@@ -1716,6 +1727,7 @@ function present(): Model {
   const phase = game?.phase ?? 'none';
   const playingNow = !!game && phase === 'playing' && !session.animating;
   const legal = legalTargets(game, playingNow);
+  const blocked = blockedTargets(game, playingNow);
   const preview = previewOf(game, playingNow, legal);
   const bag = sortStones(game?.bag ?? []);
   const strain = strainOf(game, session.strainOverride);
@@ -1767,6 +1779,8 @@ function present(): Model {
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
+    blocked,
+    entryNote: entryNoteOf(blocked),
     scoring: scoringTargets(game, playingNow, legal),
     preview: preview.mills,
     glow: session.glow,
@@ -1838,9 +1852,60 @@ function scoringTargets(game: GameState | null, playingNow: boolean, legal: numb
   return legal.filter((pos) => (previewMove(game, from, pos)?.mills.length ?? 0) > 0);
 }
 
+/**
+ * Points the selected stone could reach but for a color rule (Color Lock, Alternation, Discord), each
+ * with the rule's reason, so the table can say why instead of staying silent.
+ */
+function blockedTargets(game: GameState | null, playingNow: boolean): { pos: number; text: string }[] {
+  if (!game || !playingNow) return [];
+  const out: { pos: number; text: string }[] = [];
+  if (session.selectedHand != null) {
+    for (const pos of placementTargets(game)) {
+      const block = placeBlock(game, session.selectedHand, pos);
+      if (block) out.push({ pos, text: block.text });
+    }
+  } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
+    const from = session.selectedPos;
+    const closed = closedNow(game);
+    for (const pos of boardOf(game.boardId).neighbors[from]) {
+      if (game.board[pos] || closed.has(pos) || isSevered(measureOf(game), from, pos)) continue;
+      const block = moveEntryBlock(game, from, pos);
+      if (block) out.push({ pos, text: block.text });
+    }
+  }
+  return out;
+}
+
+/** The reason shown beside a point: while it is hovered or dragged over, and for a moment after a refused click or drop. */
+function entryNoteOf(blocked: readonly { pos: number; text: string }[]): { pos: number; text: string } | null {
+  const hovered = session.hover == null ? null : blocked.find((entry) => entry.pos === session.hover);
+  if (hovered) return hovered;
+  const held = session.entryNote;
+  if (held && performance.now() < held.until && blocked.some((entry) => entry.pos === held.pos)) return { pos: held.pos, text: held.text };
+  return null;
+}
+
+/** A click or drop on a point a color rule refuses: say why beside it, for a moment. */
+function noteRefusal(game: GameState, pos: number) {
+  const block = session.selectedHand != null
+    ? placeBlock(game, session.selectedHand, pos)
+    : session.selectedPos != null ? moveEntryBlock(game, session.selectedPos, pos) : null;
+  if (!block) return;
+  const until = performance.now() + 1800;
+  session.entryNote = { pos, text: block.text, until };
+  sound.page();
+  paint();
+  window.setTimeout(() => {
+    if (session.entryNote?.until === until) {
+      session.entryNote = null;
+      paint();
+    }
+  }, 1850);
+}
+
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
-  if (session.selectedHand != null) return placementTargets(game);
+  if (session.selectedHand != null) return placementTargets(game, session.selectedHand);
   if (session.selectedPos != null) return moveTargets(game, session.selectedPos);
   return [];
 }
@@ -2083,6 +2148,7 @@ function challengeDump(game: GameState | null): string {
     const counts = [
       ['sealed', m.sealed.length], ['severed', m.severed.length], ['dormant', m.dormant.length], ['bound', m.bound.length],
       ['insulated', m.insulated.length], ['fracture', m.fracture.length], ['seals', m.seals.length], ['unstable', m.unstable.length],
+      ['stained', m.stained?.length ?? 0], ['locked', m.locked?.length ?? 0], ['discord', m.discord?.length ?? 0], ['alternating', m.alternating?.length ?? 0],
     ].filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(' ');
     const sup = suppressionFor(m);
     const flags = Object.entries(sup).filter(([, v]) => v && v !== 0).map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(' ');
@@ -2092,8 +2158,11 @@ function challengeDump(game: GameState | null): string {
       counts ? `  marks ${counts}` : '  no marks',
       m.seals.length ? `  seals ${m.seals.map((seal) => `${seal.pos + 1}:${seal.kind}${seal.open ? '(open)' : ''}`).join(' ')}` : '',
       m.vanished.length || m.cracked.length ? `  vanished ${m.vanished.map((p) => p + 1).join(',') || '-'} · cracked ${m.cracked.map((p) => p + 1).join(',') || '-'}` : '',
-      `  steps ${m.steps}${flags ? ` · rules ${flags}` : ''}`,
+      `  steps ${m.steps}${m.alternating?.length ? ` · turn ${alternationColor(m.steps)}` : ''}${flags ? ` · rules ${flags}` : ''}`,
+      m.stained?.length || m.locked?.length ? `  colors ${[...(m.stained ?? []).map((p) => `glass ${p.pos + 1}:${p.color}`), ...(m.locked ?? []).map((p) => `lock ${p.pos + 1}:${p.color}`)].join(' ')}` : '',
+      m.discord?.length ? `  discord ${m.discord.map(([a, b]) => `${a + 1}-${b + 1}`).join(' ')}` : '',
       r ? `  budget ${r.budget} · affected ${r.positions}p ${r.connections}c · usable ${r.usableMills}/${r.totalMills} · reachable ${r.reachableMills} · rings ${r.rings} · region ${r.largestRegion}/${r.openPositions} · tries ${r.attempts}${r.reduced ? ' · REDUCED' : ''}` : '',
+      r?.colorMills ? `  open to red ${r.colorMills.red} · blue ${r.colorMills.blue} · green ${r.colorMills.green} · opening ${r.opening?.toFixed(2) ?? '-'}` : '',
     ].filter(Boolean);
   };
   const lines = [
@@ -2152,6 +2221,19 @@ function debugChallenge(command: DebugChallenge) {
         const has = m.seals.some((seal) => seal.pos === command.pos);
         return { ...marked(m, 'seal'), seals: has ? m.seals.filter((seal) => seal.pos !== command.pos) : [...m.seals, { pos: command.pos, kind, open: false }] };
       });
+    } else if (command.mark === 'stained' || command.mark === 'locked') {
+      // A color mark toggles off when it is already there in this color, and repaints when it is there in another.
+      const kind = command.mark;
+      const color = command.color;
+      if (!ORDINARY_COLORS.includes(color)) return;
+      next = editMeasure(game, (m) => {
+        const list = m[kind] ?? [];
+        const here = list.find((point) => point.pos === command.pos);
+        const rest = list.filter((point) => point.pos !== command.pos);
+        return { ...marked(m, kind), [kind]: here?.color === color ? rest : [...rest, { pos: command.pos, color }] };
+      });
+    } else if (command.mark === 'alternating') {
+      next = editMeasure(game, (m) => ({ ...marked(m, 'alternating'), alternating: toggle(m.alternating ?? [], command.pos) }));
     } else {
       const kind = command.mark as AfflictionKind;
       const field = fieldOf[kind];
@@ -2161,9 +2243,12 @@ function debugChallenge(command: DebugChallenge) {
   } else if (command.kind === 'sever') {
     const [a, b] = [Math.min(command.a, command.b), Math.max(command.a, command.b)];
     if (!geometry().connections.some(([x, y]) => x === a && y === b)) return;
+    const field = command.mark === 'discord' ? 'discord' : 'severed';
+    const kind: AfflictionKind = command.mark === 'discord' ? 'discord' : 'severance';
     next = editMeasure(game, (m) => {
-      const has = m.severed.some(([x, y]) => x === a && y === b);
-      return { ...marked(m, 'severance'), severed: has ? m.severed.filter(([x, y]) => !(x === a && y === b)) : [...m.severed, [a, b]] };
+      const list = m[field] ?? [];
+      const has = list.some(([x, y]) => x === a && y === b);
+      return { ...marked(m, kind), [field]: has ? list.filter(([x, y]) => !(x === a && y === b)) : [...list, [a, b]] };
     });
   } else if (command.kind === 'step') {
     next = editMeasure(game, (m) => ({ ...m, steps: m.steps + 1 }));

@@ -234,8 +234,15 @@ function omens(): string {
     return `<h4 class="omen-tier">${OMEN_TIERS[tier]}s</h4><div class="omen-signs">${signs}</div>`;
   }).join('');
   const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable'] as const;
-  const marks = kinds.map((kind) => `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true">${afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : {})}</svg><figcaption><b>${AFFLICTION_DEFS[kind].name}</b></figcaption></figure>`).join('')
-    + `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true"><path class="groove" d="M41 50 L59 50"/>${severanceMark(41, 50, 59, 50)}</svg><figcaption><b>${AFFLICTION_DEFS.severance.name}</b></figcaption></figure>`;
+  const card = (body: string, name: string, note = '') => `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true">${body}</svg><figcaption><b>${name}</b>${note ? `<span>${note}</span>` : ''}</figcaption></figure>`;
+  const marks = kinds.map((kind) => card(afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : {}), AFFLICTION_DEFS[kind].name)).join('')
+    + card(`<path class="groove" d="M41 50 L59 50"/>${severanceMark(41, 50, 59, 50)}`, AFFLICTION_DEFS.severance.name);
+  // The color marks are glass and lacquer, not ash: each carries its color in a shape as well as a hue.
+  const colors = (['red', 'blue', 'green'] as const);
+  const colorMarks = colors.map((color) => card(afflictionMark('stained', 50, 50, { color }), AFFLICTION_DEFS.stained.name, color)).join('')
+    + colors.map((color) => card(afflictionMark('locked', 50, 50, { color }), AFFLICTION_DEFS.locked.name, color)).join('')
+    + card(`<path class="groove" d="M41 50 L59 50"/>${afflictionMark('discord', 50, 50)}`, AFFLICTION_DEFS.discord.name)
+    + [0, 1, 2].map((steps) => card(afflictionMark('alternating', 50, 50, { steps }), AFFLICTION_DEFS.alternating.name, `now ${colors[steps]}`)).join('');
   const seals = SEAL_KINDS.map((kind) => `<figure class="omen-card aff-card"><div class="seal-plate">${sealIcon(kind)}</div><figcaption><b>${SEAL_DEFS[kind].name}</b><span>${SEAL_DEFS[kind].condition}</span></figcaption></figure>`).join('');
   return `<div class="omen-preface">
       <div class="omen-dial">${measureDial()}</div>
@@ -245,6 +252,9 @@ function omens(): string {
     <h4 class="omen-tier">Afflictions</h4>
     <p class="memo">Marks laid over a point for one Measure. They are drawn in ash on top of the board and never cut into it: when the Measure ends they are gone and the board's own engravings show as before. A Severance is two ash bars across the groove, never the old crack of the Fractured board.</p>
     <div class="omen-signs">${marks}</div>
+    <h4 class="omen-tier">Color marks</h4>
+    <p class="memo">Stained Glass, Color Lock, Discord and Alternation are not ash. The glass is a leaded collar in oxblood, lapis or verdigris; the lock is a small padlock whose keyhole repeats the color's shape (circle, chamfered square, hexagon) so the color is never carried by hue alone; Discord is a lozenge of two crescents set on the groove; Alternation is a three-part dial whose pointer clicks round after every action and whose notch marks the color that comes next.</p>
+    <div class="omen-signs">${colorMarks}</div>
     <h4 class="omen-tier">Seals</h4>
     <div class="omen-signs">${seals}</div>`;
 }

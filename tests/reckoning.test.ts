@@ -58,7 +58,7 @@ function act(state: GameState, pick: (n: number) => number): ActionResult | null
   const options: { points: number; play: () => ActionResult }[] = [];
   const points = boardOf(state.boardId).points.length;
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of placementTargets(state)) {
+    for (const pos of placementTargets(state, index)) {
       options.push({ points: previewPlace(state, index, pos)?.points ?? 0, play: () => placeStone(state, index, pos) });
     }
   }

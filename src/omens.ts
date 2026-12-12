@@ -1,11 +1,12 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered } from './game/challenge';
+import { alternationColor, stainAt } from './game/color';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
 import type {
-  AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, RelicId, Stone, StoneType, Suppression,
+  AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, OrdinaryColor, RelicId, Stone, StoneType, Suppression,
 } from './game/types';
 
 /**
@@ -349,6 +350,92 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
   }
   const cut = neighbors.filter((to) => isSevered(measure, pos, to));
   if (cut.length) notes.push({ name: 'Severance', text: `${AFFLICTION_DEFS.severance.effect} (${cut.length === 1 ? 'one connection here' : `${cut.length} connections here`})` });
+  notes.push(...colorNotes(measure, pos, board));
+  return notes;
+}
+
+/** What Alternation asks for now and next, in words. */
+export function alternationWords(steps: number): string {
+  const now = alternationColor(steps);
+  const next = alternationColor(steps + 1);
+  const after = alternationColor(steps + 2);
+  return `Now ${now}. After your next action, ${next}; then ${after}.`;
+}
+
+/** The rule of a color mark, with its color named. */
+export function colorRule(kind: 'stained' | 'locked', color: OrdinaryColor): string {
+  if (kind === 'stained') return `A stone here is ${color} while it stands here. Its own color returns when it leaves. A wild stone stays wild.`;
+  return `Only ${color} stones or wild stones may enter this point, by placing or moving. A stone already here is unaffected: it scores, resonates and keeps engravings as usual.`;
+}
+
+/**
+ * Every color mark of a Measure in one line, for the Workshop where a cut is weighed against what is coming:
+ * "Color Lock, blue at IV · Stained Glass, red at II, VII · Alternation at V, now red · Discord on I–II".
+ * Empty when the Measure carries no color mark.
+ */
+export function colorMarksLine(measure: MeasureChallenge | null | undefined, label: (pos: number) => string): string {
+  if (!measure) return '';
+  const parts: string[] = [];
+  for (const [kind, points] of [['stained', measure.stained ?? []], ['locked', measure.locked ?? []]] as const) {
+    for (const color of ['red', 'blue', 'green'] as const) {
+      const here = points.filter((point) => point.color === color).map((point) => label(point.pos));
+      if (here.length) parts.push(`${AFFLICTION_DEFS[kind].name}, ${color} at ${here.join(', ')}`);
+    }
+  }
+  const turn = measure.alternating ?? [];
+  if (turn.length) parts.push(`${AFFLICTION_DEFS.alternating.name} at ${turn.map(label).join(', ')}, now ${alternationColor(measure.steps)}`);
+  const discord = measure.discord ?? [];
+  if (discord.length) parts.push(`${AFFLICTION_DEFS.discord.name} on ${discord.map(([a, b]) => `${label(a)}–${label(b)}`).join(', ')}`);
+  return parts.join(' · ');
+}
+
+/**
+ * What a Prismatic cut would do on a colored point of the coming Measure: a stone on it is wild, so it
+ * passes a lock, the turn and Discord, and stays wild on glass. Empty anywhere else.
+ */
+export function prismaticCutNote(measure: MeasureChallenge | null | undefined, pos: number): string {
+  if (!measure) return '';
+  const passes: string[] = [];
+  if ((measure.locked ?? []).some((point) => point.pos === pos)) passes.push('the Color Lock');
+  if ((measure.alternating ?? []).includes(pos)) passes.push('Alternation');
+  if ((measure.discord ?? []).some(([a, b]) => a === pos || b === pos)) passes.push('Discord');
+  const glass = (measure.stained ?? []).some((point) => point.pos === pos);
+  if (!passes.length && !glass) return '';
+  const wording = passes.length ? `any stone may enter here past ${passes.join(' and ')}` : '';
+  const tint = glass ? 'a stone here stays wild under the glass' : '';
+  const dormant = measure.dormant.includes(pos) ? ' Dormancy here would keep the cut asleep.' : '';
+  return `Prismatic: ${[wording, tint].filter(Boolean).join('; ')}.${dormant}`;
+}
+
+/** The color marks at one point, said plainly: the glass and what it does to the stone on it, a lock, the turn, a Discord. */
+function colorNotes(measure: MeasureChallenge, pos: number, board: readonly (Stone | null)[]): PointNote[] {
+  const notes: PointNote[] = [];
+  const stain = measure.stained ?? [];
+  const stone = board[pos];
+  const glass = stainAt(stain, pos);
+  if (glass) {
+    let now = '';
+    if (stone && stone.color === 'prismatic') now = ` The prismatic stone here is tinted ${glass} and stays wild.`;
+    else if (stone && stone.color !== glass) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
+    else if (stone) now = ` The stone here is ${glass} already.`;
+    notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });
+  }
+  const lock = (measure.locked ?? []).find((point) => point.pos === pos);
+  if (lock) notes.push({ name: 'Color Lock', text: colorRule('locked', lock.color) });
+  if ((measure.alternating ?? []).includes(pos)) {
+    notes.push({ name: 'Alternation', text: `${AFFLICTION_DEFS.alternating.effect} ${alternationWords(measure.steps)}` });
+  }
+  const discord = (measure.discord ?? []).filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
+  if (discord.length) {
+    const facing = discord.flatMap((to) => {
+      const other = board[to];
+      if (!other || other.color === 'prismatic') return [];
+      return [stainAt(stain, to) ?? other.color];
+    });
+    const unique = [...new Set(facing)];
+    const now = unique.length ? ` Across it now: ${unique.join(' and ')}, so ${unique.join(' and ')} stones cannot enter here unless wild.` : '';
+    notes.push({ name: 'Discord', text: `${AFFLICTION_DEFS.discord.effect} (${discord.length === 1 ? 'one connection here' : `${discord.length} connections here`})${now}` });
+  }
   return notes;
 }
 

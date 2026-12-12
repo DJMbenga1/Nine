@@ -43,7 +43,7 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
@@ -52,13 +52,14 @@ import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
+import { stainedWilds, tintBoard } from './game/color';
 import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -142,6 +143,10 @@ export interface Model {
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
+  /** Points the selected stone could reach but for a color rule, with the rule's reason. */
+  blocked: { pos: number; text: string }[];
+  /** The reason shown beside a refused point, while it is hovered or just after a refused drop. */
+  entryNote: { pos: number; text: string } | null;
   scoring: number[];
   preview: { id: number; color: MillColor }[];
   glow: { id: number; color: MillColor }[];
@@ -228,8 +233,8 @@ export type DebugChallenge =
   | { kind: 'omen'; id: OmenId }
   | { kind: 'affliction'; severity: Severity; kinds: AfflictionKind[] }
   | { kind: 'clear' }
-  | { kind: 'mark'; mark: string; pos: number }
-  | { kind: 'sever'; a: number; b: number }
+  | { kind: 'mark'; mark: string; pos: number; color: OrdinaryColor }
+  | { kind: 'sever'; a: number; b: number; mark: 'severance' | 'discord' }
   | { kind: 'step' }
   | { kind: 'open-seals' }
   | { kind: 'schedule'; ids: OmenId[] }
@@ -629,8 +634,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const kinds = [...root.querySelectorAll<HTMLInputElement>('.dbg-kinds input:checked')].map((box) => box.value as AfflictionKind);
       hooks.debugChallenge({ kind: 'affliction', severity, kinds });
     } else if (act === 'debug-clear') hooks.debugChallenge({ kind: 'clear' });
-    else if (act === 'debug-mark') hooks.debugChallenge({ kind: 'mark', mark: (root.querySelector('#dbg-mark') as HTMLSelectElement).value, pos: readNumber('#dbg-mark-pos') - 1 });
-    else if (act === 'debug-sever') hooks.debugChallenge({ kind: 'sever', a: readNumber('#dbg-sever-a') - 1, b: readNumber('#dbg-sever-b') - 1 });
+    else if (act === 'debug-mark') hooks.debugChallenge({ kind: 'mark', mark: (root.querySelector('#dbg-mark') as HTMLSelectElement).value, pos: readNumber('#dbg-mark-pos') - 1, color: (root.querySelector('#dbg-mark-color') as HTMLSelectElement).value as OrdinaryColor });
+    else if (act === 'debug-sever') hooks.debugChallenge({ kind: 'sever', a: readNumber('#dbg-sever-a') - 1, b: readNumber('#dbg-sever-b') - 1, mark: (root.querySelector('#dbg-link') as HTMLSelectElement).value === 'discord' ? 'discord' : 'severance' });
     else if (act === 'debug-step') hooks.debugChallenge({ kind: 'step' });
     else if (act === 'debug-open-seals') hooks.debugChallenge({ kind: 'open-seals' });
     else if (act === 'debug-schedule') {
@@ -2060,12 +2065,29 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateSeats(next: Model) {
+    const blocked = new Map(next.blocked.map((entry) => [entry.pos, entry.text]));
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
       seat.classList.toggle('legal', next.legal.includes(pos));
       seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
+      seat.classList.toggle('blocked', blocked.has(pos));
+      // The keyboard and screen readers hear the same reason the pointer sees.
+      const label = blocked.has(pos) ? `Point ${pos + 1}: ${blocked.get(pos)}` : `Point ${pos + 1}`;
+      if (seat.getAttribute('aria-label') !== label) seat.setAttribute('aria-label', label);
     });
+    const note = root.querySelector<HTMLElement>('#entry-note');
+    if (!note) return;
+    if (!next.entryNote) {
+      setHidden(note, true);
+      return;
+    }
+    const point = geometry.points[next.entryNote.pos];
+    if (note.textContent !== next.entryNote.text) note.textContent = next.entryNote.text;
+    note.style.left = `${point.x}%`;
+    note.style.top = `${point.y}%`;
+    note.classList.toggle('below', point.y < 18);
+    setHidden(note, false);
   }
 
   function updatePieces(next: Model) {
@@ -2697,7 +2719,8 @@ function instrumentStatus(model: Model): string {
   }
   if (model.instrumentId === 'balance') {
     const counts = { red: 0, blue: 0, green: 0 };
-    for (const stone of model.board) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
+    // The scales weigh each stone in the color it stands in, Stained Glass included.
+    for (const stone of tintBoard(model.board, model.challenge.measure?.stained ?? [])) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
     const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
     return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
   }
@@ -2850,8 +2873,11 @@ function afflictionRhythm(): string {
 /** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
 function codexOmens(met: readonly string[]): string {
   const known = new Set(met);
+  // A color Affliction says when it is first met; the older kinds can fall from the first Affliction on.
+  const introduced = CHALLENGE_CONFIG.introduced as Partial<Record<AfflictionKind, number>>;
   const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
-    kindIcon(kind), AFFLICTION_DEFS[kind].name, AFFLICTION_DEFS[kind].effect)).join('');
+    kindIcon(kind, 'crimson', { color: kind === 'locked' ? 'blue' : 'red' }), AFFLICTION_DEFS[kind].name,
+    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`)).join('');
   const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
     `${SEAL_DEFS[kind].condition} Until then the point is closed; afterwards it is open for the rest of the Measure.`)).join('');
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
@@ -2869,6 +2895,7 @@ function codexOmens(met: readonly string[]): string {
       <p>Whatever an Omen silences is only silent: it comes back at the next Measure exactly as it was. Every mark an Affliction lays is lifted when its Measure ends, and nothing is lost from your bag, your relics or the board.</p>
       <h4 class="codex-sub">Afflictions</h4>
       <div class="c-entries">${afflictions}</div>
+      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to whatever stands on it, for every mill, formation, Seal and relic that reads color, and takes it back when the stone leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already standing is never pushed off. A wild stone passes all of them: a prismatic stone, a Prism, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a cancelled one.</p>
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
       <div class="c-entries">${seals}</div>
@@ -3078,6 +3105,7 @@ function playMarkup(model: Model): string {
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
+              <p class="entry-note" id="entry-note" role="status" aria-live="polite" hidden></p>
               <div class="marks" id="marks"></div>
               <div class="pieces"></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
@@ -3266,8 +3294,11 @@ function bridgeMarkup(): string {
 function standingMills(model: Model, geometry: BoardGeometry): number[] {
   const measure = model.challenge.measure;
   const rules = suppressionFor(measure);
-  return completeMillIds(model.board, rules.engravings ? undefined : model.engravings, geometry,
-    model.wilds, !rules.relics && model.relics.includes('trinity'),
+  // Read as scoring reads it: glass tints the stones on it, and a naturally prismatic one stays wild.
+  const stain = measure?.stained ?? [];
+  const wilds = stain.length ? [...model.wilds, ...stainedWilds(model.board, stain)] : model.wilds;
+  return completeMillIds(tintBoard(model.board, stain), rules.engravings ? undefined : model.engravings, geometry,
+    wilds, !rules.relics && model.relics.includes('trinity'),
     !rules.inscriptions, measure?.dormant);
 }
 
@@ -4016,9 +4047,15 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
   const quiet = engravingNote(upcoming);
   const details = picking.pos == null ? [] : notes[picking.pos];
+  // The color marks are named in full before any point is chosen: they decide which stones may stand
+  // on a cut at all. A Prismatic cut on a colored point says what it would let through.
+  const colors = colorMarksLine(upcoming, (pos) => roman(pos + 1));
+  const prism = offer.id === 'prismatic' && picking.pos != null ? prismaticCutNote(upcoming, picking.pos) : '';
   const warning = upcoming && (layer || quiet)
     ? `<div class="cut-forecast" aria-live="polite"><b>Measure ${roman(upcoming.round)}</b> · ${[
         quiet,
+        picking.pos == null && colors ? `Colors: ${colors}.` : '',
+        prism,
         ...details.map((note) => `${note.name}. ${note.text}`),
         !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
       ].filter(Boolean).join(' ')}</div>`
@@ -4172,7 +4209,7 @@ function debugOmenMarkup(): string {
   const group = (tier: 'lesser' | 'greater' | 'final') => `<optgroup label="${OMEN_TIER_NAMES[tier]}">${OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier).map((id) => `<option value="${id}">${OMEN_DEFS[id].name}</option>`).join('')}</optgroup>`;
   const pick = (id: string, tier: 'lesser' | 'greater' | 'final') => `<select id="${id}">${group(tier)}</select>`;
   const kinds = AFFLICTION_KINDS.map((kind) => `<label class="dbg-kind"><input type="checkbox" value="${kind}"/> ${AFFLICTION_DEFS[kind].name}</label>`).join('');
-  const marks = [...AFFLICTION_KINDS.filter((kind) => kind !== 'severance' && kind !== 'seal').map((kind) => `<option value="${kind}">${AFFLICTION_DEFS[kind].name}</option>`),
+  const marks = [...AFFLICTION_KINDS.filter((kind) => kind !== 'severance' && kind !== 'seal' && kind !== 'discord').map((kind) => `<option value="${kind}">${AFFLICTION_DEFS[kind].name}</option>`),
     ...SEAL_KINDS.map((kind) => `<option value="seal:${kind}">${SEAL_DEFS[kind].name}</option>`)].join('');
   return `<p class="eyebrow">Omens and Afflictions</p>
     <label>Omen <select id="dbg-omen">${group('lesser')}${group('greater')}${group('final')}</select></label>
@@ -4183,10 +4220,12 @@ function debugOmenMarkup(): string {
     <button type="button" class="btn" data-act="debug-clear">Clear this Measure</button>
     <label>Mark <select id="dbg-mark">${marks}</select></label>
     <label>Point <input id="dbg-mark-pos" inputmode="numeric" value="1" /></label>
+    <label>Color (glass, lock) <select id="dbg-mark-color"><option value="red">red</option><option value="blue">blue</option><option value="green">green</option></select></label>
     <button type="button" class="btn" data-act="debug-mark">Toggle mark</button>
-    <label>Sever <input id="dbg-sever-a" inputmode="numeric" value="1" /> to <input id="dbg-sever-b" inputmode="numeric" value="2" /></label>
+    <label>Connection <select id="dbg-link"><option value="severance">Severance</option><option value="discord">Discord</option></select></label>
+    <label>From <input id="dbg-sever-a" inputmode="numeric" value="1" /> to <input id="dbg-sever-b" inputmode="numeric" value="2" /></label>
     <button type="button" class="btn" data-act="debug-sever">Toggle connection</button>
-    <button type="button" class="btn" data-act="debug-step">Advance Instability</button>
+    <button type="button" class="btn" data-act="debug-step">Advance the clock (Instability, Alternation)</button>
     <button type="button" class="btn" data-act="debug-open-seals">Open every Seal</button>
     <label>Lesser ${pick('dbg-lesser', 'lesser')}</label>
     <label>Greater ${pick('dbg-greater', 'greater')}</label>

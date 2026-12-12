@@ -192,7 +192,25 @@ export type OmenId =
   | 'dissonance'
   | 'alchemists-folly';
 
-export type AfflictionKind = 'sealed' | 'severance' | 'dormant' | 'binding' | 'insulated' | 'fracture' | 'seal' | 'unstable';
+export type AfflictionKind =
+  | 'sealed'
+  | 'severance'
+  | 'dormant'
+  | 'binding'
+  | 'insulated'
+  | 'fracture'
+  | 'seal'
+  | 'unstable'
+  | 'stained'
+  | 'locked'
+  | 'discord'
+  | 'alternating';
+
+/** A color mark on one point: Stained Glass's color, or the color a Color Lock admits. */
+export interface ColorPoint {
+  pos: number;
+  color: OrdinaryColor;
+}
 
 export type SealKind = 'crimson' | 'azure' | 'jade' | 'harmonic' | 'royal' | 'ancient' | 'celestial' | 'resonant';
 
@@ -276,6 +294,10 @@ export interface ChallengeReport {
   largestRegion: number;
   /** Affected points that sit on two or more lines. */
   junctions: number;
+  /** Lines each color could complete without a wild stone, from the first action. */
+  colorMills?: Record<OrdinaryColor, number>;
+  /** The least share of open points one color may enter, over the colors and Alternation's phases. */
+  opening?: number;
   /** Draws tried before one passed validation. */
   attempts: number;
   /** The budget had to be reduced to find a valid configuration. */
@@ -305,6 +327,14 @@ export interface MeasureChallenge {
   fracture: number[];
   seals: SealPoint[];
   unstable: number[];
+  /** Stained Glass: a stone standing here takes the glass's color while it stands. */
+  stained: ColorPoint[];
+  /** Color Lock: only a stone of this color, or a wild one, may enter. */
+  locked: ColorPoint[];
+  /** Discord: neither end may take a stone of the same ordinary color as the stone at the other end. */
+  discord: [number, number][];
+  /** Alternation: only a stone of the color the turn asks for, or a wild one, may enter. */
+  alternating: number[];
   /** Fracture points a stone has scored on. Each seals once it is vacant. */
   cracked: number[];
   /** Points The Vanishing has sealed, in order. */

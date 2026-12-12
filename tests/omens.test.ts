@@ -68,8 +68,14 @@ describe('the Omen signs', () => {
       expect(mark).not.toMatch(CLEAN);
       marks.add(mark);
     }
-    expect(marks.size).toBe(6);
+    // Every kind but Severance and the Seal draws through the one mark; Discord is a connection mark drawn level.
+    expect(marks.size).toBe(AFFLICTION_KINDS.length - 2);
     expect(severanceMark(10, 10, 30, 10)).toMatch(/aff severance/);
+    // A color mark reads its color; Alternation reads the turn.
+    const colored = (kind: 'stained' | 'locked') => new Set((['red', 'blue', 'green'] as const).map((color) => afflictionMark(kind, 50, 50, { color })));
+    expect(colored('stained').size).toBe(3);
+    expect(colored('locked').size).toBe(3);
+    expect(new Set([0, 1, 2].map((steps) => afflictionMark('alternating', 50, 50, { steps }))).size).toBe(3);
     const seals = new Set(SEAL_KINDS.map((kind) => sealIcon(kind)));
     expect(seals.size).toBe(8);
     // A Fracture reads differently before scoring, after it, and once sealed.

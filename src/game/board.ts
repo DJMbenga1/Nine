@@ -1,7 +1,7 @@
 import { BOARDS, boardOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
-import { hasEnhancement } from './defs';
-import type { BoardId, EngravingId, MillColor, Stone } from './types';
+import { wildAtPoint, winningColor } from './color';
+import type { BoardId, EngravingId, Stone } from './types';
 
 export type { BoardGeometry, Point };
 export { BOARDS, BOARD_IDS, boardOf, isBoardAvailable, uncoveredLinks } from './boards';
@@ -35,50 +35,8 @@ export function areAdjacent(a: number, b: number, geometry: BoardGeometry = CLAS
   return geometry.neighbors[a]?.includes(b) ?? false;
 }
 
-/**
- * A mill scores when every anchor stone shares one color.
- * Prisms are wild. A line of only prisms is not a mill.
- * A wild cannot bridge two different colors.
- */
-export function isWildStone(stone: Stone, positional = false, wildId = false, inscriptions = true): boolean {
-  return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
-}
-
-// Dormancy silences the point and its inscriptions. Natural color and instrument gifts remain.
-export function wildAtPoint(
-  stone: Stone | null, marks: readonly EngravingId[] | undefined, wildIds: readonly string[],
-  inscriptions: boolean, dormant: boolean,
-): boolean {
-  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), inscriptions && !dormant);
-}
-
-export function isOrdinaryColor(color: string | null | undefined): color is 'red' | 'blue' | 'green' {
-  return color === 'red' || color === 'blue' || color === 'green';
-}
-
-export function winningColor(
-  stones: readonly (Stone | null)[],
-  wildAt: readonly boolean[] = [],
-  trinity = false,
-  inscriptions = true,
-): MillColor | null {
-  if (stones.length !== 3 || stones.some((stone) => stone == null)) return null;
-  const present = stones as Stone[];
-  const wilds = present.map((stone, index) => isWildStone(stone, wildAt[index] === true, false, inscriptions));
-  const anchors = present.filter((_, index) => !wilds[index]);
-  if (anchors.length === 0) return null;
-  const color = anchors[0].color;
-  if (anchors.every((stone) => stone.color === color) && isOrdinaryColor(color)) return color;
-  if (
-    trinity
-    && anchors.length === 3
-    && anchors.every((stone) => isOrdinaryColor(stone.color))
-    && new Set(anchors.map((stone) => stone.color)).size === 3
-  ) {
-    return 'trinity';
-  }
-  return null;
-}
+// Color and wildness live in color.ts; these names stay here for the callers that already read them.
+export { isOrdinaryColor, isWildStone, wildAtPoint, winningColor } from './color';
 
 export function completeMillIds(
   board: readonly (Stone | null)[],

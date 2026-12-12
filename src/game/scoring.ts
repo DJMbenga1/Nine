@@ -1,4 +1,5 @@
 import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
+import { stainedWilds, tintBoard } from './color';
 import { DIRECT_FORMATIONS, DISCARD_VALUES, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
@@ -8,6 +9,7 @@ import type {
   ActionScore,
   BoardAchievement,
   Color,
+  ColorPoint,
   DirectFormation,
   EngravingHit,
   EngravingId,
@@ -39,6 +41,8 @@ export interface ScoreChallenge {
   dormant?: readonly number[];
   /** Points under Insulation: resonance cannot pass through them. */
   insulated?: readonly number[];
+  /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
+  stain?: readonly ColorPoint[];
 }
 
 export interface ScoreQuery {
@@ -94,6 +98,11 @@ export interface ScoreQuery {
   /** Own colors of this Measure's discards, in order, pile and returned alike: The Chromatic Funeral. */
   discarded?: readonly Color[];
   challenge?: ScoreChallenge;
+  /**
+   * The board as it stands, before Stained Glass tints it. Set by effectiveQuery, which leaves
+   * `board` in effective colors; read it only for a stone's own color (The Colorless Crown).
+   */
+  natural?: readonly (Stone | null)[];
   /** The Division compares candidate lines by scoring each alone against the same snapshot. */
   only?: number;
 }
@@ -121,19 +130,32 @@ function sup(query: ScoreQuery): Suppression {
  */
 export function effectiveQuery(query: ScoreQuery): ScoreQuery {
   const rules = query.challenge?.suppression;
-  if (!rules) return query;
+  const stain = query.challenge?.stain;
+  if (!rules && !stain?.length) return query;
+  // Stained Glass tints the board that color is read from. Reading it twice changes nothing.
+  const natural = query.natural ?? query.board;
   return {
     ...query,
-    relics: rules.relics ? [] : query.relics,
-    engravings: rules.engravings ? [] : query.engravings,
-    instrument: rules.instrument === 'closed' ? undefined : query.instrument,
-    brushed: rules.relics ? [] : query.brushed,
+    relics: rules?.relics ? [] : query.relics,
+    engravings: rules?.engravings ? [] : query.engravings,
+    instrument: rules?.instrument === 'closed' ? undefined : query.instrument,
+    brushed: rules?.relics ? [] : query.brushed,
+    board: tintBoard(natural, stain),
+    natural,
   };
+}
+
+/** A stone's own color, whatever glass it stands on: for what asks whether it is naturally prismatic. */
+function ownColor(query: ScoreQuery, position: number, stone: Stone): Stone['color'] {
+  const natural = query.natural?.[position];
+  return natural && natural.id === stone.id ? natural.color : stone.color;
 }
 
 /** Every temporary wild the scorer may see: the Prism's grants and the Brush's, each only while its source answers. */
 function wildIdsOf(query: ScoreQuery): readonly string[] {
-  const prism = query.instrument?.wildIds ?? [];
+  // A naturally prismatic stone on glass is read in the glass's color, and is still wild.
+  const glass = stainedWilds(query.natural ?? query.board, query.challenge?.stain);
+  const prism = glass.length ? [...(query.instrument?.wildIds ?? []), ...glass] : query.instrument?.wildIds ?? [];
   const brushed = query.brushed ?? [];
   if (brushed.length === 0) return prism;
   return [...prism, ...brushed.filter((id) => !prism.includes(id))];
@@ -968,7 +990,7 @@ function contribute(
     }
     if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
     if (marks.includes('infusion')) hits.push({ position, id: 'infusion' });
-    if (marks.includes('prismatic') && !cut(query, stone, 'prism') && stone.color !== 'prismatic') {
+    if (marks.includes('prismatic') && !cut(query, stone, 'prism') && ownColor(query, position, stone) !== 'prismatic') {
       hits.push({ position, id: 'prismatic' });
     }
   }
@@ -986,7 +1008,7 @@ function contribute(
     scale(3, 'Prodigy ×3');
     triggered.push('the-prodigy');
   }
-  if (stone.color === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
+  if (ownColor(query, position, stone) === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
     scale(3, 'Colorless Crown ×3');
     triggered.push('the-colorless-crown');
   }

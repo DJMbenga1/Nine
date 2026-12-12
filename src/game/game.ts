@@ -1,4 +1,5 @@
 import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone } from './board';
+import { entryBlock, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
@@ -199,10 +200,40 @@ export function challengeFor(state: GameState, round: number): MeasureChallenge 
   return prepareMeasure(challengeSource(state), round);
 }
 
+/**
+ * What the color rules need to know of the table, as the Measure's Omens leave it: The Unwritten
+ * silences engravings (the Prismatic engraving too), The Erasure inscriptions.
+ */
+export function entryContext(state: GameState, board: readonly (Stone | null)[] = state.board): EntryContext {
+  const rules = suppressionOfState(state);
+  return {
+    measure: measureOf(state),
+    board,
+    engravings: rules.engravings ? undefined : state.engravings,
+    wildIds: temporaryWilds(state),
+    inscriptions: !rules.inscriptions,
+  };
+}
+
+/** Why the stone in hand may not be placed at `pos` by the color rules, or null. */
+export function placeBlock(state: GameState, handIndex: number, pos: number): EntryBlock | null {
+  const stone = state.hand[handIndex];
+  if (!stone) return null;
+  return entryBlock(entryContext(state), stone, pos);
+}
+
+/** Why the stone at `from` may not move to `to` by the color rules, or null. */
+export function moveEntryBlock(state: GameState, from: number, to: number): EntryBlock | null {
+  const stone = state.board[from];
+  if (!stone) return null;
+  return entryBlock(entryContext(state), stone, to, from);
+}
+
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
 export function hasLegalAction(state: GameState): boolean {
   if (state.phase !== 'playing' || state.actions <= 0) return false;
-  if (state.hand.length > 0 && placementTargets(state).length > 0) return true;
+  // Each stone in hand answers for itself: a Color Lock may take one and refuse another.
+  for (let hand = 0; hand < state.hand.length; hand++) if (placementTargets(state, hand).length > 0) return true;
   if (state.hand.length > 0 && state.bag.length > 0) return true;
   for (let from = 0; from < state.board.length; from++) {
     if (state.board[from] && moveTargets(state, from).length > 0) return true;
@@ -220,12 +251,21 @@ export function allStones(state: GameState): Stone[] {
   ];
 }
 
-export function placementTargets(state: GameState): number[] {
+/**
+ * Points a stone may be placed on now. With `handIndex`, the points that stone may enter, by the
+ * color rules too; without one, every point that is open at all.
+ */
+export function placementTargets(state: GameState, handIndex?: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   const closed = closedNow(state);
+  const stone = handIndex == null ? null : state.hand[handIndex];
+  if (handIndex != null && !stone) return [];
+  const ctx = stone ? entryContext(state) : null;
   const open: number[] = [];
   for (let i = 0; i < state.board.length; i++) {
-    if (!state.board[i] && !closed.has(i)) open.push(i);
+    if (state.board[i] || closed.has(i)) continue;
+    if (stone && ctx && entryBlock(ctx, stone, i)) continue;
+    open.push(i);
   }
   return open;
 }
@@ -236,8 +276,10 @@ export function moveTargets(state: GameState, from: number): number[] {
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
   const closed = closedNow(state);
+  const stone = state.board[from]!;
+  const ctx = entryContext(state);
   return boardOf(state.boardId).neighbors[from].filter((pos) => (
-    !state.board[pos] && !closed.has(pos) && !isSevered(measure, from, pos)
+    !state.board[pos] && !closed.has(pos) && !isSevered(measure, from, pos) && !entryBlock(ctx, stone, pos, from)
   ));
 }
 
@@ -274,6 +316,8 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
   if (closedNow(state).has(pos)) return fail(state, 'sealed');
+  const blocked = placeBlock(state, handIndex, pos);
+  if (blocked) return fail(state, blocked.kind);
 
   const stone = state.hand[handIndex];
   const board = state.board.slice();
@@ -308,6 +352,8 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (block) return fail(state, block);
   if (isSevered(measureOf(state), from, to)) return fail(state, 'severed');
   if (closedNow(state).has(to)) return fail(state, 'sealed');
+  const blocked = moveEntryBlock(state, from, to);
+  if (blocked) return fail(state, blocked.kind);
 
   const board = state.board.slice();
   board[from] = null;
@@ -1380,7 +1426,7 @@ function scoreQuery(
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
-      ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated }
+      ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated, stain: measure.stained ?? [] }
       : undefined,
   };
 }
@@ -1523,7 +1569,8 @@ function canPlace(state: GameState, handIndex: number, pos: number): boolean {
     pos >= 0 &&
     pos < state.board.length &&
     !state.board[pos] &&
-    !closedNow(state).has(pos)
+    !closedNow(state).has(pos) &&
+    !placeBlock(state, handIndex, pos)
   );
 }
 

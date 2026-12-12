@@ -54,7 +54,7 @@ function develop(state: GameState, stone: Stone, pos: number): number {
 function act(state: GameState): ActionResult | null {
   const options: { points: number; play: () => ActionResult }[] = [];
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of placementTargets(state)) {
+    for (const pos of placementTargets(state, index)) {
       options.push({
         points: previewPlace(state, index, pos)?.points ?? -1,
         play: () => placeStone(state, index, pos),
@@ -82,7 +82,7 @@ function act(state: GameState): ActionResult | null {
   }
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of placementTargets(state)) {
+    for (const pos of placementTargets(state, index)) {
       const score = develop(state, state.hand[index], pos);
       if (!placement || score > placement.score) {
         placement = { score, play: () => placeStone(state, index, pos) };
@@ -95,7 +95,7 @@ function act(state: GameState): ActionResult | null {
     let worstScore = Infinity;
     for (let index = 0; index < state.hand.length; index++) {
       let bestForStone = -Infinity;
-      for (const pos of placementTargets(state)) {
+      for (const pos of placementTargets(state, index)) {
         bestForStone = Math.max(bestForStone, develop(state, state.hand[index], pos));
       }
       if (bestForStone < worstScore) {

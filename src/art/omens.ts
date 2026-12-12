@@ -1,4 +1,4 @@
-import type { AfflictionKind, OmenId, SealKind } from '../game/types';
+import type { AfflictionKind, OmenId, OrdinaryColor, SealKind } from '../game/types';
 import { hash, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, hatch, type Rand } from './rough';
 
 /**
@@ -241,7 +241,120 @@ export function sealIcon(kind: SealKind): string {
 }
 
 /** One point's Affliction, drawn in the face's 100-unit space. */
-export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean } = {}, seed = 1): string {
+/* ───────────── color marks ───────────── */
+
+const ORDER: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
+
+/**
+ * A color's own shape, so a mark reads without its color: red round, blue a chamfered square, green a
+ * hexagon. The same three shapes as the discard slip's and the medallions'.
+ */
+export function colorShapePath(color: OrdinaryColor, x: number, y: number, radius: number, r?: Rand): string {
+  if (color === 'red') return r ? roughCircle(x, y, radius, r, 0.08, 14) : circlePath(x, y, radius);
+  if (color === 'green') return r ? roughPoly(polygon(x, y, radius, 6, 0), r, 0.06) : polyPath(polygon(x, y, radius, 6, 0));
+  const a = radius * 0.86;
+  const c = radius * 0.36;
+  const pts = [
+    { x: x - a + c, y: y - a }, { x: x + a - c, y: y - a }, { x: x + a, y: y - a + c }, { x: x + a, y: y + a - c },
+    { x: x + a - c, y: y + a }, { x: x - a + c, y: y + a }, { x: x - a, y: y + a - c }, { x: x - a, y: y - a + c },
+  ];
+  return r ? roughPoly(pts, r, 0.06) : polyPath(pts);
+}
+
+function circlePath(x: number, y: number, radius: number): string {
+  return `M${(x - radius).toFixed(2)} ${y.toFixed(2)} a${radius} ${radius} 0 1 0 ${(radius * 2).toFixed(2)} 0 a${radius} ${radius} 0 1 0 ${(-radius * 2).toFixed(2)} 0Z`;
+}
+
+function polyPath(points: { x: number; y: number }[]): string {
+  return `M${points.map((pt) => `${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`).join(' L')}Z`;
+}
+
+/**
+ * Stained Glass: a collar of glass in the color's own shape around the point, cut by lead cames. It
+ * sits outside the stone, so it stays in view while a stone stands on it.
+ */
+export function stainedMark(color: OrdinaryColor, x: number, y: number, seed = 1): string {
+  const r = rand(hash(`glass${color}${seed}`));
+  const outer = colorShapePath(color, x, y, 5.6, r);
+  const inner = circlePath(x, y, 3.5);
+  const cames = [40, 160, 280].map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    return roughLine(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5, x + Math.cos(a) * 5.3, y + Math.sin(a) * 5.3, r, 0.04, 1);
+  }).join('');
+  return `<g class="aff stained ${color}"><path class="glass" fill-rule="evenodd" d="${outer}${inner}"/><path class="lead" d="${outer}"/><path class="came" d="${cames}"/></g>`;
+}
+
+/** Color Lock: a small enamel padlock on the point's rim, its keyhole in the color's shape, and a thin ring of the color. */
+export function lockMark(color: OrdinaryColor, x: number, y: number, seed = 1): string {
+  const r = rand(hash(`lock${color}${seed}`));
+  const lx = x + 4.3;
+  const ly = y - 4.3;
+  const shackle = roughArc(lx, ly - 1.05, 1.05, 180, 360, r, 0.03);
+  const body = `M${(lx - 1.55).toFixed(2)} ${(ly - 0.9).toFixed(2)} h3.1 v2.5 h-3.1 Z`;
+  const ring = roughCircle(x, y, 4.5, r, 0.08, 14);
+  return `<g class="aff locked ${color}"><path class="ring" d="${ring}"/><path class="shackle" d="${shackle}"/><path class="body" d="${body}"/><path class="keyhole" d="${colorShapePath(color, lx, ly + 0.35, 0.72)}"/></g>`;
+}
+
+/**
+ * Alternation: a three-part dial on the point's rim, a segment for each color in its shape. The
+ * pointer marks the color asked for now; a notch marks the next. It turns one step per action.
+ */
+export function alternationMark(x: number, y: number, steps: number, seed = 1): string {
+  const r = rand(hash(`alt${seed}`));
+  const dx = x + 4.4;
+  const dy = y + 4.4;
+  const radius = 2.25;
+  const now = ((steps % 3) + 3) % 3;
+  const segments = ORDER.map((color, i) => {
+    const a0 = -90 + i * 120 - 60;
+    const a1 = a0 + 120;
+    const p0 = { x: dx + Math.cos((a0 * Math.PI) / 180) * radius, y: dy + Math.sin((a0 * Math.PI) / 180) * radius };
+    const p1 = { x: dx + Math.cos((a1 * Math.PI) / 180) * radius, y: dy + Math.sin((a1 * Math.PI) / 180) * radius };
+    const mid = ((a0 + 60) * Math.PI) / 180;
+    const glyph = colorShapePath(color, dx + Math.cos(mid) * radius * 0.55, dy + Math.sin(mid) * radius * 0.55, 0.42);
+    return `<path class="segment ${color}${i === now ? ' now' : ''}" d="M${dx.toFixed(2)} ${dy.toFixed(2)} L${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A${radius} ${radius} 0 0 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z"/><path class="glyph" d="${glyph}"/>`;
+  }).join('');
+  const rim = roughCircle(dx, dy, radius, r, 0.04, 12);
+  // The pointer is drawn pointing up and turned by a third for each color, so it moves in steps.
+  const pointer = `<g class="pointer" style="transform-origin:${dx.toFixed(2)}px ${dy.toFixed(2)}px;transform:rotate(${now * 120}deg)"><path d="M${dx.toFixed(2)} ${dy.toFixed(2)} L${dx.toFixed(2)} ${(dy - radius - 0.7).toFixed(2)}"/></g>`;
+  const next = (now + 1) % 3;
+  const na = ((-90 + next * 120) * Math.PI) / 180;
+  const notch = `<path class="notch" d="M${(dx + Math.cos(na) * (radius + 0.2)).toFixed(2)} ${(dy + Math.sin(na) * (radius + 0.2)).toFixed(2)} L${(dx + Math.cos(na) * (radius + 0.9)).toFixed(2)} ${(dy + Math.sin(na) * (radius + 0.9)).toFixed(2)}"/>`;
+  const ring = roughCircle(x, y, 4.5, r, 0.08, 14);
+  return `<g class="aff alternating now-${ORDER[now]}"><path class="ring" d="${ring}"/><g class="dial">${segments}<path class="rim" d="${rim}"/>${notch}${pointer}</g></g>`;
+}
+
+/**
+ * Discord: at a connection's midpoint, an ash lozenge holding two crescents turned away from each
+ * other. The groove stays whole, so it never reads as a Severance.
+ */
+export function discordMark(ax: number, ay: number, bx: number, by: number, seed = 1): string {
+  const r = rand(hash(`dis${seed}`));
+  const mx = (ax + bx) / 2;
+  const my = (ay + by) / 2;
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  const ux = (bx - ax) / len;
+  const uy = (by - ay) / len;
+  const nx = -uy;
+  const ny = ux;
+  const pt = (along: number, across: number) => ({ x: mx + ux * along + nx * across, y: my + uy * along + ny * across });
+  const lozenge = roughPoly([pt(-2.3, 0), pt(0, -1.55), pt(2.3, 0), pt(0, 1.55)], r, 0.04);
+  // Each crescent bulges toward the middle and opens away from it.
+  const crescent = (side: number) => {
+    const top = pt(side * 1.25, -0.85);
+    const tip = pt(side * 0.45, 0);
+    const bottom = pt(side * 1.25, 0.85);
+    const inner = pt(side * 0.85, 0);
+    return `M${top.x.toFixed(2)} ${top.y.toFixed(2)} Q${tip.x.toFixed(2)} ${tip.y.toFixed(2)} ${bottom.x.toFixed(2)} ${bottom.y.toFixed(2)} Q${inner.x.toFixed(2)} ${inner.y.toFixed(2)} ${top.x.toFixed(2)} ${top.y.toFixed(2)}Z`;
+  };
+  return `<g class="aff discord"><path class="lozenge" d="${lozenge}"/><path class="crescents" d="${crescent(-1)}${crescent(1)}"/></g>`;
+}
+
+export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
+  if (kind === 'stained') return stainedMark(state.color ?? 'red', x, y, seed);
+  if (kind === 'locked') return lockMark(state.color ?? 'green', x, y, seed);
+  if (kind === 'alternating') return alternationMark(x, y, state.steps ?? 0, seed);
+  if (kind === 'discord') return discordMark(x - 5, y, x + 5, y, seed);
   const r = rand(hash(`aff${kind}${seed}`));
   if (kind === 'sealed' || kind === 'vanished') {
     return `<g class="aff ${kind}"><path class="wax" d="${roughCircle(x, y, 3.3, r, 0.25, 11)}"/><path class="cut" d="M${x - 1.8} ${y - 1.8} L${x + 1.8} ${y + 1.8} M${x + 1.8} ${y - 1.8} L${x - 1.8} ${y + 1.8}"/></g>`;

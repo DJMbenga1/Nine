@@ -51,7 +51,7 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
   const options: { points: number; doubles: number; play: () => ActionResult }[] = [];
   if (placeWhenFull || occupied < 5) {
     for (let index = 0; index < state.hand.length; index++) {
-      for (const pos of placementTargets(state)) {
+      for (const pos of placementTargets(state, index)) {
         const preview = previewPlace(state, index, pos);
         options.push({
           points: preview?.points ?? -1,
@@ -92,7 +92,7 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
   }
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of placementTargets(state)) {
+    for (const pos of placementTargets(state, index)) {
       const score = develop(state, state.hand[index], pos);
       if (!placement || score > placement.score) {
         placement = { score, play: () => placeStone(state, index, pos) };

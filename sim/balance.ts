@@ -46,9 +46,8 @@ function develop(state: GameState, geometry: BoardGeometry, at: number[][], ston
 
 function choose(state: GameState, geometry: BoardGeometry, at: number[][]): ActionResult | null {
   let best: { points: number; play: () => ActionResult } | null = null;
-  const targets = G.placementTargets(state);
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of targets) {
+    for (const pos of G.placementTargets(state, index)) {
       const points = G.previewPlace(state, index, pos)?.points ?? 0;
       if (!best || points > best.points) best = { points, play: () => G.placeStone(state, index, pos) };
     }
@@ -63,7 +62,7 @@ function choose(state: GameState, geometry: BoardGeometry, at: number[][]): Acti
   if (best && best.points > 0) return best.play();
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of targets) {
+    for (const pos of G.placementTargets(state, index)) {
       const score = develop(state, geometry, at, state.hand[index], pos);
       if (!placement || score > placement.score) placement = { score, play: () => G.placeStone(state, index, pos) };
     }

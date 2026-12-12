@@ -105,14 +105,14 @@ type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: 
 function legal(state: GameState): Act[] {
   const acts: Act[] = [];
   const seen = new Set<string>();
-  const open = placementTargets(state);
   // The Curator offers two stones: each choice is its own action.
   const picks = peekReplacements(state).length === 2 ? [0, 1] : [0];
   state.hand.forEach((stone, hand) => {
     const key = stoneKey(stone);
     if (seen.has(key)) return;
     seen.add(key);
-    for (const pos of open) acts.push({ kind: 'place', hand, pos });
+    // Each stone's own targets: the color rules may take one stone and refuse another.
+    for (const pos of placementTargets(state, hand)) acts.push({ kind: 'place', hand, pos });
     if (state.bag.length > 0) for (const pick of picks) acts.push({ kind: 'discard', hand, pick });
   });
   for (let from = 0; from < state.board.length; from++) {

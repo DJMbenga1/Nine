@@ -64,9 +64,8 @@ interface Choice {
 
 function choose(state: GameState, geometry: BoardGeometry, at: number[][]): { result: ActionResult; predicted: number | null } | null {
   let best: Choice | null = null;
-  const targets = placementTargets(state);
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of targets) {
+    for (const pos of placementTargets(state, index)) {
       const points = previewPlace(state, index, pos)?.points ?? 0;
       if (!best || points > best.points) best = { points, play: () => placeStone(state, index, pos) };
     }
@@ -81,7 +80,7 @@ function choose(state: GameState, geometry: BoardGeometry, at: number[][]): { re
   if (best && best.points > 0) return { result: best.play(), predicted: best.points };
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {
-    for (const pos of targets) {
+    for (const pos of placementTargets(state, index)) {
       const score = develop(state, geometry, at, state.hand[index], pos);
       if (!placement || score > placement.score) placement = { score, play: () => placeStone(state, index, pos) };
     }
