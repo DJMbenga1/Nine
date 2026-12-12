@@ -193,7 +193,7 @@ describe('the Omen schedule', () => {
           if (measure.omens.some((id) => OMEN_DEFS[id].board)) continue;
           const [least, most] = afflictionBudget(points, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
           expect(measure.report.budget).toBeGreaterThanOrEqual(least);
-          if (!measure.report.reduced && round >= 7) {
+          if (!measure.report.reduced && measure.report.budget >= 2) {
             expect(measure.afflictions.length).toBeGreaterThanOrEqual(2);
           }
           expect(measure.afflictions.length).toBeLessThanOrEqual(round >= 4 ? 3 : 2);
@@ -400,18 +400,21 @@ describe('board-aware generation', () => {
     expect(reduced / measures).toBeLessThan(0.05);
   });
 
-  it('draws every Affliction kind and mixes kinds as early as Measure II', () => {
-    const seen = new Set<string>();
-    let mixed = 0;
-    for (let seed = 1; seed <= 250; seed++) {
-      const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      const measure = prepareMeasure(source, 2);
-      for (const kind of measure.afflictions) seen.add(kind);
-      if (measure.afflictions.length > 1) mixed++;
+  it('draws varied Measure II combinations from the full pool on every board', () => {
+    for (const boardId of BOARD_IDS) {
+      const seen = new Set<string>();
+      const mixes = new Set<string>();
+      for (let seed = 1; seed <= 250; seed++) {
+        const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+        const { afflictions } = prepareMeasure(source, 2);
+        expect(afflictions).toHaveLength(2);
+        for (const kind of afflictions) seen.add(kind);
+        mixes.add([...afflictions].sort().join(','));
+      }
+      expect([...seen].sort()).toEqual([...AFFLICTION_KINDS].sort());
+      expect(mixes.size).toBeGreaterThan(30);
+      expect(mixes).toContain('binding,dormant');
     }
-    expect([...seen].sort()).toEqual([...AFFLICTION_KINDS].sort());
-    expect(mixed).toBeGreaterThan(0);
-    expect(mixed).toBeLessThan(250);
   });
 
   it('sizes the Omens that act on the board', () => {

@@ -41,7 +41,6 @@ export interface AfflictionStep {
   /** Below 1, a seeded roll decides whether the Measure carries it at all. Left out, it always does. */
   chance?: number;
   range?: readonly [number, number];
-  pairChance?: number;
   tripleChance?: number;
 }
 
@@ -49,14 +48,14 @@ export interface AfflictionStep {
 export const CHALLENGE_CONFIG = {
   // Physical Omens supply their own marks instead of drawing a second overlay.
   afflictions: {
-    2: { severity: 'minor', range: [0.12, 0.17], pairChance: 0.55 },
-    3: { severity: 'minor', range: [0.14, 0.18], pairChance: 0.65 },
-    4: { severity: 'moderate', range: [0.17, 0.22], pairChance: 0.8, tripleChance: 0.15 },
-    5: { severity: 'moderate', range: [0.19, 0.24], pairChance: 0.9, tripleChance: 0.25 },
-    6: { severity: 'moderate', range: [0.19, 0.24], pairChance: 0.9, tripleChance: 0.25 },
-    7: { severity: 'severe', range: [0.23, 0.29], pairChance: 1, tripleChance: 0.4 },
-    8: { severity: 'final', range: [0.27, 0.33], pairChance: 1, tripleChance: 0.65 },
-    9: { severity: 'final', range: [0.29, 0.36], pairChance: 1, tripleChance: 0.8 },
+    2: { severity: 'minor', range: [0.12, 0.17] },
+    3: { severity: 'minor', range: [0.14, 0.18] },
+    4: { severity: 'moderate', range: [0.17, 0.22], tripleChance: 0.15 },
+    5: { severity: 'moderate', range: [0.19, 0.24], tripleChance: 0.25 },
+    6: { severity: 'moderate', range: [0.19, 0.24], tripleChance: 0.25 },
+    7: { severity: 'severe', range: [0.23, 0.29], tripleChance: 0.4 },
+    8: { severity: 'final', range: [0.27, 0.33], tripleChance: 0.65 },
+    9: { severity: 'final', range: [0.29, 0.36], tripleChance: 0.8 },
   } as Partial<Record<number, AfflictionStep>>,
   /** Share of the board's points each severity touches, low to high. */
   budgets: {
@@ -96,7 +95,7 @@ export const CHALLENGE_CONFIG = {
   introduced: {} as Partial<Record<AfflictionKind, number>>,
   /**
    * How often each kind is drawn, against 1 for the older kinds: Stained Glass most, then Color
-   * Lock, Discord and Alternation. A pair or triple weighs the product of its kinds.
+   * Lock, Discord and Alternation.
    */
   weights: { stained: 0.9, locked: 0.7, discord: 0.5, alternating: 0.35 } as Partial<Record<AfflictionKind, number>>,
   /** No more than this many marks of one color on a Measure (or a third of them, on a large budget), so no color is singled out. */
@@ -337,46 +336,6 @@ export function budgetCounts(points: number, range: readonly [number, number]): 
 
 /* ───────────── generation ───────────── */
 
-/** Kinds that make one coherent spatial problem together. */
-const PAIRS: readonly (readonly [AfflictionKind, AfflictionKind])[] = [
-  ['sealed', 'severance'],
-  ['seal', 'sealed'],
-  ['seal', 'severance'],
-  ['fracture', 'binding'],
-  ['dormant', 'insulated'],
-  ['dormant', 'sealed'],
-  ['fracture', 'severance'],
-  ['unstable', 'severance'],
-  ['unstable', 'seal'],
-  ['binding', 'insulated'],
-  ['seal', 'dormant'],
-  ['unstable', 'binding'],
-  // The color kinds, each with the kinds it makes one clear problem with. Never two color kinds, and
-  // never a hard restriction stacked on another: no lock with a Sealed Point or a Binding, no Discord
-  // across a Severance, no Alternation beside Instability (two clocks), no glass beside a Discord.
-  ['stained', 'severance'],
-  ['stained', 'binding'],
-  ['stained', 'seal'],
-  ['stained', 'insulated'],
-  ['locked', 'severance'],
-  ['locked', 'insulated'],
-  ['locked', 'fracture'],
-  ['discord', 'binding'],
-  ['discord', 'sealed'],
-  ['discord', 'dormant'],
-  ['alternating', 'dormant'],
-  ['alternating', 'insulated'],
-];
-
-// Late combinations mix movement, timing and scoring without stacking permanent closures.
-const TRIPLES: readonly (readonly AfflictionKind[])[] = [
-  ['fracture', 'binding', 'insulated'],
-  ['unstable', 'severance', 'seal'],
-  ['seal', 'fracture', 'binding'],
-  ['binding', 'insulated', 'dormant'],
-  ['stained', 'fracture', 'insulated'],
-];
-
 interface Overlay {
   sealed: number[];
   severed: [number, number][];
@@ -422,12 +381,9 @@ function pickWeighted<T>(rng: Rng, items: readonly T[], weight: (item: T) => num
   return { rng: drawn.rng, item: items[items.length - 1] };
 }
 
-const groupWeight = (group: readonly AfflictionKind[]) => group.reduce((product, kind) => product * weightOf(kind), 1);
-
-/** Choose a theme and split the budget between its kinds. */
+/** Draw distinct kinds from the eligible pool and divide the budget among them. */
 function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, round: number | null, step?: AfflictionStep): { rng: Rng; request: Request } {
-  let cursor = rng;
-  const pool = AFFLICTION_KINDS.filter((kind) => {
+  let pool = AFFLICTION_KINDS.filter((kind) => {
     if (round !== null && !introducedBy(kind, round)) return false;
     if (sup.fixed && (kind === 'binding' || kind === 'severance' || kind === 'fracture')) return false;
     if (sup.resonance && kind === 'insulated') return false;
@@ -435,28 +391,25 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
     if (sup.vanishing && (kind === 'sealed' || kind === 'seal' || kind === 'unstable' || kind === 'fracture')) return false;
     return true;
   });
-  const pairs = PAIRS.filter(([a, b]) => pool.includes(a) && pool.includes(b));
-  const roll = nextRng(cursor);
-  cursor = roll.rng;
-  if (budget >= 3 && roll.value < (step?.tripleChance ?? 0)) {
-    const triples = TRIPLES.filter((group) => group.every((kind) => pool.includes(kind)));
-    if (triples.length) {
-      const chosen = pickWeighted(cursor, triples, groupWeight);
-      const parts = chosen.item.map((kind, i) => ({ kind, units: Math.floor((budget + 2 - i) / 3) }));
-      return { rng: chosen.rng, request: { severity, parts } };
-    }
-  }
-  if (budget >= 2 && pairs.length > 0 && roll.value < (step?.pairChance ?? CHALLENGE_CONFIG.pairChance[severity])) {
-    const chosen = pickWeighted(cursor, pairs, groupWeight);
+  const roll = nextRng(rng);
+  let cursor = roll.rng;
+  const pairChance = round === null ? CHALLENGE_CONFIG.pairChance[severity] : 1;
+  const count = Math.min(budget, roll.value < (step?.tripleChance ?? 0) ? 3 : roll.value < pairChance ? 2 : 1);
+  const kinds: AfflictionKind[] = [];
+  for (let index = 0; index < count && pool.length > 0; index++) {
+    const chosen = pickWeighted(cursor, pool, weightOf);
     cursor = chosen.rng;
-    const first = Math.min(budget - 1, Math.ceil(budget * 0.6));
-    return {
-      rng: cursor,
-      request: { severity, parts: [{ kind: chosen.item[0], units: first }, { kind: chosen.item[1], units: budget - first }] },
-    };
+    kinds.push(chosen.item);
+    // Keep one color rule per Measure so the board stays readable.
+    pool = COLOR_KINDS.includes(chosen.item)
+      ? pool.filter((kind) => !COLOR_KINDS.includes(kind))
+      : pool.filter((kind) => kind !== chosen.item);
   }
-  const chosen = pickWeighted(cursor, pool, weightOf);
-  return { rng: chosen.rng, request: { severity, parts: [{ kind: chosen.item, units: budget }] } };
+  const parts = kinds.map((kind, index) => ({
+    kind,
+    units: Math.floor((budget + kinds.length - 1 - index) / kinds.length),
+  }));
+  return { rng: cursor, request: { severity, parts } };
 }
 
 function edgeKey(a: number, b: number): string {
