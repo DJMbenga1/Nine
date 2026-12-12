@@ -121,7 +121,11 @@ export function layerKey(measure: MeasureChallenge | null, board: readonly (Ston
     measure.seals.map((seal) => `${seal.pos}${seal.kind}${seal.open ? 'o' : ''}`).join('.'),
     measure.vanished.join('.'),
     measure.cracked.join('.'),
-    measure.dormant.length + measure.bound.length + measure.insulated.length + measure.fracture.length + measure.unstable.length,
+    measure.dormant.join('.'),
+    measure.bound.join('.'),
+    measure.insulated.join('.'),
+    measure.fracture.join('.'),
+    measure.unstable.join('.'),
     measure.unstable.length ? measure.steps : '',
     board.map((stone) => (stone ? 1 : 0)).join(''),
   ].join('|');

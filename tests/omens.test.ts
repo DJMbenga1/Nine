@@ -23,7 +23,7 @@ import {
   ruleContext,
   ruleKey,
 } from '../src/omens';
-import { boardLayer, discSigns, inspectMarkup, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
+import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
 const CLEAN = /NaN|undefined|Infinity|null/;
@@ -251,4 +251,11 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const after = ruleContext(plain, ['hourglass'], [[], []], emptyFormationLevels(1), 'astrolabe');
     expect(ruleKey(before)).not.toBe(ruleKey(after));
   });
+});
+
+it('redraws when an Affliction moves or changes kind within a Measure', () => {
+  const measure: MeasureChallenge = { ...clearMeasure(4), kind: 'affliction', bound: [2], afflictions: ['binding'] };
+  const key = layerKey(measure, []);
+  expect(layerKey({ ...measure, bound: [3] }, [])).not.toBe(key);
+  expect(layerKey({ ...measure, bound: [], dormant: [2], afflictions: ['dormant'] }, [])).not.toBe(key);
 });
