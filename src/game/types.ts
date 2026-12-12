@@ -583,6 +583,39 @@ export interface GameState {
   challenge: ChallengeState;
   /** The practitioner's leanings this Attempt, read by the Workshop. Missing on older states: none yet. */
   affinity?: Affinity;
+  /** The largest single action of the Measure being played. Missing on older states: none yet. */
+  roundBestExact?: string;
+  /** The last Measure kept, as it closed: shown over the table, and again from the Workshop. */
+  lastMeasure?: MeasureRecord | null;
+}
+
+/**
+ * A kept Measure as it stood when it closed: the board and hand before the stones went back to the bag,
+ * and the figures that kept it. It is a record only; nothing reads it to play.
+ */
+export interface MeasureRecord {
+  round: number;
+  endless: boolean;
+  board: (Stone | null)[];
+  hand: Stone[];
+  /** The Measure's score and target, exact. */
+  score: string;
+  target: string;
+  actionsLeft: number;
+  mills: number;
+  doubles: number;
+  /** Formations completed in this Measure. */
+  formations: FormationLevels;
+  /** The largest single action of the Measure, exact. */
+  best: string;
+  /** Paid for keeping the Measure, including `spare`, the part paid for actions left. */
+  reward: number;
+  spare: number;
+  /** Paid by an Omen overcome, and the relic offers it added to the case. */
+  omenMoney: number;
+  omenRelics: number;
+  /** The Measure's challenge as it ended: its Omens, Afflictions and opened Seals. */
+  measure: MeasureChallenge | null;
 }
 
 export interface StonePart {

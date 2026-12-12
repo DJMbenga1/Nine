@@ -2048,9 +2048,7 @@ svg.tally { height: 20px; }
 .den-side .notice-key { white-space: nowrap; padding: 3px 10px; font-size: 12.5px; }
 .den-side .notice-head b { font-size: 16px; }
 .den-side .notice-sign .omen-sign { width: 44px; padding: 5px; }
-.den-earned { margin: 0; text-align: right; font-family: var(--hand); font-weight: 600; font-size: 20px; line-height: 1.05; color: var(--bone); }
-.den-earned b { color: var(--gilt); }
-.den-earned span { font-size: 17px; color: var(--vellum); }
+.den-side .key.kept-key { font-size: 13.5px; padding: 7px 14px 6px; }
 .den-side .key.lever { font-size: 15px; padding: 10px 16px 8px; }
 /* The restock key: the fee for the next one is written on its tag, and rises each time. */
 .key.restock-key { display: inline-flex; align-items: center; gap: 10px; padding: 7px 10px 6px 18px; font-size: 14px; }
@@ -2546,6 +2544,8 @@ svg.tally { height: 20px; }
 .reckon-slip:hover, .reckon-slip:focus-visible { outline: none; transform: rotate(0deg) translateY(-1px); background-color: var(--gilt); }
 
 .stage { position: relative; }
+/* The frame is a layer of its own, so the open record lifts the whole stage above the hand beside it. */
+.stage.record-open { z-index: 13; }
 .hurry-hint {
   position: absolute;
   left: 50%;
@@ -2614,6 +2614,117 @@ svg.tally { height: 20px; }
 .reckon-purse b { font-family: var(--figure); color: var(--lacquer); }
 .reckon-foot { margin: 16px 0 0; font-style: italic; font-size: 14px; color: var(--umber); }
 .reckon-sheet .ribbon { top: 0; bottom: auto; right: 26px; height: 86px; }
+
+/*
+ * The record of a kept Measure, over the board it was kept on. Open, the board under it lies beneath one
+ * thin wash of lacquer; folded, it is a slip pinned across the foot of the frame, and the board is clear.
+ */
+.measure-record {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  pointer-events: none;
+}
+.measure-record[hidden] { display: none; }
+.measure-record:not(.folded)::before { content: ""; position: absolute; inset: 20px; background: rgba(23, 18, 13, 0.5); }
+.measure-record > * { position: relative; pointer-events: auto; }
+.measure-record.arriving > *, .measure-record.arriving::before { animation: kept-in 420ms ease both; }
+@keyframes kept-in { from { opacity: 0; } }
+
+.kept-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(470px, calc(var(--face) * 0.88));
+  max-height: calc(var(--face) - 16px);
+  padding: 16px 26px 16px;
+  transform: rotate(-0.4deg);
+}
+/* Only the figures scroll, on a small board: the two keys stay in reach at the foot of the sheet. */
+.kept-body { min-height: 0; overflow-y: auto; }
+.kept-sheet .hand-eyebrow { font-size: 19px; }
+.kept-sheet .hand-title { margin: 0 0 12px; font-size: clamp(32px, calc(var(--face) * 0.062), 44px); }
+.kept-challenge { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-family: var(--text); font-size: 15px; line-height: 1.2; color: var(--umber); }
+.kept-challenge .omen-sign { flex: none; width: 30px; padding: 3px; background-color: var(--lacquer); }
+.kept-challenge b { font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--lacquer); }
+.kept-challenge i { font-family: var(--hand); font-style: normal; font-size: 16px; color: var(--oxblood); }
+.kept-score { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 0; font-family: var(--figure); color: var(--lacquer); }
+.kept-score > b { font-weight: 700; font-size: clamp(36px, calc(var(--face) * 0.072), 52px); line-height: 1; }
+.kept-score > span { font-weight: 500; font-size: 22px; color: var(--umber); }
+.kept-score i { font-family: var(--flavor); font-size: 18px; }
+.kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
+.kept-figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 7px 0 6px;
+  border-top: 1px dashed rgba(59, 42, 29, 0.45);
+  border-bottom: 1px dashed rgba(59, 42, 29, 0.45);
+  text-align: center;
+}
+.kept-figures dt { font-family: var(--label); font-size: 12.5px; letter-spacing: 0.08em; color: var(--umber); }
+.kept-figures dd { margin: 0; font-family: var(--figure); font-weight: 700; font-size: 22px; line-height: 1.15; color: var(--lacquer); }
+.kept-sheet h4 { margin: 10px 0 2px; font-family: var(--label); font-weight: 400; font-size: 13.5px; letter-spacing: 0.1em; color: var(--oxblood); }
+.kept-forms { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; }
+.kept-forms h4 { flex: none; margin: 0; }
+.kept-purse-head { display: flex; justify-content: space-between; align-items: baseline; }
+.kept-purse-head b { font-family: var(--figure); font-weight: 700; font-size: 16px; letter-spacing: 0; color: var(--lacquer); }
+.kept-formations { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-family: var(--text); font-size: 16px; line-height: 1.3; color: var(--lacquer); }
+.kept-formations i { font-family: var(--hand); font-style: normal; font-size: 17px; color: var(--oxblood); }
+.kept-none { margin: 0; font-family: var(--text); font-style: italic; font-size: 15px; color: var(--umber); }
+.kept-purse { list-style: none; margin: 0; padding: 0; font-family: var(--hand); font-size: 18px; line-height: 1.25; color: var(--lacquer); }
+.kept-purse li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.kept-purse b { font-family: var(--figure); font-size: 16px; }
+.kept-purse .note { font-size: 16px; color: var(--umber); }
+.kept-purse .now { margin-top: 3px; padding-top: 2px; border-top: 1px dashed rgba(59, 42, 29, 0.45); color: var(--umber); }
+.kept-purse .now b { color: var(--lacquer); }
+.kept-keys { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.kept-keys .key { font-size: 14px; padding: 9px 16px 7px; }
+
+/* Folded: a bone slip across the foot of the frame, with the way on beside it. */
+.measure-record.folded { place-items: end center; padding: 0; }
+.kept-slip { display: flex; align-items: center; gap: 12px; transform: translateY(50%); }
+.kept-unfold {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 5px 14px 4px;
+  border: 0;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  text-align: left;
+  box-shadow: 0 0 0 1px var(--lacquer), 4px 5px 0 var(--shade);
+  transform: rotate(-1deg);
+  cursor: pointer;
+}
+.kept-slip-name { font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; }
+.kept-slip-figures { font-family: var(--figure); font-weight: 700; font-size: 18px; }
+.kept-slip-figures i { font-family: var(--flavor); font-weight: 400; font-size: 14px; color: var(--umber); }
+.kept-slip-open { grid-column: 1 / -1; font-family: var(--hand); font-size: 16px; line-height: 1; color: var(--oxblood); }
+.kept-unfold:hover, .kept-unfold:focus-visible { outline: none; background-color: var(--gilt); background-image: var(--tex-gilt); transform: rotate(0deg); }
+.kept-slip .key { font-size: 14px; padding: 9px 16px 7px; }
+/* A short window makes a small board: the record closes up so it fits without scrolling. */
+@media (max-height: 820px) {
+  .kept-sheet { padding: 12px 22px 12px; }
+  .kept-sheet .hand-eyebrow { font-size: 17px; }
+  .kept-sheet .hand-title { margin-bottom: 8px; font-size: 30px; }
+  .kept-challenge { margin-bottom: 0; }
+  .kept-score > b { font-size: 34px; }
+  .kept-margin { margin-bottom: 4px; font-size: 17px; }
+  .kept-figures { padding: 4px 0 3px; }
+  .kept-figures dd { font-size: 19px; }
+  .kept-forms { margin-top: 6px; }
+  .kept-sheet h4 { margin-top: 6px; }
+  .kept-purse { font-size: 16.5px; line-height: 1.15; }
+  .kept-keys { margin-top: 8px; }
+  .kept-keys .key { padding: 7px 14px 6px; }
+}
 
 .tempo-choice { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .tempo-choice .toggle { min-width: 0; }
@@ -3103,7 +3214,6 @@ body.debug-on .den-side { right: 276px; }
   .den-left, .den-side { position: relative; left: auto; right: auto; bottom: auto; width: min(440px, 100%); }
   .cull-card { transform: none; }
   .den-side { align-items: center; }
-  .den-earned { text-align: center; }
   .cabinet-bay { grid-template-columns: 1fr; }
   .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .notebook { grid-template-columns: 1fr; }
@@ -3206,6 +3316,20 @@ body.debug-on .den-side { right: 276px; }
   .bay { padding: 40px 10px 12px; }
   .bay:nth-child(even) { box-shadow: none; }
   .bay:nth-child(n + 2) { border-top: 4px solid var(--umber); }
+  /*
+   * On a phone the board is too small to hold the record: open, it runs on past the foot of the board;
+   * folded, the slip and the way on sit below it, and the hand steps down to make room.
+   */
+  .measure-record:not(.folded) { bottom: auto; min-height: 100%; place-items: start center; padding: 10px 6px; }
+  .measure-record:not(.folded)::before { bottom: 20px; }
+  .kept-sheet { width: 100%; max-height: none; padding: 12px 16px 14px; }
+  .kept-body { overflow: visible; }
+  .kept-sheet .hand-title { font-size: 30px; }
+  .kept-figures dt { font-size: 11px; letter-spacing: 0.04em; }
+  .measure-record.folded { top: 100%; bottom: auto; place-items: start center; }
+  .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }
+  .stage.record-folded { margin-bottom: 112px; }
+  .kept-slip-name, .kept-slip-figures { white-space: nowrap; }
 }
 
 /* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */

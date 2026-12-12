@@ -55,7 +55,7 @@ import {
   upgradeStone,
 } from './game/game';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, GameState, InstrumentId, MeasureChallenge, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
@@ -159,6 +159,13 @@ interface Session {
   inspected: Map<string, MeasureChallenge>;
   /** Debug: the last schedule simulation. */
   simulated: string;
+  /**
+   * The record of the Measure just kept, over its board: folded to a slip or open, whether it was brought
+   * back from the Workshop, and when it appeared (a key pressed in the same instant does not skip it).
+   */
+  record: { folded: boolean; from: 'table' | 'workshop'; at: number } | null;
+  /** His line for coming back up from the record, said once the Workshop is in view again. */
+  backLine: string | null;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -219,6 +226,8 @@ const session: Session = {
   inspect: null,
   inspected: new Map(),
   simulated: '',
+  record: null,
+  backLine: null,
 };
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
@@ -400,6 +409,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (next === game) return;
     session.ledgerOpen = false;
     session.shownScore = next.scoreExact || String(next.score);
+    session.game = next;
+    openRecord('table');
     adopt(next);
   },
   buyStone(offer) {
@@ -600,7 +611,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   idle() {
     // He drifts off at most twice a visit, and only if the room has been quiet for a while.
-    if (session.game?.phase !== 'shop' || session.leaving || session.peculiar >= 2 || !quiet(12000) || Math.random() > 0.45) return;
+    if (session.game?.phase !== 'shop' || session.record || session.leaving || session.peculiar >= 2 || !quiet(12000) || Math.random() > 0.45) return;
     session.peculiar += 1;
     const line = voice.line('peculiar');
     speak(line, 3200, true);
@@ -608,8 +619,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   leave() {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || session.leaving) return;
+    if (!game || game.phase !== 'shop' || session.leaving || session.record) return;
     session.leaving = true;
+    session.backLine = null;
     session.picking = null;
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
@@ -713,13 +725,75 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     sound.page();
     paint();
     // In the Workshop he has something to say about what is on the sheet.
-    const occasion = game.phase === 'shop' ? omenOccasion(game) : null;
+    const occasion = game.phase === 'shop' && !session.record ? omenOccasion(game) : null;
     if (occasion && quiet(3000)) speak(voice.line(occasion), 2600);
+  },
+  record(step) {
+    const game = session.game;
+    if (step === 'open') {
+      // From the Workshop: down to the table again, where the Measure's record lies over its board.
+      if (!game || game.phase !== 'shop' || game.lastMeasure?.round !== game.round) return;
+      if (session.record || session.leaving || session.restocking || session.picking || session.animating) return;
+      session.record = { folded: false, from: 'workshop', at: performance.now() };
+      closeSheets();
+      sound.page();
+      paint();
+      return;
+    }
+    const record = session.record;
+    if (!record || !recordShowing()) return;
+    if (step === 'fold' || step === 'unfold') {
+      session.record = { ...record, folded: step === 'fold' };
+      sound.page();
+      paint();
+      return;
+    }
+    // On: up to the Workshop, back up to it, or after the Ninth to the closing record.
+    if (performance.now() - record.at < RECORD_GRACE_MS || swallowed()) return;
+    session.record = null;
+    closeSheets();
+    if (game?.phase === 'victory') {
+      session.screen = 'victory';
+      paint();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (record.from === 'workshop') session.backLine = voice.line('back');
+    paint();
   },
   debugChallenge(command) {
     debugChallenge(command);
   },
 });
+
+/** A key pressed this soon after the record appears (a Space still held from hurrying, say) does not go on from it. */
+const RECORD_GRACE_MS = 450;
+
+/** The record of the Measure just kept, if the table is holding on it. */
+function recordShowing(): MeasureRecord | null {
+  const game = session.game;
+  if (!session.record || !game || session.screen !== 'play') return null;
+  if (game.phase !== 'shop' && game.phase !== 'victory') return null;
+  const kept = game.lastMeasure;
+  return kept && kept.round === game.round && kept.endless === game.endless ? kept : null;
+}
+
+/** Lay the record of the Measure just kept over its board. */
+function openRecord(from: 'table' | 'workshop') {
+  const game = session.game;
+  if (!game || (game.phase !== 'shop' && game.phase !== 'victory') || game.lastMeasure?.round !== game.round) return;
+  session.record = { folded: false, from, at: performance.now() };
+  sound.page();
+}
+
+/** Every sheet, tray and book laid over the table or the counter is put away. */
+function closeSheets() {
+  session.inspect = null;
+  session.bagOpen = false;
+  session.ledgerOpen = false;
+  session.caseOpen = false;
+  session.sheetOpen = false;
+}
 
 window.addEventListener('keydown', (event) => {
   if (event.key === '`' || event.code === 'Backquote') {
@@ -791,6 +865,7 @@ function setMenu(page: Model['menu']): void {
 
 function toStudy(): void {
   session.menu = null;
+  session.record = null;
   music.stop();
   session.screen = 'title';
   paint();
@@ -885,6 +960,8 @@ function newRun(seed?: number) {
   session.inspect = null;
   session.inspected.clear();
   session.omenRead = '';
+  session.record = null;
+  session.backLine = null;
   clearSelection();
   clearFx();
   paint();
@@ -939,7 +1016,7 @@ function geometry(): BoardGeometry {
 function adopt(next: GameState) {
   session.game = next;
   session.bagOpen = false;
-  if (next.phase === 'victory') session.screen = 'victory';
+  if (next.phase === 'victory') session.screen = recordShowing() ? 'play' : 'victory';
   else if (next.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
   if (!session.animating) session.shownScore = next.scoreExact || String(next.score);
@@ -1044,7 +1121,9 @@ async function resolve(result: ActionResult) {
   session.hurryHint = false;
   session.snap = null;
   clearFx();
-  if (session.game?.phase === 'victory') session.screen = 'victory';
+  // A kept Measure: its record lies over the board it was kept on, before the way up to the Workshop.
+  if (result.outcome === 'win') openRecord('table');
+  if (session.game?.phase === 'victory' && !session.record) session.screen = 'victory';
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
   session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
@@ -1502,8 +1581,10 @@ function speak(line: string, hold = 2200, urgent = false) {
 
 function present(): Model {
   const game = session.game;
-  const board = session.snap?.board ?? game?.board ?? [];
-  const hand = session.snap?.hand ?? game?.hand ?? [];
+  // While its record shows, the table holds on the Measure just kept: its board and hand as they stood.
+  const kept = recordShowing();
+  const board = session.snap?.board ?? kept?.board ?? game?.board ?? [];
+  const hand = session.snap?.hand ?? kept?.hand ?? game?.hand ?? [];
   const phase = game?.phase ?? 'none';
   const playingNow = !!game && phase === 'playing' && !session.animating;
   const legal = legalTargets(game, playingNow);
@@ -1540,7 +1621,7 @@ function present(): Model {
     menu: session.screen === 'play' ? session.menu : null,
     quip: session.quip,
     chain: session.chain,
-    greeting: game?.phase === 'shop' ? arrive(game) : null,
+    greeting: game?.phase === 'shop' && !kept ? session.backLine ?? arrive(game) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     freeService: !!game && game.relics.includes('the-bargain') && !game.memory.bargain,
     relics: game?.relics ?? [],
@@ -1592,7 +1673,14 @@ function present(): Model {
     instrumentId: game?.instrumentId ?? session.choice.instrument,
     instrument: game?.instrument ?? emptyInstrument(),
     awake: session.awake,
-    challenge: challengeOf(game),
+    challenge: challengeOf(game, kept),
+    record: kept && session.record ? {
+      measure: kept,
+      folded: session.record.folded,
+      onward: game?.phase === 'victory' ? 'victory' : session.record.from === 'workshop' ? 'return' : 'workshop',
+      purse: game?.money ?? 0,
+    } : null,
+    recordable: game?.phase === 'shop' && !kept && game.lastMeasure?.round === game.round && game.lastMeasure.endless === game.endless,
     challengeDump: challengeDump(game),
     metOmens: session.screen === 'codex' ? [...metOmens()] : [],
   };
@@ -1760,6 +1848,8 @@ function inspectMeasure(game: GameState, round: number): MeasureChallenge | null
   if (!challenge) return null;
   const live = measureOf(game);
   if (game.phase === 'playing' && live && live.round === round) return live;
+  const kept = recordShowing();
+  if (kept?.measure && kept.measure.round === round) return kept.measure;
   if (challenge.upcoming && challenge.upcoming.round === round) return challenge.upcoming;
   if (!challenge.revealed.includes(round) || challenge.overcome.includes(round) || round < game.round) return null;
   const key = `${game.seed}:${round}:${game.boardId}:${challenge.schedule.join(',')}:${challenge.combinedFrom}:${challenge.enabled}`;
@@ -1792,10 +1882,10 @@ function socketsOf(game: GameState): OmenSocket[] {
   }));
 }
 
-function challengeOf(game: GameState | null): ChallengeModel {
+function challengeOf(game: GameState | null, kept: MeasureRecord | null = null): ChallengeModel {
   const challenge = game?.challenge;
   if (!game || !challenge) return NO_CHALLENGE;
-  const live = game.phase === 'playing' ? measureOf(game) : null;
+  const live = game.phase === 'playing' ? measureOf(game) : kept?.measure ?? null;
   const coming = game.phase === 'shop' ? game.round + 1 : game.round;
   const laterRound = challenge.revealed.filter((round) => round > coming && !challenge.overcome.includes(round)).sort((a, b) => a - b)[0];
   const inspect = session.inspect != null ? inspectMeasure(game, session.inspect) : null;
@@ -1803,7 +1893,7 @@ function challengeOf(game: GameState | null): ChallengeModel {
   const met = omens.length ? metOmens() : null;
   return {
     measure: live,
-    closed: live ? [...closedNow(game)] : [],
+    closed: live ? [...closedNow(kept ? { ...game, board: kept.board } : game)] : [],
     upcoming: game.phase === 'shop' ? challenge.upcoming : null,
     later: laterRound != null ? { round: laterRound, omens: omensAt(challenge, game.seed, laterRound), tier: tierAt(laterRound) ?? 'final' } : null,
     sockets: socketsOf(game),

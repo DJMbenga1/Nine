@@ -362,3 +362,17 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
     ${after}
   </div>`;
 }
+
+/**
+ * One line for the record of a kept Measure: the Omen it overcame, or the Afflictions it was kept under.
+ * Nothing for an ordinary Measure.
+ */
+export function recordChallengeMarkup(measure: MeasureChallenge | null): string {
+  if (!measure || measure.kind === 'clear') return '';
+  if (measure.kind === 'omen') {
+    return `<p class="kept-challenge omen">${signs(measure.omens)}<span>Overcame <b>${omenNames(measure.omens)}</b> <i>${tierLabel(measure)}</i></span></p>`;
+  }
+  const entries = legend(measure);
+  const kinds = entries.map((entry) => `${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`).join(' · ');
+  return `<p class="kept-challenge affliction"><span>Kept under ${severityWords(measure).replace(/^A/, 'a')}${kinds ? `: ${kinds}` : ''}</span></p>`;
+}

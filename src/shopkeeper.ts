@@ -14,6 +14,7 @@ export type Occasion =
   | 'bought'
   | 'short'
   | 'restock'
+  | 'back'
   | 'leave'
   | 'early'
   | 'third'
@@ -95,6 +96,15 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'I keep a few more at the back.',
     'Here. These have been waiting a while.',
     'Oh, I meant to show you these.',
+  ],
+  // Back up from the table after looking again at the Measure just kept. Plain and glad, and never
+  // a word about what was seen there.
+  back: [
+    'Welcome back.',
+    'Ah, there you are.',
+    'Oh, hello again.',
+    'I kept everything just as it was.',
+    'Good. I find it helps to look twice.',
   ],
   short: [
     'Perhaps another time.',

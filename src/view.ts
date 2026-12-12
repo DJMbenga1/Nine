@@ -43,7 +43,7 @@ import { measureDial, tableProps } from './art/props';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
@@ -56,7 +56,7 @@ import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, BoardId, Color, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -189,10 +189,25 @@ export interface Model {
   awake: boolean;
   /** The Omens and Afflictions, as the table, the Workshop and the records show them. */
   challenge: ChallengeModel;
+  /** The record of the Measure just kept, laid over its board while the table holds on it; null otherwise. */
+  record: RecordModel | null;
+  /** In the Workshop: the Measure just kept has a record that can be looked at again. */
+  recordable: boolean;
   /** The debug panel's account of the challenge state. Empty unless debugging. */
   challengeDump: string;
   /** The Omens this player has met in any Attempt; the Codex names only these. */
   metOmens: readonly string[];
+}
+
+/** The record of a kept Measure, as the table shows it over the board it was kept on. */
+export interface RecordModel {
+  measure: MeasureRecord;
+  /** Folded down to a slip at the foot of the board, so the board can be studied. */
+  folded: boolean;
+  /** Where its gilt key leads: up to the Workshop, back up to it, or on to the closing record after the Ninth. */
+  onward: 'workshop' | 'return' | 'victory';
+  /** The purse as it stands now. */
+  purse: number;
 }
 
 /** The debug panel's hand on the challenge. Never offered outside debug mode. */
@@ -299,6 +314,8 @@ export interface Hooks {
   dismissOmen(): void;
   /** Open the inspection sheet for a Measure, or close it. */
   inspect(round: number | null): void;
+  /** The record of the Measure just kept: fold it to a slip, open it again, go on from it, or bring it back from the Workshop. */
+  record(step: 'fold' | 'unfold' | 'onward' | 'open'): void;
   debugChallenge(command: DebugChallenge): void;
 }
 
@@ -415,6 +432,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let relicKey = '';
   let markKey = '';
   let overlayKey = '';
+  let recordKey = '';
   let pauseKey = '';
   let socketStamp = '';
   let plateStamp = '';
@@ -517,6 +535,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'case') hooks.openCase();
     else if (act === 'close-case') hooks.closeCase();
     else if (act === 'set-still') hooks.toggleStill();
+    else if (act === 'record-fold') hooks.record('fold');
+    else if (act === 'record-unfold') hooks.record('unfold');
+    else if (act === 'record-onward') hooks.record('onward');
+    else if (act === 'record-open') hooks.record('open');
     else if (act === 'codex-go') {
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
       hooks.cue('page');
@@ -1057,7 +1079,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateOmens(next);
     updateReckoning(next);
     const actions = root.querySelector('#actions') as HTMLElement;
-    const playing = next.phase === 'playing' || next.animating;
+    const playing = next.phase === 'playing' || next.animating || !!next.record;
     actions.textContent = playing ? String(next.actions) : '—';
     actions.classList.toggle('low', playing && next.actions <= 3);
     updatePegs(next, playing);
@@ -1097,6 +1119,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bag.disabled = next.animating || next.phase !== 'playing';
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
+    updateRecord(next);
     updateDen(next);
     updateOverlay(next);
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
@@ -1122,10 +1145,40 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
+  /**
+   * The record of the Measure just kept, over the board it was kept on. Folded, it is a slip at the foot
+   * of the board, and the board can be looked at freely: its stones, its marks and the last reckoning.
+   */
+  function updateRecord(next: Model) {
+    const host = root.querySelector('#measure-record') as HTMLElement | null;
+    if (!host) return;
+    const record = next.record;
+    const key = record ? `${record.measure.round}:${record.measure.endless}:${record.folded}:${record.onward}:${record.purse}:${next.boardId}` : '';
+    if (key === recordKey) return;
+    const wasFolded = recordKey.split(':')[2] === 'true';
+    const opened = !recordKey && !!record;
+    recordKey = key;
+    host.hidden = !record;
+    host.classList.toggle('folded', !!record?.folded);
+    host.classList.toggle('arriving', opened && !prefersStill());
+    host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name) : '';
+    // On a phone the open record runs past the board over the hand, so the stage is lifted above the
+    // flanks; the folded slip sits below the board, and the stage makes room for it.
+    const stage = root.querySelector('.stage');
+    stage?.classList.toggle('record-open', !!record && !record.folded);
+    stage?.classList.toggle('record-folded', !!record?.folded);
+    if (!record) return;
+    tip.hidden = true;
+    // The key that keeps the place: on to the Workshop when it first appears, back to the fold or the slip after.
+    const focus = record.folded ? '[data-act="record-unfold"]' : wasFolded ? '[data-act="record-fold"]' : '[data-act="record-onward"]';
+    requestAnimationFrame(() => (host.querySelector(focus) as HTMLElement | null)?.focus({ preventScroll: true }));
+  }
+
   function updateDen(next: Model) {
     const world = root.querySelector('.world') as HTMLElement | null;
     if (!world) return;
-    const inDen = !!next.shop && next.phase === 'shop' && !next.animating;
+    // While the record of the Measure just kept lies over its board, the table stays in view.
+    const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
     if (inDen) {
       const key = shopKey(next);
@@ -2883,6 +2936,7 @@ function playMarkup(model: Model): string {
               <div class="banner" hidden><span class="shout"></span></div>
               <p class="quip" hidden></p>
             </div>
+            <div class="measure-record" id="measure-record" hidden></div>
           </div>
           <p class="hurry-hint" id="hurry-hint" hidden>Space, Enter or a press on the table hurries this action</p>
         </div>
@@ -3390,6 +3444,58 @@ function reckoningMarkup(record: Reckoned): string {
   </div>`;
 }
 
+/**
+ * The record of a kept Measure, laid over its board: what it asked and what it scored, its largest action
+ * and its formations, and what it paid. Folded, a slip at the foot of the board with the way on.
+ */
+function keptMarkup(record: RecordModel, boardName: string): string {
+  const kept = record.measure;
+  const n = roman(kept.round);
+  const onward = record.onward === 'victory' ? 'To the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
+  const onwardKey = keyButton('record-onward', onward, 'gilt kept-onward');
+  if (record.folded) {
+    return `<div class="kept-slip">
+      <button type="button" class="kept-unfold" data-act="record-unfold" aria-label="Open the record of Measure ${n} again">
+        <span class="kept-slip-name">Measure ${n}, kept</span>
+        <span class="kept-slip-figures">${figure(kept.score, '')} <i>of</i> ${figure(kept.target, '')}</span>
+        <span class="kept-slip-open">open the record</span>
+      </button>
+      ${onwardKey}
+    </div>`;
+  }
+  const over = toBig(kept.score) - toBig(kept.target);
+  const margin = over > 0n ? `${figure(over, '')} beyond the target` : 'exactly on the target';
+  const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
+    .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
+  const earned = kept.reward + kept.omenMoney;
+  const parts = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0);
+  const relics = kept.omenRelics === 1 ? 'one more relic' : `${kept.omenRelics} more relics`;
+  return `<div class="kept-sheet page" role="dialog" aria-labelledby="kept-title">
+    <div class="kept-body">
+      <p class="hand-eyebrow">${boardName} · the record</p>
+      <h2 class="hand-title" id="kept-title">Measure ${n}, kept${underline(kept.round + 3)}</h2>
+      ${recordChallengeMarkup(kept.measure)}
+      <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span></p>
+      <p class="kept-margin">${margin}</p>
+      <dl class="kept-figures">
+        <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
+        <div><dt>Largest action</dt><dd>${figure(kept.best, '')}</dd></div>
+        <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
+      </dl>
+      <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
+      <h4 class="kept-purse-head">To the purse${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
+      <ul class="kept-purse">
+        <li><span>For keeping the Measure</span><b>$${kept.reward - kept.spare}</b></li>
+        ${kept.spare > 0 ? `<li><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
+        ${kept.omenMoney > 0 ? `<li><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
+        ${kept.omenRelics > 0 ? `<li class="note"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
+        <li class="now"><span>In the purse now</span><b>$${record.purse}</b></li>
+      </ul>
+    </div>
+    <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
+  </div>`;
+}
+
 /** A very long mill on the sheet: one row per stone, with how many times it played. */
 function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { kind: 'mill' }>['touches'] {
   const byStone = new Map<string, Extract<Beat, { kind: 'mill' }>['touches'][number]>();
@@ -3678,7 +3784,6 @@ function denWaresMarkup(model: Model): string {
     return `<span class="curio-plate${facts.kind === 'bonus' ? ' omen' : ''}"><b>${plate.title}</b><small>${plate.sub}</small></span>`;
   }).join('');
   const bays = wares.map((facts, index) => bayMarkup(facts, seed + index * 13 + facts.offer * 7)).join('');
-  const reward = model.challenge.reward > 0 ? `<br><span>the Omen paid $${model.challenge.reward} of it</span>` : '';
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">
       <div class="curio-rail" aria-hidden="true">${plates}</div>
       <div class="curio-shelf${wares.length > 4 ? ' crowded' : ''}" role="list" aria-label="The case">
@@ -3691,7 +3796,7 @@ function denWaresMarkup(model: Model): string {
     </div>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
-      <p class="den-earned">Measure ${roman(model.round)}, complete<br>you earned <b>$${model.lastReward}</b>${reward}</p>
+      ${model.recordable ? `<button type="button" class="key kept-key" data-act="record-open" aria-label="Go down to the table and look again at the record of Measure ${roman(model.round)}"><span>Measure ${roman(model.round)}'s record ↓</span></button>` : ''}
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>
       ${restockMarkup(model)}
       ${keyButton('leave', 'Return to the board ↓', 'gilt lever')}

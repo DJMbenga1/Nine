@@ -48,6 +48,7 @@ import type {
   Color,
   GameState,
   MeasureChallenge,
+  MeasureRecord,
   OmenId,
   OrdinaryColor,
   InstrumentId,
@@ -775,6 +776,7 @@ function beginRound(state: GameState): GameState {
     roundDoubles: 0,
     bestAtRoundStart: state.highestAction,
     bestExactAtRoundStart: state.highestExact,
+    roundBestExact: '0',
     lastReward: 0,
     phase: 'playing',
     shop: null,
@@ -913,6 +915,8 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
     ? { n: score.points, exact: score.exact }
     : { n: state.highestAction, exact: state.highestExact };
+  const roundBest = state.roundBestExact ?? '0';
+  const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   return {
     ...next,
     mastery,
@@ -928,6 +932,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
     ringsAwarded,
     formationCounts,
     roundFormationCounts,
+    roundBestExact,
     totalMills: state.totalMills + score.mills.length,
     roundMills: state.roundMills + score.mills.length,
     totalDoubles: state.totalDoubles + (score.double ? 1 : 0),
@@ -970,12 +975,40 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     lastReward: reward,
     challenge,
     affinity: bank(state.affinity),
+    lastMeasure: recordMeasure(state, measure, reward, omen),
   };
   const banked = bankStones(paid);
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
   return { state: openShop(banked), outcome: 'win' };
+}
+
+/** The Measure as it closes, before its stones go back to the bag: a record for the table and the Workshop. */
+function recordMeasure(
+  state: GameState,
+  measure: MeasureChallenge | null | undefined,
+  reward: number,
+  omen: { money: number; relics: number },
+): MeasureRecord {
+  return {
+    round: state.round,
+    endless: state.endless,
+    board: [...state.board],
+    hand: [...state.hand],
+    score: state.scoreExact || String(state.score),
+    target: goalOf(state),
+    actionsLeft: state.actions,
+    mills: state.roundMills,
+    doubles: state.roundDoubles,
+    formations: { ...state.roundFormationCounts },
+    best: state.roundBestExact ?? '0',
+    reward,
+    spare: Math.max(0, reward - clearReward(0)),
+    omenMoney: omen.money,
+    omenRelics: omen.relics,
+    measure: measure ?? null,
+  };
 }
 
 function bankStones(state: GameState): GameState {
