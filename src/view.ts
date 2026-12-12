@@ -426,6 +426,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let panSerial = 0;
   /** Ambient loops held while out of view or while the room is dark between storeys. */
   const held = new Set<Animation>();
+  /**
+   * The table's ambient loops, hushed while a long crescendo plays out (see hush()). Kept apart from
+   * `held`, which is the passage's, so the one never wakes what the other is holding.
+   */
+  const hushed = new Set<Animation>();
+  let hushing = false;
   let settling = false;
   let slackTimer = 0;
   let lastFlash = 0;
@@ -905,6 +911,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         millClass = millEls.map(() => 'mill');
         // The Workshop starts out of view, upstairs: its loops wait until you go there.
         held.clear();
+        hushed.clear();
+        hushing = false;
         panSerial++;
         requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
       } else screen.innerHTML = endMarkup(next);
@@ -1071,6 +1079,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateDen(next);
     updateOverlay(next);
+    // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
+    // once the action has played out, they all play on.
+    if (hushing) {
+      if (next.animating) hush();
+      else unhush();
+    }
     settleOffCamera();
   }
 
@@ -1223,6 +1237,38 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (target.closest('.den')) return 'den';
     if (target.closest('.track > .table')) return 'table';
     return null;
+  }
+
+  /**
+   * Once a crescendo is long enough to shake the case, the table's own loops hold still until the action
+   * has played out: the lamps, the rays, the loose letters, the rivets, the needles, the candle. A running
+   * loop has its element restyled on every frame, even one that ticks in steps, and at high strain that
+   * was a third of each frame's work just when the crescendo needed all of it. The crescendo's own
+   * effects carry the motion meanwhile; the Crescendo's counter is left alone.
+   */
+  function hush() {
+    hushing = true;
+    for (const anim of document.getAnimations()) {
+      if (!(anim instanceof CSSAnimation) || anim.playState !== 'running') continue;
+      const effect = anim.effect as KeyframeEffect | null;
+      const target = effect?.target;
+      if (!target || effect.getTiming().iterations !== Infinity) continue;
+      if (storeyOf(target) !== 'table' || target.closest('.bridge')) continue;
+      anim.pause();
+      hushed.add(anim);
+    }
+  }
+
+  function unhush() {
+    hushing = false;
+    for (const anim of hushed) {
+      const target = (anim.effect as KeyframeEffect | null)?.target ?? null;
+      if (!target?.isConnected || anim.playState !== 'paused') continue;
+      // If the table has gone out of view meanwhile, they wait with the rest of its loops.
+      if (atDen || performance.now() < panUntil) held.add(anim);
+      else anim.play();
+    }
+    hushed.clear();
   }
 
   function say(line: string, hold = 2600) {
@@ -1445,6 +1491,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       restart(bridge, 'punch');
     }
     if (still) return;
+    if (hit.chain >= 3 && !hushing) hush();
     ripples(hit.mills, grade, hit.milestone != null);
     if (hit.chain >= 3) flash(grade, hit.milestone != null);
     if (hit.chain >= 3) jolt(Math.min(1.25, 0.12 + grade * 0.2 + (hit.milestone ? 0.3 : 0)));
@@ -2931,10 +2978,11 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
 }
 
 function bridgeMarkup(): string {
-  const wires = [0, 1, 2, 3, 4, 5].map((i) => `<line class="bw" x1="0" x2="200" y1="${3 + i * 2.8}" y2="${3 + i * 2.8}" style="--k:${i}"/>`).join('');
+  // Hairlines rather than SVG lines: when they ring, each moves as its own small layer and asks for no layout.
+  const wires = [0, 1, 2, 3, 4, 5].map((i) => `<i class="bw" style="--k:${i}"></i>`).join('');
   return `<div class="bridge" id="bridge" data-grade="0" title="Lines connected in a row. The Crescendo is music only: it never changes a score." hidden>
     <div class="bridge-plate">
-      <svg class="bridge-wires" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${wires}</svg>
+      <span class="bridge-wires" aria-hidden="true">${wires}</span>
       <span class="bridge-label">Crescendo</span><b class="bridge-count" id="chain">2</b><span class="bridge-unit">notes</span>
     </div>
     <span class="bridge-held" id="held"></span>

@@ -1096,8 +1096,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px rgba(179, 138, 62, 0.5), 4px 5px 0 var(--shade);
   clip-path: polygon(0 50%, 12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%);
 }
-.bridge-wires { position: absolute; left: 12px; top: 50%; width: calc(100% - 24px); height: 20px; transform: translateY(-50%); overflow: visible; opacity: 0.6; }
-.bridge .bw { stroke: var(--brass); stroke-width: 0.7; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
+.bridge-wires { position: absolute; left: 12px; top: 50%; width: calc(100% - 24px); height: 20px; transform: translateY(-50%); opacity: 0.42; }
+/* Six brass wires, hairlines in the page rather than SVG lines: ringing an SVG line laid the page out on every frame. */
+.bridge .bw { position: absolute; left: 0; right: 0; top: calc(3px + var(--k) * 2.8px); height: 1px; margin-top: -0.5px; background-color: var(--brass); transform-origin: center; }
 .bridge-label { position: relative; font-family: var(--label); font-size: 13px; letter-spacing: 0.1em; color: var(--vellum); }
 .bridge-count {
   position: relative;
@@ -1168,29 +1169,6 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .cert-resonance span { font-family: var(--hand); font-size: 23px; letter-spacing: 0; color: var(--lacquer); }
 
 /* ───────────── strain: the instrument loses its composure ───────────── */
-
-.frame::after {
-  content: "";
-  position: absolute;
-  top: -10%;
-  bottom: -10%;
-  left: -30%;
-  width: 12%;
-  background: var(--bone);
-  opacity: 0;
-  transform: translateX(0) skewX(-18deg);
-  pointer-events: none;
-  animation: glint 13s steps(6) 3s infinite;
-  mix-blend-mode: soft-light;
-}
-/* A sweep of light across the glass, on transform only: it never asks for layout. It crosses in six
-   steps, like every loop on the table: swept smoothly, it had the whole board redrawn every frame. */
-@keyframes glint {
-  0%, 88% { transform: translateX(0) skewX(-18deg); opacity: 0; }
-  89% { opacity: 0.5; }
-  97% { transform: translateX(1250%) skewX(-18deg); opacity: 0.5; }
-  100% { transform: translateX(1250%) skewX(-18deg); opacity: 0; }
-}
 
 /* The needles tremble in ticks: each pose is held, and the dial is redrawn only when the needle jumps. */
 .composure-dial .needle-body { animation: tremble 3.2s steps(1) infinite; --amp: 0.6deg; }
