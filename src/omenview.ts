@@ -321,9 +321,10 @@ export function socketKey(sockets: readonly OmenSocket[]): string {
 /** The plate under the disc: what the Measure in play carries, at a glance. */
 export function plateMarkup(measure: MeasureChallenge): string {
   const phase = measure.unstable.length ? instability(measure) : null;
-  const turn = phase
-    ? `<i class="plate-turn">${phase.closed ? 'opens' : 'seals'} in ${phase.left}</i>`
-    : measure.alternating?.length ? `<i class="plate-turn">now ${alternationColor(measure.steps)}</i>` : '';
+  const turns: string[] = [];
+  if (phase) turns.push(`${phase.closed ? 'opens' : 'seals'} in ${phase.left}`);
+  if (measure.alternating?.length) turns.push(`now ${alternationColor(measure.steps)}`);
+  const turn = turns.length ? `<i class="plate-turn">${turns.join(' · ')}</i>` : '';
   if (measure.kind === 'omen') {
     return `<span class="plate-sign">${omenSign(measure.omens[0], 'omen-sign')}</span><span class="plate-text"><b>${omenNames(measure.omens)}</b>${turn || `<i>${tierLabel(measure)}</i>`}</span>`;
   }

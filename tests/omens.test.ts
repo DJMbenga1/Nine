@@ -128,11 +128,12 @@ describe('the Measure\'s marks on the table', () => {
     expect(boardLayer(clearMeasure(4), geometry, empty)).toBe('');
   });
 
-  it('shows how many actions an Instability has left', () => {
-    const measure = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 4, { severity: 'moderate', kinds: ['unstable'] });
+  it('shows the Instability countdown and the current Alternation color together', () => {
+    const measure = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 4, { severity: 'moderate', kinds: ['unstable', 'alternating'] });
     expect(boardLayer(measure, geometry, empty)).toMatch(/aff-count[^>]*>3</);
     expect(boardLayer({ ...measure, steps: 4 }, geometry, empty)).toMatch(/aff unstable closed/);
-    expect(plateMarkup({ ...measure, steps: 4 })).toMatch(/opens in 2/);
+    expect(plateMarkup(measure)).toContain('seals in 3 · now red');
+    expect(plateMarkup({ ...measure, steps: 4 })).toContain('opens in 2 · now blue');
   });
 
   it('explains a marked point in its tooltip', () => {
