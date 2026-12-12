@@ -205,8 +205,14 @@ export function legend(measure: MeasureChallenge): LegendEntry[] {
   add('fracture', measure.fracture.length);
   const kinds = [...new Set(measure.seals.map((seal) => seal.kind))];
   for (const kind of kinds) {
-    const count = measure.seals.filter((seal) => seal.kind === kind).length;
-    add('seal', count, SEAL_DEFS[kind].name, `Closed until you ${SEAL_DEFS[kind].condition.charAt(0).toLowerCase()}${SEAL_DEFS[kind].condition.slice(1)} Then it opens by itself for the rest of the Measure.`, kindIcon('seal', kind));
+    const seals = measure.seals.filter((seal) => seal.kind === kind);
+    const opened = seals.filter((seal) => seal.open).length;
+    const condition = SEAL_DEFS[kind].condition;
+    const action = condition.charAt(0).toLowerCase() + condition.slice(1);
+    let text = `Closed until you ${action} Then open for the rest of the Measure.`;
+    if (opened === seals.length) text = 'Open for the rest of the Measure.';
+    else if (opened > 0) text = `${opened} already open. Remaining points open when you ${action}`;
+    add('seal', seals.length, SEAL_DEFS[kind].name, text, kindIcon('seal', kind));
   }
   add('unstable', measure.unstable.length);
   // Glass and locks are listed by color, so each line says which color it asks for.

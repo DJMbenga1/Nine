@@ -142,6 +142,28 @@ describe('the Measure\'s marks on the table', () => {
     expect(pointNotes(measure, pos, empty).map((note) => note.name)).toContain('Binding');
   });
 
+  it('describes open and closed copies of the same Seal accurately', () => {
+    const measure = {
+      ...clearMeasure(2),
+      seals: [{ pos: 0, kind: 'crimson' as const, open: true }, { pos: 1, kind: 'crimson' as const, open: false }],
+    };
+    expect(legend(measure)[0].text).toContain('1 already open. Remaining points open when you');
+    expect(legend({ ...measure, seals: [measure.seals[0]] })[0].text).toBe('Open for the rest of the Measure.');
+  });
+
+  it('reports Discord blockers using the same wildness as the entry rule', () => {
+    const measure = { ...clearMeasure(2), discord: [[0, 1]] as [number, number][] };
+    const prism: Stone = { id: 'prism', type: 'prism', color: 'red', baseValue: 10 };
+    const ordinary: Stone = { ...prism, type: 'ordinary' };
+    const notes = (stone: Stone, engravings?: readonly (readonly ['prismatic'] | readonly [])[], wilds?: string[]) =>
+      pointNotes(measure, 0, [null, stone], [1], engravings, wilds)[0].text;
+    expect(notes(ordinary)).toContain('Across it now: red');
+    expect(notes(prism)).not.toContain('Across it now');
+    expect(notes(ordinary, [[], ['prismatic']])).not.toContain('Across it now');
+    expect(notes(ordinary, undefined, [ordinary.id])).not.toContain('Across it now');
+    expect(pointNotes({ ...measure, dormant: [1] }, 0, [null, prism], [1])[0].text).toContain('Across it now: red');
+  });
+
   it('introduces an Omen with its Measure, tier, name, sign, rule, observation, target and a way to begin', () => {
     const measure = omenMeasure('fixed-form', 6);
     const page = omenIntroMarkup(measure, '1,234', false);

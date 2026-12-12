@@ -569,10 +569,13 @@ export function sealFeasible(
     const severed = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
     return mills.some((id) => {
       const line = geometry.mills[id];
-      if (!ORDINARY_COLORS.some((color) => lineAccepts(geometry, id, color, overlay))) return false;
-      return line.some((pos) => !overlay.bound.includes(pos) && !overlay.fracture.includes(pos) && geometry.neighbors[pos].some((to) => (
-        open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
-      )));
+      return ORDINARY_COLORS.some((color) => lineAccepts(geometry, id, color, overlay) && line.some((pos) => {
+        if (overlay.bound.includes(pos) || overlay.fracture.includes(pos)) return false;
+        return geometry.neighbors[pos].some((to) => (
+          open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
+          && !overlay.locked?.some((lock) => lock.pos === to && lock.color !== color)
+        ));
+      }));
     });
   }
   if (kind === 'celestial') {

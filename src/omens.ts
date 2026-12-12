@@ -1,5 +1,5 @@
-import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered } from './game/challenge';
-import { alternationColor, stainAt } from './game/color';
+import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
+import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
@@ -319,7 +319,9 @@ export interface PointNote {
  * Everything the Measure's challenge says about one point, for its tooltip. `board` is the board as
  * it stands, so a waiting Instability or a cracked Fracture reads correctly.
  */
-export function pointNotes(measure: MeasureChallenge | null | undefined, pos: number, board: readonly (Stone | null)[], neighbors: readonly number[] = []): PointNote[] {
+export function pointNotes(measure: MeasureChallenge | null | undefined, pos: number, board: readonly (Stone | null)[], neighbors: readonly number[] = [],
+  engravings?: EntryContext['engravings'], wildIds: readonly string[] = [],
+): PointNote[] {
   if (!measure) return [];
   const notes: PointNote[] = [];
   const add = (kind: AfflictionKind, extra = '') => notes.push({ name: AFFLICTION_DEFS[kind].name, text: `${AFFLICTION_DEFS[kind].effect}${extra ? ` ${extra}` : ''}` });
@@ -350,7 +352,10 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
   }
   const cut = neighbors.filter((to) => isSevered(measure, pos, to));
   if (cut.length) notes.push({ name: 'Severance', text: `${AFFLICTION_DEFS.severance.effect} (${cut.length === 1 ? 'one connection here' : `${cut.length} connections here`})` });
-  notes.push(...colorNotes(measure, pos, board));
+  const rules = suppressionFor(measure);
+  notes.push(...colorNotes(measure, pos, {
+    measure, board, engravings: rules.engravings ? undefined : engravings, wildIds, inscriptions: !rules.inscriptions,
+  }));
   return notes;
 }
 
@@ -408,10 +413,10 @@ export function prismaticCutNote(measure: MeasureChallenge | null | undefined, p
 }
 
 /** The color marks at one point, said plainly: the glass and what it does to the stone on it, a lock, the turn, a Discord. */
-function colorNotes(measure: MeasureChallenge, pos: number, board: readonly (Stone | null)[]): PointNote[] {
+function colorNotes(measure: MeasureChallenge, pos: number, context: EntryContext): PointNote[] {
   const notes: PointNote[] = [];
   const stain = measure.stained ?? [];
-  const stone = board[pos];
+  const stone = context.board[pos];
   const glass = stainAt(stain, pos);
   if (glass) {
     let now = '';
@@ -428,9 +433,9 @@ function colorNotes(measure: MeasureChallenge, pos: number, board: readonly (Sto
   const discord = (measure.discord ?? []).filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
   if (discord.length) {
     const facing = discord.flatMap((to) => {
-      const other = board[to];
-      if (!other || other.color === 'prismatic') return [];
-      return [stainAt(stain, to) ?? other.color];
+      const other = context.board[to];
+      if (!other || wildAt(other, to, context)) return [];
+      return [effectiveColor(other, to, stain)];
     });
     const unique = [...new Set(facing)];
     const now = unique.length ? ` Across it now: ${unique.join(' and ')}, so ${unique.join(' and ')} stones cannot enter here unless wild.` : '';

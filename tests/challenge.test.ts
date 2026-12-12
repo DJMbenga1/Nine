@@ -1026,4 +1026,17 @@ describe('Ancient Seal', () => {
     expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf([]))).toBe(false);
     expect(sealFeasible('ancient', open, geometry, { ...overlay, fracture: [] }, suppressionOf([]))).toBe(true);
   });
+
+  it('requires a Color Lock on the only exit to admit the mill color', () => {
+    const geometry = boardOf('classic');
+    const open = new Set([0, 1, 2, 9]);
+    const overlay = {
+      severed: [], bound: [], insulated: [], fracture: [],
+      locked: [{ pos: 0, color: 'red' as const }, { pos: 9, color: 'blue' as const }],
+    };
+    expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf([]))).toBe(false);
+    expect(sealFeasible('ancient', open, geometry, {
+      ...overlay, locked: [{ pos: 0, color: 'red' }, { pos: 9, color: 'red' }],
+    }, suppressionOf([]))).toBe(true);
+  });
 });
