@@ -1277,6 +1277,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   background: rgba(23, 18, 13, 0.82);
 }
 .overlay[hidden] { display: none; }
+/* The menu raised with Escape: over every sheet and tray, and over the veil between storeys. */
+.overlay.pause-mode { z-index: 35; }
+.page.single.pause-page { width: min(420px, 100%); text-align: center; }
+.page.single.pause-page.settings { width: min(680px, 100%); text-align: left; }
+.pause-page .menu .key { min-width: 240px; }
+.page.single .pause-note { margin: 0 0 22px; font-style: italic; color: var(--umber); }
+.page.single.pause-page.pause-leave { width: min(520px, 100%); }
+.pause-leave .manuscript-title { font-size: clamp(24px, 3vw, 28px); line-height: 1.2; }
 
 .hand-eyebrow { margin: 0; font-family: var(--hand); font-size: 22px; color: var(--oxblood); }
 .hand-title {
@@ -3305,8 +3313,8 @@ body.debug-on .den-side { right: 276px; }
 .study-menu { gap: clamp(8px, 1.6vh, 14px); }
 
 /* Manuscript pages: parchment, not squared paper, and no ruled margin. */
-.page.single.opening, .page.single.codex, .page.single.settings { background-image: var(--tex-bone); padding: 34px clamp(22px, 5vw, 56px) 30px; }
-.page.single.opening::before, .page.single.codex::before, .page.single.settings::before { display: none; }
+.page.single.opening, .page.single.codex, .page.single.settings, .page.single.pause-page { background-image: var(--tex-bone); padding: 34px clamp(22px, 5vw, 56px) 30px; }
+.page.single.opening::before, .page.single.codex::before, .page.single.settings::before, .page.single.pause-page::before { display: none; }
 .page.steady { animation: none; }
 .manuscript-title { margin: 2px 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw, 44px); font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
 

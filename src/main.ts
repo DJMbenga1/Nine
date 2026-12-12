@@ -93,6 +93,8 @@ interface Session {
   reckoning: Reckoned | null;
   sheetOpen: boolean;
   caseOpen: boolean;
+  /** The menu raised with Escape over the table. */
+  menu: Model['menu'];
   debug: boolean;
   selectedHand: number | null;
   selectedPos: number | null;
@@ -172,6 +174,7 @@ const session: Session = {
   reckoning: null,
   sheetOpen: false,
   caseOpen: false,
+  menu: null,
   debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
   selectedHand: null,
   selectedPos: null,
@@ -265,7 +268,14 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     applyMotion(session.settings.still);
     paint();
   },
-  title: () => { music.stop(); session.screen = 'title'; paint(); window.scrollTo(0, 0); },
+  title: toStudy,
+  menu: setMenu,
+  abandon() {
+    // The bag may still be pouring: nothing of this Attempt plays on over the study.
+    clearRevealTimers();
+    session.reveal = null;
+    toStudy();
+  },
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
@@ -726,6 +736,14 @@ window.addEventListener('keydown', (event) => {
     window.scrollTo(0, 0);
     return;
   }
+  // While the menu is up nothing reaches the table; Escape steps back out of it a page at a time.
+  if (session.menu && session.screen === 'play') {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setMenu(session.menu === 'main' ? null : 'main');
+    }
+    return;
+  }
   if (introShowing() && (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
     dismissOmen();
@@ -744,16 +762,40 @@ window.addEventListener('keydown', (event) => {
     else if (session.bagOpen) session.bagOpen = false;
     else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking && !session.cutting) session.picking = null;
+    else if (session.screen === 'play') return openMenu();
     else return;
     paint();
     return;
   }
+  // The bag still pouring out at the start of an Attempt: Escape raises the menu rather than hurrying it.
+  if (event.key === 'Escape' && session.screen === 'play') return openMenu();
   if (!session.reveal) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest?.('input, textarea, select')) return;
   event.preventDefault();
   advanceReveal();
 });
+
+/** Escape with nothing open over the table: an action playing out resolves at once, and the menu comes up. */
+function openMenu(): void {
+  if (session.animating) hurry();
+  setMenu('main');
+}
+
+function setMenu(page: Model['menu']): void {
+  if (session.screen !== 'play') return;
+  if (page && !session.menu) sound.page();
+  session.menu = page;
+  paint();
+}
+
+function toStudy(): void {
+  session.menu = null;
+  music.stop();
+  session.screen = 'title';
+  paint();
+  window.scrollTo(0, 0);
+}
 
 window.addEventListener('pointerdown', (event) => {
   unlockAudio();
@@ -1495,6 +1537,7 @@ function present(): Model {
     reckoning: session.screen === 'play' ? session.reckoning : null,
     sheetOpen: session.sheetOpen && !!session.reckoning && !session.animating && session.screen === 'play',
     caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
+    menu: session.screen === 'play' ? session.menu : null,
     quip: session.quip,
     chain: session.chain,
     greeting: game?.phase === 'shop' ? arrive(game) : null,

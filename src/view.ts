@@ -102,6 +102,8 @@ export interface Model {
   /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
   reckoning: Reckoned | null;
   sheetOpen: boolean;
+  /** The menu raised with Escape over the table, and which of its pages is showing. */
+  menu: MenuPage | null;
   /** The case: every relic held, at full size, with what each does and whether it is in effect. */
   caseOpen: boolean;
   debug: boolean;
@@ -207,6 +209,8 @@ export type DebugChallenge =
   | { kind: 'combined'; from: number | null }
   | { kind: 'simulate'; count: number };
 
+export type MenuPage = 'main' | 'settings' | 'leave';
+
 export interface Hooks {
   newRun(seed?: number): void;
   chooseBoard(id: BoardId): void;
@@ -219,6 +223,10 @@ export interface Hooks {
   setLevel(kind: 'music' | 'effects', level: number): void;
   toggleStill(): void;
   title(): void;
+  /** Opens the Escape menu at a page, or closes it with null. */
+  menu(page: MenuPage | null): void;
+  /** Abandons the Attempt in hand for the study. */
+  abandon(): void;
   toggleMute(): void;
   togglePace(): void;
   setTempo(tempo: Tempo): void;
@@ -380,8 +388,9 @@ const LIFT_MS = 460;
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
-  root.innerHTML = `<div id="screen"></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
+  root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
   const screen = root.querySelector('#screen') as HTMLElement;
+  const pause = root.querySelector('#pause') as HTMLElement;
   const debug = root.querySelector('#debug') as HTMLElement;
   const tip = root.querySelector('#tip') as HTMLElement;
   tip.setAttribute('role', 'tooltip');
@@ -406,6 +415,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let relicKey = '';
   let markKey = '';
   let overlayKey = '';
+  let pauseKey = '';
   let socketStamp = '';
   let plateStamp = '';
   let layerStamp = '';
@@ -455,6 +465,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    if (target.dataset.act === 'pause-backdrop') {
+      hooks.menu(null);
+      return;
+    }
     if (target.dataset.act === 'backdrop') {
       if (model?.sheetOpen) hooks.closeReckoning();
       else if (model?.caseOpen) hooks.closeCase();
@@ -490,6 +504,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'settings') hooks.settings();
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
+    else if (act === 'menu-resume') hooks.menu(null);
+    else if (act === 'menu-main') hooks.menu('main');
+    else if (act === 'menu-settings') hooks.menu('settings');
+    else if (act === 'menu-leave') hooks.menu('leave');
+    else if (act === 'menu-leave-confirm') hooks.abandon();
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
@@ -922,6 +941,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
       }
     }
+    updatePause(next);
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     setHidden(endRound, !next.canEndRound);
     const hold = root.querySelector('[data-act="debug-hold"]');
@@ -2056,6 +2076,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     overlay.innerHTML = '';
   }
 
+  /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
+  function updatePause(next: Model) {
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+    if (key === pauseKey) return;
+    const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
+    pauseKey = key;
+    if (!next.menu) {
+      pause.hidden = true;
+      pause.innerHTML = '';
+      return;
+    }
+    tip.hidden = true;
+    pause.hidden = false;
+    pause.innerHTML = pauseMarkup(next);
+    if (samePage) pause.querySelector('.page')?.classList.add('steady');
+    const pressed = samePage
+      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : `[data-act="${lastAct}"]`)
+      : null;
+    (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
+  }
+
   function updateDebug(next: Model) {
     const label = root.querySelector('#debug-seed');
     if (label) {
@@ -2725,6 +2766,36 @@ function codexMarkup(met: readonly string[] = []): string {
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
 function settingsMarkup(model: Model): string {
+  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
+    <p class="hand-eyebrow">The study</p>
+    <h2 class="manuscript-title" id="settings-title">Settings</h2>
+    ${settingsControls(model)}
+    <div class="menu left">${keyButton('title', 'Return to the study')}</div>
+  </section></div>`;
+}
+
+/** The menu raised with Escape over the table: resume, settings, or leave for the study. */
+function pauseMarkup(model: Model): string {
+  const page = (kind: string, title: string, body: string) => `<section class="page single pause-page ${kind}" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <h2 class="manuscript-title" id="pause-title">${title}</h2>
+    ${body}
+  </section>`;
+  if (model.menu === 'settings') {
+    return page('settings', 'Settings', `${settingsControls(model)}
+    <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
+  }
+  if (model.menu === 'leave') {
+    return page('pause-leave', 'Return to the study?', `<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
+    <div class="menu">${keyButton('menu-main', 'Keep playing', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
+  }
+  return page('pause-main', 'Paused', `<div class="menu">
+      ${keyButton('menu-resume', 'Resume', 'gilt')}
+      ${keyButton('menu-settings', 'Settings')}
+      ${keyButton('menu-leave', 'Return to the study')}
+    </div>`);
+}
+
+function settingsControls(model: Model): string {
   const slider = (kind: 'music' | 'effects', label: string, note: string) => {
     const value = Math.round(model.settings[kind] * 100);
     return `<div class="setting">
@@ -2739,10 +2810,7 @@ function settingsMarkup(model: Model): string {
       <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
       <p class="setting-note">${note}</p>
     </div>`;
-  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
-    <p class="hand-eyebrow">The study</p>
-    <h2 class="manuscript-title" id="settings-title">Settings</h2>
-    ${model.musicSupplied ? slider('music', 'Music', 'The instrument\'s accompaniment.') : `<div class="setting">
+  return `${model.musicSupplied ? slider('music', 'Music', 'The instrument\'s accompaniment.') : `<div class="setting">
       <span class="setting-label">Music</span>
       <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
     </div>`}
@@ -2753,9 +2821,7 @@ function settingsMarkup(model: Model): string {
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
       <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
     </div>
-    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
-    <div class="menu left">${keyButton('title', 'Return to the study')}</div>
-  </section></div>`;
+    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}`;
 }
 
 function playMarkup(model: Model): string {
