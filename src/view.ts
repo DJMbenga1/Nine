@@ -2044,6 +2044,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.bagOpen ? 'bag' : '',
       next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}:${next.challenge.measure?.omens.join('+') ?? ''}` : '',
       next.picking ? pickingKey(next.picking) : '',
+      next.picking?.kind === 'engraving' ? layerKey(next.challenge.upcoming, []) : '',
       next.bagOpen ? `${next.phase}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}:${next.bag.length}:${next.hand.length}:${next.onBoard}:${next.discard.length}:${next.ashes.length}` : '',
       next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
@@ -3731,18 +3732,35 @@ function stonePickMarkup(model: Model): string {
   </div>`;
 }
 
-function engravingPickMarkup(model: Model): string {
+export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | 'engravings'> & {
+  challenge: Pick<ChallengeModel, 'upcoming'>;
+  shop: Pick<Shop, 'engravings'> | null;
+}): string {
   const picking = model.picking?.kind === 'engraving' ? model.picking : null;
   const offer = model.shop?.engravings[picking?.offer ?? -1];
   if (!picking || !offer) return '';
   const def = ENGRAVING_DEFS[offer.id];
   const geometry = boardOf(model.boardId);
+  const upcoming = model.challenge.upcoming;
+  // The next Measure starts empty, even when the previous board still holds stones.
+  const layer = boardLayer(upcoming, geometry, []);
+  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
+  const quiet = engravingNote(upcoming);
+  const details = picking.pos == null ? [] : notes[picking.pos];
+  const warning = upcoming && (layer || quiet)
+    ? `<div class="cut-forecast" aria-live="polite"><b>Measure ${roman(upcoming.round)}</b> · ${[
+        quiet,
+        ...details.map((note) => `${note.name}. ${note.text}`),
+        !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
+      ].filter(Boolean).join(' ')}</div>`
+    : '';
   const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const taken = marks.includes(offer.id);
     const selected = picking.pos === point.id;
     const icons = marks.map((id) => engravingMark(id)).join('');
-    return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-label="Point ${point.id + 1}">${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
+    const hint = notes[point.id].map((note) => `${note.name}. ${note.text}`).join(' ');
+    return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
   const chosen = picking.pos == null
     ? 'Choose a point on the board.'
@@ -3754,7 +3772,8 @@ function engravingPickMarkup(model: Model): string {
       <h2 class="hand-title">${def.name}</h2>
       <p class="hand-note">${def.effect}</p></div>
     </header>
-    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}</div>
+    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
+    ${warning}
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${picking.pos == null ? 'disabled' : ''}><span>Cut it here</span></button>

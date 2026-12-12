@@ -3421,3 +3421,25 @@ body.debug-on .den-side { right: 276px; }
 }
 .debug .dbg-kind input { width: auto; }
 .debug #dbg-sever-a, .debug #dbg-sever-b { width: 40px; }
+
+/* Keep the preview cut visible beside the wax on the Workshop board. */
+.engrave-tray .install-face { margin-bottom: 18px; }
+.install-face:has(.challenge-layer) .pick-seat.chosen { outline: 2px solid var(--oxblood); outline-offset: 2px; border-radius: 50%; }
+.install-face:has(.challenge-layer) .pick-new {
+  inset: auto 85% 80% auto; width: 60%; height: 60%; z-index: 4;
+  background: var(--oxblood); border-radius: 50%; padding: 1px;
+}
+.cut-forecast { color: var(--bone); font: 16px/1.25 var(--text); text-align: center; }
+.cut-forecast b { color: var(--gilt); }
+.install-face .aff.fracture .crack { stroke: var(--oxblood); stroke-width: 0.48; opacity: 1; }
+.install-face .aff.severance .bars { stroke: var(--oxblood); stroke-width: 0.7; }
+.engrave-tray { min-width: 0; max-width: calc(100vw - 48px); }
+.engrave-tray .install-face { width: min(420px, 100%, max(280px, 100dvh - 410px)); }
+@media (max-width: 540px) {
+  .engrave-tray { padding: 14px 16px; }
+  .engrave-tray .tray-die { width: 50px; }
+  .engrave-tray .tray-head { gap: 10px; }
+  .engrave-tray .hand-title { font-size: clamp(22px, 6vw, 32px); }
+  .engrave-tray .hand-note { font-size: 19px; }
+  .engrave-tray .tray-actions { flex-wrap: wrap; }
+}
