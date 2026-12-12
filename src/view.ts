@@ -164,6 +164,7 @@ export interface Model {
   shop: Shop | null;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
+  leaving: boolean;
   picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null };
   eligible: Stone[];
   lastReward: number;
@@ -465,6 +466,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    if (target.closest('[inert]')) return;
     if (target.dataset.act === 'pause-backdrop') {
       hooks.menu(null);
       return;
@@ -941,6 +943,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
       }
     }
+    screen.inert = !!next.menu;
     updatePause(next);
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     setHidden(endRound, !next.canEndRound);
@@ -1099,6 +1102,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateDen(next);
     updateOverlay(next);
+    // A sheet covers both floors. Off-screen controls must also leave the tab order.
+    const world = root.querySelector<HTMLElement>('#world')!;
+    const overlay = root.querySelector<HTMLElement>('#overlay')!;
+    world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -1127,6 +1134,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!world) return;
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating;
     const host = root.querySelector('#den-wares') as HTMLElement;
+    host.inert = next.leaving || next.restocking;
     if (inDen) {
       const key = shopKey(next);
       if (key !== denKey) {
@@ -1177,6 +1185,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // The storey being gone to is drawn again now, while the room dims: it is laid out and painted
       // under the veil, and by the time the light comes back there is nothing left to do but show it.
       const table = root.querySelector('.track > .table') as HTMLElement | null;
+      if (den) den.inert = !inDen;
+      if (table) table.inert = inDen;
       (inDen ? den : table)?.classList.remove('offstage');
       const veil = root.querySelector('#veil') as HTMLElement | null;
       const current = (): boolean => serial === panSerial && world.isConnected;
@@ -3710,7 +3720,7 @@ function denWaresMarkup(model: Model): string {
 }
 
 function denMarkup(): string {
-  return `<section class="den offstage" data-strain="0" aria-label="The Workshop">
+  return `<section class="den offstage" inert data-strain="0" aria-label="The Workshop">
     ${denScene()}
     <div class="trader" id="trader">${trader()}</div>
     <p class="speech" id="speech" hidden></p>

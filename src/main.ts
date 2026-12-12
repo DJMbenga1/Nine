@@ -609,16 +609,19 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   leave() {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || session.leaving) return;
+    if (!game || game.phase !== 'shop' || !browsing() || session.animating) return;
     session.leaving = true;
-    session.picking = null;
+    paint();
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     window.setTimeout(() => {
       session.leaving = false;
+      if (session.screen !== 'play' || session.game !== game) {
+        paint();
+        return;
+      }
       session.inspect = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       window.setTimeout(() => { session.freshMark = null; }, 4000);
-      if (session.game !== game) return;
       session.game = leaveShop(game);
       session.chain = 0;
       session.shownScore = '0';
@@ -1583,6 +1586,7 @@ function present(): Model {
     shop: game?.shop ?? null,
     picking: session.picking,
     restocking: session.restocking,
+    leaving: session.leaving,
     eligible: eligibleStones(game),
     lastReward: game?.lastReward ?? 0,
     roundScore: game?.score ?? 0,
