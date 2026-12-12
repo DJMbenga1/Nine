@@ -135,7 +135,7 @@
 /* VI. Instrument */
 .leaf .install-face { margin: 12px auto 20px; width: min(440px, 100% - 24px); }
 .fittings { display: grid; gap: 12px; }
-.plate {
+div.plate {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -210,7 +210,8 @@
 .board-card b, .fitting-card b, .ticket-card b { font-family: var(--label); font-weight: 400; font-size: 16px; }
 .board-card span, .fitting-card span, .ticket-card span { font-family: var(--hand); font-size: 19px; line-height: 1.05; color: var(--umber); }
 .bench-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 14px; align-items: start; }
-.ticket-card .ticket { width: 96px; height: 96px; display: block; margin: 0 auto; }
+.ticket-card .ticket, .ticket-card .die, .ticket-card .plate, .ticket-card .medallion { width: 96px; height: 96px; display: block; margin: 0 auto; }
+.study-card .page-scrap { width: 124px; height: 96px; margin: 0 auto; }
 .stock-card .cushioned { position: relative; width: 96px; height: 96px; margin: 0 auto; }
 .stock-card .cushion-art { position: absolute; left: -10%; bottom: -6%; width: 120%; height: auto; }
 .stock-card .stone-art { position: absolute; left: 14%; top: 4%; width: 72%; height: 72%; }

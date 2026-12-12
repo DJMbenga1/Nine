@@ -203,6 +203,15 @@ function den(): string {
       <ul class="lines">${lines}</ul>
     </div>
   </div>
+  <h3>Wares: one shape and one metal for each kind</h3>
+  <div class="bench-row wares-row">
+    <figure class="ticket-card stock-card"><div class="cushioned">${cushion(5)}${stoneSvg({ id: 'kind-stone', color: 'red', type: 'ordinary' })}</div><figcaption><b>Stone</b><span>enamel on a cushion</span></figcaption></figure>
+    <figure class="ticket-card">${relicMedallion('master-mason', 2)}<figcaption><b>Relic</b><span>a round gilt medallion</span></figcaption></figure>
+    <figure class="ticket-card">${punchDie('jasper', 1)}<figcaption><b>Inscription</b><span>a dark steel die, on its point</span></figcaption></figure>
+    <figure class="ticket-card">${serviceTicket('dye', 4)}<figcaption><b>Service</b><span>a pale tag on a string</span></figcaption></figure>
+    <figure class="ticket-card">${stencilPlate('royal', 3)}<figcaption><b>Engraving</b><span>a square brass stencil</span></figcaption></figure>
+    <figure class="ticket-card study-card"><span class="page-scrap">${formationSketch('linked', 6)}</span><figcaption><b>Study</b><span>a page from the Ledger</span></figcaption></figure>
+  </div>
   <h3>Services: tickets of pale wood, the tool burnt in</h3>
   <div class="bench-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>

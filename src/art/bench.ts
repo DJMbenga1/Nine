@@ -4,30 +4,40 @@ import { hash, jit, rand, roughCircle, roughLine, roughPoly, type Pt } from './r
 import { ENGRAVING_SIGILS, SERVICE_SIGILS, STONE_SIGILS, drawSigil } from './sigils';
 
 /**
- * Objects on the workbench. Inscriptions are sold as punch dies: a turned
- * handle and a brass face with the mark raised on it. Engravings are brass
- * stencils with the mark cut clean through. Stones for sale sit on a worn
- * cushion. A workshop job is a wooden ticket with the tool burnt into it.
- * Money is a stack of coins that is never quite straight.
+ * Objects on the workbench, each kind its own shape and its own metal so it
+ * is known at a glance, as a stone is by its color. Relics are round gilt
+ * medallions (see sigils.ts). Inscriptions are punch dies seen end-on: a
+ * lozenge of blackened steel with the mark raised in gilt. Engravings are
+ * square brass stencils with the mark cut clean through. A workshop job is a
+ * tag of pale wood on a string, the tool burnt into it. Studies are pages torn
+ * from the blue-backed Ledger. Stones for sale sit on a worn cushion. Money is
+ * a stack of coins that is never quite straight.
  */
 
 export function punchDie(type: StoneType, seed = 0): string {
   const r = rand(hash(`die${type}`) + seed);
-  const face = roughCircle(40, 46, 22, r, 0.5, 22);
-  const shoulder = roughCircle(40, 49, 22, r, 0.5, 22);
-  const handle = roughPoly([{ x: 30, y: 4 }, { x: 50, y: 4 }, { x: 52, y: 30 }, { x: 28, y: 30 }], r, 0.5);
+  // Seen end-on: a lozenge of blackened steel in a brass rim, the mark raised on it in gilt. No other
+  // ware is dark or stands on its point, so an inscription is known before its name is read.
+  const cx = 38;
+  const cy = 46;
+  const lozenge = (h: number): Pt[] => [{ x: cx, y: cy - h }, { x: cx + h, y: cy }, { x: cx, y: cy + h }, { x: cx - h, y: cy }];
+  const rim = roughPoly(lozenge(32), r, 0.45);
+  const face = roughPoly(lozenge(26.5), r, 0.35);
+  const handle = roughPoly([{ x: 31, y: 1 }, { x: 45, y: 1 }, { x: 46.5, y: 19 }, { x: 29.5, y: 19 }], r, 0.4);
   let rings = '';
-  for (const y of [10, 14, 22]) rings += roughLine(29.6, y, 50.4, y, r, 0.3, 4);
-  const mark = drawSigil(STONE_SIGILS[type], { seed: hash(type), weight: 2.1, amp: 0.26, ink: INK.gilt, cut: INK.lacquer, depth: 0.9 });
-  return `<svg class="ware-art die" viewBox="0 0 80 76" aria-hidden="true">
-    <path d="${shoulder}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.45"/>
+  for (const y of [6, 10.5]) rings += roughLine(30.4, y, 45.6, y, r, 0.25, 4);
+  const collar = roughPoly([{ x: 26, y: 16 }, { x: 50, y: 16 }, { x: 51, y: 22 }, { x: 25, y: 22 }], r, 0.3);
+  const mark = drawSigil(STONE_SIGILS[type], { seed: hash(type), weight: 2.3, amp: 0.24, ink: INK.gilt, cut: INK.umber, depth: 0.9 });
+  return `<svg class="ware-art die" viewBox="0 0 76 80" aria-hidden="true">
+    <path d="${rim}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.45"/>
     <path d="${handle}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
     <path d="${rings}" stroke="${INK.lacquer}" stroke-width="0.9" fill="none" opacity="0.7"/>
-    <path d="M33 6 L34 28" stroke="${INK.vellum}" stroke-width="1.2" opacity="0.35" fill="none"/>
-    <path d="${shoulder}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
-    <path d="${face}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1"/>
-    <path d="M24 38 Q30 29 40 28" stroke="${INK.gilt}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    <g transform="translate(26.5 32.5) scale(1.12)">${mark}</g>
+    <path d="M34 3 L34.6 17" stroke="${INK.vellum}" stroke-width="1.2" opacity="0.35" fill="none"/>
+    <path d="${collar}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1"/>
+    <path d="${rim}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.1"/>
+    <path d="M11 44 L36 19" stroke="${INK.gilt}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.85"/>
+    <path d="${face}" fill="${INK.lacquer}" stroke="${INK.umber}" stroke-width="0.8"/>
+    <g transform="translate(${cx - 15.6} ${cy - 15.6}) scale(1.3)">${mark}</g>
   </svg>`;
 }
 
@@ -135,23 +145,28 @@ export function cushion(seed = 0): string {
   </svg>`;
 }
 
-/** A workshop ticket: a block of pale wood with the tool for the job burnt into it, and a brass eyelet. */
+/**
+ * A workshop ticket: a tag of pale wood with the tool for the job burnt into it, hung by a string
+ * through a brass eyelet. Pale and on a string, it is never mistaken for a part of the instrument.
+ */
 export function serviceTicket(id: ServiceId, seed = 0): string {
   const r = rand(hash(`ticket${id}`) + seed);
-  const block = roughPoly([{ x: 8, y: 10 }, { x: 64, y: 6 }, { x: 70, y: 62 }, { x: 12, y: 68 }], r, 0.8);
+  const block = roughPoly([{ x: 4, y: 26 }, { x: 18, y: 12 }, { x: 72, y: 10 }, { x: 74, y: 66 }, { x: 18, y: 68 }, { x: 4, y: 54 }], r, 0.7);
   let grain = '';
   for (let i = 0; i < 12; i++) {
-    const y = 14 + i * 4.4 + jit(r);
-    grain += roughLine(12, y, 64, y - 3 + jit(r), r, 0.8, 5);
+    const y = 16 + i * 4.4 + jit(r);
+    grain += roughLine(10 + (i < 3 || i > 9 ? 8 : 0), y, 70, y - 2 + jit(r), r, 0.8, 5);
   }
-  const eyelet = roughCircle(18, 17, 3.2, r, 0.15, 10);
-  const mark = drawSigil(SERVICE_SIGILS[id], { seed: hash(id), weight: 2.3, amp: 0.25, ink: INK.lacquer, cut: INK.oxblood, depth: 0.6 });
+  const eyelet = roughCircle(13, 40, 3.6, r, 0.15, 10);
+  const string = `M13 40 C 4 34, 0 22, 6 8 M13 40 C 10 30, 12 18, 9 6`;
+  const mark = drawSigil(SERVICE_SIGILS[id], { seed: hash(id), weight: 2.4, amp: 0.25, ink: INK.lacquer, cut: INK.oxblood, depth: 0.6 });
   return `<svg class="ware-art ticket" viewBox="0 0 76 76" aria-hidden="true">
     <path d="${block}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.45"/>
     <path d="${block}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1"/>
     <path d="${grain}" stroke="${INK.umber}" stroke-width="0.6" fill="none" opacity="0.35"/>
     <path d="${eyelet}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8"/>
-    <path d="${roughCircle(18, 17, 1.3, r, 0.05, 6)}" fill="${INK.lacquer}"/>
-    <g transform="translate(20 22) scale(1.55)">${mark}</g>
+    <path d="${roughCircle(13, 40, 1.5, r, 0.05, 6)}" fill="${INK.lacquer}"/>
+    <path d="${string}" stroke="${INK.bone}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <g transform="translate(23 18) scale(1.75)">${mark}</g>
   </svg>`;
 }
