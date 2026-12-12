@@ -171,6 +171,12 @@ const HAND_RELICS: Record<RelicId, Prim[]> = {
   'crown-of-rings': [O(4, 9, 5.5, 3, 9, 6.6, 12, 2, 15, 6.6, 18.5, 3, 20, 9), P(4, 9, 20, 9, 20, 22, 4, 22), P(8, 12.6, 16, 12.6, 16, 18.4, 8, 18.4), D(12, 15.5, 1.3)],
   // Three colors at the corners of one pact, and a step up in the middle.
   'threefold-pact': [P(12, 2.5, 21.5, 19.5, 2.5, 19.5), F('oxblood', 12, 5.2, 14, 8.2, 12, 11.2, 10, 8.2), F('lapis', 16.4, 13.4, 19, 15.2, 18, 18, 15, 16.6), F('verdigris', 7.6, 13.4, 9, 16.6, 6, 18, 5, 15.2), O(9.4, 16.8, 12, 14, 14.6, 16.8)],
+  // A stone leaving the gap it made in one line for the line beneath, which it completes.
+  'the-changeling': [L(3, 4.4, 9.6, 4.4), L(14.4, 4.4, 21, 4.4), D(4.6, 4.4, 1.6), C(12, 4.4, 2), D(19.4, 4.4, 1.6), A(12, 12, 5, -76, 64), F(undefined, 12.76, 17.09, 17.33, 17.72, 15.61, 13.45), L(3, 19.6, 21, 19.6), D(4.6, 19.6, 1.6), D(12, 19.6, 2.1), D(19.4, 19.6, 1.6)],
+  // An arch on two piers that never met, and the wedge cut to hold them both.
+  'the-keystone': [A(12, 18, 9, 180, 360), A(12, 18, 5, 180, 360), rayAt(12, 18, 5, 9, 210), rayAt(12, 18, 5, 9, 240), rayAt(12, 18, 5, 9, 300), rayAt(12, 18, 5, 9, 330), F(undefined, 9.39, 7.52, 14.61, 7.52, 13.06, 13.73, 10.94, 13.73), P(3, 18, 7, 18, 7, 22, 3, 22), P(17, 18, 21, 18, 21, 22, 17, 22)],
+  // A bowl on three legs, no two of them touching: level on any floor.
+  'the-tripod': [L(5.5, 5.5, 18.5, 5.5), A(12, 5.5, 5.5, 0, 180), L(8.11, 9.39, 4.2, 21), L(12, 11, 12, 21.4), L(15.89, 9.39, 19.8, 21), D(4.2, 21, 1.3), D(12, 21.4, 1.3), D(19.8, 21, 1.3)],
   // A birdcage: a collection of creatures no two alike.
   'the-menagerie': [C(12, 2.4, 1.3), A(12, 12, 8.2, 180, 360), L(3.8, 12, 3.8, 21), L(20.2, 12, 20.2, 21), L(2.8, 21, 21.2, 21), L(9, 4.4, 9, 21), L(15, 4.4, 15, 21), L(3.8, 15.5, 20.2, 15.5)],
   // ── Stones and their natures ──

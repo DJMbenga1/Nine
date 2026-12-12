@@ -2,6 +2,7 @@ import { boardOf, type BoardGeometry } from './boards';
 import { ORDINARY_COLORS, alternationColor } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
 import { nextInt, nextRng, shuffle } from './rng';
+import { linksStanding } from './scoring';
 import type {
   ActionScore,
   AfflictionKind,
@@ -215,7 +216,7 @@ export const SEAL_DEFS: Record<SealKind, SealDef> = {
   crimson: { kind: 'crimson', name: 'Crimson Seal', condition: 'Complete a red mill.' },
   azure: { kind: 'azure', name: 'Azure Seal', condition: 'Complete a blue mill.' },
   jade: { kind: 'jade', name: 'Jade Seal', condition: 'Complete a green mill.' },
-  harmonic: { kind: 'harmonic', name: 'Harmonic Seal', condition: 'Complete a Linked Mill.' },
+  harmonic: { kind: 'harmonic', name: 'Harmonic Seal', condition: 'Complete a Linked Mill, a Bridge, or an Exchange onto a standing mill.' },
   royal: { kind: 'royal', name: 'Royal Seal', condition: 'Complete two or more mills with one action.' },
   ancient: { kind: 'ancient', name: 'Ancient Seal', condition: 'Complete a Restoration.' },
   celestial: { kind: 'celestial', name: 'Celestial Seal', condition: 'Complete a Perfect Ring.' },
@@ -965,7 +966,8 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
       case 'crimson': return score.mills.some((mill) => mill.color === 'red');
       case 'azure': return score.mills.some((mill) => mill.color === 'blue');
       case 'jade': return score.mills.some((mill) => mill.color === 'green');
-      case 'harmonic': return score.mills.some((mill) => mill.formation === 'linked');
+      // A Bridge, and an Exchange that lands against a standing mill, are linked in shape.
+      case 'harmonic': return score.mills.some(linksStanding);
       case 'royal': return score.mills.length >= 2;
       case 'ancient': return score.mills.some((mill) => mill.formation === 'restoration');
       case 'celestial': return score.achievements.some((award) => award.id === 'perfect-ring');

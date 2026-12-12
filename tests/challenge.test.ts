@@ -699,7 +699,8 @@ describe('Greater Omens', () => {
       { previousCompleted: [4, 8] },
       ['unison'],
     );
-    expect(unison.achievements).toEqual([]);
+    // The Unison takes Spectrum only. The same three lines share no stone, so Equilibrium still pays.
+    expect(unison.achievements.map((award) => award.id)).toEqual(['equilibrium']);
     expect(unison.mills).toHaveLength(1);
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
     expect(score(ring, { previousCompleted: [1, 2, 3] }).achievements.map((award) => award.id)).toEqual(['perfect-ring']);

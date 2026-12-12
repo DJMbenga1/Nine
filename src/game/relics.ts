@@ -146,7 +146,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-rosetta-stone',
     name: 'The Rosetta Stone',
     rarity: 'rare',
-    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum and Perfect Ring. Penalties and resonance retention are unchanged.',
+    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum, Equilibrium and Perfect Ring. Penalties and resonance retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -165,6 +165,24 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Threefold Pact',
     rarity: 'uncommon',
     effect: 'Completing Spectrum raises Simple, Double, Linked, and Restoration mastery by one level each after this action.',
+  },
+  'the-changeling': {
+    id: 'the-changeling',
+    name: 'The Changeling',
+    rarity: 'uncommon',
+    effect: 'An Exchange scores ×3.',
+  },
+  'the-keystone': {
+    id: 'the-keystone',
+    name: 'The Keystone',
+    rarity: 'rare',
+    effect: 'A Bridge scores ×4.',
+  },
+  'the-tripod': {
+    id: 'the-tripod',
+    name: 'The Tripod',
+    rarity: 'uncommon',
+    effect: 'Direct mills score ×2 while three completed mills that share no stone stand on the board.',
   },
   'the-menagerie': {
     id: 'the-menagerie',
@@ -284,7 +302,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'harmonic-crown',
     name: 'Harmonic Crown',
     rarity: 'rare',
-    effect: 'Double Mills and Linked Mills send resonance at three times their starting pulse. Restored mills still need Ouroboric Echo.',
+    effect: 'Double Mills, Linked Mills and Bridges send resonance at three times their starting pulse, and so does an Exchange onto a standing mill. Restored mills still need Ouroboric Echo.',
   },
   'the-returning-note': {
     id: 'the-returning-note',

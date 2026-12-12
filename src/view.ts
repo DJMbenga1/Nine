@@ -47,13 +47,13 @@ import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omen
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
-import { curatorMarkup, historyMarkup, markMarkup, marksKey, slipMarkup, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
+import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, FORMATION_ROWS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
@@ -328,6 +328,8 @@ export interface Hooks {
   debugEngraving(id: EngravingId, pos: number): void;
   debugTarget(target: number): void;
   debugActions(actions: number): void;
+  /** Lay the board out one action short of a formation. */
+  debugLayout(id: FormationId): void;
   debugRestart(): void;
   debugHold(): void;
   debugCrescendo(): void;
@@ -622,6 +624,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.debugEngraving(id, readNumber('#dbg-engraving-pos'));
     } else if (act === 'debug-target') hooks.debugTarget(readNumber('#dbg-target'));
     else if (act === 'debug-actions') hooks.debugActions(readNumber('#dbg-actions'));
+    else if (act === 'debug-layout') hooks.debugLayout((root.querySelector('#dbg-formation') as HTMLSelectElement).value as FormationId);
     else if (act === 'debug-restart') hooks.debugRestart();
     else if (act === 'debug-hold') hooks.debugHold();
     else if (act === 'debug-crescendo') hooks.debugCrescendo();
@@ -2179,16 +2182,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  /** The discard's slip and the pile key beside it. Neither names the stone that would be drawn. */
+  /**
+   * The Discard key's tooltip and the pile key beside it. Neither names the stone that would be drawn.
+   * The forecast lives only in the key's tooltip: nothing appears on the table when a stone is picked
+   * up, so the table never shifts.
+   */
   function updateDiscard(next: Model, key: HTMLButtonElement) {
-    const slip = root.querySelector('#discard-slip') as HTMLElement | null;
-    if (slip) {
-      const shown = !key.disabled && !!next.discardSlip && !next.curating;
-      const html = shown ? slipMarkup(next.discardSlip) : '';
-      if (slip.innerHTML !== html) slip.innerHTML = html;
-      setHidden(slip, !shown);
-      key.title = shown ? next.discardSlip!.lines.map((line) => line.text).join('. ') : '';
-    }
+    const shown = !key.disabled && !!next.discardSlip && !next.curating;
+    key.title = shown ? `If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}` : '';
     const pile = root.querySelector('#pile-key') as HTMLButtonElement | null;
     if (pile) {
       const count = next.discardCount;
@@ -2977,7 +2978,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
       <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics answer a discard, and every discard resolves in the same order: the stone drawn (or chosen, with The Curator); the cost; the stone set aside, and what its relics pay; the stone drawn, and what is done to it; actions given back; money. Then the Measure's clock turns, as it does for every action, a free discard included. The Phoenix rises last, and only then is the Measure kept or lost.</p>
-      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand, and a slip under the Discard key says what discarding it would do. It never says which stone would be drawn.</p>`)}
+      <p>The discard pile holds the stones set aside and still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand and rest the pointer on the Discard key: its tooltip says what discarding it would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
@@ -2985,7 +2986,10 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>An instrument is kept beside the board for the whole Attempt.</p>
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
-      <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of them all.</p>
+      <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of all nine.</p>
+      <p>Every line that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (Harmonic Crown, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new line touches a mill still standing.</p>
+      <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a line between them is a Linked Mill.</p>
+      <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each is earned beside the line that completes it, once a Measure, and is kept until the Measure ends, whatever becomes of the lines.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -3125,7 +3129,6 @@ function playMarkup(model: Model): string {
             <div class="trough"><div class="hand" id="hand"></div></div>
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Set aside <b id="pile-count">0</b></span></button>
-            <div class="discard-slip" id="discard-slip" role="status" aria-live="polite" hidden></div>
           </div>`)}
           ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
@@ -3556,12 +3559,13 @@ function reckoningMarkup(record: Reckoned): string {
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
-        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}</span></h3>
+        const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
+        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}${shape}</span></h3>
           <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
       case 'formation':
-        rows.push(`<li class="r-plain"><span>${beat.name}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.name}${beat.id === 'equilibrium' ? ': three lines, no stone shared' : ''}</span>${figure(beat.points)}</li>`);
         break;
       case 'resonance':
         rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% kept</span>${figure(beat.points)}</li>`);
@@ -3721,19 +3725,27 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
   </article>`;
 }
 
+/**
+ * The Ledger opens out to three pages, one row of formations each: a line alone or beside another;
+ * the craft of a single action; the board as a whole. The third page folds out from the second.
+ */
 function ledgerMarkup(model: Model): string {
-  const left = FORMATION_IDS.slice(0, 3).map((id, i) => ledgerEntry(model, id, i)).join('');
-  const right = FORMATION_IDS.slice(3).map((id, i) => ledgerEntry(model, id, i + 3)).join('');
-  return `<div class="notebook" data-act="sheet">
+  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i)).join(''));
+  return `<div class="notebook gatefold" data-act="sheet">
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
-      ${left}
+      ${lines}
     </div>
     <div class="spine" aria-hidden="true"></div>
+    <div class="page middle">
+      <p class="margin-note">one name to a line:<br>the first that fits.</p>
+      ${craft}
+    </div>
+    <div class="fold" aria-hidden="true"></div>
     <div class="page right">
       <p class="margin-note">studied: worth more.<br>counted: done so far.</p>
-      ${right}
+      ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
   </div>`;
@@ -4262,6 +4274,8 @@ function debugMarkup(): string {
     <button type="button" class="btn" data-act="debug-target">Set target</button>
     <label>Actions <input id="dbg-actions" inputmode="numeric" /></label>
     <button type="button" class="btn" data-act="debug-actions">Set actions</button>
+    <label>Formation <select id="dbg-formation">${FORMATION_IDS.map((id) => `<option value="${id}">${FORMATION_DEFS[id].name}</option>`).join('')}</select></label>
+    <button type="button" class="btn" data-act="debug-layout">Lay out one action short</button>
     <button type="button" class="btn" data-act="debug-restart">Restart Measure</button>
     <button type="button" class="btn" data-act="debug-hold">Hold Measure</button>
     <button type="button" class="btn" data-act="debug-crescendo">Play a crescendo</button>

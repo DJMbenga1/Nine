@@ -15,6 +15,7 @@
  */
 import { enhancementsOf, hasRelic } from './defs';
 import { intrinsicOf } from './intrinsic';
+import { linksStanding } from './scoring';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
   ActionScore,
@@ -36,7 +37,17 @@ export const AFFINITY_CONFIG = {
   /** Confidence in the record grows as evidence / (evidence + this). */
   confidence: 18,
   /** Evidence for each formation a direct mill scores in. Simple Mills are everywhere, so count less. */
-  formation: { simple: 0.35, double: 1, linked: 0.8, restoration: 1, spectrum: 1.2, 'perfect-ring': 1.2 } as Record<FormationId, number>,
+  formation: {
+    simple: 0.35,
+    double: 1,
+    linked: 0.8,
+    restoration: 1,
+    exchange: 1,
+    bridge: 1,
+    spectrum: 1.2,
+    equilibrium: 1,
+    'perfect-ring': 1.2,
+  } as Record<FormationId, number>,
   /** Completing a mill by a move is a choice; by placing from the hand, the ordinary way. */
   move: 1,
   place: 0.2,
@@ -102,8 +113,9 @@ export function observe(
 
   for (const mill of score.mills) {
     add(seen, { [mill.formation]: 1 }, config.formation[mill.formation]);
-    if (mill.formation === 'simple') add(seen, { isolated: 1 }, config.geometry);
-    else if (mill.formation === 'double' || mill.formation === 'linked') add(seen, { shared: 1 }, config.geometry);
+    // A Bridge is linked in shape, and an Exchange is whichever its new line is.
+    if (mill.formation === 'simple' || (mill.formation === 'exchange' && !mill.linked)) add(seen, { isolated: 1 }, config.geometry);
+    else if (mill.formation === 'double' || linksStanding(mill)) add(seen, { shared: 1 }, config.geometry);
     if (mill.color === 'red' || mill.color === 'blue' || mill.color === 'green') add(seen, { [mill.color]: 1 }, config.color);
     add(seen, { [scoredBefore.includes(mill.millId) ? 'repeat-line' : 'fresh-line']: 1 }, config.line);
     let wild = false;

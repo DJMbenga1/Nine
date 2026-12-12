@@ -599,12 +599,17 @@ export interface FormationDef {
   name: string;
   shout: string;
   requirement: string;
-  /** Level 1 bonus. Double Mill is per scoring line. Spectrum and Perfect Ring are flat awards. */
+  /** Level 1 bonus. Double Mill is per scoring line. Spectrum, Equilibrium and Perfect Ring are flat awards. */
   base: number;
   /** Added for each mastery level above 1. */
   perLevel: number;
 }
 
+/**
+ * The nine formations, in the order the Ledger and the Codex keep them: three rows of three. The
+ * first row is a line on its own or beside another, the second the craft of one action, the third the
+ * board as a whole.
+ */
 export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
   simple: {
     id: 'simple',
@@ -613,14 +618,6 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Complete one new mill that stands alone.',
     base: 0,
     perLevel: 10,
-  },
-  double: {
-    id: 'double',
-    name: 'Double Mill',
-    shout: 'DOUBLE MILL',
-    requirement: 'Complete two mills with one action.',
-    base: 20,
-    perLevel: 15,
   },
   linked: {
     id: 'linked',
@@ -638,6 +635,30 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     base: -5,
     perLevel: 10,
   },
+  double: {
+    id: 'double',
+    name: 'Double Mill',
+    shout: 'DOUBLE MILL',
+    requirement: 'Complete two mills with one action.',
+    base: 20,
+    perLevel: 15,
+  },
+  exchange: {
+    id: 'exchange',
+    name: 'Exchange',
+    shout: 'EXCHANGE',
+    requirement: 'Move a stone out of a standing mill to complete a new mill elsewhere.',
+    base: 45,
+    perLevel: 15,
+  },
+  bridge: {
+    id: 'bridge',
+    name: 'Bridge',
+    shout: 'BRIDGE',
+    requirement: 'Complete a new mill that joins two separate standing mills, sharing a different stone with each.',
+    base: 60,
+    perLevel: 20,
+  },
   spectrum: {
     id: 'spectrum',
     name: 'Spectrum',
@@ -645,6 +666,14 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Have a red mill, a blue mill, and a green mill standing at once.',
     base: 150,
     perLevel: 50,
+  },
+  equilibrium: {
+    id: 'equilibrium',
+    name: 'Equilibrium',
+    shout: 'EQUILIBRIUM',
+    requirement: 'Have three mills standing at once that share no stone.',
+    base: 75,
+    perLevel: 25,
   },
   'perfect-ring': {
     id: 'perfect-ring',
@@ -658,7 +687,18 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
 
 export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
-export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
+/** The Ledger's three rows: Simple, Linked, Restoration; Double, Exchange, Bridge; Spectrum, Equilibrium, Perfect Ring. */
+export const FORMATION_ROWS: readonly (readonly FormationId[])[] = [
+  FORMATION_IDS.slice(0, 3),
+  FORMATION_IDS.slice(3, 6),
+  FORMATION_IDS.slice(6, 9),
+];
+
+/** The six formations that name a scoring line. Spectrum, Equilibrium and Perfect Ring are awarded beside them. */
+export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
+
+/** The four formations the Threefold Pact raises, as its text names them. */
+export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
 /** Level 1 pays the base. The Rosetta Stone doubles the whole bonus at every level; a penalty stays as it is. */
 export function formationBonus(id: FormationId, level: number, rosetta = false): number {
@@ -670,12 +710,18 @@ export function formationBonus(id: FormationId, level: number, rosetta = false):
 }
 
 export function emptyFormationLevels(level: number): FormationLevels {
-  return {
-    simple: level,
-    double: level,
-    linked: level,
-    restoration: level,
-    spectrum: level,
-    'perfect-ring': level,
-  };
+  return Object.fromEntries(FORMATION_IDS.map((id) => [id, level])) as FormationLevels;
+}
+
+/**
+ * Every formation's level, filling any the record lacks. A state built before Exchange, Bridge and
+ * Equilibrium existed has no entry for them: they start where an unstudied formation starts.
+ */
+export function formationLevels(levels: Partial<FormationLevels> | null | undefined, fallback: number): FormationLevels {
+  const filled = emptyFormationLevels(fallback);
+  for (const id of FORMATION_IDS) {
+    const level = levels?.[id];
+    if (typeof level === 'number' && Number.isFinite(level)) filled[id] = level;
+  }
+  return filled;
 }

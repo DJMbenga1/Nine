@@ -96,6 +96,16 @@ function inMill(board: readonly (Stone | null)[], geometry: BoardGeometry, pos: 
   });
 }
 
+/**
+ * The lab's observer: told of every action a practitioner actually commits, in order, and of nothing
+ * a search merely tried or a rollout imagined. Null when nobody is listening.
+ */
+let recorder: ((result: ActionResult) => void) | null = null;
+
+export function setRecorder(next: ((result: ActionResult) => void) | null): void {
+  recorder = next;
+}
+
 const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}|${stone.baseValue}|${stoneSignature(stone)}`;
 
 /* ───────────── playing a Measure ───────────── */
@@ -271,6 +281,7 @@ export function playRandom(state: GameState, salt = 1, trail?: number[]): GameSt
         current = result.state;
         moved = true;
         trail?.push(points(current));
+        recorder?.(result);
       }
     }
     if (!moved) break;
@@ -286,6 +297,7 @@ export function playGreedy(state: GameState, trail?: number[], discards = false)
     if (!result) break;
     current = result.state;
     trail?.push(points(current));
+    recorder?.(result);
   }
   return current;
 }
@@ -306,6 +318,10 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
   const credit = new Map<GameState, number>();
   // Each line's previous position, so the line chosen can be read back as a score after each action.
   const parent = new Map<GameState, GameState>();
+  // The action that led to each line, kept only while the lab is listening.
+  const listening = recorder;
+  const done = new Map<GameState, ActionResult>();
+  const track = !!trail || !!listening;
   const value = (node: GameState) => points(node) + potential(node.board, geometry) + (credit.get(node) ?? 0);
   let frontier: GameState[] = [state];
   let kept: GameState | null = null;
@@ -322,12 +338,14 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
           // Kept: the sooner the better (more money), then the higher.
           if (!kept || child.money > kept.money || (child.money === kept.money && points(child) > points(kept))) {
             kept = child;
-            if (trail) parent.set(child, node);
+            if (track) parent.set(child, node);
+            if (listening) done.set(child, result);
           }
         } else if (child.phase === 'defeat') {
           if (!lost || points(child) > points(lost)) {
             lost = child;
-            if (trail) parent.set(child, node);
+            if (track) parent.set(child, node);
+            if (listening) done.set(child, result);
           }
         } else {
           const key = keyOf(child);
@@ -335,7 +353,8 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
           keys.add(key);
           const bonus = reformCredit(node, act, child, geometry);
           if (bonus) credit.set(child, bonus);
-          if (trail) parent.set(child, node);
+          if (track) parent.set(child, node);
+          if (listening) done.set(child, result);
           next.push(child);
         }
       }
@@ -344,10 +363,11 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
     frontier = next.slice(0, width);
   }
   const line = (end: GameState) => {
-    if (!trail) return;
-    const scores: number[] = [];
-    for (let node: GameState | undefined = end; node && node !== state; node = parent.get(node)) scores.push(points(node));
-    trail.push(...scores.reverse());
+    const path: GameState[] = [];
+    for (let node: GameState | undefined = end; node && node !== state; node = parent.get(node)) path.push(node);
+    path.reverse();
+    trail?.push(...path.map(points));
+    if (listening) for (const node of path) { const result = done.get(node); if (result) listening(result); }
   };
   const end = kept ?? lost;
   if (end) {
@@ -442,11 +462,18 @@ export function purchases(state: GameState): Purchase[] {
 /** The next Measure's score, played in full by the greedy practitioner, over a few shuffles of the bag. */
 function outlook(state: GameState, rollouts: number, salt: number): number {
   let total = 0;
-  for (let k = 0; k < rollouts; k++) {
-    let next = leaveShop({ ...state, rng: { state: (salt * 7919 + k * 104729 + 17) >>> 0 } });
-    // Held, so the whole Measure is played whatever its target.
-    next = setTarget(setHoldRound(next, true), 0);
-    total += points(playGreedy(next));
+  // A rollout is imagined, not played: the lab does not count it.
+  const listening = recorder;
+  recorder = null;
+  try {
+    for (let k = 0; k < rollouts; k++) {
+      let next = leaveShop({ ...state, rng: { state: (salt * 7919 + k * 104729 + 17) >>> 0 } });
+      // Held, so the whole Measure is played whatever its target.
+      next = setTarget(setHoldRound(next, true), 0);
+      total += points(playGreedy(next));
+    }
+  } finally {
+    recorder = listening;
   }
   return total / rollouts;
 }

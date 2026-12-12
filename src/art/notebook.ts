@@ -121,6 +121,45 @@ const SKETCH: Record<FormationId, (r: Rand) => string> = {
       `<path d="${roughCircle(60, 36, 13, r, 0.8, 16)}" fill="none" stroke="${INK.oxblood}" stroke-width="0.7" stroke-dasharray="1 2.2"/>`,
     ].join('');
   },
+  // A stone lifts out of the standing line above and slides down to finish the one below: the old
+  // line is left with a gap, the new one closes round the stone that came.
+  exchange: (r) => [
+    penLine(14, 12, 106, 12, r, 1.3),
+    penLine(30, 54, 90, 54, r, 0.8, true),
+    penLine(60, 17, 60, 49, r, 0.5, true),
+    penStone(14, 12, 'green', r), penOpen(60, 12, r), penStone(106, 12, 'green', r),
+    penStone(30, 54, 'green', r), penStone(60, 54, 'green', r), penStone(90, 54, 'green', r), penRing(60, 54, 8, r),
+    penArrow(curve(67, 15, 78, 32, 67, 47, r), r, INK.oxblood),
+  ].join(''),
+  // Two mills that never touched, and the line that joins them, a different stone shared at either end.
+  bridge: (r) => [
+    penLine(16, 8, 16, 64, r, 1.3), penLine(104, 8, 104, 64, r, 1.3),
+    penLine(16, 36, 104, 36, r, 0.8, true),
+    ...[8, 36, 64].map((y) => penStone(16, y, 'red', r)),
+    ...[8, 36, 64].map((y) => penStone(104, y, 'red', r)),
+    penStone(60, 36, 'red', r),
+    penRing(16, 36, 8, r), penRing(104, 36, 8, r),
+    penArrow(curve(60, 12, 57, 20, 60, 28, r), r, INK.oxblood),
+  ].join(''),
+  // Three lines, each its own, set apart so that no stone is shared; the dotted weighing marks the balance.
+  equilibrium: (r) => {
+    const lines: { from: Pt; to: Pt; color: Color }[] = [
+      { from: { x: 34, y: 10 }, to: { x: 86, y: 10 }, color: 'blue' },
+      { from: { x: 12, y: 28 }, to: { x: 12, y: 64 }, color: 'red' },
+      { from: { x: 108, y: 28 }, to: { x: 108, y: 64 }, color: 'red' },
+    ];
+    const centers = lines.map(({ from, to }) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }));
+    const balance = roughPoly([
+      { x: centers[0].x, y: centers[0].y + 11 },
+      { x: centers[2].x - 12, y: centers[2].y + 6 },
+      { x: centers[1].x + 12, y: centers[1].y + 6 },
+    ], r, 0.6);
+    return [
+      `<path d="${balance}" fill="none" stroke="${INK.oxblood}" stroke-width="0.7" stroke-dasharray="1 2.2"/>`,
+      ...lines.map(({ from, to }) => penLine(from.x, from.y, to.x, to.y, r)),
+      ...lines.flatMap(({ from, to, color }) => [0, 0.5, 1].map((t) => penStone(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, color, r))),
+    ].join('');
+  },
 };
 
 export function formationSketch(id: FormationId, seed = 0, className = 'sketch'): string {

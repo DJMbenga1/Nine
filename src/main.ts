@@ -15,7 +15,7 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE_PRESETS, FORMATION_DEFS, actionsForRound, emptyFormationLevels, enhancementsOf, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { BALANCE_PRESETS, FORMATION_DEFS, actionsForRound, enhancementsOf, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
@@ -32,6 +32,7 @@ import {
   closedNow,
   continueEndless,
   createRun,
+  debugLayout,
   discardStone,
   temporaryWilds,
   editMeasure,
@@ -739,6 +740,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!session.game || session.animating) return;
     adopt(setActions(session.game, actions));
   },
+  debugLayout(id) {
+    if (!session.game || session.animating) return;
+    clearSelection();
+    adopt(debugLayout(session.game, id));
+  },
   debugRestart() {
     if (!session.game || session.animating || session.game.phase === 'shop' || session.game.phase === 'victory') return;
     session.shownScore = '0';
@@ -1253,7 +1259,9 @@ async function playBeat(beat: Beat, at: Playback) {
       await connect([beat.millId], beat.color, at.tier);
       session.banner = beat.shout;
       session.shake = beat.formation === 'double';
-      session.glow = [{ id: beat.millId, color: beat.color }];
+      // A Bridge lights the two mills it joined; an Exchange, the line the stone left, gap and all.
+      session.glow = [beat.millId, ...beat.joins, ...beat.leaves].map((id) => ({ id, color: beat.color }));
+      if (!quick && (beat.formation === 'exchange' || beat.formation === 'bridge')) sound.figure(beat.formation);
       session.lit = [...new Set(beat.hits.map((hit) => hit.position))];
       paint();
       if (!quick) {
@@ -1285,17 +1293,24 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'formation': {
       const ring = beat.id === 'perfect-ring' && beat.ring != null ? board.rings[beat.ring] : null;
       const color = at.result.score?.mills[0]?.color ?? 'red';
-      const lines = ring ? [...ring] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
+      const balanced = beat.id === 'equilibrium' && beat.mills.length > 0 ? beat.mills : null;
+      const lines = ring ? [...ring] : balanced ? [...balanced] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
       await connect(lines, color, at.tier);
-      session.banner = beat.name.toUpperCase();
+      session.banner = FORMATION_DEFS[beat.id].shout;
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
+      // Equilibrium lights its three lines, each in its own color.
+      if (balanced) {
+        const shown = at.result.score?.highlight ?? [];
+        session.glow = balanced.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
+      }
       if (quick) gist(at, beat.name, beat.points);
       else {
         view.floatAt(50, 38, `${beat.name} +${pts(beat.points)}`, 'surge');
         view.jolt(0.9);
         view.notes(noteKind(Math.max(3, at.tier) as Tier, 1), 6);
-        sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
+        if (beat.id === 'equilibrium') sound.figure('equilibrium');
+        else sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
       }
       paint();
       await count();
@@ -1393,7 +1408,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'mastery': {
-      view.floatAt(50, 56, 'Every direct formation studied', 'mastery', 1800);
+      view.floatAt(50, 56, 'Simple, Double, Linked and Restoration studied', 'mastery', 1800);
       if (!quick) sound.page();
       paint();
       await pace(240);
@@ -1796,8 +1811,8 @@ function present(): Model {
     phase,
     bagOpen: session.bagOpen,
     ledgerOpen: session.ledgerOpen,
-    mastery: game?.mastery ?? emptyFormationLevels(1),
-    formationCounts: game?.formationCounts ?? emptyFormationLevels(0),
+    mastery: formationLevels(game?.mastery, 1),
+    formationCounts: formationLevels(game?.formationCounts, 0),
     holdRound: !!game?.holdRound,
     canEndRound: !!game && game.phase === 'playing' && game.holdRound && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
@@ -1930,7 +1945,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
 
 function forecastLabel(score: ActionScore, game: GameState): string {
   const names = [...new Set(score.mills.map((mill) => mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name))];
-  for (const award of score.achievements) names.push(award.id === 'spectrum' ? 'Spectrum' : 'Perfect Ring');
+  for (const award of score.achievements) names.push(FORMATION_DEFS[award.id].name);
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${score.instrument.bonus}`);
   if (score.instrument.note) names.push(score.instrument.note);
   const copies = new Set<string>();

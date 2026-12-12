@@ -1492,6 +1492,46 @@ svg.tally { height: 20px; }
 }
 .ribbon:hover { background: #a33a2e; }
 
+/*
+ * The Ledger opens out: a third page folds out from the second, one row of formations to a page.
+ * The pages close up a little so that three fit where two did; the fold is a crease, not a spine.
+ */
+.notebook.gatefold { grid-template-columns: 1fr 22px 1fr 9px 1fr; width: min(1420px, 100%); }
+.gatefold .page { padding: 24px 22px 22px 26px; }
+.gatefold .page.middle { transform: rotate(0.1deg); }
+.gatefold .entry { grid-template-columns: 118px 1fr; gap: 12px; }
+.gatefold .page.middle .entry:first-of-type, .gatefold .page.right .entry:first-of-type { margin-top: 56px; }
+.gatefold .margin-note { right: 18px; }
+.fold {
+  position: relative;
+  background-color: var(--vellum);
+  border-left: 1px solid var(--lacquer);
+  border-right: 1px solid var(--lacquer);
+  /* The crease, as a printed shadow: a hard offset into the fold, never blurred. */
+  box-shadow: inset 3px 0 0 rgba(59, 42, 29, 0.22);
+}
+.fold::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  bottom: 10px;
+  border-left: 1px dashed var(--umber);
+  opacity: 0.55;
+}
+/* Narrower desks: the sketches draw in a little so the three pages keep their columns. */
+@media (max-width: 1320px) {
+  .gatefold .entry { grid-template-columns: 100px 1fr; gap: 10px; }
+  .gatefold .entry-text h3 { font-size: 27px; }
+}
+/* Narrower still, the leaves are read one under another, as the two pages are on a small screen. */
+@media (max-width: 1180px) {
+  .notebook.gatefold { grid-template-columns: 1fr; width: min(760px, 100%); }
+  .gatefold .spine, .gatefold .fold { display: none; }
+  .gatefold .entry { grid-template-columns: 132px 1fr; gap: 12px; }
+  .gatefold .entry-text h3 { font-size: 30px; }
+}
+
 /* ───────────── the two storeys: the den above, the table below ───────────── */
 
 .world { position: relative; height: 100vh; overflow: hidden; }
@@ -3321,8 +3361,9 @@ body.debug-on .den-side { right: 276px; }
   .den-side .key.lever { margin-bottom: 26px; }
   .cabinet-bay { grid-template-columns: 1fr; }
   .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .notebook { grid-template-columns: 1fr; }
-  .spine { display: none; }
+  .notebook, .notebook.gatefold { grid-template-columns: 1fr; }
+  .spine, .fold { display: none; }
+  .gatefold .entry { grid-template-columns: 132px 1fr; gap: 12px; }
 }
 
 /*
@@ -3866,33 +3907,7 @@ body.debug-on .den-side { right: 276px; }
   .engrave-tray .tray-actions { flex-wrap: wrap; }
 }
 
-/* ───────────── The discard: its slip, the pile key, the relics' marks, the Curator's tray ───────────── */
-
-/* The forecast: a slip of bone tucked under the Discard key. It never names the stone that would be drawn. */
-.discard-slip {
-  width: 100%;
-  max-width: 240px;
-  margin-top: -4px;
-  padding: 5px 10px 6px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--lacquer);
-  box-shadow: inset 0 0 0 1px var(--lacquer), 2px 3px 0 var(--shade);
-  font-family: var(--hand);
-  font-size: 15px;
-  line-height: 1.15;
-}
-.discard-slip[hidden] { display: none; }
-.discard-slip .slip-head { margin: 0 0 2px; font-family: var(--label); font-size: 11px; letter-spacing: 0.08em; color: var(--umber); }
-.discard-slip ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
-.discard-slip li { padding-left: 10px; position: relative; }
-.discard-slip li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 5px; height: 5px; background: currentColor; }
-.discard-slip .slip-free, .discard-slip .slip-action { color: var(--verdigris); font-weight: 600; }
-.discard-slip .slip-coin { color: var(--umber); font-weight: 600; }
-.discard-slip .slip-growth { color: var(--oxblood); }
-.discard-slip .slip-wild { color: var(--lapis); }
-.discard-slip .slip-ash { color: var(--ash); font-style: italic; }
-.discard-slip .slip-cost::before { border-radius: 50%; }
+/* ───────────── The discard: the pile key, the relics' marks, the Curator's tray ───────────── */
 
 .pile-key {
   border: 0;
