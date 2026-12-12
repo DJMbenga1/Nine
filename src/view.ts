@@ -443,6 +443,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   let mounted: Model['screen'] | null = null;
   let mountKey = '';
+  /** The board and instrument the cabinet shows as chosen. */
+  let cabinetKey = '';
   let model: Model | null = null;
   let geometry: BoardGeometry = boardOf('classic');
   let millEls: SVGGElement[] = [];
@@ -963,10 +965,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
-    const key = next.screen === 'select'
-      ? `${next.choice.board}:${next.choice.instrument}`
-      : next.screen === 'play' ? next.boardId
-        : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+    // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
+    const key = next.screen === 'play' ? next.boardId
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
         ambience(false);
@@ -1027,7 +1028,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         panSerial++;
         requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
       } else screen.innerHTML = endMarkup(next);
-      if (!fresh && next.screen === 'select') screen.querySelector('.cabinet')?.classList.add('steady');
+      cabinetKey = next.screen === 'select' ? `${next.choice.board}:${next.choice.instrument}` : '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
         (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
@@ -1060,12 +1061,28 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     setHidden(seedField, !next.debug);
+    if (next.screen === 'select') updateCabinet(next);
     if (next.screen === 'play') {
       updatePlay(next);
       updateReveal(next);
       updateInstrument(next);
     }
     updateDebug(next);
+  }
+
+  /** The cabinet marks a new choice where it stands: its slots and card change, and the page stays where it was scrolled. */
+  function updateCabinet(next: Model) {
+    const key = `${next.choice.board}:${next.choice.instrument}`;
+    if (key === cabinetKey) return;
+    cabinetKey = key;
+    geometry = boardOf(next.choice.board);
+    screen.querySelectorAll<HTMLElement>('.cabinet .slot').forEach((slot) => {
+      const chosen = slot.dataset.board ? slot.dataset.board === next.choice.board : slot.dataset.instrument === next.choice.instrument;
+      slot.classList.toggle('chosen', chosen);
+      slot.setAttribute('aria-pressed', String(chosen));
+    });
+    looking = '';
+    previewSlot(null);
   }
 
   /** The bag is tipped out onto the baize at the start of a run, one colour to a heap. */
