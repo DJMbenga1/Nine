@@ -3,6 +3,14 @@
  *
  *   node sim/run.mjs afflictions [--seeds 1000] [--play-seeds 1000] [--boards classic,weaver] [--workers 4]
  *                                [--configs old,new] [--arms without,with] [--only generation|play] [--json out.json]
+ *                                [--values funeral=10,kaleidoscope=3]
+ *
+ * Arms: `without` and `with` the nine discard relics in the Workshop pool; `hybrid`, the Wastebasket, the
+ * Kaleidoscope and the Chromatic Funeral granted before Measure I; `trio`, a common and two rares from
+ * outside the nine, picked by the seed, granted the same way; `strong`, the Hermit, the Hourglass and the
+ * Colorless Crown, the strongest common and rares outside the nine in the lab's relic trial. The granted
+ * arms play with care (the practitioner also weighs how well each stone fits before discarding it).
+ * `--values` tries other discard relic values in place of the shipped ones, for the play only.
  *
  * Four configurations of the generator, switched in place for each draw:
  *   old      — no color Afflictions, the old budgets (the system before this project)
@@ -27,7 +35,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { CHALLENGE_CONFIG, COLOR_KINDS, drawSchedule, prepareMeasure } from '../src/game/challenge';
-import { DISCARD_RELICS, RELIC_IDS } from '../src/game/defs';
+import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
 import { createRun, forceChallenge, grantRelic, leaveShop, restartRound, setHoldRound, setTarget } from '../src/game/game';
 import { boardOf } from '../src/game/board';
 import { greedyAct, shopNaively } from '../scripts/balance/bots';
@@ -123,6 +131,8 @@ interface Task {
   instrument: InstrumentId;
   arm: string;
   configs: ConfigName[];
+  /** Discard relic values to try in place of the shipped ones, e.g. { funeral: 10 }. */
+  values?: Record<string, number>;
 }
 
 interface Branch {
@@ -152,6 +162,28 @@ interface PlayLog {
 
 const FULL_POOL = [...RELIC_IDS];
 const HYBRID: RelicId[] = ['the-wastebasket', 'the-kaleidoscope', 'the-chromatic-funeral'];
+/** The strongest common and two rares outside the nine, each alone, in the lab's relic trial. */
+const STRONG: RelicId[] = ['the-hermit', 'hourglass', 'the-colorless-crown'];
+
+/**
+ * The control for the hybrid build: three relics of the same rarities (a common and two rares), none of
+ * them a discard relic, picked by the seed. Granted the same way and played the same way.
+ */
+function trioFor(seed: number): RelicId[] {
+  const others = FULL_POOL.filter((id) => !DISCARD_RELICS.includes(id));
+  const of = (rarity: string) => others.filter((id) => RELIC_DEFS[id].rarity === rarity);
+  let h = (seed * 2654435761) >>> 0;
+  const pick = (list: RelicId[], taken: RelicId[]) => {
+    const open = list.filter((id) => !taken.includes(id));
+    h = (Math.imul(h ^ (h >>> 15), 2246822519) + 1) >>> 0;
+    return open[h % open.length];
+  };
+  const picked: RelicId[] = [];
+  picked.push(pick(of('common'), picked));
+  picked.push(pick(of('rare'), picked));
+  picked.push(pick(of('rare'), picked));
+  return picked;
+}
 
 function usePool(arm: string) {
   RELIC_IDS.length = 0;
@@ -174,16 +206,19 @@ function scoreOf(state: GameState): number {
 
 function begin(task: Task): GameState {
   let state = createRun(task.seed, { board: task.board, instrument: task.instrument });
-  if (task.arm === 'hybrid') {
-    for (const id of HYBRID) state = grantRelic(state, id);
+  if (task.arm === 'hybrid' || task.arm === 'trio' || task.arm === 'strong') {
+    for (const id of task.arm === 'hybrid' ? HYBRID : task.arm === 'strong' ? STRONG : trioFor(task.seed)) state = grantRelic(state, id);
     state = restartRound(state);
   }
   return state;
 }
 
+const SHIPPED_VALUES = { ...DISCARD_VALUES } as Record<string, number>;
+
 function runPlay(task: Task): PlayLog {
+  Object.assign(DISCARD_VALUES as unknown as Record<string, number>, SHIPPED_VALUES, task.values ?? {});
   usePool(task.arm === 'without' ? 'without' : 'with');
-  const careful = task.arm === 'hybrid';
+  const careful = task.arm === 'hybrid' || task.arm === 'trio' || task.arm === 'strong';
   const branches: Branch[] = [];
   // The ceiling line is always played under the shipped generator, so every configuration branches from the same build.
   useConfig('new');
@@ -294,7 +329,7 @@ function generationReport(cells: Record<string, GenCell>, seeds: number, boards:
 function playReport(logs: PlayLog[], arms: string[], configs: ConfigName[], boards: BoardId[]): string {
   const out: string[] = [];
   const perArm = (arm: string) => logs.filter((log) => log.task.arm === arm);
-  const label: Record<string, string> = { without: 'pool without the nine', with: 'pool with the nine', hybrid: 'hybrid discard build granted' };
+  const label: Record<string, string> = { without: 'pool without the nine', with: 'pool with the nine', hybrid: 'hybrid discard build granted', trio: 'three other relics granted (common, rare, rare)', strong: 'Hermit, Hourglass and Colorless Crown granted' };
   out.push(`## Play\n\nNewcomer practitioners (one action ahead, naive shopping); ${logs.length / Math.max(1, arms.length)} Attempts per arm on ${boards.join(', ')}.`);
 
   out.push('\n### Each Measure from the same position\n\nShare of Measures kept when the same build and draw meet each configuration\'s challenge (ceiling Attempts, so every seed reaches every Measure):\n');
@@ -378,6 +413,7 @@ async function main() {
   const arms = opt('arms', 'without,with').split(',');
   const only = opt('only', '');
   const json = opt('json', '');
+  const values = opt('values', '') ? Object.fromEntries(opt('values', '').split(',').map((pair) => { const [k, v] = pair.split('='); return [k, Number(v)]; })) : undefined;
   const started = Date.now();
   const sections: string[] = ['# Color Afflictions and Affliction density, against the system before them'];
   const dump: Record<string, unknown> = {};
@@ -395,7 +431,7 @@ async function main() {
     for (const arm of arms) {
       for (let seed = first; seed < first + playSeeds; seed++) {
         for (let b = 0; b < boards.length; b++) {
-          tasks.push({ id: id++, seed, board: boards[b], instrument: INSTRUMENTS[(seed + b) % INSTRUMENTS.length], arm, configs });
+          tasks.push({ id: id++, seed, board: boards[b], instrument: INSTRUMENTS[(seed + b) % INSTRUMENTS.length], arm, configs, values });
         }
       }
     }
@@ -427,6 +463,7 @@ async function main() {
     dump.play = logs.map((log) => ({ ...log.task, branches: log.branches, wholes: log.wholes }));
   }
 
+  if (values) sections.push(`Discard relic values tried: ${JSON.stringify(values)}.`);
   sections.push(`\n_${((Date.now() - started) / 1000).toFixed(0)}s on ${workers} workers._`);
   console.log(sections.join('\n\n'));
   if (json) writeFileSync(json, JSON.stringify(dump));

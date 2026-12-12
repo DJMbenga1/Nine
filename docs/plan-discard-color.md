@@ -478,6 +478,8 @@ It covers early, middle and late Measures and how far each gets Beyond the Ninth
 - The Kaleidoscope (+4) might be too generous next to the Wastebasket. Candidate: +3.
 - The Phoenix may be modest for a legendary on large bags. Candidate: +8, or no change.
 
+Outcome: no value was changed. The hybrid build (Wastebasket, Kaleidoscope, Funeral) matched the strongest comparable build without discards, and a Kaleidoscope at +3 did nothing alone. See the report.
+
 Targets, base actions and density stay as approved.
 
 ---
