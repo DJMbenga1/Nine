@@ -6,6 +6,8 @@ This project added three things, in three stages, each tested on its own before 
 2. **Four color Afflictions**: Stained Glass from Measure III, Color Lock from IV, Discord from V, Alternation from VII.
 3. **One more unit of Affliction from Measure II.** Measure I stays clear. On Classic the budgets are now II 3, III 3, IV 4–5, V 5, VI 5, VII 6–7, VIII 7–8, IX 7–9. A physical Omen gains one point, or `max(1, round(connections ÷ points))` connections under Severance.
 
+> These runs were made before the three new formations (Exchange, Bridge, Equilibrium) and their relics were merged. Those add scoring to every board, so the figures below are a little low for the game as it now ships; the comparisons between old and new, and between builds, were made on the same code and still hold.
+
 Targets and action budgets are unchanged. The discard relic values are unchanged from the plan's: after the tests below, none needed adjusting.
 
 **Short answer.**
