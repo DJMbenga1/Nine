@@ -139,8 +139,9 @@ describe('the Omen schedule', () => {
     const saved = budgets.moderate;
     const chance = pairChance.moderate;
     try {
-      // One point from the share and one from the extra unit every budget carries from Measure II.
-      budgets.moderate = [1 / 24, 1 / 24];
+      // The base share and the density bonus together cover exactly two points.
+      const share = 2 / 24 - CHALLENGE_CONFIG.extraShare;
+      budgets.moderate = [share, share];
       pairChance.moderate = 1;
       const source = { seed: 1, boardId: 'classic' as const, enabled: true, ...drawSchedule(1), combinedFrom: null };
       const measure = prepareMeasure(source, 4, { severity: 'moderate' });
@@ -161,13 +162,9 @@ describe('the Omen schedule', () => {
         const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
         const where = `${boardId}/${seed}`;
         expect(kinds[0].kind, where).toBe('clear');
-        // Measure II: a small pattern of Sealed Points and nothing else.
         const second = kinds[1];
-        expect(second, where).toMatchObject({ kind: 'affliction', severity: 'minor', afflictions: ['sealed'] });
-        expect(second.sealed.length, where).toBeGreaterThanOrEqual(1);
-        expect(second.sealed.length, where).toBeLessThanOrEqual(most);
-        expect(second.severed.length + second.dormant.length + second.bound.length + second.insulated.length
-          + second.fracture.length + second.seals.length + second.unstable.length, where).toBe(0);
+        expect(second, where).toMatchObject({ kind: 'affliction', severity: 'minor' });
+        expect(second.report.budget, where).toBeLessThanOrEqual(most);
         expect(kinds[2], where).toMatchObject({ kind: 'omen', tier: 'lesser', omens: [source.schedule[0]] });
         expect(kinds[3], where).toMatchObject({ kind: 'affliction', severity: 'moderate' });
         expect(kinds[4], where).toMatchObject({ kind: 'affliction', severity: 'moderate' });
@@ -196,10 +193,10 @@ describe('the Omen schedule', () => {
           if (measure.omens.some((id) => OMEN_DEFS[id].board)) continue;
           const [least, most] = afflictionBudget(points, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
           expect(measure.report.budget).toBeGreaterThanOrEqual(least);
-          if (!measure.report.reduced && (round === 5 || round >= 7)) {
+          if (!measure.report.reduced && round >= 7) {
             expect(measure.afflictions.length).toBeGreaterThanOrEqual(2);
           }
-          expect(measure.afflictions.length).toBeLessThanOrEqual(round >= 8 ? 3 : round >= 4 ? 2 : 1);
+          expect(measure.afflictions.length).toBeLessThanOrEqual(round >= 4 ? 3 : 2);
           expect(measure.report.budget, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
           expect(measure.report.positions, `${boardId}/${seed} M${round}`).toBeLessThanOrEqual(most);
         }
@@ -207,54 +204,37 @@ describe('the Omen schedule', () => {
     }
   });
 
-  it('gives every budget one more unit from Measure II, and keeps Measure I clear', () => {
-    const classic = (round: number) => afflictionBudget(24, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
-    expect([2, 3, 4, 5, 6, 7, 8, 9].map((round) => classic(round))).toEqual([
-      [3, 3], [3, 3], [4, 5], [5, 5], [5, 5], [6, 7], [7, 8], [7, 9],
-    ]);
-    // The width of each range, and so the one roll that picks a count, is unchanged.
-    for (const round of [2, 3, 4, 5, 6, 7, 8, 9]) {
-      const range = CHALLENGE_CONFIG.afflictions[round]!.range!;
-      const [lo, hi] = budgetCounts(24, range);
-      expect(classic(round)).toEqual([lo + 1, hi + 1]);
-    }
-    expect(afflictionBudget(24, [0.05, 0.1], 1)).toEqual(budgetCounts(24, [0.05, 0.1]));
-    // Beyond the Ninth too.
-    const endless = CHALLENGE_CONFIG.endless[0].range;
-    expect(afflictionBudget(24, endless, 10)).toEqual(budgetCounts(24, endless).map((n) => n + 1));
-    for (let seed = 1; seed <= 30; seed++) {
-      const source = { seed, boardId: 'classic' as const, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      expect(prepareMeasure(source, 1).kind).toBe('clear');
-      const second = prepareMeasure(source, 2);
-      expect(second.report.budget).toBe(3);
-      if (!second.report.reduced) expect(second.sealed.length).toBe(3);
+  it('calculates scheduled budgets from the same percentages on every board', () => {
+    for (const boardId of BOARD_IDS) {
+      const points = boardOf(boardId).points.length;
+      for (let round = 2; round <= 9; round++) {
+        const [low, high] = CHALLENGE_CONFIG.afflictions[round]!.range!;
+        expect(afflictionBudget(points, [low, high], round)).toEqual(budgetCounts(points, [low + 0.04, high + 0.04]));
+      }
+      const [low, high] = CHALLENGE_CONFIG.endless[0].range;
+      expect(afflictionBudget(points, [low, high], 11)).toEqual(budgetCounts(points, [low + 0.04, high + 0.04]));
     }
   });
 
-  it('gives each physical Omen one more point, and the Severance as many connections as a point has', () => {
+  it('scales physical Omen budgets by points or connections', () => {
     for (const boardId of BOARD_IDS) {
       const geometry = boardOf(boardId);
-      const points = geometry.points.length;
-      // On Measure III, where the Lesser Omen falls; Measure I never carries the extra unit.
       const run = { ...createRun(5, { board: boardId }), round: 3 };
       for (const id of OMEN_IDS) {
         const board = OMEN_DEFS[id].board;
         if (!board) continue;
         const measure = forceChallenge(run, { omens: [id] }).challenge.measure!;
-        const base = board.kind === 'severance'
-          ? Math.max(1, Math.round(geometry.connections.length * board.fraction))
-          : Math.max(1, Math.round(points * board.fraction));
-        const extra = board.kind === 'severance' ? Math.max(1, Math.round(geometry.connections.length / points)) : 1;
-        expect(measure.report.budget, `${boardId} ${id}`).toBe(base + extra);
+        const size = board.kind === 'severance' ? geometry.connections.length : geometry.points.length;
+        expect(measure.report.budget, `${boardId} ${id}`).toBe(Math.max(1, Math.round(size * (board.fraction + 0.04))));
       }
     }
   });
 
-  it('draws late triples and avoids conflicts with Omen rules', () => {
+  it('draws triples from Measure IV and avoids conflicts with Omen rules', () => {
     const triples = new Set<number>();
     for (let seed = 1; seed <= 100; seed++) {
       const source = { seed, boardId: 'classic' as const, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      for (const round of [6, 8, 9]) {
+      for (const round of [3, 4, 5, 6, 7, 8, 9]) {
         const m = prepareMeasure(source, round);
         const sup = suppressionOf(m.omens, m.pale);
         if (sup.fixed) expect(m.bound.length + m.severed.length + m.fracture.length).toBe(0);
@@ -263,7 +243,7 @@ describe('the Omen schedule', () => {
         if (m.afflictions.length === 3) triples.add(round);
       }
     }
-    expect([...triples].sort()).toEqual([8, 9]);
+    expect([...triples].sort()).toEqual([4, 5, 6, 7, 8, 9]);
   });
 
   it('can still roll a scheduled Affliction by chance, as Measures IV and VII once did', () => {
@@ -407,10 +387,6 @@ describe('board-aware generation', () => {
             else if (round > 9) expect(points.length + measure.severed.length + measure.discord.length).toBe(0);
             else expect(points.length + measure.severed.length + measure.discord.length).toBeGreaterThan(0);
           }
-          if (measure.severity === 'minor' && measure.kind === 'affliction') {
-            for (const kind of measure.afflictions) expect(['sealed', 'severance', 'binding', 'stained']).toContain(kind);
-          }
-          if (measure.severity === 'moderate') expect(measure.afflictions).not.toContain('unstable');
           if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
             const [lo, hi] = afflictionBudget(geometry.points.length, CHALLENGE_CONFIG.afflictions[round]!.range!, round);
             expect(measure.report.budget).toBeGreaterThanOrEqual(lo);
@@ -424,13 +400,18 @@ describe('board-aware generation', () => {
     expect(reduced / measures).toBeLessThan(0.05);
   });
 
-  it('uses every Affliction kind somewhere', () => {
+  it('draws every Affliction kind and mixes kinds as early as Measure II', () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 80; seed++) {
+    let mixed = 0;
+    for (let seed = 1; seed <= 250; seed++) {
       const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
-      for (const round of [5, 8, 11]) for (const kind of prepareMeasure(source, round).afflictions) seen.add(kind);
+      const measure = prepareMeasure(source, 2);
+      for (const kind of measure.afflictions) seen.add(kind);
+      if (measure.afflictions.length > 1) mixed++;
     }
     expect([...seen].sort()).toEqual([...AFFLICTION_KINDS].sort());
+    expect(mixed).toBeGreaterThan(0);
+    expect(mixed).toBeLessThan(250);
   });
 
   it('sizes the Omens that act on the board', () => {

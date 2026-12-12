@@ -156,7 +156,7 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('pays the round, sells each offer once, and carries upgrades forward', () => {
-    let state = createRun(21);
+    let state = createRun(21, { challenges: false });
     const ordinary = allStones(state).find((stone) => stone.type === 'ordinary');
     expect(ordinary).toBeTruthy();
     state = setTarget(state, 0);
@@ -171,7 +171,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.shop!.engravings.length + state.shop!.mastery.length).toBe(second ? 0 : 1);
     expect(state.bag).toHaveLength(15);
 
-    const again = setTarget(createRun(21), 0);
+    const again = setTarget(createRun(21, { challenges: false }), 0);
     expect(again.shop).toEqual(state.shop);
     expect(again.rng).toEqual(state.rng);
 
@@ -240,9 +240,7 @@ describe('rounds, economy, and determinism', () => {
       hand: [rubyId, otherBlues[0], otherBlues[1], filler],
       target: 1,
     });
-    // A line the Measure leaves open: Measure II seals a few points.
-    const sealed = played.challenge.measure?.sealed ?? [];
-    const line = boardOf(played.boardId).mills.find((mill) => mill.every((pos) => !sealed.includes(pos)))!;
+    const [line] = boardOf(played.boardId).mills;
     let step = placeStone(played, 0, line[0]).state;
     step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[0]), line[1]).state;
     step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[1]), line[2]).state;

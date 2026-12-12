@@ -1,5 +1,5 @@
 /*
- * The color Afflictions and the denser budgets, against the system before them. Run from a checkout's root:
+ * Compare the effects of color Afflictions and the density bonus. Run from a checkout's root:
  *
  *   node sim/run.mjs afflictions [--seeds 1000] [--play-seeds 1000] [--boards classic,weaver] [--workers 4]
  *                                [--configs old,new] [--arms without,with] [--only generation|play] [--json out.json]
@@ -13,10 +13,10 @@
  * `--values` tries other discard relic values in place of the shipped ones, for the play only.
  *
  * Four configurations of the generator, switched in place for each draw:
- *   old      — no color Afflictions, the old budgets (the system before this project)
- *   color    — the four color Afflictions, the old budgets
- *   density  — no color Afflictions, one more unit from Measure II
- *   new      — both (the game as it now ships)
+ *   old      — no color Afflictions or density bonus
+ *   color    — the four color Afflictions, without the density bonus
+ *   density  — no color Afflictions, four additional percentage points from Measure II
+ *   new      — both (the current game)
  *
  * 1. Generation. Every configuration, every board, `--seeds` seeds, Measures II to XII: the kind of
  *    Measure, the budget, the points and connections touched, the share of lines left usable, the
@@ -49,7 +49,7 @@ type ConfigName = (typeof CONFIGS)[number];
 /* ───────────── the configurations ───────────── */
 
 const SHIPPED = {
-  extraUnits: CHALLENGE_CONFIG.extraUnits,
+  extraShare: CHALLENGE_CONFIG.extraShare,
   introduced: { ...CHALLENGE_CONFIG.introduced },
   weights: { ...CHALLENGE_CONFIG.weights },
 };
@@ -57,10 +57,10 @@ const SHIPPED = {
 function useConfig(name: ConfigName) {
   const color = name === 'color' || name === 'new';
   const density = name === 'density' || name === 'new';
-  CHALLENGE_CONFIG.extraUnits = density ? SHIPPED.extraUnits : 0;
+  CHALLENGE_CONFIG.extraShare = density ? SHIPPED.extraShare : 0;
   for (const kind of COLOR_KINDS) {
-    // Off: never introduced on the first nine, and never drawn beyond them.
-    CHALLENGE_CONFIG.introduced[kind] = color ? SHIPPED.introduced[kind] : 99;
+    // Off: exclude the color kinds from scheduled draws.
+    CHALLENGE_CONFIG.introduced[kind] = color ? SHIPPED.introduced[kind] : Infinity;
     CHALLENGE_CONFIG.weights[kind] = color ? SHIPPED.weights[kind] : 0;
   }
 }

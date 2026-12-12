@@ -38,8 +38,6 @@ import type {
 /** One Measure's place in the Affliction schedule. */
 export interface AfflictionStep {
   severity: Exclude<Severity, 'endless'>;
-  /** The only kinds it may draw. Left out, it draws from the severity's own pool. */
-  kinds?: readonly AfflictionKind[];
   /** Below 1, a seeded roll decides whether the Measure carries it at all. Left out, it always does. */
   chance?: number;
   range?: readonly [number, number];
@@ -51,15 +49,14 @@ export interface AfflictionStep {
 export const CHALLENGE_CONFIG = {
   // Physical Omens supply their own marks instead of drawing a second overlay.
   afflictions: {
-    // With the extra unit below: two points on the 16-point Ascetic, three on Classic.
-    2: { severity: 'minor', kinds: ['sealed'], range: [0.06, 0.12] },
-    3: { severity: 'minor', kinds: ['binding', 'severance', 'stained'], range: [0.08, 0.12] },
-    4: { severity: 'moderate', range: [0.12, 0.18], pairChance: 0.55 },
-    5: { severity: 'moderate', range: [0.15, 0.20], pairChance: 1 },
-    6: { severity: 'moderate', range: [0.15, 0.20], pairChance: 0.65 },
-    7: { severity: 'severe', range: [0.20, 0.25], pairChance: 1 },
-    8: { severity: 'final', range: [0.25, 0.30], pairChance: 1, tripleChance: 0.5 },
-    9: { severity: 'final', range: [0.25, 0.35], pairChance: 1, tripleChance: 0.75 },
+    2: { severity: 'minor', range: [0.12, 0.17], pairChance: 0.55 },
+    3: { severity: 'minor', range: [0.14, 0.18], pairChance: 0.65 },
+    4: { severity: 'moderate', range: [0.17, 0.22], pairChance: 0.8, tripleChance: 0.15 },
+    5: { severity: 'moderate', range: [0.19, 0.24], pairChance: 0.9, tripleChance: 0.25 },
+    6: { severity: 'moderate', range: [0.19, 0.24], pairChance: 0.9, tripleChance: 0.25 },
+    7: { severity: 'severe', range: [0.23, 0.29], pairChance: 1, tripleChance: 0.4 },
+    8: { severity: 'final', range: [0.27, 0.33], pairChance: 1, tripleChance: 0.65 },
+    9: { severity: 'final', range: [0.29, 0.36], pairChance: 1, tripleChance: 0.8 },
   } as Partial<Record<number, AfflictionStep>>,
   /** Share of the board's points each severity touches, low to high. */
   budgets: {
@@ -91,19 +88,12 @@ export const CHALLENGE_CONFIG = {
     greaterRelics: 1,
     endlessRelics: 1,
   },
-  /**
-   * From Measure II on, every Affliction budget carries this many more units at both ends of its range,
-   * and a physical Omen this many more points (a Severance about as many connections). Measure I stays clear.
-   */
-  extraUnits: 1,
-  extraFrom: 2,
+  /** Additional share carried by every physical challenge from Measure II on. */
+  extraShare: 0.04,
   /** Two Omens at once from this Measure on. Held back until single Omens have been played enough. */
   combinedFrom: null as number | null,
-  /**
-   * The first Measure each kind can appear on. Beyond the Ninth every kind can. Kinds left out are
-   * as old as the schedule itself.
-   */
-  introduced: { stained: 3, locked: 4, discord: 5, alternating: 7 } as Partial<Record<AfflictionKind, number>>,
+  /** Optional kind-specific opening Measures for balance simulations. */
+  introduced: {} as Partial<Record<AfflictionKind, number>>,
   /**
    * How often each kind is drawn, against 1 for the older kinds: Stained Glass most, then Color
    * Lock, Discord and Alternation. A pair or triple weighs the product of its kinds.
@@ -189,10 +179,9 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
 /** The kinds that read color. Two of them never share a Measure. */
 export const COLOR_KINDS: readonly AfflictionKind[] = ['stained', 'locked', 'discord', 'alternating'];
 
-/** Whether a kind may appear on a Measure: the four color kinds arrive one by one. */
+/** Whether a kind is eligible in a scheduled draw. */
 export function introducedBy(kind: AfflictionKind, round: number): boolean {
-  if (round > 9) return true;
-  return round >= (CHALLENGE_CONFIG.introduced[kind] ?? 0);
+  return round >= (CHALLENGE_CONFIG.introduced[kind] ?? 2);
 }
 
 /** The most marks of one color a Measure with `marks` glass and lock points may carry. */
@@ -322,13 +311,6 @@ export function severityAt(seed: number, round: number, enabled = true): Severit
   return step.severity;
 }
 
-/** The kinds a scheduled Affliction is limited to, or null to draw from its severity's pool. */
-export function kindsAt(round: number): readonly AfflictionKind[] | null {
-  if (round > 9) return null;
-  const kinds = CHALLENGE_CONFIG.afflictions[round]?.kinds;
-  return kinds?.length ? kinds : null;
-}
-
 function budgetRange(severity: Severity, round: number): readonly [number, number] {
   if (severity !== 'endless') return CHALLENGE_CONFIG.budgets[severity];
   let range = CHALLENGE_CONFIG.endless[0].range;
@@ -336,19 +318,14 @@ function budgetRange(severity: Severity, round: number): readonly [number, numbe
   return range;
 }
 
-/** The extra units every budget carries on this Measure: none on the first. */
-export function extraUnits(round: number): number {
-  return round >= CHALLENGE_CONFIG.extraFrom ? CHALLENGE_CONFIG.extraUnits : 0;
+function extraShare(round: number): number {
+  return round >= 2 ? CHALLENGE_CONFIG.extraShare : 0;
 }
 
-/**
- * The count range an Affliction draws its budget from on this Measure: the share of the board's points,
- * then the extra units added to both ends, so the draw itself (one roll over the same width) is unchanged.
- */
-export function afflictionBudget(points: number, range: readonly [number, number], round: number): [number, number] {
-  const [lo, hi] = budgetCounts(points, range);
-  const extra = extraUnits(round);
-  return [lo + extra, hi + extra];
+/** The count range comes from the board's own size, including the additional share. */
+export function afflictionBudget(points: number, [low, high]: readonly [number, number], round: number): [number, number] {
+  const extra = extraShare(round);
+  return budgetCounts(points, [low + extra, high + extra]);
 }
 
 /** Affected points for a severity on a board of `points`: low end rounded up, high end down, at least one. */
@@ -359,14 +336,6 @@ export function budgetCounts(points: number, range: readonly [number, number]): 
 }
 
 /* ───────────── generation ───────────── */
-
-const POOLS: Record<Severity, AfflictionKind[]> = {
-  minor: ['sealed', 'severance', 'binding'],
-  moderate: ['sealed', 'severance', 'dormant', 'binding', 'insulated', 'fracture', 'seal', 'stained', 'locked', 'discord'],
-  severe: [...AFFLICTION_KINDS],
-  final: [...AFFLICTION_KINDS],
-  endless: [...AFFLICTION_KINDS],
-};
 
 /** Kinds that make one coherent spatial problem together. */
 const PAIRS: readonly (readonly [AfflictionKind, AfflictionKind])[] = [
@@ -455,11 +424,11 @@ function pickWeighted<T>(rng: Rng, items: readonly T[], weight: (item: T) => num
 
 const groupWeight = (group: readonly AfflictionKind[]) => group.reduce((product, kind) => product * weightOf(kind), 1);
 
-/** Choose a theme and split the budget between its kinds. A scheduled list replaces the severity's pool. */
-function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, round: number, step?: AfflictionStep): { rng: Rng; request: Request } {
+/** Choose a theme and split the budget between its kinds. */
+function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, round: number | null, step?: AfflictionStep): { rng: Rng; request: Request } {
   let cursor = rng;
-  const pool = (step?.kinds ?? POOLS[severity]).filter((kind) => {
-    if (!introducedBy(kind, round)) return false;
+  const pool = AFFLICTION_KINDS.filter((kind) => {
+    if (round !== null && !introducedBy(kind, round)) return false;
     if (sup.fixed && (kind === 'binding' || kind === 'severance' || kind === 'fracture')) return false;
     if (sup.resonance && kind === 'insulated') return false;
     // The Vanishing already closes points as lines score.
@@ -534,6 +503,7 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
         ? [...overlay.sealed, ...overlay.seals.map((seal) => seal.pos), ...overlay.stained.map((point) => point.pos), ...overlay.locked.map((point) => point.pos), ...overlay.alternating]
         : []);
       const open = geometry.connections.filter(([a, b]) => !taken.has(edgeKey(a, b)) && !avoid.has(a) && !avoid.has(b));
+      if (open.length < count) return { rng: cursor, overlay: null };
       const mixed = shuffle(cursor, open);
       cursor = mixed.rng;
       const chosen = mixed.items.slice(0, count).map(([a, b]) => [a, b] as [number, number]);
@@ -543,7 +513,9 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
     }
     if (part.kind === 'insulated') {
       // Insulation only means something where two lines meet.
-      overlay.insulated.push(...take(everywhere.filter((pos) => (geometry.millsAt[pos]?.length ?? 0) >= 2), part.units));
+      const chosen = take(everywhere.filter((pos) => (geometry.millsAt[pos]?.length ?? 0) >= 2), part.units);
+      if (chosen.length < part.units) return { rng: cursor, overlay: null };
+      overlay.insulated.push(...chosen);
       continue;
     }
     const chosen = take(everywhere, part.units);
@@ -794,9 +766,14 @@ function generate(
   let cursor = rng;
   let attempts = 0;
   for (let units = budget; units >= 1; units--) {
-    const planned = build(cursor, units);
+    let planned = build(cursor, units);
     cursor = planned.rng;
     for (let attempt = 0; attempt < CHALLENGE_CONFIG.retries; attempt++) {
+      // Try a different mix at this budget if the current one keeps failing validation.
+      if (attempt > 0 && attempt % 8 === 0) {
+        planned = build(cursor, units);
+        cursor = planned.rng;
+      }
       attempts += 1;
       const drawn = draw(cursor, geometry, planned.request, sup);
       cursor = drawn.rng;
@@ -866,11 +843,8 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   if (boards.length) {
     const board = boards[0];
     severity = board.kind === 'ninth-seal' ? 'final' : 'minor';
-    // The Severance counts connections; the others count points. The extra unit is a point, or for the
-    // Severance as many connections as the board has per point.
-    const units = board.kind === 'severance'
-      ? Math.max(1, Math.round(geometry.connections.length * board.fraction)) + extraUnits(round) * Math.max(1, Math.round(geometry.connections.length / points))
-      : Math.max(1, Math.round(points * board.fraction)) + extraUnits(round);
+    const size = board.kind === 'severance' ? geometry.connections.length : points;
+    const units = Math.max(1, Math.round(size * (board.fraction + extraShare(round))));
     const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
       if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
       if (board.kind === 'severance') {
@@ -891,7 +865,7 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     const level = severity;
     const forced = force.kinds;
     const made = generate(rng, geometry, level, counted.count, sup, (cursor, budget) => {
-      if (!forced?.length) return plan(cursor, level, budget, sup, round, step);
+      if (!forced?.length) return plan(cursor, level, budget, sup, scheduled ? round : null, step);
       // Debug: split the budget evenly between the chosen kinds, at least one point each.
       const share = Math.max(1, Math.floor(budget / forced.length));
       return { rng: cursor, request: { severity: level, parts: forced.map((kind, index) => ({ kind, units: index === forced.length - 1 ? Math.max(1, budget - share * index) : share })) } };
