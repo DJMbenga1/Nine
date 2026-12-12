@@ -30,7 +30,7 @@ export const TIER_NOTES: Record<Tier, string> = {
   0: 'The table is still. The needle rests, the cog turns once per action, and the brass catches the candlelight now and then.',
   1: 'The phenomena needle starts to tremble. Engravings shimmer when idle. Mill chords add a fifth.',
   2: 'Rivets rattle in their holes. A scoring line carries a current along its groove. Chords become arpeggios, and musical notes rise from the grille.',
-  3: 'The case shudders on its own. The sunburst above the name lights. Large actions spin the score needle and lift a rivet. A bass line joins in.',
+  3: 'The sunburst above the name lights. Large actions spin the score needle and lift a rivet. A bass line joins in.',
   4: 'The letters of NINEFOLD come loose. The heart of the board turns. A hairline crack runs through the glaze. The music wavers like a music box wound too tight.',
 };
 
