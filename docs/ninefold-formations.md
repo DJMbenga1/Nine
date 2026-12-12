@@ -154,6 +154,16 @@ The same 72 seeds per practitioner were played before and after, spread over the
 | builder | 44% | 44% |
 | collector | 22% | 24% |
 
+A second matched sample on fresh seeds (`--mode attempt --seeds 144 --first-seed 1001`) checked the casual drop:
+
+| Practitioner | Before | After | Seeds 1–72 and 1001–1144 together |
+| --- | --- | --- | --- |
+| newcomer | 3% | 3% | 2% → 4% |
+| casual | 16% | 25% | 19% → 23% |
+| expert | 42% | 42% | 44% → 44% |
+
+Across both samples the casual change reverses, so it is noise. The expert's win count is identical in both samples.
+
 On matched seeds most flips start at Measure II, where one Equilibrium changes the score and every draw after it. Flips run both ways:
 
 | Practitioner | Win → loss | Loss → win |
@@ -174,6 +184,8 @@ On matched seeds most flips start at Measure II, where one Equilibrium changes t
 For comparison, Spectrum adds 2–12 a Measure and Perfect Ring 4–20. Equilibrium sits with them and does not dominate them. Exchange and Bridge add a few points a Measure against Measure scores in the hundreds to thousands. Some lines that were Linked are now Bridges or Exchanges, which is why the Linked count falls slightly.
 
 **Moves.** The bots move on 1% of actions before and after. Scoring actions by move are 2–3% (0.05–0.10 a Measure). Every practitioner places first and searches moves only as one option among many. The lab therefore measures Exchange as an incidental find, not as a plan. A person who plays for moves will see more Exchanges than the bots do.
+
+Bridge's average bonus can read below 60 because one Omen removes every formation bonus for its Measure. A Bridge scored under that Omen counts as a Bridge with no bonus.
 
 **Relics (newcomer, granted before Measure I; early / late gain).** No relic moved by more than the noise:
 - Harmonic Crown: +37/+27% → +36/+28%.
