@@ -166,6 +166,24 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'uncommon',
     effect: 'Completing Spectrum raises Simple, Double, Linked, and Restoration mastery by one level each after this action.',
   },
+  'the-changeling': {
+    id: 'the-changeling',
+    name: 'The Changeling',
+    rarity: 'uncommon',
+    effect: 'An Exchange scores ×3.',
+  },
+  'the-keystone': {
+    id: 'the-keystone',
+    name: 'The Keystone',
+    rarity: 'rare',
+    effect: 'A Bridge scores ×4.',
+  },
+  'the-tripod': {
+    id: 'the-tripod',
+    name: 'The Tripod',
+    rarity: 'uncommon',
+    effect: 'Direct mills score ×2 while three completed mills that share no stone stand on the board.',
+  },
   'the-menagerie': {
     id: 'the-menagerie',
     name: 'The Menagerie',

@@ -129,7 +129,10 @@ export type RelicId =
   | 'the-pendulum'
   | 'the-accompanist'
   | 'the-unplayed'
-  | 'the-colorless-crown';
+  | 'the-colorless-crown'
+  | 'the-changeling'
+  | 'the-keystone'
+  | 'the-tripod';
 
 /** The color a mill is allowed to claim. Trinity is a mill identity, not a stone color. */
 export type MillColor = OrdinaryColor | 'trinity';

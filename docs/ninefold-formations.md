@@ -1,6 +1,6 @@
 # Nine formations
 
-Ninefold had six formations. It now has nine: **Exchange**, **Bridge** and **Equilibrium** join them. This note gives the rules as built, the values and the reasoning behind them, what each existing system does with the new names, and what the [balance lab](balance-lab.md) found before and after. Screenshots are in [screens/ninefold](screens/ninefold).
+Ninefold had six formations. It now has nine: **Exchange**, **Bridge** and **Equilibrium** join them. This note gives the rules as built, the values and the reasoning behind them, what each existing system does with the new names, the relic made for each, and what the [balance lab](balance-lab.md) found before and after. Screenshots are in [screens/ninefold](screens/ninefold).
 
 ## The Ledger, three by three
 
@@ -138,6 +138,49 @@ Mercury, the Traveler and the Grand Design lean toward the new formations where 
   - Equilibrium: D, A and E across left, centre and right.
 - **Text and art.** The Reckoning sheet, the Codex (priority and clarifications), the art bible (three by three) and the README name all nine. The three new sketches are drawn in the Ledger's pen.
 - **Debug.** The debug panel has "Lay out one action short" for any of the nine formations on any board.
+
+## A relic for each new formation
+
+Most of the old formations have a relic of their own: Ouroboros for Restoration, Twin Crown for the Double, First Principles for the Simple Mill, Crown of Rings for the Perfect Ring, the Threefold Pact for Spectrum. The new three now have one each, in the same plain form.
+
+| Relic | Rarity | Effect | Like |
+| --- | --- | --- | --- |
+| **The Changeling** | uncommon | An Exchange scores ×3. | Ouroboros (Restoration ×2), The Pendulum (×3 on a switch) |
+| **The Keystone** | rare | A Bridge scores ×4. | Twin Crown (each mill of a Double ×4) |
+| **The Tripod** | uncommon | Direct mills score ×2 while three completed mills that share no stone stand on the board. | Isolation (×2 while a mill stands alone), Empty Throne |
+
+Why these:
+
+- **The Changeling.** A ×3 multiplier on the line, as Ouroboros is a ×2 on a restored line. An Exchange is harder to set up than a Restoration, so it pays more. Each line can be an Exchange only once a Measure, so the relic cannot be farmed. It stacks with The Pendulum when a move follows a placement.
+- **The Keystone.** The Bridge is the hardest line to make, so its relic is rare and pays like Twin Crown.
+- **The Tripod.** Isolation's opposite. Isolation pays while a mill stands alone; the Tripod pays while the board holds three mills apart. Holding one rules out the other, so a build picks a side. It is read after the action, so the mill that completes the three is doubled too, as is any later line while the three stand. The Equilibrium award itself is not a direct mill and is not doubled.
+
+**What else they touch**
+- **Workshop leanings.** Each relic leans toward its formation: the Changeling toward moving, the Keystone toward shared stones, the Tripod toward a crowded board.
+- **Omens.** The Hollow silences them with the other relics. Like Ouroboros and Twin Crown, they are not stopped by Omens that strip the formation bonus, because they read the line's name, not its bonus.
+
+Each has its own medallion in the relic grammar, without color because none is about color:
+- **The Changeling:** a broken line, its empty point, and the stone's path down to the line it completes.
+- **The Keystone:** an arch on two piers, with a dark wedge at the crown.
+- **The Tripod:** a bowl on three legs that never touch.
+
+Each also has a line of lore, and appears in the Codex, the art bible and the debug panel's relic list.
+
+**Relic trial (`newcomer`, granted before Measure I, 72 seeds from 401; early / late gain)**
+
+| Relic | I–III | V–IX |
+| --- | --- | --- |
+| Empty Throne | +20% | +28% |
+| Isolation | +16% | +21% |
+| Ouroboros | +8% | +14% |
+| **The Tripod** | **+11%** | **+5%** |
+| The Pendulum | +0% | +1% |
+| **The Changeling** | **+0%** | **+0%** |
+| **The Keystone** | **+0%** | **+0%** |
+| Twin Crown | +0% | +0% |
+| Crown of Rings | +0% | +0% |
+
+The Tripod sits with the other uncommons and dominates none of them. The Changeling and the Keystone are build-arounds, like Twin Crown and Crown of Rings: the bots never plan a move or a Bridge, so the lab cannot see them. A person who builds for them can.
 
 ## Balance lab, before and after
 

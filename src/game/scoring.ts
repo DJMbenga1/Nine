@@ -248,6 +248,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
 
   const millExacts: bigint[] = [];
   const shape = shapeOf(query, formed, previous, geometry);
+  // The Tripod reads the board as the action leaves it: three standing lines that share no stone.
+  const poised = hasRelic(query.relics, 'the-tripod') && disjointTriple(formed, geometry) !== null;
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
@@ -271,7 +273,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (bonus !== 0) flats.push({ label: formationName(formation, eligible.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const solitary = formed.every((other) => other === millId);
-    const multipliers = multiplierList(query, stones, line, occupied, double, reformed, solitary, formation, wilds, collection.length, color);
+    const multipliers = multiplierList(query, stones, line, occupied, double, reformed, solitary, poised, formation, wilds, collection.length, color);
     remember(relics, flats, multipliers);
 
     const parts = activated.parts;
@@ -1228,6 +1230,7 @@ function multiplierList(
   double: boolean,
   reformed: boolean,
   solitary: boolean,
+  poised: boolean,
   formation: DirectFormation,
   wilds: readonly boolean[],
   collectionSize: number,
@@ -1239,6 +1242,9 @@ function multiplierList(
   if (color === 'trinity' && hasRelic(query.relics, 'trinity')) multipliers.push({ label: 'Trinity', factor: 3, relic: 'trinity' });
   if (reformed && hasRelic(query.relics, 'ouroboros')) multipliers.push({ label: 'Ouroboros', factor: 2, relic: 'ouroboros' });
   if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: 'Twin Crown', factor: 4, relic: 'twin-crown' });
+  if (formation === 'exchange' && hasRelic(query.relics, 'the-changeling')) multipliers.push({ label: 'The Changeling', factor: 3, relic: 'the-changeling' });
+  if (formation === 'bridge' && hasRelic(query.relics, 'the-keystone')) multipliers.push({ label: 'The Keystone', factor: 4, relic: 'the-keystone' });
+  if (poised && hasRelic(query.relics, 'the-tripod')) multipliers.push({ label: 'The Tripod', factor: 2, relic: 'the-tripod' });
   if (hasRelic(query.relics, 'brotherhood') && stones.some((stone) => enhancementsOf(stone).length > 0) && sharesInscription(stones)) {
     multipliers.push({ label: 'Brotherhood', factor: 3, relic: 'brotherhood' });
   }

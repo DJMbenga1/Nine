@@ -13,6 +13,8 @@ import {
   FORMATION_IDS,
   FORMATION_ROWS,
   PACT_FORMATIONS,
+  RELIC_DEFS,
+  RELIC_IDS,
   emptyFormationLevels,
   formationBonus,
   formationLevels,
@@ -35,7 +37,10 @@ import { formationsScored } from '../src/game/instruments';
 import { suppressionOf } from '../src/game/omens';
 import { disjointTriple, evaluateTransition, linksStanding, type ScoreQuery } from '../src/game/scoring';
 import { sealsOpenedBy, SEAL_DEFS } from '../src/game/challenge';
-import { STUDY_TAGS, SYNERGY_TAGS } from '../src/game/tags';
+import { RELIC_TAGS, STUDY_TAGS, SYNERGY_TAGS } from '../src/game/tags';
+import { RELIC_SIGILS } from '../src/art/sigils';
+import { relicMedallion } from '../src/art';
+import { RELIC_FLAVOR } from '../src/lore';
 import type { ActionScore, BoardId, Color, GameState, OmenId, Stone } from '../src/game/types';
 import { stone } from './helpers';
 
@@ -429,6 +434,88 @@ describe('Equilibrium', () => {
       expect(placed.ok, id).toBe(true);
       expect(placed.score?.achievements.map((award) => award.id), id).toContain('equilibrium');
     }
+  });
+});
+
+describe('a relic for each new formation', () => {
+  const tripled = (result: ActionScore, label: string) => result.mills.flatMap((mill) => mill.multipliers).filter((mult) => mult.label === label);
+  const slid: [number, Stone][] = [[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]];
+  const slide = { action: 'move' as const, movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0] };
+  const span: [number, Stone][] = [...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]];
+  const apart: [number, Stone][] = [...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]];
+
+  it('stands beside the other formation relics, drawn and described like them', () => {
+    expect(RELIC_DEFS['the-changeling']).toMatchObject({ name: 'The Changeling', rarity: 'uncommon', effect: 'An Exchange scores ×3.' });
+    expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4.' });
+    expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Tripod', rarity: 'uncommon' });
+    for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
+      expect(RELIC_IDS).toContain(id);
+      expect(RELIC_SIGILS[id].length, id).toBeGreaterThan(4);
+      expect(RELIC_FLAVOR[id], id).toBeTruthy();
+      expect(relicMedallion(id)).toContain(`rarity-${RELIC_DEFS[id].rarity}`);
+    }
+    // The Workshop's leanings point each one at its formation.
+    expect(RELIC_TAGS['the-changeling'].exchange).toBe(1);
+    expect(RELIC_TAGS['the-keystone'].bridge).toBe(1);
+    expect(RELIC_TAGS['the-tripod'].equilibrium).toBe(1);
+  });
+
+  it('The Changeling: an Exchange scores ×3, and nothing else does', () => {
+    const plain = score(slid, slide);
+    const changed = score(slid, { ...slide, relics: ['the-changeling'] });
+    expect(tripled(changed, 'The Changeling')).toEqual([{ label: 'The Changeling', factor: 3, relic: 'the-changeling' }]);
+    expect(changed.mills[0].total).toBe(plain.mills[0].total * 3);
+    expect(changed.relics).toContain('the-changeling');
+    // The same slide onto a line that already scored is a Restoration: no Changeling.
+    const back = score(slid, { ...slide, scoredLines: [0, 4], relics: ['the-changeling'] });
+    expect(back.mills[0].formation).toBe('restoration');
+    expect(tripled(back, 'The Changeling')).toEqual([]);
+    // A placement, or a Bridge, is no Exchange.
+    expect(tripled(score(span, { previousCompleted: [3, 11], placedStoneId: 'p', relics: ['the-changeling'] }), 'The Changeling')).toEqual([]);
+  });
+
+  it('The Keystone: a Bridge scores ×4; a Linked Mill does not', () => {
+    const plain = score(span, { previousCompleted: [3, 11], placedStoneId: 'p' });
+    const keyed = score(span, { previousCompleted: [3, 11], placedStoneId: 'p', relics: ['the-keystone'] });
+    expect(keyed.mills[0].formation).toBe('bridge');
+    expect(tripled(keyed, 'The Keystone')).toEqual([{ label: 'The Keystone', factor: 4, relic: 'the-keystone' }]);
+    expect(keyed.mills[0].total).toBe(plain.mills[0].total * 4);
+    const linked = score([...reds([6, 7, 0, 23]), [15, red('p')]], { previousCompleted: [3], relics: ['the-keystone'] });
+    expect(linked.mills[0].formation).toBe('linked');
+    expect(tripled(linked, 'The Keystone')).toEqual([]);
+  });
+
+  it('The Tripod: direct mills score ×2 while three lines that share no stone stand', () => {
+    const plain = score(apart, { previousCompleted: [0, 6] });
+    const steady = score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] });
+    expect(tripled(steady, 'The Tripod')).toEqual([{ label: 'The Tripod', factor: 2, relic: 'the-tripod' }]);
+    expect(steady.mills[0].total).toBe(plain.mills[0].total * 2);
+    // The Equilibrium award itself is not a direct mill, and is not doubled.
+    expect(steady.achievements).toEqual(plain.achievements);
+    // Two lines apart are not enough.
+    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Tripod')).toEqual([]);
+    // Once three stand apart, any later line is doubled, Equilibrium paid or not, even one that touches them.
+    const later = score([...reds([0, 1, 2, 12, 13, 14, 22, 23, 16, 7]), [15, red('p')]], {
+      previousCompleted: [0, 6, 11],
+      relics: ['the-tripod'],
+      equilibriumAwarded: true,
+    });
+    expect(later.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[15, 'linked']]);
+    expect(tripled(later, 'The Tripod')).toHaveLength(1);
+    // The Hollow silences it with every other relic.
+    expect(tripled(score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] }, ['hollow']), 'The Tripod')).toEqual([]);
+  });
+
+  it('forecasts with each relic exactly what the action does', () => {
+    const exchange = table(allRed([0, 1, 2, 8, 10, 14, 15]), [], { scoredLines: [0], patch: { relics: ['the-changeling'] } });
+    expect(essence(previewMove(exchange, 1, 9))).toEqual(essence(moveStone(exchange, 1, 9).score));
+    expect(moveStone(exchange, 1, 9).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Changeling');
+    const bridge = table(allRed([6, 7, 0, 22, 23, 16]), ['red'], { patch: { relics: ['the-keystone'] } });
+    expect(essence(previewPlace(bridge, 0, 15))).toEqual(essence(placeStone(bridge, 0, 15).score));
+    expect(placeStone(bridge, 0, 15).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Keystone');
+    const balanced = table(allRed([0, 1, 2, 12, 13, 14, 22, 23]), ['red'], { patch: { relics: ['the-tripod'] } });
+    expect(essence(previewPlace(balanced, 0, 16))).toEqual(essence(placeStone(balanced, 0, 16).score));
+    expect(placeStone(balanced, 0, 16).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Tripod');
   });
 });
 

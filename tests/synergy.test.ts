@@ -60,7 +60,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(8);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
-    expect(RELIC_IDS).toHaveLength(60);
+    expect(RELIC_IDS).toHaveLength(63);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -68,7 +68,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 12, uncommon: 20, rare: 24, legendary: 4 });
+    expect(rarities).toEqual({ common: 12, uncommon: 22, rare: 25, legendary: 4 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -76,7 +76,7 @@ describe('synergy inventory', () => {
       expect(stoneSvg({ color: 'blue', type, intrinsic: 'stone' })).toContain('data-mark');
     }
     const seals = new Set(RELIC_IDS.map((id) => relicSvg(id)));
-    expect(seals.size).toBe(60);
+    expect(seals.size).toBe(RELIC_IDS.length);
   });
 });
 
