@@ -16,6 +16,7 @@ export interface PlaylogMeasure {
   score: string;
   given: number;
   left: number;
+  used: number;
   kept: boolean;
   spent: number;
   bought: string[];
@@ -44,7 +45,7 @@ const roman = (round: number) => ROMAN[round - 1] ?? String(round);
 function challengeOf(state: GameState): string {
   const measure = measureOf(state);
   if (!measure || measure.kind === 'clear') return 'clear';
-  if (measure.kind === 'omen') return [...measure.omens, ...measure.afflictions].join(' + ');
+  if (measure.kind === 'omen') return [...new Set([...measure.omens, ...measure.afflictions])].join(' + ');
   return `${measure.severity ?? ''} affliction: ${measure.afflictions.join(', ')}`.trim();
 }
 
@@ -68,6 +69,7 @@ export function observe(log: Playlog, state: GameState | null): void {
       score: state.scoreExact || String(state.score),
       given: log.given,
       left: state.actions,
+      used: measureOf(state)?.steps ?? log.given - state.actions,
       kept: state.phase === 'shop' || state.phase === 'victory',
       spent: 0,
       bought: [],
@@ -112,7 +114,8 @@ export function playlogText(log: Playlog, names: { board: string; instrument: st
     '| --- | --- | ---: | ---: | --- | ---: | --- |',
   ];
   for (const entry of log.measures) {
-    const used = `${entry.given - entry.left} of ${entry.given}`;
+    const bonus = entry.used + entry.left - entry.given;
+    const used = `${entry.used} of ${entry.given}${bonus > 0 ? ` (+${bonus} bonus)` : ''}`;
     lines.push(
       `| ${roman(entry.round)}${entry.kept ? '' : ' (lost)'} | ${entry.challenge} | ${formatPoints(entry.target)} | ${formatPoints(entry.score)} | ${used} | $${entry.spent} | ${entry.bought.join('; ') || '–'} |`,
     );

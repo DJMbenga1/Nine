@@ -304,6 +304,7 @@ export interface Hooks {
 }
 
 export interface View {
+  cancelDrag(): boolean;
   paint(model: Model): void;
   /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
   roll(shown: string): void;
@@ -605,17 +606,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   dragGhost.className = 'drag-ghost';
   dragGhost.hidden = true;
   document.body.appendChild(dragGhost);
-  let pointerDrag: { token: string; x: number; y: number; active: boolean } | null = null;
+  let pointerDrag: { id: number; token: string; x: number; y: number; active: boolean } | null = null;
 
   root.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary || pointerDrag) return;
     const el = (event.target as HTMLElement).closest?.('[data-drag]') as HTMLElement | null;
     if (!el) return;
-    pointerDrag = { token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
+    pointerDrag = { id: event.pointerId, token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
   });
 
   window.addEventListener('pointermove', (event) => {
-    if (!pointerDrag) return;
+    if (pointerDrag?.id !== event.pointerId) return;
     const dx = event.clientX - pointerDrag.x;
     const dy = event.clientY - pointerDrag.y;
     if (!pointerDrag.active && dx * dx + dy * dy < 36) return;
@@ -635,11 +636,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   window.addEventListener('pointerup', (event) => {
-    if (!pointerDrag) return;
-    const active = pointerDrag.active;
-    pointerDrag = null;
-    dragGhost.hidden = true;
-    if (!active) return;
+    if (pointerDrag?.id !== event.pointerId) return;
+    if (!cancelDrag()) return;
     const seat = nearestDropSeat(event.clientX, event.clientY);
     if (seat) {
       const pos = Number(seat.dataset.pos);
@@ -710,7 +708,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    */
   let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
   let pressTimer = 0;
-  let press: { x: number; y: number; host: HTMLElement } | null = null;
+  let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null) ?? null;
   const hideTip = () => {
     tip.hidden = true;
@@ -734,22 +732,43 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     event.stopPropagation();
     event.preventDefault();
   }, true);
+  function cancelGesture(id?: number) {
+    if (press && (id == null || press.id === id)) {
+      window.clearTimeout(pressTimer);
+      press = null;
+    }
+    if (!pointerDrag || (id != null && pointerDrag.id !== id)) return;
+    if (cancelDrag()) hooks.dragEnd();
+  }
+
+  function cancelDrag(): boolean {
+    if (!pointerDrag) return false;
+    const active = pointerDrag.active;
+    pointerDrag = null;
+    dragGhost.hidden = true;
+    return active;
+  }
+  window.addEventListener('pointercancel', (event) => cancelGesture(event.pointerId));
+  window.addEventListener('blur', () => cancelGesture());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelGesture();
+  });
   root.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch') return;
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
     if (tipBy === 'touch' && !tip.contains(event.target as Node)) hideTip();
     const host = tipHostOf(event.target as HTMLElement);
     window.clearTimeout(pressTimer);
-    press = host ? { x: event.clientX, y: event.clientY, host } : null;
+    press = host ? { id: event.pointerId, x: event.clientX, y: event.clientY, host } : null;
     if (!host) return;
     pressTimer = window.setTimeout(() => {
-      if (!press || pointerDrag?.active) return;
+      if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
       showTip(press.host, press.x, press.y - 60);
       tipBy = 'touch';
       press = null;
     }, 420);
   });
   root.addEventListener('pointermove', (event) => {
-    if (!press || event.pointerType !== 'touch') return;
+    if (press?.id !== event.pointerId) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
     if (dx * dx + dy * dy > 100) {
@@ -758,7 +777,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   });
   root.addEventListener('pointerup', (event) => {
-    if (event.pointerType !== 'touch' || !press) return;
+    if (press?.id !== event.pointerId) return;
     window.clearTimeout(pressTimer);
     // A tap on something that only has words to give (a relic, an Omen's mark, a record) shows them at once.
     if (!press.host.closest('[data-act], [data-drag], button')) {
@@ -894,6 +913,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       : next.screen === 'play' ? next.boardId
         : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
     if (mounted !== next.screen || key !== mountKey) {
+      if (mounted === 'play') {
+        ambience(false);
+        window.clearTimeout(speechTimer);
+        window.clearTimeout(gazeTimer);
+        window.clearTimeout(slackTimer);
+        window.clearTimeout(pressTimer);
+        press = null;
+        cancelAnimationFrame(stringFrame);
+        stringFrame = 0;
+        strings.length = 0;
+        held.clear();
+        hushed.clear();
+        panUntil = 0;
+        lastWare = null;
+      }
       const fresh = mounted !== next.screen;
       mounted = next.screen;
       mountKey = key;
@@ -1231,7 +1265,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         }).catch(() => { /* a cancelled passage was overtaken by another */ });
       }
       // The bell over the door rings as the room comes into view.
-      if (inDen) window.setTimeout(() => { if (atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
+      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
     }
   }
 
@@ -1836,7 +1870,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updatePegs(next: Model, playing: boolean) {
     const host = root.querySelector('#pegs') as HTMLElement;
-    const total = Math.max(next.startActions, next.actions);
+    // The debug panel can grant arbitrary action counts. Keep the numeric counter exact
+    // without creating an unbounded number of decorative SVG pegs.
+    const total = Math.min(64, Math.max(next.startActions, next.actions));
     if (String(total) !== pegKey) {
       pegKey = String(total);
       host.innerHTML = Array.from({ length: total }, (_, i) => `<i class="peg" style="--i:${i}">${peg(i)}</i>`).join('');
@@ -1848,7 +1884,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('last', playing && next.actions <= 3 && i < next.actions);
     });
     const cogEl = root.querySelector('#cog') as HTMLElement | null;
-    if (cogEl) cogEl.style.setProperty('--turn', `${(total - next.actions) * (360 / 14)}deg`);
+    if (cogEl) cogEl.style.setProperty('--turn', `${Math.max(0, total - next.actions) * (360 / 14)}deg`);
   }
 
   function updatePurse(next: Model) {
@@ -2262,7 +2298,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     disc.dataset.round = String(next.round);
     if (turned) {
       // The dial turns as the table comes back into view.
-      window.setTimeout(() => hooks.cue('measure'), DIM_MS + DARK_MS + 120);
+      window.setTimeout(() => {
+        if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
+      }, DIM_MS + DARK_MS + 120);
     }
     (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
     const beyond = next.round > 9;
@@ -2411,7 +2449,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
+  return { cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, snatch, say, gaze, engraveCut, crescendo, slack };
 }
 
 function prefersStill(): boolean {
