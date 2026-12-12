@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '../src/game/board';
-import { DIRECT_FORMATIONS, ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from '../src/game/defs';
+import { PACT_FORMATIONS, ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import {
   allStones,
@@ -220,9 +220,9 @@ describe('the reckoning', () => {
     // The Long Road's points are shown, kept apart from the resonance they ride on.
     const road = reckon(cases[2].result).find((beat) => beat.kind === 'resonance');
     expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(60n);
-    // The Threefold Pact's beat names every direct formation it raises.
+    // The Threefold Pact's beat names the four formations it raises: Simple, Double, Linked, Restoration.
     const pact = reckon(cases[0].result).find((beat) => beat.kind === 'mastery');
-    expect(pact).toEqual({ kind: 'mastery', formations: [...DIRECT_FORMATIONS], relics: ['threefold-pact'] });
+    expect(pact).toEqual({ kind: 'mastery', formations: [...PACT_FORMATIONS], relics: ['threefold-pact'] });
     // The Ninth Bell has no beat of its own: it is the ×4 on the mill it rang for, 30 × 4.
     const bell = reckon(cases[1].result);
     expect(bell.map((beat) => beat.kind)).toEqual(['mill']);

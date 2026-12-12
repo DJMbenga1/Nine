@@ -133,13 +133,15 @@ describe('formations', () => {
       [17, stone({ id: 'wild', type: 'prism', color: 'red' })],
       [18, stone({ id: 'h', color: 'green' })],
     ];
-    const first = line(board, { previousCompleted: [0, 4] });
+    // Three lines of three colors stand apart here, so Equilibrium would pay too; it is already
+    // earned in this test, which watches Spectrum alone.
+    const first = line(board, { previousCompleted: [0, 4], equilibriumAwarded: true });
     expect(first.mills[0]?.color).toBe('green');
     expect(first.achievements).toEqual([{ id: 'spectrum', points: 150 }]);
     expect(first.mills[0]?.total).toBe(30);
     expect(first.points).toBe(180);
 
-    const again = line(board, { previousCompleted: [0, 4], spectrumAwarded: true });
+    const again = line(board, { previousCompleted: [0, 4], spectrumAwarded: true, equilibriumAwarded: true });
     expect(again.achievements).toEqual([]);
     expect(again.points).toBe(30);
   });
@@ -209,7 +211,7 @@ describe('formations', () => {
         [17, stone({ id: 'h', color: 'green' })],
         [18, stone({ id: 'i', color: 'green' })],
       ],
-      { previousCompleted: [4, 8], relics: ['brotherhood'] },
+      { previousCompleted: [4, 8], relics: ['brotherhood'], equilibriumAwarded: true },
     );
     // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum's 150 stays outside it.
     expect(spectrum.mills[0]?.total).toBe(90);

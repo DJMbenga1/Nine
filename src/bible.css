@@ -173,7 +173,8 @@ div.plate {
 /* VIII. Notebook */
 .grid-paper {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Nine formations in the Ledger's three rows of three, the tally beneath. */
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px 18px;
   padding: 18px 22px;
   background-color: var(--bone);
@@ -184,6 +185,7 @@ div.plate {
 .study .sketch { width: 100%; height: auto; display: block; }
 .study figcaption { font-family: var(--hand); font-weight: 600; font-size: 22px; }
 .tally-study svg { width: 70%; height: auto; margin: 22px auto 8px; display: block; }
+.tally-study { grid-column: 1 / -1; justify-self: center; width: min(240px, 100%); }
 
 /* IX. Strain */
 .tiers { width: 100%; margin-top: 16px; border-collapse: collapse; }

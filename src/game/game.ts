@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone } from './board';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone, type BoardGeometry } from './board';
 import { entryBlock, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
@@ -24,12 +24,13 @@ import {
   MIN_BAG,
   PRICES,
   RELIC_IDS,
-  DIRECT_FORMATIONS,
+  PACT_FORMATIONS,
   relicPrice,
   actionsForRound,
   clearReward,
   emptyFormationLevels,
   enhancementsOf,
+  formationLevels,
   hasEnhancement,
   hasRelic,
   measureTargetExact,
@@ -41,7 +42,7 @@ import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } f
 import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
-import { emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
+import { disjointTriple, emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
 import { openInventory, restockCost, rollBays, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
@@ -121,6 +122,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     formationCounts: emptyFormationLevels(0),
     roundFormationCounts: emptyFormationLevels(0),
     spectrumAwarded: false,
+    equilibriumAwarded: false,
     ringsAwarded: geometry.rings.map(() => false),
     holdRound: false,
     relics: [],
@@ -307,7 +309,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   const board = state.board.slice();
   board[from] = null;
   board[to] = stone;
-  return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to));
+  return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to, from));
 }
 
 export function placeStone(state: GameState, handIndex: number, pos: number): ActionResult {
@@ -750,7 +752,10 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
       ...state,
       money: paid.money,
       memory: paid.memory,
-      mastery: { ...state.mastery, [offer.id]: state.mastery[offer.id] + 1 },
+      mastery: (() => {
+        const levels = formationLevels(state.mastery, 1);
+        return { ...levels, [offer.id]: levels[offer.id] + 1 };
+      })(),
       shop,
       affinity: invest(state.affinity, wareTags(state.shop, 'mastery', offerIndex)),
     },
@@ -792,8 +797,10 @@ export function continueEndless(state: GameState): GameState {
 
 export function restartRound(state: GameState): GameState {
   const formationCounts = emptyFormationLevels(0);
+  const counts = formationLevels(state.formationCounts, 0);
+  const round = formationLevels(state.roundFormationCounts, 0);
   for (const id of FORMATION_IDS) {
-    formationCounts[id] = state.formationCounts[id] - state.roundFormationCounts[id];
+    formationCounts[id] = counts[id] - round[id];
   }
   const restored: GameState = {
     ...bankStones(state),
@@ -890,6 +897,119 @@ export function setActions(state: GameState, actions: number): GameState {
   const next = { ...state, actions: Math.max(0, Math.floor(actions)) };
   if (next.phase !== 'playing') return next;
   return conclude(next).state;
+}
+
+/** A board laid out one action short of a formation: stones by point, and the stones to hold. */
+interface Layout {
+  board: Record<number, Color>;
+  hand: Color[];
+  scored?: number[];
+}
+
+/**
+ * Debug: lay the board out one action short of a formation, on whatever board is in play, so a
+ * playtester can make it at once. The stones are borrowed from the collection and dyed to suit; the
+ * rest of the collection goes back to the bag. Restoration and Exchange are left for a slide to finish.
+ */
+export function debugLayout(state: GameState, id: FormationId): GameState {
+  if (state.phase !== 'playing') return state;
+  const geometry = boardOf(state.boardId);
+  const layout = layoutFor(id, geometry);
+  if (!layout) return state;
+  const pool = [...state.board.filter((stone): stone is Stone => stone != null), ...state.hand, ...state.bag, ...state.discard];
+  const needed = Object.keys(layout.board).length + layout.hand.length;
+  if (pool.length < needed) return state;
+  const borrow = (color: Color): Stone => ({ ...(pool.shift() as Stone), color });
+  const board = emptyBoard(geometry);
+  for (const [pos, color] of Object.entries(layout.board)) board[Number(pos)] = borrow(color);
+  const hand = layout.hand.map(borrow);
+  while (hand.length < handSize(state) && pool.length > 0) hand.push(pool.shift() as Stone);
+  const next: GameState = { ...state, board, hand, bag: pool, discard: [], scoredLines: layout.scored ?? [] };
+  return { ...next, completedMills: standing(next, board) };
+}
+
+function layoutFor(id: FormationId, geometry: BoardGeometry): Layout | null {
+  const lines = geometry.mills.map((_, index) => index);
+  const points = (line: number) => geometry.mills[line];
+  const shared = (a: number, b: number) => points(a).filter((pos) => points(b).includes(pos));
+  const fill = (positions: readonly number[], color: Color = 'red') => Object.fromEntries(positions.map((pos) => [pos, color])) as Record<number, Color>;
+  const crossing = () => {
+    for (const a of lines) for (const b of lines) if (a < b && shared(a, b).length === 1) return { a, b, at: shared(a, b)[0] };
+    return null;
+  };
+  switch (id) {
+    case 'simple':
+      return { board: fill(points(0).slice(0, 2)), hand: ['red'] };
+    case 'restoration':
+      // A line that has scored, its stone slid one point away: sliding it back forms the line again.
+      for (const line of lines) {
+        for (const pos of points(line)) {
+          const aside = geometry.neighbors[pos].find((to) => !points(line).includes(to));
+          if (aside == null) continue;
+          return { board: fill([...points(line).filter((entry) => entry !== pos), aside]), hand: ['red'], scored: [line] };
+        }
+      }
+      return null;
+    case 'linked': {
+      const cross = crossing();
+      if (!cross) return null;
+      const rest = points(cross.b).filter((pos) => pos !== cross.at);
+      return { board: fill([...points(cross.a), rest[0]]), hand: ['red'] };
+    }
+    case 'double': {
+      const cross = crossing();
+      if (!cross) return null;
+      return { board: fill([...points(cross.a), ...points(cross.b)].filter((pos) => pos !== cross.at)), hand: ['red'] };
+    }
+    case 'exchange':
+      // A standing mill, and a second line one slide away that the slide would finish.
+      for (const from of lines) {
+        for (const pos of points(from)) {
+          for (const to of geometry.neighbors[pos]) {
+            if (points(from).includes(to)) continue;
+            const target = lines.find((line) => points(line).includes(to) && !points(line).includes(pos) && shared(line, from).length === 0);
+            if (target == null) continue;
+            return { board: fill([...points(from), ...points(target).filter((entry) => entry !== to)]), hand: ['red'], scored: [from] };
+          }
+        }
+      }
+      return null;
+    case 'bridge':
+      // Two mills apart, and a line that meets each at a different point, its third point open.
+      for (const line of lines) {
+        for (const open of points(line)) {
+          const [x, z] = points(line).filter((pos) => pos !== open);
+          for (const a of lines) {
+            if (a === line || !points(a).includes(x) || points(a).includes(open) || points(a).includes(z)) continue;
+            for (const b of lines) {
+              if (b === line || b === a || !points(b).includes(z) || points(b).includes(open) || points(b).includes(x)) continue;
+              if (shared(a, b).length > 0) continue;
+              return { board: fill([...points(a), ...points(b)]), hand: ['red'] };
+            }
+          }
+        }
+      }
+      return null;
+    case 'spectrum':
+    case 'equilibrium': {
+      const triple = disjointTriple(lines, geometry);
+      if (!triple) return null;
+      const colors: Color[] = id === 'spectrum' ? ['red', 'blue', 'green'] : ['red', 'blue', 'red'];
+      const board: Record<number, Color> = {};
+      triple.forEach((line, i) => points(line).forEach((pos) => { board[pos] = colors[i]; }));
+      const last = points(triple[2])[2];
+      delete board[last];
+      return { board, hand: [colors[2]] };
+    }
+    case 'perfect-ring': {
+      const sides = geometry.rings[0];
+      if (!sides) return null;
+      const ring = [...new Set(sides.flatMap(points))];
+      return { board: fill(ring.slice(0, -1), 'blue'), hand: ['blue'] };
+    }
+    default:
+      return null;
+  }
 }
 
 /**
@@ -1016,6 +1136,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     scoredLines: [],
     firstMillScored: false,
     spectrumAwarded: false,
+    equilibriumAwarded: false,
     ringsAwarded: geometry.rings.map(() => false),
     roundFormationCounts: emptyFormationLevels(0),
     roundMills: 0,
@@ -1047,6 +1168,7 @@ function commit(
       motion.kind === 'discard' ? null : motion.stoneId,
       unplayed,
       arrived,
+      motion.kind === 'move' ? motion.from ?? null : null,
     ),
   );
   const settled = settleInstrument(state, score, motion, hand);
@@ -1139,8 +1261,8 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const lines = new Set(state.scoredLines);
   for (const mill of score.mills) lines.add(mill.millId);
   const gained = score.money.reduce((sum, entry) => sum + entry.amount, 0);
-  const formationCounts = { ...state.formationCounts };
-  const roundFormationCounts = { ...state.roundFormationCounts };
+  const formationCounts = formationLevels(state.formationCounts, 0);
+  const roundFormationCounts = formationLevels(state.roundFormationCounts, 0);
   const counted = new Set<FormationId>();
   for (const mill of score.mills) {
     const id = mill.formation;
@@ -1151,13 +1273,19 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   }
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
   let spectrumAwarded = state.spectrumAwarded;
-  const mastery = { ...state.mastery };
-  if (score.aftermath.pact) for (const id of DIRECT_FORMATIONS) mastery[id] += 1;
+  let equilibriumAwarded = state.equilibriumAwarded ?? false;
+  const mastery = formationLevels(state.mastery, 1);
+  if (score.aftermath.pact) for (const id of PACT_FORMATIONS) mastery[id] += 1;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
       formationCounts.spectrum += 1;
       roundFormationCounts.spectrum += 1;
+    }
+    if (award.id === 'equilibrium') {
+      equilibriumAwarded = true;
+      formationCounts.equilibrium += 1;
+      roundFormationCounts.equilibrium += 1;
     }
     if (award.id === 'perfect-ring' && award.ring != null) {
       ringsAwarded[award.ring] = true;
@@ -1184,6 +1312,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
     scoredLines: [...lines].sort((a, b) => a - b),
     firstMillScored: true,
     spectrumAwarded,
+    equilibriumAwarded,
     ringsAwarded,
     formationCounts,
     roundFormationCounts,
@@ -1378,6 +1507,7 @@ function scoreQuery(
   actorId: string | null,
   hand: readonly Stone[],
   arrived: number | null,
+  from: number | null = null,
 ): ScoreQuery {
   const memory = state.memory;
   const measure = measureOf(state);
@@ -1391,10 +1521,12 @@ function scoreQuery(
     finalAction: state.actions <= 1,
     action,
     movedStoneId: action === 'move' ? actorId : null,
+    movedFrom: action === 'move' ? from : null,
     placedStoneId: action === 'place' ? actorId : null,
     engravings: state.engravings,
     mastery: state.mastery,
     spectrumAwarded: state.spectrumAwarded,
+    equilibriumAwarded: state.equilibriumAwarded ?? false,
     ringsAwarded: state.ringsAwarded,
     geometry: boardOf(state.boardId),
     instrument: {

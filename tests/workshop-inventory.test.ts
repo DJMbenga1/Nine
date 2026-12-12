@@ -373,8 +373,9 @@ describe('the practitioner’s leanings', () => {
     };
     const leaned = share(leaning);
     const neutral = share(plain);
-    expect(neutral.double).toBeGreaterThan(0.12);
-    expect(neutral.double).toBeLessThan(0.21);
+    // Nine studies, drawn evenly when nothing leans: about one in nine.
+    expect(neutral.double).toBeGreaterThan(0.075);
+    expect(neutral.double).toBeLessThan(0.15);
     expect(leaned.double).toBeGreaterThan(neutral.double * 1.35);
     // Never anything like a guarantee.
     expect(leaned.double).toBeLessThan(0.45);

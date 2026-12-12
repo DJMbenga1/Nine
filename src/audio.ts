@@ -522,6 +522,12 @@ export interface Sounds {
   ratchet(): void;
   win(tier?: Tier): void;
   lose(): void;
+  /**
+   * A formation's own figure on the strings, under the mill. Exchange: a note lifted and set down a
+   * step higher, sliding as it lands. Bridge: two strings far apart, then the harmonic that joins them.
+   * Equilibrium: three strings, left, centre and right, struck evenly and let ring.
+   */
+  figure(kind: 'exchange' | 'bridge' | 'equilibrium'): void;
 }
 
 export function createSounds(muted: () => boolean): Sounds {
@@ -737,6 +743,24 @@ export function createSounds(muted: () => boolean): Sounds {
           t += 0.14 + i * 0.06;
         });
         noise(ctx, t, 0.08, 0.06, 'lowpass', 500);
+      });
+    },
+    figure(kind) {
+      play((ctx) => {
+        if (kind === 'exchange') {
+          // The stone leaves one line (A) and lands in another (B), the second note sliding up into tune.
+          pluckString(ctx, midi(D3 + 7), 0.04, { gain: 0.2, bright: 0.5, t60: 1.2, pan: -0.35 });
+          pluckString(ctx, midi(D3 + 12), 0.2, { gain: 0.24, bright: 0.62, t60: 2.2, pan: 0.35, detune: -200, bend: 200 });
+        } else if (kind === 'bridge') {
+          // Two strings far apart, D and the A above, and the harmonic between them that joins them.
+          pluckString(ctx, midi(D3), 0.03, { gain: 0.22, bright: 0.48, t60: 2.6, pan: -0.55 });
+          pluckString(ctx, midi(D3 + 19), 0.1, { gain: 0.18, bright: 0.6, t60: 2.2, pan: 0.55 });
+          harmonic(ctx, midi(D3 + 24), 0.24, 0.04, 2.2);
+        } else {
+          // Three open strings, evenly spaced and evenly struck: D, A, E, left, centre, right.
+          [D3, D3 + 7, D3 + 14].forEach((note, i) => pluckString(ctx, midi(note), 0.06 + i * 0.05, { gain: 0.2, bright: 0.55, t60: 2.8, pan: -0.5 + i * 0.5 }));
+          harmonic(ctx, midi(D3 + 31), 0.3, 0.03, 2.6);
+        }
       });
     },
   };

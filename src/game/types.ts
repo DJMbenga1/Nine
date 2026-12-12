@@ -138,22 +138,36 @@ export type RelicId =
   | 'the-phoenix'
   | 'the-inkwell'
   | 'the-undertaker'
-  | 'the-chromatic-funeral';
+  | 'the-chromatic-funeral'
+  | 'the-changeling'
+  | 'the-keystone'
+  | 'the-tripod';
 
 /** The color a mill is allowed to claim. Trinity is a mill identity, not a stone color. */
 export type MillColor = OrdinaryColor | 'trinity';
 
+/**
+ * The nine formations. Six are standard: one of them names each scoring line (Double Mill,
+ * Restoration, Exchange, Bridge, Linked Mill, Simple Mill, in that priority). Three are board
+ * achievements, awarded beside them: Spectrum, Equilibrium and Perfect Ring.
+ */
 export type FormationId =
   | 'simple'
   | 'double'
   | 'linked'
   | 'restoration'
   | 'spectrum'
-  | 'perfect-ring';
+  | 'perfect-ring'
+  | 'exchange'
+  | 'bridge'
+  | 'equilibrium';
 
 export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 
-export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration';
+export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration' | 'exchange' | 'bridge';
+
+/** Formations awarded for the board as a whole, beside a line's own formation. */
+export type BoardAchievementId = 'spectrum' | 'equilibrium' | 'perfect-ring';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 
@@ -611,6 +625,11 @@ export interface GameState {
   roundFormationCounts: FormationLevels;
   /** Spectrum has already paid its completion bonus this round. */
   spectrumAwarded: boolean;
+  /**
+   * Equilibrium has already paid this Measure. Once earned it is kept until the Measure ends, however
+   * the board changes. States built before Equilibrium existed omit it: not yet earned.
+   */
+  equilibriumAwarded?: boolean;
   /** Which board this run is played on. */
   boardId: BoardId;
   /** The instrument carried for the whole run. It is not a relic. */
@@ -729,6 +748,16 @@ export interface MillBreakdown {
   exact?: string;
   reformed: boolean;
   formation: DirectFormation;
+  /**
+   * The line's shape, whatever its formation: it shares a stone with a mill that stood before the
+   * action and still stands. Every Linked Mill and Bridge is linked; an Exchange may be. Omitted on
+   * breakdowns built before it was recorded.
+   */
+  linked?: boolean;
+  /** A Bridge: the two standing mills it joined. */
+  joins?: number[];
+  /** An Exchange: the standing mills the moved stone left, broken by the move. */
+  leaves?: number[];
   /** Omen penalties applied after every mill multiplier, such as The Fading's half. */
   penalties?: string[];
   /**
@@ -750,8 +779,10 @@ export interface LineHighlight {
 }
 
 export interface BoardAchievement {
-  id: 'spectrum' | 'perfect-ring';
+  id: BoardAchievementId;
   ring?: number;
+  /** Equilibrium: the three standing lines, sharing no stone, that earned it. */
+  mills?: number[];
   points: number;
 }
 
@@ -842,7 +873,7 @@ export interface ActionScore {
   /** Exact action total. `points` is this value, or the safe-integer edge when it does not fit. */
   exact: string;
   aftermath: ScoreAftermath;
-  /** Lines to light in a preview, including a Spectrum or Perfect Ring that this action completes. */
+  /** Lines to light in a preview, including a Spectrum, Equilibrium or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
   /** Lines this action completed that an Omen kept from scoring. They still stand on the board. */
   suppressed: number[];
