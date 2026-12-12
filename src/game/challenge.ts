@@ -461,7 +461,7 @@ export function sealFeasible(
   kind: SealKind,
   open: ReadonlySet<number>,
   geometry: BoardGeometry,
-  overlay: Pick<Overlay, 'severed' | 'bound' | 'insulated'>,
+  overlay: Pick<Overlay, 'severed' | 'bound' | 'insulated' | 'fracture'>,
   sup: Suppression,
 ): boolean {
   const mills = millsWithin(open, geometry);
@@ -474,7 +474,7 @@ export function sealFeasible(
     const severed = new Set(overlay.severed.map(([a, b]) => edgeKey(a, b)));
     return mills.some((id) => {
       const line = geometry.mills[id];
-      return line.some((pos) => !overlay.bound.includes(pos) && geometry.neighbors[pos].some((to) => (
+      return line.some((pos) => !overlay.bound.includes(pos) && !overlay.fracture.includes(pos) && geometry.neighbors[pos].some((to) => (
         open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
       )));
     });
@@ -774,7 +774,7 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
       case 'jade': return score.mills.some((mill) => mill.color === 'green');
       case 'harmonic': return score.mills.some((mill) => mill.formation === 'linked');
       case 'royal': return score.mills.length >= 2;
-      case 'ancient': return score.mills.some((mill) => mill.reformed);
+      case 'ancient': return score.mills.some((mill) => mill.formation === 'restoration');
       case 'celestial': return score.achievements.some((award) => award.id === 'perfect-ring');
       case 'resonant': return recipients >= 2;
       default: return false;

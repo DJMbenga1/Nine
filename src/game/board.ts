@@ -44,6 +44,14 @@ export function isWildStone(stone: Stone, positional = false, wildId = false, in
   return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
 }
 
+// Dormancy silences the point and its inscriptions. Natural color and instrument gifts remain.
+export function wildAtPoint(
+  stone: Stone | null, marks: readonly EngravingId[] | undefined, wildIds: readonly string[],
+  inscriptions: boolean, dormant: boolean,
+): boolean {
+  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), inscriptions && !dormant);
+}
+
 export function isOrdinaryColor(color: string | null | undefined): color is 'red' | 'blue' | 'green' {
   return color === 'red' || color === 'blue' || color === 'green';
 }
@@ -79,16 +87,14 @@ export function completeMillIds(
   wildIds: readonly string[] = [],
   trinity = false,
   inscriptions = true,
+  dormant: readonly number[] = [],
 ): number[] {
   const ids: number[] = [];
   for (let i = 0; i < geometry.mills.length; i++) {
     const mill = geometry.mills[i];
-    const wilds = mill.map((pos) => {
-      const stone = board[pos];
-      const engraved = engravings?.[pos]?.includes('prismatic') ?? false;
-      return engraved || (!!stone && wildIds.includes(stone.id));
-    });
-    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds, trinity, inscriptions)) ids.push(i);
+    const wilds = mill.map((pos) => wildAtPoint(board[pos], engravings?.[pos], wildIds, inscriptions, dormant.includes(pos)));
+    // Wildness already accounts for each point separately.
+    if (winningColor([board[mill[0]], board[mill[1]], board[mill[2]]], wilds, trinity, false)) ids.push(i);
   }
   return ids;
 }

@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings } from './board';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone } from './board';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
@@ -1156,7 +1156,8 @@ function settleInstrument(
   let rng = state.rng;
   let actions = state.actions - 1;
   let refunded = false;
-  const mode = suppressionOfState(state).instrument;
+  const rules = suppressionOfState(state);
+  const mode = rules.instrument;
   if (motion.kind === 'place' || motion.kind === 'discard') {
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
@@ -1176,7 +1177,7 @@ function settleInstrument(
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
   if (state.instrumentId === 'prism' && score.mills.length > 0) {
-    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length);
+    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions);
     rng = granted.rng;
     instrument.wilds = granted.wilds;
   }
@@ -1192,15 +1193,11 @@ function settleInstrument(
   return { rng, instrument, actions, refunded };
 }
 
-function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number) {
+function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean) {
   let current = rng;
   const held = [...wilds];
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const eligible = hand.filter((stone) => (
-      stone.color !== 'prismatic'
-      && !hasEnhancement(stone, 'prism')
-      && !held.includes(stone.id)
-    ));
+    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id), inscriptions));
     if (eligible.length === 0) break;
     const drawn = nextInt(current, eligible.length);
     current = drawn.rng;

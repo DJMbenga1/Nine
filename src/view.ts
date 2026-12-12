@@ -44,12 +44,12 @@ import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, relicNote } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, socketKey, socketTip, type ChallengeModel } from './omenview';
-import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
+import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, type BoardGeometry } from './game/board';
+import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
@@ -1946,6 +1946,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const layer = root.querySelector('.pieces') as HTMLElement;
     const seen = new Set<string>();
     const still = prefersStill();
+    const rules = suppressionFor(next.challenge.measure);
     let faceSize = 0;
     next.board.forEach((stone, pos) => {
       if (!stone) return;
@@ -1989,9 +1990,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
-      node.classList.toggle('wild', isWildStone(stone, next.instrument.wilds));
       const measure = next.challenge.measure;
-      node.classList.toggle('dormant', !!measure?.dormant.includes(pos));
+      const dormant = !!measure?.dormant.includes(pos);
+      node.classList.toggle('wild', wildAtPoint(stone, rules.engravings ? undefined : next.engravings[pos],
+        rules.instrument === 'closed' ? [] : next.instrument.wilds, !rules.inscriptions, dormant));
+      node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       markSilence(node, stone, measure);
     });
@@ -2030,12 +2033,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.instrument.wilds.includes(stone.id) ? 'wild' : ''}`).join('|');
+    const rules = suppressionFor(next.challenge.measure);
+    const wilds = rules.instrument === 'closed' ? [] : next.instrument.wilds;
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
     if (key !== handKey) {
       handKey = key;
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card${isWildStone(stone, next.instrument.wilds) ? ' wild' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
+            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
               ${stoneSvg(stone)}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
@@ -2045,7 +2050,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
       const stone = next.hand[index];
-      if (stone) markSilence(card, stone, next.challenge.measure);
+      if (stone) {
+        card.classList.toggle('wild', wildAtPoint(stone, undefined, wilds, !rules.inscriptions, false));
+        markSilence(card, stone, next.challenge.measure);
+      }
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
@@ -2091,7 +2099,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       (selected ?? first)?.focus({ preventScroll: true });
       return;
     }
-    if (next.picking?.kind === 'service') return show('tray-mode', servicePickMarkup(next));
+    if (next.picking?.kind === 'service') {
+      const active = overlay.contains(document.activeElement) ? document.activeElement : null;
+      const selector = active?.matches('.pot') ? '.pot.chosen:enabled' : '.pick.chosen';
+      show('tray-mode', servicePickMarkup(next));
+      const selected = overlay.querySelector<HTMLButtonElement>(selector);
+      (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
+      return;
+    }
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -2545,9 +2560,6 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
   return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
 }
 
-function isWildStone(stone: Stone, wilds: readonly string[]): boolean {
-  return stone.color === 'prismatic' || hasEnhancement(stone, 'prism') || wilds.includes(stone.id);
-}
 
 function stoneAttrs(stone: Stone): string {
   return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
@@ -3078,10 +3090,11 @@ function bridgeMarkup(): string {
 
 /** Mills standing on the board right now: three stones of one colour on a line. */
 function standingMills(model: Model, geometry: BoardGeometry): number[] {
-  const wildIds = model.board.flatMap((stone) => (
-    stone && (stone.color === 'prismatic' || hasEnhancement(stone, 'prism')) ? [stone.id] : []
-  ));
-  return completeMillIds(model.board, model.engravings, geometry, wildIds, model.relics.includes('trinity'));
+  const measure = model.challenge.measure;
+  const rules = suppressionFor(measure);
+  return completeMillIds(model.board, rules.engravings ? undefined : model.engravings, geometry,
+    rules.instrument === 'closed' ? [] : model.instrument.wilds, !rules.relics && model.relics.includes('trinity'),
+    !rules.inscriptions, measure?.dormant);
 }
 
 interface Ring {

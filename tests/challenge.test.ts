@@ -11,6 +11,7 @@ import {
   pendingPoints,
   prepareMeasure,
   sealFeasible,
+  sealsOpenedBy,
   surveyOverlay,
   tierAt,
 } from '../src/game/challenge';
@@ -375,7 +376,7 @@ describe('board-aware generation', () => {
 
   it('never assigns a Seal its Omens make impossible', () => {
     const open = new Set(boardOf('classic').points.map((point) => point.id));
-    const overlay = { severed: [], bound: [], insulated: [] };
+    const overlay = { severed: [], bound: [], insulated: [], fracture: [] };
     const geometry = boardOf('classic');
     expect(sealFeasible('royal', open, geometry, overlay, suppressionOf(['division']))).toBe(false);
     expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf(['broken-serpent']))).toBe(false);
@@ -832,5 +833,64 @@ describe('rewards, reveals and the Attempt', () => {
     state = { ...state, bag: [] };
     const out = editMeasure(state, (m) => m);
     expect(out.phase).toBe('defeat');
+  });
+});
+
+describe('Affliction and Omen interactions', () => {
+  const dormant = { dormant: [2] };
+  const mixed: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, blue('c')]];
+
+  it('silences Prismatic engravings on dormant points', () => {
+    const marks: ScoreQuery['engravings'] = [[], [], ['prismatic']];
+    expect(score(mixed, { engravings: marks }, [], dormant).mills).toHaveLength(0);
+    expect(score(mixed, { engravings: marks }).mills).toHaveLength(1);
+  });
+
+  it('silences Prism cuts on dormant points without erasing natural wild colors', () => {
+    const cut: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, { ...blue('c'), type: 'prism' }]];
+    expect(score(cut, {}, [], dormant).mills).toHaveLength(0);
+    expect(score(cut).mills).toHaveLength(1);
+    cut[2][1].color = 'prismatic';
+    expect(score(cut, {}, [], dormant).mills).toHaveLength(1);
+  });
+
+  it('does not amplify resonance through dormant engravings', () => {
+    const entries: [number, Stone][] = [0, 1, 2, 9, 17].map((pos) => [pos, red(String(pos))]);
+    const base = { previousCompleted: [12] };
+    const dim = { dormant: [1] };
+    const plain = score(entries, base, [], dim).resonance;
+    expect(plain).toHaveLength(1);
+    expect(score(entries, { ...base, engravings: [[], ['amplifying-seal', 'conductor']] }, [], dim).resonance).toEqual(plain);
+  });
+
+  it('allows the Prism instrument to grant wildness when Erasure silences all Prism cuts', () => {
+    const start = asOrdinary(createRun(4, { instrument: 'prism' }));
+    const ids = colorsBySize(start)[0].ids;
+    const state = arrange(start, { board: { 0: ids[0], 1: ids[1] }, hand: [ids[2], ids[3]], actions: 6, target: 500 });
+    state.hand = state.hand.map(s => ({ ...s, type: 'prism' }));
+    state.bag = state.bag.map(s => ({ ...s, type: 'prism' }));
+    const run = editMeasure(state, m => ({ ...m, kind: 'omen', omens: ['erasure'] }));
+    expect(previewPlace(run, 0, 2)?.mills).toHaveLength(1);
+    expect(placeStone(run, 0, 2).state.instrument.wilds).toHaveLength(1);
+  });
+});
+
+describe('Ancient Seal', () => {
+  it('requires a Restoration award even when a Double Mill repeats a line', () => {
+    const measure = plainRun().challenge.measure;
+    const seal = { pos: 12, kind: 'ancient' as const, open: false };
+    const challenge = { ...measure, seals: [seal] };
+    const double = score([...SIMPLE_LINE, [6, red('d')], [7, red('e')]], { scoredLines: [0] });
+    expect(double.double).toBe(true);
+    expect(sealsOpenedBy(challenge, double)).toEqual([]);
+    expect(sealsOpenedBy(challenge, score(SIMPLE_LINE, { scoredLines: [0] }))).toEqual([seal]);
+  });
+
+  it('does not count a slide off a cracked point as a way to restore the line', () => {
+    const geometry = boardOf('classic');
+    const open = new Set([0, 1, 2, 9]);
+    const overlay = { severed: [], bound: [], insulated: [], fracture: [1] };
+    expect(sealFeasible('ancient', open, geometry, overlay, suppressionOf([]))).toBe(false);
+    expect(sealFeasible('ancient', open, geometry, { ...overlay, fracture: [] }, suppressionOf([]))).toBe(true);
   });
 });

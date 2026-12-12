@@ -446,7 +446,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   chooseServiceStone(id) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
-    session.picking = { ...picking, stoneId: id };
+    const stone = session.game?.bag.find((entry) => entry.id === id);
+    if (!stone) return;
+    session.picking = { ...picking, stoneId: id, color: picking.color === stone.color ? null : picking.color };
     paint();
   },
   chooseServiceColor(color) {
@@ -1643,7 +1645,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const label = score ? forecastLabel(score, game) : '';
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && (score.points > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
+    forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
   };
 }

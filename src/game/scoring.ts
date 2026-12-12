@@ -1,4 +1,4 @@
-import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, winningColor, type BoardGeometry } from './board';
+import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
 import { DIRECT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
@@ -168,6 +168,7 @@ export function standingLines(raw: ScoreQuery): number[] {
     query.instrument?.wildIds ?? [],
     hasRelic(query.relics, 'trinity'),
     !sup(query).inscriptions,
+    query.challenge?.dormant,
   );
 }
 
@@ -244,7 +245,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position]) as Stone[];
     const wilds = lineWilds(query, line);
-    const color = winningColor(stones, wilds, trinity, !rules.inscriptions);
+    const color = winningColor(stones, wilds, trinity, false);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
@@ -435,10 +436,7 @@ function emptyAftermath(points: number, mills: number): ScoreAftermath {
 
 function lineWilds(query: ScoreQuery, line: readonly number[]): boolean[] {
   const wildIds = query.instrument?.wildIds ?? [];
-  return line.map((position) => {
-    const stone = query.board[position];
-    return marksAt(query, position).includes('prismatic') || (!!stone && wildIds.includes(stone.id));
-  });
+  return line.map((pos) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, dormantAt(query, pos)));
 }
 
 function astrolabeBonuses(
@@ -592,7 +590,7 @@ function formedRings(formed: readonly number[], geometry: BoardGeometry): number
 function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): MillColor | null {
   const line = geometry.mills[millId];
   const stones = line.map((position) => query.board[position]);
-  return winningColor(stones, lineWilds(query, line), hasRelic(query.relics, 'trinity'), !sup(query).inscriptions);
+  return winningColor(stones, lineWilds(query, line), hasRelic(query.relics, 'trinity'), false);
 }
 
 function highlightLines(
@@ -1081,7 +1079,7 @@ function flatBonuses(
   if (hasRelic(query.relics, 'the-unplayed') && isOrdinaryColor(color)) {
     const wildIds = query.instrument?.wildIds ?? [];
     const waiting = (query.hand ?? []).filter((stone) => (
-      stone.color === color && !hasEnhancement(stone, 'prism') && !wildIds.includes(stone.id)
+      stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions)
     )).length;
     if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 20 * waiting, relic: 'the-unplayed' });
   }
@@ -1123,7 +1121,7 @@ function multiplierList(
   if (hasRelic(query.relics, 'the-menagerie') && new Set(innate).size === 3 && !innate.includes('stone')) {
     multipliers.push({ label: 'The Menagerie', factor: 3, relic: 'the-menagerie' });
   }
-  const wildCount = stones.filter((stone, index) => isWildStone(stone, wilds[index] === true, (query.instrument?.wildIds ?? []).includes(stone.id), !sup(query).inscriptions)).length;
+  const wildCount = wilds.filter(Boolean).length;
   if (wildCount === 2 && hasRelic(query.relics, 'the-wild-court')) multipliers.push({ label: 'The Wild Court', factor: 3, relic: 'the-wild-court' });
   if (query.lastAction && query.lastAction !== query.action && hasRelic(query.relics, 'the-pendulum')) {
     multipliers.push({ label: 'The Pendulum', factor: 3, relic: 'the-pendulum' });
@@ -1308,8 +1306,8 @@ function transmit(
   const insulated = query.challenge?.insulated ?? [];
   const position = geometry.mills[from].find((pos) => !insulated.includes(pos) && geometry.mills[to].includes(pos)) ?? 0;
   const marks = marksAt(query, position);
-  const conductor = marks.includes('conductor');
-  const seal = marks.includes('amplifying-seal');
+  const conductor = !dormantAt(query, position) && marks.includes('conductor');
+  const seal = !dormantAt(query, position) && marks.includes('amplifying-seal');
   const stone = query.board[position];
   const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
   let used = retention + (conductor ? 15 : 0) + (amethyst ? 20 : 0);
