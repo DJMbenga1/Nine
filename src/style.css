@@ -3695,19 +3695,21 @@ body.debug-on .den-side { right: 276px; }
  * window and stays above the old board on the table. The wordmark and the plates are drawn in the
  * devices' enamels (ENAMEL in palette.ts).
  */
-.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 4vh, 48px) 12px 0; text-align: center; }
+.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 4vh, 48px) 12px 0; text-align: center; pointer-events: none; }
+/* The title's band is open to the room: a press beside the plaque reaches the window or the shelf behind it. */
+.title-plaque, .study-wordmark, .study-menu, .seed-field { pointer-events: auto; }
 .title-board {
   --step: 3.2cqw;
   --cut: 4.4cqw;
   --crown: polygon(0 calc(var(--step) * 2), 9% calc(var(--step) * 2), 9% var(--step), 21% var(--step), 21% 0, 79% 0, 79% var(--step), 91% var(--step), 91% calc(var(--step) * 2), 100% calc(var(--step) * 2), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
   position: relative;
   /*
-   * As wide as the wall between the shelf and the window, 620 of the room's 1600 (the room is drawn
-   * to cover the window: its scale is the larger of 100vw/1600 and 100vh/900), within the screen, and
-   * never so tall that it reaches far past the table's edge (340 of the room's 900 from the foot) onto
-   * the old board. The plaque is about 0.76 of its width tall.
+   * The plaque hangs on the wall and never reaches the table. It is 520 of the room's 1600 wide (the
+   * room is drawn to cover the window: its scale is the larger of 100vw/1600 and 100vh/900), within the
+   * screen, and short enough that, from its padding at the top (about 4vh), its foot stops at the
+   * room's 500, partway down the wainscot and 60 above the table's edge. It is about 0.76 of its width tall.
    */
-  width: min(94vw, max(38.75vw, 68.9vh), calc((100vh - max(21.25vw, 37.78vh) + 10px) / 0.76));
+  width: min(94vw, max(32.5vw, 57.78vh), calc((100vh - max(25vw, 44.44vh) - 4vh) / 0.76));
   container-type: inline-size;
   display: grid;
   justify-items: center;
@@ -3726,8 +3728,42 @@ body.debug-on .den-side { right: 276px; }
 .plaque-rays { position: absolute; left: 50%; top: calc(var(--step) * 2 + 4.6cqw + 9.7cqw - 2.4cqw - 1.5px); width: 170cqw; height: 170cqw; transform: translate(-50%, -50%); }
 .plaque-rays path { fill: var(--brass); opacity: 0.16; }
 
-.study-wordmark { position: relative; z-index: 1; margin: calc(var(--step) * 2 + 4.6cqw) 0 0; line-height: 0; font-size: 0; }
+.study-wordmark { position: relative; z-index: 1; margin: calc(var(--step) * 2 + 4.6cqw) 0 0; line-height: 0; font-size: 0; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 .study-wordmark .wordmark { width: 80cqw; height: auto; overflow: visible; }
+
+/*
+ * NINEFOLD lit: pressed, the sign lights letter by letter on the beat the page plays them (80 ms), each
+ * letter's gold turned to the lamp's and its light laid behind it in two thin steps of gilt; then the
+ * rays on the plaque. A second press puts it all out at once, like a switch. Left lit, it is redrawn lit.
+ */
+.study-wordmark .wr-halo { opacity: 0; }
+.study-wordmark .wr-halo, .study-wordmark .wr-body, .study-wordmark .wr-inline, .study-wordmark .wr-glint { transition: opacity 0s, stroke 0s; }
+.title-board.lit .study-wordmark .wr-halo, .title-board.lit .study-wordmark .wr-body,
+.title-board.lit .study-wordmark .wr-inline, .title-board.lit .study-wordmark .wr-glint { transition-delay: calc(var(--i) * 80ms); }
+.title-board.lit .study-wordmark .wr-halo { opacity: 1; }
+.title-board.lit .study-wordmark .wr-body { stroke: #fff2bf; }
+.title-board.lit .study-wordmark .wr-inline { stroke: #ffcf62; }
+.title-board.lit .study-wordmark .wr-glint { stroke: var(--bone); }
+.plaque-rays path { transition: fill 0s, opacity 0s; }
+.title-board.lit .plaque-rays path { fill: var(--gilt); opacity: 0.22; transition-delay: 640ms; }
+.title-board.steady .study-wordmark *, .title-board.steady .plaque-rays path { transition: none; }
+
+/* The study's small things show they can be pressed; a stone shows it can be taken up. */
+.study-scene [data-toy] { cursor: pointer; }
+.study-scene .study-board { cursor: default; }
+.study-scene .study-stone { cursor: grab; touch-action: none; }
+.study-scene .study-stone.in-hand { cursor: grabbing; }
+/* A stone in the hand rides above the board, its printed shadow left on the face below it. */
+.study-scene .study-stone.in-hand, .study-scene .study-stone.held { filter: drop-shadow(-4px 11px 0 rgba(23, 18, 13, 0.42)); }
+.study-mill.fresh { animation: mill-lit 900ms steps(1, end) both; }
+@keyframes mill-lit {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  30% { opacity: 0.35; }
+  45% { opacity: 1; }
+  60% { opacity: 0.55; }
+  75%, 100% { opacity: 1; }
+}
 
 .study-menu { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2.8cqw; width: 88cqw; margin: 5.6cqw 0 6.4cqw; }
 .plate {

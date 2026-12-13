@@ -39,6 +39,8 @@ import {
   wordmark,
 } from './art';
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
+import type { StudyToy } from './audio';
+import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
@@ -371,6 +373,8 @@ export interface Hooks {
   idle(): void;
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
+  /** One of the study's small things behind the main menu, pressed: its sound (`step` counts the sign's letters). */
+  toy(kind: StudyToy, step?: number): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -1151,6 +1155,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.screen === 'title') {
         screen.innerHTML = titleMarkup(next.choice.instrument);
         wireTitle(screen);
+        wireStudy(screen, hooks.toy);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
@@ -3549,9 +3554,9 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
  */
 function titleMarkup(instrument: InstrumentId): string {
   return `<div class="screen study">
-    <div class="study-stage">${studyScene(instrument)}</div>
+    <div class="study-stage">${studyScene(instrument, 7, studyLayout())}</div>
     <div class="study-title">
-      <div class="title-board">
+      <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
         <div class="title-chain right" aria-hidden="true">${titleChain(72)}</div>
         <div class="title-plaque" aria-hidden="true"><div class="plaque-frame"><div class="plaque-field"><div class="plaque-rule"><div class="plaque-inner">${plaqueRays()}</div></div></div></div></div>

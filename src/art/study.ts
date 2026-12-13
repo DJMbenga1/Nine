@@ -201,7 +201,7 @@ function nightWindow(r: Rand): string {
   // A spyglass lying on the sill, its draw tubes banded in gold.
   const tube = (a: number, b: number, h0: number, h1: number) => roughPoly([{ x: a, y: bottom - 2 - h0 }, { x: b, y: bottom - 5 - h1 }, { x: b, y: bottom - 5 }, { x: a, y: bottom - 2 }], r, 0.3);
   const glassTubes = [tube(1196, 1246, 15, 13), tube(1246, 1284, 12, 10), tube(1284, 1312, 9, 8)];
-  return `<g class="study-window">
+  return `<g class="study-window" data-toy="window">
     ${cast(casing, -10, 12, 0.5)}
     <path d="${casing}" fill="${INK.umber}" stroke="${K}" stroke-width="2.6"/>
     ${shade(casing, [x0 - 30, 40, x1 - x0 + 60, 330], 60, 6, r, 0.3)}
@@ -219,6 +219,7 @@ function nightWindow(r: Rand): string {
       <path d="${ellipse(moon.x + 8, moon.y - 5, 17, 17)}" fill="${E.night}"/>
       <path d="${roughLine(mill[0].x, mill[0].y, mill[2].x, mill[2].y, r, 0.3, 6)}" stroke="${E.sky}" stroke-width="1.4" opacity="0.6" fill="none" stroke-dasharray="3 4"/>
       ${mill.map((p) => `<path d="${star(p.x, p.y, 7)}" fill="${E.light}"/><path d="${ellipse(p.x, p.y, 2.2, 2.2)}" fill="${E.gold}"/>`).join('')}
+      <g class="sky-fx"></g>
       <path d="${roofs}" fill="${K}"/>
       ${lit}
       <path d="${star(1297, 224, 4)}" fill="${E.gold}"/>
@@ -249,12 +250,12 @@ function book(x: number, base: number, w: number, h: number, tone: string, lean:
     { x: x + 4 + lean * 0.52, y: base - h * 0.52 }, { x: x + w - 4 + lean * 0.52, y: base - h * 0.52 },
     { x: x + w - 4 + lean * 0.66, y: base - h * 0.66 }, { x: x + 4 + lean * 0.66, y: base - h * 0.66 },
   ], r, 0.3) : '';
-  return `${cast(d, -5, 3, 0.4)}
+  return `<g class="study-book" data-toy="book" style="transform-origin:${(x + w / 2).toFixed(1)}px ${base}px">${cast(d, -5, 3, 0.4)}
     <path d="${d}" fill="${tone}" stroke="${K}" stroke-width="2"/>
     ${shade(d, [x - 10, base - h - 4, w * 0.5 + 10 + Math.max(0, lean), h + 8], 70, 3.4, r, 0.35, 0.8)}
     <path d="${across(0.09)}${across(0.13)}${across(0.87)}${across(0.91)}" stroke="${E.gold}" stroke-width="1.8" fill="none"/>
     ${label ? `<path d="${labelBox}" fill="${E.gold}" stroke="${K}" stroke-width="1"/>` : ''}
-    <path d="${roughLine(x + w - 2.6, base - 5, x + w + lean - 2.6, base - h + 5, r, 0.2, 4)}" stroke="${E.light}" stroke-width="1.6" opacity="0.32" fill="none"/>`;
+    <path d="${roughLine(x + w - 2.6, base - 5, x + w + lean - 2.6, base - h + 5, r, 0.2, 4)}" stroke="${E.light}" stroke-width="1.6" opacity="0.32" fill="none"/></g>`;
 }
 
 function shelf(r: Rand): string {
@@ -267,7 +268,7 @@ function shelf(r: Rand): string {
     const w = 18 + r() * 14;
     const h = 96 + r() * 46;
     const lean = i === 6 ? 24 : jit(r) * 2;
-    books += book(x, 296, w, h, tones[i], lean, i % 3 !== 1, r);
+    books += book(x, 296, w, h, tones[i], lean, i % 3 !== 1, r).replace('data-toy="book"', `data-toy="book" data-book="${i}" data-x="${x.toFixed(1)}" data-w="${w.toFixed(1)}" data-h="${h.toFixed(1)}" data-lean="${lean.toFixed(2)}"`);
     x += w + (i === 6 ? 24 : 2.5);
   }
   // A jar of loose stones, each one cut to its shape and catching the light.
@@ -299,7 +300,7 @@ function shelf(r: Rand): string {
   const armillary = `<path d="${ellipse(ax - 4, 146, 22, 4)}" fill="${K}" opacity="0.45"/>
     <path d="${roughPoly([{ x: ax - 16, y: 146 }, { x: ax + 16, y: 146 }, { x: ax + 10, y: 138 }, { x: ax - 10, y: 138 }], r, 0.3)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
     <path d="M${ax} 138L${ax} ${ay + 24}" stroke="${K}" stroke-width="4.4"/><path d="M${ax} 138L${ax} ${ay + 24}" stroke="${E.gold}" stroke-width="2.2"/>
-    <g fill="none">
+    <g class="armillary-rings" fill="none" style="transform-origin:${ax}px ${ay}px">
       <path d="${ellipse(ax, ay, 25, 25)}" stroke="${K}" stroke-width="5"/><path d="${ellipse(ax, ay, 25, 25)}" stroke="${E.gold}" stroke-width="2.8"/>
       <ellipse cx="${ax}" cy="${ay}" rx="25" ry="8" transform="rotate(-24 ${ax} ${ay})" stroke="${K}" stroke-width="4.4"/><ellipse cx="${ax}" cy="${ay}" rx="25" ry="8" transform="rotate(-24 ${ax} ${ay})" stroke="${E.gold}" stroke-width="2.2"/>
       <ellipse cx="${ax}" cy="${ay}" rx="9" ry="25" stroke="${K}" stroke-width="4"/><ellipse cx="${ax}" cy="${ay}" rx="9" ry="25" stroke="${E.rim}" stroke-width="2"/>
@@ -311,14 +312,18 @@ function shelf(r: Rand): string {
     ${cast(upper, -4, 9, 0.5)}
     <path d="${upper}" fill="${INK.umber}" stroke="${K}" stroke-width="2.4"/>
     <path d="${roughLine(62, 148, 408, 146, r, 0.4, 8)}" stroke="${E.gold}" stroke-width="1.4" opacity="0.4" fill="none"/>
-    ${scroll}${bottle}${armillary}
+    ${scroll}${bottle}
+    <g class="study-armillary" data-toy="armillary">${armillary}<rect x="${ax - 30}" y="${ay - 30}" width="60" height="74" fill="transparent"/></g>
     ${books}
+    <g class="study-jar" data-toy="jar" style="transform-origin:370px 296px">
     ${cast(jar, -5, 3)}
     <path d="${jar}" fill="${INK.verdigris}" fill-opacity="0.32" stroke="${K}" stroke-width="2"/>
     ${pebbles}
     <path d="M394 240L396 286M342 244L341 262" stroke="${E.light}" stroke-width="2.4" opacity="0.4" stroke-linecap="round"/>
     <path d="${lid}" fill="${E.gold}" stroke="${K}" stroke-width="2"/><path d="M346 214L394 214" stroke="${E.light}" stroke-width="1.4" opacity="0.8"/>
-    ${hourglass}
+    </g>
+    <g class="study-hourglass" data-toy="hourglass" style="transform-origin:445px ${g + 41.5}px">${hourglass}</g>
+    <g class="shelf-fx"></g>
     ${cast(plank, -4, 10, 0.5)}
     <path d="${plank}" fill="${INK.umber}" stroke="${K}" stroke-width="2.4"/>
     <path d="${roughLine(32, 298, 480, 295, r, 0.5, 12)}" stroke="${E.gold}" stroke-width="1.6" opacity="0.4" fill="none"/>
@@ -370,26 +375,80 @@ function table(r: Rand): string {
   </g>`;
 }
 
+/* ───────────── the old board, and the stones left on it ───────────── */
+
+const BOARD_TL = { x: 640, y: 618 };
+const BOARD_TR = { x: 960, y: 618 };
+const BOARD_BL = { x: 586, y: 862 };
+const BOARD_BR = { x: 1014, y: 862 };
+
+/** A place on the old board's face, 0 to 1 across and down it, seen from the chair. */
+function at(u: number, v: number): Pt {
+  // A touch of foreshortening; the frame extends a little past 0 and 1, so keep the sign.
+  const vv = Math.sign(v) * Math.abs(v) ** 1.08;
+  const x0 = BOARD_TL.x + (BOARD_BL.x - BOARD_TL.x) * vv;
+  const x1 = BOARD_TR.x + (BOARD_BR.x - BOARD_TR.x) * vv;
+  return { x: x0 + (x1 - x0) * u, y: BOARD_TL.y + (BOARD_BL.y - BOARD_TL.y) * vv };
+}
+
+/** Where one of the old board's twenty-four points lies on the stage. */
+export function boardPoint(index: number): Pt {
+  const pt = CLASSIC.points[index];
+  return at((pt.x - 8) / 84, (pt.y - 8) / 84);
+}
+
+/** A stone left on the old board: the point it stands on and its color. */
+export type StudyStone = readonly [number, Color];
+
+/**
+ * The stones left where the last study ended: two reds a point short of a mill, with a third red and
+ * the blues and the green about the board, so a hand idling over it can make one.
+ */
+export const STUDY_STONES: readonly StudyStone[] = [[0, 'red'], [1, 'red'], [20, 'red'], [9, 'blue'], [12, 'blue'], [21, 'blue'], [14, 'green']];
+
+/** A stone standing on a point of the old board, nearer stones drawn larger; it can be taken up and moved. */
+export function studyStone(index: number, color: Color): string {
+  const p = boardPoint(index);
+  return `<g class="study-stone" data-toy="stone" data-at="${index}" data-color="${color}">${tableStone(color, p.x, p.y, 0.92 + ((p.y - 618) / 244) * 0.46)}<path d="${ellipse(p.x, p.y - 3, 22, 18)}" fill="transparent"/></g>`;
+}
+
+/** The stones on the old board, farthest first so the nearer stand in front. */
+export function studyStones(stones: Iterable<StudyStone>): string {
+  return [...stones].sort((a, b) => boardPoint(a[0]).y - boardPoint(b[0]).y || a[0] - b[0]).map(([index, color]) => studyStone(index, color)).join('');
+}
+
+/** The mills standing on the old board: three stones of one color on one line. */
+export function standingMills(stones: Iterable<StudyStone>): number[] {
+  const on = new Map(stones);
+  return CLASSIC.mills.flatMap((mill, id) => {
+    const color = on.get(mill[0]);
+    return color && mill.every((point) => on.get(point) === color) ? [id] : [];
+  });
+}
+
+/** A standing mill's groove lit gold under its stones, each stone in a ring of light; one just made (`fresh`) flares as it lights. */
+export function studyMills(ids: readonly number[], fresh: readonly number[] = []): string {
+  return ids.map((id) => {
+    const mill = CLASSIC.mills[id];
+    const p = boardPoint(mill[0]);
+    const q = boardPoint(mill[2]);
+    const d = `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+    // Each stone of the mill stands in a ring of light, two steps of gold that show round its bezel.
+    const rings = mill.map((point) => {
+      const c = boardPoint(point);
+      const s = 0.92 + ((c.y - 618) / 244) * 0.46;
+      return `<path d="${ellipse(c.x, c.y - 1.5 * s, 25 * s, 17 * s)}" fill="${E.gold}" opacity="0.3"/><path d="${ellipse(c.x, c.y - 1.5 * s, 20 * s, 13.5 * s)}" fill="${E.gold}" opacity="0.5"/>`;
+    }).join('');
+    return `<g class="study-mill${fresh.includes(id) ? ' fresh' : ''}" stroke-linecap="round">${rings}<path d="${d}" stroke="${INK.gilt}" stroke-width="12" opacity="0.26"/><path d="${d}" stroke="${E.gold}" stroke-width="5"/><path d="${d}" stroke="${E.light}" stroke-width="2"/></g>`;
+  }).join('');
+}
+
 /** The old board on the table, seen from the chair: brass at its corners, its grooves cut with a bright lip. */
-function oldBoard(r: Rand): string {
-  const tl = { x: 640, y: 618 };
-  const tr = { x: 960, y: 618 };
-  const bl = { x: 586, y: 862 };
-  const br = { x: 1014, y: 862 };
-  const at = (u: number, v: number): Pt => {
-    // A touch of foreshortening; the frame extends a little past 0 and 1, so keep the sign.
-    const vv = Math.sign(v) * Math.abs(v) ** 1.08;
-    const x0 = tl.x + (bl.x - tl.x) * vv;
-    const x1 = tr.x + (br.x - tr.x) * vv;
-    return { x: x0 + (x1 - x0) * u, y: tl.y + (bl.y - tl.y) * vv };
-  };
+function oldBoard(r: Rand, left: readonly StudyStone[]): string {
   const frameOut = roughPoly([at(-0.08, -0.08), at(1.08, -0.08), at(1.08, 1.06), at(-0.08, 1.06)], r, 1.2);
   const inlay = roughPoly([at(-0.055, -0.055), at(1.055, -0.055), at(1.055, 1.04), at(-0.055, 1.04)], r, 0.6);
   const face = roughPoly([at(-0.03, -0.03), at(1.03, -0.03), at(1.03, 1.02), at(-0.03, 1.02)], r, 0.8);
-  const point = (index: number) => {
-    const pt = CLASSIC.points[index];
-    return at((pt.x - 8) / 84, (pt.y - 8) / 84);
-  };
+  const point = boardPoint;
   const grooves = CLASSIC.mills.map((mill) => {
     const p = point(mill[0]);
     const q = point(mill[2]);
@@ -400,12 +459,6 @@ function oldBoard(r: Rand): string {
     const p = point(i);
     const s = depth(p.y);
     return `<path d="${ellipse(p.x, p.y, 7.4 * s, 5 * s)}" fill="${E.gold}" stroke="${K}" stroke-width="1.4"/><path d="${ellipse(p.x - 2 * s, p.y - 1.4 * s, 2 * s, 1.3 * s)}" fill="${E.light}" opacity="0.8"/>`;
-  }).join('');
-  // Stones left where the last study ended: a mill nearly made.
-  const left: [number, Color][] = [[0, 'red'], [1, 'red'], [9, 'blue'], [14, 'green'], [21, 'blue']];
-  const stones = left.map(([index, color]) => {
-    const p = point(index);
-    return tableStone(color, p.x, p.y, 0.92 + ((p.y - 618) / 244) * 0.46);
   }).join('');
   const caps = ([[-0.08, -0.08, 1, 1], [1.08, -0.08, -1, 1], [1.08, 1.06, -1, -1], [-0.08, 1.06, 1, -1]] as const).map(([u, v, du, dv]) => {
     const a = at(u, v);
@@ -419,7 +472,7 @@ function oldBoard(r: Rand): string {
     const p = at(r(), r());
     wear += roughLine(p.x, p.y, p.x + jit(r) * 16, p.y + jit(r) * 6, r, 0.6, 2);
   }
-  return `<g class="study-board">
+  return `<g class="study-board" data-toy="board">
     ${cast(frameOut, -16, 9, 0.45)}
     <path d="${frameOut}" fill="${INK.umber}" stroke="${K}" stroke-width="3"/>
     ${shade(frameOut, [560, 600, 160, 290], 60, 4, r, 0.35)}
@@ -432,7 +485,8 @@ function oldBoard(r: Rand): string {
     <path d="${grooves}" transform="translate(0.6 1.6)" stroke="${E.gold}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.7"/>
     ${seats}
     ${caps}
-    ${stones}
+    <g class="study-mills">${studyMills(standingMills(left))}</g>
+    <g class="study-stones">${studyStones(left)}</g>
   </g>`;
 }
 
@@ -501,7 +555,7 @@ function candle(r: Rand): string {
   const wax = roughPoly([{ x: 1302, y: 606 }, { x: 1338, y: 606 }, { x: 1340, y: 706 }, { x: 1300, y: 706 }], r, 0.8);
   const drip = `M1306 606 C1304 626 1310 636 1308 650 C1312 640 1314 622 1316 606 Z M1330 606 C1334 616 1330 628 1334 636 C1338 624 1336 614 1336 606 Z`;
   const dish = roughPoly([{ x: 1262, y: 704 }, { x: 1382, y: 704 }, { x: 1368, y: 724 }, { x: 1276, y: 724 }], r, 0.8);
-  return `<g class="study-candle">
+  return `<g class="study-candle" data-toy="candle">
     <path d="${ellipse(1318, 728, 76, 12)}" fill="${K}" opacity="0.45"/>
     <path d="M1380 710 C1402 702 1410 722 1390 730" stroke="${K}" stroke-width="7" fill="none"/>
     <path d="M1380 710 C1402 702 1410 722 1390 730" stroke="${E.gold}" stroke-width="3.6" fill="none"/>
@@ -513,6 +567,7 @@ function candle(r: Rand): string {
     <path d="${drip}" fill="${INK.bone}" stroke="${K}" stroke-width="1.4"/>
     <path d="M1320 606 L1320 592" stroke="${K}" stroke-width="2.4"/>
     <path d="M1333 616 L1335 700" stroke="${E.light}" stroke-width="2.6" opacity="0.6"/>
+    <rect x="1290" y="536" width="60" height="70" fill="transparent"/>
   </g>`;
 }
 
@@ -581,17 +636,17 @@ function papers(r: Rand): string {
   </g>`;
 }
 
-/** The corners of the room fall away from the candle, in three steps of lacquer laid thinly. */
+/** The corners of the room fall away from the candle, in three steps of lacquer laid thinly; a press goes through them. */
 function vignette(): string {
   return [[920, 600, 0.22], [800, 500, 0.16], [690, 430, 0.1]].map(([rx, ry, a]) =>
-    `<path d="M-10 -10H${W + 10}V${H + 10}H-10Z${ellipse(800, 470, rx, ry)}" fill-rule="evenodd" fill="${K}" opacity="${a}"/>`).join('');
+    `<path d="M-10 -10H${W + 10}V${H + 10}H-10Z${ellipse(800, 470, rx, ry)}" fill-rule="evenodd" fill="${K}" opacity="${a}" pointer-events="none"/>`).join('');
 }
 
 /** The candle's flame and glow, on their own layers above the scene. */
 const CANDLE: Pt = { x: 1320, y: 584 };
 const GLOW_REACH = 230;
 
-export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): string {
+export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES): string {
   const r = rand(seed);
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
   const flame = (h: number, w: number) => `M${CANDLE.x} ${CANDLE.y - h} C${CANDLE.x + w * 0.9} ${CANDLE.y - h * 0.55} ${CANDLE.x + w} ${CANDLE.y - 4} ${CANDLE.x} ${CANDLE.y + 8} C${CANDLE.x - w} ${CANDLE.y - 4} ${CANDLE.x - w * 0.8} ${CANDLE.y - h * 0.6} ${CANDLE.x} ${CANDLE.y - h} Z`;
@@ -610,7 +665,7 @@ export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): st
     ${glow}
     ${manuscript(r)}
     ${quill(r)}
-    ${oldBoard(r)}
+    ${oldBoard(r, stones)}
     <path d="${ellipse(1116, 772, 82, 14)}" fill="${K}" opacity="0.45"/>
     ${nest(instrumentArt(instrument, 2, 'instrument-art study-instrument'), 1060, 620, 150)}
     ${candle(r)}
@@ -624,15 +679,36 @@ export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): st
   <div class="scene-lights" aria-hidden="true">
     <svg class="scene-light" style="--x:${CANDLE.x};--y:${CANDLE.y};--reach:${GLOW_REACH};--n:0" viewBox="${CANDLE.x - GLOW_REACH} ${CANDLE.y - GLOW_REACH} ${GLOW_REACH * 2} ${GLOW_REACH * 2}">${[[110, 0.05], [60, 0.07]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(90 + rad), 5, 22)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</svg>
     <svg class="scene-piece study-flame" style="--x:${CANDLE.x};--y:${CANDLE.y};--reach:40" viewBox="${CANDLE.x - 40} ${CANDLE.y - 40} 80 80">
-      <g class="flame" style="transform-origin:${CANDLE.x}px ${CANDLE.y + 8}px">
-        <path class="f1" d="${flame(34, 11)}" fill="${INK.oxblood}"/>
-        <path class="f2" d="${flame(27, 8)}" fill="${INK.brass}"/>
-        <path class="f3" d="${flame(18, 5)}" fill="${INK.gilt}"/>
-        <path class="f4" d="${flame(9, 2.4)}" fill="${INK.bone}"/>
+      <path class="flame-smoke" d="M${CANDLE.x} ${CANDLE.y + 2}c-5 -8 5 -14 0 -22c-5 -8 5 -14 0 -22" stroke="${INK.vellum}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0"/>
+      <g class="flame-gust" style="transform-origin:${CANDLE.x}px ${CANDLE.y + 8}px">
+        <g class="flame" style="transform-origin:${CANDLE.x}px ${CANDLE.y + 8}px">
+          <path class="f1" d="${flame(34, 11)}" fill="${INK.oxblood}"/>
+          <path class="f2" d="${flame(27, 8)}" fill="${INK.brass}"/>
+          <path class="f3" d="${flame(18, 5)}" fill="${INK.gilt}"/>
+          <path class="f4" d="${flame(9, 2.4)}" fill="${INK.bone}"/>
+        </g>
       </g>
     </svg>
     ${motes}
   </div>`;
+}
+
+/** Where the candle's flame stands on the stage, for a breath to come at it from one side or the other. */
+export const CANDLE_AT: Pt = CANDLE;
+
+/** The window's sky, for a falling star to cross: its sides, and the band above the roofs. */
+export const SKY = { left: 1180, right: 1420, top: 70, low: 200 } as const;
+
+/**
+ * A star falling across the window: a thin line along its path, the tail in sky blue, a brighter core
+ * and a bead of bone at its head. Each strand is one dash travelling down the same path (its length
+ * normalized to 100), so the page moves the whole star by moving the dashes; `data-dash` is each one's length.
+ */
+export function meteor(from: Pt, to: Pt): string {
+  const d = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+  const strand = (dash: number, width: number, color: string, opacity: number) =>
+    `<path d="${d}" pathLength="100" data-dash="${dash}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none" opacity="${opacity}" stroke-dasharray="${dash} 400" stroke-dashoffset="${dash}"/>`;
+  return `<g class="meteor" opacity="0">${strand(40, 1.4, E.sky, 0.55)}${strand(22, 2.2, E.light, 0.9)}${strand(0.01, 4.4, INK.bone, 1)}</g>`;
 }
 
 /**
