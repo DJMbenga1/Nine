@@ -38,7 +38,7 @@ import {
   underline,
   wordmark,
 } from './art';
-import { emblem, studyScene } from './art/study';
+import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
@@ -1149,7 +1149,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       millClass = [];
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
-      if (next.screen === 'title') screen.innerHTML = titleMarkup(next.choice.instrument);
+      if (next.screen === 'title') {
+        screen.innerHTML = titleMarkup(next.choice.instrument);
+        wireTitle(screen);
+      }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') screen.innerHTML = codexMarkup(next.metOmens);
@@ -3521,20 +3524,63 @@ function keyButton(act: string, label: string, extra = '', id = ''): string {
   return `<button type="button" class="key ${extra}" data-act="${act}"${id ? ` id="${id}"` : ''}><span>${label}</span></button>`;
 }
 
+/**
+ * The study's three choices, each a plate fired in its own enamel with its stone's jewel at the near
+ * end: New Attempt in the astrolabe's night with a sapphire, the Codex in oxblood with a ruby,
+ * Settings in verdigris with a jade. The jewel's shape is its stone's, so color is never the only clue.
+ */
+const TITLE_PLATES: { act: string; name: string; note: string; color: Color; tone: PlateTone; primary?: boolean }[] = [
+  { act: 'new-run', name: 'New Attempt', note: 'nine Measures, one purse', color: 'blue', tone: 'night', primary: true },
+  { act: 'codex', name: 'Codex', note: 'pages of the practice', color: 'red', tone: 'garnet' },
+  { act: 'settings', name: 'Settings', note: 'sound, tempo, motion', color: 'green', tone: 'forest' },
+];
+
+function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string {
+  const [w, h] = plate.primary ? [360, 76] : [180, 62];
+  return `<button type="button" class="plate${plate.primary ? ' primary' : ''}" data-act="${plate.act}" style="--k:${index}">
+    ${plateArt(w, h, plate.tone, 300 + index, plate.primary)}
+    ${plateJewel(plate.color, 310 + index)}
+    <span class="plate-words"><span class="plate-name">${plate.name}</span><span class="plate-note">${plate.note}</span></span>
+  </button>`;
+}
+
+/**
+ * The title: a lacquer plaque hung on two chains on the study's wall, stepped at its crown like the
+ * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the three plates below it.
+ */
 function titleMarkup(instrument: InstrumentId): string {
   return `<div class="screen study">
     <div class="study-stage">${studyScene(instrument)}</div>
     <div class="study-title">
-      <div class="study-emblem">${emblem()}</div>
-      <h1 class="study-wordmark" aria-label="Ninefold">${wordmark()}</h1>
-      <nav class="menu study-menu" aria-label="Main menu">
-        ${keyButton('new-run', 'New Attempt', 'gilt')}
-        ${keyButton('codex', 'Codex')}
-        ${keyButton('settings', 'Settings')}
-      </nav>
+      <div class="title-board">
+        <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
+        <div class="title-chain right" aria-hidden="true">${titleChain(72)}</div>
+        <div class="title-plaque" aria-hidden="true"><div class="plaque-frame"><div class="plaque-field"><div class="plaque-rule"><div class="plaque-inner">${plaqueRays()}</div></div></div></div></div>
+        <h1 class="study-wordmark" aria-label="Ninefold">${wordmark('NINEFOLD', 9, 'wordmark', true)}</h1>
+        <nav class="study-menu" aria-label="Main menu">
+          ${TITLE_PLATES.map(titlePlate).join('')}
+        </nav>
+      </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
   </div>`;
+}
+
+/**
+ * Arrow keys step the focus round the title's three plates, as Tab does. The listener lives on the
+ * title's own menu and goes with it when the screen is redrawn.
+ */
+function wireTitle(screen: HTMLElement): void {
+  const nav = screen.querySelector<HTMLElement>('.study-menu');
+  if (!nav) return;
+  const plates = [...nav.querySelectorAll<HTMLElement>('.plate')];
+  nav.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const at = Math.max(0, plates.indexOf(document.activeElement as HTMLElement));
+    plates[(at + step + plates.length) % plates.length].focus();
+  });
 }
 
 /** The opening pages, read once before the first Attempt and kept in the Codex after. */

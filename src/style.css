@@ -3686,9 +3686,6 @@ body.debug-on .den-side { right: 276px; }
 .study-flame .flame .f2 { animation: lick-inner 0.74s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .study-flame .flame .f3 { animation: lick-inner 0.52s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
 
-.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 5vh, 56px) 16px 0; text-align: center; }
-.study-emblem { width: clamp(70px, 12vh, 122px); filter: drop-shadow(3px 4px 0 var(--shade)); }
-.study-emblem .emblem { width: 100%; height: auto; display: block; }
 .emblem path { fill: none; stroke-linecap: round; }
 .emblem .em-ring { stroke: var(--brass); stroke-width: 1.5; }
 .emblem .em-ring.thin { stroke-width: 0.6; opacity: 0.7; }
@@ -3696,9 +3693,84 @@ body.debug-on .den-side { right: 276px; }
 .emblem .em-line { stroke: var(--vellum); stroke-width: 1.1; }
 .emblem .em-dot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.4; }
 .emblem .em-lit { fill: var(--oxblood); stroke: var(--gilt); stroke-width: 0.5; }
-.study-wordmark { margin: clamp(4px, 1.4vh, 12px) 0 0; line-height: 0; font-size: 0; }
-.study-wordmark .wordmark { width: min(440px, 84vw, 50vh); height: auto; filter: drop-shadow(4px 5px 0 var(--shade)); }
-.study-menu { margin-top: clamp(12px, 3vh, 28px); gap: clamp(8px, 1.6vh, 14px); }
+
+/*
+ * The title. A plaque of lacquer hangs on two chains on the study's wall, stepped at its crown like the
+ * case's crest and trimmed in brass with a fine gilt rule inside; rays fan behind NINEFOLD. Below it,
+ * the three plates. The board is sized as one piece (container units), so it scales whole with the
+ * window and stays above the old board on the table. The wordmark and the plates are drawn in the
+ * devices' enamels (ENAMEL in palette.ts).
+ */
+.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(18px, 6vh, 64px) 12px 0; text-align: center; }
+.title-board {
+  --step: 3.2cqw;
+  --cut: 4.4cqw;
+  --crown: polygon(0 calc(var(--step) * 2), 9% calc(var(--step) * 2), 9% var(--step), 21% var(--step), 21% 0, 79% 0, 79% var(--step), 91% var(--step), 91% calc(var(--step) * 2), 100% calc(var(--step) * 2), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  position: relative;
+  width: min(560px, 92vw, 66vh);
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+}
+.title-chain { position: absolute; z-index: 0; bottom: calc(100% - var(--step) * 2 - 2px); height: 120vh; width: 3.2cqw; pointer-events: none; }
+.title-chain.left { left: 3%; }
+.title-chain.right { right: 3%; }
+.chain-art { display: block; width: 100%; height: 100%; }
+.title-plaque { position: absolute; z-index: 0; inset: 0; filter: drop-shadow(5px 8px 0 var(--shade)); }
+.plaque-frame, .plaque-field, .plaque-rule, .plaque-inner { position: absolute; clip-path: var(--crown); }
+.plaque-frame { inset: 0; background-color: var(--brass); background-image: var(--tex-brass); }
+.plaque-field { inset: 1.1cqw; background-color: var(--lacquer); background-image: var(--tex-lacquer); }
+.plaque-rule { inset: 1.3cqw; background-color: var(--gilt); opacity: 0.8; }
+.plaque-inner { inset: 1.5px; overflow: hidden; background-color: var(--lacquer); background-image: var(--tex-lacquer); }
+/* The rays' center sits behind the middle of NINEFOLD (the crown, the wordmark's margin, half its height). */
+.plaque-rays { position: absolute; left: 50%; top: calc(var(--step) * 2 + 6cqw + 9.6cqw - 2.4cqw - 1.5px); width: 170cqw; height: 170cqw; transform: translate(-50%, -50%); }
+.plaque-rays path { fill: var(--brass); opacity: 0.16; }
+
+.study-wordmark { position: relative; z-index: 1; margin: calc(var(--step) * 2 + 6cqw) 0 0; line-height: 0; font-size: 0; }
+.study-wordmark .wordmark { width: 80cqw; height: auto; overflow: visible; }
+
+.study-menu { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2.6cqw; width: 78cqw; margin: 7cqw 0 7.4cqw; }
+.plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  aspect-ratio: 180 / 62;
+  padding: 0 6% 0 27%;
+  border: 0;
+  background: none;
+  color: var(--gilt);
+  text-align: left;
+  filter: drop-shadow(3px 5px 0 var(--shade));
+  transition: transform 110ms ease, filter 110ms ease;
+  animation: plate-in 420ms cubic-bezier(0.25, 1.4, 0.5, 1) backwards;
+  animation-delay: calc(160ms + var(--k) * 90ms);
+}
+.plate.primary { grid-column: 1 / -1; aspect-ratio: 360 / 76; padding: 0 12% 0 15%; }
+.plate-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.plate-jewel { position: absolute; left: 5%; top: 50%; height: 58%; aspect-ratio: 1; transform: translateY(-50%); overflow: visible; }
+.plate.primary .plate-jewel { left: 3%; height: 70%; }
+.plate-jewel .gem-lit { opacity: 0; transition: opacity 160ms ease; }
+.plate-words { position: relative; display: grid; gap: 0.3cqw; min-width: 0; }
+.plate.primary .plate-words { justify-items: center; flex: 1; }
+.plate-name { font-family: var(--display); font-size: max(14px, 4.4cqw); line-height: 1; letter-spacing: 0.05em; white-space: nowrap; text-shadow: 1px 2px 0 var(--lacquer); transition: color 160ms ease; }
+.plate.primary .plate-name { font-size: max(18px, 6.2cqw); letter-spacing: 0.07em; }
+.plate-note { font-family: var(--hand); font-size: max(12px, 3.3cqw); line-height: 1; color: var(--vellum); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plate.primary .plate-note { font-size: max(14px, 3.9cqw); }
+.plate .plate-star { transition: fill 160ms ease; }
+/* A plate under the hand or the focus lights its jewel; with neither, New Attempt's is lit. */
+.plate:hover .gem-lit, .plate:focus-visible .gem-lit,
+.study-menu:not(:hover):not(:has(:focus-visible)) .plate.primary .gem-lit { opacity: 1; }
+.plate:hover .plate-name, .plate:focus-visible .plate-name,
+.study-menu:not(:hover):not(:has(:focus-visible)) .plate.primary .plate-name { color: var(--bone); }
+.plate:hover .plate-star, .plate:focus-visible .plate-star,
+.study-menu:not(:hover):not(:has(:focus-visible)) .plate.primary .plate-star { fill: var(--bone); }
+.plate:hover { transform: translateY(-2px); filter: drop-shadow(4px 7px 0 var(--shade)); }
+.plate:active { transform: translateY(3px); filter: drop-shadow(1px 2px 0 var(--shade)); transition-duration: 50ms; }
+.plate:focus-visible { outline-offset: 4px; }
+@keyframes plate-in { from { opacity: 0; transform: translateY(10px); } }
+/* On a short window the plates keep their names and let their notes go. */
+@media (max-height: 560px) { .plate-note { display: none; } }
 
 /* Manuscript pages: parchment, not squared paper, and no ruled margin. */
 .page.single.opening, .page.single.codex, .page.single.settings, .page.single.pause-page { background-image: var(--tex-bone); padding: 34px clamp(22px, 5vw, 56px) 30px; }

@@ -1,4 +1,4 @@
-import { INK } from './palette';
+import { ENAMEL, INK } from './palette';
 import { rand, roughArc, roughLine, type Rand } from './rough';
 
 /**
@@ -25,7 +25,11 @@ const LETTERS: Record<string, Letter> = {
   D: { w: 23, draw: (x, r) => [line(x + 3, 0, x + 3, H, r, true), line(x + 3, 0.6, x + 9, 0.6, r, false), arc(x + 9, 12.6, 12, 270, 360, r, false), line(x + 21, 12.6, x + 21, 27.4, r, true), arc(x + 9, 27.4, 12, 0, 90, r, false), line(x + 9, H - 0.6, x + 3, H - 0.6, r, false)] },
 };
 
-export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark'): string {
+/**
+ * `rich` is the title's lettering, set beside the devices: each stroke outlined in lacquer, laid in
+ * their gold, lit along its left edge by the lamp, with the inline cut down the heavy stems.
+ */
+export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark', rich = false): string {
   const r = rand(seed);
   const gap = 7.5;
   let x = 4;
@@ -36,7 +40,15 @@ export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark'): s
     const strokes = letter.draw(x, r);
     const heavy = strokes.filter((s) => s.heavy).map((s) => s.d).join('');
     const light = strokes.filter((s) => !s.heavy).map((s) => s.d).join('');
-    groups.push(`<g class="letter" style="--i:${i}">
+    groups.push(rich
+      ? `<g class="letter" style="--i:${i}">
+      <g class="wr-shadow" transform="translate(1.6 2.4)" stroke="${INK.lacquer}" opacity="0.6"><path d="${heavy}" stroke-width="8.4"/><path d="${light}" stroke-width="4.2"/></g>
+      <g stroke="${INK.lacquer}"><path d="${heavy}" stroke-width="8.4"/><path d="${light}" stroke-width="4.2"/></g>
+      <g class="wr-body" stroke="${ENAMEL.gold}"><path d="${heavy}" stroke-width="6.2"/><path d="${light}" stroke-width="2.1"/></g>
+      <path class="wr-glint" d="${heavy}" transform="translate(-1.75 0)" stroke="${ENAMEL.light}" stroke-width="1.2"/>
+      <path class="wr-inline" d="${heavy}" stroke="${ENAMEL.rim}" stroke-width="1"/>
+    </g>`
+      : `<g class="letter" style="--i:${i}">
       <g class="wm-shadow" transform="translate(1.3 1.8)"><path d="${heavy}" stroke-width="6.2"/><path d="${light}" stroke-width="2.1"/></g>
       <path class="wm-heavy" d="${heavy}" stroke-width="6.2"/>
       <path class="wm-light" d="${light}" stroke-width="2.1"/>
@@ -45,7 +57,7 @@ export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark'): s
     x += letter.w + gap;
   });
   const width = x - gap + 4;
-  return `<svg class="${className}" viewBox="0 -4 ${width.toFixed(1)} ${H + 9}" role="img" aria-label="Ninefold">
+  return `<svg class="${className}${rich ? ' rich' : ''}" viewBox="${rich ? `-2 -6 ${(width + 4).toFixed(1)} ${H + 13}` : `0 -4 ${width.toFixed(1)} ${H + 9}`}" role="img" aria-label="Ninefold">
     <g fill="none" stroke-linecap="square" stroke-linejoin="miter" stroke="${INK.gilt}">${groups.join('')}</g>
   </svg>`;
 }

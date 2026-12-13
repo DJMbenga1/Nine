@@ -1,13 +1,19 @@
 import { CLASSIC } from '../game/board';
 import type { Color, InstrumentId } from '../game/types';
 import { instrumentArt } from './instruments';
-import { INK, STONE_INK } from './palette';
-import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
+import { ENAMEL, INK, STONE_INK } from './palette';
+import { hatch, jit, nextId, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
 /**
- * The practitioner's study, behind the title: a walnut table under one candle, an old board worn
- * pale where hands have rested, a manuscript left open, a quill, a brass instrument, a shelf of
- * books and jars, a chart pinned to the wall, and dust turning in the light.
+ * The practitioner's study, behind the title, drawn in the manner of the devices: brass lit gold where
+ * the candle reaches it, enamel and leather in deep colors, stones set like jewels with a facet catching
+ * the flame, and every object with a printed shadow thrown away from the candle.
+ *
+ * The wall is papered in a lattice of small stars above a walnut wainscot. On the left a shelf of
+ * gold-tooled books, a jar of stones, an hourglass and a small armillary sphere; on the right an arched
+ * window onto the night, stars over the roofs, three of them in a line. On the walnut table: the old
+ * board on a tooled leather blotter, the Codex open beside its inkwell and quill, the device chosen
+ * last, the candle on its brass dish, a stack of coins and the bag of stones with a few spilled out.
  *
  * Drawn on a 1600 x 900 stage, sliced to cover from the bottom centre, the same as the Workshop.
  * The flame and its light live on their own small layers so that only they ever repaint.
@@ -16,81 +22,355 @@ import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand
 const W = 1600;
 const H = 900;
 const TABLE = 560;
+/** The chair rail: wallpaper above it, wainscot below. */
+const RAIL = 392;
+const K = INK.lacquer;
+const E = ENAMEL;
 
 /** Nest a 100 x 100 drawing (an instrument, a stone) at a place on the stage. */
 function nest(svg: string, x: number, y: number, size: number): string {
   return svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${size}" height="${size}" `);
 }
 
-function book(x: number, base: number, w: number, h: number, tone: string, lean: number, r: Rand): string {
+/** A printed shadow: the shape again, offset away from the candle and laid thinly in lacquer. */
+function cast(d: string, dx: number, dy: number, opacity = 0.42): string {
+  return `<path d="${d}" transform="translate(${dx} ${dy})" fill="${K}" opacity="${opacity}"/>`;
+}
+
+/** Engraver's shading over a shape: hatching across a box, clipped to the shape. */
+function shade(d: string, box: [number, number, number, number], angle: number, gap: number, r: Rand, opacity = 0.32, width = 1, color: string = K): string {
+  const id = nextId('ss');
+  return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${hatch(box[0], box[1], box[2], box[3], angle, gap, r, 0.3)}" clip-path="url(#${id})" fill="none" stroke="${color}" stroke-width="${width}" opacity="${opacity}"/>`;
+}
+
+/** An ellipse as a path, for the light and the shadows that are not drawn lines. */
+function ellipse(cx: number, cy: number, rx: number, ry: number): string {
+  return `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+}
+
+/** A four-pointed star, the devices' own. */
+function star(x: number, y: number, size: number): string {
+  const s = size;
+  const t = size * 0.24;
+  return `M${x} ${y - s}L${x + t} ${y - t}L${x + s} ${y}L${x + t} ${y + t}L${x} ${y + s}L${x - t} ${y + t}L${x - s} ${y}L${x - t} ${y - t}Z`;
+}
+
+/* ───────────── jewels: a stone's shape, so a jewel is never known by its color alone ───────────── */
+
+export type JewelShape = 'round' | 'square' | 'hex' | 'tri';
+
+const JEWEL_OF: Record<Color, { shape: JewelShape; lit: string }> = {
+  red: { shape: 'round', lit: E.ruby },
+  blue: { shape: 'square', lit: E.sapphire },
+  green: { shape: 'hex', lit: E.jade },
+  prismatic: { shape: 'tri', lit: E.light },
+};
+
+/** A stone's outline at a size, centered: round, chamfered square, hexagon, rounded triangle. */
+function jewelPath(shape: JewelShape, x: number, y: number, size: number): string {
+  const p = (pts: Pt[]) => `M${pts.map((q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join('L')}Z`;
+  if (shape === 'round') return ellipse(x, y, size, size);
+  if (shape === 'hex') return p(polygon(x, y, size * 1.05, 6, -90));
+  if (shape === 'tri') return p(polygon(x, y + size * 0.15, size * 1.2, 3, -90));
+  const s = size * 0.9;
+  const c = size * 0.38;
+  return p([{ x: x - s + c, y: y - s }, { x: x + s - c, y: y - s }, { x: x + s, y: y - s + c }, { x: x + s, y: y + s - c }, { x: x + s - c, y: y + s }, { x: x - s + c, y: y + s }, { x: x - s, y: y + s - c }, { x: x - s, y: y - s + c }]);
+}
+
+/** A jewel set in a drawing, as the devices set theirs: the stone, and a facet catching the light. */
+function setJewel(color: Color, x: number, y: number, size: number): string {
+  const { shape, lit } = JEWEL_OF[color];
+  return `<path d="${jewelPath(shape, x, y, size)}" fill="${lit}" stroke="${K}" stroke-width="${(size * 0.26).toFixed(2)}" stroke-linejoin="round"/>
+    <circle cx="${(x - size * 0.32).toFixed(2)}" cy="${(y - size * 0.36).toFixed(2)}" r="${(size * 0.3).toFixed(2)}" fill="${E.light}" opacity="0.9"/>`;
+}
+
+/**
+ * A stone lying on the table, seen from the chair: its shape squashed by the angle, its enamel in the
+ * stone's own ink with a lit sheen across the top and a facet, set in a gold bezel when it is a board's.
+ */
+function tableStone(color: Color, x: number, y: number, s: number, bezel = true): string {
+  const { shape, lit } = JEWEL_OF[color];
+  const body = jewelPath(shape, 0, 0, 11);
+  const at = `translate(${x.toFixed(1)} ${(y - 3 * s).toFixed(1)}) scale(${s.toFixed(3)} ${(s * 0.7).toFixed(3)})`;
+  return `<path d="${ellipse(x - 7 * s, y + 3 * s, 15 * s, 7.5 * s)}" fill="${K}" opacity="0.45"/>
+    ${bezel ? `<path d="${ellipse(x, y - 1.5 * s, 15 * s, 10 * s)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>` : ''}
+    <g transform="${at}">
+      <path d="${body}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${jewelPath(shape, 0, -2.2, 7.4)}" fill="${lit}" opacity="0.55"/>
+      <path d="${ellipse(-3.6, -4.4, 3.2, 2.6)}" fill="${E.light}" opacity="0.85"/>
+    </g>`;
+}
+
+/* ───────────── the wall ───────────── */
+
+/** Wallpaper above the rail, a lattice of lozenges with a small star at every crossing; walnut panels below. */
+function wall(r: Rand): string {
+  const P = 76;
+  let lattice = '';
+  for (let c = -Math.ceil(RAIL / P) * P; c <= W + RAIL; c += P) {
+    lattice += roughLine(c, 0, c + RAIL, RAIL, r, 0.9, 12);
+    lattice += roughLine(c, 0, c - RAIL, RAIL, r, 0.9, 12);
+  }
+  let stars = '';
+  for (let m = 1; (m * P) / 2 < RAIL - 8; m++) {
+    const y = (m * P) / 2;
+    for (let x = m % 2 ? P / 2 : 0; x <= W; x += P) stars += star(x, y, 4.6);
+  }
+  const rail = roughPoly([{ x: 0, y: RAIL }, { x: W, y: RAIL - 3 }, { x: W, y: RAIL + 18 }, { x: 0, y: RAIL + 20 }], r, 0.8);
+  // Raised panels: the bevel toward the candle catches it, the far one falls into shade.
+  let panels = '';
+  const top = RAIL + 34;
+  const bottom = TABLE + 30;
+  for (let x = 18; x < W; x += 216) {
+    const o = [{ x, y: top }, { x: x + 190, y: top }, { x: x + 190, y: bottom }, { x, y: bottom }];
+    const i = [{ x: x + 14, y: top + 13 }, { x: x + 176, y: top + 13 }, { x: x + 176, y: bottom }, { x: x + 14, y: bottom }];
+    const bevel = (a: Pt, b: Pt, c: Pt, d: Pt, fill: string, opacity: number) => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}L${d.x} ${d.y}Z" fill="${fill}" opacity="${opacity}"/>`;
+    panels += `${bevel(o[0], o[1], i[1], i[0], E.gold, 0.13)}${bevel(o[1], o[2], i[2], i[1], E.gold, 0.08)}${bevel(o[3], o[0], i[0], i[3], K, 0.4)}
+      <path d="${roughPoly(o, r, 0.6)}" fill="none" stroke="${K}" stroke-width="2"/>
+      <path d="${roughPoly(i, r, 0.5)}" fill="none" stroke="${K}" stroke-width="1.4" opacity="0.8"/>
+      <path d="${roughPoly([{ x: x + 28, y: top + 27 }, { x: x + 162, y: top + 27 }, { x: x + 162, y: bottom - 14 }, { x: x + 28, y: bottom - 14 }], r, 0.5)}" stroke="${E.gold}" stroke-width="1.2" opacity="0.2" fill="none"/>
+      ${[[x + 28, top + 27], [x + 162, top + 27]].map(([px, py]) => `<path d="${star(px, py, 4)}" fill="${E.gold}" opacity="0.32"/>`).join('')}`;
+  }
+  return `<g class="study-wall">
+    <rect width="${W}" height="${H}" fill="${K}"/>
+    <rect width="${W}" height="${RAIL}" fill="${INK.umber}" opacity="0.32"/>
+    <path d="${lattice}" stroke="${INK.umber}" stroke-width="2.2" fill="none" opacity="0.9"/>
+    <path d="${stars}" fill="${INK.brass}" opacity="0.34"/>
+    <rect y="${RAIL}" width="${W}" height="${TABLE - RAIL}" fill="${INK.umber}" opacity="0.62"/>
+    ${panels}
+    <path d="${rail}" transform="translate(0 7)" fill="${K}" opacity="0.5"/>
+    <path d="${rail}" fill="${INK.umber}" stroke="${K}" stroke-width="2"/>
+    <path d="${roughLine(0, RAIL + 2, W, RAIL - 1, r, 0.6, 24)}" stroke="${E.gold}" stroke-width="1.8" opacity="0.4" fill="none"/>
+    <path d="${roughLine(0, RAIL + 12, W, RAIL + 9, r, 0.6, 24)}" stroke="${K}" stroke-width="1.6" opacity="0.7" fill="none"/>
+  </g>`;
+}
+
+/**
+ * An arched window onto the night, on the right-hand wall: the astrolabe's own blue, stars and a
+ * crescent over the roofs and a spire, three stars standing in a line and joined by a faint rule as
+ * a practitioner would join them, leaded panes in a walnut casing, and a spyglass left on the sill.
+ */
+function nightWindow(r: Rand): string {
+  const x0 = 1168;
+  const x1 = 1432;
+  const spring = 196;
+  const bottom = 352;
+  const cx = (x0 + x1) / 2;
+  const rad = (x1 - x0) / 2;
+  const arch = (out: number): Pt[] => {
+    const pts: Pt[] = [{ x: x0 - out, y: bottom + out * 0.4 }, { x: x0 - out, y: spring }];
+    for (let a = 190; a < 360; a += 10) {
+      const t = (a * Math.PI) / 180;
+      pts.push({ x: cx + Math.cos(t) * (rad + out), y: spring + Math.sin(t) * (rad + out) });
+    }
+    pts.push({ x: x1 + out, y: spring }, { x: x1 + out, y: bottom + out * 0.4 });
+    return pts;
+  };
+  const casing = roughPoly(arch(20), r, 0.6);
+  const bead = roughPoly(arch(6), r, 0.4);
+  const glass = roughPoly(arch(0), r, 0.4);
+  const clip = nextId('sky');
+
+  // The sky: a few hundred small lights and some larger, a crescent, and a mill of three stars.
+  let dust = '';
+  for (let i = 0; i < 46; i++) {
+    const x = x0 + 8 + r() * (x1 - x0 - 16);
+    const y = spring - rad + 10 + r() * (bottom - spring + rad - 70);
+    dust += ellipse(x, y, 0.8 + r() * 1.1, 0.8 + r() * 1.1);
+  }
+  let bright = '';
+  for (let i = 0; i < 8; i++) bright += star(x0 + 20 + r() * (x1 - x0 - 40), spring - rad + 30 + r() * 170, 3 + r() * 4);
+  const mill: Pt[] = [{ x: 1214, y: 186 }, { x: 1262, y: 166 }, { x: 1310, y: 146 }];
+  const moon = { x: 1384, y: 118 };
+  // The roofs of the town below, one window lit, and a spire.
+  const roofs = roughPoly([
+    { x: x0 - 4, y: bottom + 4 }, { x: x0 - 4, y: 318 }, { x: 1190, y: 300 }, { x: 1214, y: 318 }, { x: 1214, y: 306 }, { x: 1246, y: 290 },
+    { x: 1278, y: 306 }, { x: 1290, y: 306 }, { x: 1290, y: 262 }, { x: 1297, y: 230 }, { x: 1304, y: 262 }, { x: 1304, y: 300 }, { x: 1334, y: 284 },
+    { x: 1362, y: 300 }, { x: 1376, y: 300 }, { x: 1376, y: 286 }, { x: 1384, y: 286 }, { x: 1384, y: 300 }, { x: 1404, y: 312 }, { x: x1 + 4, y: 302 }, { x: x1 + 4, y: bottom + 4 },
+  ], r, 0.6);
+  const lit = [[1236, 318], [1340, 304], [1196, 330]].map(([x, y]) => `<rect x="${x}" y="${y}" width="5" height="7" fill="${INK.gilt}" opacity="0.85"/>`).join('');
+
+  // Lead and wood: a mullion, two transoms, and the arch's own bars.
+  let bars = roughLine(cx, spring - rad, cx, bottom, r, 0.4, 10);
+  for (const y of [spring, 278]) bars += roughLine(x0, y, x1, y, r, 0.4, 10);
+  for (const a of [225, 315]) {
+    const t = (a * Math.PI) / 180;
+    bars += roughLine(cx, spring, cx + Math.cos(t) * rad, spring + Math.sin(t) * rad, r, 0.3, 6);
+  }
+  const sill = roughPoly([{ x: x0 - 38, y: bottom + 2 }, { x: x1 + 38, y: bottom - 1 }, { x: x1 + 44, y: bottom + 18 }, { x: x0 - 44, y: bottom + 20 }], r, 0.6);
+  // A spyglass lying on the sill, its draw tubes banded in gold.
+  const tube = (a: number, b: number, h0: number, h1: number) => roughPoly([{ x: a, y: bottom - 2 - h0 }, { x: b, y: bottom - 5 - h1 }, { x: b, y: bottom - 5 }, { x: a, y: bottom - 2 }], r, 0.3);
+  const glassTubes = [tube(1196, 1246, 15, 13), tube(1246, 1284, 12, 10), tube(1284, 1312, 9, 8)];
+  return `<g class="study-window">
+    ${cast(casing, -10, 12, 0.5)}
+    <path d="${casing}" fill="${INK.umber}" stroke="${K}" stroke-width="2.6"/>
+    ${shade(casing, [x0 - 30, 40, x1 - x0 + 60, 330], 60, 6, r, 0.3)}
+    <path d="${roughArc(cx, spring, rad + 14, 290, 350, r, 0.4)}" stroke="${E.gold}" stroke-width="2" opacity="0.35" fill="none"/>
+    <path d="${bead}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+    <path d="${glass}" fill="${E.night}" stroke="${K}" stroke-width="2"/>
+    <clipPath id="${clip}"><path d="${glass}"/></clipPath>
+    <g clip-path="url(#${clip})">
+      <rect x="${x0}" y="250" width="${x1 - x0}" height="110" fill="${E.sky}" opacity="0.1"/>
+      <rect x="${x0}" y="290" width="${x1 - x0}" height="70" fill="${E.sky}" opacity="0.08"/>
+      <path d="${dust}" fill="${E.light}" opacity="0.7"/>
+      <path d="${bright}" fill="${E.light}"/>
+      <path d="${ellipse(moon.x, moon.y, 34, 34)}" fill="${E.sky}" opacity="0.1"/>
+      <path d="${ellipse(moon.x, moon.y, 19, 19)}" fill="${INK.bone}"/>
+      <path d="${ellipse(moon.x + 8, moon.y - 5, 17, 17)}" fill="${E.night}"/>
+      <path d="${roughLine(mill[0].x, mill[0].y, mill[2].x, mill[2].y, r, 0.3, 6)}" stroke="${E.sky}" stroke-width="1.4" opacity="0.6" fill="none" stroke-dasharray="3 4"/>
+      ${mill.map((p) => `<path d="${star(p.x, p.y, 7)}" fill="${E.light}"/><path d="${ellipse(p.x, p.y, 2.2, 2.2)}" fill="${E.gold}"/>`).join('')}
+      <path d="${roofs}" fill="${K}"/>
+      ${lit}
+      <path d="${star(1297, 224, 4)}" fill="${E.gold}"/>
+      <path d="${roughLine(x0 + 26, 210, x0 + 70, 120, r, 0.4, 4)}${roughLine(x0 + 44, 222, x0 + 76, 160, r, 0.4, 4)}" stroke="${E.light}" stroke-width="3" opacity="0.13" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="${bars}" stroke="${K}" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+    <path d="${bars}" stroke="${INK.brass}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="${glass}" fill="none" stroke="${K}" stroke-width="3"/>
+    ${cast(sill, -8, 10, 0.5)}
+    <path d="${sill}" fill="${INK.umber}" stroke="${K}" stroke-width="2"/>
+    <path d="${roughLine(x0 - 36, bottom + 3, x1 + 36, bottom, r, 0.4, 10)}" stroke="${E.gold}" stroke-width="1.8" opacity="0.45" fill="none"/>
+    <path d="${ellipse(1250, bottom + 1, 66, 5)}" fill="${K}" opacity="0.45"/>
+    ${glassTubes.map((d) => `<path d="${d}" fill="${E.gold}" stroke="${K}" stroke-width="1.5"/>`).join('')}
+    <path d="${roughLine(1198, bottom - 13, 1310, bottom - 9, r, 0.2, 6)}" stroke="${E.light}" stroke-width="1.6" opacity="0.8" fill="none"/>
+    <path d="M1246 ${bottom - 17}L1246 ${bottom - 4}M1284 ${bottom - 14}L1284 ${bottom - 4}" stroke="${E.rim}" stroke-width="2.6"/>
+    <path d="${ellipse(1196, bottom - 10, 3.2, 7.6)}" fill="${E.night}" stroke="${K}" stroke-width="1.4"/>
+  </g>`;
+}
+
+/* ───────────── the shelf ───────────── */
+
+/** A book standing on a shelf: the spine's leather, gold bands at head and foot, a label, the lit edge. */
+function book(x: number, base: number, w: number, h: number, tone: string, lean: number, label: boolean, r: Rand): string {
   const pts: Pt[] = [{ x, y: base }, { x: x + w, y: base }, { x: x + w + lean, y: base - h }, { x: x + lean, y: base - h }];
-  const band = (t: number) => roughLine(x + lean * t, base - h * t, x + w + lean * t, base - h * t, r, 0.4);
-  return `<path d="${roughPoly(pts, r, 0.8)}" fill="${tone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${band(0.18)}${band(0.82)}" stroke="${INK.brass}" stroke-width="2" fill="none" opacity="0.8"/>`;
+  const d = roughPoly(pts, r, 0.6);
+  const across = (t: number) => roughLine(x + lean * t + 1.5, base - h * t, x + w + lean * t - 1.5, base - h * t, r, 0.3, 4);
+  const labelBox = label ? roughPoly([
+    { x: x + 4 + lean * 0.52, y: base - h * 0.52 }, { x: x + w - 4 + lean * 0.52, y: base - h * 0.52 },
+    { x: x + w - 4 + lean * 0.66, y: base - h * 0.66 }, { x: x + 4 + lean * 0.66, y: base - h * 0.66 },
+  ], r, 0.3) : '';
+  return `${cast(d, -5, 3, 0.4)}
+    <path d="${d}" fill="${tone}" stroke="${K}" stroke-width="2"/>
+    ${shade(d, [x - 10, base - h - 4, w * 0.5 + 10 + Math.max(0, lean), h + 8], 70, 3.4, r, 0.35, 0.8)}
+    <path d="${across(0.09)}${across(0.13)}${across(0.87)}${across(0.91)}" stroke="${E.gold}" stroke-width="1.8" fill="none"/>
+    ${label ? `<path d="${labelBox}" fill="${E.gold}" stroke="${K}" stroke-width="1"/>` : ''}
+    <path d="${roughLine(x + w - 2.6, base - 5, x + w + lean - 2.6, base - h + 5, r, 0.2, 4)}" stroke="${E.light}" stroke-width="1.6" opacity="0.32" fill="none"/>`;
 }
 
 function shelf(r: Rand): string {
-  const plank = roughPoly([{ x: 30, y: 300 }, { x: 480, y: 296 }, { x: 482, y: 316 }, { x: 30, y: 320 }], r, 1);
-  const upper = roughPoly([{ x: 60, y: 150 }, { x: 400, y: 147 }, { x: 402, y: 164 }, { x: 60, y: 167 }], r, 1);
+  const plank = roughPoly([{ x: 30, y: 297 }, { x: 482, y: 294 }, { x: 484, y: 316 }, { x: 30, y: 319 }], r, 0.8);
+  const upper = roughPoly([{ x: 60, y: 147 }, { x: 410, y: 145 }, { x: 412, y: 164 }, { x: 60, y: 166 }], r, 0.8);
   let books = '';
-  let x = 52;
-  const tones = [INK.oxblood, INK.lapis, INK.umber, INK.verdigris, INK.oxblood, INK.umber, INK.lapis];
-  for (let i = 0; i < 7; i++) {
-    const w = 20 + r() * 14;
-    const h = 92 + r() * 46;
-    const lean = i === 5 ? 26 : jit(r) * 3;
-    books += book(x, 297, w, h, tones[i], lean, r);
-    x += w + (i === 5 ? 26 : 2);
+  let x = 50;
+  const tones = [E.garnet, INK.lapis, E.forest, INK.oxblood, E.night, INK.umber, INK.verdigris, E.garnet];
+  for (let i = 0; i < tones.length; i++) {
+    const w = 18 + r() * 14;
+    const h = 96 + r() * 46;
+    const lean = i === 6 ? 24 : jit(r) * 2;
+    books += book(x, 296, w, h, tones[i], lean, i % 3 !== 1, r);
+    x += w + (i === 6 ? 24 : 2.5);
   }
-  // A jar of loose stones, and an hourglass, at the end of the shelf.
-  const jar = roughPoly([{ x: 340, y: 297 }, { x: 400, y: 297 }, { x: 404, y: 236 }, { x: 392, y: 224 }, { x: 348, y: 224 }, { x: 336, y: 236 }], r, 1);
-  const pebbles = (['red', 'blue', 'green', 'red', 'green'] as Color[]).map((color, i) => `<path d="${roughCircle(352 + (i % 3) * 17 + jit(r) * 3, 282 - Math.floor(i / 3) * 15, 8, r, 0.6, 10)}" fill="${STONE_INK[color]}" stroke="${INK.lacquer}" stroke-width="1.5"/>`).join('');
-  const glass = `<path d="${jar}" fill="${INK.verdigris}" fill-opacity="0.35" stroke="${INK.lacquer}" stroke-width="2"/>${pebbles}<path d="${roughPoly([{ x: 344, y: 224 }, { x: 396, y: 224 }, { x: 396, y: 212 }, { x: 344, y: 212 }], r, 0.6)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M394 240 L396 284" stroke="${INK.bone}" stroke-width="2.4" opacity="0.4"/>`;
-  const glassTop = 214;
-  const sand = `<path d="M428 ${glassTop + 8} L462 ${glassTop + 8} L447 ${glassTop + 40} L462 ${glassTop + 74} L428 ${glassTop + 74} L443 ${glassTop + 40} Z" fill="${INK.bone}" fill-opacity="0.3" stroke="${INK.lacquer}" stroke-width="1.6"/>
-    <path d="M433 ${glassTop + 74} L457 ${glassTop + 74} L445 ${glassTop + 56} Z" fill="${INK.vellum}"/>
-    <path d="${roughPoly([{ x: 420, y: glassTop }, { x: 470, y: glassTop }, { x: 470, y: glassTop + 8 }, { x: 420, y: glassTop + 8 }], r, 0.4)}${roughPoly([{ x: 420, y: glassTop + 74 }, { x: 470, y: glassTop + 74 }, { x: 470, y: glassTop + 83 }, { x: 420, y: glassTop + 83 }], r, 0.4)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.6"/>`;
-  // A rolled chart and a stoppered bottle on the upper shelf.
-  const scroll = `<path d="${roughPoly([{ x: 90, y: 147 }, { x: 230, y: 147 }, { x: 230, y: 125 }, { x: 90, y: 125 }], r, 0.8)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/><path d="${roughCircle(230, 136, 11, r, 0.6, 10)}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M150 125 L150 147" stroke="${INK.oxblood}" stroke-width="4"/>`;
-  const bottle = `<path d="${roughPoly([{ x: 290, y: 147 }, { x: 330, y: 147 }, { x: 330, y: 104 }, { x: 318, y: 92 }, { x: 318, y: 74 }, { x: 302, y: 74 }, { x: 302, y: 92 }, { x: 290, y: 104 }], r, 0.8)}" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="2"/><path d="${roughPoly([{ x: 300, y: 74 }, { x: 320, y: 74 }, { x: 318, y: 62 }, { x: 302, y: 62 }], r, 0.4)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1.5"/><path d="M296 108 Q300 98 310 96" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.35"/>`;
-  const brackets = [70, 440].map((bx) => `<path d="${roughPoly([{ x: bx, y: 318 }, { x: bx + 10, y: 318 }, { x: bx + 10, y: 350 }], r, 0.6)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.5"/>`).join('');
+  // A jar of loose stones, each one cut to its shape and catching the light.
+  const jar = roughPoly([{ x: 340, y: 296 }, { x: 400, y: 296 }, { x: 404, y: 236 }, { x: 392, y: 224 }, { x: 348, y: 224 }, { x: 336, y: 236 }], r, 0.8);
+  const pebbles = (['red', 'blue', 'green', 'red', 'green', 'blue'] as Color[]).map((color, i) =>
+    setJewel(color, 352 + (i % 3) * 17 + jit(r) * 2, 282 - Math.floor(i / 3) * 16, 7)).join('');
+  const lid = roughPoly([{ x: 344, y: 224 }, { x: 396, y: 224 }, { x: 396, y: 211 }, { x: 344, y: 211 }], r, 0.4);
+  // The hourglass: gold caps, glass, sand run half through.
+  const g = 213;
+  const hourglass = `<path d="M428 ${g + 8}L462 ${g + 8}L447 ${g + 40}L462 ${g + 74}L428 ${g + 74}L443 ${g + 40}Z" fill="${E.sky}" fill-opacity="0.14" stroke="${K}" stroke-width="1.6"/>
+    <path d="M433 ${g + 74}L457 ${g + 74}L445 ${g + 54}Z M436 ${g + 24}L454 ${g + 24}L445 ${g + 36}Z" fill="${E.gold}" stroke="${K}" stroke-width="0.8"/>
+    <path d="M445 ${g + 40}L445 ${g + 66}" stroke="${E.gold}" stroke-width="1.2"/>
+    <path d="M452 ${g + 14}L446 ${g + 30}" stroke="${E.light}" stroke-width="1.6" opacity="0.6"/>
+    <path d="M424 ${g + 2}L424 ${g + 80}M466 ${g + 2}L466 ${g + 80}" stroke="${K}" stroke-width="4"/><path d="M424 ${g + 2}L424 ${g + 80}M466 ${g + 2}L466 ${g + 80}" stroke="${E.gold}" stroke-width="2"/>
+    ${[g, g + 74].map((y) => `<path d="${roughPoly([{ x: 418, y }, { x: 472, y }, { x: 472, y: y + 9 }, { x: 418, y: y + 9 }], r, 0.4)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/><path d="M420 ${y + 2}L470 ${y + 2}" stroke="${E.light}" stroke-width="1.2" opacity="0.8"/>`).join('')}`;
+  // On the upper shelf: a rolled chart with gold caps, a stoppered bottle, a small armillary sphere.
+  const scroll = `<path d="${roughPoly([{ x: 90, y: 146 }, { x: 228, y: 146 }, { x: 228, y: 124 }, { x: 90, y: 124 }], r, 0.6)}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    ${shade(roughPoly([{ x: 90, y: 146 }, { x: 228, y: 146 }, { x: 228, y: 136 }, { x: 90, y: 136 }], r, 0.4), [86, 134, 150, 14], 0, 3, r, 0.25, 0.8, INK.umber)}
+    <path d="${ellipse(229, 135, 7, 11)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/><path d="${ellipse(89, 135, 5, 11)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+    <path d="M150 124L150 146" stroke="${INK.oxblood}" stroke-width="5"/><path d="M150 146L146 156M150 146L155 155" stroke="${INK.oxblood}" stroke-width="2.6" stroke-linecap="round"/>`;
+  const bottleBody = roughPoly([{ x: 268, y: 146 }, { x: 308, y: 146 }, { x: 308, y: 104 }, { x: 296, y: 92 }, { x: 296, y: 74 }, { x: 280, y: 74 }, { x: 280, y: 92 }, { x: 268, y: 104 }], r, 0.6);
+  const bottle = `${cast(bottleBody, -5, 3)}<path d="${bottleBody}" fill="${E.night}" stroke="${K}" stroke-width="2"/>
+    <path d="${roughPoly([{ x: 272, y: 114 }, { x: 304, y: 114 }, { x: 304, y: 132 }, { x: 272, y: 132 }], r, 0.3)}" fill="${INK.bone}" stroke="${K}" stroke-width="1.2"/>
+    <path d="M278 120H298M280 126H294" stroke="${INK.umber}" stroke-width="1.2"/>
+    <path d="${roughPoly([{ x: 278, y: 74 }, { x: 298, y: 74 }, { x: 296, y: 62 }, { x: 280, y: 62 }], r, 0.3)}" fill="${E.gold}" stroke="${K}" stroke-width="1.4"/>
+    <path d="M302 108L303 142M286 80L286 90" stroke="${E.light}" stroke-width="2" opacity="0.5" stroke-linecap="round"/>`;
+  const ax = 362;
+  const ay = 104;
+  const armillary = `<path d="${ellipse(ax - 4, 146, 22, 4)}" fill="${K}" opacity="0.45"/>
+    <path d="${roughPoly([{ x: ax - 16, y: 146 }, { x: ax + 16, y: 146 }, { x: ax + 10, y: 138 }, { x: ax - 10, y: 138 }], r, 0.3)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+    <path d="M${ax} 138L${ax} ${ay + 24}" stroke="${K}" stroke-width="4.4"/><path d="M${ax} 138L${ax} ${ay + 24}" stroke="${E.gold}" stroke-width="2.2"/>
+    <g fill="none">
+      <path d="${ellipse(ax, ay, 25, 25)}" stroke="${K}" stroke-width="5"/><path d="${ellipse(ax, ay, 25, 25)}" stroke="${E.gold}" stroke-width="2.8"/>
+      <ellipse cx="${ax}" cy="${ay}" rx="25" ry="8" transform="rotate(-24 ${ax} ${ay})" stroke="${K}" stroke-width="4.4"/><ellipse cx="${ax}" cy="${ay}" rx="25" ry="8" transform="rotate(-24 ${ax} ${ay})" stroke="${E.gold}" stroke-width="2.2"/>
+      <ellipse cx="${ax}" cy="${ay}" rx="9" ry="25" stroke="${K}" stroke-width="4"/><ellipse cx="${ax}" cy="${ay}" rx="9" ry="25" stroke="${E.rim}" stroke-width="2"/>
+      <path d="${roughArc(ax, ay, 23.4, 200, 280, r, 0.2)}" stroke="${E.light}" stroke-width="1.4" opacity="0.8"/>
+    </g>
+    ${setJewel('blue', ax, ay, 5)}`;
+  const bracket = (bx: number, by: number) => `<path d="M${bx} ${by}L${bx + 12} ${by}L${bx + 12} ${by + 8}C${bx + 12} ${by + 26} ${bx + 4} ${by + 34} ${bx} ${by + 38}C${bx + 4} ${by + 26} ${bx} ${by + 16} ${bx} ${by}Z" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>`;
   return `<g class="study-shelf">
-    <path d="${upper}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.4"/>${scroll}${bottle}
-    ${books}${glass}${sand}
-    <path d="${plank}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.4"/>
-    <path d="${roughLine(32, 300, 478, 297, r, 0.5)}" stroke="${INK.gilt}" stroke-width="1.4" opacity="0.35" fill="none"/>
-    ${brackets}
+    ${cast(upper, -4, 9, 0.5)}
+    <path d="${upper}" fill="${INK.umber}" stroke="${K}" stroke-width="2.4"/>
+    <path d="${roughLine(62, 148, 408, 146, r, 0.4, 8)}" stroke="${E.gold}" stroke-width="1.4" opacity="0.4" fill="none"/>
+    ${scroll}${bottle}${armillary}
+    ${books}
+    ${cast(jar, -5, 3)}
+    <path d="${jar}" fill="${INK.verdigris}" fill-opacity="0.32" stroke="${K}" stroke-width="2"/>
+    ${pebbles}
+    <path d="M394 240L396 286M342 244L341 262" stroke="${E.light}" stroke-width="2.4" opacity="0.4" stroke-linecap="round"/>
+    <path d="${lid}" fill="${E.gold}" stroke="${K}" stroke-width="2"/><path d="M346 214L394 214" stroke="${E.light}" stroke-width="1.4" opacity="0.8"/>
+    ${hourglass}
+    ${cast(plank, -4, 10, 0.5)}
+    <path d="${plank}" fill="${INK.umber}" stroke="${K}" stroke-width="2.4"/>
+    <path d="${roughLine(32, 298, 480, 295, r, 0.5, 12)}" stroke="${E.gold}" stroke-width="1.6" opacity="0.4" fill="none"/>
+    ${bracket(72, 318)}${bracket(440, 317)}${bracket(84, 165)}${bracket(380, 164)}
   </g>`;
 }
 
-/** A chart pinned to the wall: the board drawn by hand, notes around it, a seal. */
-function chart(r: Rand): string {
-  const sheet = roughPoly([{ x: 1150, y: 92 }, { x: 1452, y: 84 }, { x: 1462, y: 404 }, { x: 1158, y: 414 }], r, 2);
-  const cx = 1250;
-  const cy = 236;
-  const sq = (half: number) => roughPoly([{ x: cx - half, y: cy - half }, { x: cx + half, y: cy - half }, { x: cx + half, y: cy + half }, { x: cx - half, y: cy + half }], r, 0.8);
-  const cross = `${roughLine(cx, cy - 70, cx, cy - 24, r, 0.6)}${roughLine(cx, cy + 24, cx, cy + 70, r, 0.6)}${roughLine(cx - 70, cy, cx - 24, cy, r, 0.6)}${roughLine(cx + 24, cy, cx + 70, cy, r, 0.6)}`;
-  let notes = '';
-  for (let i = 0; i < 9; i++) {
-    const y = 128 + i * 24;
-    const x0 = 1342 + jit(r) * 4;
-    notes += roughLine(x0, y, x0 + 70 + r() * 30, y + jit(r) * 2, r, 0.8, 5);
+/* ───────────── the table ───────────── */
+
+/** The walnut top, its grain, the candle's light pooled on it, and the tooled leather blotter. */
+function table(r: Rand): string {
+  let grain = '';
+  for (let i = 0; i < 15; i++) {
+    const y = TABLE + 24 + i * 23 + jit(r) * 6;
+    grain += roughLine(0, y, W, y + jit(r) * 10, r, 2.4, 20);
   }
-  for (let i = 0; i < 3; i++) notes += roughLine(1180, 344 + i * 20, 1300 + r() * 120, 344 + i * 20, r, 0.8, 6);
-  return `<g class="study-chart">
-    <clipPath id="study-chart-clip"><path d="${sheet}"/></clipPath>
-    <path d="${sheet}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2.4"/>
-    <path d="${hatch(1150, 92, 310, 320, 30, 14, r, 0.5)}" stroke="${INK.vellum}" stroke-width="1" opacity="0.5" fill="none" clip-path="url(#study-chart-clip)"/>
-    <path d="${sq(70)}${sq(47)}${sq(24)}${cross}" fill="none" stroke="${INK.umber}" stroke-width="2.2"/>
-    <path d="${roughLine(cx - 70, cy - 70, cx + 70, cy - 70, r, 0.6)}" stroke="${INK.oxblood}" stroke-width="3.6" fill="none"/>
-    <path d="${notes}" stroke="${INK.umber}" stroke-width="1.6" fill="none" opacity="0.75"/>
-    <path d="${roughCircle(1418, 376, 15, r, 1, 12)}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1.6"/>
-    <path d="M1410 376 L1426 376 M1418 368 L1418 384" stroke="${INK.lacquer}" stroke-width="1.4" opacity="0.6"/>
-    ${[[1162, 100], [1444, 94]].map(([x, y]) => `<path d="${roughCircle(x, y, 5, r, 0.4, 8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.4"/>`).join('')}
+  let sheen = '';
+  for (let i = 0; i < 6; i++) {
+    const y = TABLE + 50 + i * 52 + jit(r) * 8;
+    sheen += roughLine(1100 + jit(r) * 40, y, 1580, y + jit(r) * 6, r, 1.4, 10);
+  }
+  // The blotter, in perspective under the board: forest leather, a gold-tooled double rule, corner lozenges.
+  const corners = [{ x: 512, y: 588 }, { x: 1088, y: 588 }, { x: 1144, y: 908 }, { x: 456, y: 908 }];
+  const inset = (t: number, v: number): Pt[] => {
+    const lerp = (a: Pt, b: Pt, k: number): Pt => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    const top = (k: number) => lerp(corners[0], corners[1], k);
+    const bot = (k: number) => lerp(corners[3], corners[2], k);
+    return [lerp(top(t), bot(t), v), lerp(top(1 - t), bot(1 - t), v), lerp(top(1 - t), bot(1 - t), 1.2), lerp(top(t), bot(t), 1.2)];
+  };
+  const leather = roughPoly(corners, r, 1);
+  const rule1 = roughPoly(inset(0.03, 0.06), r, 0.6);
+  const rule2 = roughPoly(inset(0.045, 0.1), r, 0.6);
+  const lozenges = inset(0.045, 0.1).slice(0, 2).map((p) => `<path d="M${p.x} ${p.y - 7}L${p.x + 7} ${p.y}L${p.x} ${p.y + 7}L${p.x - 7} ${p.y}Z" fill="${E.gold}" stroke="${K}" stroke-width="1.2"/>`).join('');
+  return `<g class="study-table">
+    <path d="${roughPoly([{ x: 0, y: TABLE }, { x: W, y: TABLE - 4 }, { x: W, y: H }, { x: 0, y: H }], r, 2)}" fill="${INK.umber}"/>
+    <path d="${grain}" stroke="${K}" stroke-width="1.6" fill="none" opacity="0.38"/>
+    <path d="${sheen}" stroke="${E.gold}" stroke-width="1.4" fill="none" opacity="0.08"/>
+    <path d="${roughLine(0, TABLE + 1, W, TABLE - 3, r, 0.8, 24)}" stroke="${E.gold}" stroke-width="2.4" fill="none" opacity="0.4"/>
+    <path d="${roughLine(0, TABLE + 6, W, TABLE + 2, r, 0.8, 24)}" stroke="${K}" stroke-width="2" fill="none" opacity="0.5"/>
+    <path d="${ellipse(1300, 724, 330, 92)}" fill="${INK.gilt}" opacity="0.045"/>
+    <path d="${ellipse(1310, 722, 200, 56)}" fill="${INK.gilt}" opacity="0.06"/>
+    ${cast(leather, -10, 6, 0.4)}
+    <path d="${leather}" fill="${E.forest}" stroke="${K}" stroke-width="2.4"/>
+    ${shade(leather, [440, 580, 330, 330], 62, 5, r, 0.3)}
+    <path d="${rule1}" fill="none" stroke="${E.gold}" stroke-width="1.6" opacity="0.75"/>
+    <path d="${rule2}" fill="none" stroke="${E.gold}" stroke-width="0.9" opacity="0.5"/>
+    ${lozenges}
+    <path d="${roughLine(1090, 592, 1140, 900, r, 0.6, 10)}" stroke="${E.light}" stroke-width="1.6" opacity="0.18" fill="none"/>
   </g>`;
 }
 
-/** The old board on the table, seen from the chair: a trapezoid with the classic lines in perspective. */
+/** The old board on the table, seen from the chair: brass at its corners, its grooves cut with a bright lip. */
 function oldBoard(r: Rand): string {
   const tl = { x: 640, y: 618 };
   const tr = { x: 960, y: 618 };
@@ -104,28 +384,35 @@ function oldBoard(r: Rand): string {
     return { x: x0 + (x1 - x0) * u, y: tl.y + (bl.y - tl.y) * vv };
   };
   const frameOut = roughPoly([at(-0.08, -0.08), at(1.08, -0.08), at(1.08, 1.06), at(-0.08, 1.06)], r, 1.2);
+  const inlay = roughPoly([at(-0.055, -0.055), at(1.055, -0.055), at(1.055, 1.04), at(-0.055, 1.04)], r, 0.6);
   const face = roughPoly([at(-0.03, -0.03), at(1.03, -0.03), at(1.03, 1.02), at(-0.03, 1.02)], r, 0.8);
+  const point = (index: number) => {
+    const pt = CLASSIC.points[index];
+    return at((pt.x - 8) / 84, (pt.y - 8) / 84);
+  };
   const grooves = CLASSIC.mills.map((mill) => {
-    const a = CLASSIC.points[mill[0]];
-    const b = CLASSIC.points[mill[2]];
-    const p = at((a.x - 8) / 84, (a.y - 8) / 84);
-    const q = at((b.x - 8) / 84, (b.y - 8) / 84);
+    const p = point(mill[0]);
+    const q = point(mill[2]);
     return roughLine(p.x, p.y, q.x, q.y, r, 0.7);
   }).join('');
-  const seats = CLASSIC.points.map((pt) => {
-    const p = at((pt.x - 8) / 84, (pt.y - 8) / 84);
-    const s = 0.75 + ((p.y - 618) / 244) * 0.35;
-    return `<ellipse cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${(9 * s).toFixed(1)}" ry="${(6 * s).toFixed(1)}"/>`;
+  const depth = (y: number) => 0.75 + ((y - 618) / 244) * 0.35;
+  const seats = CLASSIC.points.map((_, i) => {
+    const p = point(i);
+    const s = depth(p.y);
+    return `<path d="${ellipse(p.x, p.y, 7.4 * s, 5 * s)}" fill="${E.gold}" stroke="${K}" stroke-width="1.4"/><path d="${ellipse(p.x - 2 * s, p.y - 1.4 * s, 2 * s, 1.3 * s)}" fill="${E.light}" opacity="0.8"/>`;
   }).join('');
-  // Three stones left where the last study ended: a mill nearly made.
+  // Stones left where the last study ended: a mill nearly made.
   const left: [number, Color][] = [[0, 'red'], [1, 'red'], [9, 'blue'], [14, 'green'], [21, 'blue']];
   const stones = left.map(([index, color]) => {
-    const pt = CLASSIC.points[index];
-    const p = at((pt.x - 8) / 84, (pt.y - 8) / 84);
-    const s = 0.8 + ((p.y - 618) / 244) * 0.4;
-    return `<ellipse cx="${(p.x + 1.5).toFixed(1)}" cy="${(p.y + 4 * s).toFixed(1)}" rx="${(15 * s).toFixed(1)}" ry="${(8 * s).toFixed(1)}" fill="${INK.lacquer}" opacity="0.4"/>
-      <ellipse cx="${p.x.toFixed(1)}" cy="${(p.y - 3 * s).toFixed(1)}" rx="${(14 * s).toFixed(1)}" ry="${(10 * s).toFixed(1)}" fill="${STONE_INK[color]}" stroke="${INK.lacquer}" stroke-width="2"/>
-      <path d="M${(p.x - 7 * s).toFixed(1)} ${(p.y - 7 * s).toFixed(1)} q4 -3 9 -2" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.5" stroke-linecap="round"/>`;
+    const p = point(index);
+    return tableStone(color, p.x, p.y, 0.92 + ((p.y - 618) / 244) * 0.46);
+  }).join('');
+  const caps = ([[-0.08, -0.08, 1, 1], [1.08, -0.08, -1, 1], [1.08, 1.06, -1, -1], [-0.08, 1.06, 1, -1]] as const).map(([u, v, du, dv]) => {
+    const a = at(u, v);
+    const b = at(u + du * 0.13, v);
+    const c = at(u, v + dv * 0.13);
+    const rivet = at(u + du * 0.035, v + dv * 0.035);
+    return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}Z" fill="${E.gold}" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/><path d="${ellipse(rivet.x, rivet.y, 2.6, 2)}" fill="${E.rim}" stroke="${K}" stroke-width="0.8"/>`;
   }).join('');
   let wear = '';
   for (let i = 0; i < 16; i++) {
@@ -133,71 +420,146 @@ function oldBoard(r: Rand): string {
     wear += roughLine(p.x, p.y, p.x + jit(r) * 16, p.y + jit(r) * 6, r, 0.6, 2);
   }
   return `<g class="study-board">
-    <path d="${roughPoly([at(-0.06, 1.0), at(1.1, 1.0), at(1.12, 1.16), at(-0.04, 1.16)], r, 2)}" fill="${INK.lacquer}" opacity="0.45"/>
-    <path d="${frameOut}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
-    <path d="${face}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${wear}" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.55"/>
-    <path d="${grooves}" stroke="${INK.umber}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
-    <g fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1.4">${seats}</g>
+    ${cast(frameOut, -16, 9, 0.45)}
+    <path d="${frameOut}" fill="${INK.umber}" stroke="${K}" stroke-width="3"/>
+    ${shade(frameOut, [560, 600, 160, 290], 60, 4, r, 0.35)}
+    <path d="${inlay}" fill="none" stroke="${E.gold}" stroke-width="1.6" opacity="0.8"/>
+    <path d="${face}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    <path d="${face}" fill="${INK.vellum}" opacity="0.42"/>
+    ${shade(face, [580, 610, 200, 270], 66, 5, r, 0.2, 1, INK.umber)}
+    <path d="${wear}" stroke="${INK.vellum}" stroke-width="2" fill="none" opacity="0.7"/>
+    <path d="${grooves}" stroke="${K}" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+    <path d="${grooves}" transform="translate(0.6 1.6)" stroke="${E.gold}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.7"/>
+    ${seats}
+    ${caps}
     ${stones}
   </g>`;
 }
 
-/** A manuscript left open, a diagram on one page, a ribbon down the gutter. */
+/** The Codex, left open: oxblood leather tooled in gold, gilt page edges, a diagram set with rubies, a ribbon. */
 function manuscript(r: Rand): string {
   const left = roughPoly([{ x: 180, y: 640 }, { x: 352, y: 628 }, { x: 356, y: 818 }, { x: 150, y: 830 }], r, 1.4);
   const right = roughPoly([{ x: 352, y: 628 }, { x: 524, y: 642 }, { x: 556, y: 834 }, { x: 356, y: 818 }], r, 1.4);
-  const cover = roughPoly([{ x: 170, y: 634 }, { x: 534, y: 636 }, { x: 568, y: 846 }, { x: 140, y: 842 }], r, 1.6);
+  const cover = roughPoly([{ x: 168, y: 632 }, { x: 536, y: 634 }, { x: 572, y: 850 }, { x: 136, y: 846 }], r, 1.6);
+  const tooling = roughPoly([{ x: 160, y: 834 }, { x: 556, y: 838 }, { x: 562, y: 845 }, { x: 146, y: 841 }], r, 0.6);
   let script = '';
   for (let i = 0; i < 7; i++) {
     const y = 666 + i * 20;
-    script += roughLine(380 + i * 1.6, y, 512 + i * 4, y + 2, r, 1, 7);
+    script += roughLine((i < 2 ? 408 : 380) + i * 1.6, y, 512 + i * 4, y + 2, r, 1, 7);
   }
   for (let i = 0; i < 3; i++) {
     const y = 770 + i * 17;
     script += roughLine(180 - i * 4, y, 330, y - 2, r, 1, 7);
   }
+  let edges = '';
+  for (let i = 1; i <= 3; i++) edges += roughLine(152 - i, 830 + i * 3, 354, 818 + i * 3, r, 0.4, 6) + roughLine(358, 818 + i * 3, 556 + i, 834 + i * 3, r, 0.4, 6);
   const ring = roughCircle(258, 702, 40, r, 1.2, 18);
   const tri = roughPoly([{ x: 258, y: 664 }, { x: 292, y: 724 }, { x: 224, y: 724 }], r, 1);
+  const cap = roughPoly([{ x: 380, y: 654 }, { x: 402, y: 655 }, { x: 402, y: 678 }, { x: 381, y: 677 }], r, 0.4);
   return `<g class="study-manuscript">
-    <path d="${roughPoly([{ x: 156, y: 846 }, { x: 572, y: 850 }, { x: 576, y: 864 }, { x: 150, y: 860 }], r, 1)}" fill="${INK.lacquer}" opacity="0.45"/>
-    <path d="${cover}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="2.4"/>
-    <path d="${left}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${right}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <clipPath id="study-pages-clip"><path d="${left}${right}"/></clipPath>
-    <path d="${hatch(330, 628, 50, 200, 90, 6, r, 0.4)}" stroke="${INK.vellum}" stroke-width="1.6" fill="none" opacity="0.7" clip-path="url(#study-pages-clip)"/>
+    ${cast(cover, -12, 8, 0.45)}
+    <path d="${cover}" fill="${INK.oxblood}" stroke="${K}" stroke-width="2.4"/>
+    ${shade(cover, [130, 620, 120, 240], 60, 4, r, 0.4)}
+    <path d="${tooling}" fill="none" stroke="${E.gold}" stroke-width="1.4" opacity="0.8"/>
+    <path d="${edges}" stroke="${E.gold}" stroke-width="1.6" fill="none" opacity="0.85"/>
+    <path d="${left}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    <path d="${right}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    ${shade(`${left}${right}`, [300, 628, 90, 210], 90, 5, r, 0.55, 1.4, INK.vellum)}
+    ${shade(left, [146, 626, 60, 210], 70, 5, r, 0.3, 1, INK.vellum)}
     <path d="${script}" stroke="${INK.umber}" stroke-width="1.8" fill="none" opacity="0.8"/>
-    <path d="${ring}${tri}" stroke="${INK.lapis}" stroke-width="2" fill="none"/>
-    ${[[258, 664], [292, 724], [224, 724]].map(([x, y]) => `<path d="${roughCircle(x, y, 6, r, 0.4, 8)}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1.2"/>`).join('')}
-    <path d="M354 628 C352 700 360 760 350 860" stroke="${INK.oxblood}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="${cap}" fill="${INK.oxblood}" stroke="${K}" stroke-width="1.2"/>
+    <path d="M391 659L397 666L391 673L385 666Z" fill="${E.gold}"/>
+    <path d="${ring}" stroke="${E.night}" stroke-width="3" fill="none"/>
+    <path d="${roughCircle(258, 702, 33, r, 0.8, 16)}" stroke="${E.gold}" stroke-width="1.4" fill="none" opacity="0.9"/>
+    <path d="${tri}" stroke="${E.rim}" stroke-width="2" fill="none"/>
+    ${[[258, 664], [292, 724], [224, 724]].map(([x, y]) => setJewel('red', x, y, 5.6)).join('')}
+    <path d="M354 628C352 700 360 760 350 862" stroke="${K}" stroke-width="7.4" fill="none" stroke-linecap="round" opacity="0.6"/>
+    <path d="M354 628C352 700 360 760 350 862" stroke="${INK.oxblood}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M346 860L350 876L354 864L360 875L357 858Z" fill="${INK.oxblood}" stroke="${K}" stroke-width="1.2"/>
   </g>`;
 }
 
+/** The inkwell, night-blue glass with a gold collar, and the quill standing in it. */
 function quill(r: Rand): string {
-  const pot = roughPoly([{ x: 572, y: 650 }, { x: 618, y: 650 }, { x: 624, y: 690 }, { x: 566, y: 690 }], r, 1);
+  const pot = roughPoly([{ x: 572, y: 652 }, { x: 618, y: 652 }, { x: 626, y: 692 }, { x: 564, y: 692 }], r, 1);
   const feather = `M592 640 C566 590 520 540 470 512 C500 548 532 590 562 626 Z`;
   return `<g class="study-quill">
-    <ellipse cx="595" cy="692" rx="36" ry="7" fill="${INK.lacquer}" opacity="0.45"/>
-    <path d="${pot}" fill="${INK.lacquer}" stroke="${INK.umber}" stroke-width="2"/>
-    <path d="${roughPoly([{ x: 576, y: 650 }, { x: 614, y: 650 }, { x: 612, y: 642 }, { x: 578, y: 642 }], r, 0.4)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.6"/>
-    <path d="${feather}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M592 642 C560 600 520 556 476 518" stroke="${INK.vellum}" stroke-width="1.6" fill="none"/>
-    <clipPath id="study-quill-clip"><path d="${feather}"/></clipPath>
-    <path d="${hatch(470, 510, 130, 140, -50, 7, r, 0.4)}" stroke="${INK.vellum}" stroke-width="1" fill="none" opacity="0.6" clip-path="url(#study-quill-clip)"/>
+    <path d="${ellipse(584, 694, 40, 7)}" fill="${K}" opacity="0.45"/>
+    <path d="${pot}" fill="${E.night}" stroke="${K}" stroke-width="2"/>
+    <path d="M614 660L620 688" stroke="${E.light}" stroke-width="2.4" opacity="0.45" stroke-linecap="round"/>
+    <path d="${roughPoly([{ x: 574, y: 652 }, { x: 616, y: 652 }, { x: 613, y: 641 }, { x: 577, y: 641 }], r, 0.4)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+    <path d="M578 644L612 644" stroke="${E.light}" stroke-width="1.2" opacity="0.8"/>
+    <path d="${feather}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    ${shade(feather, [470, 510, 130, 140], -50, 6, r, 0.6, 1, INK.vellum)}
+    <path d="M592 642 C560 600 520 556 476 518" stroke="${E.rim}" stroke-width="1.6" fill="none"/>
+    <path d="M540 590L548 580M524 572L532 562M508 556L514 547" stroke="${E.gold}" stroke-width="1.2" opacity="0.7"/>
   </g>`;
 }
 
+/** The candle on its dish of brass, the dish lit gold where the flame is nearest. */
 function candle(r: Rand): string {
   const wax = roughPoly([{ x: 1302, y: 606 }, { x: 1338, y: 606 }, { x: 1340, y: 706 }, { x: 1300, y: 706 }], r, 0.8);
   const drip = `M1306 606 C1304 626 1310 636 1308 650 C1312 640 1314 622 1316 606 Z M1330 606 C1334 616 1330 628 1334 636 C1338 624 1336 614 1336 606 Z`;
+  const dish = roughPoly([{ x: 1262, y: 704 }, { x: 1382, y: 704 }, { x: 1368, y: 724 }, { x: 1276, y: 724 }], r, 0.8);
   return `<g class="study-candle">
-    <ellipse cx="1324" cy="726" rx="70" ry="12" fill="${INK.lacquer}" opacity="0.45"/>
-    <path d="${roughPoly([{ x: 1266, y: 706 }, { x: 1378, y: 706 }, { x: 1366, y: 724 }, { x: 1278, y: 724 }], r, 0.8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M1378 712 C1396 706 1404 720 1390 728" stroke="${INK.brass}" stroke-width="4" fill="none"/>
-    <path d="${wax}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${drip}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.4"/>
-    <path d="M1320 606 L1320 592" stroke="${INK.lacquer}" stroke-width="2.4"/>
-    <path d="M1304 620 L1306 700" stroke="${INK.gilt}" stroke-width="2.4" opacity="0.5"/>
+    <path d="${ellipse(1318, 728, 76, 12)}" fill="${K}" opacity="0.45"/>
+    <path d="M1380 710 C1402 702 1410 722 1390 730" stroke="${K}" stroke-width="7" fill="none"/>
+    <path d="M1380 710 C1402 702 1410 722 1390 730" stroke="${E.gold}" stroke-width="3.6" fill="none"/>
+    <path d="${dish}" fill="${E.gold}" stroke="${K}" stroke-width="2"/>
+    <path d="${roughLine(1278, 718, 1366, 718, r, 0.4, 6)}" stroke="${E.rim}" stroke-width="3" fill="none" opacity="0.8"/>
+    <path d="${roughLine(1268, 707, 1376, 707, r, 0.4, 6)}" stroke="${E.light}" stroke-width="1.8" fill="none"/>
+    <path d="${wax}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/>
+    ${shade(wax, [1296, 600, 18, 110], 70, 3.4, r, 0.5, 1, INK.vellum)}
+    <path d="${drip}" fill="${INK.bone}" stroke="${K}" stroke-width="1.4"/>
+    <path d="M1320 606 L1320 592" stroke="${K}" stroke-width="2.4"/>
+    <path d="M1333 616 L1335 700" stroke="${E.light}" stroke-width="2.6" opacity="0.6"/>
+  </g>`;
+}
+
+/** A stack of coins from the purse, and two lying loose, each struck with a small star. */
+function coins(r: Rand): string {
+  const coin = (x: number, y: number, rx: number, top: boolean) => {
+    const ry = rx * 0.36;
+    return `<path d="${ellipse(x, y + 3.6, rx, ry)}" fill="${E.rim}" stroke="${K}" stroke-width="1.6"/>
+      <path d="${ellipse(x, y, rx, ry)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+      ${top ? `<path d="${ellipse(x, y, rx * 0.7, ry * 0.66)}" fill="none" stroke="${E.rim}" stroke-width="1.2"/><path d="${star(x, y, ry * 0.55)}" transform="translate(${x} ${y}) scale(1.8 1) translate(${-x} ${-y})" fill="${E.rim}"/>` : ''}
+      <path d="${roughArc(x, y, rx * 0.9, 200, 290, r, 0.2)}" transform="translate(${x} ${y}) scale(1 0.36) translate(${-x} ${-y})" stroke="${E.light}" stroke-width="2.2" fill="none" opacity="0.85"/>`;
+  };
+  let stack = '';
+  for (let i = 0; i < 6; i++) stack += coin(1234 + jit(r) * 2.4, 836 - i * 7, 24, i === 5);
+  return `<g class="study-coins">
+    <path d="${ellipse(1222, 842, 36, 10)}" fill="${K}" opacity="0.45"/>
+    <path d="${ellipse(1180, 872, 22, 7)}" fill="${K}" opacity="0.4"/>
+    ${coin(1190, 866, 21, true)}
+    ${coin(1288, 874, 20, true)}
+    ${stack}
+  </g>`;
+}
+
+/** The bag of stones: velvet gathered at the neck by a gold cord, and three stones spilled before it. */
+function pouch(r: Rand): string {
+  const cx = 1440;
+  const cy = 808;
+  const body = roughPoly([{ x: cx - 30, y: cy - 20 }, { x: cx + 30, y: cy - 20 }, { x: cx + 50, y: cy + 10 }, { x: cx + 46, y: cy + 44 }, { x: cx + 6, y: cy + 56 }, { x: cx - 42, y: cy + 48 }, { x: cx - 52, y: cy + 14 }], r, 1.4);
+  const neck = roughPoly([{ x: cx - 18, y: cy - 40 }, { x: cx + 20, y: cy - 42 }, { x: cx + 26, y: cy - 18 }, { x: cx - 26, y: cy - 16 }], r, 1);
+  const lip = roughPoly([{ x: cx - 26, y: cy - 40 }, { x: cx - 10, y: cy - 52 }, { x: cx + 4, y: cy - 44 }, { x: cx + 16, y: cy - 54 }, { x: cx + 28, y: cy - 40 }], r, 1, false);
+  return `<g class="study-pouch">
+    ${cast(body, -14, 8, 0.45)}
+    <path d="${body}" fill="${INK.oxblood}" stroke="${K}" stroke-width="2.4"/>
+    ${shade(body, [cx - 56, cy - 24, 64, 84], 64, 3.6, r, 0.5)}
+    <path d="${roughLine(cx - 18, cy - 14, cx - 26, cy + 40, r, 1.6, 5)}${roughLine(cx + 8, cy - 14, cx + 12, cy + 50, r, 1.6, 5)}" stroke="${K}" stroke-width="1.4" fill="none" opacity="0.5"/>
+    <path d="${roughArc(cx, cy + 14, 42, 300, 380, r, 0.6)}" stroke="${E.ruby}" stroke-width="2.2" fill="none" opacity="0.55"/>
+    <path d="${neck}" fill="${INK.oxblood}" stroke="${K}" stroke-width="2"/>
+    ${shade(neck, [cx - 28, cy - 44, 30, 30], 64, 3.6, r, 0.5)}
+    <path d="${lip}" fill="none" stroke="${K}" stroke-width="2"/>
+    <path d="M${cx - 28} ${cy - 20} Q${cx} ${cy - 10} ${cx + 28} ${cy - 22}" stroke="${K}" stroke-width="5.4" fill="none"/>
+    <path d="M${cx - 28} ${cy - 20} Q${cx} ${cy - 10} ${cx + 28} ${cy - 22}" stroke="${E.gold}" stroke-width="3" fill="none"/>
+    <path d="M${cx + 26} ${cy - 20} Q${cx + 44} ${cy - 18} ${cx + 46} ${cy + 2} M${cx + 26} ${cy - 20} Q${cx + 34} ${cy - 6} ${cx + 30} ${cy + 8}" stroke="${K}" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+    <path d="M${cx + 26} ${cy - 20} Q${cx + 44} ${cy - 18} ${cx + 46} ${cy + 2} M${cx + 26} ${cy - 20} Q${cx + 34} ${cy - 6} ${cx + 30} ${cy + 8}" stroke="${E.gold}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    ${setJewel('green', cx + 46, cy + 4, 3)}${setJewel('red', cx + 30, cy + 10, 3)}
+    ${tableStone('blue', cx - 70, cy + 52, 0.9, false)}
+    ${tableStone('green', cx - 98, cy + 66, 0.85, false)}
+    ${tableStone('red', cx - 52, cy + 74, 0.9, false)}
   </g>`;
 }
 
@@ -211,13 +573,18 @@ function papers(r: Rand): string {
       const b = { x: pts[1].x + (pts[2].x - pts[1].x) * t, y: pts[1].y + (pts[2].y - pts[1].y) * t };
       rule += roughLine(a.x + 12, a.y, b.x - 18 - r() * 30, b.y, r, 0.8, 6);
     }
-    return `<path d="${d}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/><path d="${rule}" stroke="${INK.umber}" stroke-width="1.5" fill="none" opacity="0.6"/>`;
+    return `${cast(d, -8, 5, 0.4)}<path d="${d}" fill="${INK.bone}" stroke="${K}" stroke-width="2"/><path d="${rule}" stroke="${INK.umber}" stroke-width="1.5" fill="none" opacity="0.6"/>`;
   };
   return `<g class="study-papers">
-    ${sheet([{ x: 1400, y: 770 }, { x: 1592, y: 752 }, { x: 1610, y: 900 }, { x: 1420, y: 912 }], 6)}
-    ${sheet([{ x: 1080, y: 800 }, { x: 1250, y: 790 }, { x: 1262, y: 902 }, { x: 1074, y: 908 }], 4)}
+    ${sheet([{ x: 1360, y: 778 }, { x: 1592, y: 752 }, { x: 1612, y: 904 }, { x: 1380, y: 916 }], 6)}
     ${sheet([{ x: -20, y: 760 }, { x: 120, y: 770 }, { x: 110, y: 900 }, { x: -30, y: 905 }], 5)}
   </g>`;
+}
+
+/** The corners of the room fall away from the candle, in three steps of lacquer laid thinly. */
+function vignette(): string {
+  return [[920, 600, 0.22], [800, 500, 0.16], [690, 430, 0.1]].map(([rx, ry, a]) =>
+    `<path d="M-10 -10H${W + 10}V${H + 10}H-10Z${ellipse(800, 470, rx, ry)}" fill-rule="evenodd" fill="${K}" opacity="${a}"/>`).join('');
 }
 
 /** The candle's flame and glow, on their own layers above the scene. */
@@ -226,13 +593,6 @@ const GLOW_REACH = 230;
 
 export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): string {
   const r = rand(seed);
-  let panels = '';
-  for (let x = 0; x <= W; x += 128) panels += roughLine(x + jit(r) * 3, 0, x + jit(r) * 3, TABLE, r, 1, 6);
-  let grain = '';
-  for (let i = 0; i < 14; i++) {
-    const y = TABLE + 30 + i * 24 + jit(r) * 6;
-    grain += roughLine(0, y, W, y + jit(r) * 10, r, 2.4, 20);
-  }
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
   const flame = (h: number, w: number) => `M${CANDLE.x} ${CANDLE.y - h} C${CANDLE.x + w * 0.9} ${CANDLE.y - h * 0.55} ${CANDLE.x + w} ${CANDLE.y - 4} ${CANDLE.x} ${CANDLE.y + 8} C${CANDLE.x - w} ${CANDLE.y - 4} ${CANDLE.x - w * 0.8} ${CANDLE.y - h * 0.6} ${CANDLE.x} ${CANDLE.y - h} Z`;
   const motes = Array.from({ length: 9 }, () => {
@@ -241,24 +601,25 @@ export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): st
     const dur = 10 + r() * 8;
     return `<i class="mote" style="--x:${(CANDLE.x + Math.cos(a) * d).toFixed(0)};--y:${(CANDLE.y + Math.sin(a) * d * 0.7).toFixed(0)};--m:${(2 + r() * 1.5).toFixed(1)}px;--d:${dur.toFixed(1)}s;--k:${(-r() * dur).toFixed(1)}s;--dx:${(jit(r) * 40).toFixed(0)}px;--dy:${(-20 - r() * 40).toFixed(0)}px"></i>`;
   }).join('');
-  return `<svg class="study-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <rect width="${W}" height="${H}" fill="${INK.lacquer}"/>
-    <path d="${panels}" stroke="${INK.umber}" stroke-width="3" fill="none" opacity="0.7"/>
-    <path d="${roughPoly([{ x: 0, y: 470 }, { x: W, y: 466 }, { x: W, y: 486 }, { x: 0, y: 490 }], r, 1.4)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>
+  return `<svg class="study-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke-linejoin="round">
+    ${wall(r)}
+    <path d="${ellipse(CANDLE.x, CANDLE.y - 40, 520, 300)}" fill="${INK.gilt}" opacity="0.03"/>
+    ${nightWindow(r)}
     ${shelf(r)}
-    ${chart(r)}
-    <path d="${roughPoly([{ x: 0, y: TABLE }, { x: W, y: TABLE - 4 }, { x: W, y: H }, { x: 0, y: H }], r, 2)}" fill="${INK.umber}"/>
-    <path d="${grain}" stroke="${INK.lacquer}" stroke-width="1.6" fill="none" opacity="0.35"/>
-    <path d="${roughLine(0, TABLE + 1, W, TABLE - 3, r, 0.8, 24)}" stroke="${INK.gilt}" stroke-width="2.4" fill="none" opacity="0.35"/>
+    ${table(r)}
     ${glow}
     ${manuscript(r)}
     ${quill(r)}
     ${oldBoard(r)}
-    <ellipse cx="1130" cy="770" rx="78" ry="14" fill="${INK.lacquer}" opacity="0.45"/>
-    ${nest(instrumentArt(instrument, 2, 'study-instrument'), 1060, 620, 150)}
+    <path d="${ellipse(1116, 772, 82, 14)}" fill="${K}" opacity="0.45"/>
+    ${nest(instrumentArt(instrument, 2, 'instrument-art study-instrument'), 1060, 620, 150)}
     ${candle(r)}
     ${papers(r)}
-    ${[[1050, 860, 'green'], [1236, 742, 'red'], [530, 868, 'blue']].map(([x, y, color]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="10" fill="${STONE_INK[color as Color]}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}
+    ${coins(r)}
+    ${pouch(r)}
+    ${tableStone('green', 1050, 866, 1.05, false)}
+    ${tableStone('blue', 540, 878, 1.05, false)}
+    ${vignette()}
   </svg>
   <div class="scene-lights" aria-hidden="true">
     <svg class="scene-light" style="--x:${CANDLE.x};--y:${CANDLE.y};--reach:${GLOW_REACH};--n:0" viewBox="${CANDLE.x - GLOW_REACH} ${CANDLE.y - GLOW_REACH} ${GLOW_REACH * 2} ${GLOW_REACH * 2}">${[[110, 0.05], [60, 0.07]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(90 + rad), 5, 22)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</svg>
@@ -275,8 +636,9 @@ export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7): st
 }
 
 /**
- * The title's emblem, drawn from the board itself: three nested squares joined at their
- * midpoints, the twenty-four points, one mill picked out in vermilion, inside a ring of nine marks.
+ * The emblem of the opening pages and of Beyond the Ninth, drawn from the board itself: three nested
+ * squares joined at their midpoints, the twenty-four points, one mill picked out in vermilion, inside a
+ * ring of nine marks.
  */
 export function emblem(seed = 4): string {
   const r = rand(seed);
@@ -298,5 +660,105 @@ export function emblem(seed = 4): string {
     <path class="em-mark" d="${marks}"/>
     <path class="em-line" d="${lines}"/>
     ${dots}
+  </svg>`;
+}
+
+/* ───────────── the title: the plaque's rays, its chains, the menu's plates ───────────── */
+
+/**
+ * Rays fanned behind NINEFOLD on the plaque, in the manner of the case's crest: long and short in
+ * turn, laid thinly so the plaque stays dark.
+ */
+export function plaqueRays(count = 36): string {
+  const r = rand(61);
+  let rays = '';
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.PI / count;
+    const reach = i % 2 ? 230 : 330;
+    const w = i % 2 ? 0.03 : 0.045;
+    const x1 = Math.cos(a - w) * reach;
+    const y1 = Math.sin(a - w) * reach;
+    const x2 = Math.cos(a + w) * reach;
+    const y2 = Math.sin(a + w) * reach;
+    rays += `M${(jit(r) * 0.6).toFixed(1)} 0L${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}Z`;
+  }
+  return `<svg class="plaque-rays" viewBox="-330 -330 660 660" aria-hidden="true"><path d="${rays}"/></svg>`;
+}
+
+/**
+ * A brass chain for the plaque to hang from, drawn long and anchored at its foot: the element shows
+ * as much of it as it is tall, and the rest runs up out of the room.
+ */
+export function titleChain(seed: number): string {
+  const r = rand(seed);
+  const links = 64;
+  const pitch = 26;
+  let flat = '';
+  let edge = '';
+  for (let i = 0; i < links; i++) {
+    const y = i * pitch;
+    flat += roughPoly([{ x: 2.6, y: y + 4 }, { x: 5, y: y + 1 }, { x: 9, y: y + 1 }, { x: 11.4, y: y + 4 }, { x: 11.4, y: y + 13 }, { x: 9, y: y + 16 }, { x: 5, y: y + 16 }, { x: 2.6, y: y + 13 }], r, 0.25);
+    edge += `M7 ${y + 12.5}L7 ${y + pitch + 3.5}`;
+  }
+  return `<svg class="chain-art" viewBox="0 0 14 ${links * pitch + 4}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="${flat}" fill="none" stroke="${K}" stroke-width="4"/>
+    <path d="${flat}" fill="none" stroke="${INK.brass}" stroke-width="2"/>
+    <path d="${edge}" stroke="${K}" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="${edge}" stroke="${E.gold}" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/** The enamel a menu plate is fired in. */
+export type PlateTone = 'night' | 'garnet' | 'forest';
+
+/**
+ * The frame of a menu plate, drawn to the plate's proportions: a gold rim with the lamp along its
+ * upper edge and the burnt brass along its lower, a field of enamel shaded by hatching at its foot,
+ * and a fine gold rule inside it. The first plate also carries a small star at its far end.
+ */
+export function plateArt(w: number, h: number, tone: PlateTone, seed: number, withStar = false): string {
+  const r = rand(seed);
+  const c = Math.round(h * 0.2);
+  const chamfer = (inset: number, cut: number): Pt[] => [
+    { x: inset + cut, y: inset }, { x: w - inset - cut, y: inset }, { x: w - inset, y: inset + cut },
+    { x: w - inset, y: h - inset - cut }, { x: w - inset - cut, y: h - inset }, { x: inset + cut, y: h - inset },
+    { x: inset, y: h - inset - cut }, { x: inset, y: inset + cut },
+  ];
+  const body = roughPoly(chamfer(1.5, c), r, 0.45);
+  const field = roughPoly(chamfer(6.5, c - 3), r, 0.35);
+  const rule = roughPoly(chamfer(10.5, c - 5), r, 0.3);
+  const id = nextId('plate');
+  const sx = w - 10.5 - (c - 5) - 14;
+  return `<svg class="plate-art" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${body}" fill="${E.gold}" stroke="${K}" stroke-width="2.2"/>
+    <path d="${roughLine(c + 1, 3.6, w - c - 1, 3.6, r, 0.3, 8)}" stroke="${E.light}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="${roughLine(c + 1, h - 3.6, w - c - 1, h - 3.6, r, 0.3, 8)}" stroke="${E.rim}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="${field}" fill="${E[tone]}" stroke="${K}" stroke-width="1.5"/>
+    <clipPath id="${id}"><path d="${field}"/></clipPath>
+    <path d="${hatch(0, h * 0.5, w, h * 0.6, 32, 3.6, r, 0.3)}" clip-path="url(#${id})" fill="none" stroke="${K}" stroke-width="0.8" opacity="0.5"/>
+    <path d="${rule}" fill="none" stroke="${E.gold}" stroke-width="1.1" opacity="0.62"/>
+    ${withStar ? `<path class="plate-star" d="${star(sx, h / 2, h * 0.14)}" fill="${E.gold}" stroke="${K}" stroke-width="0.8"/>` : ''}
+  </svg>`;
+}
+
+/**
+ * The jewel at the near end of a plate, in a gold bezel: dark in its seat until its plate is under the
+ * hand or the focus, then lit, with a facet. Its shape is its stone's, so it is known without its color.
+ */
+export function plateJewel(color: Color, seed: number): string {
+  const r = rand(seed);
+  const { shape, lit } = JEWEL_OF[color];
+  const bezel = roughCircle(20, 20, 16.5, r, 0.3, 24);
+  return `<svg class="plate-jewel" viewBox="0 0 42 42" aria-hidden="true">
+    <path d="${bezel}" transform="translate(1.4 2.2)" fill="${K}" opacity="0.5"/>
+    <path d="${bezel}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>
+    <path d="${roughArc(20, 20, 14.6, 200, 290, r, 0.2)}" fill="none" stroke="${E.light}" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="20" cy="20" r="12.4" fill="none" stroke="${E.rim}" stroke-width="2"/>
+    <circle cx="20" cy="20" r="10.8" fill="${K}"/>
+    <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
+    <g class="gem-lit">
+      <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${lit}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="17.6" cy="17.3" r="2.3" fill="${E.light}" opacity="0.92"/>
+    </g>
   </svg>`;
 }

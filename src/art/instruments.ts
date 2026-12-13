@@ -1,5 +1,5 @@
 import type { InstrumentId } from '../game/types';
-import { INK } from './palette';
+import { ENAMEL, INK } from './palette';
 import { hash, hatch, nextId, polygon, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
 /**
@@ -45,8 +45,8 @@ const pts = (...xy: number[]): Pt[] => {
   return out;
 };
 
-const gold = '#ffcf62';
-const light = '#fff2bf';
+const gold = ENAMEL.gold;
+const light = ENAMEL.light;
 const dark = INK.lacquer;
 
 /** A raised stone with a small facet catching the light. */

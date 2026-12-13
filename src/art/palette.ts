@@ -24,6 +24,28 @@ export const INK = {
 
 export type InkName = keyof typeof INK;
 
+/**
+ * The enamels of the devices, and of the study's title that is drawn to stand beside them: brass
+ * as it looks under a lamp, enamel as it looks when it is new. Brighter than the nine inks, and kept
+ * to things that are made, polished and set with stones: the six devices, the title's medallion and
+ * the plates of the main menu. The table, the pages and every rule keep to the nine.
+ */
+export const ENAMEL = {
+  gold: '#ffcf62',
+  light: '#fff2bf',
+  /** The burnt edge of a brass rim. */
+  rim: '#b77428',
+  /** The night-blue face of the astrolabe. */
+  night: '#122552',
+  sky: '#77baf1',
+  sapphire: '#339cde',
+  ruby: '#e55332',
+  jade: '#53d087',
+  /** Deep fields for the menu's plates: oxblood and verdigris fired dark, beside the night. */
+  garnet: '#5a1914',
+  forest: '#123d31',
+} as const;
+
 export const INK_NOTES: Record<InkName, string> = {
   lacquer: 'Soot: the case, the needles, every cut line. Warm black, never pure.',
   umber: 'Wood, leather, the shadow side of brass.',

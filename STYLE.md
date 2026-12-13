@@ -115,6 +115,8 @@ Nine inks, plus one held back. Every surface is one ink or one laid thinly over 
 
 The three stone colors are also told apart by shape: red is round, blue a chamfered square, green a hexagon, prismatic a rounded triangle with three-way enamel. Never let color be the only clue.
 
+**The enamels.** The six devices are made things, polished brass, new enamel and cut stones, and they are drawn in a brighter set beside the nine: `ENAMEL` in `src/art/palette.ts` (a lamp-lit gold and its highlight, a burnt brass rim, the astrolabe's night blue and sky, ruby, sapphire and jade, and garnet and forest fired dark). The study is drawn to stand beside them: its title, its plates, and the gold, leather, glass and jewels of its room use the same set. The table, the Workshop, the pages and every rule keep to the nine inks.
+
 ## Line, illustration and material
 
 - Every line comes from the seeded rough geometry in `src/art/rough.ts`: lines bow, circles wander, hatching is uneven. The same seed draws the same wobble, so repeated objects differ a little but never flicker.
@@ -141,6 +143,8 @@ Handwriting never carries a rule longer than a short label. Large numbers are al
 ## Interface treatments
 
 The interface is made of objects on a table: an engraved score gauge, brass pegs for actions, a coin stack for the purse, a pouch for the bag, medallions for relics, a notebook for the Formation Ledger, a disc of nine engraved marks for the Measures, a manuscript for the Codex. Nothing floats in a generic card. Function always wins: score, target, actions and the current Measure are readable at a glance.
+
+The study, behind the main menu, is the practitioner's room at night, drawn in the devices' idiom (`src/art/study.ts`): a papered wall over a walnut wainscot, a shelf of gold-tooled books, a jar of stones, an hourglass and an armillary sphere, an arched window onto stars over the roofs, three of them in a line, and on the table the old board on a tooled leather blotter, the Codex open by its inkwell, the device chosen last, the candle, a stack of coins and the bag with stones spilled from it. Every object throws a printed shadow away from the candle, and the corners fall into lacquer. The title hangs on two chains: a lacquer plaque stepped at its crown like the case's crest, NINEFOLD in the devices' gold, and three enamel plates, New Attempt in night blue with a sapphire, the Codex in oxblood with a ruby, Settings in verdigris with a jade. A plate under the hand or the focus lights its jewel; with neither, New Attempt's is lit.
 
 The case is walnut with lacquer only as its trim, and a fitted box: on wide windows each flank holds three recessed compartments with plain umber floors that line up across the board (the Measure beside the hand, the purse and the bag beside the relics, the instrument beside the keys). The candle's light falls across the rails and the lid in engraved shade, drawing in as the candle burns down and further under an Omen, whose sign is burnt into the lid. Cast shadows are hatched away from the flame; the book, the inkwell and the note lie over the case's edges; each relic hangs from a brass hook. In the Workshop the torchlight is scratched in gilt strokes, never laid in flat bands.
 
