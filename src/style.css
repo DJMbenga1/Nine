@@ -1462,8 +1462,10 @@ svg.tally { height: 20px; }
  * practice is a row of pips inked as completions come; the three seals sit under the sketch. The
  * formation furthest developed carries a gilt rule in the margin.
  */
-.entry { position: relative; outline: none; }
-.entry:focus-visible { outline: 2px dashed var(--lapis); outline-offset: 4px; }
+.entry { position: relative; }
+/* Only the level ring opens the formation's tip, so pointing anywhere else on the page shows nothing. */
+.level-mark { cursor: help; outline: none; }
+.level-mark:focus-visible { outline: 2px dashed var(--lapis); outline-offset: 3px; }
 .entry-text h3 { justify-content: space-between; align-items: flex-start; }
 .entry-name { flex: 1; min-width: 0; padding-top: 6px; }
 .entry .level-ring { min-width: 50px; height: 40px; font-size: 27px; border-width: 2px; }

@@ -90,10 +90,9 @@ The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 - how many times it has scored;
 - its rule, handwritten like the rest of the entry.
 
-The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. A formation's tip gives its full standing:
-- the next level's bonus and resonance retention;
-- the practice still needed;
-- the next breakthrough, its price and the mastery it needs.
+The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives:
+- the next level's bonus, its resonance retention and the practice still needed;
+- the next breakthrough, its price, and whether it can be offered yet.
 
 ## The Workshop
 
@@ -134,7 +133,7 @@ Setup:
 **How mastery grows** (the shoppers; `expert` in brackets where it differs):
 - **Levels.** The mean level over the nine formations rises from 1.0 to 1.7–1.8 by the Ninth. The mean of each Attempt's highest formation rises from 1.2–1.3 to 4.6–4.7. The highest anywhere was VIII.
 - **Where levels come from.** An Attempt gains 5–6.5 levels: 70–75% from practice and the rest from studies, with 0–2% from relics.
-- **Specialization.** How much of an Attempt's levels gather on its foremost formation is being measured again (an earlier reading rounded it).
+- **Specialization.** In the median Attempt, the foremost formation holds 44–50% of the levels gained, and the rest are spread over two or three others. Builds lean toward one formation without being locked into it.
 - **What gets completed.** Completions a Measure (`expert`): Simple 1.29, Linked 0.84, Restoration 0.62, Double 0.31, Exchange 0.07, Equilibrium 0.03, Perfect Ring 0.02, Spectrum 0.02, Bridge 0.01. A Simple Mill levels about every four Measures, a Linked Mill about every five, and a Restoration about every six or seven. The rare formations seldom level by practice alone.
 
 **What is bought:**

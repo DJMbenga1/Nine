@@ -4347,16 +4347,20 @@ function practicePips(practice: number, need: number): string {
   return `<span class="pips" aria-hidden="true">${Array.from({ length: need }, (_, i) => `<i${i < practice ? ' class="on"' : ''}></i>`).join('')}</span>`;
 }
 
-/** The level in its red ring, with the practice toward the next one dotted beneath it. */
-function levelMark(level: number, practice: number, need: number, seed: number): string {
-  return `<span class="level-mark" title="practice ${practice}/${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
+/**
+ * The level in its red ring, with the practice toward the next one dotted beneath it. Pointing at it,
+ * or focusing it, opens the formation's tip; the rest of the entry never does, so the Ledger can be read
+ * without a tip in the way.
+ */
+function levelMark(id: FormationId, level: number, practice: number, need: number, seed: number): string {
+  return `<span class="level-mark" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${FORMATION_DEFS[id].name}: mastery ${roman(level)}, practice ${practice} of ${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
 }
 
 /**
  * One formation in the Ledger. Its mastery, the bonus that brings and its breakthrough stand largest;
  * then the practice toward the next level, how often it has been completed, what else the level gives,
  * its three seals and what the next one asks. An Omen that suppresses mastery is said plainly, with the
- * level owned beside the level in effect. Resting on the entry says what the next level would bring.
+ * level owned beside the level in effect. Resting on the level ring says what comes next.
  */
 function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boolean): string {
   const def = FORMATION_DEFS[id];
@@ -4367,10 +4371,10 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const owned = bonusText(id, now.level, now.rosetta);
   const factor = now.suppressed ? 1 : now.factor;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${def.name}, mastery ${roman(now.level)}, practice ${now.practice} of ${now.need} toward ${roman(now.level + 1)}">
+  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
     <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
     <div class="entry-text">
-      <h3><span class="entry-name">${def.name}</span>${levelMark(now.level, now.practice, now.need, index)}</h3>
+      <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
       <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
       <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
@@ -4380,22 +4384,19 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   </article>`;
 }
 
-/** Resting on a Ledger entry: what the next level brings, and what the next breakthrough asks. */
+/** Resting on a level ring: the next level, and the next breakthrough. Two short lines. */
 function formationTip(model: Model, id: FormationId): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
   const board = BOARD_FORMATIONS.includes(id);
-  const lines = [
-    `<p>Mastery ${roman(now.level)} → ${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${board ? ', a separate award' : ''}.</p>`,
-    board ? '' : `<p>Standard resonance retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%.</p>`,
-    `<p class="meta">${now.need - now.practice} more practice to reach it. A study adds a level at once, and the practice is not lost.</p>`,
-  ];
+  const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
+  const lines = [`<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`];
   const next = nextBreakthrough(now.tier);
   lines.push(next
-    ? `<p>${next.name}: ×${next.factor} on ${board ? `every ${def.name} award` : `every ${def.name}, stones and bonus alike${id === 'double' ? ', on each line' : ''}`}. Bought in the Workshop for $${next.price}, once mastery reaches ${roman(next.level)}${now.level >= next.level ? ': it can be offered now' : ''}.</p>`
+    ? `<p>${next.name} ×${next.factor}: $${next.price} in the Workshop${now.level >= next.level ? ', can be offered now' : ` from mastery ${roman(next.level)}`}.</p>`
     : `<p>All three breakthroughs bought: ×${now.factor}.</p>`);
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)}${now.tier ? ` · ${BREAKTHROUGHS[now.tier - 1].name.toLowerCase()} ×${now.factor}` : ''}</div>${lines.join('')}${note ? `<p class="omen-note">${note}</p>` : ''}`;
+  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${lines.join('')}${note ? `<p class="omen-note">${note}</p>` : ''}`;
 }
 
 /** The formation furthest developed, by levels above I and breakthroughs held; none before any is. */
