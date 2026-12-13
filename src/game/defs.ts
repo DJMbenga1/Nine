@@ -164,7 +164,7 @@ export interface BalanceConfig {
   targets: readonly number[];
   /**
    * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
-   * Joost's Hourglass, the Automaton, The Piece of Eight, The Short Night, The Hollow). Beyond the Ninth, the last.
+   * Flamel's Hourglass, the Automaton, The Piece of Eight, The Short Night, The Hollow). Beyond the Ninth, the last.
    */
   actions: readonly number[];
   /** The Ninth's target when The Hollow falls on it, or null for the standard target. Its relics stay silent. */
@@ -908,12 +908,12 @@ export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double'
 /** The four formations Threefold Pact raises, as its text names them. */
 export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
-/** Level 1 pays the base. The Tablet of Tongues doubles the whole bonus at every level; a penalty stays as it is. */
+/** Level 1 pays the base. The Corpus Hermeticum doubles the whole bonus at every level; a penalty stays as it is. */
 export function formationBonus(id: FormationId, level: number, rosetta = false): number {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
   const bonus = def.base + steps * def.perLevel;
-  // The Tablet of Tongues doubles a formation's bonus at every level. A penalty stays as it is.
+  // The Corpus Hermeticum doubles a formation's bonus at every level. A penalty stays as it is.
   return rosetta && bonus > 0 ? bonus * 2 : bonus;
 }
 

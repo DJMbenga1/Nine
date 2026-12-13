@@ -580,6 +580,34 @@ export interface Sounds {
   page(): void;
   /** The Measure dial's ratchet, one tooth. */
   ratchet(): void;
+  /** A stone lifted from its place, in the hand or on the board, to be played. */
+  lift(fromBoard?: boolean): void;
+  /** A lifted stone set back where it was. */
+  lower(): void;
+  /** A point refuses the stone: it knocks against the rim and will not seat. */
+  refuse(): void;
+  /** A price the purse cannot meet: the purse, shaken, is too light. */
+  short(): void;
+  /** A board laid on the table at the preparation, each with its own weight. */
+  board(index: number): void;
+  /** A device set down at the preparation: its case on the table, the catch, and one note from inside. */
+  device(index: number): void;
+  /** One action left in the Measure: the last peg, and two low notes settling home. Heard once, never an alarm. */
+  lastAction(): void;
+  /** Steps on the stair between the study and the Workshop. */
+  stair(up: boolean): void;
+  /** Leaving the Workshop: the latch, and the bell over the door swinging behind. */
+  depart(): void;
+  /** The case taken down and set back on the counter, filled. */
+  restock(): void;
+  /** On past the Ninth: one low bell, and the room holding its breath. */
+  beyond(): void;
+  /** A small brass switch: a setting changed. */
+  flick(): void;
+  /** A sheet or a tray laid down again. */
+  setDown(): void;
+  /** A new hand drawn from the bag, stone by stone. */
+  deal(count: number): void;
   win(tier?: Tier): void;
   lose(): void;
   /**
@@ -1087,6 +1115,139 @@ export function createSounds(muted: () => boolean): Sounds {
         noise(ctx, 0, 0.01, 0.12, 'bandpass', 2600, 2600, 4);
         noise(ctx, 0.055, 0.008, 0.07, 'bandpass', 3100, 3100, 4);
         thunk(ctx, 0.055, 260, 0.04);
+      });
+    },
+    lift(fromBoard = false) {
+      play((ctx) => {
+        // Fingers close on the stone and it leaves the felt (or the socket's wood): a small dry tick, and air.
+        noise(ctx, 0, 0.016, fromBoard ? 0.07 : 0.05, 'bandpass', (fromBoard ? 1500 : 2100) * vary(0.05), fromBoard ? 2400 : 2700, 2.5);
+        thunk(ctx, 0, (fromBoard ? 250 : 320) * vary(0.04), 0.022);
+        noise(ctx, 0.012, 0.07, 0.012, 'bandpass', 2400, 3800, 1);
+      });
+    },
+    lower() {
+      play((ctx) => {
+        noise(ctx, 0, 0.012, 0.04, 'bandpass', 1300 * vary(0.05), 1100, 2.5);
+        thunk(ctx, 0, 200 * vary(0.04), 0.024);
+      });
+    },
+    refuse() {
+      play((ctx) => {
+        // The stone meets the rim of the point, rocks once, and stays in the fingers. Wood only, no bell.
+        thunk(ctx, 0, 150, 0.07);
+        noise(ctx, 0, 0.02, 0.07, 'bandpass', 760, 620, 2);
+        thunk(ctx, 0.075, 118, 0.045);
+        noise(ctx, 0.075, 0.015, 0.04, 'bandpass', 620, 520, 2);
+      });
+    },
+    short() {
+      play((ctx) => {
+        // Leather, and the two coins left in it, muffled.
+        noise(ctx, 0, 0.11, 0.045, 'lowpass', 700, 420, 0.8);
+        [0.03, 0.085].forEach((at, i) => {
+          tine(ctx, (2900 + i * 340) * vary(0.03), at, { gain: 0.007, decay: 0.09 });
+          noise(ctx, at, 0.01, 0.025, 'bandpass', 2600, 2200, 3);
+        });
+        thunk(ctx, 0.12, 140, 0.03);
+      });
+    },
+    board(index) {
+      play((ctx) => {
+        // A board of merels laid down: the slab meets the table, and the stones in their tray shift.
+        const weight = [1, 0.92, 1.08, 0.96, 1.04, 0.9][((index % 6) + 6) % 6];
+        thunk(ctx, 0, 92 * weight, 0.13);
+        noise(ctx, 0, 0.07, 0.09, 'lowpass', 520 * weight, 300, 0.8);
+        for (let i = 0; i < 3; i++) noise(ctx, 0.05 + i * (0.035 + Math.random() * 0.02), 0.01, 0.035, 'bandpass', 1700 + i * 260, 1500, 3);
+      });
+    },
+    lastAction() {
+      play((ctx) => {
+        // The last peg drops into its hole, softer and heavier than the rest; then two low tines, a fifth
+        // apart, fall to the home note and are let die. A close, not a warning bell: quiet enough to pass
+        // under the table's own sounds, and played only once as the last action comes round.
+        thunk(ctx, 0, 165 * vary(0.02), 0.05);
+        noise(ctx, 0, 0.03, 0.035, 'bandpass', 900 * vary(0.04), 650, 2);
+        tine(ctx, pitch(4, -1), 0.1, { gain: 0.028, decay: 0.9 });
+        tine(ctx, pitch(0, -1), 0.36, { gain: 0.032, decay: 1.7, sag: -6 });
+      });
+    },
+    device(index) {
+      play((ctx) => {
+        // A brass case set on the table, its catch snapping shut, and the mechanism inside answering
+        // with a single note: each device its own, lower and softer than any scoring figure.
+        const step = [0, 4, 2, 5, 1, 3][((index % 6) + 6) % 6];
+        thunk(ctx, 0, 150 * vary(0.03), 0.05);
+        noise(ctx, 0, 0.05, 0.05, 'lowpass', 900, 500, 0.8);
+        noise(ctx, 0.07, 0.01, 0.07, 'bandpass', 3200 * vary(0.04), 2800, 4);
+        noise(ctx, 0.085, 0.008, 0.04, 'bandpass', 4200 * vary(0.04), 3600, 4);
+        tine(ctx, pitch(step, -1), 0.12, { gain: 0.04, decay: 1.1 });
+      });
+    },
+    stair(up) {
+      play((ctx) => {
+        // Three treads of an old stair, one of them with a creak in it.
+        for (let i = 0; i < 3; i++) {
+          const at = i * 0.17 + Math.random() * 0.02;
+          const f = (up ? 96 + i * 6 : 112 - i * 6) * vary(0.03);
+          thunk(ctx, at, f, 0.06 - i * 0.008);
+          noise(ctx, at, 0.035, 0.03, 'lowpass', 420, 300, 0.8);
+        }
+        noise(ctx, 0.2, 0.14, 0.014, 'bandpass', 640, 920, 9);
+      });
+    },
+    depart() {
+      play((ctx) => {
+        // The latch lifts; the door closes; the bell above it sways, more softly than when you came in.
+        noise(ctx, 0, 0.012, 0.09, 'bandpass', 2300, 2000, 3);
+        thunk(ctx, 0, 240, 0.03);
+        const partials = [1, 2.32, 4.25];
+        [0.08, 0.31].forEach((at, i) => {
+          const level = [0.6, 0.25][i];
+          partials.forEach((ratio, k) => tine(ctx, 1318 * ratio, at, { gain: (0.03 * level) / (k + 1), decay: 1.4 - k * 0.3 }));
+        });
+        thunk(ctx, 0.42, 120, 0.05);
+      });
+    },
+    restock() {
+      play((ctx) => {
+        // The case slides off the counter, the glass trays rattle, and it is set down again, full.
+        noise(ctx, 0, 0.24, 0.045, 'bandpass', 520, 900, 1.2);
+        for (let i = 0; i < 4; i++) tine(ctx, (4200 + i * 230) * vary(0.04), 0.06 + i * 0.05, { gain: 0.006, decay: 0.09 });
+        thunk(ctx, 0.3, 130, 0.07);
+        noise(ctx, 0.3, 0.05, 0.05, 'lowpass', 600, 400, 0.8);
+      });
+    },
+    beyond() {
+      play((ctx) => {
+        // A single bell, very low and very far off, and a breath held under it.
+        const f = midi(D3 - 12);
+        [[1, 0.07, 4.2], [2.0, 0.03, 3], [2.4, 0.02, 2.4], [3, 0.014, 1.8]].forEach(([ratio, gain, decay]) => tine(ctx, f * ratio, 0, { gain, decay, sag: -8 }));
+        thunk(ctx, 0, 58, 0.1);
+        noise(ctx, 0.1, 1.6, 0.02, 'lowpass', 300, 160, 0.7);
+        harmonic(ctx, midi(D3 + 31), 1.1, 0.016, 2.6);
+      });
+    },
+    flick() {
+      play((ctx) => {
+        noise(ctx, 0, 0.008, 0.08, 'bandpass', 3000, 2800, 4);
+        thunk(ctx, 0, 420, 0.02);
+      });
+    },
+    setDown() {
+      play((ctx) => {
+        // A sheet laid flat: a soft fall of air under it, nothing more.
+        noise(ctx, 0, 0.08, 0.022, 'lowpass', 1100, 400, 0.8);
+        noise(ctx, 0.05, 0.02, 0.012, 'bandpass', 1800, 1500, 1.2);
+      });
+    },
+    deal(count) {
+      play((ctx) => {
+        const n = Math.min(6, Math.max(1, count));
+        for (let i = 0; i < n; i++) {
+          const at = i * (0.075 + Math.random() * 0.02);
+          noise(ctx, at, 0.05, 0.016, 'bandpass', 1300, 2100, 0.9);
+          thunk(ctx, at + 0.04, 230 * vary(0.05), 0.026);
+        }
       });
     },
     win(tier = 0) {

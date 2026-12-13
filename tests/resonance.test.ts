@@ -117,7 +117,7 @@ describe('resonance', () => {
     expect(better?.retention).toBe(80);
   });
 
-  it('applies a seal after retention and lets mastery, The Perpetual Lamp, and Agathe\'s Ear Horn stack', () => {
+  it('applies a seal after retention and lets mastery, Rosenkreutz\'s Lamp, and Kircher\'s Trumpet stack', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
@@ -149,7 +149,7 @@ describe('resonance', () => {
 
     // A Restoration of three stones worth nothing scores only its level-1 bonus, 15. Halved at each
     // line it crosses, the pulse reaches line 12 with 7, line 4 with 3 and line 5 with 1, and fades
-    // to nothing before line 13, four lines away: that line gets no award, and Navid's Glass Bell pays
+    // to nothing before line 13, four lines away: that line gets no award, and Mesmer's Harmonica pays
     // on line 5 (1 × 2) as the farthest line actually reached. Lines 0, 4 and 13 share no stone, so
     // Equilibrium is marked as already earned to keep it out of the total.
     const faint = line(

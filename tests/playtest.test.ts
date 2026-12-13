@@ -112,11 +112,11 @@ describe('the playtest targets and base actions', () => {
     expect(allStones(state)).toHaveLength(12);
   });
 
-  it('keep Joost\'s Hourglass and the Automaton on top of each Measure\'s base', () => {
+  it('keep Flamel\'s Hourglass and the Automaton on top of each Measure\'s base', () => {
     const hourglass = nine('astrolabe', ['fading', 'unison', 'black-sun'], ['hourglass']);
     const automaton = nine('automaton', ['fading', 'unison', 'black-sun']);
     for (let index = 0; index < 9; index++) {
-      // Joost's Hourglass is bought after Measure I, so it adds from Measure II on.
+      // Flamel's Hourglass is bought after Measure I, so it adds from Measure II on.
       expect(hourglass[index].actions).toBe(ACTIONS[index] + (index > 0 ? HOURGLASS_ACTIONS : 0));
       expect(startingActions(hourglass[index])).toBe(hourglass[index].actions);
       expect(automaton[index].actions).toBe(ACTIONS[index] - 1);
@@ -126,11 +126,11 @@ describe('the playtest targets and base actions', () => {
 
   it('keep the Omens\' adjustments: The Short Night, The Closed Eye and The Hollow', () => {
     const measures = nine('automaton', ['short-measure', 'closed-eye', 'hollow'], ['hourglass']);
-    // III: the base, Joost's Hourglass +2, the Automaton −1, The Short Night −3.
+    // III: the base, Flamel's Hourglass +2, the Automaton −1, The Short Night −3.
     expect(measures[2].actions).toBe(ACTIONS[2] + 2 - 1 - 3);
     // VI: The Closed Eye silences the Automaton's penalty with the rest of it.
     expect(measures[5].actions).toBe(ACTIONS[5] + 2);
-    // IX: The Hollow silences Joost's Hourglass; the Automaton still costs one.
+    // IX: The Hollow silences Flamel's Hourglass; the Automaton still costs one.
     expect(measures[8].actions).toBe(ACTIONS[8] - 1);
     for (const state of measures) expect(startingActions(state)).toBe(state.actions);
   });
@@ -163,7 +163,7 @@ describe('The Hollow on the Ninth', () => {
     expect(ninth.challenge.measure.omens).toEqual(['hollow']);
     expect(ninth.target).toBe(HOLLOW);
     expect(ninth.targetExact).toBe(String(HOLLOW));
-    // The relics are all still owned, and none of them answers: not even Joost's Hourglass's actions.
+    // The relics are all still owned, and none of them answers: not even Flamel's Hourglass's actions.
     expect(ninth.relics).toEqual(relics);
     expect(activeRelics(ninth)).toEqual([]);
     expect(ninth.actions).toBe(ACTIONS[8]);

@@ -15,7 +15,7 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, typ
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic } from './music';
-import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
+import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
@@ -332,11 +332,19 @@ window.setTimeout(() => {
 }, 1200);
 const view = createView(document.querySelector('#app') as HTMLElement, {
   newRun,
-  chooseBoard(id) { session.choice = { ...session.choice, board: id }; paint(); },
-  chooseInstrument(id) { session.choice = { ...session.choice, instrument: id }; paint(); },
+  chooseBoard(id) {
+    if (session.choice.board !== id) sound.board(BOARD_IDS.indexOf(id));
+    session.choice = { ...session.choice, board: id };
+    paint();
+  },
+  chooseInstrument(id) {
+    if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
+    session.choice = { ...session.choice, instrument: id };
+    paint();
+  },
   beginRun() { startRun(); },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
-  settings: () => { session.screen = 'settings'; paint(); window.scrollTo(0, 0); },
+  settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
   beginStudies() {
     writeFlag('ninefold-opened', true);
     session.screen = 'select';
@@ -357,6 +365,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.settings = { ...session.settings, still: !session.settings.still };
     saveSettings(session.settings);
     applyMotion(session.settings.still);
+    sound.flick();
     paint();
   },
   title: toStudy,
@@ -365,16 +374,21 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
-    if (!session.muted) unlockAudio();
+    if (!session.muted) {
+      unlockAudio();
+      sound.flick();
+    }
     music.sync();
     paint();
   },
   togglePace() {
     // The key on the table steps through the three tempos; Settings offers them side by side.
     const next = TEMPOS[(TEMPOS.indexOf(session.settings.tempo) + 1) % TEMPOS.length];
+    sound.ratchet();
     setTempo(next);
   },
   setTempo(tempo) {
+    if (tempo !== session.settings.tempo) sound.flick();
     setTempo(tempo);
   },
   hurry() {
@@ -386,10 +400,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.bagOpen = false;
     session.ledgerOpen = false;
     session.caseOpen = false;
-    if (session.sheetOpen) sound.page();
+    sound[session.sheetOpen ? 'page' : 'setDown']();
     paint();
   },
   closeReckoning() {
+    if (session.sheetOpen) sound.setDown();
     session.sheetOpen = false;
     paint();
   },
@@ -399,10 +414,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.sheetOpen = false;
     session.bagOpen = false;
     session.ledgerOpen = false;
-    if (session.caseOpen) sound.page();
+    sound[session.caseOpen ? 'page' : 'setDown']();
     paint();
   },
   closeCase() {
+    if (session.caseOpen) sound.setDown();
     session.caseOpen = false;
     paint();
   },
@@ -415,6 +431,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!playing() || swallowed()) return;
     session.selectedPos = null;
     session.selectedHand = session.selectedHand === index ? null : index;
+    if (session.selectedHand == null) sound.lower();
+    else sound.lift();
     // The Lodestone and the Altar work on the stone in hand; every other relic mode is set aside.
     const mode = session.relicMode?.kind;
     if (mode && (session.selectedHand == null || (mode !== 'lodestone' && mode !== 'altar'))) session.relicMode = null;
@@ -431,6 +449,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     }
     session.selectedHand = null;
     session.selectedPos = session.selectedPos === pos ? null : pos;
+    if (session.selectedPos == null) sound.lower();
+    else sound.lift(true);
     paint();
   },
   seat(pos) {
@@ -480,10 +500,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   cancelCurate() {
     if (!session.curating) return;
     session.curating = null;
+    sound.setDown();
     paint();
   },
   openPile() {
     if (session.animating || !browsing() || introShowing()) return;
+    if (!session.bagOpen) sound.cloth();
     session.bagOpen = true;
     session.ledgerOpen = false;
     session.caseOpen = false;
@@ -493,11 +515,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   toggleBag() {
     if (session.animating || !browsing() || introShowing()) return;
     session.bagOpen = !session.bagOpen;
+    sound.cloth(!session.bagOpen);
     session.ledgerOpen = false;
     session.caseOpen = false;
     paint();
   },
   closeBag() {
+    if (session.bagOpen) sound.cloth(true);
     session.bagOpen = false;
     paint();
   },
@@ -506,10 +530,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
     session.caseOpen = false;
-    if (session.ledgerOpen) sound.page();
+    sound[session.ledgerOpen ? 'page' : 'setDown']();
     paint();
   },
   closeLedger() {
+    if (session.ledgerOpen) sound.setDown();
     session.ledgerOpen = false;
     paint();
   },
@@ -555,6 +580,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const offerType = game.shop?.stones[offer]?.type;
     if (!offerType || !game.bag.some((stone) => !hasEnhancement(stone, offerType))) return;
     session.picking = { kind: 'stone', offer };
+    sound.page();
     paint();
   },
   chooseStone(id) {
@@ -588,6 +614,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const item = game?.phase === 'shop' ? game.shop?.services[offer] : undefined;
     if (!item || item.sold) return;
     session.picking = { kind: 'service', offer, stoneId: null, color: null };
+    sound.page();
     paint();
   },
   chooseServiceStone(id) {
@@ -602,11 +629,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       // The Copper Alembic: the culled stone's first inscription is offered until another is chosen.
       ...(game?.relics.includes('the-copper-crucible') && kept.length ? { crucible: { inscription: kept[0], to: null } } : { crucible: undefined }),
     };
+    sound.lift();
     paint();
   },
   chooseServiceColor(color) {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
+    if (picking.color !== color) sound.flick();
     session.picking = { ...picking, color };
     paint();
   },
@@ -625,6 +654,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   cancelPick() {
     if (session.cutting) return;
+    if (session.picking) sound.setDown();
     session.picking = null;
     paint();
   },
@@ -634,6 +664,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const item = game.shop.engravings[offer];
     if (!item || item.sold) return;
     session.picking = { kind: 'engraving', offer, pos: null };
+    sound.page();
     paint();
   },
   chooseEngraving(pos) {
@@ -646,12 +677,15 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (id === 'wormhole' && picking.pos != null) {
       // The first end pressed again lets it go; any other point with no engraving takes the second.
       if (pos === picking.pos) session.picking = { kind: 'engraving', offer: picking.offer, pos: null, pair: null };
-      else if (wormholeSeats(game, picking.pos).includes(pos)) session.picking = { ...picking, pair: pos };
-      else return;
+      else if (wormholeSeats(game, picking.pos).includes(pos)) {
+        if (picking.pair !== pos) sound.lift(true);
+        session.picking = { ...picking, pair: pos };
+      } else return;
       paint();
       return;
     }
     if (game.engravings[pos]?.includes(id)) return;
+    if (picking.pos !== pos) sound.lift(true);
     session.picking = { kind: 'engraving', offer: picking.offer, pos };
     paint();
   },
@@ -684,6 +718,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!Number.isInteger(index)) return;
     session.selectedHand = kind === 'hand' ? index : null;
     session.selectedPos = kind === 'board' ? index : null;
+    sound.lift(kind === 'board');
     paint();
   },
   dragHover(pos) {
@@ -715,6 +750,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   dragEnd() {
     session.dragEndedAt = performance.now();
     if (!session.animating) {
+      // Released short of a point that will take it: the stone goes back where it was.
+      sound.lower();
       clearSelection();
       paint();
     }
@@ -729,7 +766,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.bagOpen = false;
     session.ledgerOpen = false;
     session.caseOpen = false;
-    sound.page();
+    sound.restock();
     paint();
     later(() => {
       session.restocking = false;
@@ -752,7 +789,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     speak(voice.line('examine'), 2000);
   },
   declined(reason) {
-    // Only for a price the purse cannot meet: nothing else has happened that he could comment on.
+    if (reason.startsWith('short')) sound.short();
+    else sound.refuse();
+    // He speaks only to a price the purse cannot meet: nothing else has happened that he could comment on.
     const now = performance.now();
     if (session.game?.phase !== 'shop' || !reason.startsWith('short') || now - session.lastShort < 2600) return;
     session.lastShort = now;
@@ -761,6 +800,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   cue(kind) {
     if (kind === 'arrive') sound.bell();
     else if (kind === 'measure') sound.ratchet();
+    else if (kind === 'climb') sound.stair(true);
+    else if (kind === 'descend') sound.stair(false);
     else if (kind === 'rare-ware') sound.acquire('rare');
     else if (kind === 'legendary-ware') sound.acquire('legendary');
     else sound.page();
@@ -785,6 +826,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || game.phase !== 'shop' || !browsing() || session.animating || session.record) return;
     session.leaving = true;
     session.backLine = null;
+    sound.depart();
     paint();
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     later(() => {
@@ -808,6 +850,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.bagOpen = false;
       session.ledgerOpen = false;
       paint();
+      // The new Measure's hand, drawn as the table comes back into view (after the dial has turned).
+      const hand = session.game?.hand.length ?? 0;
+      if (hand) later(() => sound.deal(hand), motionStill() ? 0 : 860);
     }, 520);
   },
   copyPlaylog() {
@@ -827,6 +872,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
+    sound.beyond();
     session.screen = 'play';
     session.shownScore = session.game.scoreExact || String(session.game.score);
     paint();
@@ -892,7 +938,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (round == null || !game) {
       if (session.inspect == null) return;
       session.inspect = null;
-      sound.page();
+      sound.setDown();
       paint();
       return;
     }
@@ -981,6 +1027,8 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
+  // A key is a touch as well: the sounds may begin.
+  if (!session.muted && !event.repeat) unlockAudio();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
   // first. A slider, a box to tick or a list is not typed into, and Escape still leaves the page.
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
@@ -1041,13 +1089,18 @@ window.addEventListener('keydown', (event) => {
     else if (session.sheetOpen) session.sheetOpen = false;
     else if (session.caseOpen) session.caseOpen = false;
     else if (session.inspect != null) session.inspect = null;
-    else if (session.bagOpen) session.bagOpen = false;
-    else if (session.ledgerOpen) session.ledgerOpen = false;
+    else if (session.bagOpen) {
+      session.bagOpen = false;
+      sound.cloth(true);
+      paint();
+      return;
+    } else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking) {
       if (session.cutting) return;
       session.picking = null;
     } else if (session.screen === 'play') return openMenu();
     else return;
+    sound.setDown();
     paint();
     return;
   }
@@ -1171,7 +1224,11 @@ if (session.debug) {
 paint();
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
-  playPrelude({ app: document.querySelector('#app') as HTMLElement, muted: session.muted, effects: session.settings.effects });
+  playPrelude({
+    app: document.querySelector('#app') as HTMLElement,
+    muted: session.muted,
+    effects: session.settings.effects,
+  });
 }
 
 let revealSerial = 0;
@@ -1199,6 +1256,8 @@ function advanceReveal(): void {
   clearRevealTimers();
   session.reveal = null;
   sound.cloth(true);
+  const hand = session.game?.hand.length ?? 0;
+  if (hand) later(() => sound.deal(hand), 300);
   paint();
 }
 
@@ -1333,7 +1392,7 @@ async function playAction(result: ActionResult) {
   const drawn = drawnRarity(prior, result);
   if (drawn) later(() => sound.draw(drawn), 150);
   if (kind === 'invert') {
-    // The Inverted World: the stones lift, turn half a circle and settle before anything scores.
+    // The Smaragdine Tablet: the stones lift, turn half a circle and settle before anything scores.
     const turning = view.invert();
     paint();
     await turning;
@@ -1452,7 +1511,7 @@ async function playAction(result: ActionResult) {
       mastery: { ...result.state.mastery },
     };
   }
-  settleAction(result);
+  settleAction(result, prior?.actions);
   // A line now two compatible stones and an open point: traced faintly, with a quiet harmonic.
   if (!score?.mills.length && result.motion.kind !== 'discard' && result.motion.to != null && session.game?.phase === 'playing') {
     const forming = formingLines(session.game, result.motion.to);
@@ -1464,7 +1523,8 @@ async function playAction(result: ActionResult) {
 }
 
 /** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
-function settleAction(result: ActionResult) {
+/** `before` is how many actions the Measure had before this one: the last-action sound plays on the step down to one. */
+function settleAction(result: ActionResult, before?: number) {
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   session.hurry = false;
@@ -1500,6 +1560,10 @@ function settleAction(result: ActionResult) {
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
+  // One action left, as control comes back: the last peg, once. Not when the action ended the Measure,
+  // and not again until the count has risen and come back down.
+  const game = session.game;
+  if (game?.phase === 'playing' && session.screen === 'play' && game.actions === 1 && (before ?? 0) > 1) later(() => { if (!session.animating) sound.lastAction(); }, 120);
   if (result.replayed) {
     sound.reveal('legendary', 2);
     view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);
@@ -2670,7 +2734,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       if (order.length >= count - 1) {
         const rest = Array.from({ length: count }, (_, index) => index).filter((index) => !order.includes(index));
         sound.page();
-        settle(arrangeBag(game, [...order, ...rest]), 'The Open Book · the bag is in your order');
+        settle(arrangeBag(game, [...order, ...rest]), 'The Cipher Manuscript · the bag is in your order');
         return;
       }
       session.relicMode = { kind: 'book', order };
@@ -2707,7 +2771,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         paint();
         return;
       }
-      settle(invertWorld(game), 'The Inverted World');
+      settle(invertWorld(game), 'The Smaragdine Tablet');
       return;
     case 'the-self-cutting-burin': {
       const [from, to, id] = arg.split(':');
@@ -2886,7 +2950,7 @@ function noteRefusal(game: GameState, pos: number) {
   if (!block) return;
   const until = performance.now() + 1800;
   session.entryNote = { pos, text: block.text, until };
-  sound.page();
+  sound.refuse();
   paint();
   window.setTimeout(() => {
     if (session.entryNote?.until === until) {

@@ -30,7 +30,7 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Equilibrium | 2 | +75 | +125 | once a Measure |
 | Perfect Ring | 1 | +300 | +350 | once a Measure |
 
-Restoration is no longer a penalty: Level I pays +15. The Tablet of Tongues still doubles a positive bonus at every level.
+Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
 ## The study bay
 
@@ -53,7 +53,7 @@ Restoration is no longer a penalty: Level I pays +15. The Tablet of Tongues stil
 - **Bought in order.** First, then Second, then Third. Each replaces the one before: a third breakthrough scores ×4, not ×2 × 3 × 4.
 - **On a line** (Simple, Linked, Restoration, Double, Exchange, Bridge), the breakthrough is the mill's first multiplier. It multiplies the whole mill, stones and formation bonus alike, before every other multiplier. A Double Mill applies it once to each of its lines, never twice to one.
 - **On a board formation** (Spectrum, Equilibrium, Perfect Ring), it multiplies the award after every other change to the award.
-- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Tablet of Tongues doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
+- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Corpus Hermeticum doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
 - Big scores stay exact: the bigint path multiplies in the same order.
 
 ## Relics, Omens and Afflictions
@@ -62,7 +62,7 @@ Restoration is no longer a penalty: Level I pays +15. The Tablet of Tongues stil
 | --- | --- |
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
 | The Keystone | A Bridge scores ×4 and raises Bridge one level after scoring, keeping practice. A Bridge breakthrough multiplies the line first, then the ×4. |
-| The Tablet of Tongues | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
+| The Corpus Hermeticum | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
 | Crown of Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
 | The False Geometry | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
 | The Great Forgetting | No formation bonus and no breakthrough this Measure. Practice is still earned. |

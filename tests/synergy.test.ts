@@ -304,7 +304,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(notes[0]).not.toContain('Mirrors');
     expect(notes[1]).toContain('Mirrors Gold');
     expect(hall.money.filter((gain) => gain.source === 'Gold')).toHaveLength(2);
-    expect(hall.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
+    expect(hall.money.filter((gain) => gain.source === 'The Chrysopoeia')).toHaveLength(1);
 
     // No Hall is needed to look ahead: a plain Stone before the Mirror has no nature, so it copies the Gold after it.
     const gilded = (relics: RelicId[]) => play([
@@ -315,7 +315,7 @@ describe('intrinsic and enhancement relics', () => {
     const plain = gilded(['gilded-lineage']);
     expect(plain.mills[0]?.parts.find((part) => part.stoneId === 'm')?.notes).toContain('Mirrors Gold');
     expect(plain.money.filter((gain) => gain.source === 'Gold').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
-    expect(plain.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
+    expect(plain.money.filter((gain) => gain.source === 'The Chrysopoeia')).toHaveLength(1);
     // Without the Hall the Mirror copies the nature only; the Gilded cut stays with the Gold.
     expect(plain.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['g']);
     // Hall of Mirrors lends the copied stone's inscriptions too, so the Mirror is Gilded as well.
@@ -342,7 +342,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(growth(restored)).toBe(3);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
-    expect(gilded.money.some((gain) => gain.source === 'The Serpent\'s Gold')).toBe(false);
+    expect(gilded.money.some((gain) => gain.source === 'The Chrysopoeia')).toBe(false);
   });
 
   it('gives The Last Word two extra activations per neighbor and stops there', () => {
@@ -491,7 +491,7 @@ describe('engravings and resonance relics', () => {
     expect(plainWeaver.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
   });
 
-  it('keeps The Long Road and Navid\'s Glass Bell apart and lets Harmonic Crown triple a legal pulse', () => {
+  it('keeps The Long Road and Mesmer\'s Harmonica apart and lets The Monochord triple a legal pulse', () => {
     const entries: [number, Stone][] = [
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
       [3, piece('d')], [4, piece('e')],
@@ -521,7 +521,7 @@ describe('engravings and resonance relics', () => {
     expect(echoed.relics).not.toContain('harmonic-crown');
   });
 
-  it('lets Harmonic Crown triple a Linked Mill\'s pulse, and lights it only when that pulse lands', () => {
+  it('lets The Monochord triple a Linked Mill\'s pulse, and lights it only when that pulse lands', () => {
     // Mill 0 stands; d and e close mill 1 through point 2, a Linked Mill on its own.
     const linked: [number, Stone][] = [[0, piece('a')], [1, piece('b')], [2, piece('c')], [3, piece('d')], [4, piece('e')]];
     const plain = play(linked, { previousCompleted: [0] });
@@ -663,7 +663,7 @@ describe('economy, color, and movement', () => {
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
     expect(scored.mills[0]?.factor).toBe(2);
     expect(scored.money.filter((gain) => gain.source === 'The Mint')).toHaveLength(1);
-    // Small Fortune doubles at ten stones or fewer.
+    // The Enneagram doubles at ten stones or fewer.
     const small = play(reds(['a', 'b', 'c']), {
       relics: ['small-fortune'],
       collection: Array.from({ length: 10 }, (_, index) => piece(String(index))),
@@ -811,7 +811,7 @@ describe('economy, color, and movement', () => {
     ], { engravings: marks, relics: ['isolation', 'small-fortune'] });
     // 100 × Void 3 × Onyx 3 × Lens 3 (base 100 is at least 60).
     expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'void')?.amount).toBe(2700);
-    // The Anchorite's Cell ×2 and Small Fortune ×2: (2700 + 10 + 10) × 4.
+    // The Anchorite's Cell ×2 and The Enneagram ×2: (2700 + 10 + 10) × 4.
     expect(scored.mills[0]?.factor).toBe(4);
     expect(scored.mills[0]?.exact).toBe('10880');
     // The Prodigy wants one highest stone: a tie for highest gives none.
@@ -1244,7 +1244,7 @@ describe('extreme builds', () => {
       [1, piece('b')],
       [2, piece('c')],
     ], { relics: ['gilded-lineage', 'crownless-fortune'], money: 7 });
-    expect(merchant.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
+    expect(merchant.money.filter((gain) => gain.source === 'The Chrysopoeia')).toHaveLength(1);
     expect(merchant.money.filter((gain) => gain.source === 'Gilded')).toHaveLength(1);
     expect(merchant.mills[0]?.flats.find((flat) => flat.relic === 'crownless-fortune')?.amount).toBe(35);
   });
@@ -1257,7 +1257,7 @@ describe('extreme builds', () => {
     });
     // Quartz 15 × Simple IV.
     expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
-    // Simple IV is 0 + 3 × 30 = 90, doubled by The Tablet of Tongues; The Grand Design 40 × two formations seen.
+    // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × two formations seen.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);

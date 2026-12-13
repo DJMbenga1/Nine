@@ -13,7 +13,7 @@
  *     named, so a Double Mill (or a Triple) earns one Double Mill practice;
  *   - each Spectrum, Equilibrium and Perfect Ring award: one practice each, so two rings closed at once
  *     earn two.
- * Resonance, the Returning Note, Navid's Glass Bell and every other extra activation score points but complete
+ * Resonance, the Returning Note, Mesmer's Harmonica and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an
  * award an Omen forbids (The Unison, The Unclosed Ring), completed nothing either. The False Geometry
  * and The Great Forgetting change what a formation is worth, not whether it was made: it still earns

@@ -12,7 +12,7 @@ Relics that bring a nature transform the lowest-value eligible plain Stone, pres
 
 | Relic | New rule |
 | --- | --- |
-| The Tripod | Two disjoint standing mills double direct mills. Three quadruple them. |
+| The Delphic Tripod | Two disjoint standing mills double direct mills. Three quadruple them. |
 | Gilded Lineage | Converts a plain Stone to Gold on arrival. |
 | Redoubled | Converts a plain Stone to Ruby on arrival. |
 | Second Life | Converts a plain Stone to Ember and returns the first two departing Embers per Measure. Sanctuary takes priority. |
@@ -47,7 +47,7 @@ All permanent growth lasts for the current Attempt. The rack shows accumulated b
 | The Furnace | Uncommon | When an Ember burns out, split its base value as permanent growth between its two companions in the first mill it scored. Turn a plain Stone into an Ember on arrival. |
 | Royal Blood | Uncommon | When an innate Ruby grows from its ability, another Ruby gains half that growth, rounded down. Turn up to two plain Stones into Rubies on arrival. |
 | King’s Decree | Rare | A Crown also doubles its mill if another completed mill stands beside it. Turn a plain Stone into a Crown on arrival. |
-| Looking Glass | Uncommon | A Mirror uses the higher of its base value and that of the stone it copies. Turn a plain Stone into a Mirror on arrival. |
+| Dee's Black Mirror | Uncommon | A Mirror uses the higher of its base value and that of the stone it copies. Turn a plain Stone into a Mirror on arrival. |
 | The Common Man | Common | Begin each Measure with one extra action per five innate plain Stones in your collection. |
 | The Ferryman | Rare | Once per Measure, move to any open, nonadjacent point. A normal glide does not spend the crossing. Color rules still apply. |
 | Secret Passage | Uncommon | You may slide between opposite points on the same ring. Color and binding rules still apply. |

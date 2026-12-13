@@ -8,7 +8,7 @@ About 12,700 Attempts and ceilings, and 11,500 Measures replayed under forced Om
 
 1. **The danger is almost all at the Ninth.** Practitioners who shop keep Measures I to VIII with about half their actions unspent, and lose 0–4% of those who reach each one. Then 4–14% fall at IX.
 2. **Buying every relic is a winning plan.** Relics cost $5 whatever their rarity, with no limit. A practitioner who buys every relic it is offered, without weighing one, holds 17 by the Ninth and wins 69–84%.
-3. **Rarity runs backwards.** The median rare relic adds less than the median common. Twelve relics, eleven rares and a legendary, did nothing for a practitioner who doesn't build around them. Small Fortune cannot trigger with a 15-stone bag.
+3. **Rarity runs backwards.** The median rare relic adds less than the median common. Twelve relics, eleven rares and a legendary, did nothing for a practitioner who doesn't build around them. The Enneagram cannot trigger with a 15-stone bag.
 4. **Most challenges are decoration.** Lesser and Greater Omens never threaten a Measure. Final Omens decide the Ninth, and they are very uneven: The Hollow and The Ninth Seal end about a quarter of the Ninths a careful shopper faces, The Black Sun one in twenty. Of the eight Affliction kinds, only Sealed Point, Seal and Dormancy cost anything.
 
 Recommendations are at the end. Each is a change to one table or one rule, and the lab can check it before people play it.
@@ -179,9 +179,9 @@ Each relic was given to the practitioner before Measure I, and every Measure was
 | Hall of Mirrors | rare | +0% | +0% | +0% | +0% | **+0%** | 81% |  |
 | The Last Word | legendary | +0% | +0% | +0% | +0% | **+0%** | 79% |  |
 | The Inheritance | rare | +0% | +0% | +0% | +0% | **+0%** | 80% |  |
-| Harmonic Crown | rare | +0% | +0% | +0% | +0% | **+0%** | 81% | +0% |
+| The Monochord | rare | +0% | +0% | +0% | +0% | **+0%** | 81% | +0% |
 | The Bargain | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +8% |
-| Small Fortune | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +0% |
+| The Enneagram | rare | +0% | +0% | +0% | +0% | **+0%** | 80% | +0% |
 | The Wild Court | rare | +0% | +0% | +0% | +0% | **+0%** | 76% | +2% |
 | The Colorless Crown | rare | +0% | +0% | +0% | +0% | **+0%** | 76% |  |
 
@@ -191,7 +191,7 @@ Each relic was given to the practitioner before Measure I, and every Measure was
 - **The plain-stone commons are enormous early and fade late.** The Unremarkable, The Hermit, The Unadorned (all common), Brotherhood and Monochrome add 60–100% to Measure I. That is before a practitioner has bought anything, and by IX it is under 10%. Being common, they are offered most often. Early power matters less here because I–III are easy anyway. Still, a first relic that doubles the Measure makes every other first purchase look poor.
 - **The income commons are among the best for a buyer who spends.** The Mint and Merchant's Coin earn nothing in one Measure, so the rollout shoppers never bought them (0 of 582 offers). Over a whole Attempt, for `newcomer`, who turns every dollar into another relic, they add 26–30% late. They lift its rate of keeping every target from 78% to 92%, the highest of any relic. For `casual` they add 7–9%.
 - **Rarity runs backwards.** The median late gain is +13% for commons, +12% for uncommons, +3% for rares and +12% for legendaries. Rares are offered 17% of the time and cost the same $5.
-- **Twelve relics did nothing for `newcomer`** (under 2%): Chromatic Bridge, The Ninth Bell, The Rosetta Stone, Crown of Rings, Hall of Mirrors, The Last Word, The Inheritance, Harmonic Crown, The Bargain, Small Fortune, The Wild Court and The Colorless Crown. Most are build-arounds: they need Perfect Rings, Mirrors, Eternals, natural prismatic stones, two wild stones in one mill, mastery above I, Linked resonance or bought stones. A practitioner who doesn't plan for them gets nothing, and a person who does may get a lot (see the caveats). For `casual`, who buys services and studies, The Bargain and The Rosetta Stone add 8%. Small Fortune, Crown of Rings, Harmonic Crown and The Ninth Bell stayed at nothing for `casual` too. Hall of Mirrors, The Last Word, The Inheritance and The Colorless Crown rated 0% every time the rollout shoppers were offered them. One is dead whatever the plan: **Small Fortune** needs nine or fewer stones, and every starting bag holds 15, so it does nothing until six culls ($24).
+- **Twelve relics did nothing for `newcomer`** (under 2%): Chromatic Bridge, The Ninth Bell, The Rosetta Stone, Crown of Rings, Hall of Mirrors, The Last Word, The Inheritance, The Monochord, The Bargain, The Enneagram, The Wild Court and The Colorless Crown. Most are build-arounds: they need Perfect Rings, Mirrors, Eternals, natural prismatic stones, two wild stones in one mill, mastery above I, Linked resonance or bought stones. A practitioner who doesn't plan for them gets nothing, and a person who does may get a lot (see the caveats). For `casual`, who buys services and studies, The Bargain and The Rosetta Stone add 8%. The Enneagram, Crown of Rings, The Monochord and The Ninth Bell stayed at nothing for `casual` too. Hall of Mirrors, The Last Word, The Inheritance and The Colorless Crown rated 0% every time the rollout shoppers were offered them. One is dead whatever the plan: **The Enneagram** needs nine or fewer stones, and every starting bag holds 15, so it does nothing until six culls ($24).
 - **Brotherhood is the strongest relic for a careful shopper.** Every mill of stones with no inscriptions scores ×2. `casual`, who buys few inscriptions, scored 61% more late with it, more than with the Hourglass.
 - **The Hoarder** (+5 a mill for each stone above 15) starts at nothing with a 15-stone bag.
 
@@ -317,8 +317,8 @@ Together, on fresh seeds: `newcomer` 60%, `casual` 63%, `expert` 88%, nobody wit
 - The Hourglass: +3 → +2 actions, which should still leave it among the strongest rares.
 - The plain-stone commons, which double Measure I before anything is bought: The Unremarkable +30 → +15, The Unadorned +15 → +10, The Hermit +3 → +2 a point.
 - Brotherhood: drop "or when none of them has one", or make it rare. As written it doubles nearly every early mill, and every late one for a shopper who doesn't inscribe.
-- Small Fortune: "nine or fewer" → "twelve or fewer" stones (three culls), so it can trigger at all. The Hoarder: count from 12, not 15.
-- The build-around rares (The Ninth Bell, Crown of Rings, Harmonic Crown, Hall of Mirrors, The Last Word, The Inheritance, The Colorless Crown, The Wild Court, Chromatic Bridge): give each a small effect that works without its build. A rare that pays nothing until planned for sits beside a common that pays at once, at the same $5.
+- The Enneagram: "nine or fewer" → "twelve or fewer" stones (three culls), so it can trigger at all. The Hoarder: count from 12, not 15.
+- The build-around rares (The Ninth Bell, Crown of Rings, The Monochord, Hall of Mirrors, The Last Word, The Inheritance, The Colorless Crown, The Wild Court, Chromatic Bridge): give each a small effect that works without its build. A rare that pays nothing until planned for sits beside a common that pays at once, at the same $5.
 
 **6. Make movement Afflictions matter, or weight the draw away from them.** Severance, Binding, Fracture and Instability cost nothing, because nine actions in ten are placements.
 - Either let the generator favour Sealed Point, Seal and Dormancy at severe and final, or deal the movement kinds only paired with a sealing kind.

@@ -464,7 +464,7 @@ describe('breakthroughs', () => {
     });
     const mill = scored.mills[0];
     expect(mill.formation).toBe('restoration');
-    // Restoration IX is 15 + 8 × 40 = 335; the Tablet of Tongues doubles it to 670.
+    // Restoration IX is 15 + 8 × 40 = 335; the Corpus Hermeticum doubles it to 670.
     expect(mill.flats.find((flat) => flat.label === 'Restoration')?.amount).toBe(670);
     expect(mill.multipliers.map((m) => m.label)).toEqual(['Restoration Breakthrough ×3', 'Palimpsest ×2']);
     // (370 + 670) × 3 × 2.

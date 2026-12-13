@@ -73,7 +73,7 @@ export interface ScoreQuery {
   finalAction?: boolean;
   /**
    * What happened. An event scores without a stone being placed or slid: The Sacrificial Altar, The
-   * Inverted World and The Great Work. It is neither a placement nor a slide.
+   * The Smaragdine Tablet and The Great Work. It is neither a placement nor a slide.
    */
   action: 'place' | 'move' | 'event';
   movedStoneId: string | null;
@@ -138,7 +138,7 @@ export interface ScoreQuery {
   /** This Measure's Auspices that have not acted yet. */
   auspices?: readonly Auspice[];
 
-  /** Lines an event scores again, whatever stood before it: The Sacrificial Altar, The Inverted World. */
+  /** Lines an event scores again, whatever stood before it: The Sacrificial Altar, The Smaragdine Tablet. */
   forced?: readonly number[];
   /** Stones that slid together in one action, each with where it left and arrived: The Procession. */
   convoy?: readonly { id: string; from: number; to: number }[];
@@ -822,11 +822,11 @@ function testamentRun(query: ScoreQuery, eligible: readonly number[], geometry: 
   return next.length >= 3 ? { run: [], fires: true } : { run: next, fires: false };
 }
 
-/** Inscriptions whose scoring effects The Wedding Vessel lets the three stones share. */
+/** Inscriptions whose scoring effects The Chymical Wedding lets the three stones share. */
 const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden'];
 
 /**
- * The Wedding Vessel: a line of three stones of three different innate types shares the scoring
+ * The Chymical Wedding: a line of three stones of three different innate types shares the scoring
  * effects of every inscription on it. Nothing is copied onto a stone, and whether the line forms is
  * read before any of this. The Black Sun silences the natures and The Unread Marks the inscriptions.
  */
@@ -1264,7 +1264,7 @@ export function disjointTriple(
 }
 
 /**
- * A line that joins the standing structure, as Harmonic Crown, the Harmonic Seal and the old Linked
+ * A line that joins the standing structure, as The Monochord, the Harmonic Seal and the old Linked
  * Mill read it: a Linked Mill, a Bridge, or an Exchange whose new line touches a mill still standing.
  */
 export function linksStanding(mill: Pick<MillBreakdown, 'formation' | 'linked'>): boolean {
@@ -1620,7 +1620,7 @@ interface Contribution {
   formation: DirectFormation;
   alone: boolean;
   prodigies: ReadonlySet<string>;
-  /** Inscriptions The Wedding Vessel lets this stone use as its own. */
+  /** Inscriptions The Chymical Wedding lets this stone use as its own. */
   wed?: readonly StoneType[] | null;
   /** Stones whose Worn Sandal points this action has spent. Absent on activations that cannot spend them. */
   sandal?: Set<string>;
@@ -1650,7 +1650,7 @@ function contribute(
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
   if (context.source === 'echo') notes.push('Echo');
   else if (context.retrigger && context.source !== 'direct') notes.push(context.source === 'testament' ? `Scores again (${RELIC_DEFS['the-chromatic-testament'].name})` : 'Scores again');
-  // The Wedding Vessel: an inscription the stone does not carry, used as its own in this mill.
+  // The Chymical Wedding: an inscription the stone does not carry, used as its own in this mill.
   const wed = (type: StoneType) => !rules.inscriptions && !cut(query, stone, type) && !!context.wed?.includes(type);
   const has = (type: StoneType) => cut(query, stone, type) || wed(type);
   const named = (type: StoneType, note: string) => {
@@ -1830,7 +1830,7 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: cut(query, stone, 'ruby') ? 3 : 0,
-    // A Pearl grows most in a Restoration. Hesper's Pearl triples an innate Pearl's growth; a Mirror copying one grows as it always does.
+    // A Pearl grows most in a Restoration. The Rubedo triples an innate Pearl's growth; a Mirror copying one grows as it always does.
     innate: context.ability === 'ruby'
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
       : 0,
@@ -1841,7 +1841,7 @@ function contribute(
 /** The Lens: ×2 from this base value, ×3 from the higher. */
 const LENS = { low: 30, high: 60 } as const;
 
-/** The Gambler rolls ×3 one time in this many. */
+/** Cardano's Dice rolls ×3 one time in this many. */
 export const GAMBLER_ODDS = 3;
 
 /**
@@ -2371,7 +2371,7 @@ function transmit(
   const stone = query.board[position];
   const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
   let used = retention + (conductor ? 30 : 0) + (amethyst ? 30 : 0);
-  // The Waning Moon halves retention after every bonus to it, The Perpetual Lamp included. Flat additions stay.
+  // The Waning Moon halves retention after every bonus to it, Rosenkreutz's Lamp included. Flat additions stay.
   const waning = sup(query).waning;
   const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
   return {

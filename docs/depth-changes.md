@@ -112,7 +112,7 @@ Auspices unless a test lays them.
 | The Unadorned | +10 | +15 |
 | The Lapidary | +10 base | +15 base |
 | Ancient Foundation | +3 per action | +6 |
-| Small Fortune | ×2 at 13 stones or fewer | at 10 or fewer |
+| The Enneagram | ×2 at 13 stones or fewer | at 10 or fewer |
 | The Hoarder | +5 per stone above 10 | +3 per stone |
 | The Mint | $1 per new color | $2 |
 | The Wild Court | ×3 with exactly two wilds | ×2 with one wild, ×4 with two or more |

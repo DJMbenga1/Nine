@@ -1652,14 +1652,14 @@ export function buyAction(state: GameState): ActionResult {
   };
 }
 
-/** The stones The Open Book shows: the next three in the bag, top first. Empty without it. */
+/** The stones The Cipher Manuscript shows: the next three in the bag, top first. Empty without it. */
 export function openPages(state: GameState): Stone[] {
   if (state.phase !== 'playing' || !activeRelics(state).includes('the-open-book')) return [];
   return state.bag.slice(0, 3);
 }
 
 /**
- * The Open Book: put the next stones of the bag in a new order, once a Measure. `order` lists the
+ * The Cipher Manuscript: put the next stones of the bag in a new order, once a Measure. `order` lists the
  * shown stones by their current place, top first, e.g. [2, 0, 1]. No draw, no action.
  */
 export function arrangeBag(state: GameState, order: readonly number[]): ActionResult {
@@ -1997,7 +1997,7 @@ export function sacrificeStone(state: GameState, handIndex: number, millId: numb
 }
 
 /**
- * The Inverted World, read without changing anything: every stone turned half a circle about the
+ * The Smaragdine Tablet, read without changing anything: every stone turned half a circle about the
  * board's center, what that would score, and why it may not be done. Engravings, Auspices and
  * Afflictions stay where they are.
  */
@@ -2039,7 +2039,7 @@ function inverseTenure(state: GameState, map: readonly number[], board: readonly
 }
 
 /**
- * The Inverted World: once a Measure, for no action, every stone turns half a circle about the
+ * The Smaragdine Tablet: once a Measure, for no action, every stone turns half a circle about the
  * board's center. Every line standing afterward scores once, in its new place, as one event.
  */
 export function invertWorld(state: GameState): ActionResult {
@@ -2139,7 +2139,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
 interface CommitOptions {
-  /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Inverted World, The Great Work. */
+  /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Smaragdine Tablet, The Great Work. */
   event?: boolean;
   /** Lines an event scores again whatever stood before it. */
   forced?: number[];
@@ -3025,7 +3025,7 @@ export function markedBy(measure: MeasureChallenge): { points: number[]; edges: 
   return { points: [...points].sort((a, b) => a - b), edges: [...measure.severed, ...(measure.discord ?? [])] };
 }
 
-/** The Measure's base actions, with Joost's Hourglass and the Automaton. Omens and The Piece of Eight are added by beginRound. */
+/** The Measure's base actions, with Flamel's Hourglass and the Automaton. Omens and The Piece of Eight are added by beginRound. */
 function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[], round: number): number {
   const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
   return actionsForRound(round) + bonus - (instrumentId === 'automaton' ? 1 : 0);

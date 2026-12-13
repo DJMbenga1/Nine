@@ -259,7 +259,7 @@ export function buildSignals(state: GameState): TagWeights {
     if (innate !== 'stone') add(signals, STOCK_TAGS[innate], 0.4);
     if (stone.color === 'prismatic') add(signals, { wild: 1 }, 0.5);
   }
-  // Mastery as a whole, for wares that use any mastery (Quartz, The Tablet of Tongues).
+  // Mastery as a whole, for wares that use any mastery (Quartz, The Corpus Hermeticum).
   const levels = Object.values(state.mastery).reduce((sum, level) => sum + Math.max(0, level - 1), 0);
   add(signals, { mastery: 1 }, levels / 10);
   // The collection's shape.

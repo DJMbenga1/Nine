@@ -3770,6 +3770,9 @@ body.debug-on .den-side { right: 276px; }
 .page.single .c-entry .flavor { margin: 5px 0 0; font-family: var(--flavor); font-size: 14.5px; font-style: italic; line-height: 1.4; color: var(--umber); }
 .traditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 18px; margin: 14px 0; }
 .traditions.lineage { grid-template-columns: 1fr; gap: 22px; }
+/* The board's resistance, at the head of the Omens page: set apart, in the voice of the flavor lines. */
+.resistance { margin: 4px 0 18px; padding: 2px 0 2px 16px; border-left: 2px solid var(--oxblood); font-family: var(--flavor); font-style: italic; color: var(--lacquer); }
+.resistance p { margin: 0 0 8px; line-height: 1.45; }
 .tradition { position: relative; padding: 14px 14px 12px; border: 1px solid rgba(59, 42, 29, 0.45); box-shadow: 3px 3px 0 var(--shade-soft); background-color: rgba(255, 248, 230, 0.35); }
 .tradition-mark { position: absolute; top: -13px; left: 12px; padding: 0 8px; background-color: var(--bone); font-family: var(--display); font-size: 19px; color: var(--oxblood); }
 .tradition h4 { margin: 4px 0 2px; font-family: var(--display); font-size: 18px; font-weight: 400; color: var(--lacquer); }
@@ -4544,7 +4547,7 @@ body.debug-on .den-side { right: 276px; }
 .prelude-skip { position: absolute; right: 1.6%; bottom: 0.8%; font-size: 12px; padding: 4px 14px 3px; opacity: 0.6; }
 .prelude-skip:hover, .prelude-skip:focus-visible { opacity: 1; }
 
-/* ───────── The thirty: relic keys, the lines a relic draws, The Inverted World ───────── */
+/* ───────── The thirty: relic keys, the lines a relic draws, The Smaragdine Tablet ───────── */
 
 /* The relic keys sit under the board, clear of the frame, in a narrow brass tray. */
 .relic-tray {
@@ -4600,7 +4603,7 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .relic-line.preview path { opacity: 0.55; stroke-dasharray: 1.2 1.6; animation: march 900ms steps(6) infinite; }
 .line-notch { stroke-width: 0.75; stroke-linecap: round; }
 
-/* The Inverted World's preview: each stone faint where it would stand; a refused point ringed. */
+/* The Smaragdine Tablet's preview: each stone faint where it would stand; a refused point ringed. */
 .invert-ghosts { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 /* Looking Glass: the stone across the board, shown pale and turned about on the empty glass. */
 .reflections { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
