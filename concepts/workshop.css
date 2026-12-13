@@ -567,3 +567,303 @@ body { margin: 0; overflow: hidden; background-color: var(--lacquer); }
 }
 .printed .reading-rule { font-size: 17.5px; }
 .auto-carry { right: 24px; bottom: 10px; }
+
+.mk-stage .scene.front { z-index: 2; pointer-events: none; }
+
+/* ───────────── V. The Lantern Souk ───────────── */
+
+.lantern { position: absolute; z-index: 2; width: 0; height: 0; }
+.lantern-art { position: absolute; left: calc(var(--s) * -27px); top: calc(var(--s) * -27px); width: calc(var(--s) * 54px); height: calc(var(--s) * 54px); }
+.lantern-art > svg, .lantern-art > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.lantern-tag {
+  position: absolute;
+  top: calc(var(--s) * 96px + 6px);
+  left: 0;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 10px 3px;
+  line-height: 1.1;
+  white-space: nowrap;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 1.5px solid var(--lacquer);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-size: 14.5px;
+  box-shadow: 2px 3px 0 rgba(23, 18, 13, 0.5);
+}
+.lantern-tag b:first-child { font-weight: 400; }
+.lantern-tag .sum { font-size: 17px; color: var(--oxblood); }
+.lantern.focus .lantern-tag { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.lantern.focus .lantern-tag .sum { color: var(--lacquer); }
+
+.caravan {
+  position: absolute;
+  z-index: 3;
+  left: 26px;
+  top: 124px;
+  width: 212px;
+  box-sizing: border-box;
+  padding: 12px 14px 14px;
+  text-align: center;
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  border: 3px solid var(--lacquer);
+  outline: 1px solid var(--brass);
+  outline-offset: -8px;
+  color: var(--bone);
+  box-shadow: 4px 6px 0 rgba(23, 18, 13, 0.55);
+}
+.caravan::before, .caravan::after { content: ""; position: absolute; top: -44px; width: 2px; height: 42px; background-color: var(--brass); }
+.caravan::before { left: 30px; }
+.caravan::after { right: 30px; }
+.caravan .eyebrow-s { color: var(--gilt); }
+.caravan-measure { font-family: var(--label); font-size: 30px; line-height: 1.05; margin-top: 4px !important; }
+.caravan .eph-title, .alembic .formula .eph-title { font-family: var(--text); font-style: italic; font-size: 17px; }
+.caravan .omen-marks { text-align: left; }
+.caravan .omen-marks li { font-size: 14.5px; }
+.caravan .omen-marks .aff-icon, .board-marks .aff-icon { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bone); }
+
+.souk-keeper { position: absolute; z-index: 1; left: 40px; top: 410px; width: 250px; height: 270px; overflow: hidden; }
+.souk-keeper .trader-art { width: 250px; height: 297px; }
+.souk-speech { left: 238px; top: 418px; width: 186px; }
+.souk-speech::after { left: -9px; top: 28px; rotate: 135deg; }
+
+.pan { position: absolute; z-index: 2; width: 0; height: 0; }
+.pan .coins { position: absolute; left: -22px; top: -70px; width: 44px; height: 73px; display: block; }
+.pan p { position: absolute; top: 34px; left: 0; translate: -50% 0; padding: 4px 12px 5px; white-space: nowrap; text-align: center; line-height: 1; background-color: var(--lacquer); border: 1px solid var(--brass); }
+.pan p .sum { display: block; font-size: 26px; color: var(--gilt); }
+.pan p span { font-style: italic; font-size: 14px; color: var(--vellum); }
+.pan .weight {
+  position: absolute;
+  left: -32px;
+  top: -44px;
+  width: 64px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background-color: var(--brass);
+  background-image: var(--tex-brass);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+.pan .weight .sum { font-size: 21px; color: var(--lacquer); padding-top: 6px; }
+
+.reading.silk {
+  left: 1088px;
+  top: 112px;
+  width: 322px;
+  padding: 26px 24px 30px;
+  background-color: var(--oxblood);
+  background-image: none;
+  border-left: 3px solid var(--lacquer);
+  border-right: 3px solid var(--lacquer);
+  color: var(--bone);
+}
+.reading.silk::before { content: ""; position: absolute; left: -18px; right: -18px; top: -14px; height: 12px; border-radius: 6px; background-color: var(--brass); border: 2px solid var(--lacquer); }
+.reading.silk::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: -20px; height: 20px; background-color: var(--gilt); clip-path: polygon(0 0, 100% 0, 100% 40%, 95% 100%, 90% 40%, 85% 100%, 80% 40%, 75% 100%, 70% 40%, 65% 100%, 60% 40%, 55% 100%, 50% 40%, 45% 100%, 40% 40%, 35% 100%, 30% 40%, 25% 100%, 20% 40%, 15% 100%, 10% 40%, 5% 100%, 0 40%); }
+.silk .reading-kind { color: var(--vellum); }
+.silk .reading-kind > span:first-child, .silk .rtag { color: var(--gilt); }
+.silk h2 { font-size: 29px; padding-right: 78px; min-height: 62px; }
+.silk .reading-art { position: absolute; right: 20px; top: 22px; width: 68px; height: 72px; }
+.silk .reading-rule { font-size: 17px; line-height: 1.38; }
+.silk .sum.big { color: var(--gilt); }
+.silk .short { color: var(--vellum); }
+
+.souk-bar { position: absolute; z-index: 3; left: 312px; right: 24px; bottom: 14px; display: flex; align-items: center; gap: 16px; }
+.souk-bar .carry { position: static; }
+
+/* ───────────── VI. The Séance ───────────── */
+
+.station { position: absolute; z-index: 2; width: 0; height: 0; }
+.station-art {
+  position: absolute;
+  left: -44px;
+  top: -44px;
+  width: 88px;
+  height: 88px;
+  box-sizing: border-box;
+  padding: 13px;
+  border-radius: 50%;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  box-shadow: 0 0 0 4px var(--vellum), 0 0 0 6px var(--umber);
+}
+.station-art > svg, .station-art > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.station-name { position: absolute; top: 54px; left: 0; translate: -50% 0; white-space: nowrap; font-family: var(--label); font-size: 16px; color: var(--lacquer); }
+.station > .sum { position: absolute; top: 75px; left: 0; translate: -50% 0; font-size: 20px; color: var(--oxblood); }
+
+.planchette { position: absolute; z-index: 3; width: 200px; height: 250px; margin: -84px 0 0 -100px; rotate: -9deg; transform-origin: 100px 84px; }
+.planchette svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(5px 8px 0 rgba(23, 18, 13, 0.45)); }
+.planchette-price { position: absolute; left: 0; right: 0; top: 150px; text-align: center; }
+.planchette-price .sum { font-size: 30px; color: var(--gilt); }
+
+.board-centre { position: absolute; z-index: 2; left: 350px; top: 462px; width: 380px; text-align: center; color: var(--lacquer); }
+.board-measure { font-family: var(--label); font-size: 42px; line-height: 1.05; margin-top: 2px !important; }
+.board-head { font-style: italic; font-size: 18px; margin-bottom: 8px !important; }
+.board-marks { display: flex; justify-content: center; gap: 4px 16px; flex-wrap: wrap; margin-bottom: 12px !important; }
+.board-marks li { font-size: 15px; }
+.key.goodbye { position: absolute; z-index: 2; left: 540px; top: 752px; translate: -50% 0; font-size: 17px; }
+
+.portrait { position: absolute; z-index: 2; left: 1150px; top: 18px; width: 210px; margin: 0; text-align: center; }
+.portrait-oval {
+  position: relative;
+  width: 172px;
+  height: 214px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--vellum);
+  border: 9px solid var(--brass);
+  outline: 3px solid var(--lacquer);
+  box-shadow: 5px 7px 0 rgba(23, 18, 13, 0.5);
+}
+.portrait-oval .trader-art { position: absolute; left: -24px; top: 14px; width: 220px; height: 261px; filter: sepia(0.8); }
+.portrait figcaption { position: relative; display: inline-block; margin-top: -10px; padding: 2px 12px 3px; background-color: var(--brass); background-image: var(--tex-brass); border: 1.5px solid var(--lacquer); color: var(--lacquer); font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; }
+.seance-speech { left: 1064px; top: 298px; width: 350px; }
+.seance-speech::after { left: 170px; top: -9px; rotate: -135deg; }
+
+.reading.mourning {
+  left: 1062px;
+  top: 392px;
+  width: 354px;
+  padding: 24px 26px 22px;
+  border: 10px solid var(--lacquer);
+  box-shadow: inset 0 0 0 4px var(--bone), inset 0 0 0 5.5px var(--gilt), 5px 7px 0 rgba(23, 18, 13, 0.5);
+}
+.mourning h2 { font-size: 30px; padding-right: 74px; min-height: 62px; }
+.mourning .reading-art { position: absolute; right: 20px; top: 20px; width: 66px; height: 70px; }
+.mourning .reading-rule { font-size: 17px; line-height: 1.38; }
+
+.seance-bar { position: absolute; z-index: 3; left: 56px; right: 24px; bottom: 10px; display: flex; align-items: center; gap: 18px; }
+.seance-bar .carry { position: static; }
+
+/* ───────────── VII. The Grimoire ───────────── */
+
+.tabs { position: absolute; z-index: 1; left: 150px; top: 2px; display: flex; gap: 10px; }
+.tab { padding: 5px 14px 14px; border: 2px solid var(--lacquer); border-bottom: 0; border-radius: 7px 7px 0 0; color: var(--bone); font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; cursor: pointer; }
+.tab b { font-family: var(--figure); font-weight: 700; font-size: 15px; color: var(--gilt); margin-left: 3px; }
+.tab.t0 { background-color: var(--lapis); }
+.tab.t1 { background-color: var(--verdigris); }
+.tab.t2 { background-color: var(--umber); }
+
+.leaf { position: absolute; z-index: 2; left: 112px; top: 62px; width: 560px; color: var(--lacquer); }
+.leaf-title { margin: 0; padding-bottom: 44px; font-family: var(--label); font-weight: 400; font-size: 29px; line-height: 1.1; text-align: center; color: var(--oxblood); }
+.gr-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gr-entry { position: relative; height: 98px; display: grid; grid-template-columns: 80px auto 1fr auto; align-items: center; gap: 16px; }
+.gr-art { width: 80px; height: 80px; box-sizing: border-box; padding: 10px; background-color: var(--lapis); border: 3px solid var(--gilt); outline: 1px solid var(--lacquer); }
+.gr-art > svg, .entry-art > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.gr-text b { display: block; font-family: var(--label); font-weight: 400; font-size: 24px; line-height: 1.05; }
+.gr-text small { display: block; margin-top: 5px; font-family: var(--label); font-size: 13.5px; letter-spacing: 0.08em; color: var(--umber); }
+.gr-text small i { font-family: var(--text); font-size: 15px; letter-spacing: 0; }
+.gr-leader { height: 0; margin-top: 18px; border-bottom: 2px dotted var(--umber); }
+.gr-entry > .sum { font-size: 27px; }
+.gr-entry.focus .gr-text b, .gr-entry.focus > .sum { color: var(--oxblood); }
+.gr-entry.focus .gr-art { border-color: var(--oxblood); }
+.manicule { position: absolute; left: -50px; top: 50%; width: 44px; height: 21px; translate: 0 -50%; display: block; }
+
+.folio-art { position: absolute; z-index: 2; left: 812px; top: 106px; width: 158px; height: 158px; }
+.folio-art > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.margin-keeper { position: absolute; z-index: 2; left: 1190px; top: 64px; width: 150px; height: 178px; }
+.margin-keeper .trader-art { width: 100%; height: 100%; }
+.banderole {
+  position: absolute;
+  z-index: 3;
+  left: 1036px;
+  top: 248px;
+  width: 330px;
+  box-sizing: border-box;
+  padding: 5px 34px 7px;
+  text-align: center;
+  background-color: var(--vellum);
+  border-top: 2px solid var(--lacquer);
+  border-bottom: 2px solid var(--lacquer);
+  color: var(--lacquer);
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.1;
+  rotate: -3deg;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+}
+
+.reading.folio { left: 784px; top: 326px; width: 556px; padding: 0; background: none; }
+.folio h2 { font-size: 42px; margin: 4px 0 10px; }
+.folio .reading-rule { font-size: 19.5px; line-height: 1.42; }
+.folio .reading-rule::first-letter { float: left; margin: 4px 8px 0 0; padding: 4px 8px 2px; background-color: var(--oxblood); color: var(--gilt); font-family: var(--label); font-size: 50px; line-height: 0.9; }
+.folio-measure { position: absolute; z-index: 2; left: 784px; top: 664px; width: 556px; padding-top: 12px; border-top: 2px solid var(--oxblood); color: var(--lacquer); }
+.folio-head { font-style: italic; font-size: 17px; }
+.inline-marks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 10px !important; }
+.inline-marks li { font-size: 15.5px; }
+
+.grimoire-bar { position: absolute; z-index: 3; left: 70px; right: 40px; bottom: 6px; display: flex; align-items: center; gap: 18px; }
+.grimoire-bar .purse-s .coins { width: 28px; height: 46px; }
+.grimoire-bar .purse-s .sum.big { font-size: 28px; }
+
+/* ───────────── VIII. The Alembic ───────────── */
+
+.flask { position: absolute; z-index: 2; width: 0; height: 0; }
+.flask-art { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; }
+.flask-art > svg, .flask-art > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.flask.focus .flask-art { left: -46px; top: -46px; width: 92px; height: 92px; }
+.flask-label {
+  position: absolute;
+  z-index: 2;
+  top: 674px;
+  width: 104px;
+  translate: -50% 0;
+  box-sizing: border-box;
+  padding: 4px 4px 5px;
+  text-align: center;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 1.5px solid var(--lacquer);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-size: 13px;
+  line-height: 1.1;
+}
+.flask-label b { display: block; font-weight: 400; }
+.flask-label .sum { display: block; margin-top: 2px; font-size: 17px; color: var(--oxblood); }
+.flask-label.focus { width: 124px; background-color: var(--gilt); background-image: var(--tex-gilt); }
+.flask-label.focus .sum { color: var(--lacquer); }
+
+.homunculus { position: absolute; z-index: 1; left: 950px; top: 412px; width: 138px; height: 216px; overflow: hidden; }
+.homunculus .trader-art { position: absolute; left: -6px; top: 34px; width: 150px; height: 178px; }
+.alembic-speech { left: 880px; top: 226px; width: 236px; font-size: 22px; }
+.alembic-speech::after { left: 128px; bottom: -9px; rotate: 45deg; }
+
+.formula {
+  position: absolute;
+  z-index: 3;
+  left: 1132px;
+  top: 440px;
+  width: 280px;
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 1px solid var(--lacquer);
+  color: var(--lacquer);
+  rotate: -1.5deg;
+  box-shadow: 4px 6px 0 rgba(23, 18, 13, 0.5);
+}
+
+.reading.recipe {
+  left: 1124px;
+  top: 28px;
+  width: 292px;
+  padding: 24px 22px 20px;
+  border: 1px solid var(--lacquer);
+  rotate: 1deg;
+  box-shadow: 5px 7px 0 rgba(23, 18, 13, 0.5);
+}
+.reading.recipe::before { content: ""; position: absolute; left: 50%; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background-color: var(--brass); border: 2px solid var(--lacquer); }
+.recipe h2 { font-size: 28px; padding-right: 74px; min-height: 60px; }
+.recipe .reading-art { position: absolute; right: 18px; top: 22px; width: 64px; height: 68px; }
+.recipe .reading-rule { font-size: 16.5px; line-height: 1.36; }
+
+.alembic-bar { position: absolute; z-index: 3; left: 24px; right: 24px; bottom: 14px; display: flex; align-items: center; gap: 18px; }
+.alembic-bar .carry { position: static; }
