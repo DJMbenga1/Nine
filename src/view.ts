@@ -4642,7 +4642,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind): { art: strin
       price: next && level >= next.level ? next.price : null,
       plate: { title: 'Breakthrough', sub: 'multiplies a formation' },
       variant: 'breakthrough',
-      badge: next ? next.name.toLowerCase() : 'breakthrough',
+      badge: 'breakthrough',
     };
   }
   const levels = STUDY_LEVELS[kind];

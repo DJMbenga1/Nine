@@ -1984,7 +1984,8 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1);
     if (step.breakthrough) {
       // The formation's own secret: named above the figure, with its seal.
-      view.floatAt(center.x, center.y - 4, `${step.label} ${step.mark}`, 'breakthrough', 1300);
+      // Above the line, or below it when the line runs along the board's top edge.
+      view.floatAt(center.x, center.y < 22 ? center.y + 17 : center.y - 4, `${step.label} ${step.mark}`, 'breakthrough', 1300);
       sound.breakthrough(step.factor - 1, true);
       await pace(120);
     } else sound.multiply(step.factor, i - 1, at.level);
