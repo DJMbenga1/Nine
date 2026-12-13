@@ -112,3 +112,55 @@ A run saved before this change has no `progress`. `progressOf` fills it in: no p
 ## Balance lab
 
 See `docs/balance-lab.md` for how to run it. The results of this change are recorded below.
+
+Setup:
+- `npm run balance -- --mode attempt --policies casual-hoarder,newcomer,casual,expert,planner,builder --seeds 36`.
+- Playtest 6, seeds 1–36, spread over every board and device.
+- "Before" is main just before this change (40ce8dc). "After" is this change.
+- With 36 Attempts a win rate is good to about ±10–15 points.
+
+| Practitioner | Before | After |
+| --- | --- | --- |
+| `casual-hoarder` (never shops) | 0/36 | 0/36 |
+| `newcomer` | 0% | 0% |
+| `casual` | 11% | 19% |
+| `expert` | 28% | 53% |
+| `planner` | 19% | 22% |
+| `builder` | 25% | 53% |
+
+**How mastery grows** (the shoppers; `expert` in brackets where it differs):
+- **Levels.** The mean level over the nine formations rises from 1.0 to 1.7–1.8 by the Ninth. The mean of each Attempt's highest formation rises from 1.2–1.3 to 4.6–4.7. The highest anywhere was VIII.
+- **Where levels come from.** An Attempt gains 5–6.5 levels: 70–75% from practice and the rest from studies, with 0–2% from relics.
+- **Specialization.** How much of an Attempt's levels gather on its foremost formation is being measured again (an earlier reading rounded it).
+- **What gets completed.** Completions a Measure (`expert`): Simple 1.29, Linked 0.84, Restoration 0.62, Double 0.31, Exchange 0.07, Equilibrium 0.03, Perfect Ring 0.02, Spectrum 0.02, Bridge 0.01. A Simple Mill levels about every four Measures, a Linked Mill about every five, and a Restoration about every six or seven. The rare formations seldom level by practice alone.
+
+**What is bought:**
+- **Studies.** 0.75–1.06 Standard Studies and 0.17–0.22 Advanced Studies an Attempt.
+- **Breakthroughs.** 0.03–0.08 an Attempt. The study bay sells something in 16–21% of Workshops, at $5–6 an Attempt, 7–9% of spending.
+- **Breakthrough timing.** Breakthroughs are rare and late: a First Breakthrough after Measure V to VIII, mostly on Simple Mill. A formation must reach III first, and then the bay must roll a breakthrough (10%) for it. No practitioner bought a second.
+
+**What it is worth:**
+- Formation bonuses are 12–15% of all points scored, and breakthroughs 1–2%.
+- **Where the extra wins come from.** It is mostly the new values, not the breakthroughs. `expert`'s formation bonuses a Measure rose from about 103 to about 220 points before multipliers, because Simple now pays +30 a level and Linked +45. A line's multipliers scale that bonus, so line points rose more:
+
+  | Line points each (`expert`) | Before | After |
+  | --- | --- | --- |
+  | Simple | 259 | 400 |
+  | Linked | 218 | 329 |
+  | Double | 326 | 701 |
+  | Restoration | 475 | 586 |
+
+**Reading it:**
+- Without the Workshop, still nobody keeps the Ninth.
+- `newcomer` still never does.
+- The losses still come late, in VI–IX.
+- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned here.
+- The options are:
+  - keep it;
+  - raise the late targets (VII–IX) by about 10–15%;
+  - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
+
+**Caveats:**
+- The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.
+- They also never build toward one formation on purpose.
+- A person chasing a build will buy more breakthroughs than the lab does.

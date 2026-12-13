@@ -491,7 +491,11 @@ function masteryRows(records: AttemptRecord[]): { rows: Summary['attempts'][stri
       return total > 0 ? Math.max(...gained) / total : NaN;
     })
     .filter((share) => !Number.isNaN(share));
-  return { rows, focus: shares.length ? quantile(shares, 0.5) : NaN };
+  // The plain median: quantile() rounds to whole numbers, and these are shares between 0 and 1.
+  const sorted = [...shares].sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  const focus = !sorted.length ? NaN : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return { rows, focus };
 }
 
 export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], attempts: AttemptRecord[]): Summary {
