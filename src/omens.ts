@@ -297,11 +297,18 @@ export function engravingNote(measure: MeasureChallenge | null | undefined): str
 }
 
 /** Formation mastery as scoring reads it this Measure. */
-export function masteryNote(measure: MeasureChallenge | null | undefined, level: number): string | null {
+/**
+ * What an Omen does to one formation's mastery, for the Ledger: the effective level against the level
+ * owned. Owned mastery and breakthroughs are never lost, and practice is still earned.
+ */
+export function masteryNote(measure: MeasureChallenge | null | undefined, level: number, breakthrough = 1): string | null {
+  const owned = `Your mastery: level ${ROMAN[level] || level}${breakthrough > 1 ? `, breakthrough ×${breakthrough}` : ''}.`;
   const forgotten = culprit(measure, (rules) => rules.formations === 'forgotten');
-  if (forgotten) return `No formation bonus during ${during(forgotten)}. Studied: level ${ROMAN[level] || level}.`;
+  if (forgotten) return `No formation bonus${breakthrough > 1 ? ' or breakthrough' : ''} during ${during(forgotten)}. ${owned} Practice is still earned.`;
   const false1 = culprit(measure, (rules) => rules.formations === 'level-one');
-  if (false1 && level > 1) return `Effective mastery: level I during ${during(false1)}. Studied: level ${ROMAN[level] || level}.`;
+  if (false1 && (level > 1 || breakthrough > 1)) {
+    return `Effective mastery: level I${breakthrough > 1 ? ', no breakthrough,' : ''} during ${during(false1)}. ${owned} Practice is still earned.`;
+  }
   return null;
 }
 

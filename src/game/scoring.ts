@@ -1,7 +1,7 @@
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
-import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
+import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION } from './omens';
@@ -11,6 +11,7 @@ import type {
   Auspice,
   AuspiceBoon,
   BoardAchievement,
+  BoardAchievementId,
   Color,
   ColorPoint,
   DirectFormation,
@@ -84,6 +85,8 @@ export interface ScoreQuery {
   placedStoneId?: string | null;
   engravings?: readonly (readonly EngravingId[])[];
   mastery?: Partial<Record<FormationId, number>>;
+  /** Breakthrough tiers bought, 0 to 3. Omitted queries have none. */
+  breakthroughs?: Partial<Record<FormationId, number>>;
   spectrumAwarded?: boolean;
   /** Equilibrium has already paid this Measure. */
   equilibriumAwarded?: boolean;
@@ -161,7 +164,8 @@ export interface ScoreQuery {
  * One direct action scores in this order:
  * board after the action, new lines, formation, snapshot, stone contributions,
  * individual flats, individual multipliers, explicit retriggers, mill flats,
- * mill multipliers, mill percentages (The Chromatic Funeral, rounded down),
+ * mill multipliers (the formation's breakthrough first, then the rest),
+ * mill percentages (The Chromatic Funeral, rounded down),
  * Omen penalties, resonance, independent bonuses, then deferred growth.
  * Retriggers do not enqueue further retriggers. Resonance visits each mill once.
  */
@@ -496,6 +500,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
     const palimpsest = palimpsestFactor(query, millId, color);
     if (palimpsest > 1) multipliers.push({ label: RELIC_DEFS['the-palimpsest'].name, factor: palimpsest, relic: 'the-palimpsest' });
+    // The formation's breakthrough multiplies the whole line, stones and bonus alike: once for each
+    // line, a Double Mill's included. It is read first, as the formation's own beat.
+    const secret = breakthroughOf(query, formation);
+    if (secret > 1) multipliers.unshift({ label: `${breakthroughLabel(formation, eligible.length)} ×${secret}`, factor: secret, breakthrough: formation });
     const parts = activated.parts;
     const stoneExact = parts.reduce((sum, part) => sum + toBig(part.exact ?? part.amount), 0n);
     settleThresholds(flats, multipliers, stoneExact);
@@ -1032,6 +1040,19 @@ function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): number {
   return formationBonus(id, masteryLevel(query, id), rosetta);
 }
 
+/**
+ * A formation's breakthrough multiplier as scoring reads it: ×1 unstudied. The False Geometry and The
+ * Great Forgetting suppress it for the Measure; the breakthrough itself is kept.
+ */
+function breakthroughOf(query: ScoreQuery, id: FormationId): number {
+  if (sup(query).formations) return 1;
+  return breakthroughFactor(query.breakthroughs?.[id] ?? 0);
+}
+
+function breakthroughLabel(id: FormationId, count: number): string {
+  return `${id === 'double' ? simultaneousName(Math.max(2, count)) : FORMATION_DEFS[id].name} Breakthrough`;
+}
+
 export function simultaneousName(count: number): string {
   const names = ['', '', 'Double Mill', 'Triple Mill', 'Quadruple Mill', 'Quintuple Mill', 'Sextuple Mill', 'Septuple Mill', 'Octuple Mill'];
   return names[count] ?? `${count}-Mill`;
@@ -1201,16 +1222,23 @@ function boardAchievements(
 ): BoardAchievement[] {
   const awards: BoardAchievement[] = [];
   const rules = sup(query);
+  // A board formation's breakthrough multiplies its own award, after every other change to it.
+  const award = (id: BoardAchievementId, base: number, extra: Partial<BoardAchievement> = {}): BoardAchievement => {
+    const factor = breakthroughOf(query, id);
+    return factor > 1 && base !== 0
+      ? { id, ...extra, points: base * factor, breakthrough: factor, base }
+      : { id, ...extra, points: base };
+  };
   if (!rules.spectrum && !query.spectrumAwarded && spectrumColors(query, formed, geometry)) {
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
-    awards.push({ id: 'spectrum', points });
+    awards.push(award('spectrum', points));
   }
   const balanced = query.equilibriumAwarded ? null : disjointTriple(formed, geometry, (a, b) => touches(query, a, b));
   if (balanced) {
     const points = bonusOf(query, 'equilibrium', rosetta);
     if (rosetta && points !== bonusOf(query, 'equilibrium')) relics.add('the-rosetta-stone');
-    awards.push({ id: 'equilibrium', mills: balanced, points });
+    awards.push(award('equilibrium', points, { mills: balanced }));
   }
   if (rules.ring) return awards;
   const order = [...(query.rings ?? [])];
@@ -1227,7 +1255,7 @@ function boardAchievements(
     order.push(ring);
     const points = crowned ? base * place : base;
     if (crowned) relics.add('crown-of-rings');
-    awards.push({ id: 'perfect-ring', ring, points });
+    awards.push(award('perfect-ring', points, { ring }));
   }
   return awards;
 }
@@ -2105,8 +2133,9 @@ function sourcePulse(source: MillBreakdown, echo: boolean, crown: boolean): bigi
 }
 
 function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
+  // Each level of the formation's effective mastery keeps five more points of the pulse.
   const level = sup(query).formations === 'forgotten' ? 1 : masteryLevel(query, formation);
-  let retention = Math.min(100, 50 + Math.max(0, level - 1) * 5);
+  let retention = standardRetention(level);
   if (hasRelic(query.relics, 'perpetuity')) retention = Math.max(retention, 125);
   if (hasRelic(query.relics, 'amplifier')) retention += 40;
   return retention;

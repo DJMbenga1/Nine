@@ -424,6 +424,15 @@ export interface Summary {
       play: PlayStats;
       /** Measures played, for rates per Measure. */
       measures: number;
+      /** Points scored in all, for the share mastery and breakthroughs bring. */
+      points: number;
+      /**
+       * Per Measure, after its Workshop: the mean mastery level over the nine formations, the mean of
+       * each Attempt's highest, the highest anywhere, and the mean breakthroughs held.
+       */
+      mastery: { round: number; n: number; mean: number; highest: number; best: number; breakthroughs: number }[];
+      /** Median share of the levels an Attempt gained above I that its foremost formation holds. */
+      focus: number;
     }
   >;
 }
@@ -434,16 +443,59 @@ function addStats(into: PlayStats, from: PlayStats | undefined): void {
   for (const key of ['place', 'move', 'discard'] as const) into.actions[key] += from.actions[key];
   for (const key of ['place', 'move'] as const) into.scoring[key] += from.scoring[key];
   for (const [id, entry] of Object.entries(from.formations)) {
-    const held = (into.formations[id] ??= { count: 0, bonus: 0, points: 0 });
+    const held = (into.formations[id] ??= { count: 0, bonus: 0, points: 0, breakthrough: 0 });
     held.count += entry.count;
     held.bonus += entry.bonus;
     held.points += entry.points;
+    held.breakthrough += entry.breakthrough ?? 0;
   }
   for (const [id, n] of Object.entries(from.peak)) into.peak[id] = Math.max(into.peak[id] ?? 0, n);
   for (const [id, n] of Object.entries(from.studiesOffered)) into.studiesOffered[id] = (into.studiesOffered[id] ?? 0) + n;
   for (const [id, n] of Object.entries(from.studiesBought)) into.studiesBought[id] = (into.studiesBought[id] ?? 0) + n;
   into.visits += from.visits;
   into.visitsWithStudy += from.visitsWithStudy;
+  const add = (to: Record<string, number>, more: Record<string, number> | undefined) => {
+    for (const [id, n] of Object.entries(more ?? {})) to[id] = (to[id] ?? 0) + n;
+  };
+  add(into.practice, from.practice);
+  add(into.practised, from.practised);
+  add(into.granted, from.granted);
+  for (const key of ['study', 'advanced', 'breakthrough'] as const) into.bought[key] += from.bought?.[key] ?? 0;
+  into.studiedLevels += from.studiedLevels ?? 0;
+  into.masterySpend += from.masterySpend ?? 0;
+  into.breakthroughsAt.push(...(from.breakthroughsAt ?? []));
+}
+
+/** How mastery stood after each Measure, and how far an Attempt's levels gathered on one formation. */
+function masteryRows(records: AttemptRecord[]): { rows: Summary['attempts'][string]['mastery']; focus: number } {
+  const rows: Summary['attempts'][string]['mastery'] = [];
+  for (let round = 1; round <= 9; round++) {
+    const at = records.flatMap((record) => record.measures.filter((measure) => measure.round === round && measure.mastery));
+    if (!at.length) continue;
+    const levels = at.map((measure) => Object.values(measure.mastery));
+    rows.push({
+      round,
+      n: at.length,
+      mean: levels.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0) / row.length, 0) / at.length,
+      highest: levels.reduce((sum, row) => sum + Math.max(...row), 0) / at.length,
+      best: Math.max(...levels.map((row) => Math.max(...row))),
+      breakthroughs: at.reduce((sum, measure) => sum + Object.values(measure.breakthroughs ?? {}).reduce((a, b) => a + b, 0), 0) / at.length,
+    });
+  }
+  const shares = records
+    .map((record) => record.measures[record.measures.length - 1]?.mastery)
+    .filter((mastery): mastery is Record<string, number> => !!mastery)
+    .map((mastery) => {
+      const gained = Object.values(mastery).map((level) => level - 1);
+      const total = gained.reduce((a, b) => a + b, 0);
+      return total > 0 ? Math.max(...gained) / total : NaN;
+    })
+    .filter((share) => !Number.isNaN(share));
+  // The plain median: quantile() rounds to whole numbers, and these are shares between 0 and 1.
+  const sorted = [...shares].sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  const focus = !sorted.length ? NaN : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return { rows, focus };
 }
 
 export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], attempts: AttemptRecord[]): Summary {
@@ -472,9 +524,11 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
     const play = emptyStats();
     let measures = 0;
     let spent = 0;
+    let points = 0;
     for (const record of records) {
       addStats(play, record.play);
       measures += record.measures.length;
+      points += record.measures.reduce((sum, measure) => sum + measure.score, 0);
       if (!record.won) ended[Math.min(8, record.measures.length - 1)] += 1;
       for (const measure of record.measures) {
         spent += measure.spent;
@@ -509,6 +563,8 @@ export function summarize(balance: BalanceConfig, ceilings: CeilingRecord[], att
       byInstrument,
       play,
       measures,
+      points,
+      ...(({ rows, focus }) => ({ mastery: rows, focus }))(masteryRows(records)),
     };
   }
   return summary;
@@ -661,6 +717,40 @@ export function summarizeMet(attempts: AttemptRecord[]): MetRow[] {
   return [...groups.values()].sort((a, b) => a.policy.localeCompare(b.policy) || a.round - b.round || b.lost / b.n - a.lost / a.n);
 }
 
+/** How mastery grew: by practice, by study and by relic; what was bought; what it scored. */
+function masteryReport(data: Summary['attempts'][string]): string[] {
+  const out: string[] = [];
+  const play = data.play;
+  if (!play.practice || !data.mastery?.length) return out;
+  const fixed = (n: number, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '–');
+  out.push(`  mastery   after each Measure, mean level · mean highest · best · breakthroughs held:`);
+  out.push(`            ${data.mastery.map((row) => `${ROMAN[row.round - 1]} ${fixed(row.mean)}·${fixed(row.highest, 1)}·${row.best}·${fixed(row.breakthroughs)}`).join('  ')}`);
+  const sum = (record: Record<string, number>) => Object.values(record).reduce((a, b) => a + b, 0);
+  const practised = sum(play.practised);
+  const granted = sum(play.granted);
+  const levels = practised + play.studiedLevels + granted;
+  out.push(`  levels    ${(levels / Math.max(1, data.n)).toFixed(1)} an Attempt: practice ${pct(practised, levels)} · studies ${pct(play.studiedLevels, levels)} · relics ${pct(granted, levels)}; foremost formation holds a median ${Number.isFinite(data.focus) ? pct(data.focus, 1) : '–'} of them`);
+  const practice = Object.entries(play.practice).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id} ${(n / Math.max(1, data.measures)).toFixed(2)}`).join(', ');
+  out.push(`  practice  completions a Measure: ${practice || 'none'}`);
+  const bought = play.bought;
+  const perAttempt = (n: number) => (n / Math.max(1, data.n)).toFixed(2);
+  out.push(`  bought    studies ${perAttempt(bought.study)} · advanced ${perAttempt(bought.advanced)} · breakthroughs ${perAttempt(bought.breakthrough)} an Attempt (${pct(bought.study + bought.advanced + bought.breakthrough, Math.max(1, play.visits))} of Workshops) · $${perAttempt(play.masterySpend)} on mastery, ${pct(play.masterySpend, Math.max(1, data.spent * data.n))} of spending`);
+  if (play.breakthroughsAt.length) {
+    const tiers = [1, 2, 3].map((tier) => {
+      const at = play.breakthroughsAt.filter((entry) => entry.tier === tier).map((entry) => entry.round);
+      return at.length ? `${['first', 'second', 'third'][tier - 1]} ${at.length} (median after ${ROMAN[Math.round(quantile(at, 0.5)) - 1]})` : null;
+    }).filter(Boolean);
+    const where = Object.entries(play.breakthroughsAt.reduce<Record<string, number>>((acc, entry) => ({ ...acc, [entry.id]: (acc[entry.id] ?? 0) + 1 }), {}))
+      .sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id} ${n}`).join(', ');
+    out.push(`  breakth.  ${tiers.join(' · ')}; on ${where}`);
+  }
+  const entries = Object.values(play.formations);
+  const bonus = entries.reduce((total, entry) => total + entry.bonus, 0);
+  const secret = entries.reduce((total, entry) => total + (entry.breakthrough ?? 0), 0);
+  out.push(`  worth     formation bonuses ${pct(bonus, Math.max(1, data.points))} of all points scored, breakthroughs ${pct(secret, Math.max(1, data.points))}`);
+  return out;
+}
+
 /** How the Attempts were played: actions, formations and studies. */
 function playReport(play: PlayStats, measures: number, attempts: number): string[] {
   const out: string[] = [];
@@ -707,6 +797,7 @@ export function report(summary: Summary): string {
     lines.push(`  boards    ${Object.entries(data.byBoard).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
     lines.push(`  instr.    ${Object.entries(data.byInstrument).map(([id, [won, n]]) => `${id} ${won}/${n}`).join(' · ')}`);
     lines.push(...playReport(data.play, data.measures, data.n));
+    lines.push(...masteryReport(data));
   }
   if (summary.relics?.length) {
     lines.push('', 'Each relic granted before Measure I, against none, on the same seeds (score with ÷ without; reach = every target, playing every action):');

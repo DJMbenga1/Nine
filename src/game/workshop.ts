@@ -10,6 +10,11 @@
  *   4. a study, an engraving or, about a third of the time, a second relic (one case in four bays
  *      was too few relics to meet the later targets; see docs/balance-lab.md).
  *
+ * A study is one of three kinds, rolled first when the bay holds one (`STUDY_WEIGHTS`): a Standard
+ * Study (one level), an Advanced Study (three), or a breakthrough, offered only for a formation whose
+ * mastery has reached its next breakthrough. With no formation ready, the breakthrough's share goes
+ * to the two studies.
+ *
  * A bay whose categories have nothing usable left takes a stand-in from its fallback list. Relics
  * an Omen earned are drawn once when the visit opens and kept apart (`shop.bonus`).
  *
@@ -25,7 +30,8 @@
  * base weight, and nothing is ever guaranteed. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
-import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, relicOfferWeights, relicPrice } from './defs';
+import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, relicOfferWeights, relicPrice } from './defs';
+import { breakthroughReady } from './mastery';
 import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
@@ -47,6 +53,7 @@ import type {
   ShopWareKind,
   Stone,
   StoneType,
+  StudyKind,
   TagWeights,
 } from './types';
 
@@ -115,6 +122,8 @@ interface Candidate {
   weight: number;
   tags: TagWeights;
   rarity?: Rarity;
+  /** A study's kind. */
+  study?: StudyKind;
 }
 
 interface Readings {
@@ -167,7 +176,22 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   }
   // One study a visit: once one is bought, the case offers none.
   if (visit.studied) return [];
-  return FORMATION_IDS.filter((id) => free(id)).map((id) => ({ id, weight: 1, tags: STUDY_TAGS[id] }));
+  return FORMATION_IDS.filter((id) => free(id)).flatMap((id): Candidate[] => [
+    { id, weight: 1, tags: STUDY_TAGS[id], study: 'study' },
+    { id, weight: 1, tags: STUDY_TAGS[id], study: 'advanced' },
+    // A breakthrough only for a formation ready for its next one: never one it could not buy.
+    ...(breakthroughReady(state, id) ? [{ id, weight: 1, tags: STUDY_TAGS[id], study: 'breakthrough' as const }] : []),
+  ]);
+}
+
+/** The study kind first, by its share, among the kinds the pool holds; then the formation. */
+function rollStudy(rng: Rng, rows: readonly Candidate[]): { rng: Rng; kind: StudyKind } {
+  const present = new Set(rows.map((row) => row.study ?? 'study'));
+  const kinds = (Object.keys(STUDY_WEIGHTS) as StudyKind[])
+    .filter((kind) => present.has(kind))
+    .map((kind) => ({ kind, weight: STUDY_WEIGHTS[kind] }));
+  const drawn = pick(rng, kinds);
+  return { rng: drawn.rng, kind: drawn.item.kind };
 }
 
 function pick<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
@@ -207,6 +231,8 @@ interface Drawn {
   rng: Rng;
   id: string;
   how: 'ordinary' | 'adaptive';
+  /** For a study: its kind. */
+  study?: StudyKind;
   /** For a stone: everything about it. */
   stone?: { stone: Stone; price: number };
 }
@@ -262,6 +288,10 @@ function drawWare(
     const tier = rolled.rarity;
     rarity = tier;
     candidates = TYPE_WEIGHTS[tier].map((row) => ({ id: row.id, weight: row.weight, tags: STOCK_TAGS[row.id], rarity: tier }));
+  } else if (kind === 'mastery') {
+    const rolled = rollStudy(cursor, rows);
+    cursor = rolled.rng;
+    candidates = rows.filter((row) => (row.study ?? 'study') === rolled.kind);
   }
   // Whether this draw weighs the leanings is always rolled, so the stream is the same either way.
   const mode = nextRng(cursor);
@@ -272,7 +302,7 @@ function drawWare(
   const weighed = weigh(kind, candidates, readings, adaptive, kind === 'stock' ? new Set() : recent);
   const chosen = pick(cursor, weighed);
   cursor = chosen.rng;
-  if (kind !== 'stock') return { rng: cursor, id: chosen.item.id, how };
+  if (kind !== 'stock') return { rng: cursor, id: chosen.item.id, how, ...(chosen.item.study ? { study: chosen.item.study } : {}) };
 
   const innate = chosen.item.id as IntrinsicId;
   const avoid = previousStock && previousStock.intrinsic === innate ? previousStock.color : null;
@@ -394,7 +424,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     else if (kind === 'stone') offer = lists.stones.push({ type: drawn.id as StoneType, sold: false }) - 1;
     else if (kind === 'service') offer = lists.services.push({ id: drawn.id as ServiceId, sold: false }) - 1;
     else if (kind === 'engraving') offer = lists.engravings.push({ id: drawn.id as EngravingId, sold: false }) - 1;
-    else offer = lists.mastery.push({ id: drawn.id as FormationId, sold: false }) - 1;
+    else offer = lists.mastery.push({ id: drawn.id as FormationId, sold: false, type: drawn.study ?? 'study' }) - 1;
     bays.push({ kind, offer, how: drawn.how, ...(standIn ? { standIn: true } : {}) });
   }
   return { rng: cursor, shop: { ...lists, bays, bonus, visit } };
@@ -472,7 +502,9 @@ export function inventoryReport(state: GameState): InventoryReport {
     pools[kind] = rows.map((row) => {
       const b = relevance(row.tags, readings.behaviour);
       const s = relevance(row.tags, readings.build);
-      return { id: row.id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(affinityMultiplier(kind, b, s) * 100) / 100 };
+      const study = 'study' in row ? row.study : undefined;
+      const id = study ? `${study} ${row.id}` : row.id;
+      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(affinityMultiplier(kind, b, s) * 100) / 100 };
     });
   }
   const stones = collection(state);
@@ -481,6 +513,7 @@ export function inventoryReport(state: GameState): InventoryReport {
   for (const id of ENGRAVING_IDS) if (!state.engravings.some((marks) => !marks.includes(id))) rejected.push(`engraving ${id}: every point carries it`);
   for (const id of visit.served) rejected.push(`service ${id}: done this visit`);
   if (visit.studied) rejected.push('studies: one a visit, already bought');
+  for (const id of FORMATION_IDS) if (!breakthroughReady(state, id)) rejected.push(`breakthrough ${id}: not ready, or all three held`);
   for (const id of state.relics) rejected.push(`relic ${id}: owned`);
   if (stones.length <= MIN_BAG) rejected.push(`cull: the bag is at ${MIN_BAG}`);
   return {
@@ -528,13 +561,24 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
   return STUDY_TAGS[id as FormationId];
 }
 
-/** Every price a ware in the case can carry, for checks and reports. */
-export function warePrice(shop: Shop, kind: ShopWareKind | 'bonus', offer: number): number | null {
+/** Every price a ware in the case can carry. A breakthrough's needs the state; without it, a study's. */
+export function warePrice(shop: Shop, kind: ShopWareKind | 'bonus', offer: number, state?: Pick<GameState, 'progress' | 'mastery'>): number | null {
   if (kind === 'bonus') { const id = shop.bonus?.[offer]?.id; return id ? relicPrice(id) : null; }
   if (kind === 'stock') return shop.stock[offer]?.price ?? null;
   if (kind === 'relic') { const id = shop.relics[offer]?.id; return id ? relicPrice(id) : null; }
   if (kind === 'stone') return shop.stones[offer] ? PRICES.stone : null;
   if (kind === 'service') { const id = shop.services[offer]?.id; return id ? PRICES[id] : null; }
   if (kind === 'engraving') { const id = shop.engravings[offer]?.id; return id ? ENGRAVING_DEFS[id].price : null; }
-  return shop.mastery[offer] ? PRICES.mastery : null;
+  const study = shop.mastery[offer];
+  return study ? (state ? studyPrice(state, study) : STUDY_PRICES[study.type === 'advanced' ? 'advanced' : 'study']) : null;
+}
+
+/**
+ * What a study-bay offer costs now: its kind's price, or for a breakthrough the next tier's. Null for a
+ * breakthrough the formation is not ready for.
+ */
+export function studyPrice(state: Pick<GameState, 'progress' | 'mastery'>, offer: { id: FormationId; type?: StudyKind }): number | null {
+  const kind = offer.type ?? 'study';
+  if (kind !== 'breakthrough') return STUDY_PRICES[kind];
+  return breakthroughReady(state, offer.id)?.price ?? null;
 }

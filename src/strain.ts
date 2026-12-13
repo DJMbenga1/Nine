@@ -43,12 +43,16 @@ export function buildPower(game: GameState): number {
   const inscriptions = stones.reduce((sum, stone) => sum + enhancementsOf(stone).length, 0);
   const growth = stones.reduce((sum, stone) => sum + Math.max(0, stone.baseValue - 10), 0) / 8;
   const engravings = game.engravings.reduce((sum, marks) => sum + marks.length, 0);
+  // Mastery now rises with practice as well as study, so each level weighs a little less than a
+  // bought one did; a breakthrough weighs like a relic and a half.
   const mastery = Object.values(game.mastery).reduce((sum, level) => sum + Math.max(0, level - 1), 0);
+  const breakthroughs = Object.values(game.progress?.breakthroughs ?? {}).reduce((sum, tier) => sum + Math.max(0, tier), 0);
   return (
     game.relics.length * 2
     + engravings * 1.5
     + inscriptions
-    + mastery * 1.5
+    + mastery
+    + breakthroughs * 3
     + growth
     + game.millUpgrade / 10
     + Math.max(0, game.round - 1) * 0.4

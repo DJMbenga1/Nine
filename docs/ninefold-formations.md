@@ -68,6 +68,8 @@ Three completed mills standing at once that share no stone: nine distinct points
 
 ## Values
 
+> **Superseded.** These were the values when the three formations joined. Mastery now grows from practice, every formation has new values, and studies come in three kinds with breakthroughs among them: see [formation-mastery.md](formation-mastery.md). The reasoning below still explains how the formations relate to one another.
+
 Level I pays `base`. Each mastery level adds `perLevel`. The Rosetta Stone doubles a positive bonus.
 
 | Formation | Base | Per level | Paid | Replaces |
@@ -122,7 +124,7 @@ Mercury, the Traveler and the Grand Design lean toward the new formations where 
 **Instruments.** The Reckoner counts the new formations. The other five do not read formation names.
 
 **Omens and Afflictions**
-- **Suppression.** The Great Silence suppresses the new formations like the others. The Great Forgetting forgets their mastery, and its text names them.
+- **Suppression.** The Great Silence suppresses the new formations like the others. The Great Forgetting removes their bonus for the Measure (and, since the mastery overhaul, their breakthroughs), and its text names them.
 - **Exchange.** Stillness, Fixed Form and Unchanging list Exchange among what they stop. Severance and Binding stop an Exchange through the slides they already forbid. Fracture seals the point an Exchange leaves, once a stone has scored there; the Exchange still pays.
 - **Bridge.** Insulation stops resonance only. It does not separate structures for a Bridge, just as it does not for a Linked Mill. Resonance sent from a Bridge still stops at an insulated point.
 - **Seals, Instability and Dormancy.** Sealed and Instability points block lines for every formation alike. A dormant stone can complete an Exchange, Bridge or Equilibrium line but adds nothing itself.
@@ -248,6 +250,8 @@ Bridge's average bonus can read below 60 because one Omen removes every formatio
 **Tuning.** None. The values above are the first values, and the lab gave no reason to move them.
 
 ## Studies: dilution (a recommendation, not a change)
+
+> **Since addressed.** The study bay now leans toward formations the practitioner has developed, and mastery also grows from practice. See [formation-mastery.md](formation-mastery.md).
 
 A Workshop offers at most one study a visit, drawn from every formation not yet bought. With nine formations, each study turns up about two-thirds as often as with six. How often studies appear (about 40% of visits) did not change.
 

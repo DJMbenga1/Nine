@@ -90,14 +90,14 @@ describe('formation and identity relics', () => {
     expect(simple.points).toBe(50);
 
     // At Simple III the flat is 60. It follows the relic flats and comes before the formation's own bonus
-    // (Simple III: 0 + 2 × 15 = 30).
+    // (Simple III: 0 + 2 × 30 = 60).
     const studied = play(reds(['a', 'b', 'c']), { relics: ['master-mason', 'first-principles'], mastery: { simple: 3 } });
     expect(studied.mills[0]?.flats.map((flat) => [flat.label, flat.amount])).toEqual([
       ['Master Mason', 30],
       ['First Principles', 60],
-      ['Simple Mill', 30],
+      ['Simple Mill', 60],
     ]);
-    expect(studied.points).toBe(30 + 30 + 60 + 30);
+    expect(studied.points).toBe(30 + 30 + 60 + 60);
 
     const both = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
@@ -186,14 +186,14 @@ describe('formation and identity relics', () => {
     };
     const plain = play([...standing, ...fresh], query);
     const doubled = play([...standing, ...fresh], { ...query, relics: ['the-rosetta-stone'] });
-    // Linked III is 30 + 2 × 20 = 70, doubled to 140. Restoration is a bonus now (15), so it doubles too.
-    expect(formationBonus('linked', 3, true)).toBe(140);
+    // Linked III is 30 + 2 × 45 = 120, doubled to 240. Restoration is a bonus now (15), so it doubles too.
+    expect(formationBonus('linked', 3, true)).toBe(240);
     expect(formationBonus('linked', 1, true)).toBe(60);
     expect(formationBonus('restoration', 1, true)).toBe(30);
-    expect(doubled.mills[0]?.flats.find((flat) => flat.label.startsWith('Linked'))?.amount).toBe(140);
-    // Both kept at Linked III's 60%: (30 + 70) and (30 + 140).
-    expect(plain.resonance[0]?.points).toBe(60);
-    expect(doubled.resonance[0]?.points).toBe(102);
+    expect(doubled.mills[0]?.flats.find((flat) => flat.label.startsWith('Linked'))?.amount).toBe(240);
+    // Both kept at Linked III's 60%: (30 + 120) and (30 + 240).
+    expect(plain.resonance[0]?.points).toBe(90);
+    expect(doubled.resonance[0]?.points).toBe(162);
     expect(doubled.resonance[0]?.retention).toBe(plain.resonance[0]?.retention);
   });
 
@@ -1257,8 +1257,8 @@ describe('extreme builds', () => {
     });
     // Quartz 15 × Simple IV.
     expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
-    // Simple IV is 0 + 3 × 15 = 45, doubled by The Rosetta Stone; The Grand Design 40 × two formations seen.
-    expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(90);
+    // Simple IV is 0 + 3 × 30 = 90, doubled by The Rosetta Stone; The Grand Design 40 × two formations seen.
+    expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
     expect(scored.aftermath.jasper).toHaveLength(3);

@@ -1,7 +1,8 @@
 /**
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
-import { BALANCE, FORMATION_DEFS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { BALANCE, FORMATION_DEFS, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { progressOf } from '../../src/game/mastery';
 import { simultaneousName } from '../../src/game/scoring';
 import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
@@ -75,6 +76,9 @@ export interface MeasureRecord {
   bought: string[];
   boughtIds: { kind: string; id: string }[];
   spent: number;
+  /** Mastery levels and breakthroughs held after the Measure and its Workshop: practice, studies and grants alike. */
+  mastery: Record<string, number>;
+  breakthroughs: Record<string, number>;
   /** How the rollout shopper rated every ware on arrival, and the next Measure's score without any. */
   appraisals?: Appraisal[];
   outlook?: number;
@@ -94,7 +98,7 @@ export interface PlayStats {
    * Per formation: lines (or board awards) scored, the formation bonus they carried, and the points
    * of those lines. A Double Mill counts each of its lines.
    */
-  formations: Record<string, { count: number; bonus: number; points: number }>;
+  formations: Record<string, { count: number; bonus: number; points: number; breakthrough: number }>;
   /** The most times each formation scored in a single Measure. */
   peak: Record<string, number>;
   /** Studies on the case when a Workshop opened, and studies bought. */
@@ -103,10 +107,37 @@ export interface PlayStats {
   /** Workshops visited, and the share of them that opened with a study in the case. */
   visits: number;
   visitsWithStudy: number;
+  /** Practice earned per formation (one per completion, a Perfect Ring per award), and the levels it reached. */
+  practice: Record<string, number>;
+  practised: Record<string, number>;
+  /** Levels a relic granted per formation. */
+  granted: Record<string, number>;
+  /** Workshop purchases by kind, the levels studies bought, and the money spent on all three. */
+  bought: { study: number; advanced: number; breakthrough: number };
+  studiedLevels: number;
+  masterySpend: number;
+  /** Each breakthrough bought: its formation, its tier and the Measure whose Workshop sold it. */
+  breakthroughsAt: { id: string; tier: number; round: number }[];
 }
 
 export function emptyStats(): PlayStats {
-  return { actions: { place: 0, move: 0, discard: 0 }, scoring: { place: 0, move: 0 }, formations: {}, peak: {}, studiesOffered: {}, studiesBought: {}, visits: 0, visitsWithStudy: 0 };
+  return {
+    actions: { place: 0, move: 0, discard: 0 },
+    scoring: { place: 0, move: 0 },
+    formations: {},
+    peak: {},
+    studiesOffered: {},
+    studiesBought: {},
+    visits: 0,
+    visitsWithStudy: 0,
+    practice: {},
+    practised: {},
+    granted: {},
+    bought: { study: 0, advanced: 0, breakthrough: 0 },
+    studiedLevels: 0,
+    masterySpend: 0,
+    breakthroughsAt: [],
+  };
 }
 
 /** The formation bonus carried by a line: the flat named for its formation. */
@@ -118,23 +149,32 @@ function bonusLabel(formation: FormationId, lines: number): string {
 export function tally(stats: PlayStats, measure: Record<string, number>, result: ActionResult): void {
   const motion = result.motion?.kind;
   if (motion) stats.actions[motion] = (stats.actions[motion] ?? 0) + 1;
+  for (const gain of result.practice ?? []) {
+    stats.practice[gain.id] = (stats.practice[gain.id] ?? 0) + gain.earned;
+    stats.practised[gain.id] = (stats.practised[gain.id] ?? 0) + gain.to - gain.from;
+  }
+  for (const grant of result.granted ?? []) stats.granted[grant.id] = (stats.granted[grant.id] ?? 0) + grant.to - grant.from;
   const score = result.score;
   if (!score) return;
   if (score.mills.length > 0 && (motion === 'place' || motion === 'move')) stats.scoring[motion] += 1;
-  const note = (key: string, bonus: number, points: number) => {
-    const entry = (stats.formations[key] ??= { count: 0, bonus: 0, points: 0 });
+  const note = (key: string, bonus: number, points: number, secret = 0) => {
+    const entry = (stats.formations[key] ??= { count: 0, bonus: 0, points: 0, breakthrough: 0 });
     entry.count += 1;
     entry.bonus += bonus;
     entry.points += points;
+    entry.breakthrough += secret;
     measure[key] = (measure[key] ?? 0) + 1;
     stats.peak[key] = Math.max(stats.peak[key] ?? 0, measure[key]);
   };
   for (const mill of score.mills) {
     const label = bonusLabel(mill.formation, score.mills.length);
     const bonus = mill.flats.filter((flat) => flat.label === label && !flat.relic).reduce((sum, flat) => sum + flat.amount, 0);
-    note(mill.formation, bonus, Number(mill.exact ?? mill.total));
+    const total = Number(mill.exact ?? mill.total);
+    // The breakthrough is the line's first multiplier: what it added is the line less the line without it.
+    const factor = mill.multipliers.find((entry) => entry.breakthrough)?.factor ?? 1;
+    note(mill.formation, bonus, total, factor > 1 ? total - total / factor : 0);
   }
-  for (const award of score.achievements) note(award.id, award.points, award.points);
+  for (const award of score.achievements) note(award.id, award.base ?? award.points, award.points, award.breakthrough ? award.points - (award.base ?? award.points) : 0);
 }
 
 export interface AttemptRecord {
@@ -197,6 +237,18 @@ function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLo
 }
 
 
+/** The levels and breakthroughs a state holds, as plain numbers. */
+function masteryOf(state: GameState): { mastery: Record<string, number>; breakthroughs: Record<string, number> } {
+  const progress = progressOf(state);
+  const mastery: Record<string, number> = {};
+  const breakthroughs: Record<string, number> = {};
+  for (const id of FORMATION_IDS) {
+    mastery[id] = state.mastery[id] ?? 1;
+    breakthroughs[id] = progress.breakthroughs[id] ?? 0;
+  }
+  return { mastery, breakthroughs };
+}
+
 function describe(state: GameState): string {
   const measure = measureOf(state);
   if (!measure || measure.kind === 'clear') return 'clear';
@@ -241,6 +293,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
       bought: [],
       boughtIds: [],
       spent: 0,
+      ...masteryOf(state),
     };
     measures.push(record);
     if (state.phase !== 'shop') break;
@@ -250,7 +303,16 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     for (const offer of studies) stats.studiesOffered[offer.id] = (stats.studiesOffered[offer.id] ?? 0) + 1;
     if (policy.shop !== 'none') {
       const shopped = shop(state, policy);
-      for (const entry of shopped.log.bought) if (entry.kind === 'study') stats.studiesBought[entry.id] = (stats.studiesBought[entry.id] ?? 0) + 1;
+      for (const entry of shopped.log.bought) {
+        if (entry.kind !== 'study') continue;
+        // A study's id is its formation; an advanced study or a breakthrough adds its kind after a colon.
+        const [formation, type = 'study'] = entry.id.split(':') as [string, 'study' | 'advanced' | 'breakthrough' | undefined];
+        stats.studiesBought[formation] = (stats.studiesBought[formation] ?? 0) + 1;
+        stats.bought[type] += 1;
+        stats.masterySpend += entry.price;
+        if (type === 'breakthrough') stats.breakthroughsAt.push({ id: formation, tier: progressOf(shopped.state).breakthroughs[formation as FormationId], round });
+        else stats.studiedLevels += STUDY_LEVELS[type];
+      }
       record.bought = shopped.log.bought.map((entry) => entry.label);
       record.boughtIds = shopped.log.bought.map((entry) => ({ kind: entry.kind, id: entry.id }));
       if (shopped.log.appraisals.length) {
@@ -259,6 +321,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
       }
       record.spent = state.money - shopped.state.money;
       state = shopped.state;
+      Object.assign(record, masteryOf(state));
     }
     state = leaveShop(state);
   }

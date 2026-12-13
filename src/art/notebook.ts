@@ -202,3 +202,29 @@ export function roman(n: number): string {
   }
   return out;
 }
+
+/**
+ * A breakthrough's wax seal, one of three in the Ledger: fire's triangle for the first, air's barred
+ * triangle for the second, gold's circled point for the third. A seal held is pressed in oxblood wax
+ * with a gilt glyph; one not yet reached is only pencilled in.
+ */
+export function breakthroughSeal(tier: number, held: boolean, seed = 0): string {
+  const r = rand(seed * 31 + tier * 7);
+  const lobes = 11;
+  let edge = '';
+  for (let i = 0; i <= lobes * 2; i++) {
+    const angle = (i / (lobes * 2)) * Math.PI * 2 + jit(r) * 0.04;
+    const radius = (i % 2 === 0 ? 11.2 : 9.9) + jit(r) * 0.35;
+    edge += `${i === 0 ? 'M' : 'L'}${(12 + Math.cos(angle) * radius).toFixed(2)} ${(12 + Math.sin(angle) * radius).toFixed(2)}`;
+  }
+  edge += 'Z';
+  const glyph = tier === 1
+    ? 'M12 6.6 L17 15.6 L7 15.6 Z'
+    : tier === 2
+      ? 'M12 6.6 L17 15.6 L7 15.6 Z M8.6 12.6 L15.4 12.6'
+      : 'M12 6.4 A5.6 5.6 0 1 1 11.99 6.4 Z';
+  const dot = tier === 3 ? `<circle cx="12" cy="12" r="1.2" fill="${held ? '#ecd08a' : 'none'}" stroke="${held ? 'none' : PEN}" stroke-width="0.7"/>` : '';
+  return held
+    ? `<svg class="seal held" viewBox="0 0 24 24" aria-hidden="true"><path d="${edge}" fill="#7a2a22" stroke="#3b2a1d" stroke-width="0.6"/><circle cx="12" cy="12" r="8.1" fill="none" stroke="#ecd08a" stroke-width="0.45" opacity="0.7"/><path d="${glyph}" fill="none" stroke="#ecd08a" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>${dot}</svg>`
+    : `<svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="${edge}" fill="none" stroke="${PEN}" stroke-width="0.55" stroke-dasharray="1.2 1.4" opacity="0.55"/><path d="${glyph}" fill="none" stroke="${PEN}" stroke-width="0.7" stroke-linejoin="round" opacity="0.4"/>${dot}</svg>`;
+}

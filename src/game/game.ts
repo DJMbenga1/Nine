@@ -28,6 +28,7 @@ import {
   PRICES,
   RELIC_IDS,
   PACT_FORMATIONS,
+  STUDY_LEVELS,
   relicPrice,
   actionsForRound,
   clearReward,
@@ -42,6 +43,7 @@ import {
   targetForRound,
 } from './defs';
 import { awake, drawAuspices, spend } from './auspices';
+import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
 import { INTEREST, RELIC_DEFS } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
@@ -49,7 +51,7 @@ import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
-import { openInventory, restockCost, rollBays, visitOf, wareTags } from './workshop';
+import { openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -69,7 +71,9 @@ import type {
   InstrumentId,
   EngravingId,
   FormationId,
+  MasteryGrant,
   Motion,
+  PracticeGain,
   RelicId,
   ServiceId,
   Rng,
@@ -131,6 +135,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     instrument: emptyInstrument(),
     engravings: emptyEngravings(geometry),
     mastery: emptyFormationLevels(1),
+    progress: emptyProgress(),
     formationCounts: emptyFormationLevels(0),
     roundFormationCounts: emptyFormationLevels(0),
     spectrumAwarded: false,
@@ -998,31 +1003,34 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
   return { ok: true, state: next };
 }
 
+/**
+ * Buy the study bay's offer: one level (a Standard Study), three (an Advanced Study), or the formation's
+ * next breakthrough. Practice already earned is kept; completions are not touched. One a visit, however
+ * often the case is restocked.
+ */
 export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.mastery[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
-  // One study a visit, however often the case is restocked.
   if (offer.sold || visitOf(state.shop).studied || state.shop.mastery.some((entry) => entry.sold)) return fail(state, 'sold');
-  if (state.money < PRICES.mastery) return fail(state, 'funds');
+  const kind = offer.type ?? 'study';
+  const price = studyPrice(state, offer);
+  // A breakthrough is offered only when it can be bought; this guards a state built by hand.
+  if (price == null) return fail(state, 'not-ready');
+  if (state.money < price) return fail(state, 'funds');
   const shop = cloneShop(state.shop);
   shop.mastery[offerIndex] = { ...offer, sold: true };
   shop.visit = { ...visitOf(shop), studied: true };
-  const paid = pay(state, PRICES.mastery);
-  return {
-    ok: true,
-    state: {
-      ...state,
-      money: paid.money,
-      memory: paid.memory,
-      mastery: (() => {
-        const levels = formationLevels(state.mastery, 1);
-        return { ...levels, [offer.id]: levels[offer.id] + 1 };
-      })(),
-      shop,
-      affinity: invest(state.affinity, wareTags(state.shop, 'mastery', offerIndex)),
-    },
+  const paid = pay(state, price);
+  const bought: GameState = {
+    ...state,
+    money: paid.money,
+    memory: paid.memory,
+    shop,
+    affinity: invest(state.affinity, wareTags(state.shop, 'mastery', offerIndex)),
   };
+  const learned = kind === 'breakthrough' ? breakThrough(bought, offer.id) : study(bought, offer.id, STUDY_LEVELS[kind]);
+  return { ok: true, state: learned };
 }
 
 /**
@@ -1069,7 +1077,8 @@ export function restartRound(state: GameState): GameState {
     formationCounts[id] = counts[id] - round[id];
   }
   const restored: GameState = {
-    ...bankStones(state),
+    // What the Measure taught is given back with its completions.
+    ...forget(bankStones(state)),
     runScore: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).n,
     runExact: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).exact,
     totalMills: state.totalMills - state.roundMills,
@@ -1474,6 +1483,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     equilibriumAwarded: false,
     ringsAwarded: geometry.rings.map(() => false),
     roundFormationCounts: emptyFormationLevels(0),
+    measureStart: snapshot(state),
     roundMills: 0,
     roundDoubles: 0,
     bestAtRoundStart: state.highestAction,
@@ -2161,6 +2171,8 @@ function commit(
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
   if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
+  const learned = learn(next, score);
+  next = learned.state;
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   if (relics.includes('pilgrim') && score.mills.length) {
     const lines = new Set(state.pilgrimLines);
@@ -2233,6 +2245,8 @@ function commit(
     ...(vanished ? { vanished } : {}),
     ...(cracked ? { cracked } : {}),
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
+    ...(learned.practice.length ? { practice: learned.practice } : {}),
+    ...(learned.granted.length ? { granted: learned.granted } : {}),
   };
 }
 
@@ -2368,6 +2382,29 @@ function standing(state: GameState, board: readonly (Stone | null)[]): number[] 
   return standingLines(scoreQuery(state, board, 'place', null, state.hand, null));
 }
 
+/**
+ * What an action taught, once its points are counted: practice for each formation it completed, then
+ * the levels a relic grants. Both apply from the next action (src/game/mastery.ts).
+ */
+function learn(state: GameState, score: ActionScore): { state: GameState; practice: PracticeGain[]; granted: MasteryGrant[] } {
+  if (score.mills.length === 0) return { state, practice: [], granted: [] };
+  const practised = practise(state, score);
+  let next = practised.state;
+  const granted: MasteryGrant[] = [];
+  if (score.aftermath.pact) {
+    const pact = grant(next, Object.fromEntries(PACT_FORMATIONS.map((id) => [id, 1])), 'threefold-pact');
+    next = pact.state;
+    granted.push(...pact.grants);
+  }
+  const bridges = score.mills.filter((mill) => mill.formation === 'bridge').length;
+  if (bridges && activeRelics(state).includes('the-keystone')) {
+    const keystone = grant(next, { bridge: bridges }, 'the-keystone');
+    next = keystone.state;
+    granted.push(...keystone.grants);
+  }
+  return { state: next, practice: practised.gains, granted };
+}
+
 function applyScore(state: GameState, score: ActionScore): GameState {
   const remembered = rememberScore(state.memory, score);
   if (score.mills.length === 0) {
@@ -2409,9 +2446,6 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
   let spectrumAwarded = state.spectrumAwarded;
   let equilibriumAwarded = state.equilibriumAwarded ?? false;
-  const mastery = formationLevels(state.mastery, 1);
-  if (score.aftermath.pact) for (const id of PACT_FORMATIONS) mastery[id] += 1;
-  if (activeRelics(state).includes('the-keystone')) mastery.bridge += score.mills.filter(m => m.formation === 'bridge').length;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
@@ -2438,7 +2472,6 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   return {
     ...next,
-    mastery,
     memory: remembered,
     score: scored.n,
     scoreExact: scored.exact,
@@ -2714,6 +2747,7 @@ function scoreQuery(
     placedStoneId: action === 'place' ? actorId : null,
     engravings: state.engravings,
     mastery: state.mastery,
+    breakthroughs: progressOf(state).breakthroughs,
     spectrumAwarded: state.spectrumAwarded,
     equilibriumAwarded: state.equilibriumAwarded ?? false,
     ringsAwarded: state.ringsAwarded,

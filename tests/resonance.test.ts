@@ -135,8 +135,8 @@ describe('resonance', () => {
     expect(grown.resonance[0]?.retention).toBe(165);
     const mastered = chain({ mastery: { linked: 11 } });
     expect(mastered.resonance[0]?.retention).toBe(100);
-    // 70 + Linked 30 + 10 levels × 20.
-    expect(mastered.mills[0]?.total).toBe(300);
+    // 70 + Linked 30 + 10 levels × 45.
+    expect(mastered.mills[0]?.total).toBe(550);
 
     const amplified = chain({ relics: ['amplifier'] });
     expect(amplified.resonance[0]?.retention).toBe(90);

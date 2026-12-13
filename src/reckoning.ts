@@ -6,7 +6,8 @@
  * says which relic did what. The points beats always add up to the action's exact total, so
  * the counter never has to correct itself when the sequence ends (tests/reckoning.test.ts).
  */
-import { FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS } from './game/defs';
+import { FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { suppressionFor } from './game/challenge';
 import { toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
@@ -17,6 +18,9 @@ import type {
   DirectFormation,
   EngravingHit,
   FlatBonus,
+  FormationId,
+  MasteryGrant,
+  PracticeGain,
   FormationLevels,
   MillBoost,
   MillColor,
@@ -58,6 +62,15 @@ export interface MillBeat {
   penalties: string[];
   /** The Chromatic Funeral's percentage, after the multipliers and before penalties. */
   boost: MillBoost | null;
+  /**
+   * The formation's mastery as this line was scored: level I under The False Geometry, null when the
+   * action does not say (a reckoning read from a bare score).
+   */
+  mastery: number | null;
+  /** The formation's bonus on this line, after the Rosetta Stone. 0 when it has none. */
+  bonus: number;
+  /** The formation's breakthrough multiplier on this line: 1 for none. */
+  breakthrough: number;
   /** Stones and flats before multipliers. */
   raw: bigint;
   points: bigint;
@@ -73,7 +86,20 @@ export interface MillBeat {
 
 export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
 /** Spectrum, Equilibrium or Perfect Ring. An Equilibrium names the three lines that earned it. */
-export interface FormationBeat { kind: 'formation'; id: BoardAchievementId; name: string; ring: number | null; mills: number[]; points: bigint; relics: RelicId[] }
+export interface FormationBeat {
+  kind: 'formation';
+  id: BoardAchievementId;
+  name: string;
+  ring: number | null;
+  mills: number[];
+  points: bigint;
+  /** The award before its breakthrough, and the breakthrough's multiplier: 1 for none. */
+  base: bigint;
+  breakthrough: number;
+  /** The formation's mastery as it was awarded, or null when the action does not say. */
+  mastery: number | null;
+  relics: RelicId[];
+}
 export interface ResonanceBeat {
   kind: 'resonance';
   millId: number;
@@ -108,8 +134,12 @@ export interface Growth {
   sources: { label: string; amount: number }[];
 }
 export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[] }
-/** The Threefold Pact raises every direct formation at once. */
-export interface MasteryBeat { kind: 'mastery'; formations: DirectFormation[]; relics: RelicId[] }
+/**
+ * What the action taught, said once everything else has resolved: the practice each completed
+ * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
+ * Threefold Pact). Levels apply from the next action.
+ */
+export interface MasteryBeat { kind: 'mastery'; practice: PracticeGain[]; granted: MasteryGrant[]; relics: RelicId[] }
 export interface MoneyBeat {
   kind: 'money';
   gains: { source: string; amount: number; position: number | null; relic?: RelicId }[];
@@ -250,6 +280,12 @@ export function reckon(result: ActionResult): Beat[] {
   const beats: Beat[] = [];
   const before = result.snapshot?.board ?? result.state.board;
   if (score?.boons?.length) beats.push({ kind: 'auspice', boons: score.boons.map((boon) => ({ ...boon, mills: boon.mills.slice() })), relics: [] });
+  // Every formation the action completed earned practice, so its gain says the level it was played at.
+  const forgotten = suppressionFor(result.state.challenge?.measure ?? null).formations;
+  const levelOf = (id: FormationId): number | null => {
+    const from = result.practice?.find((gain) => gain.id === id)?.from;
+    return from == null ? null : forgotten ? 1 : from;
+  };
   if (score && score.mills.length > 0) {
     const count = score.mills.length;
     for (const mill of score.mills) {
@@ -274,6 +310,9 @@ export function reckon(result: ActionResult): Beat[] {
         factor: mill.factor,
         penalties: mill.penalties?.slice() ?? [],
         boost: mill.boost ? { ...mill.boost } : null,
+        mastery: levelOf(mill.formation),
+        bonus: mill.flats.find((flat) => flat.label === names.name)?.amount ?? 0,
+        breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
         raw: stones + BigInt(flats),
         points: toBig(mill.exact ?? mill.total),
         hits: mill.hits.slice(),
@@ -293,6 +332,9 @@ export function reckon(result: ActionResult): Beat[] {
         ring: award.ring ?? null,
         mills: award.mills?.slice() ?? [],
         points: BigInt(award.points),
+        base: BigInt(award.base ?? award.points),
+        breakthrough: award.breakthrough ?? 1,
+        mastery: levelOf(award.id),
         relics: score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone'] : [],
       });
     }
@@ -371,12 +413,6 @@ export function reckon(result: ActionResult): Beat[] {
       }
     }
     if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
-    if (score.relics.includes('the-keystone')) {
-      beats.push({ kind: 'mastery', formations: ['bridge'], relics: ['the-keystone'] });
-    }
-    if (score.aftermath.pact) {
-      beats.push({ kind: 'mastery', formations: [...PACT_FORMATIONS], relics: ['threefold-pact'] });
-    }
 
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
@@ -430,6 +466,16 @@ export function reckon(result: ActionResult): Beat[] {
   if (result.discard) beats.push(...discardBeats(result));
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });
+  }
+  // Last, once the action has resolved: what it taught.
+  if (result.practice?.length || result.granted?.length) {
+    const granted = result.granted?.map((entry) => ({ ...entry })) ?? [];
+    beats.push({
+      kind: 'mastery',
+      practice: result.practice?.map((gain) => ({ ...gain })) ?? [],
+      granted,
+      relics: [...new Set(granted.map((entry) => entry.relic))],
+    });
   }
   return beats;
 }
@@ -505,6 +551,8 @@ export interface CascadeStep {
   factor: number;
   value: bigint;
   relic: RelicId | null;
+  /** The formation's own breakthrough: a beat of its own, never merged with another factor. */
+  breakthrough?: boolean;
 }
 
 function floorDiv(value: bigint, by: bigint): bigint {
@@ -536,7 +584,11 @@ export function cascadeOf(beat: MillBeat): CascadeStep[] {
     value *= BigInt(mult.factor);
     const label = bareLabel(mult.label);
     const last = steps[steps.length - 1];
-    if (last.kind === 'factor' && last.label === label) {
+    if (mult.breakthrough) {
+      steps.push({ kind: 'factor', label, mark: `×${mult.factor}`, factor: mult.factor, value, relic: null, breakthrough: true });
+      continue;
+    }
+    if (last.kind === 'factor' && last.label === label && !last.breakthrough) {
       last.mark += ` ×${mult.factor}`;
       last.factor *= mult.factor;
       last.value = value;

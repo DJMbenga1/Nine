@@ -15,6 +15,7 @@
  */
 import { enhancementsOf, hasRelic } from './defs';
 import { intrinsicOf } from './intrinsic';
+import { progressOf } from './mastery';
 import { linksStanding } from './scoring';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
@@ -244,8 +245,13 @@ export function buildSignals(state: GameState): TagWeights {
   const stones = collection(state);
   for (const id of state.relics) add(signals, RELIC_TAGS[id], 1);
   for (const marks of state.engravings) for (const id of marks) add(signals, ENGRAVING_TAGS[id], 0.5);
+  // A formation the practitioner has developed: its mastery, however it came, the levels bought for it,
+  // and above all its breakthroughs. Mastery now rises with practice, so a level counts for less than a
+  // bought one did, and the reading still tells a specialty from a formation merely used.
+  const progress = progressOf(state);
   for (const [id, level] of Object.entries(state.mastery) as [FormationId, number][]) {
-    if (level > 1) add(signals, STUDY_TAGS[id], Math.min(1, (level - 1) * 0.45));
+    const developed = 0.12 * Math.max(0, level - 1) + 0.1 * progress.studied[id] + 0.3 * progress.breakthroughs[id];
+    if (developed > 0) add(signals, STUDY_TAGS[id], Math.min(1, developed));
   }
   for (const stone of stones) {
     for (const type of enhancementsOf(stone)) add(signals, INSCRIPTION_TAGS[type], 0.3);
@@ -255,7 +261,7 @@ export function buildSignals(state: GameState): TagWeights {
   }
   // Mastery as a whole, for wares that use any mastery (Quartz, The Rosetta Stone).
   const levels = Object.values(state.mastery).reduce((sum, level) => sum + Math.max(0, level - 1), 0);
-  add(signals, { mastery: 1 }, levels / 4);
+  add(signals, { mastery: 1 }, levels / 10);
   // The collection's shape.
   const shares = colorShares(stones);
   const top = Math.max(shares.red, shares.blue, shares.green);

@@ -187,10 +187,10 @@ describe('formations', () => {
       ],
       { previousCompleted: [0], mastery: { linked: 5 } },
     );
-    // Linked 30 + 4 levels × 20 = 110. The mill scores 30 + 110 = 140, and resonance at level 5
-    // keeps 50 + 4 × 5 = 70%: 140 + 98 = 238.
-    expect(formationBonus('linked', 5)).toBe(110);
-    expect(linked.points).toBe(238);
+    // Linked 30 + 4 levels × 45 = 210. The mill scores 30 + 210 = 240, and resonance at level 5
+    // keeps 50 + 4 × 5 = 70%: 240 + 168 = 408.
+    expect(formationBonus('linked', 5)).toBe(210);
+    expect(linked.points).toBe(408);
 
     const restored = line(
       [
@@ -200,10 +200,10 @@ describe('formations', () => {
       ],
       { scoredLines: [0], relics: ['ouroboros'], mastery: { restoration: 3 } },
     );
-    // Restoration 15 + 2 levels × 15 = 45, added to 30 before Ouroboros ×2.
-    expect(formationBonus('restoration', 3)).toBe(45);
-    expect(restored.mills[0]?.raw).toBe(75);
-    expect(restored.points).toBe(150);
+    // Restoration 15 + 2 levels × 40 = 95, added to 30 before Ouroboros ×2.
+    expect(formationBonus('restoration', 3)).toBe(95);
+    expect(restored.mills[0]?.raw).toBe(125);
+    expect(restored.points).toBe(250);
 
     const spectrum = line(
       [

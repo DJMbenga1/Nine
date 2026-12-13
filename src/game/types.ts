@@ -697,9 +697,16 @@ export interface ShopEngravingOffer {
   sold: boolean;
 }
 
+/**
+ * What a study-bay offer teaches: one level (a Standard Study), three levels (an Advanced Study), or the
+ * formation's next breakthrough. Offers from before the kinds existed omit it: a Standard Study.
+ */
+export type StudyKind = 'study' | 'advanced' | 'breakthrough';
+
 export interface ShopMasteryOffer {
   id: FormationId;
   sold: boolean;
+  type?: StudyKind;
 }
 
 export interface ShopServiceOffer {
@@ -815,6 +822,45 @@ export interface Affinity {
 
 export type FormationLevels = Record<FormationId, number>;
 
+/**
+ * How each formation's mastery was come by this Attempt, beside the level itself (`GameState.mastery`,
+ * which is always the sum: 1 + practised + studied + granted). Completions are counted apart, in
+ * `formationCounts`: a study never adds to them.
+ */
+export interface FormationProgress {
+  /** Completions toward the next level. Always below the formation's own threshold. */
+  practice: FormationLevels;
+  /** Levels reached by practice: completing the formation. */
+  practised: FormationLevels;
+  /** Levels bought in the Workshop, Standard and Advanced Studies alike. */
+  studied: FormationLevels;
+  /** Levels a relic granted: the Threefold Pact, The Keystone. */
+  granted: FormationLevels;
+  /** Breakthroughs bought, 0 to 3. Each replaces the last: the third scores ×4, not ×24. */
+  breakthroughs: FormationLevels;
+}
+
+/** One formation's progress from one action: practice earned, and any level it reached. */
+export interface PracticeGain {
+  id: FormationId;
+  /** Practice this action earned: one, or one for each Perfect Ring awarded at once. */
+  earned: number;
+  /** Practice toward the next level afterwards, and the completions each level asks. */
+  practice: number;
+  need: number;
+  /** The level before and after. Equal when no level was reached. */
+  from: number;
+  to: number;
+}
+
+/** Levels a relic granted after an action. Practice already earned is kept. */
+export interface MasteryGrant {
+  id: FormationId;
+  from: number;
+  to: number;
+  relic: RelicId;
+}
+
 export interface GameState {
   pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of Compound Interest. */
@@ -842,8 +888,18 @@ export interface GameState {
   millUpgrade: number;
   /** Engravings installed on each of the 24 positions. They belong to the board, not the stone. */
   engravings: EngravingId[][];
-  /** Mastery level of each formation. Every formation starts at 1. */
+  /**
+   * Mastery level of each formation as owned: every formation starts at 1, and rises by practice,
+   * studies and relics. An Omen may score with less (the effective level), never change this.
+   */
   mastery: FormationLevels;
+  /** Practice, and where each level came from, and breakthroughs. Missing on older states: none yet. */
+  progress?: FormationProgress;
+  /**
+   * Progress as the Measure in play began, so a Measure begun again (Last Rites) gives back what it
+   * taught. Missing on older states: nothing to give back.
+   */
+  measureStart?: { progress: FormationProgress };
   /** Times each formation has been completed this run. */
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */
@@ -969,6 +1025,8 @@ export interface FlatBonus {
 export interface Multiplier {
   label: string;
   factor: number;
+  /** A formation's breakthrough: the whole line scored again for the formation's own secret. */
+  breakthrough?: FormationId;
   /** The relic behind it. Omitted for an Auspice's multiplier. */
   relic?: RelicId;
   /** The Auspice behind it, when a point on the board gave it. */
@@ -1035,7 +1093,12 @@ export interface BoardAchievement {
   ring?: number;
   /** Equilibrium: the three standing lines, sharing no stone, that earned it. */
   mills?: number[];
+  /** The award in full, after any breakthrough. */
   points: number;
+  /** The formation's breakthrough multiplier on this award, when it has one: `points = base × breakthrough`. */
+  breakthrough?: number;
+  /** The award before its breakthrough. Present with `breakthrough`. */
+  base?: number;
 }
 
 export interface ResonanceAward {
@@ -1215,6 +1278,10 @@ export interface ActionResult {
   discard?: DiscardOutcome;
   /** The Phoenix rose at the end of this action. */
   phoenix?: PhoenixRise;
+  /** Practice the action's formations earned, and any level reached. Applies from the next action. */
+  practice?: PracticeGain[];
+  /** Levels a relic granted after the action. */
+  granted?: MasteryGrant[];
 }
 
 /**
