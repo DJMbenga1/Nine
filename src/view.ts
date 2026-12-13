@@ -865,20 +865,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     return best?.seat ?? null;
   }
 
-  /** Pointing at or focusing a slot in the cabinet shows it on the card; leaving puts the choice back. */
+  /** Pointing at or focusing a slot in the cabinet shows it in its drawer's line; leaving puts the choice back. */
   let looking = '';
   function previewSlot(slot: HTMLElement | null) {
-    const card = root.querySelector('#cabinet-card') as HTMLElement | null;
-    if (!card || !model) return;
+    const boardNote = root.querySelector('#board-note') as HTMLElement | null;
+    const deviceNote = root.querySelector('#device-note') as HTMLElement | null;
+    if (!boardNote || !deviceNote || !model) return;
     const boardId = (slot?.dataset.board as BoardId | undefined) ?? model.choice.board;
     const instrumentId = (slot?.dataset.instrument as InstrumentId | undefined) ?? model.choice.instrument;
-    const previewing = slot?.dataset.board && boardId !== model.choice.board ? 'board'
-      : slot?.dataset.instrument && instrumentId !== model.choice.instrument ? 'instrument' : null;
-    const key = `${boardId}|${instrumentId}|${previewing}`;
+    const key = `${boardId}|${instrumentId}`;
     if (key === looking) return;
     looking = key;
-    card.innerHTML = cabinetCard(boardId, instrumentId, previewing);
-    card.classList.toggle('previewing', !!previewing);
+    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board);
+    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument);
   }
   root.addEventListener('pointerover', (event) => {
     const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
@@ -3954,59 +3953,31 @@ function playMarkup(model: Model): string {
 
 /* ───────────────────────── the cabinet ───────────────────────── */
 
-/** Each instrument's rule in a few words, under its name in the cabinet, the way a board shows its points and lines. */
-const INSTRUMENT_GIST: Record<InstrumentId, string> = {
-  astrolabe: 'new lines, +10 each',
-  carillon: 'third scoring action',
-  balance: 'even colors pay',
-  automaton: '−1 action, refunds',
-  prism: 'mills make wilds',
-  reckoner: 'formations add +5',
-};
-
 /**
- * The card under the cabinet: the chosen board and instrument, or, while a slot is pointed at or
- * focused, that one in its place, so two can be compared without choosing either.
+ * The line under each drawer: the chosen board's points and lines, and the chosen device's rule, or,
+ * while a slot is pointed at or focused, that one in its place, so two can be compared without
+ * choosing either. Every alternative is stacked in the same cell, so the longest sizes the line and
+ * nothing below it moves; only the one shown is read aloud.
  */
-function cabinetCard(boardId: BoardId, instrumentId: InstrumentId, previewing: 'board' | 'instrument' | null): string {
-  const board = boardOf(boardId);
-  // Stack the alternatives in the same grid cells. The longest text sizes each row
-  // at the current width, while only the active description is read aloud.
-  const description = (kind: 'board' | 'instrument', active: boolean, name: string, blurb: string, flavor: string, rule?: string) =>
-    `<div class="card-copy" aria-hidden="${!active}">
-      ${active && previewing !== kind ? `<p class="hand-eyebrow">${name}</p>` : ''}
-      <p class="hand-eyebrow looking" aria-hidden="${!active || previewing !== kind}">${name}<span class="card-look">looking · press to choose</span></p>
-      <p class="card-blurb">${blurb}</p>
-      <p class="card-flavor">${flavor}</p>
-      ${rule ? `<p class="card-rule">${rule}</p>` : ''}
-    </div>`;
-  const boards = BOARD_IDS.map(id => {
-    const item = boardOf(id);
-    const stats = `<span class="card-stat">${item.points.length} points · ${item.mills.length} lines</span>`;
-    return description('board', id === boardId, item.name, `${item.blurb} ${stats}`, BOARD_FLAVOR[id]);
+function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean): string {
+  const ids: readonly string[] = kind === 'board' ? BOARD_IDS : INSTRUMENT_IDS;
+  return ids.map((id) => {
+    const active = id === shown;
+    const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
+    const body = kind === 'board'
+      ? `${boardOf(id as BoardId).points.length} points · ${boardOf(id as BoardId).mills.length} lines`
+      : INSTRUMENT_DEFS[id as InstrumentId].ability;
+    return `<p class="drawer-note${active && previewing ? ' looking' : ''}" aria-hidden="${!active}"><b>${name}</b> ${body}</p>`;
   }).join('');
-  const instruments = INSTRUMENT_IDS.map(id => {
-    const item = INSTRUMENT_DEFS[id];
-    return description('instrument', id === instrumentId, item.name, item.blurb, INSTRUMENT_FLAVOR[id], item.ability);
-  }).join('');
-  return `<div class="card-face board-${board.id}">${miniFace(board, 4)}</div>
-      <div class="card-text">
-        <div class="card-options">${boards}</div>
-        <div class="card-options">${instruments}</div>
-      </div>
-      <div class="card-tool inst-${instrumentId}">${instrumentArt(instrumentId, 11, 'instrument-art big')}</div>`;
 }
 
-/** Before a run: a cabinet of six board plates and six instruments, each in its own velvet slot. */
+/** Before a run: two drawers, six board plates and six devices, each in its own felt slot. */
 function cabinetMarkup(model: Model): string {
-  const board = boardOf(model.choice.board);
   const plates = BOARD_IDS.map((id, i) => {
-    const geometry = boardOf(id);
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
-      <span class="slot-art">${boardPlate(geometry, i + 2)}</span>
-      <b>${geometry.name}</b>
-      <span class="slot-meta">${geometry.points.length} points · ${geometry.mills.length} lines</span>
+      <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
+      <b>${boardOf(id).name}</b>
     </button>`;
   }).join('');
   const tools = INSTRUMENT_IDS.map((id, i) => {
@@ -4014,26 +3985,20 @@ function cabinetMarkup(model: Model): string {
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${instrumentArt(id, i + 3)}</span>
       <b>${INSTRUMENT_DEFS[id].name}</b>
-      <span class="slot-meta">${INSTRUMENT_GIST[id]}</span>
     </button>`;
   }).join('');
-  return `<div class="screen cabinet-screen"><section class="cabinet">
-    <header class="cabinet-head">
-      <p class="hand-eyebrow">Preparation</p>
-      <h1 class="cabinet-title">Before the First Stone${underline(21)}</h1>
-      <p class="hand-note">Choose a board to study and a device to stand beside it. Both stay with you for the whole Attempt.</p>
-    </header>
+  return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
+    <h1 class="cabinet-head" id="cabinet-title"><span>Preparation:</span> Pick a board and a device.</h1>
     <div class="cabinet-bay">
-      <div class="drawer-col">
-        <p class="col-label"><span>I</span> The board</p>
+      <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates">${plates}</div>
+        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false)}</div>
       </div>
-      <div class="drawer-col">
-        <p class="col-label"><span>II</span> The device</p>
+      <div class="drawer-col" role="group" aria-label="Device">
         <div class="slots tools">${tools}</div>
+        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false)}</div>
       </div>
     </div>
-    <div class="cabinet-card" id="cabinet-card" aria-live="polite">${cabinetCard(board.id, model.choice.instrument, null)}</div>
     <div class="menu">
       ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
       ${keyButton('title', 'Return to the study')}
@@ -4177,31 +4142,40 @@ function chainTitle(chain: number): string {
   return reached.length ? reached[reached.length - 1].name : 'Unplucked';
 }
 
-/** The record of an Attempt, kept on the closing page. */
+/**
+ * The record of an Attempt, kept on the closing page, laid out to be read at a glance on one screen:
+ * the board and device, four headline figures, a ledger of the smaller counts, what was notable,
+ * and the relics as small medallions.
+ */
 function recordMarkup(model: Model, stats: RunStats): string {
   const measure = stats.round > 9 || stats.endless ? `${roman(stats.round)} <small>beyond the Ninth</small>` : roman(stats.round);
   const relics = stats.relics.length
     ? `<div class="relic-row">${stats.relics.map((id) => `<span class="medal" data-tip="relic" data-relic="${id}">${relicMedallion(id)}</span>`).join('')}</div>`
-    : '<p class="fine">No relics.</p>';
+    : '<p class="fine">None</p>';
+  const ledger: [string, string][] = [
+    ['Mills', String(stats.mills)],
+    ['Double mills', String(stats.doubles)],
+    ['Purse', `$${stats.money}`],
+    ['Stones owned', String(stats.stones)],
+    ['Inscriptions cut', String(stats.inscriptions)],
+    ['Engravings cut', String(stats.engravings)],
+  ];
+  if (stats.victory) ledger.push(['The Final Omen', stats.finalOmen ? 'Overcome' : '—']);
+  const notes = [
+    `<p class="record-note cert-resonance"><span>Longest crescendo</span> <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b> <i>${chainTitle(stats.chain)}</i></p>`,
+    stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(stats.bestStone)}>${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b> <i>base ${stats.bestStone.baseValue}</i></p></div>` : '',
+    omenRecord(model, stats),
+  ].filter(Boolean).join('');
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
-      <div class="stats">
+      <div class="stats record-figures">
         <div><span>Measure reached</span><strong>${measure}</strong></div>
         <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
         <div><span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></div>
-        <div><span>Mills</span><strong>${stats.mills}</strong></div>
-        <div><span>Double mills</span><strong>${stats.doubles}</strong></div>
-        <div><span>Purse</span><strong>$${stats.money}</strong></div>
+        <div><span>Omens overcome</span><strong>${stats.omens}</strong></div>
       </div>
-      <div class="stats collection-stats">
-        <div><span>Stones owned</span><strong>${stats.stones}</strong></div>
-        <div><span>Inscriptions cut</span><strong>${stats.inscriptions}</strong></div>
-        <div><span>Engravings cut</span><strong>${stats.engravings}</strong></div>
-      </div>
-      ${stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-stone" ${stoneAttrs(stats.bestStone)}>${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b><i>base ${stats.bestStone.baseValue}</i></p></div>` : ''}
-      ${omenRecord(model, stats)}
-      <p class="cert-resonance">Longest crescendo <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b><span>${chainTitle(stats.chain)}</span></p>
-      <p class="cert-eyebrow small">Relics owned</p>
-      ${relics}`;
+      <dl class="record-ledger">${ledger.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
+      <div class="record-notes">${notes}</div>
+      <div class="record-relics"><p class="cert-eyebrow small">Relics owned</p>${relics}</div>`;
 }
 
 /** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
@@ -4214,59 +4188,42 @@ function endingLine(stats: RunStats): string {
   return `${measure} failed when its last action was used, ${gap}.`;
 }
 
-/** The Omens of the Attempt, for its record: how many were overcome, and what the last Measure carried. */
+/** What the last Measure of the Attempt carried, for its record: the Omen or the Affliction it was played under. */
 function omenRecord(model: Model, stats: RunStats): string {
   const ended = model.challenge.ended;
-  const rows: string[] = [`<div><span>Omens overcome</span><strong>${stats.omens}</strong></div>`];
-  if (stats.victory) {
-    rows.push(`<div><span>The Final Omen</span><strong>${stats.finalOmen ? 'Overcome' : '—'}</strong></div>`);
-  } else {
-    rows.push(`<div><span>Last Measure</span><strong>${formatPoints(stats.lastScore)}<small>of ${formatPoints(stats.lastTarget)} required</small></strong></div>`);
-  }
-  let carried = '';
   if (ended?.kind === 'omen') {
-    carried = `<div class="record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
-  } else if (ended?.kind === 'affliction' && !stats.victory) {
-    const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');
-    carried = `<p class="record-affliction">Under ${ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : ended.severity === 'final' ? 'a final' : ended.severity === 'endless' ? 'an endless' : 'a severe'} Affliction: ${kinds}.</p>`;
+    return `<div class="record-note record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
   }
-  return `<div class="stats omen-stats">${rows.join('')}</div>${carried}`;
+  if (ended?.kind === 'affliction' && !stats.victory) {
+    const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');
+    const severity = ended.severity === 'minor' ? 'a minor' : ended.severity === 'moderate' ? 'a moderate' : ended.severity === 'final' ? 'a final' : ended.severity === 'endless' ? 'an endless' : 'a severe';
+    return `<p class="record-note record-affliction"><span>Under ${severity} Affliction</span> <b>${kinds}</b></p>`;
+  }
+  return '';
 }
 
 function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
-  if (stats.victory) {
-    return `<div class="screen desk"><section class="certificate won" aria-labelledby="end-title">
+  // On a loss, one supporting line, chosen by the Attempt's seed so it stays put; it never touches the game's own draws.
+  const lines = stats.victory ? VICTORY.lines : [DEFEAT.lines[hash(`${stats.seed}:${stats.round}`) % DEFEAT.lines.length]];
+  const keys = stats.victory
+    ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
+    : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
+  return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}" aria-labelledby="end-title">
     <div class="cert-border">
-      <p class="cert-eyebrow">A record of the Attempt</p>
-      <h2 class="cert-title" id="end-title">${VICTORY.title}</h2>
-      ${VICTORY.lines.map((line) => `<p class="cert-line">${line}</p>`).join('')}
+      <header class="cert-head">
+        <p class="cert-eyebrow">A record of the Attempt</p>
+        <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
+        ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
+        <p class="cert-line">${lines.join(' ')}</p>
+      </header>
       ${recordMarkup(model, stats)}
-      <div class="menu">
-        ${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}
-        ${keyButton('title', 'Conclude Attempt')}
+      <div class="menu record-keys">
+        ${keys}
         ${playlogButton(model)}
       </div>
-      <p class="fine seal">Seed ${stats.seed}${balanceSeal()}</p>
-    </div>
-  </section></div>`;
-  }
-  // One supporting line, chosen by the Attempt's seed so it stays put; it never touches the game's own draws.
-  const line = DEFEAT.lines[hash(`${stats.seed}:${stats.round}`) % DEFEAT.lines.length];
-  return `<div class="screen desk"><section class="certificate lost" aria-labelledby="end-title">
-    <div class="cert-border">
-      <p class="cert-eyebrow">A record of the Attempt</p>
-      <h2 class="cert-title" id="end-title">${DEFEAT.title}</h2>
-      <p class="cert-why">${endingLine(stats)}</p>
-      <p class="cert-line">${line}</p>
-      ${recordMarkup(model, stats)}
-      <div class="menu">
-        ${keyButton('new-run', 'New Attempt', 'gilt')}
-        ${keyButton('title', 'Return to the study')}
-        ${playlogButton(model)}
-      </div>
-      <p class="fine seal">Seed ${stats.seed}${balanceSeal()}</p>
+      <p class="fine record-seed">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
   </section></div>`;
 }
