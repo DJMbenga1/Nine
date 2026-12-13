@@ -9,6 +9,7 @@ import {
   continueEndless,
   createRun,
   discardStone,
+  endRound,
   grantRelic,
   grantEngraving,
   previewPlace,
@@ -301,11 +302,12 @@ describe('rounds, economy, and determinism', () => {
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
 
     const owned = RELIC_IDS.slice(0, RELIC_IDS.length - 1);
-    const almost = setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0);
+    // The Unclosed Door is among them, so the reached Measure waits to be ended.
+    const almost = endRound(setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0));
     expect(almost.shop?.relics).toHaveLength(1);
     expect(almost.shop?.relics[0]?.id).toBe(RELIC_IDS[RELIC_IDS.length - 1]);
     // With every relic owned, the relic bay takes a stand-in and the case still holds four wares.
-    const full = setTarget({ ...createRun(4), relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }, 0);
+    const full = endRound(setTarget({ ...createRun(4), relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }, 0));
     expect(full.shop?.relics).toHaveLength(0);
     expect(full.shop?.bays).toHaveLength(4);
     expect(full.shop?.bays?.[1]).toMatchObject({ standIn: true });

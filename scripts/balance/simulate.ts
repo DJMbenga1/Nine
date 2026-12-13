@@ -4,7 +4,7 @@
 import { BALANCE, FORMATION_DEFS, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { progressOf } from '../../src/game/mastery';
 import { simultaneousName } from '../../src/game/scoring';
-import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
+import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
 import { playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
@@ -90,7 +90,8 @@ export interface MeasureRecord {
  * tally reads any set of formations.
  */
 export interface PlayStats {
-  actions: { place: number; move: number; discard: number };
+  /** Every committed action by kind, the relic abilities (exchange, procession, altar…) included. */
+  actions: Record<string, number>;
   /** Actions that scored at least one line, by how the stone arrived. */
   scoring: { place: number; move: number };
   /**
@@ -147,7 +148,7 @@ function bonusLabel(formation: FormationId, lines: number): string {
 /** Count one committed action into the Attempt's tally and the Measure's. */
 export function tally(stats: PlayStats, measure: Record<string, number>, result: ActionResult): void {
   const motion = result.motion?.kind;
-  if (motion) stats.actions[motion] += 1;
+  if (motion) stats.actions[motion] = (stats.actions[motion] ?? 0) + 1;
   for (const gain of result.practice ?? []) {
     stats.practice[gain.id] = (stats.practice[gain.id] ?? 0) + gain.earned;
     stats.practised[gain.id] = (stats.practised[gain.id] ?? 0) + gain.to - gain.from;
@@ -273,6 +274,8 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     } finally {
       setRecorder(null);
     }
+    // The Unclosed Door holds a Measure open past its target: a practitioner who stopped there keeps it.
+    if (state.phase === 'playing' && !state.holdRound && holdsMeasure(state)) state = endRound(state);
     const kept = state.phase === 'shop' || state.phase === 'victory';
     const record: MeasureRecord = {
       round,

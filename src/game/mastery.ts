@@ -13,9 +13,9 @@
  *     named, so a Double Mill (or a Triple) earns one Double Mill practice;
  *   - each Spectrum, Equilibrium and Perfect Ring award: one practice each, so two rings closed at once
  *     earn two.
- * Resonance, the Returning Note, Hester Cole's Conch and every other extra activation score points but complete
+ * Resonance, the Returning Note, Navid's Glass Bell and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an
- * award an Omen forbids (The One Bell, The Unmended Net), completed nothing either. The Slipped Wheels
+ * award an Omen forbids (The Unison, The Unclosed Ring), completed nothing either. The False Geometry
  * and The Great Forgetting change what a formation is worth, not whether it was made: it still earns
  * its practice.
  *
@@ -102,7 +102,8 @@ export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>
 export function completionsOf(score: ActionScore | null | undefined): { id: FormationId; count: number }[] {
   if (!score) return [];
   const counts = new Map<FormationId, number>();
-  for (const mill of score.mills) counts.set(mill.formation, 1);
+  // The Crooked Rule: a crooked mill earns no practice.
+  for (const mill of score.mills) if (!mill.crooked) counts.set(mill.formation, 1);
   for (const award of score.achievements) counts.set(award.id, (counts.get(award.id) ?? 0) + 1);
   return FORMATION_IDS.filter((id) => counts.has(id)).map((id) => ({ id, count: counts.get(id) ?? 0 }));
 }
@@ -178,7 +179,7 @@ export function snapshot(state: GameState): NonNullable<GameState['measureStart'
 }
 
 /**
- * The Measure begun again (The Da Capo Leaf, a forced challenge): what it taught is given back, as its
+ * The Measure begun again (Last Rites, a forced challenge): what it taught is given back, as its
  * completions are. Only that: the levels practice and relics added since it began, and the practice
  * earned in it. Studies and breakthroughs, bought before it, stay, and so does any level set otherwise.
  */

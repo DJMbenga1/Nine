@@ -44,7 +44,7 @@ import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -67,6 +67,7 @@ import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingI
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
+import type { DenTray, RelicTray, TrayKey } from './relictray';
 
 export interface RunStats {
   round: number;
@@ -129,7 +130,7 @@ export interface Model {
   actions: number;
   startActions: number;
   money: number;
-  /** Mrs. Toll's Chit makes the first Workshop service of this visit free. */
+  /** The Bargain makes the first Workshop service of this visit free. */
   freeService: boolean;
   startingRelic?: RelicId;
   relics: RelicId[];
@@ -198,7 +199,7 @@ export interface Model {
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -243,12 +244,28 @@ export interface Model {
   wilds: string[];
   /** What discarding the selected stone would do. */
   discardSlip: DiscardSlip | null;
-  /** The Curator's Frame's tray, open for one discard. */
+  /** The Curator's tray, open for one discard. */
   curating: CuratorOffer | null;
   /** Progress on the held discard relics, hung on their medallions. */
   relicMarks: Partial<Record<RelicId, RelicMark>>;
   /** This Measure's discards, in order. */
   discards: DiscardRecord[];
+  /** The relic keys beneath the board, and what a pressed one waits for. */
+  tray: RelicTray | null;
+  /** The Workshop's relic choices: The Living Board, The Wandering Sigil. */
+  denTray: DenTray | null;
+  /** The Inverted World's preview: where each stone would stand, the points it may not, and the projected score. */
+  inversion: { board: (Stone | null)[]; illegal: number[] } | null;
+  /** Lines the base board does not draw: crooked and empty-seat mills standing or foreseen, and The Scraped Leaf's notches. */
+  relicLines: RelicLines;
+}
+
+/** Lines drawn over the board for the relics that change what a line is. */
+export interface RelicLines {
+  /** Each line's three points, its color, and whether it stands or is only foreseen. */
+  lines: { points: number[]; color: MillColor; kind: 'crooked' | 'seat'; preview: boolean }[];
+  /** The Scraped Leaf: each line's remembered colors, as small notches beside it. */
+  notches: { points: number[]; colors: OrdinaryColor[] }[];
 }
 
 /** The record of a kept Measure, as the table shows it over the board it was kept on. */
@@ -312,7 +329,7 @@ export interface Hooks {
   piece(pos: number): void;
   hover(pos: number | null): void;
   discard(): void;
-  /** The Curator's Frame's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
+  /** The Curator's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
   curate(pick: number): void;
   cancelCurate(): void;
   /** Open the bag at this Measure's discards. */
@@ -378,6 +395,10 @@ export interface Hooks {
   /** The record of the Measure just kept: fold it to a slip, open it again, go on from it, or bring it back from the Workshop. */
   record(step: 'fold' | 'unfold' | 'onward' | 'open'): void;
   debugChallenge(command: DebugChallenge): void;
+  /** A relic key: one of the thirty relics that act on request. `arg` says which choice. */
+  relic(relic: RelicId, arg: string): void;
+  /** The Copper Alembic's choice at a cull: the inscription kept, or the stone it goes to. */
+  crucible(kind: 'type' | 'heir', value: string): void;
 }
 
 /** A forecast of the action being considered. */
@@ -454,6 +475,8 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
+  /** The Inverted World: the stones lift, turn half a circle about the center, and settle. */
+  invert(): Promise<void>;
   /**
    * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
    * draws on (the mills a Bridge joins, the line an Exchange left, the mills a Linked Mill touches).
@@ -694,6 +717,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'ledger') hooks.toggleLedger();
     else if (act === 'close-ledger') hooks.closeLedger();
     else if (act === 'end-round') hooks.endRound();
+    else if (act === 'relic') hooks.relic(actEl.dataset.relic as RelicId, actEl.dataset.arg ?? '');
+    else if (act === 'crucible-type') hooks.crucible('type', actEl.dataset.type ?? '');
+    else if (act === 'crucible-heir') hooks.crucible('heir', actEl.dataset.id ?? '');
     else if (act === 'restock') hooks.restock();
     else if (act === 'buy-ware') {
       const offer = Number(actEl.dataset.offer);
@@ -1284,6 +1310,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
     updateRelics(next);
     updateLines(next);
+    updateRelicLines(next);
+    updateTray(next);
+    updateInversion(next);
     updateSeats(next);
     updateMarks(next);
     updateAuspices(next);
@@ -2241,7 +2270,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   window.addEventListener('resize', () => {
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
+    const tray = root.querySelector('#relic-tray') as HTMLElement | null;
+    if (tray) fitTray(tray);
   });
+
+  /** The relic tray hangs below the board; on a short window it rises over the board's foot instead of leaving the screen. */
+  function fitTray(host: HTMLElement) {
+    host.style.removeProperty('--tray-lift');
+    if (host.hidden) return;
+    const overflow = host.getBoundingClientRect().bottom - (window.innerHeight - 8);
+    if (overflow > 0) host.style.setProperty('--tray-lift', `${Math.ceil(overflow)}px`);
+  }
 
   function updateLines(next: Model) {
     const now = performance.now();
@@ -2260,6 +2299,91 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         millEls[id]?.setAttribute('class', classes);
       }
     }
+  }
+
+  let trayKey = '';
+  /** The Inverted World is turning the stones' layer: no stone slides on its own. */
+  let inverting = false;
+  /** The relic keys beneath the board: drawn again only when what they offer changes. */
+  function updateTray(next: Model) {
+    const host = root.querySelector('#relic-tray') as HTMLElement | null;
+    if (!host) return;
+    const tray = next.animating || next.phase !== 'playing' || next.record ? null : next.tray;
+    const key = tray ? JSON.stringify(tray) : '';
+    if (key === trayKey) return;
+    trayKey = key;
+    setHidden(host, !tray);
+    host.innerHTML = tray ? trayMarkup(tray) : '';
+    fitTray(host);
+  }
+
+  let relicLinesKey = '';
+  /**
+   * Lines the board's own grooves do not hold: a crooked mill is drawn as the two connections it
+   * bends along, an empty-seat mill as a dashed line round its open point, and The Scraped Leaf's
+   * notches stand beside each line in the colors it remembers.
+   */
+  function updateRelicLines(next: Model) {
+    const layer = root.querySelector('#relic-lines') as SVGSVGElement | null;
+    if (!layer) return;
+    const key = JSON.stringify(next.relicLines);
+    if (key === relicLinesKey) return;
+    relicLinesKey = key;
+    const at = (pos: number) => geometry.points[pos];
+    const ink = (color: MillColor) => (color === 'red' ? 'var(--oxblood)' : color === 'blue' ? 'var(--lapis)' : color === 'green' ? 'var(--verdigris)' : 'var(--gilt)');
+    const lines = next.relicLines.lines.map((line) => {
+      const [a, b, c] = line.points.map(at);
+      if (!a || !b || !c) return '';
+      const path = `M${a.x} ${a.y} L${b.x} ${b.y} L${c.x} ${c.y}`;
+      const seat = line.kind === 'seat' ? `<circle cx="${b.x}" cy="${b.y}" r="2.6" class="seat-ring" stroke="${ink(line.color)}"/>` : '';
+      return `<g class="relic-line line-${line.kind}${line.preview ? ' preview' : ''}"><path d="${path}" stroke="${ink(line.color)}"/>${seat}</g>`;
+    }).join('');
+    const notches = next.relicLines.notches.map((entry) => {
+      const [a, b, c] = entry.points.map(at);
+      if (!a || !b || !c) return '';
+      // Tally marks cut beside the open stretch between the first end and the middle point, clear of
+      // the stones, one per color remembered.
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const ux = dx / length;
+      const uy = dy / length;
+      const nx = -uy;
+      const ny = ux;
+      return entry.colors.map((color, index) => {
+        const along = (index - (entry.colors.length - 1) / 2) * 1.3;
+        const x = (a.x + b.x) / 2 + nx * 1.7 + ux * along;
+        const y = (a.y + b.y) / 2 + ny * 1.7 + uy * along;
+        return `<line class="line-notch" x1="${(x - nx * 0.8).toFixed(2)}" y1="${(y - ny * 0.8).toFixed(2)}" x2="${(x + nx * 0.8).toFixed(2)}" y2="${(y + ny * 0.8).toFixed(2)}" stroke="${ink(color)}"/>`;
+      }).join('');
+    }).join('');
+    layer.innerHTML = `${lines}<g class="notches">${notches}</g>`;
+  }
+
+  let inversionKey = '';
+  /** The Inverted World's preview: each stone shown faintly where it would stand, and the points it may not. */
+  function updateInversion(next: Model) {
+    const host = root.querySelector('#invert-ghosts') as HTMLElement | null;
+    if (!host) return;
+    const preview = next.animating ? null : next.inversion;
+    const key = preview ? JSON.stringify([preview.board.map((stone) => stone?.id ?? ''), preview.illegal]) : '';
+    if (key === inversionKey) return;
+    inversionKey = key;
+    setHidden(host, !preview);
+    if (!preview) {
+      host.innerHTML = '';
+      return;
+    }
+    const ghosts = preview.board.map((stone, pos) => {
+      if (!stone) return '';
+      const point = geometry.points[pos];
+      return `<span class="invert-ghost" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</span>`;
+    }).join('');
+    const refused = preview.illegal.map((pos) => {
+      const point = geometry.points[pos];
+      return `<span class="invert-refused" style="left:${point.x}%;top:${point.y}%"></span>`;
+    }).join('');
+    host.innerHTML = ghosts + refused;
   }
 
   function updateSeats(next: Model) {
@@ -2312,8 +2436,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         node.dataset.pos = String(pos);
         node.style.left = `${point.x}%`;
         node.style.top = `${point.y}%`;
-        // A slide: jump to the new point, then glide there on the compositor.
-        if (was >= 0 && !still) {
+        // A slide: jump to the new point, then glide there on the compositor. The Inverted World turns
+        // the whole layer instead.
+        if (was >= 0 && !still && !inverting) {
           const from = geometry.points[was];
           if (!faceSize) faceSize = layer.clientWidth;
           const dx = ((from.x - point.x) / 100) * faceSize;
@@ -3081,6 +3206,33 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     restart(bridge, 'resolved');
   }
 
+  /**
+   * The Inverted World. The stones are drawn on their new points at once; the layer that holds them
+   * starts turned half a circle, so it shows them where they stood, lifts, turns back, and settles.
+   * The turn is exact: each point's opposite is the point half a circle round the center.
+   */
+  function invert(): Promise<void> {
+    inverting = true;
+    return new Promise((done) => {
+      requestAnimationFrame(() => {
+        inverting = false;
+        const layer = root.querySelector('.pieces') as HTMLElement | null;
+        if (!layer || prefersStill()) {
+          done();
+          return;
+        }
+        layer.style.transformOrigin = '50% 50%';
+        const turn = layer.animate([
+          { rotate: '180deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
+          { rotate: '170deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.18 },
+          { rotate: '10deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.82 },
+          { rotate: '0deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
+        ], { duration: 1150, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        turn.finished.then(() => done(), () => done());
+      });
+    });
+  }
+
   /** One frame of the score rolling up: only the figures and the needle move. */
   function roll(shown: string) {
     if (!model) return;
@@ -3096,7 +3248,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   return {
     cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
-    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, figure, learned,
+    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
 
@@ -3263,7 +3415,7 @@ function stoneAttrs(stone: Stone): string {
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
-  if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}`;
+  if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}:${picking.crucible?.inscription ?? ''}:${picking.crucible?.to ?? ''}`;
   if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}`;
   return `stone:${picking.offer}`;
 }
@@ -3342,6 +3494,7 @@ function openingMarkup(): string {
 /** Codex sections: id, title. The pages themselves follow in codexMarkup. */
 const CODEX_SECTIONS: [string, string][] = [
   ['opening', 'The Opening'],
+  ['lineage', 'The Lineage'],
   ['practice', 'The Practice'],
   ['terms', 'The Language of the Table'],
   ['traditions', 'The Three Traditions'],
@@ -3457,6 +3610,12 @@ function codexMarkup(met: readonly string[] = []): string {
     instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_IDS.map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
+  const lineage = LINEAGE.map((school, i) => `<div class="tradition">
+      <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
+      <h4>${school.name}</h4>
+      <p class="tradition-concern">${school.when[0].toUpperCase()}${school.when.slice(1)}.</p>
+      <p>${school.text}</p>
+    </div>`).join('');
   const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       <h4>${t.name}</h4>
@@ -3474,6 +3633,9 @@ function codexMarkup(met: readonly string[] = []): string {
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
     ${page('opening', OPENING.map((line) => `<p>${line}</p>`).join(''))}
+    ${page('lineage', `
+      <p>${LINEAGE_NOTE}</p>
+      <div class="traditions lineage">${lineage}</div>`)}
     ${page('practice', `
       <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
@@ -3643,7 +3805,9 @@ function playMarkup(model: Model): string {
               <p class="entry-note" id="entry-note" role="status" aria-live="polite" hidden></p>
               <div class="marks" id="marks"></div>
               <div class="auspices" id="auspices"></div>
+              <svg class="relic-lines" id="relic-lines" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="pieces"></div>
+              <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="preview-stone" hidden></div>
               <div class="forecast" hidden></div>
@@ -3654,6 +3818,7 @@ function playMarkup(model: Model): string {
             <div class="measure-record" id="measure-record" hidden></div>
           </div>
           <p class="hurry-hint" id="hurry-hint" hidden>Space, Enter or a press on the table hurries this action</p>
+          <div class="relic-tray" id="relic-tray" role="group" aria-label="Relic keys" hidden></div>
         </div>
         <aside class="flank right">
           ${well('hand', `<div class="drawer">
@@ -4191,7 +4356,11 @@ function reckoningMarkup(record: Reckoned): string {
   const scored = record.beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
   const long = formatPoints(record.total) !== record.total;
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
-  const motion = record.motion.kind === 'move' ? 'a stone moved' : record.motion.kind === 'place' ? 'a stone placed' : 'a discard';
+  const MOTIONS: Record<string, string> = {
+    move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
+    altar: 'The Sacrificial Altar', invert: 'The Inverted World', transmute: 'The Great Work', retort: 'The Retort',
+  };
+  const motion = MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
@@ -4241,8 +4410,9 @@ function keptMarkup(record: RecordModel, boardName: string): string {
   const bestNote = record.attemptBest ? '<i class="kept-best">the largest of the Attempt so far</i>' : '';
   const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
     .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
-  const earned = kept.reward + kept.omenMoney;
-  const parts = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0);
+  const chalice = kept.chalice ?? 0;
+  const earned = kept.reward + kept.omenMoney + chalice;
+  const parts = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0) + (chalice > 0 ? 1 : 0);
   const relics = kept.omenRelics === 1 ? 'one more relic' : `${kept.omenRelics} more relics`;
   return `<div class="kept-sheet page" role="dialog" aria-labelledby="kept-title">
     <div class="kept-body">
@@ -4261,6 +4431,7 @@ function keptMarkup(record: RecordModel, boardName: string): string {
       <ul class="kept-purse">
         <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
         ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
+        ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
         ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
         ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
         <li class="now" style="--i:4"><span>In the purse now</span><b>$${record.purse}</b></li>
@@ -4286,7 +4457,7 @@ function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { k
 /** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
 interface Standing {
   level: number;
-  /** The level the Measure lets count: I under The Slipped Wheels. */
+  /** The level the Measure lets count: I under The False Geometry. */
   effective: number;
   /** No formation bonus or breakthrough at all: The Great Forgetting. */
   forgotten: boolean;
@@ -4317,7 +4488,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     practice: model.progress.practice[id] ?? 0,
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
-    // The Empty House silences the Trilingual Slate with every other relic.
+    // The Hollow silences the Tablet of Tongues with every other relic.
     rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
   };
 }
@@ -4518,7 +4689,7 @@ function kinMarkup(kin: Kin | undefined, seed: number): string {
   return `<span class="bay-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
-/** What The Heirloom Key adds to a new stone, as the engine reckons it. */
+/** What The Inheritance adds to a new stone, as the engine reckons it. */
 function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }
@@ -4794,6 +4965,7 @@ function denWaresMarkup(model: Model): string {
     <div class="den-left">
       ${denKeysMarkup(model)}
       ${cullMarkup(model, seed)}
+      ${denRelicsMarkup(model)}
     </div>
     <div class="den-side">
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
@@ -4961,6 +5133,19 @@ function servicePickMarkup(model: Model): string {
     ? `<div class="dye-pots"><p class="pile-label">${offer.id === 'dye' ? 'Into which pot?' : 'Which color?'}</p>${colors.map((color) => `<button type="button" class="pot${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${offer.id === 'dye' && chosen?.color === color ? 'disabled' : ''}>${sample(color)}<span>${colorName(color)}</span></button>`).join('')}</div>`
     : '';
   const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
+  // The Copper Alembic: an inscribed stone culled passes one inscription to a stone that lacks it.
+  const kept = offer.id === 'cull' && chosen && model.relics.includes('the-copper-crucible') ? enhancementsOf(chosen) : [];
+  const crucible = picking.crucible;
+  const heirs = kept.length && crucible?.inscription
+    ? model.stones.filter((stone) => stone.id !== chosen?.id && !hasEnhancement(stone, crucible.inscription as StoneType))
+    : [];
+  const crucibleMarkup = kept.length
+    ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
+        <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
+        <p class="pile-label">to <small>· or choose none, and it goes with the stone</small></p>
+        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)}>${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
+      </section>`
+    : '';
   return `<div class="tray service-tray" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${serviceTicket(offer.id)}</div>
@@ -4971,7 +5156,8 @@ function servicePickMarkup(model: Model): string {
     ${pots}
     ${offer.id === 'cull' ? `<p class="pile-label">In your bag <b>${model.stones.length}</b> <small>· never fewer than ${MIN_BAG}</small></p>` : ''}
     ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}</p>
+    ${crucibleMarkup}
+    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && crucible.to && kept.length ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(model.stones.find((stone) => stone.id === crucible.to) as Stone)}.` : ''}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
       ${keyButton('cancel-pick', 'Not today')}
@@ -4987,6 +5173,64 @@ function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null,
   if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. Its nature, ${INTRINSIC_DEFS[intrinsicOf(stone)].name}, is unchanged.` : 'Now choose a different color.';
   if (id === 'replicate') return `A second ${name} joins the bag.`;
   return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
+}
+
+/** The Workshop's relic choices: which mill The Living Board keeps, and The Wandering Sigil's move. */
+function denRelicsMarkup(model: Model): string {
+  const tray = model.denTray;
+  if (!tray) return '';
+  const key = (relic: RelicId, arg: string, label: string, on = false) =>
+    `<button type="button" class="key tray-key${on ? ' on' : ''}" data-act="relic" data-relic="${relic}" data-arg="${arg}" aria-pressed="${on}"><span>${label}</span></button>`;
+  const living = tray.living.length
+    ? `<section class="den-relic"><h3>${RELIC_DEFS['the-living-board'].name}</h3><p class="bay-rule">The chosen mill's stones begin the next Measure on their points.</p>
+        <div class="tray-row">${tray.living.map((entry) => key('the-living-board', entry.arg, entry.label, entry.on)).join('')}</div></section>`
+    : '';
+  const sigil = tray.sigil;
+  let sigilPart = '';
+  if (sigil && !sigil.open) {
+    sigilPart = `<section class="den-relic"><h3>${RELIC_DEFS['the-wandering-sigil'].name}</h3>
+        <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
+  } else if (sigil) {
+    // A small map of the board: the engraved points in gilt, the chosen one ringed, and the points
+    // that may be pressed now.
+    const geometry = boardOf(model.boardId);
+    const pressable = new Map(sigil.points.map((point) => [point.pos, point]));
+    const dots = geometry.points.map((point, pos) => {
+      const press = pressable.get(pos);
+      const cls = `sigil-point${sigil.engraved.includes(pos) ? ' engraved' : ''}${sigil.from === pos ? ' from' : ''}${press ? ' open' : ''}`;
+      const style = `left:${point.x}%;top:${point.y}%`;
+      return press
+        ? `<button type="button" class="${cls}" style="${style}" data-act="relic" data-relic="the-wandering-sigil" data-arg="${press.arg}" aria-label="${press.label}" title="${press.label}"></button>`
+        : `<i class="${cls}" style="${style}" aria-hidden="true"></i>`;
+    }).join('');
+    sigilPart = `<section class="den-relic"><h3>${RELIC_DEFS['the-wandering-sigil'].name}</h3><p class="bay-rule">${sigil.prompt}</p>
+        <div class="sigil-map board-${geometry.id}">${miniFace(geometry, 4)}${dots}</div>
+        <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
+  }
+  return `<div class="den-relics">${living}${sigilPart}</div>`;
+}
+
+/** One relic key in the tray beneath the board. */
+function trayKeyMarkup(key: TrayKey, cls = 'tray-key'): string {
+  const title = key.title ? ` title="${key.title.replace(/"/g, '&quot;')}"` : '';
+  return `<button type="button" class="key ${cls}${key.on ? ' on' : ''}" data-act="relic" data-relic="${key.relic}" data-arg="${key.arg}"${key.disabled ? ' disabled' : ''}${title} aria-pressed="${!!key.on}">
+    <span>${key.label}</span>${key.note ? `<b class="tray-note">${key.note}</b>` : ''}</button>`;
+}
+
+function trayMarkup(tray: RelicTray): string {
+  const pages = tray.pages.length
+    ? `<div class="book-pages" aria-label="The next stones in the bag, top first">${tray.pages.map((stone, index) => {
+      const place = tray.order.indexOf(index);
+      const label = `${colorName(stone.color)}, ${stoneLabel(stone)}${place >= 0 ? `, drawn ${['first', 'second', 'third'][place]}` : ''}`;
+      return tray.arranging
+        ? `<button type="button" class="book-page${place >= 0 ? ' placed' : ''}" data-act="relic" data-relic="the-open-book" data-arg="page:${index}" ${place >= 0 ? 'disabled' : ''} aria-label="${label}">${stoneSvg(stone)}${place >= 0 ? `<b>${place + 1}</b>` : ''}</button>`
+        : `<span class="book-page" aria-label="${label}">${stoneSvg(stone)}</span>`;
+    }).join('')}</div>`
+    : '';
+  const keys = tray.keys.length ? `<div class="tray-row">${tray.keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '';
+  const prompt = tray.prompt ? `<p class="tray-prompt">${tray.prompt}</p>` : '';
+  const choices = tray.choices.length ? `<div class="tray-row choices">${tray.choices.map((key) => trayKeyMarkup(key, 'tray-choice')).join('')}</div>` : '';
+  return `${pages}${keys}${prompt}${choices}`;
 }
 
 function shopKey(model: Model): string {
@@ -5014,6 +5258,7 @@ function shopKey(model: Model): string {
     model.challenge.reward,
     model.challenge.extraRelics,
     ruleKey(model.challenge.rules),
+    model.denTray ? JSON.stringify(model.denTray) : '',
   ].join('|');
 }
 

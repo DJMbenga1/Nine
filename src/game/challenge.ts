@@ -388,7 +388,7 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
     if (round !== null && !introducedBy(kind, round)) return false;
     if (sup.fixed && (kind === 'binding' || kind === 'severance' || kind === 'fracture')) return false;
     if (sup.resonance && kind === 'insulated') return false;
-    // The Lost Street already closes points as lines score.
+    // The Vanishing already closes points as lines score.
     if (sup.vanishing && (kind === 'sealed' || kind === 'seal' || kind === 'unstable' || kind === 'fracture')) return false;
     return true;
   });
@@ -869,6 +869,11 @@ export function clearMeasure(round: number, boardId: BoardId = 'classic'): Measu
   return prepareMeasure({ seed: 0, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, round);
 }
 
+/** Whether the Measure's marks are an Omen's own (Missing Points, Severance, The Ninth Seal): The Black Key cannot lift them. */
+export function omenMarked(challenge: MeasureChallenge | null | undefined): boolean {
+  return !!challenge?.omens.some((id) => !!OMEN_DEFS[id].board);
+}
+
 /* ───────────── the effective board ───────────── */
 
 export function suppressionFor(challenge: MeasureChallenge | null | undefined): Suppression {
@@ -936,13 +941,14 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
 /** Fracture points an action's scoring would crack. */
 export function cracksBy(challenge: MeasureChallenge | null | undefined, score: ActionScore, geometry: BoardGeometry): number[] {
   if (!challenge?.fracture.length) return [];
-  const scored = new Set(score.mills.flatMap((mill) => geometry.mills[mill.millId]));
+  // An empty seat is no stone: nothing scored on it (The Empty Seat).
+  const scored = new Set(score.mills.flatMap((mill) => geometry.mills[mill.millId].filter((pos) => pos !== mill.seat)));
   return challenge.fracture.filter((pos) => scored.has(pos) && !challenge.cracked.includes(pos));
 }
 
 /**
  * Everything that changes on the board once an action's scoring, income, growth and destruction
- * have all resolved: Seals open, Fractures crack, The Lost Street seals vacant points, and the
+ * have all resolved: Seals open, Fractures crack, The Vanishing seals vacant points, and the
  * instability counter turns. `board` is the board after any stone has left it.
  */
 export function settleMeasure(
@@ -950,6 +956,8 @@ export function settleMeasure(
   geometry: BoardGeometry,
   board: readonly (Stone | null)[],
   score: ActionScore | null,
+  /** Whether a player action ends here and the instability clock turns. An event turns nothing. */
+  step = true,
 ): { challenge: MeasureChallenge; opened: SealPoint[]; vanished: number[]; cracked: number[] } {
   let next: MeasureChallenge = { ...challenge };
   let opened: SealPoint[] = [];
@@ -978,7 +986,7 @@ export function settleMeasure(
       next = { ...next, rng, vanished: gone };
     }
   }
-  next = { ...next, steps: challenge.steps + 1 };
+  if (step) next = { ...next, steps: challenge.steps + 1 };
   return { challenge: next, opened, vanished, cracked };
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bank, behaviour, buildSignals, emptyAffinity, forgetPending, invest, observe } from '../src/game/affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, relicPrice } from '../src/game/defs';
 import {
+  endRound,
   allStones,
   buyMastery,
   buyRelic,
@@ -31,7 +32,9 @@ import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 /** A Workshop visit, opened the plain way: the Measure is kept at once. */
 function visit(seed: number, patch: Partial<GameState> = {}): GameState {
-  const opened = setTarget({ ...createRun(seed), ...patch }, 0);
+  // A keepsake such as The Unclosed Door holds a reached Measure open until it is ended.
+  const reached = setTarget({ ...createRun(seed), ...patch }, 0);
+  const opened = reached.phase === 'playing' ? endRound(reached) : reached;
   expect(opened.phase).toBe('shop');
   return opened;
 }
@@ -264,7 +267,7 @@ describe('restocking', () => {
     }
   });
 
-  it('leaves Mrs. Toll\'s Chit unspent and The Piece of Eight uncounted', () => {
+  it('leaves The Bargain unspent and The Piece of Eight uncounted', () => {
     const opened = { ...visit(13), money: 30, relics: ['the-bargain', 'the-dividend'] as RelicId[] };
     const restocked = restockShop(opened).state;
     expect(restocked.money).toBe(28);
@@ -280,7 +283,7 @@ describe('restocking', () => {
     expect(served.ok).toBe(true);
     expect(served.state.money).toBe(28);
     expect(served.state.memory.bargain).toBe(true);
-    // And a restock after Mrs. Toll's Chit is spent does not bring it back.
+    // And a restock after The Bargain is spent does not bring it back.
     expect(restockShop(served.state).state.memory.bargain).toBe(true);
   });
 

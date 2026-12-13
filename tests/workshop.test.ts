@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyBoard } from '../src/game/board';
 import { BALANCE, MIN_BAG, PRICES, actionsForRound } from '../src/game/defs';
 import {
+  endRound,
   allStones,
   buyService,
   buyStone,
@@ -228,6 +229,7 @@ describe('workshop', () => {
     const seen = new Set<ServiceId>();
     for (let seed = 1; seed <= 40; seed += 1) {
       let opened = setTarget(createRun(seed), 0);
+      if (opened.phase === 'playing') opened = endRound(opened);
       for (let restock = 0; restock < 3; restock += 1) {
         const shop = opened.shop!;
         expect(shop.services[0]).toEqual({ id: 'cull', sold: false });

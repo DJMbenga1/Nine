@@ -383,6 +383,8 @@ describe('intrinsic stones', () => {
         board: { 0: ids[0], 1: ids[1] },
         actions: 3,
         target: 100000,
+        // No keepsake: the seed's own would change what a plain mill scores.
+        relics: [],
       });
       const placed = placeStone(state, state.hand.findIndex((entry) => entry.id === ids[2]), 2);
       expect(placed.ok).toBe(true);

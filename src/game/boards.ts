@@ -30,6 +30,11 @@ export interface BoardGeometry {
   rings: readonly (readonly [number, number, number, number])[];
   neighbors: readonly number[][];
   millsAt: readonly number[][];
+  /**
+   * Present only on a board read with The Crooked Rule: lines with an id below this are the board's
+   * own straight lines; the rest are crooked, each the two connections meeting at its middle point.
+   */
+  straight?: number;
 }
 
 export const BOARD_IDS = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'] as const;
@@ -223,4 +228,58 @@ export function uncoveredLinks(board: BoardGeometry): readonly (readonly [number
     covered.add(edgeKey(mill[1], mill[2]));
   }
   return board.connections.filter(([a, b]) => !covered.has(edgeKey(a, b)));
+}
+
+const crookedCache = new WeakMap<BoardGeometry, BoardGeometry>();
+
+/**
+ * The board as The Crooked Rule reads it: every straight line, then every crooked one. A crooked line
+ * is two connections that meet at a point at an angle, written [end, corner, end] with the lower end
+ * first, so a line is never found twice in reverse. Ids follow the straight lines and never change for
+ * a board, so a line keeps its id from one Measure to the next. The rings are the board's own: a crooked
+ * line never completes a Perfect Ring.
+ */
+export function withCrooked(base: BoardGeometry): BoardGeometry {
+  if (base.straight != null) return base;
+  const cached = crookedCache.get(base);
+  if (cached) return cached;
+  const straight = new Set(base.mills.map(([a, b, c]) => `${Math.min(a, c)}:${b}:${Math.max(a, c)}`));
+  const mills: [number, number, number][] = [];
+  base.points.forEach((corner) => {
+    const around = base.neighbors[corner.id] ?? [];
+    for (let i = 0; i < around.length; i++) {
+      for (let j = i + 1; j < around.length; j++) {
+        const a = base.points[around[i]];
+        const c = base.points[around[j]];
+        const cross = (a.x - corner.x) * (c.y - corner.y) - (a.y - corner.y) * (c.x - corner.x);
+        if (Math.abs(cross) < 1e-9) continue;
+        const key = `${Math.min(a.id, c.id)}:${corner.id}:${Math.max(a.id, c.id)}`;
+        if (straight.has(key)) continue;
+        mills.push([Math.min(a.id, c.id), corner.id, Math.max(a.id, c.id)]);
+      }
+    }
+  });
+  mills.sort((left, right) => left[1] - right[1] || left[0] - right[0] || left[2] - right[2]);
+  const extended = compile({
+    ...base,
+    mills: [...base.mills, ...mills],
+    millNames: [...base.millNames, ...mills.map(([, corner]) => `Crooked line at point ${corner + 1}`)],
+  });
+  const result: BoardGeometry = { ...extended, straight: base.mills.length };
+  crookedCache.set(base, result);
+  return result;
+}
+
+/** A crooked line, on a board read with The Crooked Rule. */
+export function isCrooked(geometry: BoardGeometry, millId: number): boolean {
+  return geometry.straight != null && millId >= geometry.straight;
+}
+
+/** The point opposite each point, half a circle about the centre: The Inverted World. */
+export function inversionOf(geometry: BoardGeometry): number[] {
+  return geometry.points.map((point) => {
+    const twin = geometry.points.findIndex((other) => Math.abs(other.x - (100 - point.x)) < 1e-9 && Math.abs(other.y - (100 - point.y)) < 1e-9);
+    if (twin < 0) throw new Error(`Point ${point.id} has no opposite on ${geometry.id}.`);
+    return twin;
+  });
 }

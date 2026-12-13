@@ -3769,6 +3769,7 @@ body.debug-on .den-side { right: 276px; }
 .page.single .c-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.4; }
 .page.single .c-entry .flavor { margin: 5px 0 0; font-family: var(--flavor); font-size: 14.5px; font-style: italic; line-height: 1.4; color: var(--umber); }
 .traditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 18px; margin: 14px 0; }
+.traditions.lineage { grid-template-columns: 1fr; gap: 22px; }
 .tradition { position: relative; padding: 14px 14px 12px; border: 1px solid rgba(59, 42, 29, 0.45); box-shadow: 3px 3px 0 var(--shade-soft); background-color: rgba(255, 248, 230, 0.35); }
 .tradition-mark { position: absolute; top: -13px; left: 12px; padding: 0 8px; background-color: var(--bone); font-family: var(--display); font-size: 19px; color: var(--oxblood); }
 .tradition h4 { margin: 4px 0 2px; font-family: var(--display); font-size: 18px; font-weight: 400; color: var(--lacquer); }
@@ -4542,3 +4543,108 @@ body.debug-on .den-side { right: 276px; }
 .prelude-enter { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 18px; padding: 10px 30px 9px; }
 .prelude-skip { position: absolute; right: 1.6%; bottom: 0.8%; font-size: 12px; padding: 4px 14px 3px; opacity: 0.6; }
 .prelude-skip:hover, .prelude-skip:focus-visible { opacity: 1; }
+
+/* ───────── The thirty: relic keys, the lines a relic draws, The Inverted World ───────── */
+
+/* The relic keys sit under the board, clear of the frame, in a narrow brass tray. */
+.relic-tray {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  z-index: 9;
+  transform: translate(-50%, calc(100% - var(--tray-lift, 0px)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: min(760px, 96vw);
+  padding: 7px 12px 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--lacquer, #2a1d14) 88%, transparent);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px color-mix(in srgb, var(--brass, #b08a4a) 60%, transparent);
+}
+.relic-tray[hidden] { display: none; }
+.relic-tray .tray-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.relic-tray .key, .den-relic .key { font-size: 13px; padding: 6px 12px 5px; }
+.relic-tray .key.on, .den-relic .key.on { background-color: var(--gilt); background-image: var(--tex-gilt); box-shadow: 0 0 0 2px var(--oxblood) inset; }
+.relic-tray .tray-note { margin-left: 6px; font-family: var(--hand); font-size: 15px; color: var(--oxblood); position: relative; }
+.relic-tray .tray-prompt { margin: 0; font-family: var(--hand); font-size: 16px; color: var(--vellum); text-align: center; }
+.relic-tray .choices .key { background-color: var(--vellum); }
+.book-pages { display: flex; gap: 6px; align-items: center; }
+.book-page {
+  position: relative;
+  width: 34px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+button.book-page { cursor: pointer; }
+button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt)); }
+.book-page.placed { opacity: 0.55; }
+.book-page b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-family: var(--hand);
+  font-size: 15px;
+  color: var(--gilt);
+}
+
+/* Crooked and empty-seat mills, and The Palimpsest's notches, drawn over the grooves. */
+.relic-lines { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.relic-line path { fill: none; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.relic-line.line-seat path { stroke-dasharray: 1.6 1.4; }
+.relic-line .seat-ring { fill: none; stroke-width: 0.6; stroke-dasharray: 0.9 0.8; }
+.relic-line.preview path { opacity: 0.55; stroke-dasharray: 1.2 1.6; animation: march 900ms steps(6) infinite; }
+.line-notch { stroke-width: 0.75; stroke-linecap: round; }
+
+/* The Inverted World's preview: each stone faint where it would stand; a refused point ringed. */
+.invert-ghosts { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.invert-ghosts[hidden] { display: none; }
+.invert-ghost {
+  position: absolute;
+  width: 10.8%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.42;
+  filter: drop-shadow(0 0 4px var(--gilt));
+}
+.invert-refused {
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--oxblood);
+  box-shadow: 0 0 6px var(--oxblood);
+}
+
+/* The Workshop's relic choices, under the cull. */
+.den-relics {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 9px 11px 10px;
+  border: 6px solid transparent;
+  background-color: var(--umber);
+  background-image: var(--tex-lacquer), var(--tex-wood);
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  color: var(--bone);
+  box-shadow: 0 0 0 1.5px var(--lacquer), inset 0 0 0 1.5px var(--lacquer), inset 0 5px 0 rgba(23, 18, 13, 0.55), 6px 8px 0 var(--shade);
+}
+.den-relics::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(236, 208, 138, 0.32); pointer-events: none; }
+.den-relic h3 { margin: 0 0 2px; font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1.05; color: var(--gilt); text-shadow: 2px 2px 0 var(--lacquer); }
+.den-relic .bay-rule { margin: 0 0 6px; color: var(--bone); }
+.sigil-map { position: relative; width: min(100%, 168px); aspect-ratio: 1; margin: 2px auto 8px; border-radius: 4px; background: var(--vellum); box-shadow: inset 0 0 0 2px var(--brass, #b08a4a); }
+.sigil-map .mini-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sigil-point { position: absolute; z-index: 1; width: 9px; height: 9px; margin: 0; padding: 0; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid var(--lacquer); background: var(--vellum); }
+.sigil-point.engraved { background: var(--gilt); border-color: var(--umber); }
+.sigil-point.from { box-shadow: 0 0 0 2.5px var(--oxblood); }
+button.sigil-point { width: 14px; height: 14px; cursor: pointer; border-color: var(--oxblood); }
+button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--oxblood); outline: none; transform: translate(-50%, -50%) scale(1.25); }
+.den-relic .tray-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.crucible-pick { margin: 8px 0; }
+.crucible-pick .tray-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }

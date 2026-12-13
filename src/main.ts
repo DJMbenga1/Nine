@@ -64,7 +64,31 @@ import {
   setSchedule,
   setTarget,
   upgradeStone,
+  arrangeBag,
+  buyAction,
+  engraveCopy,
+  exchangeStone,
+  exchangeTargets,
+  holdsMeasure,
+  invertWorld,
+  openPages,
+  playGeometry,
+  previewExchange,
+  previewInvert,
+  previewProcession,
+  processionMove,
+  processionSteps,
+  relocateEngraving,
+  retortStone,
+  retortTargets,
+  sacrificeStone,
+  standingLineColors,
+  transmuteStone,
+  unlockAffliction,
+  chooseLiving,
+  activeRelics,
 } from './game/game';
+import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode } from './relictray';
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
@@ -80,7 +104,7 @@ import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
 import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
+import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 
@@ -116,7 +140,7 @@ interface Session {
   hover: number | null;
   bagOpen: boolean;
   ledgerOpen: boolean;
-  /** The Curator's Frame's tray, open for one discard. Nothing is drawn until a stone is chosen. */
+  /** The Curator's tray, open for one discard. Nothing is drawn until a stone is chosen. */
   curating: CuratorOffer | null;
   picking: Model['picking'];
   /** He has taken the case away to fill it again. */
@@ -199,6 +223,12 @@ interface Session {
   record: { folded: boolean; from: 'table' | 'workshop'; at: number } | null;
   /** His line for coming back up from the record, said once the Workshop is in view again. */
   backLine: string | null;
+  /** What the board waits for after a relic key was pressed: a stone to take back, a lead, a mark to lift. */
+  relicMode: RelicMode | null;
+  /** The Wandering Sigil: the engraving chosen to move, before its new point is chosen. */
+  sigilFrom: { pos: number; id: EngravingId } | null;
+  /** The Wandering Sigil's map is open in the Workshop. */
+  sigilOpen: boolean;
 }
 
 const COLOR_RANK = { red: 0, blue: 1, green: 2, prismatic: 3 };
@@ -270,6 +300,9 @@ const session: Session = {
   simulated: '',
   record: null,
   backLine: null,
+  relicMode: null,
+  sigilFrom: null,
+  sigilOpen: false,
 };
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
@@ -391,12 +424,16 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.selectedHand = session.selectedHand === index ? null : index;
     if (session.selectedHand == null) sound.lower();
     else sound.lift();
+    // The Lodestone and the Altar work on the stone in hand; every other relic mode is set aside.
+    const mode = session.relicMode?.kind;
+    if (mode && (session.selectedHand == null || (mode !== 'lodestone' && mode !== 'altar'))) session.relicMode = null;
     paint();
   },
   piece(pos) {
     if (!playing() || swallowed()) return;
     const game = session.game;
     if (!game || game.board[pos]?.spectral) return;
+    if (relicPiece(game, pos)) return;
     if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
       void resolve(moveStone(game, session.selectedPos, pos));
       return;
@@ -411,6 +448,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (swallowed()) return;
     const game = session.game;
     if (!playing() || !game) return;
+    if (relicSeat(game, pos)) return;
     if (session.selectedHand != null && placementTargets(game, session.selectedHand).includes(pos)) {
       void resolve(placeStone(game, session.selectedHand, pos));
       return;
@@ -430,7 +468,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   discard() {
     const game = session.game;
     if (!playing() || !game || session.selectedHand == null) return;
-    // The Curator's Frame: the choice is made in its tray first, so a cancelled choice never reaches the rules.
+    // The Curator: the choice is made in its tray first, so a cancelled choice never reaches the rules.
     const offer = curatorOffer(game, session.selectedHand);
     if (offer) {
       session.curating = offer;
@@ -500,6 +538,22 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     sold('mastery', offer);
     announceStudy(game, result.state, offer);
   },
+  relic(relic, arg) {
+    const game = session.game;
+    if (!game || session.animating || swallowed()) return;
+    if (game.phase === 'shop') workshopRelic(game, relic, arg);
+    else if (playing()) relicKey(game, relic, arg);
+  },
+  crucible(kind, value) {
+    const picking = session.picking;
+    if (picking?.kind !== 'service') return;
+    const crucible = picking.crucible ?? { inscription: null, to: null };
+    session.picking = {
+      ...picking,
+      crucible: kind === 'type' ? { inscription: value as StoneType, to: crucible.to } : { ...crucible, to: crucible.to === value ? null : value },
+    };
+    paint();
+  },
   endRound() {
     const game = session.game;
     if (!game || session.animating) return;
@@ -555,11 +609,17 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   chooseServiceStone(id) {
+    const game = session.game;
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
     const stone = session.game?.bag.find((entry) => entry.id === id);
     if (!stone) return;
-    session.picking = { ...picking, stoneId: id, color: picking.color === stone.color ? null : picking.color };
+    const kept = enhancementsOf(stone);
+    session.picking = {
+      ...picking, stoneId: id, color: picking.color === stone.color ? null : picking.color,
+      // The Copper Alembic: the culled stone's first inscription is offered until another is chosen.
+      ...(game?.relics.includes('the-copper-crucible') && kept.length ? { crucible: { inscription: kept[0], to: null } } : { crucible: undefined }),
+    };
     sound.lift();
     paint();
   },
@@ -574,7 +634,10 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const game = session.game;
     const picking = session.picking;
     if (!game || picking?.kind !== 'service') return;
-    const result = buyService(game, picking.offer, picking.stoneId, picking.color);
+    const offerId = game.shop?.services[picking.offer]?.id;
+    const transfer = offerId === 'cull' && picking.crucible?.inscription && picking.crucible.to
+      ? { inscription: picking.crucible.inscription, to: picking.crucible.to } : undefined;
+    const result = buyService(game, picking.offer, picking.stoneId, picking.color, transfer);
     if (!result.ok) return;
     session.game = result.state;
     session.picking = null;
@@ -950,7 +1013,7 @@ window.addEventListener('keydown', (event) => {
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
   const typing = !!field && (field.tagName === 'TEXTAREA' || ['text', 'search', 'number', 'email', 'url', 'tel', 'password'].includes(field.type));
   if (typing && !(event.key === 'Escape' && !field!.value)) return;
-  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's Frame's
+  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's
   // first stone, the record's onward key, the Omen's page.
   if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
@@ -989,7 +1052,7 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) hurry();
     return;
   }
-  // The Curator's Frame's tray: arrows move between its two stones; Escape keeps the hand.
+  // The Curator's tray: arrows move between its two stones; Escape keeps the hand.
   if (session.curating && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
     const picks = [...document.querySelectorAll<HTMLButtonElement>('.curate-pick')];
     const at = picks.indexOf(document.activeElement as HTMLButtonElement);
@@ -999,6 +1062,9 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape' && !session.reveal) {
     if (session.curating) session.curating = null;
+    else if (session.relicMode) session.relicMode = null;
+    else if (session.sigilFrom) session.sigilFrom = null;
+    else if (session.sigilOpen) session.sigilOpen = false;
     else if (session.sheetOpen) session.sheetOpen = false;
     else if (session.caseOpen) session.caseOpen = false;
     else if (session.inspect != null) session.inspect = null;
@@ -1212,6 +1278,9 @@ function startRun() {
   session.caseOpen = false;
   session.picking = null;
   session.restocking = false;
+  session.relicMode = null;
+  session.sigilFrom = null;
+  session.sigilOpen = false;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.inspect = null;
@@ -1235,8 +1304,9 @@ function startRun() {
   revealTimers.push(window.setTimeout(() => settleReveal(), start + Math.max(0, emerging.length - 1) * step + 600));
 }
 
+/** The board's lines as this Measure reads them: The Crooked Rule's included while it answers. */
 function geometry(): BoardGeometry {
-  return boardOf(session.game?.boardId ?? session.choice.board);
+  return session.game ? playGeometry(session.game) : boardOf(session.choice.board);
 }
 
 function adopt(next: GameState) {
@@ -1297,15 +1367,26 @@ async function playAction(result: ActionResult) {
 
   // The stone itself: its nature's own knock, a swap's crossing, a glide's length, a ghost's breath.
   const feel = feelOf(prior, result);
-  if (result.motion.kind === 'place') sound.place(tier, feel);
-  else if (result.motion.kind === 'move') sound.move(tier, feel);
+  const kind = result.motion.kind;
+  if (kind === 'place' || kind === 'exchange') sound.place(tier, feel);
+  else if (kind === 'move' || kind === 'procession') sound.move(tier, feel);
+  else if (kind === 'invert') sound.reveal('legendary', 3);
+  else if (kind === 'altar' || kind === 'transmute') sound.reveal('rare', 2);
   else sound.discard();
   const drawn = drawnRarity(prior, result);
   if (drawn) later(() => sound.draw(drawn), 150);
   // While a scoring action is played out, the music steps back and listens: the strings are the melody now.
   if (score && score.mills.length > 0) music.live({ listening: true });
-  paint();
-  await hold(result.motion.kind === 'move' ? 170 : 140);
+  if (kind === 'invert') {
+    // The Inverted World: the stones lift, turn half a circle and settle before anything scores.
+    const turning = view.invert();
+    paint();
+    await turning;
+    view.jolt(0.6);
+  } else {
+    paint();
+    await hold(kind === 'move' || kind === 'procession' ? 170 : 140);
+  }
 
   // Everything below is read from the action the rules already resolved; nothing is scored twice.
   const beats = reckon(result);
@@ -2117,7 +2198,7 @@ function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
   const fresh = at.result.score?.mills.map((mill) => mill.millId) ?? [beat.millId];
   switch (beat.formation) {
     case 'double':
-      view.figure('double', fresh);
+      view.figure('double', at.result.score?.mills.filter((mill) => mill.formation === 'double').map((mill) => mill.millId) ?? fresh);
       return;
     case 'linked': {
       const line = at.board.mills[beat.millId];
@@ -2540,7 +2621,7 @@ function present(): Model {
     mastery: formationLevels(game?.mastery, 1),
     formationCounts: formationLevels(game?.formationCounts, 0),
     holdRound: !!game?.holdRound,
-    canEndRound: !!game && game.phase === 'playing' && game.holdRound && targetReached(game) && !session.animating,
+    canEndRound: !!game && game.phase === 'playing' && holdsMeasure(game) && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
     picking: session.picking,
     restocking: session.restocking,
@@ -2561,7 +2642,7 @@ function present(): Model {
     wilds: game ? temporaryWilds(game) : [],
     discardSlip: playingNow && session.selectedHand != null ? discardSlip(game, session.selectedHand) : null,
     curating: session.screen === 'play' ? session.curating : null,
-    relicMarks: game && !kept ? relicMarks(game) : {},
+    relicMarks: game && !kept ? { ...relicMarks(game), ...thirtyMarks(game) } : {},
     discards: game?.phase === 'playing' ? game.memory.discards ?? [] : [],
     record: kept && session.record ? {
       measure: kept,
@@ -2573,7 +2654,219 @@ function present(): Model {
     recordable: game?.phase === 'shop' && !kept && game.lastMeasure?.round === game.round && game.lastMeasure.endless === game.endless,
     challengeDump: challengeDump(game),
     metOmens: session.screen === 'codex' ? [...metOmens()] : [],
+    tray: playingNow && !kept ? relicTray(game, session.relicMode, session.selectedHand) : null,
+    denTray: game?.phase === 'shop' && !kept ? denTray(game, session.sigilFrom, session.sigilOpen) : null,
+    inversion: playingNow && session.relicMode?.kind === 'invert' ? (() => {
+      const turned = previewInvert(game);
+      return { board: turned.board, illegal: turned.illegal };
+    })() : null,
+    relicLines: kept ? { lines: [], notches: [] } : relicLinesOf(game, preview.mills),
   };
+}
+
+/**
+ * Lines the board's grooves do not hold: crooked and empty-seat mills standing or foreseen, and
+ * The Scraped Leaf's notches. Read from the engine's own standing lines; nothing is decided here.
+ */
+function relicLinesOf(game: GameState | null, foreseen: Model['preview']): RelicLines {
+  if (!game || game.phase !== 'playing') return { lines: [], notches: [] };
+  const lines = playGeometry(game);
+  const base = boardOf(game.boardId).mills.length;
+  const drawn: RelicLines['lines'] = [];
+  for (const { millId, color } of standingLineColors(game)) {
+    const points = [...lines.mills[millId]];
+    const seat = points.some((pos) => !game.board[pos]);
+    if (millId < base && !seat) continue;
+    drawn.push({ points, color, kind: seat ? 'seat' : 'crooked', preview: false });
+  }
+  for (const mill of foreseen) {
+    if (mill.id < base || !lines.mills[mill.id]) continue;
+    drawn.push({ points: [...lines.mills[mill.id]], color: mill.color, kind: 'crooked', preview: true });
+  }
+  const notches = activeRelics(game).includes('the-palimpsest')
+    ? (game.lineColors ?? []).flatMap((colors, id) => (colors?.length && lines.mills[id] ? [{ points: [...lines.mills[id]], colors: [...colors] }] : []))
+    : [];
+  return { lines: drawn, notches };
+}
+
+/** A relic key pressed while a Measure is played. */
+function relicKey(game: GameState, relic: RelicId, arg: string) {
+  const mode = session.relicMode;
+  const toggle = (next: RelicMode) => {
+    session.relicMode = mode?.kind === next.kind ? null : next;
+    session.selectedPos = null;
+    if (next.kind !== 'lodestone' && next.kind !== 'altar') session.selectedHand = null;
+    sound.page();
+    paint();
+  };
+  const settle = (result: ActionResult, line: string) => {
+    session.relicMode = null;
+    if (!result.ok) {
+      paint();
+      return;
+    }
+    if (result.motion && result.snapshot) {
+      void resolve(result);
+      return;
+    }
+    adopt(result.state);
+    view.floatAt(50, 88, line, 'action', 1600);
+  };
+  switch (relic) {
+    case 'the-silver-purse': {
+      const result = buyAction(game);
+      if (result.ok) sound.coins(1);
+      settle(result, 'The Silver Purse · one more action');
+      return;
+    }
+    case 'the-open-book': {
+      if (arg === 'mode') return toggle({ kind: 'book', order: [] });
+      if (mode?.kind !== 'book' || !arg.startsWith('page:')) return;
+      const order = [...mode.order, Number(arg.slice(5))];
+      const count = openPages(game).length;
+      // The last page has only one place left: the order is complete with it.
+      if (order.length >= count - 1) {
+        const rest = Array.from({ length: count }, (_, index) => index).filter((index) => !order.includes(index));
+        sound.page();
+        settle(arrangeBag(game, [...order, ...rest]), 'The Open Book · the bag is in your order');
+        return;
+      }
+      session.relicMode = { kind: 'book', order };
+      sound.page();
+      paint();
+      return;
+    }
+    case 'the-retort': return toggle({ kind: 'retort' });
+    case 'the-procession': return toggle({ kind: 'procession', lead: null });
+    case 'the-lodestone':
+      if (session.selectedHand == null) return;
+      return toggle({ kind: 'lodestone' });
+    case 'the-sacrificial-altar':
+      if (arg === 'mode') {
+        if (session.selectedHand == null) return;
+        return toggle({ kind: 'altar' });
+      }
+      if (session.selectedHand == null) return;
+      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar');
+      return;
+    case 'the-black-key': {
+      if (arg === 'mode') return toggle({ kind: 'key' });
+      const target = keyFromArg(arg);
+      if (!target) return;
+      const result = unlockAffliction(game, target);
+      if (result.ok) sound.reveal('rare', 1);
+      settle(result, 'The Black Key · an Affliction lifted');
+      return;
+    }
+    case 'the-inverted-world':
+      if (arg === 'mode') return toggle({ kind: 'invert' });
+      if (arg === 'cancel') {
+        session.relicMode = null;
+        paint();
+        return;
+      }
+      settle(invertWorld(game), 'The Inverted World');
+      return;
+    case 'the-self-cutting-burin': {
+      const [from, to, id] = arg.split(':');
+      const result = engraveCopy(game, Number(from), Number(to), id as EngravingId);
+      if (result.ok) {
+        session.freshMark = Number(to);
+        sound.page();
+      }
+      settle(result, 'The Self-Cutting Burin · an engraving copied');
+      return;
+    }
+    case 'the-great-transmutation': {
+      const [offer, pos] = arg.split(':').map(Number);
+      settle(transmuteStone(game, offer, pos), 'The Great Work');
+      return;
+    }
+  }
+}
+
+/** A stone on the board pressed while a relic mode waits for one. True when the mode took it. */
+function relicPiece(game: GameState, pos: number): boolean {
+  const mode = session.relicMode;
+  if (!mode) return false;
+  if (mode.kind === 'retort') {
+    if (!retortTargets(game).includes(pos)) return false;
+    session.relicMode = null;
+    void resolve(retortStone(game, pos));
+    return true;
+  }
+  if (mode.kind === 'lodestone' && session.selectedHand != null) {
+    if (!exchangeTargets(game, session.selectedHand).includes(pos)) return false;
+    session.relicMode = null;
+    void resolve(exchangeStone(game, session.selectedHand, pos));
+    return true;
+  }
+  if (mode.kind === 'procession') {
+    const leads = new Set(processionSteps(game).map((step) => step.lead));
+    if (!leads.has(pos)) return false;
+    session.relicMode = { kind: 'procession', lead: mode.lead === pos ? null : pos };
+    session.selectedPos = null;
+    paint();
+    return true;
+  }
+  // Any other mode is set aside by pressing a stone, which is then chosen as usual.
+  session.relicMode = null;
+  return false;
+}
+
+/** An empty point pressed while a relic mode waits for one. True when the mode took it. */
+function relicSeat(game: GameState, pos: number): boolean {
+  const mode = session.relicMode;
+  if (mode?.kind !== 'procession' || mode.lead == null) return false;
+  const step = processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === pos);
+  if (!step) return false;
+  session.relicMode = null;
+  void resolve(processionMove(game, step));
+  return true;
+}
+
+/** A relic key pressed in the Workshop: The Living Board's choice, The Wandering Sigil's move. */
+function workshopRelic(game: GameState, relic: RelicId, arg: string) {
+  if (relic === 'the-living-board') {
+    const next = chooseLiving(game, arg === 'none' ? null : Number(arg));
+    if (next === game) return;
+    sound.page();
+    adopt(next);
+    return;
+  }
+  if (relic !== 'the-wandering-sigil') return;
+  if (arg === 'open') {
+    session.sigilOpen = true;
+    sound.page();
+    paint();
+    return;
+  }
+  if (arg === 'back') {
+    // One step back: from the destination to the choice of engraving, and from there closed.
+    if (session.sigilFrom) session.sigilFrom = null;
+    else session.sigilOpen = false;
+    paint();
+    return;
+  }
+  const [step, pos, id] = arg.split(':');
+  if (step === 'from') {
+    session.sigilFrom = { pos: Number(pos), id: id as EngravingId };
+    sound.page();
+    paint();
+    return;
+  }
+  if (step !== 'to' || !session.sigilFrom) return;
+  const result = relocateEngraving(game, session.sigilFrom.pos, Number(pos), session.sigilFrom.id);
+  session.sigilFrom = null;
+  session.sigilOpen = false;
+  if (!result.ok) {
+    paint();
+    return;
+  }
+  session.freshMark = Number(pos);
+  sound.page();
+  speak('The sigil sits well there.');
+  adopt(result.state);
 }
 
 function eligibleStones(game: GameState | null): Stone[] {
@@ -2585,6 +2878,16 @@ function eligibleStones(game: GameState | null): Stone[] {
 
 function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {
   if (!game || !playingNow) return [];
+  const mode = session.relicMode;
+  if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return [];
+  if (mode?.kind === 'lodestone' && session.selectedHand != null) {
+    const index = session.selectedHand;
+    return legal.filter((pos) => (previewExchange(game, index, pos)?.mills.length ?? 0) > 0);
+  }
+  if (mode?.kind === 'procession') {
+    const steps = processionSteps(game).filter((entry) => entry.lead === mode.lead);
+    return legal.filter((pos) => steps.some((entry) => entry.to === pos && (previewProcession(game, entry)?.mills.length ?? 0) > 0));
+  }
   if (session.selectedHand != null) {
     const index = session.selectedHand;
     return legal.filter((pos) => (previewPlace(game, index, pos)?.mills.length ?? 0) > 0);
@@ -2647,6 +2950,13 @@ function noteRefusal(game: GameState, pos: number) {
 
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
+  const mode = session.relicMode;
+  if (mode?.kind === 'retort') return retortTargets(game);
+  if (mode?.kind === 'lodestone' && session.selectedHand != null) return exchangeTargets(game, session.selectedHand);
+  if (mode?.kind === 'procession') {
+    const steps = processionSteps(game);
+    return mode.lead == null ? [...new Set(steps.map((step) => step.lead))] : steps.filter((step) => step.lead === mode.lead).map((step) => step.to);
+  }
   if (session.selectedHand != null) return placementTargets(game, session.selectedHand);
   if (session.selectedPos != null) return moveTargets(game, session.selectedPos);
   return [];
@@ -2658,12 +2968,18 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     echo: [] as Model['echo'], foretold: [] as RelicId[],
   };
   if (!game || !playingNow || session.hover == null || !legal.includes(session.hover)) return empty;
-  const score = session.selectedHand != null
+  const mode = session.relicMode;
+  if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return empty;
+  const step = mode?.kind === 'procession' ? processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === session.hover) : null;
+  const score = mode?.kind === 'lodestone' && session.selectedHand != null
+    ? previewExchange(game, session.selectedHand, session.hover)
+    : step ? previewProcession(game, step)
+    : session.selectedHand != null
     ? previewPlace(game, session.selectedHand, session.hover)
     : session.selectedPos != null
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
-  const stone = session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
+  const stone = step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
   // Lines reached only by resonance are drawn apart from the lines the action closes itself.
@@ -3091,6 +3407,7 @@ function debugChallenge(command: DebugChallenge) {
 
 function clearSelection() {
   session.curating = null;
+  session.relicMode = null;
   session.selectedHand = null;
   session.selectedPos = null;
   session.hover = null;

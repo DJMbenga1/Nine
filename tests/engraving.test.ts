@@ -232,6 +232,7 @@ describe('board engravings', () => {
       hand: [reds[2], reds[3], reds[4], blues[1]],
       board: { 0: reds[0], 2: reds[1], 9: blues[0] },
       target: 500,
+      relics: [],
     });
     const preview = previewMove(state, 9, 1);
     const moved = moveStone(state, 9, 1);

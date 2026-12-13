@@ -188,7 +188,7 @@ function copyable(stone: Stone | null): IntrinsicId | null {
 /**
  * The innate ability that fires for this stone.
  * A Mirror copies the preceding stone, or the following one when there is nothing before it to copy.
- * It never copies another Mirror or walks further than that one step. (The Pier Glass lends it the
+ * It never copies another Mirror or walks further than that one step. (Hall of Mirrors lends it the
  * copied stone's inscriptions too: see `borrowed` in scoring.)
  */
 export function innateAbility(

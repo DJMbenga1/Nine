@@ -53,7 +53,7 @@ describe('starting relics', () => {
 });
 
 describe('growing relics and colors', () => {
-  it('grows only after scoring, survives the Workshop and sleeps under the Empty House', () => {
+  it('grows only after scoring, survives the Workshop and sleeps under the Hollow', () => {
     const state = setup('red', 'apprentice', 'historian', 'crimson-harvest', 'glass-house');
     const first = placeStone(state, 0, 2);
     expect(first.score).toEqual(previewPlace(state, 0, 2));
@@ -148,7 +148,7 @@ describe('movement and innate synergies', () => {
     expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 12 });
   });
 
-  it('shares only a spent Ember and respects The Warming Pan', () => {
+  it('shares only a spent Ember and respects The Rekindling', () => {
     const state = setup('red', 'furnace');
     state.board[1]!.intrinsic = 'ember';
     expect(placeStone(state, 0, 2).state.board[0]?.baseValue).toBe(15);
@@ -229,10 +229,10 @@ describe('relic audit adjustments', () => {
     expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
     expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
     expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
-    expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'The Pier Glass', amount: 20 });
+    expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'Hall of Mirrors', amount: 20 });
   });
 
-  it('gives a lone Mirror its base bonus and respects the Empty House', () => {
+  it('gives a lone Mirror its base bonus and respects the Hollow', () => {
     const state = setup('red', 'looking-glass');
     state.board[1]!.intrinsic = 'mirror';
     expect(previewPlace(state, 0, 2)?.points).toBe(50);
@@ -248,7 +248,7 @@ describe('relic audit adjustments', () => {
     const second = placeStone(state, 0, 2);
     expect(second.state.actions).toBe(state.actions);
     expect(second.score?.resonance).toHaveLength(0);
-    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 30, label: 'The Painted Footbridge' });
+    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 30, label: 'The Painted Span' });
     expect(second.score?.points).toBe(60);
     const next = second.state;
     for (const pos of [16, 17]) next.board[pos] = stone({ id: 'g' + pos, color: 'green' });

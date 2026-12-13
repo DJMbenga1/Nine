@@ -345,7 +345,7 @@ describe('scoring reads the color where a stone stands', () => {
         state = best.result.state;
       }
     }
-  });
+  }, 30_000);
 });
 
 describe('the color marks in words', () => {

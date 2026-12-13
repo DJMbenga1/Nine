@@ -372,6 +372,66 @@ const HAND_RELICS: Record<RelicId, Prim[]> = {
   'the-undertaker': [L(16.8, 2, 16.8, 12.6), L(14.6, 2, 19, 2), P(14.2, 12.6, 19.4, 12.6, 19.4, 16.6, 16.8, 19.6, 14.2, 16.6), D(4.6, 19.6, 1.7), D(8.8, 19.6, 1.7), D(6.7, 16, 1.7), L(1.8, 21.8, 22.2, 21.8)],
   // An urn, three colors in its belly.
   'the-chromatic-funeral': [O(7.6, 8.8, 12, 4.8, 16.4, 8.8), P(7.2, 8.8, 16.8, 8.8, 19, 13.8, 16.2, 19.8, 7.8, 19.8, 5, 13.8), L(9.2, 21.8, 14.8, 21.8), L(12, 19.8, 12, 21.8), F('oxblood', ...ngon(8.6, 13.8, 1.7, 8, -67.5)), F('lapis', ...ngon(12, 13.8, 1.7, 4, -45)), F('verdigris', ...ngon(15.4, 13.8, 1.7, 6, 0))],
+  // A tallow candle, its flame drawn up from the wick.
+  'the-tallow-candle': [P(9, 21.5, 9, 10.5, 15, 10.5, 15, 21.5), L(6, 21.5, 18, 21.5), L(12, 10.5, 12, 8.6), F(undefined, 12, 2.4, 14.2, 6, 12, 8.4, 9.8, 6), O(9, 13, 10, 15, 11, 13)],
+  // A nail driven through, and steps beside it for the growth it gives.
+  'the-copper-nail': [L(6, 3.5, 18, 3.5), P(10, 3.5, 10, 5.5, 14, 5.5, 14, 3.5), L(12, 5.5, 12, 18), O(10.6, 18, 12, 21.5, 13.4, 18), O(2.5, 21, 5.5, 21, 5.5, 18, 8.5, 18, 8.5, 15)],
+  // A cup running over its rim.
+  'the-overflowing-chalice': [O(5.5, 5, 6, 10, 12, 13, 18, 10, 18.5, 5), L(5.5, 5, 18.5, 5), L(12, 13, 12, 19), L(8, 19.5, 16, 19.5), D(4, 11, 1), D(20, 13, 1), D(19.2, 17.5, 0.9)],
+  // A cracked coin and its ash.
+  'the-ashen-coin': [C(12, 13, 7), O(12, 6, 10, 10.5, 13, 13.5, 11, 20), D(5.5, 3.5, 0.8), D(17.5, 2.8, 0.8), D(20, 6.4, 0.8)],
+  // A worn sole and the steps it left.
+  'the-worn-sandal': [P(8, 3, 12, 3.6, 13, 8, 12, 15, 10, 21, 6.4, 20.6, 5.4, 15, 6, 7), L(6, 9.4, 12.6, 9.4), O(5.6, 14.4, 9, 12.6, 12.4, 14.6), D(17, 7, 1), D(19.5, 12, 1), D(17, 17, 1)],
+  // A seal of wax pressed with a door, its ribbon below.
+  'the-wax-seal': [P(12, 3, 17.5, 4, 20, 9, 18.5, 14.5, 13, 17, 7, 15.5, 4, 10, 6.5, 5), P(10, 13, 10, 8.4, 14, 8.4, 14, 13), D(12.9, 10.8, 0.6), O(9, 16, 7, 21.5, 9.6, 19.6, 11, 21.6, 12, 17)],
+  // Three stones, the mill between them left part cut.
+  'the-unfinished-work': [D(5, 19, 1.8), D(12, 5, 1.8), D(19, 19, 1.8), L(6, 17, 11, 7), L(13, 7, 15, 11), L(7, 19, 11, 19), L(17.4, 15.6, 16.6, 14)],
+  // A crucible held in tongs.
+  'the-copper-crucible': [P(5, 9, 19, 9, 17, 19, 7, 19), L(6.2, 13, 17.8, 13), L(3, 5.8, 8, 9), L(21, 5.8, 16, 9), O(10, 5, 12, 3, 14, 5)],
+  // A folded map, a route of points across it.
+  'the-cartographer': [P(3, 6, 9, 4, 15, 6, 21, 4, 21, 18, 15, 20, 9, 18, 3, 20), L(9, 4, 9, 18), L(15, 6, 15, 20), D(5.5, 15, 0.9), D(12, 11, 0.9), D(18.5, 8, 0.9)],
+  // An open book with three stones above its pages.
+  'the-open-book': [O(2, 8, 7, 6, 12, 9, 17, 6, 22, 8, 22, 19, 17, 17, 12, 20, 7, 17, 2, 19, 2, 8), L(12, 9, 12, 20), D(7, 3, 1), D(12, 3, 1), D(17, 3, 1)],
+  // A drawstring purse marked with one more.
+  'the-silver-purse': [P(8, 7, 4.8, 11, 5, 16, 8, 20.5, 16, 20.5, 19, 16, 19.2, 11, 16, 7), L(9, 7, 7, 3), L(15, 7, 17, 3), L(12, 11.5, 12, 17.5), L(9, 14.5, 15, 14.5)],
+  // A ring with a link broken out of it.
+  'the-broken-circle': [A(12, 12, 8, -30, 250), L(18, 2, 21, 5), L(17, 5.5, 19.5, 7.5), D(12, 12, 1.2), D(4, 12, 0.9)],
+  // A retort on its stand.
+  'the-retort': [C(9, 15, 5), L(12.5, 11.5, 21, 4), L(14.2, 13.4, 21.5, 7), L(5, 21.5, 13, 21.5), D(9, 13.5, 0.9)],
+  // A stencil mark, and its new place.
+  'the-wandering-sigil': [P(3, 3, 10, 3, 10, 10, 3, 10), P(14, 14, 21, 14, 21, 21, 14, 21), L(6.5, 5, 6.5, 8), L(5, 6.5, 8, 6.5), L(11, 11, 14, 14), O(14, 10.8, 14, 14, 10.8, 14)],
+  // Two suns over one horizon.
+  'the-second-sun': [C(9, 13, 4), C(17, 8.5, 2.5), L(2, 19.5, 22, 19.5), L(9, 6, 9, 4), L(3, 13, 1.6, 13), L(4.4, 8.4, 3, 7), L(13.6, 8.4, 15, 7), L(17, 4.6, 17, 3)],
+  // A black iron key.
+  'the-black-key': [C(7, 7, 4), L(10, 10, 21, 21), L(17, 17, 15, 19), L(19.5, 19.5, 17.5, 21.5), D(7, 7, 1.2)],
+  // A testament under three seals, one of each color.
+  'the-chromatic-testament': [P(5, 3, 19, 3, 19, 15, 5, 15), L(8, 7, 16, 7), L(8, 10, 14, 10), L(8, 15, 8, 18.4), L(12, 15, 12, 19), L(16, 15, 16, 18.4), F('oxblood', ...ngon(8, 20, 1.6, 8)), F('lapis', ...ngon(12, 20.6, 1.6, 4, -45)), F('verdigris', ...ngon(16, 20, 1.6, 6, 0))],
+  // A burin cutting its own groove.
+  'the-self-cutting-burin': [P(17, 3, 20.5, 4, 21, 7, 18, 9, 15, 6), L(15, 6, 6, 15), L(18, 9, 9, 18), O(6, 15, 3, 20, 4, 21, 9, 18), L(11, 21.4, 20, 21.4)],
+  // A lodestone drawing small things toward it.
+  'the-lodestone': [P(5, 14, 8, 9, 14, 8, 18, 12, 16, 17, 9, 18), A(12, 13, 10.5, 200, 245), A(12, 13, 10.5, 295, 340), D(12, 2.2, 0.9), D(2, 19, 0.9), D(22, 19, 0.9)],
+  // A page written over, the colors it remembers along its edge.
+  'the-palimpsest': [P(5, 2, 15, 2, 19, 6, 19, 22, 5, 22), O(15, 2, 15, 6, 19, 6), L(8, 9, 16, 9), L(8, 12, 16, 12), L(8, 15, 13, 15), L(8, 18, 16, 18), F('oxblood', ...ngon(2.6, 9, 1.1, 4, -45)), F('lapis', ...ngon(2.6, 12.5, 1.1, 4, -45)), F('verdigris', ...ngon(2.6, 16, 1.1, 4, -45))],
+  // Two stones moving together along one line.
+  'the-procession': [L(2, 12, 22, 12), O(18, 9, 21, 12, 18, 15), C(6, 12, 2.5), C(12, 12, 2.5), L(4, 17.5, 14, 17.5), L(4, 6.5, 14, 6.5)],
+  // An altar, a flame above it.
+  'the-sacrificial-altar': [P(3, 13, 21, 13, 21, 16, 3, 16), L(6, 16, 6, 21), L(18, 16, 18, 21), L(4, 21.5, 20, 21.5), F(undefined, 12, 3, 15, 7.5, 12, 10.5, 9, 7.5)],
+  // A door standing open, light beyond it.
+  'the-unclosed-door': [O(5, 21, 5, 3, 15, 3, 15, 21), P(15, 3, 10, 5, 10, 22, 15, 21), D(11.6, 13, 0.8), L(3, 21.5, 21, 21.5), L(17, 8, 20, 6), L(17, 12, 21, 12), L(17, 16, 20, 18)],
+  // Two mills apart, a thread of sound between them.
+  'the-invisible-thread': [D(4, 6, 1.5), D(4, 12, 1.5), D(4, 18, 1.5), L(4, 6, 4, 18), D(20, 6, 1.5), D(20, 12, 1.5), D(20, 18, 1.5), L(20, 6, 20, 18), O(6.5, 12, 8, 10.5, 9.5, 12), O(11, 12, 12.5, 13.5, 14, 12), O(15.5, 12, 16.5, 11, 17.5, 12)],
+  // A board, a shoot growing from it.
+  'the-living-board': [P(3, 13, 21, 13, 21, 21.5, 3, 21.5), L(12, 13, 12, 17), L(3, 17, 21, 17), L(12, 13, 12, 8), F(undefined, 12, 8, 13, 4.4, 17.4, 3, 16.4, 6.6), F(undefined, 12, 10, 11, 7, 6.6, 6, 7.6, 9)],
+  // A line with two stones and an empty place between, a chair below.
+  'the-empty-seat': [L(2, 12, 2.4, 12), D(5, 12, 2.6), D(19, 12, 2.6), C(12, 12, 2.6), O(9.5, 22, 9.5, 18, 14.5, 18, 14.5, 22), L(9.5, 18, 9.5, 15.6)],
+  // Three rings, each through the other two.
+  'the-alchemical-marriage': [C(9, 9, 5), C(15, 9, 5), C(12, 14.5, 5), D(9, 9, 0.9), D(15, 9, 0.9), D(12, 14.5, 0.9)],
+  // A half turn, a stone above and a mark below.
+  'the-inverted-world': [A(12, 12, 8, 0, 150), A(12, 12, 8, 180, 330), O(5.5, 20, 5.1, 16, 9, 15.5), O(18.5, 4, 18.9, 8, 15, 8.5), D(12, 8, 1.3), L(11, 16, 13, 16)],
+  // A bent rule, three stones meeting at its angle.
+  'the-crooked-rule': [P(3, 21, 3, 6, 7, 6, 7, 17, 21, 17, 21, 21), L(3, 9, 5, 9), L(3, 12, 5, 12), L(3, 15, 5, 15), L(10, 21, 10, 19), L(13, 21, 13, 19), L(16, 21, 16, 19), O(12, 5, 17, 5, 17, 10), D(12, 5, 1.4), D(17, 5, 1.4), D(17, 10, 1.4)],
+  // The circle, the triangle, the square and the circle again.
+  'the-great-transmutation': [C(12, 12, 10), P(12, 2.5, 20.5, 17, 3.5, 17), P(8.5, 10.5, 15.5, 10.5, 15.5, 17, 8.5, 17), C(12, 13.75, 2.2)],
 };
 
 export const RELIC_SIGILS: Record<RelicId, Prim[]> = Object.fromEntries(
