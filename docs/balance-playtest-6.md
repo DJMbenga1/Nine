@@ -57,7 +57,7 @@ These 15 relics are left out of the keepsake pool:
 
 ## Measured effect
 
-Lab practitioners, seeds 1–72, number of Attempts out of 72 that kept each Measure. "0.11 before" is Playtest 5 as of 0.11's start. "Playtest 6" is the shipped rules.
+Lab practitioners, seeds 1–72, number of Attempts out of 72 that kept each Measure. "before" is Playtest 5 as it stood before 0.11; "Playtest 6" is the shipped rules, run on the same seeds.
 
 | Practitioner | Run | I | II | III | IV | V | VI | VII | VIII | IX (won) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -66,14 +66,14 @@ Lab practitioners, seeds 1–72, number of Attempts out of 72 that kept each Mea
 | casual | before | 70 | 67 | 58 | 52 | 45 | 23 | 18 | 11 | 7 |
 | casual | Playtest 6 | 70 | 65 | 57 | 49 | 42 | 24 | 17 | 10 | 7 |
 | expert | before | 72 | 72 | 71 | 67 | 61 | 40 | 34 | 24 | 20 |
-| expert | Playtest 6 | 72 | 71 | 70 | 69 | 65 | 49 | 39 | 30 | 21 |
+| expert | Playtest 6 | 72 | 71 | 70 | 69 | 65 | 48 | 38 | 29 | 21 |
 | hoarder | before | 72 | 71 | 54 | 23 | 8 | 1 | 1 | 1 | 1 |
 | hoarder | Playtest 6 | 72 | 70 | 54 | 26 | 10 | 0 | 0 | 0 | 0 |
 
-This run used the threshold relics' first draft, "×2 instead" without the "when that is more". The two differ only where a threshold is reached, which the bots rarely do.
+A first draft of the threshold relics, "×2 instead" without the "when that is more", gave the same table except one more expert Attempt keeping each of VI, VII and VIII. The bots rarely reach a threshold.
 
 - The hoarder's one win before (seed 57) was Crownless Fortune with $95 held, so every mill gained +475.
-- Paired by seed, the expert kept a later Measure on 24 seeds and an earlier one on 20.
+- Paired by seed, under the draft rule, the expert kept a later Measure on 24 seeds and an earlier one on 20.
 - The other practitioners moved by about nothing on average.
 
 - **Measure I, 2000 seeds of openings with the greedy practitioner:**
