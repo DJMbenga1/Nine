@@ -184,6 +184,8 @@ A scoring action is played out from its resolved result and nothing else: the be
 
 Peaceful, intimate, harmonically interesting. Scoring plucks nylon-like strings up a pentatonic ladder; long chains become cascades, not noise. Tactile sounds: stone on wood, stone sliding in a groove, cloth and cord, paper, a coin on the counter, a small bell, a turning mechanism, the treads of a stair. Every press answers with the sound of the thing pressed, quietly; nothing beeps, and a refusal is a dull knock of wood, never a buzzer. Hovering is silent. The Shopkeeper is not voiced.
 
+Music belongs to a place, not to an event: the study, the Workshop and a lost Attempt each have one piece, and it sits under the effects, never over them. A piece must bear hearing for a long time: a loop of a minute or two with no seam, no audible restart, no figure that nags, nothing in it pitched outside its mode, and its loudness kept within a narrow range. Moving between places crossfades; nothing stops dead. The Workshop's theme is a minimal bazaar, hypnotic drums and a low figure with no high melody, a little uncanny underneath; the study's is quiet; the lament is brief and lets the defeat be heard first.
+
 ## Atmosphere through an Attempt
 
 Early Measures are warm. From the third the table is a little more watchful. Before the Ninth the Workshop grows quieter and the Shopkeeper tender. Beyond the Ninth the tenth ink starts to appear at the edges. Never horror, never jumpscares, never at the cost of legibility.

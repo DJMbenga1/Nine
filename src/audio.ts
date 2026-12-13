@@ -29,6 +29,15 @@ export function audioContext(): AudioContext | null {
   return audio();
 }
 
+/**
+ * The shared context if a touch of the page has already made it, and null otherwise. The music asks with
+ * this, so it never makes a context of its own before the page is touched: a browser would refuse to start it.
+ */
+export function existingContext(): AudioContext | null {
+  if (context?.state === 'suspended') void context.resume();
+  return context;
+}
+
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

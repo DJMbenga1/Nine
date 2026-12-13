@@ -14,7 +14,7 @@ import { LOOK_NEW } from './look';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
-import { createMusic } from './music';
+import { createMusic, type MusicScene } from './music';
 import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
@@ -323,9 +323,16 @@ const music = createMusic(() => session.muted);
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
 music.volume(session.settings.music);
-// Find out, once and quietly, whether any music has been supplied with this copy.
+/** A touch of the page: the sounds may begin, and the music with them. */
+function rouse() {
+  unlockAudio();
+  music.sync();
+}
+/** The opening film is showing: it has its own sound, and the music waits for it. */
+let preludeShowing = false;
+// Find out, once and quietly, whether the music is in this copy.
 window.setTimeout(() => {
-  void music.probe(INSTRUMENT_IDS).then((found) => {
+  void music.probe().then((found) => {
     session.musicSupplied = found;
     if (found && session.screen === 'settings') paint();
   });
@@ -357,7 +364,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (kind === 'music') music.volume(level);
     else {
       setEffectsVolume(level);
-      unlockAudio();
+      rouse();
       sound.clack(Math.round(level * 10));
     }
   },
@@ -375,7 +382,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
     if (!session.muted) {
-      unlockAudio();
+      rouse();
       sound.flick();
     }
     music.sync();
@@ -1028,7 +1035,7 @@ function closeSheets() {
 
 window.addEventListener('keydown', (event) => {
   // A key is a touch as well: the sounds may begin.
-  if (!session.muted && !event.repeat) unlockAudio();
+  if (!session.muted && !event.repeat) rouse();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
   // first. A slider, a box to tick or a list is not typed into, and Escape still leaves the page.
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
@@ -1144,7 +1151,6 @@ function later(task: () => void, ms: number) {
 function endAttempt() {
   attempt++;
   for (const wake of [...sleepers]) wake();
-  music.stop();
   clearRevealTimers();
   session.menu = null;
   session.game = null;
@@ -1179,7 +1185,7 @@ function toStudy(): void {
 
 window.addEventListener('pointerdown', (event) => {
   // Muted, the sounds are not made ready at all; unmuting makes them ready then.
-  if (!session.muted) unlockAudio();
+  if (!session.muted) rouse();
   // A press anywhere on the table while an action plays out hurries it; it does not also act.
   if (session.animating && session.screen === 'play' && (event.target as HTMLElement | null)?.closest?.('.table')) hurry();
 });
@@ -1192,6 +1198,7 @@ if (session.debug) {
     shown: () => session.shownScore,
     tempo: (tempo: Tempo) => setTempo(tempo),
     voices: () => liveVoices(),
+    music: () => music.describe(),
     adopt: (edit: (game: GameState) => GameState) => { if (session.game && !session.animating) adopt(edit(session.game)); },
     /** The best scoring placement or move on the table now, by the same preview the table shows. */
     best: () => {
@@ -1224,10 +1231,15 @@ if (session.debug) {
 paint();
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
+  preludeShowing = true;
   playPrelude({
     app: document.querySelector('#app') as HTMLElement,
     muted: session.muted,
     effects: session.settings.effects,
+    onDone: () => {
+      preludeShowing = false;
+      followMusic();
+    },
   });
 }
 
@@ -1272,13 +1284,12 @@ function newRun(seed?: number) {
 }
 
 function startRun() {
-  if (!session.muted) unlockAudio();
+  if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = createRun(seed, session.choice);
   playlog = createPlaylog();
   playlogCopied = 'ready';
-  music.start(session.choice.instrument);
   session.remarked = new Set();
   session.visitKey = '';
   session.greeting = null;
@@ -2392,6 +2403,35 @@ function paint() {
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   view.paint(present());
+  followMusic();
+}
+
+/**
+ * The music follows the practitioner: the study's piece in the study and its pages, the Shopkeeper's once the
+ * Workshop is in view (not while the record of the Measure just kept still lies over the table), the lament
+ * on a lost Attempt. The table, a won Attempt and the prelude have none.
+ */
+function followMusic() {
+  music.scene(musicScene());
+}
+
+function musicScene(): MusicScene | null {
+  if (preludeShowing) return null;
+  const game = session.game;
+  switch (session.screen) {
+    case 'title':
+    case 'intro':
+    case 'select':
+    case 'codex':
+    case 'settings':
+      return 'study';
+    case 'defeat':
+      return 'defeat';
+    case 'play':
+      return game?.phase === 'shop' && game.shop && !session.record ? 'workshop' : 'table';
+    default:
+      return null;
+  }
 }
 
 /** At the table, or in the Workshop with nothing else under way: the bag and the ledger may be opened. */

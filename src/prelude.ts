@@ -27,6 +27,8 @@ export interface PreludeOptions {
   muted: boolean;
   /** The effects volume, 0 to 1. */
   effects: number;
+  /** Called once the film is done or skipped, as the light comes back over the study. */
+  onDone?: () => void;
 }
 
 /** The light comes back over the study this quickly once the film is done or skipped. */
@@ -38,7 +40,7 @@ const SETTLE_MS = 500;
 
 type State = 'starting' | 'waiting' | 'playing' | 'done';
 
-export function playPrelude({ app, muted, effects }: PreludeOptions): void {
+export function playPrelude({ app, muted, effects, onDone }: PreludeOptions): void {
   const root = document.createElement('div');
   root.className = 'prelude';
   root.setAttribute('role', 'dialog');
@@ -95,6 +97,7 @@ export function playPrelude({ app, muted, effects }: PreludeOptions): void {
     window.removeEventListener('keydown', onKey, true);
     app.inert = false;
     root.classList.add('leaving');
+    onDone?.();
     // The sound falls away with the light, then the film is put away.
     const from = film.volume;
     const t0 = performance.now();
