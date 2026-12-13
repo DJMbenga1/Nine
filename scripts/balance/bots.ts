@@ -35,7 +35,7 @@ import {
   setHoldRound,
   setTarget,
 } from '../../src/game/game';
-import { restockCost, visitOf } from '../../src/game/workshop';
+import { restockCost, studyPrice, visitOf } from '../../src/game/workshop';
 import type { ActionResult, ActionScore, Auspice, Color, GameState, OrdinaryColor, Stone } from '../../src/game/types';
 
 /* ───────────── reading the board ───────────── */
@@ -554,9 +554,13 @@ export function purchases(state: GameState): Purchase[] {
       out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', id: offer.id, price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos) });
     }
   });
-  if (!shop.mastery.some((offer) => offer.sold)) {
+  // One study or breakthrough a visit, a restock notwithstanding; a breakthrough only once its mastery is reached.
+  if (!visitOf(shop).studied && !shop.mastery.some((offer) => offer.sold)) {
     shop.mastery.forEach((offer, index) => {
-      out.push({ label: `study ${offer.id}`, kind: 'study', id: offer.id, price: PRICES.mastery, buy: (s) => buyMastery(s, index) });
+      const price = studyPrice(state, offer);
+      if (price == null) return;
+      const type = offer.type ?? 'study';
+      out.push({ label: `${type} ${offer.id}`, kind: 'study', id: type === 'study' ? offer.id : `${offer.id}:${type}`, price, buy: (s) => buyMastery(s, index) });
     });
   }
   shop.services.forEach((offer, index) => {

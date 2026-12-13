@@ -201,7 +201,15 @@ npm run balance -- --mode attempt --grid --seeds 6 --detail
 - the win rate by board and by instrument;
 - how actions split between placing, moving and discarding, and how many scoring actions were moves;
 - each formation's rate per Measure, its share, the bonus it paid (each, and per Measure), the line points behind it and the most in one Measure;
-- how often a Workshop offered a study, and which studies were offered and bought.
+- how often a Workshop offered a study, and which studies were offered and bought;
+- formation mastery after each Measure: the mean level over the nine formations, the mean of each Attempt's highest, the highest anywhere and the breakthroughs held (`mastery`);
+- the levels an Attempt gained, split between practice, studies and relics, and how much of them its foremost formation holds (`levels`, a measure of specialization);
+- the completions of each formation a Measure, which is the practice they earned (`practice`);
+- Standard Studies, Advanced Studies and Breakthroughs bought an Attempt, the share of Workshops that sold one, and the money spent on them (`bought`);
+- each tier of breakthrough bought, after which Measure (median) and on which formations (`breakth.`);
+- what formation bonuses and breakthroughs added, as a share of all points scored (`worth`).
+
+The shoppers price a study bay's offer as the game does (`studyPrice`): $4 for a study, $8 for an Advanced Study, a breakthrough at its tier's price and only once its mastery is reached, and one a visit. The rollout shoppers rate each the same way as any ware, by playing the next Measure with it and without it, so a breakthrough is worth what it would add to that Measure.
 
 Only actions a practitioner actually commits are counted; a search's trials and a shopper's rollouts are not.
 
