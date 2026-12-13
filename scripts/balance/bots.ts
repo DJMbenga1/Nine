@@ -15,6 +15,7 @@ import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   allStones,
+  chooseKeepsake,
   buyEngraving,
   buyMastery,
   buyRelic,
@@ -36,7 +37,7 @@ import {
   setTarget,
 } from '../../src/game/game';
 import { restockCost, visitOf } from '../../src/game/workshop';
-import type { ActionResult, Color, GameState, OrdinaryColor, Stone } from '../../src/game/types';
+import type { ActionResult, ActionScore, Auspice, Color, GameState, OrdinaryColor, Stone } from '../../src/game/types';
 
 /* ───────────── reading the board ───────────── */
 
@@ -58,9 +59,13 @@ function wild(stone: Stone): boolean {
  * How promising a board is, in rough points: a standing mill, two stones of a color with the third
  * point open, one stone as a start.
  */
-export function potential(board: readonly (Stone | null)[], geometry: BoardGeometry): number {
+export function potential(board: readonly (Stone | null)[], geometry: BoardGeometry, auspices: readonly Auspice[] = []): number {
   let total = 0;
-  for (const line of geometry.mills) {
+  // Lines through an Auspice still waiting are worth building toward.
+  const favored = new Set<number>();
+  for (const auspice of auspices) if (!auspice.spent) for (const id of geometry.millsAt[auspice.pos] ?? []) favored.add(id);
+  for (let id = 0; id < geometry.mills.length; id++) {
+    const line = geometry.mills[id];
     let count = 0;
     let color: string | null = null;
     let clash = false;
@@ -74,10 +79,56 @@ export function potential(board: readonly (Stone | null)[], geometry: BoardGeome
     }
     if (clash) continue;
     if (count === 3) total += 12;
-    else if (count === 2) total += 8;
-    else if (count === 1) total += 2;
+    else if (count === 2) total += favored.has(id) ? 14 : 8;
+    else if (count === 1) total += favored.has(id) ? 4 : 2;
+  }
+  return total + forks(board, geometry);
+}
+
+/**
+ * Open points where two lines of one color each wait for their third stone: a single stone there
+ * completes both at once.
+ */
+function forks(board: readonly (Stone | null)[], geometry: BoardGeometry): number {
+  let total = 0;
+  for (let pos = 0; pos < board.length; pos++) {
+    if (board[pos]) continue;
+    const colors: string[] = [];
+    for (const id of geometry.millsAt[pos] ?? []) {
+      let color: string | null = null;
+      let count = 0;
+      let clash = false;
+      for (const at of geometry.mills[id]) {
+        if (at === pos) continue;
+        const stone = board[at];
+        if (!stone) break;
+        count += 1;
+        if (wild(stone)) continue;
+        if (color && color !== stone.color) clash = true;
+        color = stone.color;
+      }
+      if (count === 2 && !clash) colors.push(color ?? '*');
+    }
+    if (colors.length < 2) continue;
+    const named = colors.filter((color) => color !== '*');
+    // Two lines of one color, or a wild line beside any: one stone completes both.
+    if (new Set(named).size <= 1) total += 18;
   }
   return total;
+}
+
+/**
+ * What an action's side effects are worth in points: actions given back, money, permanent growth.
+ * The same rough rates the discard reader uses.
+ */
+export function sideValue(state: GameState, score: ActionScore | null | undefined): number {
+  if (!score) return 0;
+  const target = Math.max(state.target, targetForRound(state.round));
+  const perAction = Math.max(10, target / Math.max(1, state.openingActions));
+  const actions = (score.boons ?? []).reduce((sum, boon) => sum + boon.actions, 0);
+  const money = score.money.reduce((sum, gain) => sum + gain.amount, 0);
+  const growth = [...score.rubyGains, ...score.infusionGains].reduce((sum, gain) => sum + gain.amount, 0);
+  return actions * perAction + money * 6 + growth * 1.5;
 }
 
 /** Whether the stone at `pos` stands in a formed mill. */
@@ -229,7 +280,7 @@ function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, 
  */
 export function greedyAct(state: GameState, discards = false): ActionResult | null {
   const geometry = geometryOf(state);
-  const here = potential(state.board, geometry);
+  const here = potential(state.board, geometry, state.auspices);
   let best: { act: Act; value: number } | null = null;
   for (const act of legal(state)) {
     let value: number;
@@ -245,7 +296,7 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
         board[act.to] = board[act.from];
         board[act.from] = null;
       }
-      value = preview.points + potential(board, geometry);
+      value = preview.points + sideValue(state, preview) + potential(board, geometry, state.auspices);
       if (act.kind === 'move') {
         const next = apply(state, act);
         if (next.ok) value += reformCredit(state, act, next.state, geometry);
@@ -256,6 +307,94 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
   if (!best) return null;
   const result = apply(state, best.act);
   return result.ok ? result : null;
+}
+
+/** The greedy reading of one action: points, side effects and the shape it leaves. Null when illegal. */
+function actValue(state: GameState, act: Act, geometry: BoardGeometry): { value: number; result: ActionResult } | null {
+  if (act.kind === 'discard') return null;
+  const result = apply(state, act);
+  if (!result.ok) return null;
+  const score = result.score;
+  const value = (score?.points ?? 0) + sideValue(state, score) + potential(result.state.board, geometry, result.state.auspices)
+    + reformCredit(state, act, result.state, geometry);
+  return { value, result };
+}
+
+/**
+ * The planner: looks two actions ahead with what the player can see. It reads its best few first
+ * actions, then, for each, the best second action with the stones it already held (never the one the
+ * first action drew), and plays the first action of the best pair. It weighs ending the Measure, and
+ * it discards as the greedy practitioner does when nothing on the board helps.
+ */
+export function planAct(state: GameState, breadth = 8): ActionResult | null {
+  const geometry = geometryOf(state);
+  const firsts: { act: Act; value: number; result: ActionResult }[] = [];
+  for (const act of legal(state)) {
+    const read = actValue(state, act, geometry);
+    if (read) firsts.push({ act, ...read });
+  }
+  if (firsts.length === 0) return greedyAct(state);
+  firsts.sort((a, b) => b.value - a.value);
+  let best: { result: ActionResult; value: number } | null = null;
+  for (const first of firsts.slice(0, breadth)) {
+    const next = first.result.state;
+    let value = first.value;
+    if (next.phase === 'playing' && next.actions > 0) {
+      const drawn = next.hand.findIndex((stone) => !state.hand.some((held) => held.id === stone.id));
+      let second = 0;
+      for (const act of legal(next)) {
+        if (act.kind === 'discard' || (act.kind === 'place' && act.hand === drawn)) continue;
+        const read = actValue(next, act, geometry);
+        if (read && read.value - first.value * 0 > second) second = read.value;
+      }
+      // The second action's own worth, less the shape the first one already counted.
+      const shape = potential(next.board, geometry, next.auspices);
+      value = (first.result.score?.points ?? 0) + sideValue(state, first.result.score) + Math.max(shape, second * 0.9);
+    } else if (next.phase === 'shop' || next.phase === 'victory') {
+      value += 1000 + next.actions * 10;
+    }
+    if (!best || value > best.value) best = { result: first.result, value };
+  }
+  // Nothing on the board helps at all: let the greedy reading weigh a discard.
+  const greedy = greedyAct(state);
+  if (greedy?.motion?.kind === 'discard' && (best?.value ?? 0) <= potential(state.board, geometry, state.auspices)) return greedy;
+  return best?.result ?? greedy;
+}
+
+/** Play the Measure in hand to its end with the planner. */
+export function playPlanner(state: GameState, trail?: number[]): GameState {
+  let current = state;
+  for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    const result = planAct(current);
+    if (!result) break;
+    current = result.state;
+    trail?.push(points(current));
+    recorder?.(result);
+  }
+  return current;
+}
+
+/**
+ * Take a keepsake. `random` takes one blind (a seeded pick); `trial` plays the First Measure greedily
+ * with each and keeps the one that scored most, as a practitioner who reads the three might.
+ */
+export function pickKeepsake(state: GameState, how: 'none' | 'random' | 'trial'): GameState {
+  const offer = state.keepsakes ?? [];
+  if (offer.length === 0 || how === 'none') return offer.length ? chooseKeepsake(state, null).state : state;
+  if (how === 'random') {
+    const index = Math.floor(randomSource(state.seed ^ 0x51ed)() * offer.length);
+    const taken = chooseKeepsake(state, index);
+    return taken.ok ? taken.state : state;
+  }
+  let best: { state: GameState; value: number } | null = null;
+  offer.forEach((_, index) => {
+    const taken = chooseKeepsake(state, index);
+    if (!taken.ok) return;
+    const played = playGreedy(setHoldRound(taken.state, true));
+    const value = points(played) + played.money * 5;
+    if (!best || value > best.value) best = { state: taken.state, value };
+  });
+  return (best as { state: GameState } | null)?.state ?? state;
 }
 
 /** A small seeded generator, so random practitioners repeat on the same seed. */
@@ -322,7 +461,7 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
   const listening = recorder;
   const done = new Map<GameState, ActionResult>();
   const track = !!trail || !!listening;
-  const value = (node: GameState) => points(node) + potential(node.board, geometry) + (credit.get(node) ?? 0);
+  const value = (node: GameState) => points(node) + node.actions * 4 + node.money * 3 + potential(node.board, geometry, node.auspices) + (credit.get(node) ?? 0);
   let frontier: GameState[] = [state];
   let kept: GameState | null = null;
   let lost: GameState | null = null;

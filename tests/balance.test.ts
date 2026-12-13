@@ -232,7 +232,7 @@ describe('balance survey', () => {
     for (const policy of POLICIES) {
       const results = SEEDS.map((seed) => {
         const state = play(seed, policy);
-        expect(new Set(allStones(state).map((stone) => stone.id)).size).toBe(15);
+        expect(new Set(allStones(state).map((stone) => stone.id)).size).toBe(12);
         expect(state.phase === 'victory' || state.phase === 'defeat').toBe(true);
         return state;
       });

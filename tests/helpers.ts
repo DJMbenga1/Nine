@@ -50,6 +50,8 @@ export function arrange(
     money?: number;
     scoredLines?: number[];
     firstMillScored?: boolean;
+    /** The Measure's Auspices. An arranged board has none unless the test lays them. */
+    auspices?: GameState['auspices'];
   },
 ): GameState {
   const byId = new Map(allStones(state).map((entry) => [entry.id, entry]));
@@ -84,5 +86,6 @@ export function arrange(
     money: opts.money ?? state.money,
     scoredLines: opts.scoredLines ?? state.scoredLines,
     firstMillScored: opts.firstMillScored ?? state.firstMillScored,
+    auspices: opts.auspices ?? [],
   };
 }

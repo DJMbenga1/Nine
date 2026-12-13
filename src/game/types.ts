@@ -206,6 +206,35 @@ export type OmenId =
   | 'dissonance'
   | 'alchemists-folly';
 
+/**
+ * Auspices: a few quiet points each Measure that favor the practitioner. Each acts once, on the
+ * first action that completes a line through it (the Confluence only on two lines at once, the
+ * Current only for a stone slid onto it), and then goes quiet for the rest of the Measure.
+ */
+export type AuspiceKind = 'tide' | 'lamp' | 'purse' | 'seed' | 'current' | 'confluence';
+
+export interface Auspice {
+  pos: number;
+  kind: AuspiceKind;
+  /** It has acted this Measure and is quiet now. */
+  spent?: boolean;
+}
+
+/** What one Auspice gave an action. */
+export interface AuspiceBoon {
+  pos: number;
+  kind: AuspiceKind;
+  /** The lines through it that the action completed. */
+  mills: number[];
+  actions: number;
+  money: number;
+  /** Multiplier on each of those lines; 1 when it multiplies nothing. */
+  factor: number;
+  /** Permanent base value given to the stone standing on it. */
+  growth: number;
+  stoneId?: string;
+}
+
 export type AfflictionKind =
   | 'sealed'
   | 'severance'
@@ -675,6 +704,15 @@ export interface GameState {
   roundBestExact?: string;
   /** The last Measure kept, as it closed: shown over the table, and again from the Workshop. */
   lastMeasure?: MeasureRecord | null;
+  /** Keepsakes offered when the bag is opened: one may be taken, and the offer then closes. */
+  keepsakes?: RelicId[];
+  /** This Measure's Auspices, drawn from the seed when it begins. */
+  auspices?: Auspice[];
+  /**
+   * Stones set aside in the Workshop to open the next Measure in hand: the newest stone bought,
+   * inscribed or polished there. Cleared when the Measure begins.
+   */
+  reserved?: string[];
 }
 
 /**
@@ -702,6 +740,8 @@ export interface MeasureRecord {
   /** Paid by an Omen overcome, and the relic offers it added to the case. */
   omenMoney: number;
   omenRelics: number;
+  /** Merchant's Coin's interest, paid with the reward. */
+  interest?: number;
   /** The Measure's challenge as it ended: its Omens, Afflictions and opened Seals. */
   measure: MeasureChallenge | null;
 }
@@ -728,7 +768,10 @@ export interface FlatBonus {
 export interface Multiplier {
   label: string;
   factor: number;
-  relic: RelicId;
+  /** The relic behind it. Omitted for an Auspice's multiplier. */
+  relic?: RelicId;
+  /** The Auspice behind it, when a point on the board gave it. */
+  auspice?: AuspiceKind;
 }
 
 export interface EngravingHit {
@@ -879,6 +922,8 @@ export interface ActionScore {
   highlight: LineHighlight[];
   /** Lines this action completed that an Omen kept from scoring. They still stand on the board. */
   suppressed: number[];
+  /** Auspices this action woke, in board order. Each is spent once the action resolves. */
+  boons: AuspiceBoon[];
 }
 
 export interface Snapshot {

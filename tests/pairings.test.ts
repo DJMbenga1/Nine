@@ -25,7 +25,8 @@ describe('board and instrument pairings', () => {
     });
     expect(scored.mills).toHaveLength(3);
     expect(scored.mills.every((mill) => mill.formation === 'double')).toBe(true);
-    expect(scored.mills[0]?.flats).toContainEqual({ label: 'Triple Mill', amount: 20 });
+    // Double Mill pays 50 at level I, to each of the lines, under the Triple Mill's name.
+    expect(scored.mills[0]?.flats).toContainEqual({ label: 'Triple Mill', amount: 50 });
   });
 
   it('opens all 36 pairings and keeps each rule on its own board', () => {
@@ -36,7 +37,7 @@ describe('board and instrument pairings', () => {
         expect(run.board, `${board}/${instrument}`).toHaveLength(geometry.points.length);
         expect(run.engravings).toHaveLength(geometry.points.length);
         expect(run.ringsAwarded).toHaveLength(geometry.rings.length);
-        expect(run.actions).toBe(actionsForRound(1) - (instrument === 'automaton' ? 2 : 0));
+        expect(run.actions).toBe(actionsForRound(1) - (instrument === 'automaton' ? 1 : 0));
         const placed = placeStone(run, 0, 0);
         expect(placed.ok, `${board}/${instrument}`).toBe(true);
         const neighbor = geometry.neighbors[0][0];

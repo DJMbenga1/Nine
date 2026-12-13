@@ -1,5 +1,5 @@
 import { RELIC_DEFS, RELIC_IDS } from '../game/defs';
-import type { EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
+import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
@@ -75,6 +75,29 @@ export const STONE_SIGILS: Record<StoneType, Prim[]> = {
   topaz: [P(12, 2.2, 20.4, 8, 20.4, 16, 12, 21.8, 3.6, 16, 3.6, 8), D(12, 12, 1.5)],
   obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
 };
+
+/**
+ * Auspices: the few points that favor the practitioner this Measure. Smaller and lighter than an
+ * engraving, drawn in gilt beside the point rather than cut into it, and gone once they have acted.
+ */
+export const AUSPICE_SIGILS: Record<AuspiceKind, Prim[]> = {
+  // A wave over a still line: the water gives an action back.
+  tide: [A(7.5, 13, 4.5, 200, 340), A(16.5, 11, 4.5, 20, 160), L(3, 19, 21, 19)],
+  // A small flame over a dish: one line, twice.
+  lamp: [P(12, 3, 15.2, 9.5, 12, 14, 8.8, 9.5), O(5, 15, 7, 19, 17, 19, 19, 15)],
+  // A tied purse.
+  purse: [P(8, 8, 16, 8, 19.5, 17.5, 4.5, 17.5), L(9, 5, 15, 5), D(12, 13, 1.4)],
+  // A seed with its first leaf.
+  seed: [O(12, 21, 12, 11), A(9, 11, 3, 270, 450), C(12, 18, 3.2)],
+  // Three strokes of a current running right.
+  current: [O(2.5, 8, 8, 6, 13.5, 8, 19, 6), O(2.5, 13, 8, 11, 13.5, 13, 19, 11), O(16, 15.5, 21.5, 12, 16, 8.5)],
+  // Two lines meeting in a ringed point.
+  confluence: [L(2, 2, 22, 22), L(22, 2, 2, 22), C(12, 12, 5), D(12, 12, 1.6)],
+};
+
+export function auspiceMark(kind: AuspiceKind, seed = 0): string {
+  return sigilSvg(AUSPICE_SIGILS[kind], { seed: hash(kind) + seed, weight: 1.8, amp: 0.2 }, 'auspice-art');
+}
 
 export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   // A stepped bolt.

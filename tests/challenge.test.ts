@@ -308,13 +308,18 @@ describe('the Omen schedule', () => {
     expect(a.challenge.upcoming).toEqual(b.challenge.upcoming);
     expect(challengeFor(a, 9)).toEqual(challengeFor(b, 9));
     expect(challengeFor(a, 5)).toEqual(challengeFor(b, 5));
+    // The next Measure's Auspices come from the seed and the Measure alone, too.
+    expect(leaveShop(a).auspices?.length).toBeGreaterThan(0);
+    expect(leaveShop(a).auspices).toEqual(leaveShop(b).auspices);
   });
 
   it('is untouched by previews', () => {
     const state = reach(plainRun(3), 5);
     const before = JSON.stringify(state.challenge);
+    const auspices = JSON.stringify(state.auspices);
     for (let pos = 0; pos < state.board.length; pos++) previewPlace(state, 0, pos);
     expect(JSON.stringify(state.challenge)).toBe(before);
+    expect(JSON.stringify(state.auspices)).toBe(auspices);
   });
 });
 
@@ -529,9 +534,9 @@ describe('Afflictions', () => {
     // A Mirror cannot copy a dormant Gold stone beside it.
     const mirrored = score([[0, red('a', 10, { intrinsic: 'gold' })], [1, red('m', 10, { intrinsic: 'mirror' })], [2, red('c')]], {}, [], { dormant: [0] });
     expect(mirrored.money).toEqual([]);
-    // Mill-level bonuses still apply.
+    // Mill-level bonuses still apply: Master Mason's +30 on three silent stones.
     const mason = score(SIMPLE_LINE, { relics: ['master-mason'] }, [], { dormant: [0, 1, 2] });
-    expect(mason.mills[0].total).toBe(20);
+    expect(mason.mills[0].total).toBe(30);
   });
 
   it('Dormancy: the rest of the mill reads no inscription on a dormant stone', () => {
@@ -651,9 +656,11 @@ describe('Lesser Omens', () => {
   });
 
   it('The Fading halves a restored line after its multipliers', () => {
-    expect(score(SIMPLE_LINE, { scoredLines: [0] }).mills[0].total).toBe(25);
+    // 30 from the stones, Restoration +15.
+    expect(score(SIMPLE_LINE, { scoredLines: [0] }).mills[0].total).toBe(45);
     const faded = score(SIMPLE_LINE, { scoredLines: [0] }, ['fading']);
-    expect(faded.mills[0].total).toBe(12);
+    // Half of 45, rounded down.
+    expect(faded.mills[0].total).toBe(22);
     expect(faded.mills[0].penalties).toEqual(['The Fading ×½']);
     expect(score(SIMPLE_LINE, {}, ['fading']).mills[0].total).toBe(30);
   });
@@ -711,8 +718,8 @@ describe('Greater Omens', () => {
 
   it('The Erasure silences inscriptions without changing what is owned', () => {
     const cut: [number, Stone][] = [[0, red('a', 10, { type: 'sapphire' })], [1, red('b', 10, { type: 'sapphire' })], [2, red('c', 10, { type: 'sapphire' })]];
-    // (10 + Sapphire 15) × 3, then Brotherhood ×3 for the shared Sapphire.
-    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(225);
+    // (10 + Sapphire 25) × 3, then Brotherhood ×3 for the shared Sapphire.
+    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(315);
     // Silenced, the Sapphires add nothing, but they are still owned: Brotherhood still sees them.
     expect(score(cut, { relics: ['brotherhood'] }, ['erasure']).mills[0].total).toBe(90);
     const prism: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, blue('p')]];
@@ -733,8 +740,10 @@ describe('Greater Omens', () => {
   it('The Closed Eye turns the instrument off, penalty included', () => {
     const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
     expect(score(SIMPLE_LINE, { instrument: astrolabe }, ['closed-eye']).mills[0].flats).toEqual([]);
+    // The Automaton costs one action; closed, it costs none.
     const automaton = asOrdinary(createRun(1, { instrument: 'automaton' }));
-    expect(forceChallenge(automaton, { omens: ['closed-eye'] }).actions).toBe(automaton.actions + 2);
+    expect(automaton.actions).toBe(asOrdinary(createRun(1)).actions - 1);
+    expect(forceChallenge(automaton, { omens: ['closed-eye'] }).actions).toBe(automaton.actions + 1);
   });
 
   it('The Fixed Form forbids every move', () => {
@@ -746,7 +755,8 @@ describe('Greater Omens', () => {
 
   it('The False Geometry reads every formation at level I', () => {
     const mastery = { simple: 3 };
-    expect(score(SIMPLE_LINE, { mastery }).mills[0].total).toBe(50);
+    // Simple at level III: 0 + 2 × 15.
+    expect(score(SIMPLE_LINE, { mastery }).mills[0].total).toBe(60);
     expect(score(SIMPLE_LINE, { mastery }, ['false-geometry']).mills[0].total).toBe(30);
   });
 
@@ -786,7 +796,8 @@ describe('Greater Omens', () => {
   it('The Extinguished allows no extra activation, and the Ember still leaves', () => {
     const ember: [number, Stone][] = [[0, red('e', 10, { intrinsic: 'ember' })], [1, red('b')], [2, red('c')]];
     const normal = score(ember);
-    expect(normal.mills[0].total).toBe(40);
+    // The Ember scores three times: 10 × 3, beside 20 from the others.
+    expect(normal.mills[0].total).toBe(50);
     const out = score(ember, {}, ['extinguished']);
     expect(out.mills[0].total).toBe(30);
     expect(out.removed).toEqual(['e']);
@@ -815,7 +826,8 @@ describe('Final Omens', () => {
   it('The Unwritten silences every engraving', () => {
     const engravings = emptyBoard().map(() => [] as never[]) as unknown as ScoreQuery['engravings'];
     const marked = (engravings as string[][]).map((marks, pos) => (pos === 0 ? ['empowered'] : marks)) as ScoreQuery['engravings'];
-    expect(score(SIMPLE_LINE, { engravings: marked }).mills[0].total).toBe(50);
+    // Empowered +30.
+    expect(score(SIMPLE_LINE, { engravings: marked }).mills[0].total).toBe(60);
     expect(score(SIMPLE_LINE, { engravings: marked }, ['unwritten']).mills[0].total).toBe(30);
   });
 
@@ -826,7 +838,8 @@ describe('Final Omens', () => {
     const forgotten = score(ring, { previousCompleted: [1, 2, 3] }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     // First Principles grows with Simple mastery, so it is silent too.
-    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 20 + 45);
+    // Stones 30, Simple III 0 + 2 × 15, First Principles 20 × 3.
+    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 30 + 60);
     expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }, ['great-forgetting']).mills[0].total).toBe(30);
   });
 
@@ -851,8 +864,9 @@ describe('Final Omens', () => {
   });
 
   it('The Eclipse sets stone multipliers to ×1 and keeps mill multipliers', () => {
-    expect(score(voidLine, { relics: ['empty-throne'] }).mills[0].total).toBe(100);
-    expect(score(voidLine, { relics: ['empty-throne'] }, ['eclipse']).mills[0].total).toBe(60);
+    // (Void 10 × 3 + 20) × Empty Throne 3; eclipsed, the Void's own ×3 is ×1 and the Throne's stays.
+    expect(score(voidLine, { relics: ['empty-throne'] }).mills[0].total).toBe(150);
+    expect(score(voidLine, { relics: ['empty-throne'] }, ['eclipse']).mills[0].total).toBe(90);
   });
 
   it("The Alchemist's Folly scores every stone at base 10 and keeps stored values", () => {

@@ -62,9 +62,10 @@ describe('formations', () => {
     expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
     expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
     expect(scored.mills.find((mill) => mill.millId === 3)?.multipliers).toEqual([]);
-    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(100);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(50);
-    expect(scored.points).toBe(150);
+    // Each line 30 + the level-1 Double Mill 50 = 80; the reformed one ×2 for Ouroboros.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(160);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(80);
+    expect(scored.points).toBe(240);
   });
 
   it('links only when a new mill shares a stone with a mill that is still standing', () => {
@@ -107,7 +108,8 @@ describe('formations', () => {
       { scoredLines: [0] },
     );
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(restored.points).toBe(25);
+    // 30 + the level-1 Restoration bonus 15.
+    expect(restored.points).toBe(45);
 
     const standing = line(
       [
@@ -185,8 +187,10 @@ describe('formations', () => {
       ],
       { previousCompleted: [0], mastery: { linked: 5 } },
     );
-    expect(formationBonus('linked', 5)).toBe(90);
-    expect(linked.points).toBe(204);
+    // Linked 30 + 4 levels × 20 = 110. The mill scores 30 + 110 = 140, and resonance at level 5
+    // keeps 50 + 4 × 5 = 70%: 140 + 98 = 238.
+    expect(formationBonus('linked', 5)).toBe(110);
+    expect(linked.points).toBe(238);
 
     const restored = line(
       [
@@ -196,8 +200,10 @@ describe('formations', () => {
       ],
       { scoredLines: [0], relics: ['ouroboros'], mastery: { restoration: 3 } },
     );
-    expect(restored.mills[0]?.raw).toBe(45);
-    expect(restored.points).toBe(90);
+    // Restoration 15 + 2 levels × 15 = 45, added to 30 before Ouroboros ×2.
+    expect(formationBonus('restoration', 3)).toBe(45);
+    expect(restored.mills[0]?.raw).toBe(75);
+    expect(restored.points).toBe(150);
 
     const spectrum = line(
       [
@@ -278,7 +284,8 @@ describe('formations', () => {
     expect(manual.lastReward).toBe(clearReward(3));
     const drained = setActions(held, 0);
     expect(drained.phase).toBe('shop');
-    expect(drained.lastReward).toBe(7);
+    expect(drained.lastReward).toBe(clearReward(0));
+    expect(clearReward(3)).toBeGreaterThan(clearReward(0));
     expect(drained.money).toBeLessThan(manual.money);
   });
 });

@@ -18,26 +18,31 @@ function shape(state: GameState): string {
 }
 
 describe('starting collections', () => {
-  it('deals 15 ordinary stones, at least two of each color, from the weighted table', () => {
+  it('deals 12 ordinary stones, at least two of each color, from the weighted table', () => {
     const seen = new Map<string, number>();
     const largest: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
     const smallest: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
-    let uneven = 0;
+    // A color counts as largest (or smallest) only when no other color ties it: 6/3/3 has no single smallest.
+    let topped = 0;
+    let bottomed = 0;
     const sample = 10000;
     for (let seed = 0; seed < sample; seed += 1) {
       const run = createRun(seed);
       const stones = allStones(run);
-      expect(stones).toHaveLength(15);
+      expect(stones).toHaveLength(12);
       expect(stones.every((stone) => stone.type === 'ordinary' && stone.baseValue === 10)).toBe(true);
-      expect(new Set(stones.map((stone) => stone.id)).size).toBe(15);
+      expect(new Set(stones.map((stone) => stone.id)).size).toBe(12);
       const tally = counts(run);
       for (const color of COLORS) expect(tally[color]).toBeGreaterThanOrEqual(2);
       const key = shape(run);
       seen.set(key, (seen.get(key) ?? 0) + 1);
       const ranked = COLORS.map((color) => ({ color, n: tally[color] })).sort((a, b) => b.n - a.n);
-      if (ranked[0].n !== ranked[2].n) {
-        uneven += 1;
+      if (ranked[0].n > ranked[1].n) {
+        topped += 1;
         largest[ranked[0].color] += 1;
+      }
+      if (ranked[2].n < ranked[1].n) {
+        bottomed += 1;
         smallest[ranked[2].color] += 1;
       }
       const again = createRun(seed);
@@ -55,10 +60,10 @@ describe('starting collections', () => {
       expectShare([...row.counts].sort((a, b) => b - a).join('/'), row.weight);
     }
     for (const color of COLORS) {
-      expect(largest[color] / uneven).toBeGreaterThan(0.28);
-      expect(largest[color] / uneven).toBeLessThan(0.4);
-      expect(smallest[color] / uneven).toBeGreaterThan(0.28);
-      expect(smallest[color] / uneven).toBeLessThan(0.4);
+      expect(largest[color] / topped).toBeGreaterThan(0.28);
+      expect(largest[color] / topped).toBeLessThan(0.4);
+      expect(smallest[color] / bottomed).toBeGreaterThan(0.28);
+      expect(smallest[color] / bottomed).toBeLessThan(0.4);
     }
     // Twenty thousand Attempts opened: about 2-4 s, and past vitest's 5 s default on a slow CI runner.
   }, 30_000);

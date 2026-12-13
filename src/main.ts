@@ -15,7 +15,7 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
-import { BALANCE_PRESETS, FORMATION_DEFS, actionsForRound, enhancementsOf, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { AUSPICE_DEFS, BALANCE_PRESETS, RELIC_DEFS, FORMATION_DEFS, actionsForRound, enhancementsOf, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
@@ -31,6 +31,7 @@ import {
   challengeFor,
   closedNow,
   continueEndless,
+  chooseKeepsake,
   createRun,
   debugLayout,
   discardStone,
@@ -769,6 +770,15 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.strainOverride = tier;
     paint();
   },
+  chooseKeepsake(index: number) {
+    const game = session.game;
+    if (!game || !(game.keepsakes ?? []).length) return;
+    const taken = chooseKeepsake(game, index);
+    if (!taken.ok) return;
+    session.game = taken.state;
+    sound.reveal(RELIC_DEFS[game.keepsakes![index]].rarity, 1);
+    paint();
+  },
   advanceReveal() {
     advanceReveal();
   },
@@ -1068,6 +1078,8 @@ function advanceReveal(): void {
   }
   clearRevealTimers();
   session.reveal = null;
+  // Beginning without a keepsake closes the offer.
+  if (session.game?.keepsakes?.length) session.game = chooseKeepsake(session.game, null).state;
   sound.cloth(true);
   paint();
 }
@@ -1504,6 +1516,18 @@ async function playBeat(beat: Beat, at: Playback) {
       await pace(320);
       return;
     }
+    case 'auspice': {
+      // The point that favored the action answers first, in gilt, and an extra action is a verdigris peg.
+      for (const boon of beat.boons) {
+        const point = board.points[boon.pos];
+        const def = AUSPICE_DEFS[boon.kind];
+        view.floatAt(point.x, point.y - 4, `${def.name} ${def.short}`, boon.actions > 0 ? 'action' : 'purse', 1500);
+      }
+      if (!quick) sound.reveal('uncommon', 1);
+      paint();
+      await pace(quick ? 80 : 260);
+      return;
+    }
     case 'action': {
       session.awake = beat.source === 'automaton' || session.awake;
       if (beat.source === 'kaleidoscope') {
@@ -1831,6 +1855,10 @@ function present(): Model {
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
     lit: session.lit,
+    auspices: game?.auspices ?? [],
+    waking: preview.waking,
+    keepsakes: game?.keepsakes ?? [],
+    reserved: game && game.reserved?.length ? allStones(game).filter((stone) => game.reserved!.includes(stone.id)) : [],
     board,
     hand,
     bagCount: session.snap?.bagCount ?? game?.bag.length ?? 0,
@@ -1974,7 +2002,7 @@ function legalTargets(game: GameState | null, playingNow: boolean): number[] {
 }
 
 function previewOf(game: GameState | null, playingNow: boolean, legal: number[]) {
-  const empty = { mills: [] as Model['preview'], forecast: null, ghost: null as Model['ghost'] };
+  const empty = { mills: [] as Model['preview'], forecast: null, ghost: null as Model['ghost'], waking: [] as number[] };
   if (!game || !playingNow || session.hover == null || !legal.includes(session.hover)) return empty;
   const score = session.selectedHand != null
     ? previewPlace(game, session.selectedHand, session.hover)
@@ -1988,6 +2016,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
     forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
     ghost: stone ? { pos: session.hover, stone } : null,
+    waking: (score?.boons ?? []).map((boon) => boon.pos),
   };
 }
 
@@ -2004,6 +2033,7 @@ function forecastLabel(score: ActionScore, game: GameState): string {
     }
   }
   for (const copied of copies) names.push(copied);
+  for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
   if (score.removed.length > 0) names.push('Ember leaves the board');
   const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
   if (resonance > 0) names.push(`Resonance +${resonance}`);

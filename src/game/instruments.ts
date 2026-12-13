@@ -42,7 +42,7 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'automaton',
     name: 'The Automaton',
     blurb: 'Precision creates opportunity.',
-    ability: 'Begin each Measure with two fewer actions. Every fourth placement refunds one action.',
+    ability: 'Begin each Measure with one fewer action. Every third placement refunds one action.',
   },
   prism: {
     id: 'prism',

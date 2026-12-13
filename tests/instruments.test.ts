@@ -14,7 +14,7 @@ import {
 } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
 import type { GameState, InstrumentId, Stone } from '../src/game/types';
-import { arrange, colorsBySize, stone } from './helpers';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 const red = (id: string, type: Stone['type'] = 'ordinary', baseValue = 10): Stone =>
   stone({ id, color: 'red', type, baseValue });
@@ -59,7 +59,8 @@ describe('instruments', () => {
       scoredLines: [0, 4],
       instrument: { ...instrument, discovery: 20 },
     });
-    expect(repeated.mills[0]?.total).toBe(25);
+    // A Restoration: 30 + 15, and no Astrolabe bonus for a repeated line.
+    expect(repeated.mills[0]?.total).toBe(45);
     expect(repeated.instrument.discovery).toBe(0);
   });
 
@@ -70,8 +71,9 @@ describe('instruments', () => {
       instrument: { id: 'astrolabe', discovery: 20, chimes: 0, knowledge: 0, wildIds: [] },
     });
     expect(scored.mills.map((mill) => mill.millId)).toEqual([0, 3]);
-    expect(scored.mills[0]?.total).toBe(70);
-    expect(scored.mills[1]?.total).toBe(80);
+    // 30 + Double Mill 50 + Astrolabe 20, then 30 + 50 + 30.
+    expect(scored.mills[0]?.total).toBe(100);
+    expect(scored.mills[1]?.total).toBe(110);
     expect(scored.instrument.discovery).toBe(40);
   });
 
@@ -92,7 +94,8 @@ describe('instruments', () => {
   });
 
   it('rings the Carillon on the third scoring action and not on a miss', () => {
-    const opened = createRun(6, { instrument: 'carillon' });
+    // Plain stones: an Ember would burn off the line this test slides back and forth.
+    const opened = asOrdinary(createRun(6, { instrument: 'carillon' }));
     const ids = primary(opened);
     let state = arrange(opened, {
       hand: [ids[2], ids[3], ids[0], ids[1]],
@@ -120,7 +123,8 @@ describe('instruments', () => {
     expect(third.score?.instrument.bonus).toBe(15);
     expect(third.score?.money).toEqual([]);
     expect(third.score?.resonance).toEqual([]);
-    expect(third.score?.points).toBe(40);
+    // The line re-formed is a Restoration: 30 + 15, and the Carillon adds half its base, 15.
+    expect(third.score?.points).toBe(60);
   });
 
   it('pays the Balance only for an equal board that also completes a mill', () => {
@@ -152,22 +156,21 @@ describe('instruments', () => {
     expect(counted.points).toBe(0);
   });
 
-  it('refunds the Automaton on every fourth placement and starts two actions short', () => {
+  it('refunds the Automaton on every third placement and starts one action short', () => {
     const opened = createRun(1, { instrument: 'automaton' });
-    expect(opened.actions).toBe(actionsForRound(1) - 2);
-    expect(restartRound(grantRelic(opened, 'hourglass')).actions).toBe(actionsForRound(1) - 2 + HOURGLASS_ACTIONS);
+    expect(opened.actions).toBe(actionsForRound(1) - 1);
+    expect(restartRound(grantRelic(opened, 'hourglass')).actions).toBe(actionsForRound(1) - 1 + HOURGLASS_ACTIONS);
 
     let state = arrange(createRun(9, { instrument: 'automaton' }), {
       hand: ['s01', 's02', 's03', 's04'],
-      actions: 4,
+      actions: 3,
       target: 500,
     });
     state = placeStone(state, 0, 0).state;
     state = placeStone(state, 0, 3).state;
-    state = placeStone(state, 0, 8).state;
-    expect(state.instrument.placements).toBe(3);
+    expect(state.instrument.placements).toBe(2);
     expect(state.actions).toBe(1);
-    const refunded = placeStone(state, 0, 11);
+    const refunded = placeStone(state, 0, 8);
     expect(refunded.refunded).toBe(true);
     expect(refunded.state.instrument.placements).toBe(0);
     expect(refunded.state.actions).toBe(1);

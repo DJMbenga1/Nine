@@ -65,13 +65,15 @@ describe('resonance', () => {
     const quiet = line(board, { previousCompleted: [12], scoredLines: [0] });
     expect(quiet.mills[0]?.formation).toBe('restoration');
     expect(quiet.resonance).toEqual([]);
-    expect(quiet.points).toBe(25);
+    // 30 + the level-1 Restoration 15.
+    expect(quiet.points).toBe(45);
 
     const echoed = line(board, { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] });
+    // Half of 45, rounded down.
     expect(echoed.resonance).toEqual([
-      expect.objectContaining({ millId: 12, sourceId: 0, points: 12, distance: 1 }),
+      expect.objectContaining({ millId: 12, sourceId: 0, points: 22, distance: 1 }),
     ]);
-    expect(echoed.points).toBe(37);
+    expect(echoed.points).toBe(67);
   });
 
   it('keeps a previously scored line inside a double mill from starting resonance', () => {
@@ -91,7 +93,8 @@ describe('resonance', () => {
     expect(scored.resonance.map((award) => award.millId)).toEqual([12]);
     expect(scored.resonance[0]?.sourceId).toBe(3);
     expect(scored.resonance[0]?.distance).toBe(2);
-    expect(scored.resonance[0]?.points).toBe(12);
+    // Line 3 scores 30 + Double Mill 50 = 80, halved twice on the way: 40, then 20.
+    expect(scored.resonance[0]?.points).toBe(20);
     expect(scored.resonance.some((award) => award.millId === 0)).toBe(false);
   });
 
@@ -108,19 +111,21 @@ describe('resonance', () => {
     });
     const better = conducted.resonance.find((award) => award.millId === 1);
     expect(better?.path).toEqual([3, 0, 1]);
-    expect(better?.points).toBe(19);
+    // 30 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
+    expect(better?.points).toBe(24);
     expect(better?.conductor).toBe(true);
-    expect(better?.retention).toBe(65);
+    expect(better?.retention).toBe(80);
   });
 
   it('applies a seal after retention and lets mastery, Perpetuity, and Amplifier stack', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
+    // 100 × (50 + 30)% = 80, then the seal's 60.
     expect(sealed.resonance[0]).toEqual(expect.objectContaining({
       millId: 12,
-      points: 95,
-      retention: 65,
+      points: 140,
+      retention: 80,
       conductor: true,
       seal: true,
     }));
@@ -130,7 +135,8 @@ describe('resonance', () => {
     expect(grown.resonance[0]?.retention).toBe(165);
     const mastered = chain({ mastery: { linked: 11 } });
     expect(mastered.resonance[0]?.retention).toBe(100);
-    expect(mastered.mills[0]?.total).toBe(250);
+    // 70 + Linked 30 + 10 levels × 20.
+    expect(mastered.mills[0]?.total).toBe(300);
 
     const amplified = chain({ relics: ['amplifier'] });
     expect(amplified.resonance[0]?.retention).toBe(90);
@@ -141,18 +147,36 @@ describe('resonance', () => {
     expect(shocked.aftershock).toBe(24);
     expect(shocked.points).toBe(211);
 
+    // A Restoration of three stones worth nothing scores only its level-1 bonus, 15. Halved at each
+    // line it crosses, the pulse reaches line 12 with 7, line 4 with 3 and line 5 with 1, and fades
+    // to nothing before line 13, four lines away: that line gets no award, and the Aftershock pays
+    // on line 5 (1 × 2) as the farthest line actually reached. Lines 0, 4 and 13 share no stone, so
+    // Equilibrium is marked as already earned to keep it out of the total.
     const faint = line(
       [
-        [0, red('a', 2)],
-        [1, red('b', 2)],
-        [2, red('c', 2)],
+        [0, red('a', 0)],
+        [1, red('b', 0)],
+        [2, red('c', 0)],
         [9, red('d')],
         [17, red('e')],
+        [8, red('f')],
+        [10, red('g')],
+        [11, red('h')],
+        [12, red('i')],
+        [3, red('j')],
+        [19, red('k')],
       ],
-      { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] },
+      { previousCompleted: [12, 4, 5, 13], scoredLines: [0], relics: ['ouroboric-echo', 'aftershock'], equilibriumAwarded: true },
     );
-    expect(faint.mills[0]?.total).toBe(1);
-    expect(faint.resonance).toEqual([]);
+    expect(faint.mills[0]?.total).toBe(15);
+    expect(faint.resonance.map((award) => [award.millId, award.distance, award.points])).toEqual([
+      [12, 1, 7],
+      [4, 2, 3],
+      [5, 3, 1],
+    ]);
+    expect(faint.resonance.some((award) => award.millId === 13)).toBe(false);
+    expect(faint.aftershock).toBe(2);
+    expect(faint.points).toBe(28);
   });
 
   it('doubles an isolated mill and pays the hermit without sending resonance', () => {
@@ -165,7 +189,8 @@ describe('resonance', () => {
       { relics: ['isolation', 'the-hermit'] },
     );
     expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Isolation']);
-    expect(alone.mills[0]?.total).toBe(144);
+    // The Hermit pays 3 for each of the 21 empty points: (30 + 63) × 2.
+    expect(alone.mills[0]?.total).toBe(186);
     expect(alone.resonance).toEqual([]);
 
     const linked = line(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIC, emptyBoard } from '../src/game/board';
+import { BALANCE } from '../src/game/defs';
 import { balanceAmount } from '../src/game/instruments';
 import {
   allStones,
@@ -34,6 +35,9 @@ function line(
     ...patch,
   });
 }
+
+/** Stones in a starting bag under the balance in play: every makeup holds the same number. */
+const BAG_SIZE = BALANCE.startingBags[0].counts.reduce((sum, count) => sum + count, 0);
 
 function red(id: string, intrinsic?: IntrinsicId, baseValue = 10): Stone {
   return stone({ id, color: 'red', intrinsic, rarity: intrinsic ? rarityOf(intrinsic) : 'common', baseValue });
@@ -75,24 +79,35 @@ describe('intrinsic stones', () => {
       [7, red('d')],
     ]);
     expect(scored.mills).toHaveLength(2);
-    expect(scored.mills.every((mill) => mill.total === 50)).toBe(true);
+    // 30 + Double Mill 50 each; the Ruby grows +5 for each of the two mills.
+    expect(scored.mills.every((mill) => mill.total === 80)).toBe(true);
     expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
+
+    const restored = line([
+      [0, red('gem', 'ruby', 10)],
+      [1, red('a')],
+      [2, red('b')],
+    ], { scoredLines: [0] });
+    expect(restored.mills[0]?.formation).toBe('restoration');
+    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 15, label: 'Ruby' }]);
   });
 
-  it('scores ember twice and names it for removal without mutating the preview', () => {
+  it('scores ember three times and names it for removal without mutating the preview', () => {
     const scored = line([
       [0, red('e', 'ember')],
       [1, red('a')],
       [2, red('b')],
     ]);
-    expect(scored.points).toBe(40);
+    // 10 three times for the Ember, 10 each for the others.
+    expect(scored.points).toBe(50);
     expect(scored.removed).toEqual(['e']);
     const parts = scored.mills[0]?.parts.filter((part) => part.stoneId === 'e') ?? [];
-    expect(parts).toHaveLength(2);
+    expect(parts).toHaveLength(3);
     expect(parts[1]?.notes[0]).toBe('Ember again');
+    expect(parts[2]?.notes[0]).toBe('Ember again');
   });
 
-  it('doubles a crown that already stands in another mill, and only once', () => {
+  it('doubles each whole line a crown completes while it stands in another mill, and only once', () => {
     const joined = line([
       [0, red('a')],
       [1, red('crown', 'crown')],
@@ -100,9 +115,14 @@ describe('intrinsic stones', () => {
       [9, red('c')],
       [17, red('d')],
     ]);
-    const crown = joined.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'crown'));
-    expect(crown.length).toBeGreaterThanOrEqual(2);
-    expect(crown.every((part) => part.amount === 20)).toBe(true);
+    expect(joined.mills).toHaveLength(2);
+    for (const mill of joined.mills) {
+      // The Crown's own part is untouched: the line is raised whole, by one Crown ×2.
+      expect(mill.parts.find((part) => part.stoneId === 'crown')?.amount).toBe(10);
+      expect(mill.multipliers.filter((mult) => mult.label === 'Crown ×2')).toEqual([{ label: 'Crown ×2', factor: 2 }]);
+      // (30 + Double Mill 50) × 2.
+      expect(mill.total).toBe(160);
+    }
 
     const aside = line([
       [0, red('crown', 'crown')],
@@ -112,6 +132,9 @@ describe('intrinsic stones', () => {
       [17, red('d')],
     ]);
     expect(aside.mills.flatMap((mill) => mill.parts).find((part) => part.stoneId === 'crown')?.amount).toBe(10);
+    // At point 0 the Crown stands in only one completed line: nothing is doubled.
+    expect(aside.mills.flatMap((mill) => mill.multipliers).some((mult) => mult.label === 'Crown ×2')).toBe(false);
+    expect(aside.mills.every((mill) => mill.total === 80)).toBe(true);
   });
 
   it('triples a lone void and withholds the multiplier when a second void joins', () => {
@@ -130,13 +153,24 @@ describe('intrinsic stones', () => {
     expect(pair.mills[0]?.parts.every((part) => part.amount === 10)).toBe(true);
   });
 
-  it('copies only the preceding innate ability', () => {
-    const blind = line([
+  it('copies the preceding innate ability, else the following one', () => {
+    const first = line([
       [0, red('m', 'mirror')],
       [1, red('g', 'gold')],
       [2, red('a')],
     ]);
-    expect(blind.money.map((gain) => gain.stoneId)).toEqual(['g']);
+    // Nothing precedes the Mirror, so it copies the Gold after it.
+    expect(first.money.map((gain) => gain.stoneId).sort()).toEqual(['g', 'm']);
+    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'm')?.notes).toContain('Mirrors Gold');
+
+    const between = line([
+      [0, red('g', 'gold')],
+      [1, red('m', 'mirror')],
+      [2, red('e', 'ember')],
+    ]);
+    // The preceding stone wins: the Mirror pays as Gold and does not burn as the Ember after it.
+    expect(between.money.map((gain) => gain.stoneId).sort()).toEqual(['g', 'm']);
+    expect(between.removed).toEqual(['e']);
 
     const copied = line([
       [0, red('g', 'gold')],
@@ -160,7 +194,8 @@ describe('intrinsic stones', () => {
       [2, red('a')],
     ]);
     expect(burned.removed.sort()).toEqual(['e', 'm']);
-    expect(burned.points).toBe(50);
+    // The Ember and the Mirror copying it score three times each: 30 + 30 + 10.
+    expect(burned.points).toBe(70);
 
     const beside = line([
       [0, red('v', 'void')],
@@ -198,7 +233,8 @@ describe('intrinsic stones', () => {
       [2, red('a')],
     ], { engravings: marked });
     const rubyParts = engraved.mills[0]?.parts.filter((part) => part.stoneId === 'gem') ?? [];
-    expect(rubyParts.map((part) => part.amount).sort()).toEqual([10, 30]);
+    // The retrigger scores no engraving; the direct score has Empowered +30.
+    expect(rubyParts.map((part) => part.amount).sort()).toEqual([10, 40]);
 
     const crowd = line([
       [0, red('a', 'eternal')],
@@ -272,11 +308,12 @@ describe('intrinsic stones', () => {
     expect(ready.rng.state).toBe(before);
     expect(ready.ashes).toEqual([]);
     expect(preview?.removed).toContain(emberId);
-    expect(preview?.points).toBe(40);
+    // The Ember scores three times: 30 + 10 + 10.
+    expect(preview?.points).toBe(50);
     const placed = placeStone(ready, index, 2);
     expect(placed.state.ashes.map((entry) => entry.id)).toEqual([emberId]);
     expect(placed.state.board[2]).toBeNull();
-    expect(allStones(placed.state)).toHaveLength(15);
+    expect(allStones(placed.state)).toHaveLength(BAG_SIZE);
     expect(placed.state.completedMills).not.toContain(0);
     const again = restartRound(placed.state);
     expect(again.ashes).toEqual([]);
@@ -299,7 +336,7 @@ describe('intrinsic stones', () => {
       baseValue: 10,
       type: 'ordinary',
     });
-    expect(allStones(bought.state)).toHaveLength(16);
+    expect(allStones(bought.state)).toHaveLength(BAG_SIZE + 1);
 
     state = {
       ...bought.state,
@@ -328,7 +365,7 @@ describe('intrinsic stones', () => {
     expect(found?.intrinsic).toBe(prism.intrinsic);
   });
 
-  it('can field fifteen of every innate type', () => {
+  it('can field a full starting bag of every innate type', () => {
     for (const intrinsic of INTRINSIC_IDS) {
       const run = createRun(2);
       const map = (entry: Stone): Stone => ({ ...entry, intrinsic, rarity: rarityOf(intrinsic) });
@@ -350,10 +387,15 @@ describe('intrinsic stones', () => {
       const placed = placeStone(state, state.hand.findIndex((entry) => entry.id === ids[2]), 2);
       expect(placed.ok).toBe(true);
       expect(Number.isFinite(placed.score?.points)).toBe(true);
-      expect(allStones(placed.state)).toHaveLength(15);
+      expect(allStones(placed.state)).toHaveLength(BAG_SIZE);
       if (intrinsic === 'eternal') expect(placed.score?.points).toBe(90);
       if (intrinsic === 'ember') expect(placed.state.ashes).toHaveLength(3);
-      if (intrinsic === 'gold') expect(placed.score?.money).toHaveLength(3);
+      if (intrinsic === 'gold') {
+        expect(placed.score?.money).toHaveLength(3);
+        // The Gold placed from the hand to complete the line pays $3; the two standing pay $1.
+        expect(placed.score?.money.find((gain) => gain.stoneId === ids[2])?.amount).toBe(3);
+        expect(placed.score?.money.reduce((sum, gain) => sum + gain.amount, 0)).toBe(5);
+      }
       if (intrinsic === 'stone') expect(placed.score?.points).toBe(30);
     }
   });
@@ -369,7 +411,7 @@ describe('intrinsic stones', () => {
     for (let seed = 0; seed < sample; seed += 1) {
       const run = createRun(seed);
       const stones = allStones(run);
-      expect(stones).toHaveLength(15);
+      expect(stones).toHaveLength(BAG_SIZE);
       expect(stones.every((entry) => entry.type === 'ordinary' && entry.baseValue === 10)).toBe(true);
       let legendary = 0;
       for (const entry of stones) {
@@ -390,7 +432,7 @@ describe('intrinsic stones', () => {
         stones.map((entry) => `${entry.id}:${entry.color}:${entry.intrinsic}`),
       );
     }
-    const total = sample * 15;
+    const total = sample * BAG_SIZE;
     const share = (count: number) => count / total;
     expect(share(rarity.common)).toBeGreaterThan(0.73);
     expect(share(rarity.common)).toBeLessThan(0.77);

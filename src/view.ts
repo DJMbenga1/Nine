@@ -7,6 +7,7 @@ import {
   composureDial,
   cushion,
   denScene,
+  auspiceMark,
   engravingMark,
   faceArt,
   formationSketch,
@@ -53,13 +54,13 @@ import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, FORMATION_ROWS, MIN_BAG, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, FORMATION_ROWS, MIN_BAG, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
@@ -132,6 +133,14 @@ export interface Model {
   millUpgrade: number;
   engravings: EngravingId[][];
   lit: number[];
+  /** This Measure's Auspices, spent ones included so they can fade. */
+  auspices: Auspice[];
+  /** Auspices the action being considered would wake. */
+  waking: number[];
+  /** Keepsakes offered with the opened bag. */
+  keepsakes: RelicId[];
+  /** Stones set aside in the Workshop to open the next Measure in hand. */
+  reserved: Stone[];
   board: (Stone | null)[];
   hand: Stone[];
   bagCount: number;
@@ -335,6 +344,7 @@ export interface Hooks {
   debugCrescendo(): void;
   debugStrain(tier: Tier | null): void;
   advanceReveal(): void;
+  chooseKeepsake(index: number): void;
   /** The Omen's page is set aside and the Measure begins. */
   dismissOmen(): void;
   /** Open the inspection sheet for a Measure, or close it. */
@@ -451,6 +461,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let millClass: string[] = [];
   let strainLevel = '';
   let revealKey = '';
+  let auspiceKey = '';
   let wearStamp = '';
   let instrumentKey = '';
   let lookFrame = 0;
@@ -605,6 +616,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
+    else if (act === 'keepsake') hooks.chooseKeepsake(Number(actEl.dataset.index));
     else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
@@ -1099,9 +1111,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key !== revealKey) {
       revealKey = key;
       host.classList.remove('settled');
-      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId);
+      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.keepsakes);
     }
     host.classList.toggle('settled', next.reveal.settled);
+    const offer = host.querySelector('.keepsakes') as HTMLElement | null;
+    if (offer) {
+      offer.classList.toggle('closed', next.keepsakes.length === 0);
+      offer.querySelectorAll<HTMLElement>('.keepsake').forEach((button) => {
+        button.classList.toggle('taken', next.relics.includes(button.dataset.relic as RelicId));
+      });
+    }
   }
 
   /** The instrument fitted to the side of the case, and a little card of what it is doing. */
@@ -1182,6 +1201,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateLines(next);
     updateSeats(next);
     updateMarks(next);
+    updateAuspices(next);
     updatePieces(next);
     updateGhost(next);
     const frame = root.querySelector('.frame') as HTMLElement;
@@ -2541,6 +2561,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
+  /**
+   * The Auspices: a small gilt sign beside each point that favors the practitioner this Measure. It
+   * brightens while an action under consideration would wake it, and fades once it has acted.
+   */
+  function updateAuspices(next: Model) {
+    const host = root.querySelector('#auspices') as HTMLElement | null;
+    if (!host) return;
+    const playing = next.phase === 'playing';
+    const shown = playing ? next.auspices : [];
+    const key = `${next.round}:${geometry.id}:${shown.map((a) => `${a.pos}${a.kind}`).join(',')}`;
+    if (key !== auspiceKey) {
+      auspiceKey = key;
+      host.innerHTML = shown.map((auspice) => {
+        const point = geometry.points[auspice.pos];
+        if (!point) return '';
+        const name = AUSPICE_DEFS[auspice.kind].name;
+        return `<i class="auspice kind-${auspice.kind}" data-tip="position" data-pos="${auspice.pos}" aria-label="${name}" style="left:${point.x}%;top:${point.y}%">${auspiceMark(auspice.kind, auspice.pos)}</i>`;
+      }).join('');
+    }
+    host.querySelectorAll<HTMLElement>('.auspice').forEach((mark) => {
+      const pos = Number(mark.dataset.pos);
+      const auspice = shown.find((entry) => entry.pos === pos);
+      mark.classList.toggle('spent', !!auspice?.spent);
+      mark.classList.toggle('waking', next.waking.includes(pos) && !auspice?.spent);
+      mark.classList.toggle('covered', !!next.board[pos]);
+    });
+  }
+
   /** The Omens and Afflictions on the table: the disc's sockets, the plate, the marks on the board, the faint sign behind the case, the Omen's page. */
   function updateOmens(next: Model) {
     const challenge = next.challenge;
@@ -2739,7 +2787,11 @@ function positionTip(model: Model, pos: number): string {
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
-  return `${head}${markBlock}${challenge}`;
+  const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
+  const favor = auspice
+    ? `<p class="meta auspice-meta">${auspice.spent ? 'Auspice, spent this Measure' : 'Auspice, this Measure'}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
+    : '';
+  return `${head}${markBlock}${favor}${challenge}`;
 }
 
 /** What the instrument on the case is counting, in a few words. */
@@ -2758,7 +2810,7 @@ function instrumentStatus(model: Model): string {
     return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
   }
   if (model.instrumentId === 'automaton') {
-    const left = 4 - state.placements;
+    const left = 3 - state.placements;
     return left === 1 ? 'one placement to an action' : `${left} placements to an action`;
   }
   if (model.instrumentId === 'prism') {
@@ -2968,6 +3020,8 @@ function codexMarkup(met: readonly string[] = []): string {
     STONE_DEFS[type].name, STONE_DEFS[type].ability)).join('');
   const engravings = ENGRAVING_IDS.map((id) => codexEntry(
     `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect)).join('');
+  const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
+    `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect)).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect)).join('');
   const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
@@ -3003,8 +3057,8 @@ function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
-      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. Then the bag is opened, so you can see what you have to work with. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
-      <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation.</p>
+      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. Then the bag is opened, so you can see what you have to work with, and you may take one of three keepsakes with you: a relic to set the Attempt's first direction. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation. The last stone you buy, inscribe or have worked on is set aside to open the next Measure in your hand.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('traditions', `
       <p>The old records return again and again to three broad interests. They are themes rather than factions: nothing in the practice depends on them.</p>
@@ -3019,6 +3073,9 @@ function codexMarkup(met: readonly string[] = []): string {
       <h4 class="codex-sub">Engravings</h4>
       <p>An engraving is cut into a point of the board. It stays for the whole Attempt and works on whichever stone stands there.</p>
       <div class="c-entries">${engravings}</div>
+      <h4 class="codex-sub">Auspices</h4>
+      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. They keep away from engravings and from whatever an Affliction touches. Each acts once, for the first action that completes a line through it, and then goes quiet until the next Measure brings new ones.</p>
+      <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
       <p>A service is one piece of work on one stone, done while you wait. A cull is offered at every visit, beside one other service; each is done once a visit, and the bag is never culled below ${spelled(MIN_BAG)} stones.</p>
       <div class="c-entries">${services}</div>`)}
@@ -3160,6 +3217,7 @@ function playMarkup(model: Model): string {
               <div class="seats">${seats}</div>
               <p class="entry-note" id="entry-note" role="status" aria-live="polite" hidden></p>
               <div class="marks" id="marks"></div>
+              <div class="auspices" id="auspices"></div>
               <div class="pieces"></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="preview-stone" hidden></div>
@@ -3302,7 +3360,7 @@ function revealGroups(stones: Stone[]) {
 }
 
 /** The pouch is upended over the baize and the run's stones spill out in heaps. */
-function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId): string {
+function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId, keepsakes: readonly RelicId[] = []): string {
   const groups = revealGroups(stones);
   const sequence = revealOrder(stones);
   const order = new Map(sequence.map((stone, index) => [stone.id, index]));
@@ -3326,8 +3384,20 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
       ${counts}
     </div>
     <p class="hand-note">${stones.length} stones. ${notable}</p>
+    ${keepsakeMarkup(keepsakes)}
     <div class="menu">${keyButton('begin-run', 'Return them to the bag and begin', 'gilt')}</div>
   </div>`;
+}
+
+/** One keepsake of three, taken into the Attempt: a relic chosen before the first stone is set down. */
+function keepsakeMarkup(keepsakes: readonly RelicId[]): string {
+  if (keepsakes.length === 0) return '';
+  const cards = keepsakes.map((id, index) => `<button type="button" class="keepsake" data-act="keepsake" data-index="${index}" data-relic="${id}" data-tip="relic">
+      <span class="keepsake-medal">${relicMedallion(id)}</span>
+      <b>${RELIC_DEFS[id].name}</b>
+      <span class="keepsake-text">${RELIC_DEFS[id].effect}</span>
+    </button>`).join('');
+  return `<div class="keepsakes"><p class="keepsake-head">Take one keepsake with you</p><div class="keepsake-row">${cards}</div></div>`;
 }
 
 function bridgeMarkup(): string {
@@ -3668,6 +3738,12 @@ function reckoningMarkup(record: Reckoned): string {
         break;
       case 'vanished':
         measure.push(`<li>The Vanishing sealed ${beat.positions.length === 1 ? 'a point' : `${beat.positions.length} points`}.</li>`);
+        break;
+      case 'auspice':
+        for (const boon of beat.boons) {
+          const def = AUSPICE_DEFS[boon.kind];
+          (boon.actions > 0 ? actions : measure).push(`<li>The ${def.name} at point ${roman(boon.pos + 1)}: ${def.short}.</li>`);
+        }
         break;
       case 'action':
         actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `The Kaleidoscope gave ${beat.count} actions: red, blue and green discarded.` : `The Accompanist gave ${beat.count} more actions.`}</li>`);
@@ -4055,9 +4131,17 @@ function denWaresMarkup(model: Model): string {
       ${noticeMarkup(model.challenge.upcoming, model.challenge.later, model.challenge.rules)}
       ${model.recordable ? `<button type="button" class="key kept-key" data-act="record-open" aria-label="Return to the board, to the record of Measure ${roman(model.round)}"><span>Return to the board</span></button>` : ''}
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<div><b>$${model.money}</b><span>in your purse</span></div></div>
+      ${reservedMarkup(model)}
       ${restockMarkup(model)}
       ${keyButton('leave', `Start <span class="lever-measure">Measure ${roman(model.round + 1)}</span>`, 'gilt lever')}
     </div>`;
+}
+
+/** The stone set aside to open the next Measure in hand, shown small under the purse. */
+function reservedMarkup(model: Model): string {
+  if (model.reserved.length === 0) return '';
+  const stones = model.reserved.map((stone) => `<span class="den-reserved-stone" ${stoneAttrs(stone)}>${stoneSvg(stone)}</span>`).join('');
+  return `<div class="den-reserved">${stones}<span>opens Measure ${roman(model.round + 1)} in your hand</span></div>`;
 }
 
 function denMarkup(): string {

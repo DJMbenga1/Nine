@@ -20,37 +20,37 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'gold',
     name: 'Gold',
     rarity: 'common',
-    ability: 'Earns $1 whenever it scores. Resonance does not pay it.',
+    ability: 'Earns $3 when placed from the hand to complete a line, $1 whenever else it scores. Resonance does not pay it.',
   },
   ruby: {
     id: 'ruby',
     name: 'Ruby',
     rarity: 'uncommon',
-    ability: 'Gains +5 permanent base value whenever it completes a mill. The new value scores next time.',
+    ability: 'Gains +5 permanent base value whenever it scores, +15 in a Restoration. The new value scores next time.',
   },
   ember: {
     id: 'ember',
     name: 'Ember',
     rarity: 'uncommon',
-    ability: 'Scores twice, then leaves the board until the next Measure.',
+    ability: 'Scores three times, then leaves the board until the next Measure.',
   },
   mirror: {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'Copies the innate ability of the preceding stone in the mill. It does not copy value, color, or inscriptions.',
+    ability: 'Copies the nature of the stone before it in the line, or after it when there is none before. Never another Mirror. It does not copy value, color, or inscriptions.',
   },
   crown: {
     id: 'crown',
     name: 'Crown',
     rarity: 'rare',
-    ability: 'Doubles its own contribution when it stands in two or more completed mills. Three mills are still ×2.',
+    ability: 'While it stands in two completed lines, a line it completes through it scores ×2, whole.',
   },
   void: {
     id: 'void',
     name: 'Void',
     rarity: 'rare',
-    ability: 'Triples its own contribution when it is the only Void in the mill.',
+    ability: 'Triples its own contribution when it is the only Void in the line. It glides: it may slide straight along a line over empty points.',
   },
   eternal: {
     id: 'eternal',
@@ -174,8 +174,9 @@ function copyable(stone: Stone | null): IntrinsicId | null {
 
 /**
  * The innate ability that fires for this stone.
- * A Mirror copies the preceding stone. Hall of Mirrors may copy the following stone instead,
- * and it never copies another Mirror or walks further than that one step.
+ * A Mirror copies the preceding stone, or the following one when there is nothing before it to copy.
+ * It never copies another Mirror or walks further than that one step. (Hall of Mirrors lends it the
+ * copied stone's inscriptions too: see `borrowed` in scoring.)
  */
 export function innateAbility(
   stone: Stone,
@@ -185,11 +186,11 @@ export function innateAbility(
 ): { ability: IntrinsicId | null; copied: boolean } {
   const own = intrinsicOf(stone);
   if (own !== 'mirror') return { ability: own === 'stone' ? null : own, copied: false };
+  // A Mirror copies the stone before it, or the one after it when there is nothing before to copy.
+  void hall;
   const ahead = copyable(previous);
   if (ahead) return { ability: ahead, copied: true };
-  if (hall) {
-    const behind = copyable(next);
-    if (behind) return { ability: behind, copied: true };
-  }
+  const behind = copyable(next);
+  if (behind) return { ability: behind, copied: true };
   return { ability: null, copied: true };
 }

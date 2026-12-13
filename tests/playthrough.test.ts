@@ -141,6 +141,9 @@ function shop(state: GameState): GameState {
 
 function playSeed(seed: number): { round: number; phase: string; score: number; money: number; relics: string[] } {
   let state = createRun(seed);
+  // A twelve-stone bag. The greedy Workshop only inscribes stones it already holds, so the count never changes.
+  const size = allStones(state).length;
+  expect(size).toBe(12);
   let guard = 0;
   while (state.phase !== 'victory' && state.phase !== 'defeat' && guard < 400) {
     if (state.phase === 'shop') state = shop(state);
@@ -149,7 +152,9 @@ function playSeed(seed: number): { round: number; phase: string; score: number; 
       if (!result || !result.ok) break;
       state = result.state;
     } else break;
-    expect(new Set(allStones(state).map((stone) => stone.id)).size).toBe(15);
+    const ids = allStones(state).map((stone) => stone.id);
+    expect(ids).toHaveLength(size);
+    expect(new Set(ids).size).toBe(size);
     guard += 1;
   }
   return {

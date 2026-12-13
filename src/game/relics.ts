@@ -32,19 +32,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architects-seal',
     name: "Architect's Seal",
     rarity: 'uncommon',
-    effect: 'Every distinct scoring line completed this Measure adds 10 points to each subsequent direct mill.',
+    effect: 'Every distinct scoring line completed this Measure adds 15 points to each subsequent direct mill.',
   },
   'opening-move': {
     id: 'opening-move',
     name: 'Opening Move',
     rarity: 'common',
-    effect: 'The first direct mill of each Measure scores ×2.',
+    effect: 'The first direct mill of each Measure scores ×3.',
   },
   traveler: {
     id: 'traveler',
     name: 'Traveler',
     rarity: 'common',
-    effect: 'Direct mills completed by a move gain 40 additional points each.',
+    effect: 'Every stone glides: it may slide straight along a line over empty points. Direct mills completed by a move gain 30 points each.',
   },
   brotherhood: {
     id: 'brotherhood',
@@ -62,19 +62,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'empty-throne',
     name: 'Empty Throne',
     rarity: 'rare',
-    effect: 'Direct mills score ×2 while five or fewer stones occupy the board.',
+    effect: 'Direct mills score ×3 while five or fewer stones occupy the board.',
   },
   'merchants-coin': {
     id: 'merchants-coin',
     name: "Merchant's Coin",
     rarity: 'common',
-    effect: 'Earn $1 the first time a new line scores in each Measure.',
+    effect: 'When you keep a Measure, earn $1 for every $5 you hold, up to $4.',
   },
   'alchemists-eye': {
     id: 'alchemists-eye',
     name: "Alchemist's Eye",
     rarity: 'common',
-    effect: 'A direct mill containing a Prism inscription gains 50 points. A naturally prismatic stone does not qualify.',
+    effect: 'A direct mill with a wild stone in it scores ×2.',
   },
   hourglass: {
     id: 'hourglass',
@@ -86,7 +86,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'master-mason',
     name: 'Master Mason',
     rarity: 'common',
-    effect: 'Every direct mill gains 20 additional points.',
+    effect: 'Every direct mill gains 30 additional points.',
   },
   perpetuity: {
     id: 'perpetuity',
@@ -104,7 +104,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'isolation',
     name: 'Isolation',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 while it is the only completed mill on the board.',
+    effect: 'A direct mill that shares no point with another completed mill scores ×2.',
   },
   aftershock: {
     id: 'aftershock',
@@ -122,19 +122,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hermit',
     name: 'The Hermit',
     rarity: 'common',
-    effect: 'Every direct mill gains 2 points for each empty point on the board.',
+    effect: 'Every direct mill gains 3 points for each empty point on the board.',
   },
   'first-principles': {
     id: 'first-principles',
     name: 'First Principles',
     rarity: 'common',
-    effect: 'Simple Mills gain 15 points for each level of Simple mastery.',
+    effect: 'Simple Mills gain 20 points for each level of Simple mastery.',
   },
   'the-grand-design': {
     id: 'the-grand-design',
     name: 'The Grand Design',
     rarity: 'rare',
-    effect: 'A direct mill gains +30 points for every different formation already scored this Measure.',
+    effect: 'A direct mill gains +40 points for every different formation already scored this Measure.',
   },
   'the-ninth-bell': {
     id: 'the-ninth-bell',
@@ -206,19 +206,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'hall-of-mirrors',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'A Mirror copies the following stone when the preceding stone has no innate ability to copy. A Mirror is never a copy. On arrival, your plainest innate Stone becomes a Mirror.',
+    effect: 'A Mirror also reads the inscriptions of the stone it copies, beside its own. On arrival, your plainest innate Stone becomes a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
     name: 'Gilded Lineage',
     rarity: 'uncommon',
-    effect: 'An innate Gold stone earns an extra $1 whenever its Gold ability pays.',
+    effect: 'An innate Gold stone earns twice what its Gold ability pays.',
   },
   redoubled: {
     id: 'redoubled',
     name: 'Redoubled',
     rarity: 'rare',
-    effect: 'An innate Ruby gains +20 permanent base value instead of +5. Other growth is unchanged.',
+    effect: 'An innate Ruby grows three times as much: +15 when it scores, +45 in a Restoration. Other growth is unchanged.',
   },
   'the-last-word': {
     id: 'the-last-word',
@@ -236,13 +236,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collectors-eye',
     name: "The Collector's Eye",
     rarity: 'uncommon',
-    effect: 'A direct mill gains +10 points for every distinct inscription among its stones.',
+    effect: 'A direct mill gains +25 points for every distinct inscription among its stones.',
   },
   'the-unadorned': {
     id: 'the-unadorned',
     name: 'The Unadorned',
     rarity: 'common',
-    effect: 'A stone with no inscriptions gains +10 points whenever it activates.',
+    effect: 'A stone with no inscriptions gains +15 points whenever it activates.',
   },
   'the-single-cut': {
     id: 'the-single-cut',
@@ -254,7 +254,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-lapidary',
     name: 'The Lapidary',
     rarity: 'uncommon',
-    effect: 'Buying an inscription also gives that stone +10 permanent base value.',
+    effect: 'Buying an inscription also gives that stone +15 permanent base value.',
   },
   'the-prodigy': {
     id: 'the-prodigy',
@@ -278,7 +278,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'ancient-foundation',
     name: 'Ancient Foundation',
     rarity: 'uncommon',
-    effect: 'A stone gains +3 points for every completed action it has stayed on its current point.',
+    effect: 'A stone gains +6 points for every completed action it has stayed on its current point.',
   },
   'the-junction': {
     id: 'the-junction',
@@ -332,13 +332,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'small-fortune',
     name: 'Small Fortune',
     rarity: 'rare',
-    effect: 'Direct mills score ×2 while your collection holds thirteen or fewer stones.',
+    effect: 'Direct mills score ×2 while your collection holds ten or fewer stones.',
   },
   'the-hoarder': {
     id: 'the-hoarder',
     name: 'The Hoarder',
     rarity: 'uncommon',
-    effect: 'A direct mill gains +5 points for every stone in your collection above 10.',
+    effect: 'A direct mill gains +3 points for every stone in your collection.',
   },
   'the-dividend': {
     id: 'the-dividend',
@@ -350,7 +350,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-mint',
     name: 'The Mint',
     rarity: 'common',
-    effect: 'Earn $1 for each ordinary color that scores in a Measure after the first.',
+    effect: 'Earn $2 for each ordinary color that scores in a Measure after the first.',
   },
   trinity: {
     id: 'trinity',
@@ -368,7 +368,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-wild-court',
     name: 'The Wild Court',
     rarity: 'rare',
-    effect: 'A direct mill with exactly two wild stones scores ×3.',
+    effect: 'A direct mill with one wild stone scores ×2; with two, ×4.',
   },
   'the-pendulum': {
     id: 'the-pendulum',
@@ -406,7 +406,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-pawnbroker',
     name: 'The Pawnbroker',
     rarity: 'uncommon',
-    effect: 'Earn $1 whenever you discard a stone with at least one inscription. At most $3 a Measure.',
+    effect: 'Earn $1 whenever you discard a stone, $2 for one with an inscription. At most $4 a Measure.',
   },
   'the-kaleidoscope': {
     id: 'the-kaleidoscope',
@@ -436,13 +436,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-inkwell',
     name: 'The Inkwell',
     rarity: 'common',
-    effect: 'A stone drawn to replace a discard permanently gains +2 base value.',
+    effect: 'A stone drawn to replace a discard permanently gains +5 base value.',
   },
   'the-undertaker': {
     id: 'the-undertaker',
     name: 'The Undertaker',
     rarity: 'uncommon',
-    effect: 'Every direct mill gains +10 points for each stone in the discard pile.',
+    effect: 'Every direct mill gains +15 points for each stone in the discard pile.',
   },
   'the-chromatic-funeral': {
     id: 'the-chromatic-funeral',
@@ -466,18 +466,54 @@ export const DISCARD_RELICS: readonly RelicId[] = [
 ];
 
 /** Values the discard relics use, kept together so balance work changes one place. */
+/**
+ * Keepsakes: the relics a practitioner may take into an Attempt, one of three offered when the bag
+ * is opened. Each points a different way to play; none is only money or only actions.
+ */
+export const KEEPSAKES: readonly RelicId[] = [
+  'opening-move',
+  'master-mason',
+  'the-hermit',
+  'first-principles',
+  'traveler',
+  'the-unremarkable',
+  'the-unadorned',
+  'sympathetic-cut',
+  'the-unplayed',
+  'the-wastebasket',
+  'the-inkwell',
+  'ouroboros',
+  'isolation',
+  'the-pendulum',
+  'the-junction',
+  'monochrome',
+  'the-collector',
+  'ancient-foundation',
+  'the-single-cut',
+  'the-curator',
+  'the-undertaker',
+  'merchants-coin',
+  'gilded-lineage',
+  'the-lapidary',
+  'the-hoarder',
+];
+
+/** Merchant's Coin: $1 for every this many dollars held when a Measure is kept, up to the cap. */
+export const INTEREST = { per: 5, cap: 4 } as const;
+
 export const DISCARD_VALUES = {
-  /** The Pawnbroker: dollars per inscribed stone, and its cap per Measure. */
-  pawn: 1,
-  pawnCap: 3,
+  /** The Pawnbroker: dollars per discarded stone, more for an inscribed one, and its cap per Measure. */
+  pawnPlain: 1,
+  pawn: 2,
+  pawnCap: 4,
   /** The Kaleidoscope: actions once all three ordinary colors are discarded. */
   kaleidoscope: 4,
   /** The Phoenix: base value each returned stone gains. */
   phoenix: 5,
   /** The Inkwell: base value the replacement gains. */
-  inkwell: 2,
+  inkwell: 5,
   /** The Undertaker: points per stone in the discard pile, per direct mill. */
-  undertaker: 10,
+  undertaker: 15,
   /** The Chromatic Funeral: percent per distinct ordinary color discarded. */
   funeral: 15,
 } as const;

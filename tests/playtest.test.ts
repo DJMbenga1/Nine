@@ -41,10 +41,12 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// The default preset, Playtest 4: a fast climb from the Fourth and fewer actions late, set for the curio case.
-const TARGETS = [100, 160, 240, 390, 610, 900, 1150, 1280, 1550];
-const ACTIONS = [12, 12, 12, 12, 11, 11, 11, 10, 10];
-const HOLLOW = 620;
+// The default preset, Playtest 5: the depth overhaul's twelve-stone bags, Auspices and leaner purse.
+const TARGETS = [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200];
+const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
+const HOLLOW = 1700;
+/** Beyond the Ninth: half again the standard Ninth, rounded half up. */
+const TENTH = Math.round(TARGETS[8] * 1.5);
 
 afterEach(() => {
   useBalance(DEFAULT_BALANCE);
@@ -78,7 +80,7 @@ describe('the playtest targets and base actions', () => {
   it('are the tables the build was asked for', () => {
     expect(BALANCE.targets).toEqual(TARGETS);
     expect(BALANCE.actions).toEqual(ACTIONS);
-    expect(balanceId).toBe('playtest-4');
+    expect(balanceId).toBe('playtest-5');
     expect(BALANCE.hollowNinthTarget).toBe(HOLLOW);
     for (let round = 1; round <= 9; round++) {
       expect(targetForRound(round)).toBe(TARGETS[round - 1]);
@@ -87,7 +89,7 @@ describe('the playtest targets and base actions', () => {
     // Beyond the Ninth: the last base, and half again the standard Ninth each Measure.
     expect(actionsForRound(10)).toBe(10);
     expect(actionsForRound(30)).toBe(10);
-    expect(targetForRound(10)).toBe(2325);
+    expect(targetForRound(10)).toBe(TENTH);
   });
 
   it('begin each of the nine Measures with its own target and actions', () => {
@@ -103,11 +105,11 @@ describe('the playtest targets and base actions', () => {
     });
   });
 
-  it('keep the opening hand at four and the bag at fifteen', () => {
+  it('keep the opening hand at four and the bag at twelve', () => {
     const state = createRun(9);
     expect(BALANCE.handSize).toBe(4);
     expect(state.hand).toHaveLength(4);
-    expect(allStones(state)).toHaveLength(15);
+    expect(allStones(state)).toHaveLength(12);
   });
 
   it('keep the Hourglass and the Automaton on top of each Measure\'s base', () => {
@@ -117,19 +119,19 @@ describe('the playtest targets and base actions', () => {
       // The Hourglass is bought after Measure I, so it adds from Measure II on.
       expect(hourglass[index].actions).toBe(ACTIONS[index] + (index > 0 ? HOURGLASS_ACTIONS : 0));
       expect(startingActions(hourglass[index])).toBe(hourglass[index].actions);
-      expect(automaton[index].actions).toBe(ACTIONS[index] - 2);
+      expect(automaton[index].actions).toBe(ACTIONS[index] - 1);
       expect(startingActions(automaton[index])).toBe(automaton[index].actions);
     }
   });
 
   it('keep the Omens\' adjustments: The Short Measure, The Closed Eye and The Hollow', () => {
     const measures = nine('automaton', ['short-measure', 'closed-eye', 'hollow'], ['hourglass']);
-    // III: 12, the Hourglass +2, the Automaton −2, The Short Measure −3.
-    expect(measures[2].actions).toBe(12 + 2 - 2 - 3);
+    // III: the base, the Hourglass +2, the Automaton −1, The Short Measure −3.
+    expect(measures[2].actions).toBe(ACTIONS[2] + 2 - 1 - 3);
     // VI: The Closed Eye silences the Automaton's penalty with the rest of it.
-    expect(measures[5].actions).toBe(11 + 2);
-    // IX: The Hollow silences the Hourglass; the Automaton still costs two.
-    expect(measures[8].actions).toBe(10 - 2);
+    expect(measures[5].actions).toBe(ACTIONS[5] + 2);
+    // IX: The Hollow silences the Hourglass; the Automaton still costs one.
+    expect(measures[8].actions).toBe(ACTIONS[8] - 1);
     for (const state of measures) expect(startingActions(state)).toBe(state.actions);
   });
 
@@ -154,7 +156,7 @@ describe('the playtest targets and base actions', () => {
 });
 
 describe('The Hollow on the Ninth', () => {
-  it('lowers the Ninth\'s target to 620 and still silences every relic', () => {
+  it('lowers the Ninth\'s target and still silences every relic', () => {
     const relics: RelicId[] = ['hourglass', 'master-mason', 'twin-crown'];
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'], relics)[8];
     expect(ninth.round).toBe(9);
@@ -167,7 +169,7 @@ describe('The Hollow on the Ninth', () => {
     expect(ninth.actions).toBe(ACTIONS[8]);
   });
 
-  it('keeps the Ninth at 620, not 1550', () => {
+  it('keeps the Ninth at The Hollow\'s target, not the usual one', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const short = setActions({ ...ninth, score: HOLLOW - 1, scoreExact: String(HOLLOW - 1) }, 5);
     expect(short.phase).toBe('playing');
@@ -175,13 +177,13 @@ describe('The Hollow on the Ninth', () => {
     expect(kept.phase).toBe('victory');
   });
 
-  it('leaves every other Final Omen at 1550, and the Measures beyond at their usual targets', () => {
+  it('leaves every other Final Omen at the usual Ninth, and the Measures beyond at their usual targets', () => {
     for (const final of ['black-sun', 'unwritten', 'ninth-seal', 'eclipse'] as const) {
       expect(nine('astrolabe', ['fading', 'unison', final])[8].target).toBe(TARGETS[8]);
     }
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const tenth = reach(ninth, 10);
-    expect(tenth.target).toBe(2325);
+    expect(tenth.target).toBe(TENTH);
     // The Hollow Beyond the Ninth keeps the usual target.
     const twelfth = forceChallenge(reach(ninth, 12), { omens: ['hollow'] });
     expect(twelfth.target).toBe(targetForRound(12));
@@ -200,7 +202,7 @@ describe('The Hollow on the Ninth', () => {
 
   it('says so in its rule', () => {
     expect(OMEN_DEFS.hollow.effect).toContain('Every relic is inactive');
-    expect(OMEN_DEFS.hollow.effect).toContain('When it falls on the Ninth, that Measure\'s target is 620 instead of 1550.');
+    expect(OMEN_DEFS.hollow.effect).toContain(`When it falls on the Ninth, that Measure's target is ${HOLLOW} instead of ${TARGETS[8]}.`);
   });
 });
 

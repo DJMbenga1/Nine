@@ -8,6 +8,7 @@ export {
   SERVICE_SIGILS,
   STONE_SIGILS,
   drawSigil,
+  auspiceMark,
   engravingMark,
   intrinsicSigil,
   rarityMark,

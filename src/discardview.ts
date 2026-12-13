@@ -87,7 +87,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
 
   // The discarded stone.
   for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });
-  if (held(state, 'the-pawnbroker') && outcome.money.length === 0 && stone && enhancementsOf(stone).length > 0 && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
+  if (held(state, 'the-pawnbroker') && outcome.money.length === 0 && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
     lines.push({ text: `The Pawnbroker has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
   }
 

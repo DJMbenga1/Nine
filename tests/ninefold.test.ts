@@ -78,6 +78,8 @@ const flat = (result: ActionScore, label: string) => result.mills.flatMap((mill)
 /**
  * A real Attempt with a board and hand laid out by hand: every stone ordinary and of the color asked,
  * the Measure's target out of reach so nothing ends it, and the standing lines read from the board.
+ * The run's own opening hand goes back to the bottom of the bag, so the whole twelve-stone collection
+ * stays in play, and the Measure lays no Auspices.
  */
 function table(
   board: Record<number, Color>,
@@ -92,8 +94,9 @@ function table(
     ...run,
     board: cells,
     hand: hand.map((color, i) => stone({ id: `h${i}`, color, intrinsic: 'stone', rarity: 'common' })),
-    bag: run.bag.map((entry) => ({ ...entry, intrinsic: 'stone', rarity: 'common' })),
+    bag: [...run.bag, ...run.hand].map((entry) => ({ ...entry, intrinsic: 'stone', rarity: 'common' })),
     completedMills: completeMillIds(cells, run.engravings, geometry),
+    auspices: [],
     scoredLines: opts.scoredLines ?? [],
     target: 1_000_000,
     targetExact: '1000000',
@@ -131,10 +134,11 @@ describe('nine formations', () => {
       expect(SYNERGY_TAGS).toContain(id);
       expect(FORMATION_DEFS[id].requirement.length).toBeGreaterThan(10);
     }
-    expect(formationBonus('exchange', 1)).toBe(45);
-    expect(formationBonus('bridge', 1)).toBe(60);
+    expect(formationBonus('exchange', 1)).toBe(50);
+    expect(formationBonus('bridge', 1)).toBe(70);
     expect(formationBonus('equilibrium', 1)).toBe(75);
-    expect(formationBonus('exchange', 3, true)).toBe(150);
+    // (50 + 2 × 20), doubled by the Rosetta Stone.
+    expect(formationBonus('exchange', 3, true)).toBe(180);
   });
 });
 
@@ -148,7 +152,7 @@ describe('Exchange', () => {
     expect(result.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[4, 'exchange']]);
     expect(result.mills[0].leaves).toEqual([0]);
     expect(result.mills[0].linked).toBe(false);
-    expect(flat(result, 'Exchange')).toEqual([{ label: 'Exchange', amount: 45 }]);
+    expect(flat(result, 'Exchange')).toEqual([{ label: 'Exchange', amount: 50 }]);
     // Without the origin, the mills that stood and no longer stand are the ones it left.
     expect(score(slid, { ...move, movedFrom: undefined }).mills[0].formation).toBe('exchange');
   });
@@ -230,7 +234,7 @@ describe('Exchange', () => {
     const forgotten = score(slid, move, ['great-forgetting']);
     expect(forgotten.mills[0].formation).toBe('exchange');
     expect(flat(forgotten, 'Exchange')).toEqual([]);
-    expect(score(slid, { ...move, mastery: { exchange: 4 } }, ['false-geometry']).mills[0].flats.find((entry) => entry.label === 'Exchange')?.amount).toBe(45);
+    expect(score(slid, { ...move, mastery: { exchange: 4 } }, ['false-geometry']).mills[0].flats.find((entry) => entry.label === 'Exchange')?.amount).toBe(50);
   });
 });
 
@@ -243,7 +247,7 @@ describe('Bridge', () => {
     expect(result.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[15, 'bridge']]);
     expect(result.mills[0].joins).toEqual([3, 11]);
     expect(result.mills[0].linked).toBe(true);
-    expect(flat(result, 'Bridge')).toEqual([{ label: 'Bridge', amount: 60 }]);
+    expect(flat(result, 'Bridge')).toEqual([{ label: 'Bridge', amount: 70 }]);
   });
 
   it('can be made by a move as well as a placement', () => {
@@ -555,7 +559,8 @@ describe('the nine formations together', () => {
       .toEqual(['exchange', 'bridge', 'equilibrium', 'perfect-ring']);
     // The Grand Design counts every distinct formation seen this Measure, the new ones among them.
     const designed = score([...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]], { previousCompleted: [3, 11], relics: ['the-grand-design'], seen: ['exchange', 'equilibrium'] });
-    expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(60);
+    // +40 for each of the two formations already seen this Measure.
+    expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(80);
     expect(designed.aftermath.seen).toEqual(['exchange', 'equilibrium', 'bridge']);
     // The Rosetta Stone doubles Equilibrium with the other achievements.
     const rosetta = score([...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]], { previousCompleted: [0, 6], relics: ['the-rosetta-stone'] });
@@ -566,11 +571,11 @@ describe('the nine formations together', () => {
     });
     expect(slid.mills[0].formation).toBe('exchange');
     expect(flat(slid, 'First Principles')).toEqual([]);
-    // Quartz reads the mill's own formation: Exchange studied to III adds 8 × 3.
+    // Quartz reads the mill's own formation: Exchange studied to III adds 15 × 3.
     const quartz = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m', { type: 'quartz' })], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], mastery: { exchange: 3 },
     });
-    expect(quartz.mills[0].parts.find((part) => part.stoneId === 'm')?.amount).toBe(10 + 24);
+    expect(quartz.mills[0].parts.find((part) => part.stoneId === 'm')?.amount).toBe(10 + 45);
   });
 
   it('reads an older Attempt that never knew the new formations', () => {

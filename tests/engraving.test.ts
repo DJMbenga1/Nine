@@ -38,8 +38,10 @@ describe('board engravings', () => {
       ],
       { 1: ['empowered', 'royal'] },
     );
-    expect(ordinary.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(60);
-    expect(ordinary.points).toBe(80);
+    // (10 + Empowered 30) × Royal 2 for the stone on the point; the others stay at 10.
+    expect(ordinary.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(80);
+    expect(ordinary.mills[0]?.multipliers).toEqual([]);
+    expect(ordinary.points).toBe(100);
   });
 
   it('builds the ruby-mercury example on momentum and royal', () => {
@@ -52,13 +54,15 @@ describe('board engravings', () => {
       { 0: ['momentum', 'royal'] },
       { action: 'move', movedStoneId: 'm' },
     );
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(200);
-    expect(scored.points).toBe(220);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 2 }]);
+    // The stone: (40 + Mercury 40) × Royal 2 = 160. Momentum raises the whole line: (160 + 10 + 10) × 2.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(160);
+    expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Momentum ×2', factor: 2 }]);
+    expect(scored.points).toBe(360);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 3 }]);
     expect(scored.infusionGains).toEqual([]);
   });
 
-  it('pays foundation only for the placed stone and momentum only for the stone that arrived', () => {
+  it('pays foundation only for the placed stone and doubles the line on momentum only for the stone that arrived', () => {
     const placed = score(
       [
         [0, stone({ id: 'a' })],
@@ -68,8 +72,10 @@ describe('board engravings', () => {
       { 2: ['foundation'], 0: ['momentum'] },
       { action: 'place', placedStoneId: 'c' },
     );
-    expect(placed.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(50);
+    expect(placed.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(60);
     expect(placed.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
+    expect(placed.mills[0]?.multipliers).toEqual([]);
+    expect(placed.points).toBe(80);
 
     const moved = score(
       [
@@ -81,10 +87,25 @@ describe('board engravings', () => {
       { action: 'move', movedStoneId: 'c' },
     );
     expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(10);
-    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(40);
+    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10);
+    expect(moved.mills[0]?.multipliers).toEqual([{ label: 'Momentum ×2', factor: 2 }]);
+    expect(moved.points).toBe(60);
+
+    // Another stone slid in: the stone already standing on Momentum does not raise the line.
+    const elsewhere = score(
+      [
+        [0, stone({ id: 'a' })],
+        [1, stone({ id: 'b' })],
+        [2, stone({ id: 'c' })],
+      ],
+      { 2: ['momentum'] },
+      { action: 'move', movedStoneId: 'a' },
+    );
+    expect(elsewhere.mills[0]?.multipliers).toEqual([]);
+    expect(elsewhere.points).toBe(30);
   });
 
-  it('pays discovery once per line and gilded money without replacing the score', () => {
+  it('pays discovery for each different line scored this Measure and gilded money without replacing the score', () => {
     const first = score(
       [
         [0, stone({ id: 'a' })],
@@ -93,8 +114,9 @@ describe('board engravings', () => {
       ],
       { 1: ['discovery', 'gilded'] },
     );
-    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(40);
-    expect(first.money).toEqual([{ source: 'Gilded', amount: 1, stoneId: 'b', position: 1 }]);
+    // Discovery counts this line alone: 10 + 15.
+    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    expect(first.money).toEqual([{ source: 'Gilded', amount: 2, stoneId: 'b', position: 1 }]);
     const again = score(
       [
         [0, stone({ id: 'a' })],
@@ -104,7 +126,30 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [0], action: 'move', movedStoneId: 'a' },
     );
-    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(10);
+    // The same line again is still one different line: 10 + 15.
+    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    const later = score(
+      [
+        [0, stone({ id: 'a' })],
+        [1, stone({ id: 'b' })],
+        [2, stone({ id: 'c' })],
+      ],
+      { 1: ['discovery'] },
+      { scoredLines: [0, 4, 9], action: 'move', movedStoneId: 'a' },
+    );
+    // Lines 0, 4 and 9: 10 + 3 × 15.
+    expect(later.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
+    const fresh = score(
+      [
+        [0, stone({ id: 'a' })],
+        [1, stone({ id: 'b' })],
+        [2, stone({ id: 'c' })],
+      ],
+      { 1: ['discovery'] },
+      { scoredLines: [4, 9] },
+    );
+    // Lines 4 and 9, and this one: 10 + 3 × 15.
+    expect(fresh.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
   });
 
   it('stacks infusion with ruby and applies both after simultaneous mills', () => {
@@ -120,8 +165,9 @@ describe('board engravings', () => {
     );
     expect(scored.mills).toHaveLength(2);
     expect(scored.mills.every((mill) => mill.parts.find((part) => part.stoneId === 'gem')?.amount === 10)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 4 }]);
-    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 4 }]);
+    // Growth +3 and Infusion +5, once for each of the two lines.
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
   });
 
   it('treats a prismatic point as a temporary wild and keeps the stone color', () => {
@@ -148,17 +194,29 @@ describe('board engravings', () => {
 
   it('keeps engravings across rounds, refuses a duplicate cut, and clears them on a new run', () => {
     let state = setTarget(createRun(4), 0);
-    state = { ...state, money: 20 };
+    // A case may hold no engraving at all; lay out two different ones and a repeat of the first.
+    state = {
+      ...state,
+      money: 20,
+      shop: {
+        ...state.shop!,
+        engravings: [
+          { id: 'empowered', sold: false },
+          { id: 'royal', sold: false },
+          { id: 'empowered', sold: false },
+        ],
+      },
+    };
     const id = state.shop!.engravings[0].id;
     expect(buyEngraving(state, 0, 9).ok).toBe(true);
     state = buyEngraving(state, 0, 9).state;
     expect(state.engravings[9]).toEqual([id]);
-    const second = state.shop!.engravings[1];
-    if (second && second.id !== id) {
-      state = buyEngraving(state, 1, 9).state;
-      expect(state.engravings[9]).toContain(id);
-      expect(new Set(state.engravings[9]).size).toBe(state.engravings[9].length);
-    }
+    state = buyEngraving(state, 1, 9).state;
+    expect(state.engravings[9]).toEqual([id, 'royal']);
+    expect(new Set(state.engravings[9]).size).toBe(state.engravings[9].length);
+    const repeat = buyEngraving(state, 2, 9);
+    expect(repeat.ok).toBe(false);
+    expect(repeat.reason).toBe('engraved');
     const next = leaveShop(state);
     expect(next.engravings[9]).toEqual(state.engravings[9]);
     expect(next.board.every((point) => point == null)).toBe(true);

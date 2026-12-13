@@ -9,7 +9,7 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
-import type { Stone } from '../src/game/types';
+import type { RelicId, Stone } from '../src/game/types';
 import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 function line(entries: [number, Stone][], patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
@@ -77,14 +77,15 @@ describe('scoring', () => {
       [7, red('d')],
     ]);
     expect(scored.double).toBe(true);
-    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([60, 60]);
-    expect(scored.points).toBe(120);
+    // Each line: the Sovereign 10 ×3 = 30, plus 10 + 10, plus the level-1 Double Mill 50 = 100.
+    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([100, 100]);
+    expect(scored.points).toBe(200);
     const crownParts = scored.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'shared'));
     expect(crownParts).toHaveLength(2);
-    expect(crownParts.every((part) => part.amount === 20)).toBe(true);
+    expect(crownParts.every((part) => part.amount === 30)).toBe(true);
   });
 
-  it('doubles a crown that sits in only one of the two mills', () => {
+  it('triples a Sovereign stone that sits in only one of the two mills', () => {
     const red = (id: string, type: Stone['type'] = 'ordinary'): Stone =>
       stone({ id, color: 'red', type });
     const scored = line([
@@ -94,7 +95,10 @@ describe('scoring', () => {
       [6, red('c')],
       [7, red('d')],
     ]);
-    expect(scored.points).toBe(110);
+    // Its own line: 10 + 30 (Sovereign ×3) + 10 + Double 50 = 100; the other: 30 + Double 50 = 80.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(100);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(80);
+    expect(scored.points).toBe(180);
   });
 
   it('pays mercury only when that stone moved into the mill', () => {
@@ -106,9 +110,9 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm' },
     );
-    expect(moved.points).toBe(60);
+    expect(moved.points).toBe(70);
     expect(moved.mills[0]?.flats).toEqual([]);
-    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(40);
+    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(50);
 
     const placed = line(
       [
@@ -141,10 +145,10 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm', relics: ['traveler', 'ouroboros'], scoredLines: [0] },
     );
-    // 10 + 10 + 40, plus traveler 40, minus the level-1 restoration, then Ouroboros ×2.
-    expect(stacked.mills[0]?.raw).toBe(95);
+    // (10 + 40) + 10 + 10, plus Traveler 30 and the level-1 Restoration 15 = 115, then Ouroboros ×2.
+    expect(stacked.mills[0]?.raw).toBe(115);
     expect(stacked.mills[0]?.factor).toBe(2);
-    expect(stacked.points).toBe(190);
+    expect(stacked.points).toBe(230);
     expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
     // Brotherhood needs a shared inscription: all three stones carry Ruby, which adds nothing here.
@@ -161,11 +165,11 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + mason 20 − restoration 5 = 45, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×2.
-    expect(engine.mills[0]?.raw).toBe(45);
-    expect(engine.mills[0]?.factor).toBe(12);
-    expect(engine.points).toBe(540);
-    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 2]);
+    // 30 + mason 30 + restoration 15 = 75, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
+    expect(engine.mills[0]?.raw).toBe(75);
+    expect(engine.mills[0]?.factor).toBe(18);
+    expect(engine.points).toBe(1350);
+    expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 3]);
   });
 
   it('pays emerald for each empty neighbor after the action', () => {
@@ -174,9 +178,9 @@ describe('scoring', () => {
       [9, stone({ id: 'e', type: 'emerald' })],
       [10, stone({ id: 'b' })],
     ]);
-    // Middle north midpoint touches two mill-mates plus the outer and inner files.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(20);
-    expect(scored.points).toBe(40);
+    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 2 × 12.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(34);
+    expect(scored.points).toBe(54);
   });
 
   it('pays sapphire only the first time a line scores', () => {
@@ -185,31 +189,34 @@ describe('scoring', () => {
       [1, stone({ id: 'b', type: 'sapphire' })],
       [2, stone({ id: 'c', type: 'sapphire' })],
     ];
-    expect(line(stones).points).toBe(75);
+    // Each Sapphire 10 + 25 on the line's first score.
+    expect(line(stones).points).toBe(105);
+    // Again: no Sapphire, 30 plus the level-1 Restoration 15.
     const again = line(stones, { scoredLines: [0] });
-    expect(again.points).toBe(25);
+    expect(again.points).toBe(45);
     expect(again.mills[0]?.reformed).toBe(true);
   });
 
-  it('applies relic flats before multipliers and floors the mill', () => {
+  it('applies relic flats and the formation bonus before multipliers', () => {
     const stones: [number, Stone][] = [
       [0, stone({ id: 'a' })],
       [1, stone({ id: 'b' })],
       [2, stone({ id: 'c' })],
     ];
+    // 30 + mill cut 20 + Master Mason 30.
     const mason = line(stones, { relics: ['master-mason'], millUpgrade: 20 });
-    expect(mason.points).toBe(70);
+    expect(mason.points).toBe(80);
 
     const odd = line(stones, {
       relics: ['ouroboros', 'architects-seal'],
       scoredLines: [0],
     });
-    // Reformed 30, plus 10 for the one distinct line already scored, minus restoration 5, times 2.
-    expect(odd.points).toBe(70);
-    expect(odd.mills[0]?.raw).toBe(35);
+    // Reformed 30, plus 15 for the one distinct line already scored, plus restoration 15, times 2.
+    expect(odd.points).toBe(120);
+    expect(odd.mills[0]?.raw).toBe(60);
   });
 
-  it('stacks mill multipliers and lets opening move double the first mill', () => {
+  it('stacks mill multipliers and lets opening move triple the first mill', () => {
     const stones: [number, Stone][] = [
       [0, stone({ id: 'shared', type: 'crown' })],
       [1, stone({ id: 'a' })],
@@ -217,9 +224,10 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ];
+    // Each line 100 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
-    expect(stacked.mills.every((mill) => mill.factor === 8)).toBe(true);
-    expect(stacked.points).toBe(960);
+    expect(stacked.mills.every((mill) => mill.factor === 12)).toBe(true);
+    expect(stacked.points).toBe(2400);
 
     const first = line(
       [
@@ -230,8 +238,8 @@ describe('scoring', () => {
       { relics: ['opening-move', 'twin-crown'] },
     );
     expect(first.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Opening Move']);
-    expect(first.mills[0]?.factor).toBe(2);
-    expect(first.points).toBe(60);
+    expect(first.mills[0]?.factor).toBe(3);
+    expect(first.points).toBe(90);
     expect(first.relics).toContain('opening-move');
 
     const later = line(
@@ -302,8 +310,8 @@ describe('scoring', () => {
       ],
       { relics: ['traveler'], action: 'move', movedStoneId: 'a' },
     );
-    expect(walked.points).toBe(70);
-    expect(walked.mills[0]?.flats.map((flat) => flat.amount)).toEqual([40]);
+    expect(walked.points).toBe(60);
+    expect(walked.mills[0]?.flats.map((flat) => flat.amount)).toEqual([30]);
     const placed = line(
       [
         [0, stone({ id: 'a' })],
@@ -322,10 +330,22 @@ describe('scoring', () => {
       ],
       { relics: ['alchemists-eye'] },
     );
-    expect(eyed.points).toBe(80);
+    // A line with a wild stone in it scores ×2 whole.
+    expect(eyed.mills[0]?.multipliers).toEqual([{ label: "Alchemist's Eye", factor: 2, relic: 'alchemists-eye' }]);
+    expect(eyed.points).toBe(60);
+    const tame = line(
+      [
+        [0, stone({ id: 'a', color: 'blue' })],
+        [1, stone({ id: 'b', color: 'blue' })],
+        [2, stone({ id: 'c', color: 'blue' })],
+      ],
+      { relics: ['alchemists-eye'] },
+    );
+    expect(tame.points).toBe(30);
+    expect(tame.relics).not.toContain('alchemists-eye');
   });
 
-  it('awards golden coins and merchant coins without adding them to the score', () => {
+  it('awards golden coins without adding them to the score, and pays merchant coins only as interest', () => {
     const scored = line(
       [
         [0, stone({ id: 'g', type: 'golden' })],
@@ -336,14 +356,14 @@ describe('scoring', () => {
       ],
       { relics: ['merchants-coin'] },
     );
-    expect(scored.points).toBe(100);
+    // Each line 30 + Double Mill 50; the coins stay out of it.
+    expect(scored.points).toBe(160);
     expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
-    // Merchant's Coin pays once for the Measure's first new lines, however many close together.
-    expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([
-      { source: "Merchant's Coin", amount: 1, relic: 'merchants-coin' },
-    ]);
+    // Merchant's Coin no longer pays for a line, not even the Measure's first.
+    expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([]);
+    expect(scored.relics).not.toContain('merchants-coin');
 
-    // A new line after another has scored this Measure earns nothing.
+    // Nor for a new line after another has scored this Measure.
     const second = line(
       [
         [0, stone({ id: 'a' })],
@@ -366,6 +386,22 @@ describe('scoring', () => {
     );
     expect(reformed.money.filter((gain) => gain.relic === 'merchants-coin')).toHaveLength(0);
     expect(reformed.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(1);
+
+    // It pays when the Measure is kept: $1 for every $5 held, up to $4.
+    const keep = (money: number, relics: RelicId[]) => {
+      let state = asOrdinary(createRun(3));
+      const reds = colorsBySize(state)[0].ids;
+      state = arrange(state, { hand: [reds[2]], board: { 0: reds[0], 1: reds[1] }, target: 20, money, relics });
+      const kept = placeStone(state, 0, 2).state;
+      expect(kept.phase).toBe('shop');
+      return kept;
+    };
+    const interest = (money: number) => keep(money, ['merchants-coin']).money - keep(money, []).money;
+    expect(interest(4)).toBe(0);
+    expect(interest(13)).toBe(2);
+    expect(interest(40)).toBe(4);
+    expect(keep(13, ['merchants-coin']).lastMeasure?.interest).toBe(2);
+    expect(keep(13, []).lastMeasure?.interest).toBeUndefined();
   });
 
   it('raises ruby after both mills have used the previous base value', () => {
@@ -376,8 +412,9 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ]);
-    expect(scored.mills.every((mill) => mill.total === 54)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 4 }]);
+    // Both lines read the base 14: 14 + 10 + 10 + Double 50. Growth then adds 3 for each line.
+    expect(scored.mills.every((mill) => mill.total === 84)).toBe(true);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
   });
 
   it('gives simultaneous mills the same architect bonus and withholds empty throne past five stones', () => {
@@ -393,8 +430,9 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    expect(both.mills.every((mill) => mill.flats.some((flat) => flat.amount === 10))).toBe(true);
-    expect(both.points).toBe(140);
+    // Each line: 100 (see the corner above) + Architect's Seal 15 for the one line already scored.
+    expect(both.mills.every((mill) => mill.flats.some((flat) => flat.amount === 15))).toBe(true);
+    expect(both.points).toBe(230);
 
     const crowded = line(
       [
@@ -407,7 +445,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(crowded.points).toBe(120);
+    expect(crowded.points).toBe(200);
 
     const sparse = line(
       [
@@ -419,7 +457,8 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(sparse.points).toBe(240);
+    // Empty Throne ×3 on each line of 100.
+    expect(sparse.points).toBe(600);
   });
 
   it('matches previews to the action, including a reform', () => {
@@ -444,7 +483,7 @@ describe('scoring', () => {
     const third = placeStone(second.state, thirdIndex, 2);
     expect(thirdPreview?.points).toBe(third.score?.points);
     expect(third.state.score).toBe(30);
-    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(12);
+    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(13);
 
     const away = previewMove(third.state, 2, 3);
     const moved = moveStone(third.state, 2, 3);
@@ -454,10 +493,11 @@ describe('scoring', () => {
 
     const backPreview = previewMove(moved.state, 3, 2);
     const back = moveStone(moved.state, 3, 2);
-    expect(backPreview?.points).toBe(54);
-    expect(back.score?.points).toBe(54);
-    expect(back.state.score).toBe(84);
-    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(14);
+    // 13 + 10 + 10 + Restoration 15 = 48, then Ouroboros ×2.
+    expect(backPreview?.points).toBe(96);
+    expect(back.score?.points).toBe(96);
+    expect(back.state.score).toBe(126);
+    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(16);
     expect(back.score?.mills[0]?.reformed).toBe(true);
   });
 

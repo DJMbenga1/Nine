@@ -10,6 +10,7 @@ import { FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS } from './game/defs';
 import { toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
+  AuspiceBoon,
   ActionResult,
   Color,
   BoardAchievementId,
@@ -127,6 +128,8 @@ export interface FreeBeat { kind: 'free'; relics: RelicId[] }
 /** The Limner's Brush made the drawn stone wild. */
 export interface BrushBeat { kind: 'brushed'; stoneId: string; slot: number; relics: RelicId[] }
 /** The Phoenix returned the discard pile to the bag. */
+/** Auspices the action woke, shown at their points before the lines score. */
+export interface AuspiceBeat { kind: 'auspice'; boons: AuspiceBoon[]; relics: RelicId[] }
 export interface PhoenixBeat { kind: 'phoenix'; returned: string[]; amount: number; relics: RelicId[] }
 
 export type Beat =
@@ -147,7 +150,8 @@ export type Beat =
   | ActionBeat
   | FreeBeat
   | BrushBeat
-  | PhoenixBeat;
+  | PhoenixBeat
+  | AuspiceBeat;
 
 export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
 
@@ -245,6 +249,7 @@ export function reckon(result: ActionResult): Beat[] {
   const score = result.score;
   const beats: Beat[] = [];
   const before = result.snapshot?.board ?? result.state.board;
+  if (score?.boons?.length) beats.push({ kind: 'auspice', boons: score.boons.map((boon) => ({ ...boon, mills: boon.mills.slice() })), relics: [] });
   if (score && score.mills.length > 0) {
     const count = score.mills.length;
     for (const mill of score.mills) {
@@ -254,7 +259,7 @@ export function reckon(result: ActionResult): Beat[] {
       const flats = mill.flats.reduce((sum, flat) => sum + flat.amount, 0);
       const relics = new Set<RelicId>();
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
-      for (const mult of mill.multipliers) relics.add(mult.relic);
+      for (const mult of mill.multipliers) if (mult.relic) relics.add(mult.relic);
       if (mill.boost) relics.add(mill.boost.relic);
       beats.push({
         kind: 'mill',
