@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /** A context the test can move the clock of, recording what the music asks of it. */
 class FakeParam {
   value = 1;
+  sets: { value: number; at: number }[] = [];
   ramps: { to: number; at: number }[] = [];
-  setValueAtTime(v: number) { this.value = v; }
+  targets: { to: number; at: number; tau: number }[] = [];
+  setValueAtTime(value: number, at: number) { this.value = value; this.sets.push({ value, at }); }
   linearRampToValueAtTime(to: number, at: number) { this.ramps.push({ to, at }); }
-  setTargetAtTime(to: number) { this.value = to; }
+  setTargetAtTime(to: number, at: number, tau: number) { this.targets.push({ to, at, tau }); }
   cancelScheduledValues() {}
 }
 class FakeNode {
@@ -20,9 +22,9 @@ class FakeGain extends FakeNode {
 class FakeSource extends FakeNode {
   buffer: { duration: number } | null = null;
   started: { at: number; offset: number } | null = null;
-  stoppedAt: number | null = null;
+  stopped = false;
   start(at: number, offset: number) { this.started = { at, offset }; this.context.sources.push(this); }
-  stop(at: number) { this.stoppedAt = at; }
+  stop() { this.stopped = true; }
   addEventListener() {}
 }
 class FakeContext {
@@ -39,11 +41,13 @@ class FakeContext {
 const audio = vi.hoisted(() => ({ context: null as unknown }));
 vi.mock('../src/audio', () => ({ existingContext: () => audio.context }));
 
-const { createMusic, positionAfter, TRACKS } = await import('../src/music');
+const { createMusic, envelopeAt, positionAfter, TRACKS } = await import('../src/music');
 
 const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
+/** Never rests: every roll is above every chance but the defeat's. */
+const steady = () => 0.99;
 
 describe('the music', () => {
   let muted = false;
@@ -62,7 +66,8 @@ describe('the music', () => {
     vi.unstubAllGlobals();
   });
 
-  const playingFrom = () => ctx.sources.filter((s) => s.stoppedAt === null).map((s) => s.started);
+  const sounding = () => ctx.sources.filter((s) => !s.stopped).map((s) => s.started);
+  const fetched = () => (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[0]);
 
   it('knows where it is as it goes round its loop', () => {
     const track = { loopStart: 2, loopEnd: 12 };
@@ -73,21 +78,32 @@ describe('the music', () => {
     expect(positionAfter(track, 3, -4)).toBe(3);
   });
 
-  it('waits for the first touch, then plays the study from the top', async () => {
-    const music = createMusic(() => muted);
+  it('reads a gain as scheduled: a ramp, or dying away evenly', () => {
+    const ramp = { kind: 'ramp', at: 10, until: 12, from: 0, to: 0.8 } as const;
+    expect(envelopeAt(ramp, 9)).toBe(0);
+    expect(envelopeAt(ramp, 11)).toBeCloseTo(0.4);
+    expect(envelopeAt(ramp, 20)).toBe(0.8);
+    const decay = { kind: 'decay', at: 5, from: 1, tau: 0.5 } as const;
+    expect(envelopeAt(decay, 5)).toBe(1);
+    expect(envelopeAt(decay, 5.5)).toBeCloseTo(Math.exp(-1));
+    expect(envelopeAt(decay, 7)).toBeLessThan(0.02);
+  });
+
+  it('waits for the first touch, then plays the study from the top at once', async () => {
+    const music = createMusic(() => muted, steady);
     music.scene('study');
     await flush();
     expect(ctx.sources).toHaveLength(0);
     audio.context = ctx;
     music.sync();
     await flush();
-    expect(playingFrom()).toEqual([{ at: 0.05, offset: 0 }]);
+    expect(sounding()).toEqual([{ at: 0.05, offset: 0 }]);
     expect(music.describe().scene).toBe('study');
   });
 
   it('schedules each pass ahead, exactly at the loop, over the last one’s tail', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const music = createMusic(() => muted, steady);
     music.scene('study');
     await flush();
     const loop = TRACKS.study!.loopEnd;
@@ -98,87 +114,193 @@ describe('the music', () => {
     expect(starts[1]!.at).toBeCloseTo(0.05 + loop, 6);
     expect(starts[1]!.offset).toBe(TRACKS.study!.loopStart);
     // The first pass is left to ring out its tail: nothing stops it.
-    expect(ctx.sources[0]!.stoppedAt).toBeNull();
+    expect(ctx.sources[0]!.stopped).toBe(false);
   });
 
-  it('fades a piece out when the practitioner moves somewhere it does not belong', async () => {
+  it('now and then rests between passes: the tail rings out, a silence, then the piece from the top', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const rolls = [0, 0.5];
+    const music = createMusic(() => muted, () => rolls.shift() ?? 0.99);
     music.scene('study');
     await flush();
-    ctx.currentTime = 20;
-    music.scene(null);
+    const rest = TRACKS.study!.rest!;
+    // The fake file is 160 seconds long; its tail rings out, then the rest.
+    const back = 0.05 + 160 + rest.min + 0.5 * (rest.max - rest.min);
+    ctx.currentTime = 158;
+    vi.advanceTimersByTime(1000);
+    expect(ctx.sources).toHaveLength(1);
+    expect(music.describe().state).toBe('playing');
+    ctx.currentTime = 162;
+    vi.advanceTimersByTime(1000);
+    expect(music.describe()).toMatchObject({ state: 'resting', position: null });
+    ctx.currentTime = back - 4;
+    vi.advanceTimersByTime(1000);
+    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(back, 6), offset: 0 });
+  });
+
+  it('lets one piece die away, keeps a moment of silence, then brings in the next', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, steady);
+    music.scene('study');
     await flush();
-    const first = ctx.sources[0]!;
-    expect(first.stoppedAt).toBeGreaterThan(20);
-    // The piece's own gain (the first made); the second is the music's master.
-    expect(ctx.gains[0]!.gain.ramps.at(-1)).toEqual({ to: 0, at: expect.closeTo(21.8, 3) });
-    expect(music.describe().scene).toBeNull();
+    const study = ctx.gains[0]!;
+    ctx.currentTime = 20;
+    music.scene('table');
+    await flush();
+    // The study dies away, evenly in decibels, over its own time.
+    const leave = TRACKS.study!.leave;
+    expect(study.gain.targets.at(-1)).toEqual({ to: 0, at: 20, tau: leave / 4 });
+    // Both of the table's layers begin together, once the study is silent and a gap has passed.
+    const at = 20 + leave + TRACKS.table!.gap;
+    expect(ctx.sources.slice(1).map((s) => s.started)).toEqual([{ at, offset: 0 }, { at, offset: 0 }]);
+    expect(music.describe()).toMatchObject({ scene: 'table', state: 'waiting', leaving: ['study'] });
+    vi.advanceTimersByTime((leave + 0.2) * 1000);
+    expect(ctx.sources[0]!.stopped).toBe(true);
+    expect(music.describe().leaving).toEqual([]);
+    ctx.currentTime = at + 1;
+    expect(music.describe()).toMatchObject({ scene: 'table', state: 'playing', position: expect.closeTo(1, 6) });
+  });
+
+  it('brings back a piece called back while it is still dying away, as if it had never been left', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, steady);
+    music.scene('study');
+    await flush();
+    const study = ctx.gains[0]!;
+    ctx.currentTime = 20;
+    music.scene('table');
+    await flush();
+    ctx.currentTime = 21;
+    music.scene('study');
+    await flush();
+    // The table had not begun: it never will. The study returns from where it is, and is not begun again.
+    expect(ctx.sources.slice(1).every((s) => s.stopped)).toBe(true);
+    expect(study.gain.ramps.at(-1)).toEqual({ to: TRACKS.study!.level, at: expect.closeTo(21.9, 6) });
+    vi.advanceTimersByTime(5000);
+    expect(ctx.sources[0]!.stopped).toBe(false);
+    expect(ctx.sources.filter((s) => s.started!.offset === 0 && s.started!.at > 1)).toHaveLength(2);
+    expect(music.describe()).toMatchObject({ scene: 'study', state: 'playing', leaving: [] });
   });
 
   it('takes the table and the Workshop up where they were left, and the study and an Omen from the top', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const music = createMusic(() => muted, steady);
     music.scene('workshop');
     await flush();
     ctx.currentTime = 50.05;
     music.scene('omen');
     await flush();
-    // The Omen's piece begins as the Workshop's fades.
-    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(50.1, 3), offset: 0 });
+    // An Omen's piece waits longer: the Workshop dies away, then a held breath.
+    const omenAt = 50.05 + TRACKS.workshop!.leave + TRACKS.omen!.gap;
+    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(omenAt, 6), offset: 0 });
     expect(music.describe().scene).toBe('omen');
     ctx.currentTime = 120;
     music.scene('workshop');
     await flush();
     expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(50, 3);
-
+    ctx.currentTime = 130;
     music.scene('table');
     await flush();
-    ctx.currentTime = 150.05;
+    ctx.currentTime = 150;
     music.scene('omen');
     await flush();
     expect(ctx.sources.at(-1)!.started!.offset).toBe(0);
     ctx.currentTime = 160;
     music.scene('table');
     await flush();
-    expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(30, 3);
+    // The table began at 130 + the Workshop's leave + its gap, and was left at 150.
+    const tableAt = 130 + TRACKS.workshop!.leave + TRACKS.table!.gap;
+    expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(150 - tableAt, 3);
 
+    ctx.currentTime = 200;
     music.scene('study');
     await flush();
-    ctx.currentTime = 170;
+    ctx.currentTime = 230;
     music.scene(null);
     music.scene('study');
     await flush();
     expect(ctx.sources.at(-1)!.started!.offset).toBe(0);
   });
 
-  it('is put away when sound goes off, and takes up where it was when it comes back', async () => {
+  it('is put away quickly when sound goes off, and takes up where it was when it comes back', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const music = createMusic(() => muted, steady);
     music.scene('study');
     await flush();
     ctx.currentTime = 30.05;
     muted = true;
     music.sync();
-    expect(ctx.sources[0]!.stoppedAt).toBeLessThan(30.5);
+    expect(ctx.gains[0]!.gain.targets.at(-1)!.tau).toBeLessThan(0.1);
+    vi.advanceTimersByTime(500);
+    expect(ctx.sources[0]!.stopped).toBe(true);
     ctx.currentTime = 40;
     muted = false;
     music.sync();
     await flush();
-    expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(30, 3);
+    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(40.05, 6), offset: expect.closeTo(30, 3) });
   });
 
-  it('lets the defeat’s own sound be heard before the lament begins', async () => {
+  it('cuts the table short on a lost Attempt, and lets the defeat’s own sound be heard before the lament', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const music = createMusic(() => muted, steady);
     music.scene('defeat');
     await flush();
     expect(ctx.sources[0]!.started!.at).toBeCloseTo(0.05 + TRACKS.defeat!.delay, 6);
+
+    const again = new FakeContext();
+    audio.context = again;
+    const next = createMusic(() => muted, steady);
+    next.scene('table');
+    await flush();
+    again.currentTime = 10;
+    next.scene('defeat');
+    await flush();
+    expect(again.gains[0]!.gain.targets.at(-1)).toEqual({ to: 0, at: 10, tau: TRACKS.defeat!.cut! / 4 });
+    expect(again.sources.at(-1)!.started!.at).toBeCloseTo(10.05 + TRACKS.defeat!.delay, 6);
+  });
+
+  it('plays the table in layers, and the drums follow the tension of the Measure slowly', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, steady);
+    music.scene('table');
+    await flush();
+    expect(fetched()).toEqual(['music/table-bed.mp3', 'music/table-pulse.mp3']);
+    const [bed, pulse] = TRACKS.table!.layers;
+    const layerGains = ctx.gains.filter((g) => g.gain.sets.length === 1 && g.gain.sets[0]!.at === 0);
+    const pulseGain = layerGains.find((g) => g.gain.value === pulse!.calm)!;
+    const bedGain = layerGains.find((g) => g.gain.value === bed!.calm)!;
+    expect(pulseGain).toBeDefined();
+    ctx.currentTime = 40;
+    music.intensity(1);
+    expect(pulseGain.gain.targets).toEqual([{ to: pulse!.tense, at: 40, tau: expect.any(Number) }]);
+    expect(pulseGain.gain.targets[0]!.tau).toBeGreaterThan(1);
+    expect(bedGain.gain.targets).toEqual([]);
+    music.intensity(1.004);
+    expect(pulseGain.gain.targets).toHaveLength(1);
+    expect(music.describe().intensity).toBe(1);
+  });
+
+  it('draws back under an action quickly and comes forward again slowly', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, steady);
+    music.scene('study');
+    await flush();
+    // The piece, the master, and the gain that draws the music back.
+    const dip = ctx.gains[2]!;
+    ctx.currentTime = 12;
+    music.duck(0.7);
+    music.duck(0.7);
+    ctx.currentTime = 15;
+    music.duck(1);
+    expect(dip.gain.targets).toHaveLength(2);
+    expect(dip.gain.targets[0]).toMatchObject({ to: 0.7, at: 12 });
+    expect(dip.gain.targets[1]).toMatchObject({ to: 1, at: 15 });
+    expect(dip.gain.targets[0]!.tau).toBeLessThan(dip.gain.targets[1]!.tau);
   });
 
   it('plays nothing at a volume of nothing', async () => {
     audio.context = ctx;
-    const music = createMusic(() => muted);
+    const music = createMusic(() => muted, steady);
     music.volume(0);
     music.scene('study');
     await flush();
