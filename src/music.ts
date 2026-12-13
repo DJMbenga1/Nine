@@ -5,8 +5,8 @@ import { compose, motto as mottoOf, sceneKey, type Bar, type Composer, type Live
 /**
  * The music, played. `src/score.ts` writes the bars; this file gives them voices and keeps time.
  *
- * The voices are the house's own, synthesised like the effects and never sampled: nylon strings (the
- * same Karplus–Strong pluck as the Crescendo), a music box's steel tines, a parlour reed organ, a glass
+ * The voices are the game's own, synthesized like the effects and never sampled: nylon strings (the
+ * same Karplus–Strong pluck as the Crescendo), a music box's steel tines, a parlor reed organ, a glass
  * harmonica, small bells and a mechanism's tick. The room is a long, dark reverb.
  *
  * It keeps time a bar at a time, a little over a second ahead of the clock, and plays through the
@@ -332,7 +332,7 @@ function glass({ ctx, out, note, t, held, gain, hold }: Strike): void {
   second.stop(end);
 }
 
-/** A parlour reed organ, pumped gently: two reeds a little apart, through the case. */
+/** A parlor reed organ, pumped gently: two reeds a little apart, through the case. */
 function organ({ ctx, out, note, t, held, gain, hold }: Strike): void {
   const f = hz(note.midi);
   const end = t + held + 1.1;
@@ -498,7 +498,7 @@ export interface Music {
   /** Sound was turned on or off. */
   sync(): void;
   stop(): void;
-  /** An instrument's motto, at the effects volume: chosen at the preparation, it plays itself. */
+  /** A device's motto, at the effects volume: chosen at the preparation, it plays itself. */
   motto(id: InstrumentId): void;
   /** What is playing, for the debug panel and automated checks. */
   describe(): { scene: string; section: string; chord: string; voices: number; playing: boolean };

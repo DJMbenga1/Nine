@@ -57,12 +57,18 @@ const BASE = process.env.NINEFOLD_URL || 'http://localhost:5173/';
   });
   await page.waitForTimeout(800);
 
-  // A target of one: the next scoring action keeps the Measure.
-  await page.evaluate(() => window.__ninefold.adopt((g) => ({ ...g, target: 1, targetExact: '1' })));
+  // A target of one and actions to spare: the first scoring action keeps the Measure. A mill needs
+  // three stones of one color, so each turn the hand is dealt again as copies of one stone:
+  // placed point by point, a board of one color must close a mill, however the bag was shuffled.
+  await page.evaluate(() => window.__ninefold.adopt((g) => ({ ...g, target: 1, targetExact: '1', actions: 40 })));
   let listened = false;
   for (let i = 0; i < 30; i++) {
     const phase = await page.evaluate(() => window.__ninefold.game().phase);
     if (phase !== 'playing') break;
+    await page.evaluate((turn) => window.__ninefold.adopt((g) => {
+      const like = g.board.find(Boolean) ?? g.hand[0];
+      return like ? { ...g, hand: [0, 1, 2, 3].map((k) => ({ ...like, id: `check-${turn}-${k}` })) } : g;
+    }), i);
     const move = await page.evaluate(() => window.__ninefold.best());
     if (!move) break;
     await page.evaluate((m) => window.__ninefold.act(m.kind, m.a, m.b), move);

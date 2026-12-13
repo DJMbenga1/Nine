@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { InstrumentId } from '../src/game/types';
 import {
-  ASH_SONG,
+  HEARTH_SONG,
   CHORDS,
-  COLOURS,
+  MANNERS,
   SHOPKEEPER_TUNE,
   compose,
   fit,
@@ -31,16 +31,16 @@ function bars(of: Scene, count: number, tier: Tier = 0, seed = 3, listening = fa
 const length = (melody: [number, number][]) => melody.reduce((sum, [, ticks]) => sum + ticks, 0);
 
 describe('the tunes', () => {
-  it("Ash's song is nine bars of three-four, every bar full, in D major, over chords the score knows", () => {
-    expect(ASH_SONG).toHaveLength(9);
-    for (const bar of ASH_SONG) {
+  it('the Hearth Song is nine bars of three-four, one to each night, every bar full, in D major, over chords the score knows', () => {
+    expect(HEARTH_SONG).toHaveLength(9);
+    for (const bar of HEARTH_SONG) {
       expect(length(bar.melody)).toBe(6);
       expect(CHORDS[bar.chord]).toBeDefined();
       for (const [pitch] of bar.melody) expect(D_MAJOR.has(pitch % 12)).toBe(true);
     }
     // It ends at home, on D.
-    expect(ASH_SONG[8].chord).toBe('D');
-    expect(ASH_SONG[8].melody.at(-1)![0] % 12).toBe(2);
+    expect(HEARTH_SONG[8].chord).toBe('D');
+    expect(HEARTH_SONG[8].melody.at(-1)![0] % 12).toBe(2);
   });
 
   it("the Shopkeeper's tune is eight bars of six-eight, ending on D", () => {
@@ -157,10 +157,10 @@ describe('the score, bar by bar', () => {
 
   it("gives each Measure its own bar of the song as a motif, in that bar's rhythm", () => {
     for (let measure = 1; measure <= 9; measure++) {
-      const rhythm = ASH_SONG[measure - 1].melody.map(([, ticks]) => ticks).join(',');
+      const rhythm = HEARTH_SONG[measure - 1].melody.map(([, ticks]) => ticks).join(',');
       const motifs = bars(scene({ measure }), 80, 1, measure).filter((bar) => bar.section === 'motif');
-      const leads = motifs.map((bar) => bar.notes.filter((note) => note.voice === COLOURS.astrolabe.lead && note.rank === 0));
-      const heard = leads.filter((notes) => notes.length === ASH_SONG[measure - 1].melody.length).map((notes) => {
+      const leads = motifs.map((bar) => bar.notes.filter((note) => note.voice === MANNERS.astrolabe.lead && note.rank === 0));
+      const heard = leads.filter((notes) => notes.length === HEARTH_SONG[measure - 1].melody.length).map((notes) => {
         const at = notes.map((note) => note.at);
         return at.map((tick, i) => (at[i + 1] ?? 6) - tick).join(',');
       });
@@ -178,7 +178,7 @@ describe('the score, bar by bar', () => {
     }
   });
 
-  it('never lets the song finish after a defeat', () => {
+  it('never lets the song finish after a defeat, as on the night of the Black Sun', () => {
     const played = bars(scene({ kind: 'defeat' }), 44, 0);
     let run = 0;
     for (const bar of played) {
@@ -197,7 +197,7 @@ describe('the score, bar by bar', () => {
 
 describe('fitting a motif to a chord', () => {
   it('moves it within the key until it starts on a chord tone, and eases every beat onto one', () => {
-    for (const bar of ASH_SONG) {
+    for (const bar of HEARTH_SONG) {
       for (const chord of ['D', 'Bm', 'G', 'A', 'Em7', 'F#m', 'Gmaj7', 'A/C#']) {
         const fitted = fit(bar.melody, chord);
         const tones = new Set([CHORDS[chord].root, CHORDS[chord].bass, ...CHORDS[chord].tones].map((m) => m % 12));
@@ -218,11 +218,11 @@ describe('fitting a motif to a chord', () => {
 });
 
 describe('the mottos', () => {
-  it('play each instrument in its own lead voice', () => {
+  it('play each device in its own lead voice', () => {
     for (const instrument of INSTRUMENTS) {
       const played = motto(instrument);
       expect(played).toHaveLength(2);
-      expect(played.flatMap((bar) => bar.notes).some((note) => note.voice === COLOURS[instrument].lead)).toBe(true);
+      expect(played.flatMap((bar) => bar.notes).some((note) => note.voice === MANNERS[instrument].lead)).toBe(true);
     }
   });
 });

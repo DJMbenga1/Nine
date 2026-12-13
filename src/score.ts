@@ -5,12 +5,14 @@ import type { Tier } from './strain';
  * The score: what the music plays, bar by bar. This file has no page and no sound. It only writes the
  * notes; `src/music.ts` plays them in the game's own voices.
  *
- * Everything grows from one tune: Ash's song, nine bars, one to each measure of the sealskin (docs/lore.md).
- * The study hears it whole on the music box. At the table each Measure carries its own bar of it as a
- * motif, worked over the chords and now and then quoted with the bars around it; the Ninth plays the whole
- * song, and the closing record plays it again in the practitioner's own instrument. Up the stair the
- * Shopkeeper has a tune of his own, in a lilting six-eight. Beyond the Ninth the song is over: its bars come
- * back with notes missing, over chords a little out of true.
+ * Everything grows from one tune: the Hearth Song, one of the songs of the Magi, nine bars long, one to
+ * each night of the rite (docs/lore.md). The study hears it whole on the music box. At the table each
+ * Measure carries its own bar of it as a motif, worked over the chords and now and then quoted with the
+ * phrase around it; the Ninth plays the whole song, and the closing record plays it again in the
+ * practitioner's own device. Up the stair the Shopkeeper has a tune of his own, in a lilting six-eight.
+ * Beyond the Ninth, where no manuscript goes, the song's bars come back with notes missing, over chords
+ * a little out of true. After a defeat it never reaches its last bar: the line that would have finished
+ * it is never laid. The song is never named in play.
  *
  * It keeps to D major, the key of the Crescendo's strings, so a scoring action always lands in tune with
  * what is playing. While an action is played out the music only listens: an open fifth on D and A,
@@ -142,7 +144,7 @@ interface Chord {
   tones: number[];
 }
 
-/** Every chord the score uses. The last three are the ash colours, heard only beyond the Ninth. */
+/** Every chord the score uses. The last three are the ash chords, heard only beyond the Ninth. */
 export const CHORDS: Record<string, Chord> = {
   D: { root: 38, bass: 38, tones: [50, 57, 62, 66] },
   'D/F#': { root: 38, bass: 42, tones: [50, 57, 62, 66] },
@@ -178,10 +180,11 @@ interface SongBar {
 }
 
 /**
- * Ash's song: a lullaby in three-four, nine bars long, an asking phrase of four and an answer of five.
- * The answer starts as the asking phrase a third higher and climbs to the E before it settles home.
+ * The Hearth Song: a slow song in three-four, nine bars long, one to each night of the rite. An asking
+ * phrase of four bars and an answer of five; the answer starts as the asking phrase a third higher and
+ * climbs to the E before it settles home.
  */
-export const ASH_SONG: SongBar[] = [
+export const HEARTH_SONG: SongBar[] = [
   { chord: 'D', melody: [[69, 3], [71, 1], [69, 2]] },
   { chord: 'Bm', melody: [[66, 4], [62, 2]] },
   { chord: 'G', melody: [[64, 2], [66, 2], [67, 2]] },
@@ -238,8 +241,8 @@ const PATTERNS = {
 
 type PatternName = keyof typeof PATTERNS;
 
-/** Each instrument plays the song in its own voice, with its own habits. */
-interface Colour {
+/** Each device plays the song in its own voice, with its own habits. */
+interface Manner {
   lead: Voice;
   /** Semitones above the song's own register. */
   octave: number;
@@ -248,19 +251,19 @@ interface Colour {
   busy: PatternName;
   /** The Balance: every note answered a third below, from the other side. */
   mirror?: boolean;
-  /** The Prism: every note split into two, slightly apart. */
+  /** The Prism: every note split in two, slightly apart. */
   chorus?: boolean;
-  /** The Carillon: every third note wakes the whole peal. */
+  /** The Carillon: every third note wakes the whole peal. The Order of the Ninth Gate cast its bells. */
   peal?: boolean;
   /** The Astrolabe: long notes ring a harmonic far above. */
   sparkle?: boolean;
   /** The Automaton: the mechanism ticks, and nothing is loose. */
   clockwork?: boolean;
-  /** The Reckoner: the bass counts every beat. */
+  /** The Reckoner: the bass counts every beat, as the Magi counted the nights on it. */
   counting?: boolean;
 }
 
-export const COLOURS: Record<InstrumentId, Colour> = {
+export const MANNERS: Record<InstrumentId, Manner> = {
   astrolabe: { lead: 'glass', octave: 0, pattern: 'fifths', busy: 'wave', sparkle: true },
   carillon: { lead: 'bell', octave: 12, pattern: 'waltz', busy: 'up', peal: true },
   balance: { lead: 'guitar', octave: 12, pattern: 'rock', busy: 'wave', mirror: true },
@@ -269,7 +272,7 @@ export const COLOURS: Record<InstrumentId, Colour> = {
   reckoner: { lead: 'reed', octave: 0, pattern: 'rock', busy: 'up', counting: true },
 };
 
-const PLAIN: Colour = { lead: 'box', octave: 12, pattern: 'waltz', busy: 'up' };
+const PLAIN: Manner = { lead: 'box', octave: 12, pattern: 'waltz', busy: 'up' };
 
 /* ───────────── the moods of the table ───────────── */
 
@@ -376,13 +379,13 @@ function planTable(scene: Scene, cycle: number, random: Random): Plan[] {
   const mood = moodOf(scene);
   const { pools } = MOODS[mood];
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)];
-  const colour = COLOURS[scene.instrument];
-  const lead = { lead: colour.lead, octave: colour.octave };
+  const manner = MANNERS[scene.instrument];
+  const lead = { lead: manner.lead, octave: manner.octave };
   const index = scene.beyond ? Math.floor(random() * 9) : Math.min(9, Math.max(1, scene.measure)) - 1;
-  const motif = ASH_SONG[index].melody;
+  const motif = HEARTH_SONG[index].melody;
   const bars = (chords: string[], section: Section): Plan[] => chords.map((chord) => ({ chord, section }));
 
-  if (cycle === 0) return bars(mood === 'ash' ? ['D5', 'D5'] : [ASH_SONG[index].chord, pick(pools)[1]], 'intro');
+  if (cycle === 0) return bars(mood === 'ash' ? ['D5', 'D5'] : [HEARTH_SONG[index].chord, pick(pools)[1]], 'intro');
 
   const motifSection = (): Plan[] => {
     const chords = pick(pools);
@@ -400,7 +403,7 @@ function planTable(scene: Scene, cycle: number, random: Random): Plan[] {
   const songSection = (): Plan[] => {
     const from = mood === 'final' || index < 4 ? 0 : 4;
     const to = mood === 'final' || index >= 4 ? 9 : 4;
-    return ASH_SONG.slice(from, to).map((bar) => ({ chord: bar.chord, section: 'song' as const, melody: bar.melody, ...lead }));
+    return HEARTH_SONG.slice(from, to).map((bar) => ({ chord: bar.chord, section: 'song' as const, melody: bar.melody, ...lead }));
   };
   const breath = (): Plan[] => bars(pick(pools).slice(0, 2), 'breath');
   const bed = (): Plan[] => bars(pick(pools), 'bed');
@@ -434,10 +437,10 @@ function planStudy(_scene: Scene, cycle: number, random: Random): Plan[] {
   if (cycle === 0) return [{ chord: 'D', section: 'intro' }, { chord: 'G', section: 'intro' }];
   const leads: [Voice, number][] = [['box', 12], ['guitar', 12], ['glass', 0]];
   const [lead, octave] = leads[(cycle - 1) % leads.length];
-  const song = ASH_SONG.map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead, octave }));
+  const song = HEARTH_SONG.map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead, octave }));
   const pools = MOODS.warm.pools;
   const chords = pools[Math.floor(random() * pools.length)];
-  const fragment = ASH_SONG[Math.floor(random() * 9)].melody;
+  const fragment = HEARTH_SONG[Math.floor(random() * 9)].melody;
   const interlude = chords.map((chord, i): Plan => ({
     chord,
     section: 'bed',
@@ -447,21 +450,21 @@ function planStudy(_scene: Scene, cycle: number, random: Random): Plan[] {
 }
 
 function planVictory(scene: Scene, cycle: number, random: Random): Plan[] {
-  const colour = COLOURS[scene.instrument];
-  const [lead, octave]: [Voice, number] = cycle % 2 === 0 ? [colour.lead, colour.octave] : ['box', 12];
-  const song = ASH_SONG.map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead, octave }));
+  const manner = MANNERS[scene.instrument];
+  const [lead, octave]: [Voice, number] = cycle % 2 === 0 ? [manner.lead, manner.octave] : ['box', 12];
+  const song = HEARTH_SONG.map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead, octave }));
   const chords = MOODS.warm.pools[Math.floor(random() * MOODS.warm.pools.length)];
   return [...song, ...chords.map((chord): Plan => ({ chord, section: 'bed' })), { chord: 'D', section: 'breath' }];
 }
 
 function planDefeat(): Plan[] {
-  // The song, and the last bar never comes: it falls instead to B minor and waits.
-  const song = ASH_SONG.slice(0, 8).map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead: 'guitar', octave: 0, pattern: 'sparse' }));
+  // The song, and the last bar never comes, as on the night of the Black Sun: it falls to B minor and waits.
+  const song = HEARTH_SONG.slice(0, 8).map((bar): Plan => ({ chord: bar.chord, section: 'song', melody: bar.melody, lead: 'guitar', octave: 0, pattern: 'sparse' }));
   return [...song, ...['Bm', 'G', 'Bm'].map((chord): Plan => ({ chord, section: 'breath' }))];
 }
 
 function planOmen(cycle: number): Plan[] {
-  // The tide: a long low swell, then the drone it leaves behind.
+  // The fires gutter: a long low swell, then the drone it leaves behind.
   if (cycle === 0) return [{ chord: 'D5', section: 'swell' }];
   return [{ chord: 'D5', section: 'drone' }, { chord: 'D5', section: 'drone' }];
 }
@@ -482,12 +485,12 @@ function plan(scene: Scene, cycle: number, random: Random): Plan[] {
 interface Style {
   tick: number;
   level: number;
-  colour: Colour;
+  manner: Manner;
   /** The tier the arrangement is played at: the table follows the board, elsewhere it is fixed. */
   tier: Tier;
   /** Six-eight rather than three-four. */
   compound: boolean;
-  /** The Omen's colour over the table: a low drone and glass in the pad. */
+  /** The Omen's manner over the table: a low drone and glass in the pad. */
   dark: boolean;
   ash: boolean;
 }
@@ -498,27 +501,27 @@ function styleOf(scene: Scene, live: Live): Style {
     case 'table': {
       const dark = scene.omen && !scene.beyond;
       const mood = moodOf(scene);
-      return { tick: MOODS[mood].tick * (dark ? 1.08 : 1), level: mood === 'final' ? 0.82 : dark ? 0.88 : 1, colour: COLOURS[scene.instrument], tier: live.tier, compound: false, dark, ash };
+      return { tick: MOODS[mood].tick * (dark ? 1.08 : 1), level: mood === 'final' ? 0.82 : dark ? 0.88 : 1, manner: MANNERS[scene.instrument], tier: live.tier, compound: false, dark, ash };
     }
     case 'workshop':
-      return { tick: scene.tender ? 0.3 : 0.25, level: scene.tender ? 0.58 : 0.74, colour: { ...PLAIN, pattern: scene.tender ? 'sway' : 'lilt', busy: scene.tender ? 'sway' : 'lilt' }, tier: scene.tender ? 0 : 1, compound: true, dark: false, ash };
+      return { tick: scene.tender ? 0.3 : 0.25, level: scene.tender ? 0.58 : 0.74, manner: { ...PLAIN, pattern: scene.tender ? 'sway' : 'lilt', busy: scene.tender ? 'sway' : 'lilt' }, tier: scene.tender ? 0 : 1, compound: true, dark: false, ash };
     case 'victory':
-      return { tick: 0.38, level: 1, colour: COLOURS[scene.instrument], tier: 3, compound: false, dark: false, ash: false };
+      return { tick: 0.38, level: 1, manner: MANNERS[scene.instrument], tier: 3, compound: false, dark: false, ash: false };
     case 'defeat':
-      return { tick: 0.48, level: 1, colour: { ...PLAIN, pattern: 'sparse', busy: 'sparse' }, tier: 0, compound: false, dark: false, ash: false };
+      return { tick: 0.48, level: 1, manner: { ...PLAIN, pattern: 'sparse', busy: 'sparse' }, tier: 0, compound: false, dark: false, ash: false };
     case 'omen':
-      return { tick: 0.5, level: 1, colour: PLAIN, tier: 0, compound: false, dark: true, ash: false };
+      return { tick: 0.5, level: 1, manner: PLAIN, tier: 0, compound: false, dark: true, ash: false };
     default:
-      return { tick: 0.4, level: 1.1, colour: PLAIN, tier: 1, compound: false, dark: false, ash: false };
+      return { tick: 0.4, level: 1.1, manner: PLAIN, tier: 1, compound: false, dark: false, ash: false };
   }
 }
 
 function render(scene: Scene, plan: Plan, live: Live, index: number, random: Random): Bar {
   const style = styleOf(scene, live);
-  const { colour, tier, ash } = style;
+  const { manner, tier, ash } = style;
   const chord = CHORDS[plan.chord];
   const notes: Note[] = [];
-  const bar = (section: string, humanize = colour.clockwork ? 0 : 0.007): Bar => ({ tick: style.tick, ticks: 6, notes, humanize, level: style.level, chord: plan.chord, section });
+  const bar = (section: string, humanize = manner.clockwork ? 0 : 0.007): Bar => ({ tick: style.tick, ticks: 6, notes, humanize, level: style.level, chord: plan.chord, section });
   const jitter = (cents: number) => (random() * 2 - 1) * cents;
   const lost = () => ash && random() < 0.22;
 
@@ -541,7 +544,7 @@ function render(scene: Scene, plan: Plan, live: Live, index: number, random: Ran
   const breath = plan.section === 'breath';
   const motto = plan.section === 'motto';
 
-  // The pad: a reed organ in the study and the Workshop, glass over an Omen.
+  // The pad: a reed organ, with glass over an Omen.
   if (!motto) {
     const pad = breath ? chord.tones.slice(0, 3) : chord.tones;
     pad.forEach((midi, i) => notes.push({
@@ -561,8 +564,8 @@ function render(scene: Scene, plan: Plan, live: Live, index: number, random: Ran
   }
 
   // The guitar.
-  const patternName: PatternName = plan.pattern ?? (motto || breath ? 'sparse' : tier >= 2 ? colour.busy : colour.pattern);
-  const counting = colour.counting && tier >= 1 && !breath && !motto;
+  const patternName: PatternName = plan.pattern ?? (motto || breath ? 'sparse' : tier >= 2 ? manner.busy : manner.pattern);
+  const counting = manner.counting && tier >= 1 && !breath && !motto;
   for (const [tick, parts, gain] of PATTERNS[patternName] as Pattern) {
     parts.forEach((part, k) => {
       if (lost()) return;
@@ -587,7 +590,7 @@ function render(scene: Scene, plan: Plan, live: Live, index: number, random: Ran
     notes.push({ voice: 'bass', midi: chord.root + 7 < chord.bass ? chord.root + 19 : chord.root + 7, at: 2, dur: 2, gain: 0.6, pan: -0.12, tone: 0.3, rank: 1 });
     notes.push({ voice: 'bass', midi: chord.root + 12, at: 4, dur: 2, gain: 0.55, pan: -0.12, tone: 0.3, rank: 1 });
   }
-  if (colour.clockwork && !breath && !motto) {
+  if (manner.clockwork && !breath && !motto) {
     for (const tick of [0, 2, 4]) notes.push({ voice: 'tick', midi: tick === 0 ? 96 : 91, at: tick, dur: 1, gain: tick === 0 ? 0.6 : 0.4, pan: 0.3, rank: 2 });
   }
 
@@ -606,20 +609,20 @@ function render(scene: Scene, plan: Plan, live: Live, index: number, random: Ran
       const warble = tier >= 4 ? 12 : plan.lead === 'glass' || plan.lead === 'reed' ? 5 : 0;
       const detune = ash ? jitter(12) : 0;
       const onStage = scene.kind === 'table' || scene.kind === 'victory' || motto;
-      if (onStage && colour.chorus && plan.lead === colour.lead) {
+      if (onStage && manner.chorus && plan.lead === manner.lead) {
         notes.push({ voice: plan.lead, midi, at, dur: len, gain: gain * 0.7, pan: -0.4, detune: detune - 7, tone: 0.6, warble, rank: 0 });
         notes.push({ voice: plan.lead, midi, at: at + 0.03, dur: len, gain: gain * 0.7, pan: 0.4, detune: detune + 7, tone: 0.6, warble, rank: 0 });
       } else {
-        notes.push({ voice: plan.lead, midi, at, dur: len, gain, pan: colour.mirror && onStage ? 0.3 : 0.12, detune, tone: 0.6, warble, rank: 0 });
+        notes.push({ voice: plan.lead, midi, at, dur: len, gain, pan: manner.mirror && onStage ? 0.3 : 0.12, detune, tone: 0.6, warble, rank: 0 });
       }
-      if (onStage && colour.mirror && plan.lead === colour.lead) {
+      if (onStage && manner.mirror && plan.lead === manner.lead) {
         const d = degreeOf(pitch);
         if (d != null) notes.push({ voice: plan.lead, midi: pitchOf(d - 2) + (plan.octave ?? 0), at: at + 0.02, dur: len, gain: gain * 0.6, pan: -0.3, detune, tone: 0.5, rank: 1 });
       }
-      if (onStage && colour.peal && plan.lead === colour.lead && sounded % 3 === 0) {
+      if (onStage && manner.peal && plan.lead === manner.lead && sounded % 3 === 0) {
         chord.tones.slice(1).forEach((tone, k) => notes.push({ voice: 'bell', midi: tone + 12, at: at + k * 0.08, dur: 4, gain: 0.3, pan: -0.3 + k * 0.3, rank: 2 }));
       }
-      if (onStage && colour.sparkle && plan.lead === colour.lead && len >= 2) {
+      if (onStage && manner.sparkle && plan.lead === manner.lead && len >= 2) {
         // The third harmonic, an octave and a fifth up; where that fifth is not in the key, two octaves.
         const fifth = degreeOf(midi + 19) != null;
         notes.push({ voice: 'chime', midi: midi + (fifth ? 19 : 24), at: at + 0.05, dur: len, gain: 0.28, pan: 0.35, rank: 2 });
@@ -637,7 +640,7 @@ function render(scene: Scene, plan: Plan, live: Live, index: number, random: Ran
 
   // The board resounding: a high voice holds a chord tone over every other bar, and the box glints.
   if (tier >= 3 && !breath && !motto) {
-    if (index % 2 === 0) notes.push({ voice: colour.lead === 'glass' ? 'glass' : 'chime', midi: chord.tones[3] + 12, at: 0, dur: 6, gain: 0.42, pan: -0.2, rank: 1 });
+    if (index % 2 === 0) notes.push({ voice: manner.lead === 'glass' ? 'glass' : 'chime', midi: chord.tones[3] + 12, at: 0, dur: 6, gain: 0.42, pan: -0.2, rank: 1 });
     notes.push({ voice: 'box', midi: chord.tones[1 + (index % 3)] + 24, at: 5, dur: 1, gain: 0.3, pan: 0.35, rank: 2 });
   }
   // Inexplicable: a run up the comb, warbling.
@@ -669,16 +672,16 @@ export function compose(scene: Scene, seed = Math.floor(Math.random() * 2 ** 32)
 }
 
 /**
- * An instrument's motto: the first and last bars of the song, played quickly in its own voice over one
- * strum, so choosing an instrument lets you hear it.
+ * A device's motto: the first and last bars of the song, played quickly in its own voice over one
+ * strum, so choosing a device lets you hear it.
  */
 export function motto(instrument: InstrumentId): Bar[] {
-  const colour = COLOURS[instrument];
+  const manner = MANNERS[instrument];
   const scene: Scene = { kind: 'victory', instrument, measure: 1, omen: false, beyond: false, tender: false };
   const random = seeded(9);
   const live: Live = { tier: 1, listening: false };
-  return [ASH_SONG[0], ASH_SONG[8]].map((song, i) => ({
-    ...render(scene, { chord: song.chord, section: 'motto', melody: song.melody, lead: colour.lead, octave: colour.octave, pattern: i === 0 ? 'strum' : undefined }, live, i, random),
+  return [HEARTH_SONG[0], HEARTH_SONG[8]].map((song, i) => ({
+    ...render(scene, { chord: song.chord, section: 'motto', melody: song.melody, lead: manner.lead, octave: manner.octave, pattern: i === 0 ? 'strum' : undefined }, live, i, random),
     tick: 0.17,
   }));
 }
