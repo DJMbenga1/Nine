@@ -3708,12 +3708,12 @@ body.debug-on .den-side { right: 276px; }
   --crown: polygon(0 calc(var(--step) * 2), 9% calc(var(--step) * 2), 9% var(--step), 21% var(--step), 21% 0, 79% 0, 79% var(--step), 91% var(--step), 91% calc(var(--step) * 2), 100% calc(var(--step) * 2), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
   position: relative;
   /*
-   * As wide as the wall between the shelf and the window, 620 of the room's 1600 (the room is drawn
-   * to cover the window: its scale is the larger of 100vw/1600 and 100vh/900), within the screen, and
-   * never so tall that it reaches far past the table's edge (340 of the room's 900 from the foot) onto
-   * the old board. The plaque is about 0.76 of its width tall.
+   * The plaque hangs on the wall and never reaches the table. It is 520 of the room's 1600 wide (the
+   * room is drawn to cover the window: its scale is the larger of 100vw/1600 and 100vh/900), within the
+   * screen, and short enough that, from its padding at the top (about 4vh), its foot stops at the
+   * room's 500, partway down the wainscot and 60 above the table's edge. It is about 0.76 of its width tall.
    */
-  width: min(94vw, max(38.75vw, 68.9vh), calc((100vh - max(21.25vw, 37.78vh) + 10px) / 0.76));
+  width: min(94vw, max(32.5vw, 57.78vh), calc((100vh - max(25vw, 44.44vh) - 4vh) / 0.76));
   container-type: inline-size;
   display: grid;
   justify-items: center;
