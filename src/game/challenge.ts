@@ -117,22 +117,22 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   sealed: {
     kind: 'sealed',
     name: 'Sealed Point',
-    effect: 'This point cannot be occupied, and no line through it can be completed while it is sealed. Its engravings remain and return when the Measure ends.',
+    effect: 'No stone can be placed or moved here, and no mill can form through this point while it is sealed. Its engravings are inactive until it opens or the Measure ends.',
   },
   severance: {
     kind: 'severance',
     name: 'Severance',
-    effect: 'Stones cannot slide along this connection. Placing is unaffected, and a line through it still scores.',
+    effect: 'Stones cannot slide along this groove. Placing is not affected, and a mill on a line through it still scores.',
   },
   dormant: {
     kind: 'dormant',
     name: 'Dormancy',
-    effect: 'A stone here can complete a mill but contributes nothing itself: no points, innate ability, inscription, engraving, multiplier, income, growth or extra activation. The rest of the mill scores as usual.',
+    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. The rest of the mill scores as usual.',
   },
   binding: {
     kind: 'binding',
     name: 'Binding',
-    effect: 'A stone placed or moved here cannot move away for the rest of the Measure. It scores as usual, and can still be destroyed.',
+    effect: 'A stone placed or moved here cannot move away for the rest of the Measure. It scores as usual, and an Ember here still burns out.',
   },
   insulated: {
     kind: 'insulated',
@@ -142,37 +142,37 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   fracture: {
     kind: 'fracture',
     name: 'Fracture',
-    effect: 'Once a stone has scored here, the point seals as soon as it is vacated, for the rest of the Measure.',
+    effect: 'Once a stone has scored here, the point seals as soon as it is empty, for the rest of the Measure.',
   },
   seal: {
     kind: 'seal',
     name: 'Seal',
-    effect: 'Closed until its condition is met. It then opens by itself for the rest of the Measure.',
+    effect: 'Closed until its condition is met. Then it opens by itself for the rest of the Measure.',
   },
   unstable: {
     kind: 'unstable',
     name: 'Instability',
-    effect: 'Seals after every third action and opens again after the next three. If a stone is standing here when it would seal, it waits until the stone leaves.',
+    effect: 'Seals after every third action and opens again after the next three. If a stone stands here when it would seal, it waits until the stone leaves.',
   },
   stained: {
     kind: 'stained',
     name: 'Stained Glass',
-    effect: 'A stone here takes the glass\'s color while it stands here; its own color returns when it leaves. A wild stone stays wild.',
+    effect: 'A stone here counts as the glass\'s color while it stands here, and is its own color again when it leaves. A wild stone stays wild.',
   },
   locked: {
     kind: 'locked',
     name: 'Color Lock',
-    effect: 'Only a stone of the lock\'s color, or a wild stone, may enter this point, by placing or moving. A stone already here is unaffected: it scores, resonates and keeps engravings as usual.',
+    effect: 'Only a stone of the lock\'s color, or a wild stone, may enter this point, by placing or moving. A stone already here is not affected: it scores, resonates and uses the point\'s engravings as usual.',
   },
   discord: {
     kind: 'discord',
     name: 'Discord',
-    effect: 'A stone cannot enter either end of this connection while the other end holds a stone of the same ordinary color. Wild stones are exempt. Stones can still slide along it, and resonance still crosses it.',
+    effect: 'A stone cannot enter either end of this groove while the other end has a stone of the same ordinary color. Wild stones are exempt. Stones can still slide along it, and resonance still crosses it.',
   },
   alternating: {
     kind: 'alternating',
     name: 'Alternation',
-    effect: 'Only a stone of the color the turn asks for, or a wild stone, may enter. The color turns red, blue, green after every action, discards included. A stone already here stays.',
+    effect: 'Only a stone of the color the dial shows, or a wild stone, may enter. The dial turns red, blue, green after every action, discards included. A stone already here is not moved.',
   },
 };
 
@@ -202,13 +202,13 @@ export interface SealDef {
 }
 
 export const SEAL_DEFS: Record<SealKind, SealDef> = {
-  crimson: { kind: 'crimson', name: 'Crimson Seal', condition: 'Complete a red mill.' },
-  azure: { kind: 'azure', name: 'Azure Seal', condition: 'Complete a blue mill.' },
-  jade: { kind: 'jade', name: 'Jade Seal', condition: 'Complete a green mill.' },
-  harmonic: { kind: 'harmonic', name: 'Harmonic Seal', condition: 'Complete a Linked Mill, a Bridge, or an Exchange onto a standing mill.' },
-  royal: { kind: 'royal', name: 'Royal Seal', condition: 'Complete two or more mills with one action.' },
-  ancient: { kind: 'ancient', name: 'Ancient Seal', condition: 'Complete a Restoration.' },
-  celestial: { kind: 'celestial', name: 'Celestial Seal', condition: 'Complete a Perfect Ring.' },
+  crimson: { kind: 'crimson', name: 'Crimson Seal', condition: 'Form a red mill.' },
+  azure: { kind: 'azure', name: 'Azure Seal', condition: 'Form a blue mill.' },
+  jade: { kind: 'jade', name: 'Jade Seal', condition: 'Form a green mill.' },
+  harmonic: { kind: 'harmonic', name: 'Harmonic Seal', condition: 'Form a Linked Mill, a Bridge, or an Exchange that joins a standing mill.' },
+  royal: { kind: 'royal', name: 'Royal Seal', condition: 'Form two or more mills with one action.' },
+  ancient: { kind: 'ancient', name: 'Ancient Seal', condition: 'Score a Restoration.' },
+  celestial: { kind: 'celestial', name: 'Celestial Seal', condition: 'Score a Perfect Ring.' },
   resonant: { kind: 'resonant', name: 'Resonant Seal', condition: 'Send resonance to at least two mills with one action.' },
 };
 

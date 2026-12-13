@@ -3,13 +3,16 @@ import { emptyBoard } from '../src/game/board';
 import { boardOf } from '../src/game/boards';
 import { AUSPICE_CONFIG, awake, drawAuspices, spend } from '../src/game/auspices';
 import { affectedPoints, clearMeasure, closedPoints } from '../src/game/challenge';
-import { AUSPICE_VALUES, BALANCE, PRICES } from '../src/game/defs';
+import { AUSPICE_VALUES, BALANCE, BALANCE_PRESETS, PRICES, useBalance } from '../src/game/defs';
 import {
   buyService,
   buyStock,
   challengeFor,
+  KEEPSAKES,
+  allStones,
   createRun,
   drawKeepsake,
+  meagreHand,
   leaveShop,
   moveStone,
   moveTargets,
@@ -228,6 +231,75 @@ describe('keepsakes', () => {
     }
     expect(tiers).toEqual(new Set(["uncommon", "rare", "legendary"]));
     expect(createRun(99, { keepsakes: false }).relics).toEqual([]);
+  });
+
+  it('leaves the quiet keepsakes out of the pool under Playtest 6, and keeps every tier varied', () => {
+    const quiet = BALANCE_PRESETS['playtest-6'].quietKeepsakes ?? [];
+    expect(quiet.length).toBeGreaterThan(0);
+    for (const id of quiet) expect(KEEPSAKES).toContain(id);
+    const drawn = new Set<string>();
+    for (let seed = 1; seed <= 600; seed++) drawn.add(drawKeepsake(seed));
+    for (const id of quiet) expect(drawn.has(id)).toBe(false);
+    for (const rarity of ['uncommon', 'rare', 'legendary'] as const) {
+      const left = KEEPSAKES.filter((id) => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id));
+      expect(left.length).toBeGreaterThanOrEqual(5);
+    }
+    // Playtest 5 still draws from the whole pool, and the rarity roll is the same under both.
+    useBalance('playtest-5');
+    try {
+      const old = new Set<string>();
+      for (let seed = 1; seed <= 600; seed++) old.add(drawKeepsake(seed));
+      expect(quiet.some((id) => old.has(id))).toBe(true);
+    } finally {
+      useBalance('playtest-6');
+    }
+  });
+});
+
+describe('the opening redraw', () => {
+  const hand = (...colors: Stone['color'][]) => colors.map((color, index) => stone({ id: `h${index}`, color }));
+  const bag = (red: number, blue: number, green: number) => [
+    ...Array.from({ length: red }, (_, i) => stone({ id: `r${i}`, color: 'red' })),
+    ...Array.from({ length: blue }, (_, i) => stone({ id: `b${i}`, color: 'blue' })),
+    ...Array.from({ length: green }, (_, i) => stone({ id: `g${i}`, color: 'green' })),
+  ];
+
+  it('calls a hand meagre only when no two of its stones could share a mill', () => {
+    // A 7/3/2 bag: the two greens can never make a mill of their own.
+    expect(meagreHand(hand('green', 'green', 'red', 'blue'), bag(7, 3, 2))).toBe(true);
+    expect(meagreHand(hand('red', 'red', 'blue', 'green'), bag(7, 3, 2))).toBe(false);
+    expect(meagreHand(hand('green', 'green', 'red', 'prismatic'), bag(7, 3, 2))).toBe(false);
+    // Four stones in three colors always share one: in a 4/4/4 bag no hand is meagre.
+    expect(meagreHand(hand('red', 'blue', 'green', 'red'), bag(4, 4, 4))).toBe(false);
+  });
+
+  it('deals a meagre first hand once more, from the seed alone, under Playtest 6', () => {
+    let redrawn = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const run = createRun(seed, { keepsakes: false });
+      const again = createRun(seed, { keepsakes: false });
+      expect(again.hand.map((s) => s.id)).toEqual(run.hand.map((s) => s.id));
+      useBalance('playtest-5');
+      let first: GameState;
+      try {
+        first = createRun(seed, { keepsakes: false });
+      } finally {
+        useBalance('playtest-6');
+      }
+      const pool = allStones(first);
+      if (meagreHand(first.hand, pool)) {
+        redrawn += 1;
+        expect(run.hand.map((s) => s.id)).not.toEqual(first.hand.map((s) => s.id));
+      } else {
+        expect(run.hand.map((s) => s.id)).toEqual(first.hand.map((s) => s.id));
+        expect(run.bag.map((s) => s.id)).toEqual(first.bag.map((s) => s.id));
+      }
+      // The deal never touches the Attempt's own stream: every later shuffle is as it was.
+      expect(run.rng).toEqual(first.rng);
+    }
+    // Rare by design: about one Attempt in forty.
+    expect(redrawn).toBeGreaterThan(0);
+    expect(redrawn).toBeLessThan(40);
   });
 });
 

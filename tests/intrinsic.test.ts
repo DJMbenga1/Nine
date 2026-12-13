@@ -223,7 +223,7 @@ describe('intrinsic stones', () => {
     ]);
     expect(scored.points).toBe(50);
     expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
-    expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Retrigger'))).toHaveLength(2);
+    expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(2);
 
     const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marked[1] = ['empowered'];
@@ -383,6 +383,8 @@ describe('intrinsic stones', () => {
         board: { 0: ids[0], 1: ids[1] },
         actions: 3,
         target: 100000,
+        // No keepsake: the seed's own would change what a plain mill scores.
+        relics: [],
       });
       const placed = placeStone(state, state.hand.findIndex((entry) => entry.id === ids[2]), 2);
       expect(placed.ok).toBe(true);

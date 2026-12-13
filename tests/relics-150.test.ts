@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RELIC_DEFS } from '../src/game/defs';
 import { buyService, createRun, discardStone, leaveShop, moveStone, moveTargets, placeStone, previewPlace, setTarget, temporaryWilds } from '../src/game/game';
 import type { Color, GameState, RelicId } from '../src/game/types';
+import { evaluateTransition } from '../src/game/scoring';
 import { asOrdinary, stone } from './helpers';
 
 function run(...relics: RelicId[]): GameState {
@@ -24,6 +25,20 @@ describe('the expanded relic pool', () => {
     expect([104, 312]).toContain(result.score?.points);
     expect(result.state.money).toBe(state.money + 4);
     expect(result.state.relicGrowth?.pilgrim).toBe(6);
+  });
+
+  it('rolls the Gambler\'s ×3 about one time in three, the same way every time', () => {
+    const roll = (rollSeed: number) => evaluateTransition({
+      board: [stone({ id: 'a' }), stone({ id: 'b' }), stone({ id: 'c' }), ...Array(21).fill(null)],
+      previousCompleted: [], scoredLines: [], relics: ['gambler'], millUpgrade: 0, firstMillScored: true,
+      action: 'place', movedStoneId: null, rollSeed,
+    }).mills[0]?.factor;
+    const rolls = Array.from({ length: 600 }, (_, seed) => roll(seed + 1));
+    expect(new Set(rolls)).toEqual(new Set([1, 3]));
+    const triples = rolls.filter((factor) => factor === 3).length / rolls.length;
+    expect(triples).toBeGreaterThan(0.27);
+    expect(triples).toBeLessThan(0.4);
+    expect(rolls.map((_, seed) => roll(seed + 1))).toEqual(rolls);
   });
 
   it('spends a jump or rotation only on a special slide', () => {

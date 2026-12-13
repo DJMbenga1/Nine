@@ -10,33 +10,77 @@ Ninefold is an ancient practice of arranging peculiar stones into geometrical fo
 
 A powerful combination is a discovery, never a cheat or an exploit. Mechanics are phenomena that practitioners are still trying to understand.
 
-The world is suggested, not explained: no kingdoms, timelines, named gods, villains, chosen ones or orders. Objects, the Shopkeeper, and the occasional historical note carry it. The deeper nature of the practice stays open. `src/lore.ts` holds the opening text, the three traditions and all flavor text.
+Ninefold shares its world with Wrenhaven. The study and the Workshop are two storeys of one house on Candle Street, in the harbor town of Wrenhaven, in the autumn of 1892. Under the town something sleeps, and the practice began, as far as Wrenhaven is concerned, as a way of keeping it asleep. None of that is told outright: objects, the Shopkeeper, the Omens and the occasional historical note carry it, a piece at a time, and the deeper a thing is, the more it may say. `docs/lore.md` is the canon every line keeps to, with the tiers of what each kind of text may say. There are still no kingdoms, villains or chosen ones, and none of Wrenhaven's horrors appear by name. `src/lore.ts` holds the opening text, the three traditions and all flavor text.
 
-## Terminology
+## The language of the table
 
-Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `den`, `trader`).
+One word for each thing, and one meaning for each word. The player should always know exactly what a rule does, where a stone is, and where money comes from and goes. `src/terms.ts` is the vocabulary: the Codex prints it as its Terms page, and `tests/language.test.ts` reads every rule in the game against it.
 
-| Concept | Say |
-|---|---|
-| The game and the practice | Ninefold |
-| The player | the practitioner |
-| A run | an Attempt (New Attempt) |
-| A round | a Measure (Measure III) |
-| Boss encounter / final boss | an Omen (Lesser, Greater) / the Final Omen |
-| Board obstacle | an Affliction |
-| Closed point / broken connection / unlockable barrier | Sealed Point / Severance / Seal (Crimson Seal, Royal Seal) |
-| A disabled relic or ability | inactive during the Omen ("Inactive during The Hollow."), never broken, lost or destroyed |
-| The shop | the Workshop |
-| The shop's owner | the Shopkeeper |
-| The shop's one-job tray | Services |
-| Stone enhancement / point enhancement | Inscription / Engraving |
-| Formation upgrade / proficiency | Study / Mastery |
-| Formation reference | the Formation Ledger |
-| Knowledge and help | the Codex |
-| Money | the purse |
-| Endless mode | Beyond the Ninth |
+Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `den`, `trader`, `instrument`, `intrinsic`, `collection`).
 
-Keep the plain words: stone, mill, color (red, blue, green, prismatic), score, target, actions, hand, bag, resonance, base value, multiplier, rarity, relic, instrument, board, point. Capitalise Attempt, Measure, Workshop, Shopkeeper, Codex, Omen and the Formation Ledger. Never call the board a dial, a machine or a calculating instrument.
+| Concept | Say | Never say |
+|---|---|---|
+| The game and the practice | Ninefold | |
+| The player | the practitioner | |
+| A run | an Attempt (New Attempt) | run |
+| A round | a Measure (Measure III) | round |
+| Reaching a Measure's target | complete the Measure | keep, clear, win, pass |
+| Running out of actions short of the target | the Measure fails | |
+| Where stones wait to be drawn | the bag | |
+| Every stone the practitioner owns | your stones, the stones you own | collection |
+| Stones drawn and not yet played | your hand | |
+| Stones discarded this Measure | the discard pile | set aside |
+| An Ember that has scored and left | burnt out | spent, ashes |
+| Money | the purse; amounts as $3 | money held, dollars |
+| Money coming in | earn $3 | gain, receive, recover, refund, get, pay you |
+| Money going out | a price, paid from your purse | |
+| An action coming in | gain an action | refund, grant, give back, return |
+| One placement, move or discard | an action | turn |
+| Putting a stone from the hand on a point | place | play, set down |
+| Shifting a stone already on the board | move (a slide, glide, swap, jump or crossing) | |
+| Three points in a row | a line | |
+| The cut between two neighboring points | a groove | connection |
+| Three stones of one color on a line | a mill | |
+| Making a mill that was not there before | form a mill | complete a line, complete a mill |
+| A mill on the board now | a standing mill | completed mill |
+| A mill the action itself formed | a direct mill | |
+| A stone's own worth | base value; +5 base value | permanent value, stored value |
+| What one stone adds to its mill | the stone's points | contribution |
+| A stone counted again in the same mill | scores again | activates, retriggers |
+| Red, blue, green | the ordinary colors | |
+| Counts as any color | wild | |
+| What a stone is (Gold, Ruby, Ember...) | its nature; the nature's ability | innate type, innate ability, intrinsic |
+| A stone whose nature is Stone | a plain Stone | |
+| A mark cut into a stone | an inscription; uninscribed | enhancement, Ordinary |
+| A mark cut into a point | an engraving; the stone on this point | occupying stone |
+| A point's mark for one Measure | an Auspice (used up once it acts) | spent |
+| Boss encounter / final boss | an Omen (Lesser, Greater) / the Final Omen | |
+| Board obstacle | an Affliction | |
+| Closed point / cut groove / unlockable barrier | Sealed Point / Severance / Seal (Crimson Seal, Royal Seal) | |
+| A disabled relic or ability | inactive during the Omen ("Inactive during The Hollow."), never broken, lost or destroyed | suppressed, silenced, disabled |
+| Gaining a relic | when you gain this relic | on arrival |
+| The relics' place | the rack beside the board | kept beside your board |
+| The instrument chosen with the board | the device | instrument |
+| The shop | the Workshop | shop |
+| The shop's owner | the Shopkeeper | |
+| The shop's one-job tray | Services | |
+| Stone enhancement / point enhancement | Inscription / Engraving | |
+| Formation upgrade / proficiency | Study / Mastery | |
+| Formation reference | the Formation Ledger | |
+| Knowledge and help | the Codex | |
+| Endless mode | Beyond the Ninth | endless |
+
+**Words a rule never uses.** *Held, hold, holds, kept, keep, keeps*: they say that something is somewhere without saying where. Name the place (in your bag, in your hand, on the board, in your purse) or the effect (it lasts for the Attempt, it stays on the point, nothing is lost). The same goes for flavor and the Shopkeeper, where a plainer verb is nearly always better.
+
+**Shapes of a rule.** Rules follow a few fixed shapes, so that two relics that do similar things read alike:
+- A flat bonus: "Each direct mill gains +30 points."
+- A multiplier: "A direct mill scores ×2 when..."; one stone: "...triples its own points."
+- Growth: "...gains +5 base value." Base value always lasts for the Attempt, so a rule does not say "permanently" of it. A bonus that grows for the rest of the Attempt says so: "adds +2 to every later direct mill, for the rest of the Attempt."
+- Money: "Earn $2 when..." Actions: "Gain 1 action when..."; at the start: "Begin each Measure with 1 extra action."
+- Timing words are exact: "each Measure", "once a Measure", "this Measure", "for the rest of the Attempt", "when you complete a Measure", "when you gain this relic".
+- Counts in rules are numerals (+2, 3 actions, $4); the Codex's prose may spell small counts out.
+
+Keep the plain words: stone, mill, color (red, blue, green, prismatic), score, target, actions, hand, bag, resonance, base value, multiplier, rarity, relic, device, board, point. Capitalise Attempt, Measure, Workshop, Shopkeeper, Codex, Omen and the Formation Ledger. Never call the board a dial, a machine or a calculating instrument. Spelling is American throughout what the player reads: color, neighbor, center, gray, practiced.
 
 ## Writing
 
@@ -106,7 +150,7 @@ In the Workshop the Shopkeeper holds up a curio case on the counter, and everyth
 
 ## Stones
 
-A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the centre tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone keeps the centre for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby. A stone shows at most four inscription marks; with more, three are drawn and the fourth place carries a count ("+3"), so a stone never looks as if it has fewer than it does. Inspection lists every one. A stone whose nature or inscriptions an Omen silences keeps every mark, greyed and unlit, never removed.
+A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the center tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone leaves the center for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby. A stone shows at most four inscription marks; with more, three are drawn and the fourth place carries a count ("+3"), so a stone never looks as if it has fewer than it does. Inspection lists every one. A stone whose nature or inscriptions an Omen makes inactive still shows every mark, grayed and unlit, never removed.
 
 ## Relics
 
@@ -114,9 +158,9 @@ Each relic has its own drawing on a brass medallion, in the shared sigil grammar
 
 ## Boards and instruments
 
-Each board is its own object with the exact geometry of its rules: the Classic plain and worn, the Weaver threaded, the Nexus with a collar at its centre, the Labyrinth layered and small-hearted, the Ascetic bare, the Fractured cracked at its margins with true Severances drawn only where the rules break a line.
+Each board is its own object with the exact geometry of its rules: the Classic plain and worn, the Weaver threaded, the Nexus with a collar at its center, the Labyrinth layered and small-hearted, the Ascetic bare, the Fractured cracked at its margins with true Severances drawn only where the rules break a line.
 
-Each instrument has a recognisable silhouette in brass, glass or wood, one small idle motion ticked rather than smooth, and a larger one when its ability fires.
+Each instrument has a recognizable silhouette in brass, glass or wood, one small idle motion ticked rather than smooth, and a larger one when its ability fires.
 
 ## Motion
 
@@ -151,4 +195,4 @@ Omens are unexplained phenomena, not monsters, and the Afflictions are their sma
 - In an Attempt the rule speaks only of what is in play: its own instrument ("The Reckoner adds half of what it knows…"), the relics, inscriptions, engravings and natures it owns, the formations it has studied. Where an Omen has nothing of yours to touch, say so ("Every relic is inactive. You have none at present."). The Codex and this bible keep the plain rule for every Attempt.
 - Say what is silenced and that it remains: "Inactive during The Hollow.", "Intrinsic ability suppressed by The Black Sun.", "Effective mastery: Level 1 during The False Geometry." Nothing is lost, broken or destroyed.
 - Under an Omen the candle burns a little lower, the corners darken and a faint copy of the sign lies on the table. No jumpscares, no flashing, nothing that hides the board.
-- The Shopkeeper recognises the markings and is sincerely curious about them, never ominous and never sarcastic. Before the Final Omen he is tender; after an Omen is overcome he is delighted.
+- The Shopkeeper recognizes the markings and is sincerely curious about them, never ominous and never sarcastic. Before the Final Omen he is tender; after an Omen is overcome he is delighted.

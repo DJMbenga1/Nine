@@ -87,7 +87,7 @@ describe('the Omen signs', () => {
 describe('what an Omen silences is written beside it', () => {
   it('uses the brief\'s own wording for inactive things', () => {
     expect(relicNote(omenMeasure('hollow', 9))).toBe('Inactive during The Hollow.');
-    expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Intrinsic ability suppressed by The Black Sun.');
+    expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Ability inactive during The Black Sun.');
     expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: level I during The False Geometry\. Studied: level III\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
     expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
@@ -107,7 +107,7 @@ describe('what an Omen silences is written beside it', () => {
 
   it('names The Pale Stone\'s chosen nature', () => {
     const pale = prepareMeasure({ seed: 7, boardId: 'classic', enabled: true, schedule: [], pale: 'ember', combinedFrom: null }, 3, { omens: ['pale-stone'] });
-    expect(natureNote(pale, 'ember')).toBe('Intrinsic ability suppressed by The Pale Stone.');
+    expect(natureNote(pale, 'ember')).toBe('Ability inactive during The Pale Stone.');
     expect(natureNote(pale, 'ruby')).toBeNull();
     expect(challengeSummary(pale).lines[0].text).toMatch(/Ember/);
   });
@@ -261,7 +261,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     expect(BALANCE.hollowNinthTarget).toBeLessThan(targetForRound(9));
     expect(omenRule('hollow', null, ctx)).toBe(`Every relic is inactive. You have none at present. When it falls on the Ninth, that Measure's target is ${BALANCE.hollowNinthTarget} instead of ${targetForRound(9)}.`);
     expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
-    expect(omenRule('erasure', null, ctx)).toBe('Every acquired inscription is inactive. None of your stones carries one at present.');
+    expect(omenRule('erasure', null, ctx)).toBe('Every inscription is inactive. None of your stones has one at present.');
     expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Ruby at present.');
   });
 

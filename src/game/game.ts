@@ -17,6 +17,7 @@ import {
 } from './challenge';
 import {
   BASE_VALUE,
+  LAPIDARY_GROWTH,
   ENGRAVING_DEFS,
   ENGRAVING_IDS,
   FORMATION_IDS,
@@ -176,8 +177,9 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
 const KEEPSAKE_STREAM = 0x4b33e;
 
 // Opt in only relics with a first-Measure play, including those that supply their own stone.
-// New Workshop relics must earn a place here independently of their rarity.
-const starters: readonly RelicId[] = [
+// New Workshop relics must earn a place here independently of their rarity. A balance can leave
+// some out again (`quietKeepsakes`).
+export const KEEPSAKES: readonly RelicId[] = [
   'ouroboros', 'architects-seal', 'isolation', 'threefold-pact', 'the-tripod',
   'second-life', 'gilded-lineage', 'ancient-foundation', 'the-junction', 'the-collector',
   'the-hoarder', 'monochrome', 'the-pendulum', 'the-pawnbroker', 'the-curator',
@@ -199,7 +201,8 @@ const starters: readonly RelicId[] = [
 export function drawKeepsake(seed: number): RelicId {
   const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
   const rarity = roll.value < 65 ? 'uncommon' : roll.value < 95 ? 'rare' : 'legendary';
-  const pool = starters.filter(id => RELIC_DEFS[id].rarity === rarity);
+  const quiet = BALANCE.quietKeepsakes ?? [];
+  const pool = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id));
   return pool[nextInt(roll.rng, pool.length).value];
 }
 
@@ -1367,6 +1370,32 @@ function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index:
   return { rng: drawn.rng, index: weights.length - 1 };
 }
 
+/** Salt for the opening redraw's own stream: the seed alone decides it, and later shuffles are untouched. */
+const OPENING_STREAM = 0x0be4d;
+
+/**
+ * True when no two stones of the hand could stand in one mill: no ordinary color with three or more
+ * stones in the bag has two in the hand. A wild stone joins any color.
+ */
+export function meagreHand(hand: readonly Stone[], pool: readonly Stone[]): boolean {
+  const wild = hand.filter((stone) => stone.color === 'prismatic').length;
+  return COLORS.every((color) => {
+    if (pool.filter((stone) => stone.color === color || stone.color === 'prismatic').length < 3) return true;
+    return hand.filter((stone) => stone.color === color).length + wild < 2;
+  });
+}
+
+/**
+ * Measure I's hand, dealt once more from its own stream when the first one is meagre. A stone set
+ * aside for the hand (a keepsake's) stays in it. The second deal stands, whatever it holds.
+ */
+function redrawOpening(seed: number, order: readonly Stone[], kept: readonly string[], hold: number): Stone[] {
+  if (!meagreHand(order.slice(0, hold), order)) return [...order];
+  const fixed = order.filter((stone) => kept.includes(stone.id));
+  const again = shuffle(streamOf(seed >>> 0, OPENING_STREAM), order.filter((stone) => !kept.includes(stone.id)));
+  return [...fixed, ...again.items];
+}
+
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   const geometry = boardOf(state.boardId);
   const everything = allStones(state);
@@ -1395,6 +1424,9 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const hold = Math.max(1, BALANCE.handSize + rules.hand + Number(relics.includes('satchel')));
+  const dealt = state.round === 1 && !state.endless && BALANCE.openingRedraw
+    ? redrawOpening(state.seed, shuffled.items, kept, hold)
+    : shuffled.items;
   const plainActions = relics.includes('common-man') ? Math.floor(everything.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
   const carry = state.phase === 'shop'
     ? (state.relics.includes('offering') && state.shop?.visit?.served.includes('cull') ? 3 : 0)
@@ -1424,8 +1456,8 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     target: publish(toBig(targetExact)),
     targetExact,
     rng: shuffled.rng,
-    bag: shuffled.items.slice(hold),
-    hand: shuffled.items.slice(0, hold),
+    bag: dealt.slice(hold),
+    hand: dealt.slice(0, hold),
     discard: [],
     ashes: [],
     board: emptyBoard(geometry),
@@ -2339,7 +2371,7 @@ function standing(state: GameState, board: readonly (Stone | null)[]): number[] 
 function applyScore(state: GameState, score: ActionScore): GameState {
   const remembered = rememberScore(state.memory, score);
   if (score.mills.length === 0) {
-    // Points with no mill scored, such as The Broken Circle's: the score rises and nothing else is counted.
+    // Points with no mill scored, such as The Broken Chain's: the score rises and nothing else is counted.
     const loose = toBig(score.exact || score.points);
     const purse = score.money.reduce((sum, entry) => sum + entry.amount, 0);
     if (loose <= 0n && purse === 0) return { ...state, memory: remembered };
@@ -3013,7 +3045,6 @@ function inherit(state: GameState, stone: Stone): Stone {
 }
 
 /** The Lapidary: base value an inscribed stone gains. */
-const LAPIDARY_GROWTH = 15;
 
 function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {
   const cut = inscribe(stone, type);

@@ -80,7 +80,7 @@ describe('the playtest targets and base actions', () => {
   it('are the tables the build was asked for', () => {
     expect(BALANCE.targets).toEqual(TARGETS);
     expect(BALANCE.actions).toEqual(ACTIONS);
-    expect(balanceId).toBe('playtest-5');
+    expect(balanceId).toBe('playtest-6');
     expect(BALANCE.hollowNinthTarget).toBe(HOLLOW);
     for (let round = 1; round <= 9; round++) {
       expect(targetForRound(round)).toBe(TARGETS[round - 1]);
@@ -324,7 +324,7 @@ describe('balance presets', () => {
 
 describe('the Reckoner\'s carry cap', () => {
   it('says so in its rule', () => {
-    expect(INSTRUMENT_DEFS.reckoner.ability).toBe('The first time each formation scores in a Measure adds 5 points to every later mill. At most 20 of those points carry into the next Measure.');
+    expect(INSTRUMENT_DEFS.reckoner.ability).toBe('The first time each formation scores in a Measure, every later mill gains +5 points. Up to +20 of that carries into the next Measure.');
   });
 
   it('is 20, and can be switched off', () => {

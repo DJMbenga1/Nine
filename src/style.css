@@ -3657,6 +3657,7 @@ body.debug-on .den-side { right: 276px; }
 .c-art .codex-omen.unknown .o-line, .c-art .codex-omen.unknown .o-faint { stroke: var(--umber); opacity: 0.45; }
 .c-art .codex-omen.unknown .o-dark { fill: none; stroke: var(--umber); opacity: 0.45; }
 .codex-sub small { font-family: var(--text); font-size: 13px; letter-spacing: 0; color: var(--umber); margin-left: 6px; }
+.c-entry.c-term { grid-template-columns: 1fr; padding: 6px 0; }
 .c-entry h4 { margin: 0 0 2px; font-family: var(--display); font-size: 17px; font-weight: 400; letter-spacing: 0.03em; color: var(--lacquer); }
 .c-entry h4 small { margin-left: 4px; font-family: var(--text); font-size: 13px; font-style: italic; letter-spacing: 0; color: var(--umber); }
 .page.single .c-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.4; }

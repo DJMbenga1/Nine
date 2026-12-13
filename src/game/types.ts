@@ -613,9 +613,9 @@ export interface RoundMemory {
   charted?: number;
   /** Actions bought with The Silver Purse this Measure. */
   bought?: number;
-  /** Each line's last direct score this Measure, exact: The Broken Circle reads it. */
+  /** Each line's last direct score this Measure, exact: The Broken Chain reads it. */
   lastDirect?: string[];
-  /** Lines The Broken Circle has already paid for this Measure. */
+  /** Lines The Broken Chain has already paid for this Measure. */
   dismantled?: number[];
   /** The Chromatic Testament: the colors of the current run of scoring actions. */
   testament?: OrdinaryColor[];
@@ -908,7 +908,7 @@ export interface GameState {
    * inscribed or polished there. Cleared when the Measure begins.
    */
   reserved?: string[];
-  /** The Palimpsest: the ordinary colors each line has scored with since it was gained, by line id. */
+  /** The Scraped Leaf: the ordinary colors each line has scored with since it was gained, by line id. */
   lineColors?: OrdinaryColor[][];
   /** The Living Board's choice, made when a Measure is kept and read when the next begins. */
   living?: LivingBoard | null;
@@ -1086,7 +1086,7 @@ export interface ScoreAftermath {
   testament?: OrdinaryColor[];
   lastDirect?: string[];
   dismantled?: number[];
-  /** The Palimpsest's record after this action, for the whole Attempt. */
+  /** The Scraped Leaf's record after this action, for the whole Attempt. */
   lineColors?: OrdinaryColor[][];
 }
 

@@ -2,56 +2,56 @@
 
 The pool now holds 51 Common, 63 Uncommon, 49 Rare and 17 Legendary relics. Each of the thirty additions changes a rule rather than adding points to one. Common relics reward a behavior. Uncommon relics encourage a strategy. Rare relics enable a build. Legendary relics rewrite a rule.
 
-Seventeen of them can help in the first Measure, so they joined the keepsake pool. It now holds 36 Uncommon, 33 Rare and 12 Legendary relics, and the keepsake rarity roll (65/30/5) is unchanged. An old seed can draw a different keepsake within the same tier. No relic can be sold: none of these adds a way to.
+Seventeen of them can help in the first Measure, so they joined the keepsake pool. It now holds 36 Uncommon, 33 Rare and 12 Legendary relics; under the default balance (Playtest 6) its fifteen quiet keepsakes stay in the Workshop, which leaves 29, 27 and 10. None of the seventeen is quiet. The keepsake rarity roll (65/30/5) is unchanged. An old seed can draw a different keepsake within the same tier. No relic can be sold: none of these adds a way to.
 
 ## The thirty
 
 | Relic | Rarity | Price | Rule |
 | --- | --- | ---: | --- |
-| The Tallow Candle | Common | $5 | The first placement each Measure that lands on an unspent Auspice and scores nothing gives back its action. |
-| The Copper Nail | Common | $5 | A stone that scores in its second different line in a Measure permanently gains 10 base value. Once per stone each Measure. |
-| The Overflowing Chalice | Common | $5 | When a Measure is kept, earn $1 for every 25% by which its score passes the target, up to $4. |
-| The Ashen Coin | Common | $5 | The first direct mill each Measure that runs through an afflicted point or connection scores ×2. |
-| The Worn Sandal | Common | $5 | A stone that slides and scores nothing carries 40 points toward its next direct mill, up to 120. Spent when it scores; cleared each Measure. |
-| The Wax Seal | Common | $5 | The first Seal opened naturally each Measure grants two actions. |
-| The Unfinished Work | Uncommon | $7 | Once per Measure, after an action breaks a standing mill without scoring, gain two actions if your next action completes a different mill. |
-| The Copper Crucible | Uncommon | $7 | When you cull an inscribed stone in the Workshop, move one of its inscriptions to another stone that does not already carry it. |
-| The Cartographer | Uncommon | $7 | A mill whose two end points have not been part of a scoring mill this Measure grants an action. Twice per Measure. |
-| The Open Book | Uncommon | $7 | The next three stones in your bag are always shown. Once per Measure, set them in any order. |
-| The Silver Purse | Uncommon | $7 | During a Measure, buy an action for $3, and a second for $6. Twice per Measure. |
-| The Broken Circle | Uncommon | $7 | The first time each standing mill is broken by a slide in a Measure, gain half of its last direct score. Its stones do not activate. |
-| The Retort | Uncommon | $7 | Once per Measure, return a movable stone from the board to your hand without spending an action, even past your hand size. |
-| The Wandering Sigil | Uncommon | $7 | Once per Workshop visit, move one of your engravings to a point without one. |
-| The Second Sun | Rare | $10 | Each Auspice can wake a second time, for a different line through its point that meets its requirement. |
-| The Black Key | Rare | $10 | Once per Measure, lift one Affliction from a point or connection without spending an action. An Omen's own rule cannot be lifted. |
-| The Chromatic Testament | Rare | $10 | When three scoring actions in a row each score a different single ordinary color, every stone in the third action's direct mills activates once more. Actions that score nothing do not break the run. |
-| The Self-Cutting Burin | Rare | $10 | Once per Measure, when you complete a mill holding an engraved point, you may copy one of its engravings onto an unengraved point of that mill for good. |
-| The Lodestone | Rare | $10 | Once per Measure, for one action, exchange a stone in your hand with a movable stone on the board. The incoming stone must be allowed on that point. |
-| The Palimpsest | Rare | $10 | Each line remembers every ordinary color it has scored since you gained this. A line remembering two colors scores ×2; three colors, ×4. |
-| The Procession | Rare | $10 | Once per Measure, for one action, slide two adjacent stones one step together along their straight line. Mills are counted after both have moved. |
-| The Sacrificial Altar | Rare | $10 | Once per Measure, discard a stone of a standing mill's color to score that mill again at once, stones and all. |
-| The Unclosed Door | Rare | $10 | Reaching the target keeps the Measure but no longer ends it. Play on until you end it or your actions run out. |
+| The Tallow Candle | Common | $5 | Gain 1 action when a placement on an Auspice that is not yet used up scores nothing. Once a Measure. |
+| The Copper Nail | Common | $5 | A stone that scores in a second different line in one Measure gains +10 base value. Once a Measure for each stone. |
+| The Overflowing Chalice | Common | $5 | When you complete a Measure, earn $1 for every 25% by which its score passes the target, up to $4. |
+| The Ashen Coin | Common | $5 | The first direct mill each Measure that runs through an afflicted point or groove scores ×2. |
+| The Worn Sandal | Common | $5 | When a stone slides and scores nothing, its next direct mill gains +40 points, adding up to +120. The bonus is used when the stone scores and lost when the Measure ends. |
+| The Wax Seal | Common | $5 | Gain 2 actions when you open a Seal by meeting its condition. Once a Measure. |
+| The Unfinished Work | Uncommon | $7 | Once a Measure, when an action breaks a standing mill and scores nothing, gain 2 actions if your next action forms a different mill. |
+| The Copper Crucible | Uncommon | $7 | When you cull an inscribed stone in the Workshop, move one of its inscriptions to another of your stones that lacks it. |
+| The Cartographer | Uncommon | $7 | Gain 1 action when you form a mill whose two end points have not been in a scoring mill this Measure. Twice a Measure. |
+| The Open Book | Uncommon | $7 | The next 3 stones in your bag are always shown. Once a Measure, put them in any order. |
+| The Silver Purse | Uncommon | $7 | Twice a Measure, buy 1 action during the Measure: the first for $3, the second for $6. |
+| The Broken Chain | Uncommon | $7 | When a slide breaks a standing mill, score half of what that mill last scored as a direct mill. Its stones do not score. Once a Measure for each mill. |
+| The Retort | Uncommon | $7 | Once a Measure, take a movable stone from the board back into your hand, even past your hand size. This uses no action. |
+| The Wandering Sigil | Uncommon | $7 | Once each visit to the Workshop, move one of your engravings to a point without one. |
+| The Second Sun | Rare | $10 | Each Auspice can act a second time, for a different line through its point that meets its requirement. |
+| The Black Key | Rare | $10 | Once a Measure, lift one Affliction from a point or groove. This uses no action. An Omen's own rule cannot be lifted. |
+| The Chromatic Testament | Rare | $10 | When 3 scoring actions in a row each score a different single ordinary color, every stone in the third action's direct mills scores again. Actions that score nothing do not break the run. |
+| The Self-Cutting Burin | Rare | $10 | Once a Measure, when you form a mill with an engraved point, you may copy one of its engravings onto an unengraved point of that mill for the rest of the Attempt. |
+| The Lodestone | Rare | $10 | Once a Measure, for 1 action, exchange a stone in your hand with a movable stone on the board. The stone from your hand must be allowed on that point. |
+| The Scraped Leaf | Rare | $10 | Each line remembers every ordinary color it has scored since you gained this relic. A mill on a line that remembers 2 colors scores ×2; 3 colors, ×4. |
+| The Procession | Rare | $10 | Once a Measure, for 1 action, slide two neighboring stones one step together along their line. Mills are counted after both have moved. |
+| The Sacrificial Altar | Rare | $10 | Once a Measure, discard a stone of a standing mill's color to score that mill again at once, stones and all. |
+| The Unclosed Door | Rare | $10 | Reaching the target completes the Measure but no longer ends it. Play on until you end it or your actions run out. |
 | The Invisible Thread | Legendary | $15 | Standing mills of the same ordinary color carry resonance to one another as if they shared a stone. |
-| The Living Board | Legendary | $15 | When a Measure is kept, choose a standing mill to keep. Its three stones begin the next Measure on their points instead of in the bag. |
+| The Living Board | Legendary | $15 | When you complete a Measure, choose a standing mill. Its 3 stones begin the next Measure on their points instead of in the bag. |
 | The Empty Seat | Legendary | $15 | Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half. |
-| The Alchemical Marriage | Legendary | $15 | In a direct mill of three different innate types, each stone also uses the scoring effects of every inscription in that mill. |
-| The Inverted World | Legendary | $15 | Once per Measure, turn the whole arrangement half a circle without spending an action. Every mill standing afterward scores again. |
-| The Crooked Rule | Legendary | $15 | Three matching stones along two connected lines that meet at an angle form a crooked mill. One new crooked mill scores directly per action, at half. |
-| The Great Transmutation | Legendary | $15 | When you complete an ordinary-colored mill, you may turn one adjacent ordinary stone outside it to that color until the Measure ends. |
+| The Alchemical Marriage | Legendary | $15 | In a direct mill of 3 different natures, each stone also uses the scoring effects of every inscription in that mill. |
+| The Inverted World | Legendary | $15 | Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores again. |
+| The Crooked Rule | Legendary | $15 | Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action, and it scores half. |
+| The Great Transmutation | Legendary | $15 | When you form a mill of an ordinary color, you may turn 1 neighboring stone of another ordinary color to the mill's color until the Measure ends. |
 
-The keepsake starters are The Unfinished Work, The Cartographer, The Open Book, The Broken Circle, The Retort, The Second Sun, The Chromatic Testament, The Lodestone, The Palimpsest, The Procession, The Sacrificial Altar, The Unclosed Door, The Invisible Thread, The Empty Seat, The Inverted World, The Crooked Rule and The Great Transmutation.
+The keepsake starters are The Unfinished Work, The Cartographer, The Open Book, The Broken Chain, The Retort, The Second Sun, The Chromatic Testament, The Lodestone, The Scraped Leaf, The Procession, The Sacrificial Altar, The Unclosed Door, The Invisible Thread, The Empty Seat, The Inverted World, The Crooked Rule and The Great Transmutation.
 
 ## How they fit the rules
 
-- **Geometry.** The Crooked Rule adds every bent line (two connections meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, Isolation, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
-- **Events.** The Inverted World, The Sacrificial Altar and The Great Transmutation score as events. They spend no action and no tenure, they count as one scoring action, and each line they name scores exactly once. A mill a transmutation forms cannot offer another transmutation, and an event's mills offer no Burin copy. The Chromatic Testament's second activation never starts a run of its own.
+- **Geometry.** The Crooked Rule adds every bent line (two grooves meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, Isolation, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
+- **Events.** The Inverted World, The Sacrificial Altar and The Great Transmutation score as events. They spend no action and no tenure, they count as one scoring action, and each line they name scores exactly once. A mill a transmutation forms cannot offer another transmutation, and an event's mills offer no Burin copy. The stones The Chromatic Testament scores again never start a run of their own.
 - **Restrictions.** Every new move obeys the same entry rules as a placement or a slide: Seals, Sealed Points, Binding, Color Lock, Stained Glass, Discord, Severance and the Omens that fix the stones. The Inverted World is refused, with the reason and the offending points shown, if any stone would break a hard restriction on its new point. The Living Board's mill only stands if the next Measure allows all three stones on their points; otherwise they go back to the bag. Under The Hollow none of them answer.
 - **No duplicates, no loops.** Every once-a-Measure use is recorded in the Measure's memory (`RoundMemory.used`). The Living Board takes its stones out of the bag before the bag is drawn. The Retort's stone joins the hand, which may go over its size until a stone is played. A transmuted stone takes its own color back when the Measure ends.
 - **Seeds.** Previews (`previewInvert`, `previewAltar`, `previewExchange`, `previewProcession`, `previewTransmute`) never change the state or draw from the generator, and The Open Book's order draws nothing. The same seed and the same choices give the same Attempt.
 
 ## At the table
 
-A tray hangs below the board while a relic can act. It holds The Silver Purse (with the price of the next action), The Retort, The Black Key, The Lodestone, The Procession, The Sacrificial Altar, The Inverted World and The Open Book. On a short window it rises over the foot of the board instead of leaving the screen. What a completed mill offers (a Burin copy, a transmutation) stands in the same tray until the next step, with the points it would add. The Inverted World shows each stone faintly where it would land, rings the points it may not take, and shows what the turn would score before you commit. Turning lifts the stones, rotates them half a circle and settles them before the reckoning. Crooked mills are drawn along their bend. Empty-seat mills are drawn dashed, with a ring round the open point. The Palimpsest cuts a small notch beside each line for every color it remembers. In the Workshop, The Living Board's choice and The Wandering Sigil's map of the board sit under the cull. Culling an inscribed stone with The Copper Crucible asks which inscription to keep and which stone takes it. The record of a kept Measure lists The Overflowing Chalice's dollars. Each relic's tip carries its remaining uses, counters and what it has gathered for good.
+A tray hangs below the board while a relic can act. It holds The Silver Purse (with the price of the next action), The Retort, The Black Key, The Lodestone, The Procession, The Sacrificial Altar, The Inverted World and The Open Book. On a short window it rises over the foot of the board instead of leaving the screen. What a mill you just formed offers (a Burin copy, a transmutation) stands in the same tray until the next step, with the points it would add. The Inverted World shows each stone faintly where it would land, rings the points it may not take, and shows what the turn would score before you commit. Turning lifts the stones, rotates them half a circle and settles them before the reckoning. Crooked mills are drawn along their bend. Empty-seat mills are drawn dashed, with a ring round the open point. The Scraped Leaf cuts a small notch beside each line for every color it remembers. In the Workshop, The Living Board's choice and The Wandering Sigil's map of the board sit under the cull. Culling an inscribed stone with The Copper Crucible asks which inscription to move and which stone takes it. The record of a completed Measure lists what The Overflowing Chalice earned. Each relic's tip carries its remaining uses, counters and what it has gathered for the rest of the Attempt.
 
 ## Tuning
 
@@ -99,9 +99,9 @@ The scripted practitioners in `scripts/balance/bots.ts` now use most of the new 
 
 The Retort, The Living Board's choice (which defaults to the first standing mill) and The Wandering Sigil are left to people, because the habits would only guess.
 
-## Names shared with other things
+## Names
 
-The relic The Broken Circle shares its name with an Omen, and the relic The Palimpsest shares its name with an engraving. The rules never confuse them: the relic is always shown with its medallion. A rename is worth considering before release.
+Two relics were renamed so that no name means two things. The Broken Chain (id `the-broken-circle`) was The Broken Circle, which is also an Omen. The Scraped Leaf (id `the-palimpsest`) was The Palimpsest, which is also an engraving. The ids stay as they were, so saved Attempts and seeds read the same.
 
 ## Where it lives
 
@@ -109,7 +109,7 @@ The relic The Broken Circle shares its name with an Omen, and the relic The Pali
 - Rules text: `src/game/relics.ts`; flavor: `src/lore.ts`.
 - Tags for the Workshop's leanings: `src/game/tags.ts`.
 - Medallions: `src/art/relic-art.ts` and `src/art/sigils.ts`.
-- Scoring: `src/game/scoring.ts` (crooked and seat lines, the thread, the Nail, the Sandal, the Testament, the Palimpsest, the Marriage, the Broken Circle).
+- Scoring: `src/game/scoring.ts` (crooked and seat lines, the thread, the Nail, the Sandal, the Testament, The Scraped Leaf, the Marriage, The Broken Chain).
 - Abilities, previews and the Workshop relics: `src/game/game.ts`, in the section "relic abilities".
 - The tray, tips and Workshop keys: `src/relictray.ts`, drawn in `src/view.ts` and wired in `src/main.ts`.
 - Tests: `tests/relics-180.test.ts` has one test for every relic, plus tests for the inversion on all six boards, crooked lines on all six boards, how the rewritten rules meet the others, and previews.

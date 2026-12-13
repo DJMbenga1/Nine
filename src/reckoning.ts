@@ -184,7 +184,7 @@ export function scoresPoints(beat: Beat): beat is ScoreBeat {
 
 function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
   const mark = part.notes.find((note) => (
-    note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger' || note === 'Echo'
+    note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Scores again' || note === 'Echo'
   )) ?? null;
   return {
     stoneId: part.stoneId,
@@ -194,7 +194,7 @@ function touchOf(part: { stoneId: string; position: number; color: Color; amount
     mark,
     royal: part.notes.some((note) => note.startsWith('Royal')),
     color: part.color,
-    quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature silent')),
+    quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature inactive')),
     notes: part.notes.slice(),
   };
 }
@@ -412,7 +412,7 @@ export function reckon(result: ActionResult): Beat[] {
     if (first && rest.length) first.relics = [...first.relics, ...rest];
   }
 
-  // A score with no line of its own (The Broken Circle paying for a mill it breaks) is its bonuses alone.
+  // A score with no line of its own (The Broken Chain paying for a mill it breaks) is its bonuses alone.
   if (score && score.mills.length === 0) {
     for (const bonus of score.bonuses) {
       beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });

@@ -115,7 +115,7 @@ export function notePurchase(log: Playlog, label: string): void {
 export function playlogText(log: Playlog, names: { board: string; instrument: string }): string {
   const last = log.measures[log.measures.length - 1];
   const won = !!last && last.kept && last.round >= 9;
-  const result = won ? 'kept the Ninth' : last ? `ended in Measure ${roman(last.round)}` : 'no Measure finished';
+  const result = won ? 'completed the Ninth' : last ? `ended in Measure ${roman(last.round)}` : 'no Measure finished';
   const lines = [
     `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument} · ${result}`,
     '',

@@ -77,12 +77,12 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   const memory = state.memory;
   const relics = activeRelics(state);
   const has = (id: RelicId) => relics.includes(id);
-  const once = (id: RelicId, ready: string, spent = 'Spent this Measure.') => {
+  const once = (id: RelicId, ready: string, spent = 'Used this Measure.') => {
     if (!has(id)) return;
     marks[id] = relicReady(state, id) ? { state: 'ready', note: ready } : { state: 'spent', note: spent };
   };
   once('the-tallow-candle', 'Ready: your next placement on an Auspice that scores nothing gives its action back.');
-  once('the-ashen-coin', 'Ready: the next mill through an afflicted point or connection scores ×2.');
+  once('the-ashen-coin', 'Ready: the next mill through an afflicted point or groove scores ×2.');
   once('the-wax-seal', 'Ready: the next Seal opened gives two actions.');
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
   once('the-black-key', 'Ready: lift one Affliction, for no action.');
@@ -93,18 +93,18 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   once('the-open-book', 'Ready: put the next three stones in the order you choose.', 'Rearranged this Measure. The next three stones are still shown.');
   if (has('the-self-cutting-burin')) {
     marks['the-self-cutting-burin'] = !relicReady(state, 'the-self-cutting-burin')
-      ? { state: 'spent', note: 'Spent this Measure.' }
-      : memory.burin ? { state: 'ready', note: 'Offered now: copy an engraving within the mill just completed.' } : { state: 'ready', note: 'Ready: complete a mill through an engraved point.' };
+      ? { state: 'spent', note: 'Used this Measure.' }
+      : memory.burin ? { state: 'ready', note: 'Offered now: copy an engraving within the mill you just formed.' } : { state: 'ready', note: 'Ready: form a mill through an engraved point.' };
   }
   if (has('the-unfinished-work')) {
     const waiting = memory.unfinished ?? [];
     marks['the-unfinished-work'] = !relicReady(state, 'the-unfinished-work')
       ? { state: 'spent', note: 'Paid this Measure.' }
-      : waiting.length ? { figure: '…', note: 'A mill stands broken: complete a different mill with your next action for two actions.' } : { state: 'ready', note: 'Ready: break a standing mill without scoring.' };
+      : waiting.length ? { figure: '…', note: 'A mill stands broken: form a different mill with your next action to gain 2 actions.' } : { state: 'ready', note: 'Ready: break a standing mill without scoring.' };
   }
   if (has('the-cartographer')) {
     const left = Math.max(0, 2 - (memory.charted ?? 0));
-    marks['the-cartographer'] = left ? { figure: String(left), note: `${left} of 2 actions left this Measure, for mills whose two end points have not yet scored.` } : { state: 'spent', note: 'Both actions given this Measure.' };
+    marks['the-cartographer'] = left ? { figure: String(left), note: `${left} of 2 actions left this Measure, for mills whose two end points have not yet scored.` } : { state: 'spent', note: 'Both actions gained this Measure.' };
   }
   if (has('the-silver-purse')) {
     const price = actionPrice(state);
@@ -145,14 +145,14 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-second-sun')) {
     const again = (state.auspices ?? []).filter((auspice) => auspice.spent && !auspice.again).length;
-    marks['the-second-sun'] = { ...(again ? { figure: String(again) } : {}), note: again ? `${again} spent ${again === 1 ? 'Auspice' : 'Auspices'} may wake once more, through a different line.` : 'No Auspice has woken yet this Measure.' };
+    marks['the-second-sun'] = { ...(again ? { figure: String(again) } : {}), note: again ? `${again} used ${again === 1 ? 'Auspice' : 'Auspices'} may act once more, through a different line.` : 'No Auspice has acted yet this Measure.' };
   }
   if (has('the-great-transmutation')) {
     const turned = memory.transmuted?.length ?? 0;
     marks['the-great-transmutation'] = { ...(turned ? { figure: String(turned) } : {}), note: turned ? `${turned} ${turned === 1 ? 'stone turned' : 'stones turned'} this Measure; each has its own color back when the Measure ends.` : 'Complete an ordinary mill to turn a stone beside it.' };
   }
   if (has('the-unclosed-door') && targetReached(state)) {
-    marks['the-unclosed-door'] = { state: 'ready', note: 'The target is reached and the Measure is kept. Play on, or end it when you choose.' };
+    marks['the-unclosed-door'] = { state: 'ready', note: 'The target is reached and the Measure is complete. Play on, or end it when you choose.' };
   }
   return marks;
 }
@@ -195,13 +195,13 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
 
   const price = actionPrice(state);
   if (price != null) {
-    keys.push({ relic: 'the-silver-purse', arg: 'buy', label: 'Buy an action', note: `$${price}`, disabled: state.money < price || state.actions <= 0, title: state.money < price ? `The purse holds $${state.money}.` : `The Silver Purse: one more action this Measure for $${price}.` });
+    keys.push({ relic: 'the-silver-purse', arg: 'buy', label: 'Buy an action', note: `$${price}`, disabled: state.money < price || state.actions <= 0, title: state.money < price ? `Your purse has $${state.money}.` : `The Silver Purse: one more action this Measure for $${price}.` });
   }
   if (relicReady(state, 'the-retort') && retortTargets(state).length) {
     keys.push({ relic: 'the-retort', arg: 'mode', label: name('the-retort'), on: mode?.kind === 'retort', title: 'Take a stone on the board back into your hand, for no action.' });
   }
   const marks = keyTargets(state);
-  if (marks.length) keys.push({ relic: 'the-black-key', arg: 'mode', label: name('the-black-key'), on: mode?.kind === 'key', title: 'Lift one Affliction from a point or a connection, for no action.' });
+  if (marks.length) keys.push({ relic: 'the-black-key', arg: 'mode', label: name('the-black-key'), on: mode?.kind === 'key', title: 'Lift one Affliction from a point or a groove, for no action.' });
   if (relicReady(state, 'the-lodestone') && state.actions > 0) {
     const open = selected != null && exchangeTargets(state, selected).length > 0;
     keys.push({ relic: 'the-lodestone', arg: 'mode', label: name('the-lodestone'), on: mode?.kind === 'lodestone', disabled: !open, title: open ? 'Trade the selected stone for a stone on the board, for one action.' : 'Select a stone in your hand first.' });
@@ -244,11 +244,11 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     case 'invert': {
       const preview = previewInvert(state);
       const reasons: Record<string, string> = {
-        fixed: 'The Fixed Form holds every stone where it stands.',
+        fixed: 'The Fixed Form leaves every stone where it stands.',
         bound: 'A bound stone cannot leave its point.',
         closed: 'A stone would land on a closed point.',
         color: 'A stone would break a color rule where it lands.',
-        spent: 'Spent this Measure.',
+        spent: 'Used this Measure.',
         empty: 'There is no stone to turn.',
       };
       prompt = preview.reason ? `The Inverted World: ${reasons[preview.reason]}` : 'The Inverted World: the board as it would stand, and what it would score.';
@@ -265,7 +265,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     for (const from of burin.from) {
       for (const engraving of state.engravings[from] ?? []) {
         for (const to of burin.to) {
-          choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${to + 1}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${from + 1} onto point ${to + 1}, for good.` });
+          choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${to + 1}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${from + 1} onto point ${to + 1}, for the rest of the Attempt.` });
         }
       }
     }
@@ -284,7 +284,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       }
     });
   }
-  if (!prompt && choices.length > offered) prompt = 'The mill just completed offers these until your next step.';
+  if (!prompt && choices.length > offered) prompt = 'The mill you just formed offers these until your next action.';
 
   if (!keys.length && !choices.length && !pages.length) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };
@@ -320,9 +320,9 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
     state.living.options.forEach((option, index) => {
       const points = option.positions.map((pos) => pos + 1).join('·');
       const color = board[option.positions[0]]?.color;
-      living.push({ label: color ? `Keep the ${color} mill ${points}` : `Keep the mill ${points}`, arg: String(index), on: state.living?.chosen === index });
+      living.push({ label: color ? `The ${color} mill ${points}` : `The mill ${points}`, arg: String(index), on: state.living?.chosen === index });
     });
-    living.push({ label: 'Keep none', arg: 'none', on: state.living.chosen == null });
+    living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });
   }
   let sigil: DenTray['sigil'] = null;
   if (state.relics.includes('the-wandering-sigil') && !state.shop.visit?.sigil) {

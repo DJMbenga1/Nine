@@ -279,7 +279,7 @@ describe('the reckoning', () => {
 
   it('gathers a long run to one touch per stone without losing a point', () => {
     const touches = Array.from({ length: 12 }, (_, i) => ({
-      stoneId: `s0${i % 3}`, position: i % 3, amount: BigInt(10 + i), count: 1, mark: i > 2 ? 'Retrigger' : null,
+      stoneId: `s0${i % 3}`, position: i % 3, amount: BigInt(10 + i), count: 1, mark: i > 2 ? 'Scores again' : null,
       royal: false, color: 'red' as const, quiet: false, notes: [],
     }));
     const gathered = gather(touches, 6);

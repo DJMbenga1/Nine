@@ -563,7 +563,7 @@ describe('Afflictions', () => {
   it('Binding: a bound stone cannot move, and can still be destroyed', () => {
     let state = plainRun(1);
     const reds = colorsBySize(state)[0].ids;
-    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]] });
+    state = arrange(state, { board: { 0: reds[0], 1: reds[1] }, hand: [reds[2]], target: 100000 });
     state = editMeasure(state, (m) => ({ ...m, bound: [0] }));
     expect(moveTargets(state, 0)).toEqual([]);
     expect(moveStone(state, 0, 7)).toMatchObject({ ok: false, reason: 'bound' });

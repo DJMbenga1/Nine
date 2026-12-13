@@ -32,7 +32,7 @@ export type Occasion =
 export const LINES: Record<Occasion, readonly string[]> = {
   first: [
     'Oh! A new practitioner! Come in, come in!',
-    'Welcome, welcome. I keep a few things for practitioners. Have a look.',
+    'Welcome, welcome. I find a few things for practitioners, and the tide brings me the rest. Have a look.',
     'Oh, how wonderful. Someone new to the practice.',
   ],
   greet: [
@@ -51,12 +51,15 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Oh, how I\'ve been looking forward to this.',
     'Let me see what you\'ve brought.',
     'I\'ve just finished putting everything out.',
+    'The tide was very high this morning. It brought me all sorts.',
+    'The diver came up the stair with a sack from the harbor. Come and see.',
+    'Wipe your feet. The fog comes right up Candle Street this time of year.',
   ],
   examine: [
     'Beautiful, isn\'t it?',
-    'Hold it up to the light.',
+    'Turn it to the light.',
     'Look at the color of it!',
-    'I\'ve kept this one for a very long time.',
+    'That one has been in the case a very long time.',
     'I thought you might like that.',
     'A lovely little thing.',
     'Feel how warm it is!',
@@ -69,6 +72,9 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Take your time.',
     'I should think you\'ll find a use for it.',
     'Oh, that one\'s particularly dear to me.',
+    'The rag-picker found that one on Gull Row. I didn\'t ask where on Gull Row.',
+    'The tide gave that one back last week. It gives back all sorts.',
+    'A pedlar brought that one up from Boston. He wouldn\'t say whose it had been.',
   ],
   bought: [
     'There you are.',
@@ -93,17 +99,18 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Perhaps something here will better suit your work.',
     'I had nearly forgotten these.',
     'Let me see what else I have.',
-    'I keep a few more at the back.',
+    'There are a few more at the back.',
+    'The knife-grinder brought these round. I never ask him where from.',
     'Here. These have been waiting a while.',
     'Oh, I meant to show you these.',
   ],
-  // Back up from the table after looking again at the Measure just kept. Plain and glad, and never
+  // Back up from the table after looking again at the Measure just completed. Plain and glad, and never
   // a word about what was seen there.
   back: [
     'Welcome back.',
     'Ah, there you are.',
     'Oh, hello again.',
-    'I kept everything just as it was.',
+    'I left everything just as it was.',
     'Good. I find it helps to look twice.',
   ],
   short: [
@@ -125,6 +132,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'I shall look forward to hearing about it.',
     'Mind the stairs.',
     'Oh! Don\'t forget your bag.',
+    'Mind the fog on Candle Street.',
   ],
   early: [
     'You\'ve made a beginning!',
@@ -155,7 +163,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Oh!',
     'May I see it?',
     'I\'ve been looking for one of those.',
-    'Please, hold it carefully.',
+    'Carefully, please. Both hands.',
     'Look at it. Isn\'t it extraordinary?',
     'I wonder what you\'ll discover.',
   ],
@@ -166,11 +174,14 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Don\'t be frightened.',
     'Listen carefully.',
     'I shall be waiting.',
+    'Listen for the tide while you play. I find it helps.',
+    'The oldest copies have nine parts, like a hymn. I have only ever heard the first.',
   ],
   beyond: [
     'You came back! Tell me everything.',
     'Further than the manuscripts go. Imagine that.',
-    'I kept a candle lit for you.',
+    'I left a candle burning for you.',
+    'The last of those old volumes is only ruled lines, you know. Nobody ever wrote in it.',
     'Is it very different, out there?',
     'I didn\'t know anyone could go so far.',
   ],
@@ -217,6 +228,13 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'What a peculiar sound!',
     'I thought the window was closed.',
     'Shh. Just a moment.',
+    'Mrs. Toll used to sit just there, by the stove. Lovely woman.',
+    'Mr. Marrow has stopped calling for candles. Three weeks now.',
+    'In, and in, and in. It never seems to breathe out.',
+    'Long, long, short, and the fall.',
+    'We listen, that it need not speak. Now who told me that?',
+    'The well behind the chapel was quite dry when I was a boy. Or was it?',
+    'Candle Street was longer once. I\'m nearly sure of it.',
   ],
 };
 
@@ -236,6 +254,13 @@ const PECULIAR_GAZE: Partial<Record<string, Gaze>> = {
   'Shh. Just a moment.': 'ceiling',
   'I must write that down.': 'you',
   'What a peculiar sound!': 'shelf-right',
+  'Mrs. Toll used to sit just there, by the stove. Lovely woman.': 'floor',
+  'Mr. Marrow has stopped calling for candles. Three weeks now.': 'shelf-right',
+  'In, and in, and in. It never seems to breathe out.': 'floor',
+  'Long, long, short, and the fall.': 'ceiling',
+  'We listen, that it need not speak. Now who told me that?': 'you',
+  'The well behind the chapel was quite dry when I was a boy. Or was it?': 'floor',
+  'Candle Street was longer once. I\'m nearly sure of it.': 'shelf-left',
 };
 
 export function gazeFor(line: string): Gaze {

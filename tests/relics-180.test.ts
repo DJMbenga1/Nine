@@ -234,12 +234,12 @@ describe('uncommon relics encourage a strategy', () => {
     expect(buyAction({ ...run('the-silver-purse'), money: 2 }).ok).toBe(false);
   });
 
-  it('The Broken Circle pays half a mill\'s last score when a slide first breaks it', () => {
+  it('The Broken Chain pays half a mill\'s last score when a slide first breaks it', () => {
     let state = lay(run('the-broken-circle'), { 0: 'red', 1: 'red' }, ['red']);
     state = placeStone(state, 0, 2).state; // 30
     const broken = moveStone(state, 2, 3);
     expect(broken.score?.points).toBe(15);
-    expect(broken.score?.bonuses).toContainEqual(expect.objectContaining({ label: 'The Broken Circle', amount: 15 }));
+    expect(broken.score?.bonuses).toContainEqual(expect.objectContaining({ label: 'The Broken Chain', amount: 15 }));
     expect(broken.state.score).toBe(45);
     // Once for each mill in a Measure.
     const again = moveStone(moveStone(broken.state, 3, 2).state, 2, 3);
@@ -360,7 +360,7 @@ describe('rare relics enable a build', () => {
     expect(exchangeTargets(locked, 0)).not.toContain(2);
   });
 
-  it('The Palimpsest multiplies a line by the colors it remembers', () => {
+  it('The Scraped Leaf multiplies a line by the colors it remembers', () => {
     let state = lay(run('the-palimpsest'), { 0: 'red', 1: 'red' }, ['red']);
     state = placeStone(state, 0, 2).state;
     expect(state.lineColors?.[0]).toEqual(['red']);

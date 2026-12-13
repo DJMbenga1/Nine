@@ -240,7 +240,7 @@ describe('formation and identity relics', () => {
     });
     expect(scored.achievements.some((award) => award.id === 'spectrum')).toBe(true);
     expect(scored.aftermath.pact).toBe('double');
-    expect(scored.mills[0]?.parts.some((part) => part.notes.includes('Retrigger'))).toBe(false);
+    expect(scored.mills[0]?.parts.some((part) => part.notes.includes('Scores again'))).toBe(false);
   });
 });
 
@@ -351,7 +351,7 @@ describe('intrinsic and enhancement relics', () => {
     const last = play(eternals, { relics: ['the-last-word'] });
     expect(plain.mills[0]?.parts).toHaveLength(9);
     expect(last.mills[0]?.parts).toHaveLength(15);
-    expect(last.mills[0]?.parts.filter((part) => part.notes.includes('Retrigger'))).toHaveLength(12);
+    expect(last.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(12);
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const echoed = play(eternals, { relics: ['the-last-word'], engravings: marks });
@@ -657,9 +657,11 @@ describe('economy, color, and movement', () => {
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(30);
     // 3 for each of the 17 stones in the collection.
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'monochrome')?.amount).toBe(85);
+    // Seventeen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
+    expect(scored.mills[0]?.flats.some((flat) => flat.relic === 'monochrome')).toBe(false);
+    expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Monochrome', factor: 2, relic: 'monochrome' }]);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
-    expect(scored.mills[0]?.factor).toBe(1);
+    expect(scored.mills[0]?.factor).toBe(2);
     expect(scored.money.filter((gain) => gain.source === 'The Mint')).toHaveLength(1);
     // Small Fortune doubles at ten stones or fewer.
     const small = play(reds(['a', 'b', 'c']), {
@@ -672,6 +674,56 @@ describe('economy, color, and movement', () => {
     });
     expect(small.mills[0]?.factor).toBe(2);
     expect(large.mills[0]?.factor).toBe(1);
+  });
+
+  it('adds up to a threshold, and from it doubles instead when that is more: Crownless Fortune, The Hoarder, Monochrome and The Junction', () => {
+    const collection = (n: number, color: Stone['color'] = 'blue') => Array.from({ length: n }, (_, index) => piece(`x${index}`, { color }));
+    // A plain mill of 30, and a heavy one of 300.
+    const small = (patch: Partial<ScoreQuery>) => play(reds(['a', 'b', 'c']), patch).mills[0]!;
+    const heavy = (patch: Partial<ScoreQuery>) => play(reds(['a', 'b', 'c'], { baseValue: 100 }), patch).mills[0]!;
+    const flat = (mill: ReturnType<typeof small>, relic: string) => mill.flats.find((entry) => entry.relic === relic)?.amount;
+    const doubled = (mill: ReturnType<typeof small>, relic: string) => mill.multipliers.some((mult) => mult.relic === relic && mult.factor === 2);
+    // Crownless Fortune: $5 a dollar up to $15.
+    expect(flat(small({ relics: ['crownless-fortune'], money: 14 }), 'crownless-fortune')).toBe(70);
+    expect(heavy({ relics: ['crownless-fortune'], money: 14 }).factor).toBe(1);
+    // From $15 a small mill keeps adding (30 + 75 beats 60); a heavy one doubles (600 beats 375).
+    const saved = small({ relics: ['crownless-fortune'], money: 15 });
+    expect([flat(saved, 'crownless-fortune'), saved.factor]).toEqual([75, 1]);
+    expect(flat(small({ relics: ['crownless-fortune'], money: 95 }), 'crownless-fortune')).toBe(75);
+    const rich = heavy({ relics: ['crownless-fortune'], money: 15 });
+    expect([flat(rich, 'crownless-fortune'), doubled(rich, 'crownless-fortune'), rich.exact]).toEqual([undefined, true, '600']);
+    // The Hoarder: 3 a stone up to 18.
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(17) }), 'the-hoarder')).toBe(51);
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(54);
+    const hoard = heavy({ relics: ['the-hoarder'], collection: collection(18) });
+    expect([flat(hoard, 'the-hoarder'), hoard.factor]).toEqual([undefined, 2]);
+    expect(heavy({ relics: ['the-hoarder'], collection: collection(17) }).factor).toBe(1);
+    // Monochrome counts only the mill's own color: eight red stones add 40, nine double a heavy mill.
+    expect(flat(small({ relics: ['monochrome'], collection: [...collection(8, 'red'), ...collection(6)] }), 'monochrome')).toBe(40);
+    expect(flat(small({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] }), 'monochrome')).toBe(45);
+    const nine = heavy({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] });
+    expect([flat(nine, 'monochrome'), nine.factor]).toEqual([undefined, 2]);
+    // The Junction: one standing mill sharing a point adds 50; with two, a plain mill adds 100 and a heavy one doubles.
+    const linked = play([...reds(['a', 'b', 'c']), [3, piece('d')], [4, piece('e')]], { relics: ['the-junction'], previousCompleted: [1] });
+    const first = linked.mills.find((mill) => mill.millId === 0)!;
+    expect([flat(first, 'the-junction'), doubled(first, 'the-junction')]).toEqual([50, false]);
+    const hub = (patch: Partial<Stone>) => play([...reds(['a', 'b', 'c'], patch), [3, piece('d')], [4, piece('e')], [6, piece('f')], [7, piece('g')]], { relics: ['the-junction'], previousCompleted: [1, 3] }).mills.find((mill) => mill.millId === 0)!;
+    // A plain Bridge: 30 + 70 + 100 = 200 either way, and a tie doubles.
+    expect(hub({}).exact).toBe('200');
+    expect([flat(hub({ baseValue: 100 }), 'the-junction'), doubled(hub({ baseValue: 100 }), 'the-junction')]).toEqual([undefined, true]);
+  });
+
+  it('never scores a mill less for having more: the threshold relics rise at every step', () => {
+    const collection = (n: number, color: Stone['color'] = 'red') => Array.from({ length: n }, (_, index) => piece(`x${index}`, { color }));
+    const rising = (values: bigint[]) => values.every((value, index) => index === 0 || value >= values[index - 1]);
+    const span = Array.from({ length: 30 }, (_, n) => n);
+    for (const baseValue of [10, 25, 40, 100]) {
+      const points = (patch: Partial<ScoreQuery>) => BigInt(play(reds(['a', 'b', 'c'], { baseValue }), patch).mills[0]!.exact ?? '0');
+      expect(rising(span.map((money) => points({ relics: ['crownless-fortune'], money })))).toBe(true);
+      expect(rising(span.map((n) => points({ relics: ['the-hoarder'], collection: collection(n, 'blue') })))).toBe(true);
+      expect(rising(span.map((n) => points({ relics: ['monochrome'], collection: collection(n) })))).toBe(true);
+      expect(rising(span.map((n) => points({ relics: ['the-hoarder', 'monochrome', 'crownless-fortune'], money: n, collection: collection(n) })))).toBe(true);
+    }
   });
 
   it('accepts a Trinity of three ordinary colors, scores it ×3, and keeps it out of Spectrum and The Mint', () => {
@@ -762,12 +814,22 @@ describe('economy, color, and movement', () => {
     // Isolation ×2 and Small Fortune ×2: (2700 + 10 + 10) × 4.
     expect(scored.mills[0]?.factor).toBe(4);
     expect(scored.mills[0]?.exact).toBe('10880');
-    const prodigy = play([
+    // The Prodigy wants one highest stone: a tie for highest gives none.
+    const tied = play([
       [0, piece('void', { baseValue: 100, intrinsic: 'void', rarity: 'legendary', type: 'onyx' })],
       [1, piece('b', { baseValue: 100 })],
       [2, piece('c')],
     ], { relics: ['the-prodigy'] });
-    expect(prodigy.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('Prodigy')))).toHaveLength(2);
+    expect(tied.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('Prodigy')))).toHaveLength(0);
+    const prodigy = play([
+      [0, piece('void', { baseValue: 100, intrinsic: 'void', rarity: 'legendary', type: 'onyx' })],
+      [1, piece('b', { baseValue: 99 })],
+      [2, piece('c')],
+    ], { relics: ['the-prodigy'] });
+    expect(prodigy.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('Prodigy'))).map((part) => part.stoneId)).toEqual(['void']);
+    // A bag of untouched stones, all at 10, has no Prodigy.
+    const plain = play(reds(['a', 'b', 'c']), { relics: ['the-prodigy'] });
+    expect(plain.mills[0]?.parts.some((part) => part.notes.some((note) => note.includes('Prodigy')))).toBe(false);
   });
 
   it('keeps a huge product exact when the published score is capped', () => {
@@ -1198,7 +1260,7 @@ describe('extreme builds', () => {
     // Simple IV is 0 + 3 × 15 = 45, doubled by The Rosetta Stone; The Grand Design 40 × two formations seen.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(90);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
-    expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Retrigger'))).toBe(true);
+    expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
     expect(scored.aftermath.jasper).toHaveLength(3);
   });
 });
