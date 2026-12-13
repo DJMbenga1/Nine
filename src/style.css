@@ -2250,7 +2250,6 @@ svg.tally { height: 20px; }
 
 .screen { min-height: 100vh; display: grid; place-items: center; padding: 40px 16px; }
 
-.lid-sub { font-family: var(--hand); font-size: 28px; color: var(--gilt); margin: 4px 0 22px; }
 .menu { display: grid; gap: 14px; justify-items: center; }
 .menu .key { min-width: 260px; }
 .menu.left { justify-items: start; margin-top: 16px; }
@@ -3169,7 +3168,15 @@ body.debug-on .den-side { right: 276px; }
   clip-path: polygon(0 2%, 30% 0, 70% 2%, 100% 0, 99% 50%, 100% 100%, 64% 98%, 30% 100%, 0 99%, 1% 50%);
 }
 .card-face { position: relative; width: 150px; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
-.card-text .hand-eyebrow { font-size: 21px; }
+/* Keep every preview in the sizing calculation, including the hover prompt. */
+.card-text { width: 100%; min-width: 0; }
+.card-options { display: grid; grid-template-columns: minmax(0, 1fr); }
+.card-copy { display: contents; }
+.card-options [aria-hidden="true"] { visibility: hidden; }
+.card-copy > .hand-eyebrow { grid-area: 1 / 1; font-size: 21px; }
+.card-copy > .card-blurb { grid-area: 2 / 1; }
+.card-copy > .card-flavor { grid-area: 3 / 1; }
+.card-copy > .card-rule { grid-area: 4 / 1; }
 .card-text .hand-eyebrow.looking { color: var(--lapis); }
 .card-look { margin-left: 10px; font-family: var(--hand); font-size: 16px; color: var(--umber); }
 .card-stat { font-family: var(--hand); font-size: 17px; color: var(--umber); white-space: nowrap; }
@@ -3583,8 +3590,7 @@ body.debug-on .den-side { right: 276px; }
 .emblem .em-lit { fill: var(--oxblood); stroke: var(--gilt); stroke-width: 0.5; }
 .study-wordmark { margin: clamp(4px, 1.4vh, 12px) 0 0; line-height: 0; font-size: 0; }
 .study-wordmark .wordmark { width: min(440px, 84vw, 50vh); height: auto; filter: drop-shadow(4px 5px 0 var(--shade)); }
-.study-title .lid-sub { margin: 4px 0 clamp(12px, 3vh, 28px); text-shadow: 2px 2px 0 var(--lacquer); }
-.study-menu { gap: clamp(8px, 1.6vh, 14px); }
+.study-menu { margin-top: clamp(12px, 3vh, 28px); gap: clamp(8px, 1.6vh, 14px); }
 
 /* Manuscript pages: parchment, not squared paper, and no ruled margin. */
 .page.single.opening, .page.single.codex, .page.single.settings, .page.single.pause-page { background-image: var(--tex-bone); padding: 34px clamp(22px, 5vw, 56px) 30px; }

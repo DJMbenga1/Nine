@@ -691,7 +691,7 @@ describe('Lesser Omens', () => {
     expect(score(gold, {}, ['pale-stone'], { pale: 'void' }).money).toHaveLength(2);
   });
 
-  it('The Dimmed Instrument halves the instrument and keeps the Automaton penalty', () => {
+  it('The Dimmed Device halves the device and keeps the Automaton penalty', () => {
     const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
     const flat = (result: ReturnType<typeof score>) => result.mills[0].flats.find((entry) => entry.label === 'Astrolabe')?.amount ?? 0;
     expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }))).toBe(20);
@@ -737,7 +737,7 @@ describe('Greater Omens', () => {
     expect(scored.mills[0].color).toBe('trinity');
   });
 
-  it('The Closed Eye turns the instrument off, penalty included', () => {
+  it('The Closed Eye turns the device off, penalty included', () => {
     const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
     expect(score(SIMPLE_LINE, { instrument: astrolabe }, ['closed-eye']).mills[0].flats).toEqual([]);
     // The Automaton costs one action; closed, it costs none.
@@ -943,7 +943,7 @@ describe('rewards, reveals and the Attempt', () => {
     expect(fresh.challenge.measure).toEqual(state.challenge.measure);
   });
 
-  it('keeps what an instrument has learned through an Omen that closes it', () => {
+  it('keeps what a device has learned through an Omen that closes it', () => {
     let state = asOrdinary(createRun(5, { instrument: 'reckoner' }));
     // Below the Reckoner's carry cap, so every point of it crosses into the next Measure.
     state = { ...state, instrument: { ...state.instrument, knowledge: 15 } };

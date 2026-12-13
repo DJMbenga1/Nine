@@ -201,7 +201,7 @@ export interface Model {
   choice: { board: BoardId; instrument: InstrumentId };
   instrumentId: InstrumentId;
   instrument: InstrumentState;
-  /** The instrument fitted to the case did something this action. */
+  /** The device fitted to the case did something this action. */
   awake: boolean;
   /** The Omens and Afflictions, as the table, the Workshop and the records show them. */
   challenge: ChallengeModel;
@@ -369,7 +369,7 @@ export interface View {
   popRivet(): void;
   /** The pouch flares gilt: The Phoenix returned the discard pile to it. */
   flareBag(): void;
-  /** The trader's arm shoots out, takes the coins, and the ware drops to the instrument. */
+  /** The trader's arm shoots out, takes the coins, and the ware drops to the device. */
   snatch(kind: WareKind, offer: number): void;
   /** The Shopkeeper says something. */
   say(line: string, hold?: number): void;
@@ -1113,7 +1113,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('settled', next.reveal.settled);
   }
 
-  /** The instrument fitted to the side of the case, and a little card of what it is doing. */
+  /** The device fitted to the side of the case, and a little card of what it is doing. */
   function updateInstrument(next: Model) {
     const host = root.querySelector('#fitting') as HTMLElement | null;
     if (!host) return;
@@ -2710,7 +2710,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'instrument' && model) {
     const def = INSTRUMENT_DEFS[model.instrumentId];
     const note = instrumentNote(measure);
-    return `<b>${def.name}</b><div class="meta">your instrument · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(INSTRUMENT_FLAVOR[model.instrumentId])}`;
+    return `<b>${def.name}</b><div class="meta">your device · for the whole Attempt</div><p>${def.ability}</p><p class="meta">${instrumentStatus(model)}</p>${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(INSTRUMENT_FLAVOR[model.instrumentId])}`;
   }
   if (host.dataset.tip === 'relic') {
     const id = host.dataset.relic as RelicId;
@@ -2800,7 +2800,7 @@ function positionTip(model: Model, pos: number): string {
   return `${head}${markBlock}${favor}${challenge}`;
 }
 
-/** What the instrument on the case is counting, in a few words. */
+/** What the device on the case is counting, in a few words. */
 function instrumentStatus(model: Model): string {
   const state = model.instrument ?? emptyInstrument();
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
@@ -2900,7 +2900,6 @@ function titleMarkup(instrument: InstrumentId): string {
     <div class="study-title">
       <div class="study-emblem">${emblem()}</div>
       <h1 class="study-wordmark" aria-label="Ninefold">${wordmark()}</h1>
-      <p class="lid-sub">A solitaire of mills</p>
       <nav class="menu study-menu" aria-label="Main menu">
         ${keyButton('new-run', 'New Attempt', 'gilt')}
         ${keyButton('codex', 'Codex')}
@@ -2930,7 +2929,7 @@ const CODEX_SECTIONS: [string, string][] = [
   ['stones', 'Stones and Their Natures'],
   ['inscriptions', 'Inscriptions, Engravings and Services'],
   ['relics', 'Relics'],
-  ['boards', 'Boards and Instruments'],
+  ['boards', 'Boards and Devices'],
   ['formations', 'Formations'],
   ['omens', 'Omens and Afflictions'],
 ];
@@ -3063,7 +3062,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Select a Trickster and click a neighbouring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
-      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your starting relic, already equipped for the Attempt. Any stone it transforms goes straight into your first hand. The chance of an Uncommon keepsake is 65%, a Rare 30% and a Legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Before the first stone you choose a board and a device; both remain for the whole Attempt. The open bag reveals your starting relic, already equipped for the Attempt. Any stone it transforms goes straight into your first hand. The chance of an Uncommon keepsake is 65%, a Rare 30% and a Legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation. The last stone you buy, inscribe or have worked on is set aside to open the next Measure in your hand.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('traditions', `
@@ -3094,8 +3093,8 @@ function codexMarkup(met: readonly string[] = []): string {
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
-      <h4 class="codex-sub">Instruments</h4>
-      <p>An instrument is kept beside the board for the whole Attempt.</p>
+      <h4 class="codex-sub">Devices</h4>
+      <p>A device is kept beside the board for the whole Attempt.</p>
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>A formation is a recognised shape of play. Each earns a bonus that grows with your mastery of it, and a study in the Workshop deepens that mastery. The Formation Ledger beside the board keeps count of all nine.</p>
@@ -3154,7 +3153,7 @@ function settingsControls(model: Model): string {
       <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
       <p class="setting-note">${note}</p>
     </div>`;
-  return `${model.musicSupplied ? slider('music', 'Music', 'The instrument\'s accompaniment.') : `<div class="setting">
+  return `${model.musicSupplied ? slider('music', 'Music', 'Background music.') : `<div class="setting">
       <span class="setting-label">Music</span>
       <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
     </div>`}
@@ -3278,17 +3277,29 @@ const INSTRUMENT_GIST: Record<InstrumentId, string> = {
  */
 function cabinetCard(boardId: BoardId, instrumentId: InstrumentId, previewing: 'board' | 'instrument' | null): string {
   const board = boardOf(boardId);
-  const instrument = INSTRUMENT_DEFS[instrumentId];
-  const look = (kind: 'board' | 'instrument') => (previewing === kind ? '<span class="card-look">looking · press to choose</span>' : '');
+  // Stack the alternatives in the same grid cells. The longest text sizes each row
+  // at the current width, while only the active description is read aloud.
+  const description = (kind: 'board' | 'instrument', active: boolean, name: string, blurb: string, flavor: string, rule?: string) =>
+    `<div class="card-copy" aria-hidden="${!active}">
+      ${active && previewing !== kind ? `<p class="hand-eyebrow">${name}</p>` : ''}
+      <p class="hand-eyebrow looking" aria-hidden="${!active || previewing !== kind}">${name}<span class="card-look">looking · press to choose</span></p>
+      <p class="card-blurb">${blurb}</p>
+      <p class="card-flavor">${flavor}</p>
+      ${rule ? `<p class="card-rule">${rule}</p>` : ''}
+    </div>`;
+  const boards = BOARD_IDS.map(id => {
+    const item = boardOf(id);
+    const stats = `<span class="card-stat">${item.points.length} points · ${item.mills.length} lines</span>`;
+    return description('board', id === boardId, item.name, `${item.blurb} ${stats}`, BOARD_FLAVOR[id]);
+  }).join('');
+  const instruments = INSTRUMENT_IDS.map(id => {
+    const item = INSTRUMENT_DEFS[id];
+    return description('instrument', id === instrumentId, item.name, item.blurb, INSTRUMENT_FLAVOR[id], item.ability);
+  }).join('');
   return `<div class="card-face board-${board.id}">${miniFace(board, 4)}</div>
       <div class="card-text">
-        <p class="hand-eyebrow${previewing === 'board' ? ' looking' : ''}">${board.name}${look('board')}</p>
-        <p class="card-blurb">${board.blurb} <span class="card-stat">${board.points.length} points · ${board.mills.length} lines</span></p>
-        <p class="card-flavor">${BOARD_FLAVOR[board.id]}</p>
-        <p class="hand-eyebrow${previewing === 'instrument' ? ' looking' : ''}">${instrument.name}${look('instrument')}</p>
-        <p class="card-blurb">${instrument.blurb}</p>
-        <p class="card-flavor">${INSTRUMENT_FLAVOR[instrumentId]}</p>
-        <p class="card-rule">${instrument.ability}</p>
+        <div class="card-options">${boards}</div>
+        <div class="card-options">${instruments}</div>
       </div>
       <div class="card-tool inst-${instrumentId}">${instrumentArt(instrumentId, 11, 'instrument-art big')}</div>`;
 }
@@ -3317,7 +3328,7 @@ function cabinetMarkup(model: Model): string {
     <header class="cabinet-head">
       <p class="hand-eyebrow">Preparation</p>
       <h1 class="cabinet-title">Before the First Stone${underline(21)}</h1>
-      <p class="hand-note">Choose a board to study and an instrument to keep beside it. Both remain with you for the whole Attempt.</p>
+      <p class="hand-note">Choose a board to study and a device to keep beside it. Both remain with you for the whole Attempt.</p>
     </header>
     <div class="cabinet-bay">
       <div class="drawer-col">
@@ -3325,7 +3336,7 @@ function cabinetMarkup(model: Model): string {
         <div class="slots plates">${plates}</div>
       </div>
       <div class="drawer-col">
-        <p class="col-label"><span>II</span> The instrument</p>
+        <p class="col-label"><span>II</span> The device</p>
         <div class="slots tools">${tools}</div>
       </div>
     </div>

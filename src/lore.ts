@@ -12,11 +12,11 @@ import type { BoardId, InstrumentId, IntrinsicId, RelicId } from './game/types';
 export const OPENING: readonly string[] = [
   'Ninefold is an ancient practice through which man has sought to understand the nature of the world, the properties of matter, and the existence of the spirit.',
   'Its origins are unknown.',
-  'For centuries, practitioners have arranged stones into geometrical forms, recording the peculiar phenomena that arise from their arrangements. Many have devoted their lives to the study of a single board or instrument.',
+  'For centuries, practitioners have arranged stones into geometrical forms, recording the peculiar phenomena that arise from their arrangements. Many have devoted their lives to the study of a single board or device.',
   'There is much disagreement concerning the proper method of practice. Music, relics, inscriptions, and the composition of the stones themselves have all been the subjects of extensive study.',
   'Much remains undiscovered.',
   'You have taken up the practice of Ninefold.',
-  'Prepare your board, choose your instrument, and begin your first Attempt.',
+  'Prepare your board, choose your device, and begin your first Attempt.',
 ];
 
 export interface Tradition {

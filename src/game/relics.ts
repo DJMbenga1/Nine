@@ -392,7 +392,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-accompanist',
     name: 'The Accompanist',
     rarity: 'rare',
-    effect: 'The first helpful use of your instrument each Measure grants three actions.',
+    effect: 'The first helpful use of your device each Measure grants three actions.',
   },
   'the-unplayed': {
     id: 'the-unplayed',
