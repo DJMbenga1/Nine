@@ -33,12 +33,14 @@ export const TERMS: readonly TermGroup[] = [
     title: 'Your stones, and where they are',
     terms: [
       { term: 'Stone', means: 'A playing piece. Every stone has a color, a nature, a base value and a rarity, and it may have inscriptions.' },
-      { term: 'Your stones', means: 'Every stone you own, wherever it is: in the bag, in your hand, on the board, in the discard pile, or burnt out.' },
+      { term: 'Your stones', means: 'Every stone you own, wherever it is: in the bag, in your hand, on the board, in the discard pile, or out of play until the Measure ends.' },
       { term: 'Bag', means: 'Where your stones wait to be drawn. Every Measure begins with all your stones in the bag, and between Measures every stone you own is in it.' },
       { term: 'Draw', means: 'Take the top stone of the bag into your hand. After each placement your hand is filled again from the bag.' },
       { term: 'Hand', means: 'The stones you have drawn and not yet placed or discarded.' },
       { term: 'Discard pile', means: 'The stones you have discarded this Measure. They go back into the bag when the Measure ends.' },
       { term: 'Burnt out', means: 'An Ember that has scored leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
+      { term: 'Absorbed', means: 'Taken in by an Eclipse: the stone leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
+      { term: 'Shattered', means: 'Broken apart by an Unstable stone: the stone leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
     ],
   },
   {
@@ -100,7 +102,8 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Color', means: 'Red, blue, green or prismatic. Red, blue and green are the ordinary colors.' },
       { term: 'Wild', means: 'Counts as any one color in a mill. A prismatic stone is always wild.' },
-      { term: 'Nature', means: 'What a stone is: Stone, Gold, Ruby, Ember, Trickster, Mirror, Crown, Void, Eternal or Phantom. Every nature but Stone has an ability.' },
+      { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember, Trickster, Mirror, Moonstone, Crown, Void, Eternal, Phantom or Eclipse. Every nature but Stone has an ability.' },
+      { term: 'Charge', means: 'What a Moonstone gathers from slides that form no mill, two at most. Its next direct mill spends them all.' },
       { term: 'Plain Stone', means: 'A stone whose nature is Stone.' },
       { term: 'Weakest plain Stone', means: 'Your plain Stone of an ordinary color with the lowest base value. A relic that changes a stone when you gain it changes this one. For a starting relic, a stone of a color you own at least three of is chosen first.' },
       { term: 'Rarity', means: 'Common, uncommon, rare or legendary. A stone\'s bezel and a relic\'s rim show it.' },
@@ -115,6 +118,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point, and is then used up.' },
       { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
       { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
+      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own.' },
     ],
   },
   {

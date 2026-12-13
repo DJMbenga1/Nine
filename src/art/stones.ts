@@ -193,6 +193,8 @@ function moreMark(x: number, y: number, size: number, more: number, r: Rand, dis
  *   Ember is cracked through, and the cracks are lit from inside.
  *   Void sinks: a dark recess where the face should be, its far wall catching the light.
  *   Eternal is bound by a band of loops that interlock and never end.
+ *   Moonstone carries a pale sheen that floats across the face, the way moonlight lies on water.
+ *   The Eclipse is darkened at its heart, and a thin ring of light shows round the dark.
  */
 function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
   if (innate === 'phantom') {
@@ -237,6 +239,21 @@ function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
       <path d="${hollow}" fill="${INK.lacquer}" opacity="0.82"/>
       <path d="${roughArc(32, 32, 12.4, 200, 300, r, 0.2)}" fill="none" stroke="${INK.lacquer}" stroke-width="2.4" stroke-linecap="round"/>
       <path d="${lit}" fill="none" stroke="${INK.vellum}" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
+    </g>`;
+  }
+  if (innate === 'moonstone') {
+    const sheen = roughArc(30, 34, 15, 200, 330, r, 0.25);
+    return `<g clip-path="url(#${clip})" class="moon-sheen">
+      <path d="${sheen}" fill="none" stroke="#e6efff" stroke-width="5" stroke-linecap="round" opacity="0.35"/>
+      <path d="${sheen}" fill="none" stroke="#f6faff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+    </g>`;
+  }
+  if (innate === 'eclipse') {
+    const disk = roughCircle(32, 32, 11.5, r, 0.2, 18);
+    const corona = roughCircle(32, 32, 13.4, r, 0.25, 20);
+    return `<g clip-path="url(#${clip})" class="eclipse-disk">
+      <path d="${corona}" fill="none" stroke="${INK.gilt}" stroke-width="2.2" opacity="0.75"/>
+      <path d="${disk}" fill="${INK.lacquer}" opacity="0.9"/>
     </g>`;
   }
   if (innate === 'eternal') {

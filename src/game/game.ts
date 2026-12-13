@@ -38,6 +38,7 @@ import {
   hasEnhancement,
   hasRelic,
   inheritanceBonus,
+  inscriptionPrice,
   measureTargetExact,
   targetExactForRound,
   targetForRound,
@@ -47,7 +48,7 @@ import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise
 import { INTEREST, RELIC_DEFS } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
-import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
+import { MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
@@ -62,6 +63,7 @@ import type {
   GameState,
   InversionPreview,
   KeyTarget,
+  MagnetOffer,
   MeasureChallenge,
   MeasureRecord,
   MillColor,
@@ -373,7 +375,7 @@ function opposite(state: GameState, from: number, to: number): boolean {
 }
 
 function passage(state: GameState, from: number, to: number): RelicId | null {
-  if (state.board[to] || areAdjacent(from, to, boardOf(state.boardId))) return null;
+  if (state.board[to] || areAdjacent(from, to, boardOf(state.boardId)) || wormholeOf(state, from) === to) return null;
   const relics = activeRelics(state);
   const geometry = boardOf(state.boardId);
   if (relics.includes('secret-passage') && opposite(state, from, to)) return 'secret-passage';
@@ -385,6 +387,73 @@ function passage(state: GameState, from: number, to: number): RelicId | null {
   if (relics.includes('revolving-door') && !state.memory.rotated && geometry.points[from].ring >= 0 &&
       geometry.points[from].ring === geometry.points[to].ring) return 'revolving-door';
   return relics.includes('ferryman') && !state.memory.crossingSpent ? 'ferryman' : null;
+}
+
+/**
+ * The point a Wormhole joins this one to, or null. Both ends must carry the engraving, and The
+ * Unwritten leaves every engraving inactive.
+ */
+export function wormholeOf(state: Pick<GameState, 'wormholes' | 'engravings' | 'challenge'>, pos: number): number | null {
+  if (!state.wormholes?.length || suppressionFor(state.challenge?.measure ?? null).engravings) return null;
+  for (const [a, b] of state.wormholes) {
+    const other = a === pos ? b : b === pos ? a : null;
+    if (other == null) continue;
+    if (state.engravings[pos]?.includes('wormhole') && state.engravings[other]?.includes('wormhole')) return other;
+  }
+  return null;
+}
+
+/** Points that may take the second end of a Wormhole first cut at `pos`: any other point with no engraving. */
+export function wormholeSeats(state: Pick<GameState, 'engravings'>, pos: number): number[] {
+  return state.engravings.flatMap((marks, other) => (other !== pos && marks.length === 0 ? [other] : []));
+}
+
+const OPPOSITES = new Map<BoardId, number[]>();
+
+/** Each point's opposite, half a circle about the board's center. The Nexus center is its own. */
+function oppositeOf(boardId: BoardId): number[] {
+  let map = OPPOSITES.get(boardId);
+  if (!map) {
+    map = inversionOf(boardOf(boardId));
+    OPPOSITES.set(boardId, map);
+  }
+  return map;
+}
+
+/**
+ * What each Looking Glass shows on this board: on an empty glass point, the stone on the point opposite
+ * it, in its color and base value, with no nature and no inscriptions. A ghost or another reflection is
+ * no stone to reflect. Under The Unwritten every glass is dark.
+ */
+export function reflectionsOn(
+  state: Pick<GameState, 'engravings' | 'boardId' | 'challenge'>,
+  board: readonly (Stone | null)[],
+): { pos: number; from: number; stone: Stone }[] {
+  if (!state.engravings.some((marks) => marks.includes('looking-glass'))) return [];
+  if (suppressionFor(state.challenge?.measure ?? null).engravings) return [];
+  const opposite = oppositeOf(state.boardId);
+  const shown: { pos: number; from: number; stone: Stone }[] = [];
+  state.engravings.forEach((marks, pos) => {
+    if (!marks.includes('looking-glass') || board[pos]) return;
+    const from = opposite[pos];
+    const source = from == null || from === pos ? null : board[from];
+    if (!source || source.spectral) return;
+    shown.push({
+      pos,
+      from,
+      stone: { id: `glass-${pos}`, spectral: true, reflection: true, type: 'ordinary', color: source.color, baseValue: source.baseValue },
+    });
+  });
+  return shown;
+}
+
+/** The board as the scorer reads it: each Looking Glass shows its reflection. */
+function withReflections(state: GameState, board: readonly (Stone | null)[]): (Stone | null)[] {
+  const shown = reflectionsOn(state, board);
+  if (!shown.length) return board as (Stone | null)[];
+  const next = board.slice();
+  for (const entry of shown) next[entry.pos] = entry.stone;
+  return next;
 }
 
 function activeNature(state: GameState, stone: Stone, nature: 'trickster' | 'phantom'): boolean {
@@ -433,6 +502,9 @@ export function moveTargets(state: GameState, from: number): number[] {
     !closed.has(pos) && !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)
   ));
   const far = glides(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
+  // A Wormhole joins its two points as a groove would, however far apart they are.
+  const tunnel = wormholeOf(state, from);
+  if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel) && !moveEntryBlock(state, from, tunnel)) far.push(tunnel);
   if (state.relics.includes('springboard') || state.relics.includes('revolving-door') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
     for (let pos = 0; pos < state.board.length; pos++) {
       if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) &&
@@ -545,10 +617,12 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (stone.spectral) return fail(state, 'bound');
   if (state.board[to] && !canMove(state, from, to)) return fail(state, 'occupied');
   const gliding = glides(state, from).includes(to);
-  if (!gliding && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+  const tunnel = wormholeOf(state, from) === to;
+  if (tunnel && state.board[to]) return fail(state, 'occupied');
+  if (!gliding && !tunnel && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
-  if (!gliding && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
+  if (!gliding && !tunnel && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
   if (closedNow(state).has(to)) return fail(state, 'sealed');
   const blocked = moveEntryBlock(state, from, to);
   if (blocked) return fail(state, blocked.kind);
@@ -851,14 +925,15 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
   const offer = state.shop.stones[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  if (state.money < PRICES.stone) return fail(state, 'funds');
+  const price = inscriptionPrice(offer.type);
+  if (state.money < price) return fail(state, 'funds');
   const target = state.bag.find((stone) => stone.id === stoneId);
   if (!target) return fail(state, 'bad-hand');
   if (hasEnhancement(target, offer.type)) return fail(state, 'already');
 
   const shop = cloneShop(state.shop);
   shop.stones[offerIndex] = { ...offer, sold: true };
-  const paid = pay(state, PRICES.stone);
+  const paid = pay(state, price);
   const affinity = invest(state.affinity, wareTags(state.shop, 'stone', offerIndex));
   return {
     ok: true,
@@ -870,7 +945,11 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
   };
 }
 
-export function buyEngraving(state: GameState, offerIndex: number, pos: number): ActionResult {
+/**
+ * Cut the case's engraving into a point. A Wormhole is cut twice: at `pos`, and at `pair`, a second
+ * point with no engraving, and the two are joined for movement for the rest of the Attempt.
+ */
+export function buyEngraving(state: GameState, offerIndex: number, pos: number, pair?: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.engravings[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
@@ -879,16 +958,22 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number):
   if (state.money < price) return fail(state, 'funds');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
   if (state.engravings[pos].includes(offer.id)) return fail(state, 'engraved');
+  const tunnel = offer.id === 'wormhole';
+  if (tunnel && (pair == null || !Number.isInteger(pair) || !wormholeSeats(state, pos).includes(pair))) return fail(state, 'bad-pos');
 
   const shop = cloneShop(state.shop);
   shop.engravings[offerIndex] = { ...offer, sold: true };
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos] = [...engravings[pos], offer.id];
+  if (tunnel) engravings[pair as number] = [offer.id];
   const paid = pay(state, price);
   const affinity = invest(state.affinity, wareTags(state.shop, 'engraving', offerIndex));
   return {
     ok: true,
-    state: { ...state, money: paid.money, memory: paid.memory, engravings, shop, affinity },
+    state: {
+      ...state, money: paid.money, memory: paid.memory, engravings, shop, affinity,
+      ...(tunnel ? { wormholes: [...(state.wormholes ?? []), [pos, pair as number] as [number, number]] } : {}),
+    },
   };
 }
 
@@ -1985,8 +2070,8 @@ export function engraveCopy(state: GameState, from: number, to: number, engravin
   if (!offer.from.includes(from) || !offer.to.includes(to)) return fail(state, 'bad-target');
   if ((state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const source = state.engravings[from] ?? [];
-  const id = engraving ?? source[0];
-  if (!id || !source.includes(id)) return fail(state, 'bad-target');
+  const id = engraving ?? source.find((entry) => entry !== 'wormhole');
+  if (!id || !source.includes(id) || id === 'wormhole') return fail(state, 'bad-target');
   const engravings = state.engravings.map((list, pos) => (pos === to ? [id] : list));
   const memory = { ...useRelic(state.memory, 'the-self-cutting-burin'), burin: null };
   return { ok: true, state: { ...state, engravings, memory } };
@@ -2046,7 +2131,10 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
   });
   const shop = cloneShop(state.shop);
   shop.visit = { ...visitOf(shop), sigil: true };
-  return { ok: true, state: { ...state, engravings, shop } };
+  const wormholes = id === 'wormhole' && state.wormholes
+    ? state.wormholes.map(([a, b]) => [a === from ? to : a, b === from ? to : b] as [number, number])
+    : state.wormholes;
+  return { ok: true, state: { ...state, engravings, shop, ...(wormholes ? { wormholes } : {}) } };
 }
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
@@ -2061,6 +2149,8 @@ interface CommitOptions {
   cost?: number;
   /** The lines standing before the step, when not `state.completedMills`. */
   previous?: number[];
+  /** A step that is not one of the Measure's actions: the Magnetic pull. It scores as a move. */
+  free?: boolean;
 }
 
 function commit(
@@ -2075,8 +2165,11 @@ function commit(
 ): ActionResult {
   const arrived = motion.to ?? null;
   const placed = motion.kind === 'place' || motion.kind === 'exchange';
-  const slid = motion.kind === 'move' || motion.kind === 'procession';
+  const slid = motion.kind === 'move' || motion.kind === 'procession' || motion.kind === 'pull';
   const action: ScoreQuery['action'] = options.event ? 'event' : slid ? 'move' : 'place';
+  // A free step (the Magnetic pull) scores as the move it is, but it is not one of the Measure's
+  // actions: no clock turns, no ghost fades, and the relics that answer a step do not hear it.
+  const clock = action !== 'event' && !options.free;
   const query = scoreQuery(
     state,
     board,
@@ -2084,7 +2177,7 @@ function commit(
     action === 'event' || motion.kind === 'discard' ? null : motion.stoneId,
     unplayed,
     action === 'event' ? null : arrived,
-    motion.kind === 'move' ? motion.from ?? null : null,
+    motion.kind === 'move' || motion.kind === 'pull' ? motion.from ?? null : null,
   );
   const score = evaluateTransition({
     ...query,
@@ -2132,15 +2225,16 @@ function commit(
     if (count) extraActions.push({ relic: 'threefold-pact', count });
   }
   // The 180 relics that answer the step itself, before its score is kept.
-  const step = stepRelics(state, board, score, motion, action, memory);
+  const step = stepRelics(state, board, score, motion, clock ? action : 'event', memory);
   memory = step.memory;
   extraActions.push(...step.extra);
   for (const bonus of extraActions) actions += bonus.count;
   memory = { ...memory, colorsScored };
-  if (action !== 'event') {
+  if (clock) {
     memory = { ...memory, lastSlide: slid ? motion.to : undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
   }
-  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length && action !== 'event') memory.shattered = true;
+  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length && clock) memory.shattered = true;
+  memory = moonAfter(state, memory, board, score, clock && action === 'move');
   let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
     actions += 3;
@@ -2203,12 +2297,13 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
-  if (action !== 'event') next = fadeGhosts(state, next);
+  if (clock) next = fadeGhosts(state, next);
   // The bag is replenished once Embers have gone back: a Rekindling return keeps The Phoenix waiting.
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  if (action !== 'event') next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
+  if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
+  else if (motion.kind === 'pull' && motion.from != null && arrived != null) next = { ...next, memory: pulledTenure(next.memory, motion.from, arrived) };
   // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
   let vanished: ActionResult['vanished'];
@@ -2216,7 +2311,7 @@ function commit(
   const measure = measureOf(next);
   if (measure) {
     // An event turns no clock: it is not one of the Measure's actions.
-    const settledMeasure = settleMeasure(measure, playGeometry(state), next.board, score, action !== 'event');
+    const settledMeasure = settleMeasure(measure, playGeometry(state), next.board, score, clock);
     next = { ...next, challenge: { ...next.challenge, measure: settledMeasure.challenge } };
     if (settledMeasure.opened.length) opened = settledMeasure.opened;
     if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
@@ -2228,7 +2323,7 @@ function commit(
     }
   }
   if (opened || vanished || cracked) next = { ...next, completedMills: standing(next, next.board) };
-  next = { ...next, memory: offersAfter(next, score, action) };
+  next = { ...next, memory: offersAfter(next, score, action, motion, !!options.free) };
   const finished = conclude(next);
   return {
     ok: true,
@@ -2320,17 +2415,24 @@ function stepRelics(
  * What the Self-Cutting Burin and The Great Work offer after a step. An offer lasts until the
  * next step; an event's own mills offer nothing, so a transmutation never earns another.
  */
-function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['action']): RoundMemory {
+function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['action'], motion: Motion, free: boolean): RoundMemory {
   // An event is not a step: the offers already made still stand, and its own mills make none.
   if (action === 'event') return state.memory;
-  let memory: RoundMemory = { ...state.memory, burin: null, transmute: [] };
-  if (score.mills.length === 0 || state.phase !== 'playing') return memory;
+  let memory: RoundMemory = { ...state.memory, burin: null, transmute: [], magnet: null };
+  if (state.phase !== 'playing') return memory;
+  // Magnetic: a slide that forms no mill leaves its point open to a neighbor. A pull offers no pull.
+  if (!free && motion.kind === 'move' && score.mills.length === 0 && !score.suppressed.length && !score.held?.length) {
+    const offer = magnetOffer(state, motion);
+    if (offer) memory = { ...memory, magnet: offer };
+  }
+  if (score.mills.length === 0) return memory;
   const geometry = playGeometry(state);
   const rules = suppressionOfState(state);
   if (relicReady(state, 'the-self-cutting-burin') && !rules.engravings) {
     for (const mill of score.mills) {
       const line = geometry.mills[mill.millId];
-      const from = line.filter((pos) => (state.engravings[pos]?.length ?? 0) > 0);
+      // Half a Wormhole joins nothing: the Burin passes it over.
+      const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => id !== 'wormhole'));
       const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
       if (from.length && to.length) {
         memory = { ...memory, burin: { millId: mill.millId, from, to } };
@@ -2348,6 +2450,107 @@ function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['a
     memory = { ...memory, transmute: offers };
   }
   return memory;
+}
+
+/**
+ * Moonstone. A slide that forms no mill gives every Moonstone on the board a charge, up to two; a direct
+ * mill through a Moonstone uses all of its charges. A silent nature gathers nothing.
+ */
+function moonAfter(state: GameState, memory: RoundMemory, board: readonly (Stone | null)[], score: ActionScore, slid: boolean): RoundMemory {
+  const spent = score.aftermath.moonSpent ?? [];
+  const formed = score.mills.length > 0 || score.suppressed.length > 0 || (score.held?.length ?? 0) > 0;
+  const rules = suppressionOfState(state);
+  const charging = slid && !formed && !rules.innate && rules.pale !== 'moonstone';
+  if (!spent.length && !charging) return memory;
+  const moon: Record<string, number> = { ...(memory.moon ?? {}) };
+  for (const id of spent) delete moon[id];
+  if (charging) {
+    for (const stone of board) {
+      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone') continue;
+      moon[stone.id] = Math.min(MOON_CHARGES, (moon[stone.id] ?? 0) + 1);
+    }
+  }
+  return { ...memory, moon };
+}
+
+/** The charges a Moonstone has gathered this Measure, 0 to 2. */
+export function moonCharges(state: GameState, stoneId: string): number {
+  return state.memory.moon?.[stoneId] ?? 0;
+}
+
+/** A pull is no action: only the two points it touched change their tenure. */
+function pulledTenure(memory: RoundMemory, from: number, to: number): RoundMemory {
+  const tenure = memory.tenure.slice();
+  tenure[from] = 0;
+  tenure[to] = 1;
+  return { ...memory, tenure };
+}
+
+/**
+ * Magnetic: after a stone carrying it slides away and forms no mill, the stones on the points beside
+ * the one it left that may move into it. Its own inscription must answer where it now stands.
+ */
+function magnetOffer(state: GameState, motion: Motion): MagnetOffer | null {
+  if (motion.from == null || motion.to == null) return null;
+  const stone = state.board[motion.to];
+  if (!stone || stone.id !== motion.stoneId) return null;
+  const measure = measureOf(state);
+  const rules = suppressionFor(measure);
+  if (rules.inscriptions || !hasEnhancement(stone, 'magnetic') || measure?.dormant.includes(motion.to)) return null;
+  const from = pullSources(state, motion.from, stone.id);
+  return from.length ? { stoneId: stone.id, to: motion.from, from } : null;
+}
+
+/** Stones on the points beside `to` that may be pulled into it now. */
+function pullSources(state: GameState, to: number, magnetId: string): number[] {
+  if (state.board[to] || closedNow(state).has(to)) return [];
+  const measure = measureOf(state);
+  if (suppressionFor(measure).fixed) return [];
+  return (boardOf(state.boardId).neighbors[to] ?? []).filter((pos) => {
+    const stone = state.board[pos];
+    if (!stone || stone.spectral || stone.id === magnetId) return false;
+    if (isBound(measure, pos) || isSevered(measure, pos, to)) return false;
+    return !moveEntryBlock(state, pos, to);
+  }).sort((a, b) => a - b);
+}
+
+/** The points a Magnetic stone's offer may pull from right now. Empty when there is no offer. */
+export function pullTargets(state: GameState): number[] {
+  const offer = state.memory.magnet;
+  if (!offer || state.phase !== 'playing') return [];
+  return pullSources(state, offer.to, offer.stoneId).filter((pos) => offer.from.includes(pos));
+}
+
+function pulledBoard(state: GameState, from: number, to: number): (Stone | null)[] {
+  const board = state.board.slice();
+  board[to] = board[from];
+  board[from] = null;
+  return board;
+}
+
+/** What pulling the stone at `from` would score, read without changing anything. */
+export function previewPull(state: GameState, from: number): ActionScore | null {
+  const offer = state.memory.magnet;
+  if (!offer || !pullTargets(state).includes(from)) return null;
+  const stone = state.board[from] as Stone;
+  return evaluateTransition(scoreQuery(state, pulledBoard(state, from, offer.to), 'move', stone.id, state.hand, offer.to, from));
+}
+
+/**
+ * Magnetic: pull the stone at `from` into the point the Magnetic stone left, for no action. The mills
+ * it forms score as a move's would; the pull is not one of the Measure's actions and offers no pull.
+ */
+export function pullStone(state: GameState, from: number): ActionResult {
+  if (state.phase !== 'playing') return fail(state, 'not-playing');
+  const offer = state.memory.magnet;
+  if (!offer) return fail(state, 'spent');
+  if (!pullTargets(state).includes(from)) return fail(state, 'blocked');
+  const stone = state.board[from] as Stone;
+  const board = pulledBoard(state, from, offer.to);
+  const memory: RoundMemory = { ...state.memory, magnet: null };
+  return commit({ ...state, memory }, board, state.hand, state.bag, state.discard, state.hand, {
+    kind: 'pull', stoneId: stone.id, from, to: offer.to,
+  }, { cost: 0, free: true });
 }
 
 /**
@@ -2727,6 +2930,8 @@ function scoreQuery(
 ): ScoreQuery {
   const memory = state.memory;
   const measure = measureOf(state);
+  const natural = board;
+  board = withReflections(state, board);
   return {
     board,
     lastSlide: memory.lastSlide,
@@ -2777,7 +2982,7 @@ function scoreQuery(
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
     bell: memory.bell,
-    brushed: [...colorWilds(state, board), ...(state.relics.includes('the-limners-brush') ? memory.brushed ?? [] : [])],
+    brushed: [...colorWilds(state, natural), ...(state.relics.includes('the-limners-brush') ? memory.brushed ?? [] : [])],
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
@@ -2786,7 +2991,7 @@ function scoreQuery(
         dormant: measure.dormant,
         insulated: measure.insulated,
         stain: measure.stained ?? [],
-        ...(state.relics.includes('the-empty-seat') ? { closed: [...closedPoints(measure, board)] } : {}),
+        ...(state.relics.includes('the-empty-seat') ? { closed: [...closedPoints(measure, natural)] } : {}),
         ...(state.relics.includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
       }
       : undefined,
@@ -2799,6 +3004,7 @@ function scoreQuery(
     lastDirect: memory.lastDirect,
     dismantled: memory.dismantled,
     lineColors: state.lineColors,
+    moon: memory.moon,
   };
 }
 

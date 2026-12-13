@@ -8,7 +8,7 @@
  */
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
-import { ENGRAVING_DEFS, RELIC_DEFS } from './game/defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import {
   actionPrice,
   activeRelics,
@@ -20,8 +20,10 @@ import {
   playGeometry,
   previewAltar,
   previewInvert,
+  previewPull,
   previewTransmute,
   processionSteps,
+  pullTargets,
   relicReady,
   retortTargets,
   targetReached,
@@ -43,9 +45,14 @@ export type RelicMode =
   | { kind: 'invert' }
   | { kind: 'book'; order: number[] };
 
+/**
+ * What a key in the tray answers to: a relic, or an inscription whose offer stands, Magnetic's pull.
+ */
+export type TraySource = RelicId | 'magnetic';
+
 /** One key in the relic tray. */
 export interface TrayKey {
-  relic: RelicId;
+  relic: TraySource;
   /** What the key asks the controller to do. */
   arg: string;
   label: string;
@@ -264,7 +271,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const burin = state.memory.burin;
   if (burin && relicReady(state, 'the-self-cutting-burin')) {
     for (const from of burin.from) {
-      for (const engraving of state.engravings[from] ?? []) {
+      // A Wormhole joins two points; it is never copied to a third.
+      for (const engraving of (state.engravings[from] ?? []).filter((id) => id !== 'wormhole')) {
         for (const to of burin.to) {
           choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${to + 1}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${from + 1} onto point ${to + 1}, for the rest of the Attempt.` });
         }
@@ -285,7 +293,27 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       }
     });
   }
-  if (!prompt && choices.length > offered) prompt = 'The mill you just formed offers these until your next action.';
+  const formedOffers = choices.length > offered;
+  const magnet = state.memory.magnet;
+  const pulls = magnet ? pullTargets(state) : [];
+  if (magnet) {
+    const magnetic = STONE_DEFS.magnetic.name;
+    for (const from of pulls) {
+      const score = previewPull(state, from);
+      choices.push({
+        relic: 'magnetic', arg: String(from),
+        label: `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
+        note: score?.mills.length ? `+${formatPoints(score.exact)}` : undefined,
+        title: `${magnetic}: pull the stone at point ${from + 1} into point ${magnet.to + 1}, for no action.`,
+      });
+    }
+  }
+  if (!prompt && pulls.length) {
+    prompt = formedOffers
+      ? 'These offers last until your next action.'
+      : `${STONE_DEFS.magnetic.name}: you may pull a neighboring stone into point ${(magnet as NonNullable<typeof magnet>).to + 1}, for no action, until your next action.`;
+  }
+  if (!prompt && formedOffers) prompt = 'The mill you just formed offers these until your next action.';
 
   if (!keys.length && !choices.length && !pages.length) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };

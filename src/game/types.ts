@@ -1,7 +1,7 @@
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
-export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom';
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
@@ -45,7 +45,9 @@ export type StoneType =
   | 'amber'
   | 'jasper'
   | 'topaz'
-  | 'obsidian';
+  | 'obsidian'
+  | 'magnetic'
+  | 'unstable';
 
 export type EngravingId =
   | 'empowered'
@@ -67,7 +69,9 @@ export type EngravingId =
   | 'chromatic-seal'
   | 'keystone'
   | 'palimpsest'
-  | 'crucible';
+  | 'crucible'
+  | 'wormhole'
+  | 'looking-glass';
 
 export type RelicId =
   | 'bookends'
@@ -409,7 +413,7 @@ export interface Suppression {
   fixed: boolean;
   /** The Narrow Door: only the best newly completed line of an action scores. */
   division: boolean;
-  /** The Eclipse: individual stone multipliers count as ×1. */
+  /** The Long Shadow (Omen id 'eclipse'): individual stone multipliers count as ×1. */
   eclipse: boolean;
   /** The Alchemist's Folly: the base value every stone scores with. Stored values are untouched. */
   base: number | null;
@@ -625,6 +629,20 @@ export interface RoundMemory {
   transmute?: TransmuteOffer[];
   /** Stones The Great Work changed this Measure, with the color each returns to. */
   transmuted?: { id: string; color: Color }[];
+  /** Moonstone: the charges each Moonstone has gathered this Measure, by stone id. At most 2 each. */
+  moon?: Record<string, number>;
+  /** Magnetic: the pull a Magnetic stone's slide offers, open until the next action. */
+  magnet?: MagnetOffer | null;
+}
+
+/** Magnetic: a stone slid away and formed no mill. A neighbor of the point it left may be pulled in. */
+export interface MagnetOffer {
+  /** The Magnetic stone that slid. */
+  stoneId: string;
+  /** The point it left, which the pulled stone enters. */
+  to: number;
+  /** Points holding a stone that may be pulled into it. */
+  from: number[];
 }
 
 /** The Self-Cutting Burin: a mill just completed, its engravings and the points that could take one. */
@@ -661,8 +679,13 @@ export interface DiscardRecord {
 }
 
 export interface Stone {
-  /** Temporary board occupant left by a Phantom. */
+  /** Temporary board occupant left by a Phantom, or shown in a Looking Glass. */
   spectral?: boolean;
+  /**
+   * A Looking Glass's reflection: the point opposite it, shown here in its color and base value. It is
+   * never stored on the board; the scorer and the table read it from the stone it reflects.
+   */
+  reflection?: boolean;
   ghostActions?: number;
   id: string;
   color: Color;
@@ -674,7 +697,7 @@ export interface Stone {
   type: StoneType;
   /** Further enhancements stacked on a stone that is already inscribed. */
   enhancements?: StoneType[];
-  /** Current base value. Growth, Ruby, and Infusion raise this for the rest of the run. */
+  /** Current base value. Growth, the Pearl, the Eclipse and Infusion raise this for the rest of the run. */
   baseValue: number;
 }
 
@@ -888,6 +911,11 @@ export interface GameState {
   millUpgrade: number;
   /** Engravings installed on each of the 24 positions. They belong to the board, not the stone. */
   engravings: EngravingId[][];
+  /**
+   * Wormholes: pairs of points joined for movement, whatever lies between them. Each point of a pair
+   * carries the Wormhole engraving. Missing on older states: none.
+   */
+  wormholes?: [number, number][];
   /**
    * Mastery level of each formation as owned: every formation starts at 1, and rises by practice,
    * studies and relics. An Omen may score with less (the effective level), never change this.
@@ -1153,6 +1181,8 @@ export interface ScoreAftermath {
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
   lineColors?: OrdinaryColor[][];
+  /** Moonstones whose charges this action used up. */
+  moonSpent?: string[];
 }
 
 export interface MoneyGain {
@@ -1212,6 +1242,10 @@ export interface ActionScore {
   testament?: boolean;
   /** Crooked lines completed beside the one The Crooked Rule let score. They stand without scoring. */
   held?: number[];
+  /** Stones an Eclipse absorbed, among those leaving the board (`removed`, `spared`, `returned`). */
+  absorbed?: string[];
+  /** Stones an Unstable stone's shattering took off the board, itself included. */
+  shattered?: string[];
 }
 
 export interface Snapshot {
@@ -1225,7 +1259,7 @@ export interface Snapshot {
 }
 
 export interface Motion {
-  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort';
+  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
   stoneId: string;
   from?: number;
   to?: number;

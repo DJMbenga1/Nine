@@ -11,6 +11,8 @@ export interface StoneDef {
   /** Shown on hover. This is the rule the scoring code implements. */
   ability: string;
   special: boolean;
+  /** What it costs to cut, when it is not the usual inscription price (`PRICES.stone`). */
+  price?: number;
 }
 
 export const STONE_DEFS: Record<StoneType, StoneDef> = {
@@ -110,9 +112,31 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
     ability: 'Triples its own points when its line has already scored this Measure.',
     special: true,
   },
+  magnetic: {
+    type: 'magnetic',
+    name: 'Magnetic',
+    ability: 'After this stone slides and forms no mill, you may pull one stone from a neighboring point into the point it left, for no action. A mill the pulled stone forms scores as usual. The offer lasts until your next action.',
+    special: true,
+    price: 5,
+  },
+  unstable: {
+    type: 'unstable',
+    name: 'Unstable',
+    ability: 'Scores ×5 its own points. After it scores in a direct mill, it shatters: it and every stone on a neighboring point leave the board until the Measure ends.',
+    special: true,
+    price: 5,
+  },
 };
 
+/** What a stone's own points are multiplied by while it carries Unstable. */
+export const UNSTABLE_FACTOR = 5;
+
 export const STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
+
+/** What cutting this inscription costs in the Workshop. */
+export function inscriptionPrice(type: StoneType): number {
+  return STONE_DEFS[type].price ?? PRICES.stone;
+}
 
 export const SPECIAL_TYPES: StoneType[] = STONE_TYPES.filter((type) => STONE_DEFS[type].special);
 
@@ -666,6 +690,18 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     name: 'Crucible',
     effect: 'The stone on this point gains +5 base value whenever it scores again. The new value counts from its next scoring.',
     price: 5,
+  },
+  wormhole: {
+    id: 'wormhole',
+    name: 'Wormhole',
+    effect: 'When you cut it, choose a second point with no engraving; it is cut there too. A stone may slide from either point to the other, however far apart they are, as if a groove joined them.',
+    price: 6,
+  },
+  'looking-glass': {
+    id: 'looking-glass',
+    name: 'Looking Glass',
+    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here.',
+    price: 6,
   },
 };
 

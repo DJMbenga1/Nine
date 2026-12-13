@@ -216,9 +216,9 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   redoubled: {
     id: 'redoubled',
-    name: 'Hesper\'s Ruby',
+    name: 'Hesper\'s Pearl',
     rarity: 'rare',
-    effect: 'A Ruby gains three times as much from its ability: +15 base value when it scores, +45 in a Restoration. When you gain this relic, your weakest plain Stone becomes a Ruby.',
+    effect: 'A Pearl gains three times as much from its ability: +15 base value when it scores, +45 in a Restoration. When you gain this relic, your weakest plain Stone becomes a Pearl.',
   },
   'sleight-of-hand': {
     id: 'sleight-of-hand',
@@ -536,9 +536,9 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'royal-blood': {
     id: 'royal-blood',
-    name: 'The Split Ruby',
+    name: 'The Split Pearl',
     rarity: 'uncommon',
-    effect: 'When a Ruby gains base value from its ability, another Ruby gains half as much, rounded down. When you gain this relic, your two weakest plain Stones become Rubies.',
+    effect: 'When a Pearl gains base value from its ability, another Pearl gains half as much, rounded down. When you gain this relic, your two weakest plain Stones become Pearls.',
   },
   'kings-decree': {
     id: 'kings-decree',
@@ -548,7 +548,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'looking-glass': {
     id: 'looking-glass',
-    name: 'Looking Glass',
+    name: 'The Serpent\'s Glass',
     rarity: 'uncommon',
     effect: 'A Mirror scores as if its base value were its own +20, or the highest base value of the non-Mirror stones beside it in its mill, whichever is greater. When you gain this relic, your weakest plain Stone becomes a Mirror.',
   },

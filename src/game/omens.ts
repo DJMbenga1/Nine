@@ -313,7 +313,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   eclipse: omen({
     id: 'eclipse',
     tier: 'final',
-    name: 'The Eclipse',
+    name: 'The Long Shadow',
     effect: 'Every multiplier on a single stone counts as ×1: from natures, inscriptions, engravings and relics alike. Flat bonuses and multipliers on the whole mill are not affected.',
     affects: ['Stone multipliers'],
     observation: 'The light came back slowly. The stones did not.',

@@ -9,6 +9,14 @@ export interface IntrinsicDef {
   ability: string;
 }
 
+/** The most charges a Moonstone gathers. One scores its next direct mill ×2, two score it ×4. */
+export const MOON_CHARGES = 2;
+
+/** What a Moonstone's charges multiply its next direct mill by. */
+export function moonFactor(charges: number): number {
+  return charges >= 2 ? 4 : charges === 1 ? 2 : 1;
+}
+
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
     id: 'stone',
@@ -22,9 +30,10 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     rarity: 'uncommon',
     ability: 'Earn $3 when it is placed from your hand to form a mill, and $1 whenever else it scores. Resonance earns nothing from it.',
   },
+  // The code calls it ruby; the practitioner knows it as the Pearl, which grows a layer at a time.
   ruby: {
     id: 'ruby',
-    name: 'Ruby',
+    name: 'Pearl',
     rarity: 'uncommon',
     ability: 'Gains +5 base value whenever it scores, or +15 in a Restoration. The new value counts from its next scoring.',
   },
@@ -44,7 +53,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'Copies the nature of the stone before it in its mill, or of the stone after it when there is none before. It never copies a Mirror, and never copies base value, color or inscriptions.',
+    ability: 'When it scores in a mill, it uses the ability of the stone before it in that mill, or of the stone after it when the one before is missing, a plain Stone or a Mirror. A line reads left to right, top to bottom, and from the outside in. It borrows the ability for scoring only: never base value, color or inscriptions, and it never glides, swaps or leaves a ghost.',
   },
   crown: {
     id: 'crown',
@@ -70,7 +79,20 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     rarity: 'legendary',
     ability: 'When it slides, it leaves a ghost on the point it left, with its color and base value, until the end of your next action. The ghost can form mills, cannot move, and has no inscriptions.',
   },
+  moonstone: {
+    id: 'moonstone',
+    name: 'Moonstone',
+    rarity: 'rare',
+    ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next direct mill through a Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Charges last until the Measure ends.`,
+  },
+  eclipse: {
+    id: 'eclipse',
+    name: 'Eclipse',
+    rarity: 'legendary',
+    ability: 'When it is placed or slid to form a direct mill, it absorbs the other two stones of that mill and gains half their combined base value, rounded down. They leave the board until the Measure ends.',
+  },
 };
+
 
 export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
 
@@ -96,8 +118,9 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
     { id: 'mirror', weight: 1 },
     { id: 'crown', weight: 1 },
     { id: 'void', weight: 1 },
+    { id: 'moonstone', weight: 1 },
   ],
-  legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }],
+  legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }, { id: 'eclipse', weight: 1 }],
 };
 
 /** Shop stones are naturally prismatic this often, out of 100. */

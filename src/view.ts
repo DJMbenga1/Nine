@@ -58,7 +58,7 @@ import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type Boar
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { practiceNeeded } from './game/mastery';
-import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -67,7 +67,7 @@ import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingI
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
-import type { DenTray, RelicTray, TrayKey } from './relictray';
+import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
 
 export interface RunStats {
   round: number;
@@ -138,6 +138,12 @@ export interface Model {
   relics: RelicId[];
   millUpgrade: number;
   engravings: EngravingId[][];
+  /** The Wormholes cut so far, each the two points it joins. */
+  wormholes: [number, number][];
+  /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
+  reflections: { pos: number; from: number; stone: Stone }[];
+  /** The charges each Moonstone has gathered this Measure, by stone id. */
+  moon: Record<string, number>;
   lit: number[];
   /** This Measure's Auspices, spent ones included so they can fade. */
   auspices: Auspice[];
@@ -201,7 +207,7 @@ export interface Model {
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
+  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null; pair?: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -398,7 +404,7 @@ export interface Hooks {
   record(step: 'fold' | 'unfold' | 'onward' | 'open'): void;
   debugChallenge(command: DebugChallenge): void;
   /** A relic key: one of the thirty relics that act on request. `arg` says which choice. */
-  relic(relic: RelicId, arg: string): void;
+  relic(relic: TraySource, arg: string): void;
   /** The Copper Alembic's choice at a cull: the inscription kept, or the stone it goes to. */
   crucible(kind: 'type' | 'heir', value: string): void;
 }
@@ -719,7 +725,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'ledger') hooks.toggleLedger();
     else if (act === 'close-ledger') hooks.closeLedger();
     else if (act === 'end-round') hooks.endRound();
-    else if (act === 'relic') hooks.relic(actEl.dataset.relic as RelicId, actEl.dataset.arg ?? '');
+    else if (act === 'relic') hooks.relic(actEl.dataset.relic as TraySource, actEl.dataset.arg ?? '');
     else if (act === 'crucible-type') hooks.crucible('type', actEl.dataset.type ?? '');
     else if (act === 'crucible-heir') hooks.crucible('heir', actEl.dataset.id ?? '');
     else if (act === 'restock') hooks.restock();
@@ -2451,15 +2457,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         }
       }
       node.classList.toggle('spectral', !!stone.spectral);
+      node.classList.toggle('charged', !!next.moon[stone.id]);
       node.classList.toggle('swap-target', next.legal.includes(pos));
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
-      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}`;
+      const charges = next.moon[stone.id] ?? 0;
+      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
       if (node.dataset.stamp !== stamp) {
-        node.innerHTML = stoneSvg(stone);
+        // A Moonstone's charges show as small crescents at its foot.
+        node.innerHTML = stoneSvg(stone) + (charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '');
         node.dataset.stamp = stamp;
-        node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}`);
+        const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
+        node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -2478,6 +2488,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         pieces.delete(id);
       }
     }
+    updateReflections(next);
+  }
+
+  let reflectionKey = '';
+  /** Each Looking Glass's reflection: a pale copy of the stone across the board, never a piece to press. */
+  function updateReflections(next: Model) {
+    const host = root.querySelector('#reflections') as HTMLElement | null;
+    if (!host) return;
+    const key = next.reflections.map(({ pos, stone }) => `${pos}:${stone.color}:${stone.baseValue}`).join(',');
+    if (key === reflectionKey) return;
+    reflectionKey = key;
+    host.innerHTML = next.reflections.map(({ pos, stone }) => {
+      const point = geometry.points[pos];
+      return point ? `<i class="reflection" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</i>` : '';
+    }).join('');
   }
 
   function updateGhost(next: Model) {
@@ -2841,10 +2866,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateMarks(next: Model) {
     const host = root.querySelector('#marks') as HTMLElement | null;
     if (!host) return;
-    const key = next.engravings.map((marks) => marks.join('.')).join('|');
+    const tunnels = next.wormholes.filter(([a, b]) => next.engravings[a]?.includes('wormhole') && next.engravings[b]?.includes('wormhole'));
+    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.map((pair) => pair.join('-')).join(',')}`;
     if (key !== markKey) {
       markKey = key;
-      host.innerHTML = next.engravings.map((marks, pos) => {
+      // Each Wormhole is drawn as a faint dotted path between its two ends, bowed so that it never runs along a groove.
+      const links = tunnels.length
+        ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${tunnels.map(([a, b]) => wormholePath(geometry.points[a], geometry.points[b])).join('')}</svg>`
+        : '';
+      host.innerHTML = links + next.engravings.map((marks, pos) => {
         if (!marks.length) return '';
         const point = geometry.points[pos];
         if (!point) return '';
@@ -3356,6 +3386,12 @@ function positionTip(model: Model, pos: number): string {
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
       + (model.legal.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
+  const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
+  const glass = reflection
+    ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
+    : '';
+  const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
+  const moon = charges ? `<p>${charges} ${charges === 1 ? 'charge' : 'charges'}: its next direct mill scores ×${moonFactor(charges)}.</p>` : '';
   const quiet = engravingNote(measure);
   const markBlock = marks.length
     ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
@@ -3368,7 +3404,26 @@ function positionTip(model: Model, pos: number): string {
   const favor = auspice
     ? `<p class="meta auspice-meta">${auspice.spent ? 'Auspice, used up this Measure' : 'Auspice, this Measure'}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
-  return `${head}${markBlock}${favor}${challenge}`;
+  return `${head}${moon}${glass}${markBlock}${favor}${challenge}`;
+}
+
+/**
+ * A Wormhole's path between its two ends, bowed toward the board's center so it reads apart from the
+ * grooves and never leaves the face.
+ */
+function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y: number } | undefined): string {
+  if (!a || !b) return '';
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const bow = 0.22;
+  // Of the two sides, the one nearer the center.
+  const toward = (50 - mx) * -dy + (50 - my) * dx >= 0 ? 1 : -1;
+  const cx = mx - dy * bow * toward;
+  const cy = my + dx * bow * toward;
+  const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  return `<path class="wormhole-halo" d="${d}"/><path class="wormhole-link" d="${d}"/>`;
 }
 
 /** What the device on the case is counting, in a few words. */
@@ -3417,7 +3472,7 @@ function stoneAttrs(stone: Stone): string {
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
   if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}:${picking.crucible?.inscription ?? ''}:${picking.crucible?.to ?? ''}`;
-  if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}`;
+  if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}:${picking.pair ?? ''}`;
   return `stone:${picking.offer}`;
 }
 
@@ -3810,6 +3865,7 @@ function playMarkup(model: Model): string {
               <div class="marks" id="marks"></div>
               <div class="auspices" id="auspices"></div>
               <svg class="relic-lines" id="relic-lines" viewBox="0 0 100 100" aria-hidden="true"></svg>
+              <div class="reflections" id="reflections" aria-hidden="true"></div>
               <div class="pieces"></div>
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
@@ -4331,6 +4387,8 @@ function reckoningMarkup(record: Reckoned): string {
         break;
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
+        for (const place of beat.absorbed) fates.push(`<li>${INTRINSIC_DEFS.eclipse.name} took in ${stoneName(stoneAt(place.position))} until the Measure ends.</li>`);
+        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered: gone until the Measure ends.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
         for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
         break;
@@ -5049,16 +5107,31 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
         !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
       ].filter(Boolean).join(' ')}</div>`
     : '';
+  // A Wormhole is cut at two points: the first may carry other engravings, the second none at all.
+  const tunnel = offer.id === 'wormhole';
+  const pair = tunnel ? picking.pair ?? null : null;
+  const seeking = tunnel && picking.pos != null;
   const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
-    const taken = marks.includes(offer.id);
-    const selected = picking.pos === point.id;
+    const first = picking.pos === point.id;
+    const second = pair === point.id;
+    // Once the first end is chosen, only a point with no engraving may take the second; the first may be pressed again to let it go.
+    const taken = seeking ? !first && marks.length > 0 : marks.includes(offer.id);
+    const selected = first || second;
     const icons = marks.map((id) => engravingMark(id)).join('');
     const hint = notes[point.id].map((note) => `${note.name}. ${note.text}`).join(' ');
     return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
+  const link = tunnel && picking.pos != null && pair != null
+    ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${wormholePath(geometry.points[picking.pos], geometry.points[pair])}</svg>`
+    : '';
+  const ready = picking.pos != null && (!tunnel || pair != null);
   const chosen = picking.pos == null
-    ? 'Choose a point on the board.'
+    ? (tunnel ? 'Choose the first point on the board.' : 'Choose a point on the board.')
+    : tunnel && pair == null
+    ? `Point ${roman(picking.pos + 1)}. Now choose the second point, one with no engraving.`
+    : tunnel
+    ? `Points ${roman(picking.pos + 1)} and ${roman((pair as number) + 1)}, joined.`
     : `Point ${roman(picking.pos + 1)}: ${(model.engravings[picking.pos] ?? []).map((id) => ENGRAVING_DEFS[id].name).concat(def.name).join(' · ')}`;
   return `<div class="tray engrave-tray" data-act="sheet">
     <header class="tray-head">
@@ -5067,11 +5140,11 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       <h2 class="hand-title">${def.name}</h2>
       <p class="hand-note">${def.effect}</p></div>
     </header>
-    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
+    <div class="install-face board-${geometry.id}">${miniFace(geometry)}${link}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
     ${warning}
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-engraving" ${picking.pos == null ? 'disabled' : ''}><span>Cut it here</span></button>
+      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>
       ${keyButton('cancel-pick', 'Not today')}
     </div>
   </div>`;

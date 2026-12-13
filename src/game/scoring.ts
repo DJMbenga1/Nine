@@ -1,9 +1,9 @@
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
-import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
-import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
+import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
 import { pack, publish, toBig } from './points';
 import type {
@@ -158,6 +158,8 @@ export interface ScoreQuery {
   dismantled?: readonly number[];
   /** The Scraped Leaf's colors, by line id. */
   lineColors?: readonly (readonly OrdinaryColor[])[];
+  /** Moonstone: the charges each Moonstone has gathered this Measure, by stone id. */
+  moon?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -450,6 +452,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const encore = !!testament?.fires && !rules.retriggers;
   if (encore) relics.add('the-chromatic-testament');
   const sandalSpent = new Set<string>();
+  // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones and where.
+  const moonSpent = new Set<string>();
+  const absorbing: { eclipseId: string; ids: string[] }[] = [];
+  const shattering: { stoneId: string; position: number }[] = [];
   let ashen = query.ashen ?? false;
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
@@ -492,6 +498,22 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (count >= 2) multipliers.push({ label: RELIC_DEFS['architect'].name, factor: count === 3 ? 4 : 2, relic: 'architect' });
     }
     for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
+    // A Moonstone's charges score its next direct mill whole: every line it forms in this action.
+    for (const id of activated.moons) {
+      const factor = moonFactor(query.moon?.[id] ?? 0);
+      if (factor <= 1) continue;
+      multipliers.push({ label: `${INTRINSIC_DEFS.moonstone.name} ×${factor}`, factor });
+      moonSpent.add(id);
+    }
+    for (const eclipseId of activated.eclipses) {
+      // The other stones of the line. A ghost or a reflection is no stone to take in.
+      const ids = line.flatMap((pos) => {
+        const stone = query.board[pos];
+        return stone && !stone.spectral && stone.id !== eclipseId ? [stone.id] : [];
+      });
+      if (ids.length) absorbing.push({ eclipseId, ids });
+    }
+    for (const entry of activated.unstable) if (!shattering.some((known) => known.stoneId === entry.stoneId)) shattering.push(entry);
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));
     for (const boon of boons) {
       if (boon.factor > 1 && boon.mills.includes(millId)) {
@@ -646,11 +668,40 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   const rubyGains: RubyGain[] = [
     ...[...rubyMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount })),
-    ...[...innateMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount, label: 'Ruby' })),
+    ...[...innateMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount, label: INTRINSIC_DEFS.ruby.name })),
     ...boons.filter((boon) => boon.growth > 0 && boon.stoneId).map((boon) => ({ stoneId: boon.stoneId as string, amount: boon.growth, label: AUSPICE_DEFS[boon.kind].name })),
   ];
   const infusionGains: RubyGain[] = [...infusionMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount }));
-  const split = splitRemoval(query, removed);
+  // An Eclipse takes in the rest of each line it formed. One already taken in takes in nothing.
+  const absorbed: string[] = [];
+  const eaten: { eclipseId: string; ids: string[] }[] = [];
+  for (const entry of absorbing) {
+    if (absorbed.includes(entry.eclipseId)) continue;
+    const ids = entry.ids.filter((id) => !absorbed.includes(id) && !eaten.some((other) => other.eclipseId === id));
+    if (!ids.length) continue;
+    absorbed.push(...ids);
+    eaten.push({ eclipseId: entry.eclipseId, ids });
+  }
+  // An Unstable stone shatters once its lines have scored: it and every stone beside it leave.
+  const shattered: string[] = [];
+  for (const entry of shattering) {
+    const near = (geometry.neighbors[entry.position] ?? []).flatMap((pos) => {
+      const stone = query.board[pos];
+      return stone && !stone.spectral ? [stone.id] : [];
+    });
+    for (const id of [entry.stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
+  }
+  // Only an Ember that burns out may be rekindled: one taken in or shattered is simply gone.
+  const burnt = new Set(removed);
+  for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
+  const split = splitRemoval(query, removed, burnt);
+  // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its own.
+  for (const entry of eaten) {
+    const gone = entry.ids.filter((id) => !split.spared.includes(id));
+    const total = gone.reduce((sum, id) => sum + (query.board.find((stone) => stone?.id === id)?.baseValue ?? 0), 0);
+    const gain = Math.floor(total / 2);
+    if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
+  }
   // Only the original activations propagate growth. Shared gains never start another chain.
   const share = (stone: Stone, amount: number, relic: RelicId) => {
     if (stone.spectral || amount <= 0) return;
@@ -705,6 +756,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     aftermath.sandal = sandal;
   }
   if (ashen && !query.ashen) aftermath.ashen = true;
+  if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
   if (hasRelic(query.relics, 'the-broken-circle')) {
     if (mills.length) {
@@ -749,6 +801,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     boons,
     ...(encore ? { testament: true } : {}),
     ...(held.length ? { held } : {}),
+    ...(absorbed.length ? { absorbed } : {}),
+    ...(shattered.length ? { shattered } : {}),
   };
 }
 
@@ -1335,6 +1389,12 @@ interface MillActivation {
   relics: RelicId[];
   /** Crowns in this line that stand in two completed lines: each scores the line ×2. */
   crowns: string[];
+  /** Moonstones whose nature acted in this line: each scores it by its charges. */
+  moons: string[];
+  /** Eclipses (or Mirrors using one) placed or slid to form this line: each absorbs the rest of it. */
+  eclipses: string[];
+  /** Stones carrying Unstable that scored directly in this line, with their points: each shatters. */
+  unstable: { stoneId: string; position: number }[];
 }
 
 /** Scores an Ember adds after its own. */
@@ -1381,6 +1441,9 @@ function activateMill(
   const infusion = new Map<string, number>();
   const removed: string[] = [];
   const crowns: string[] = [];
+  const moons: string[] = [];
+  const eclipses: string[] = [];
+  const unstable: { stoneId: string; position: number }[] = [];
   const triggered = new Set<RelicId>();
   const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
   const copies = hasRelic(query.relics, 'the-last-word') ? 2 : 1;
@@ -1486,6 +1549,14 @@ function activateMill(
       if (standing >= 2 || beside) crowns.push(current.stone.id);
       if (standing < 2 && beside) triggered.add('kings-decree');
     }
+    // A Moonstone answers its line once, whatever scores again; its charges are read by the line.
+    if (!act.retrigger && resolved.ability === 'moonstone' && !moons.includes(current.stone.id)) moons.push(current.stone.id);
+    // An Eclipse absorbs only a line it formed itself: placed from the hand, or slid into it.
+    const formedHere = moved(query, current.stone) || (query.action === 'place' && query.placedStoneId === current.stone.id);
+    if (!act.retrigger && resolved.ability === 'eclipse' && formedHere && !eclipses.includes(current.stone.id)) eclipses.push(current.stone.id);
+    if (act.source === 'direct' && !act.retrigger && cut(query, scorer, 'unstable') && !unstable.some((entry) => entry.stoneId === current.stone.id)) {
+      unstable.push({ stoneId: current.stone.id, position: current.position });
+    }
     if (!act.retrigger && !extinguished && resolved.ability === 'eternal') {
       const others = ordered
         .map((_, index) => index)
@@ -1499,7 +1570,7 @@ function activateMill(
     }
   }
 
-  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns };
+  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable };
 }
 
 /** A Mirror can borrow from plain neighbors too. Never mutate the collection or copy another Mirror. */
@@ -1705,6 +1776,7 @@ function contribute(
   if (has('crown') && context.double) scale(3, named('crown', 'Sovereign ×3'));
   if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'));
   if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'));
+  if (has('unstable')) scale(UNSTABLE_FACTOR, `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`);
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
     scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`);
     triggered.push('the-single-cut');
@@ -1758,7 +1830,7 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: cut(query, stone, 'ruby') ? 3 : 0,
-    // A Ruby grows most in a Restoration. Hesper's Ruby triples an innate Ruby's growth; a Mirror copying one grows as it always does.
+    // A Pearl grows most in a Restoration. Hesper's Pearl triples an innate Pearl's growth; a Mirror copying one grows as it always does.
     innate: context.ability === 'ruby'
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
       : 0,
@@ -2449,7 +2521,7 @@ function noteGrowth(
   }
 }
 
-function splitRemoval(query: ScoreQuery, removed: readonly string[]): { ashes: string[]; spared: string[]; returned: string[]; sanctuary: boolean[]; secondLife: number } {
+function splitRemoval(query: ScoreQuery, removed: readonly string[], burnt: ReadonlySet<string> = new Set(removed)): { ashes: string[]; spared: string[]; returned: string[]; sanctuary: boolean[]; secondLife: number } {
   const sanctuary = (query.sanctuary ?? query.board.map(() => false)).slice();
   let secondLife = query.secondLife ?? 0;
   const ashes: string[] = [];
@@ -2463,7 +2535,7 @@ function splitRemoval(query: ScoreQuery, removed: readonly string[]): { ashes: s
       spared.push(id);
       continue;
     }
-    if (secondLife < 2 && hasRelic(query.relics, 'second-life') && stone && intrinsicOf(stone) === 'ember') {
+    if (secondLife < 2 && burnt.has(id) && hasRelic(query.relics, 'second-life') && stone && intrinsicOf(stone) === 'ember') {
       secondLife++;
       returned.push(id);
       continue;

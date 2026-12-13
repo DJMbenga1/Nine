@@ -133,7 +133,7 @@ function extraActivations(ctx: RuleContext): string[] {
   return out;
 }
 
-/** Everything in play that multiplies a single stone, which The Eclipse sets at ×1. */
+/** Everything in play that multiplies a single stone, which The Long Shadow sets at ×1. */
 function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   const natures = (['crown', 'void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);

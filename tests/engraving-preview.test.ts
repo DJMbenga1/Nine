@@ -30,3 +30,30 @@ it('shows Omen suppression and seal conditions, and leaves clear boards alone', 
   expect(tray(next, 2)).toMatch(/cut-forecast.*Inactive during.*Jade.*green/);
   for (const clear of [null, clearMeasure(10)]) expect(tray(clear, null)).not.toMatch(/challenge-layer|cut-forecast/);
 });
+
+it('asks for a Wormhole at two points, the second with no engraving, and draws the way between them', () => {
+  const engravings = Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['empowered' as const] : []));
+  const wormhole = (pos: number | null, pair: number | null) => engravingPickMarkup({
+    boardId: 'classic', picking: { kind: 'engraving', offer: 0, pos, pair },
+    shop: { engravings: [{ id: 'wormhole', sold: false }] },
+    engravings, challenge: { upcoming: null },
+  });
+  const first = wormhole(null, null);
+  expect(first).toContain('Choose the first point on the board.');
+  expect(first).not.toMatch(/data-pos="1"[^>]*disabled/);
+  const second = wormhole(1, null);
+  expect(second).toContain('Now choose the second point, one with no engraving.');
+  expect(second).not.toMatch(/data-pos="1"[^>]*disabled/);
+  expect(second).toMatch(/data-act="confirm-engraving"[^>]*disabled/);
+  const both = wormhole(1, 20);
+  expect(both).toContain('Points II and XXI, joined.');
+  expect(both).toContain('class="wormhole-link"');
+  expect(both).not.toMatch(/data-act="confirm-engraving"[^>]*disabled/);
+  // A point already engraved cannot take the second end.
+  const marked = engravingPickMarkup({
+    boardId: 'classic', picking: { kind: 'engraving', offer: 0, pos: 0, pair: null },
+    shop: { engravings: [{ id: 'wormhole', sold: false }] },
+    engravings, challenge: { upcoming: null },
+  });
+  expect(marked).toMatch(/data-pos="1"[^>]*disabled/);
+});

@@ -49,7 +49,7 @@ Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `
 | A stone counted again in the same mill | scores again | activates, retriggers |
 | Red, blue, green | the ordinary colors | |
 | Counts as any color | wild | |
-| What a stone is (Gold, Ruby, Ember...) | its nature; the nature's ability | innate type, innate ability, intrinsic |
+| What a stone is (Gold, Pearl, Ember...) | its nature; the nature's ability | innate type, innate ability, intrinsic |
 | A stone whose nature is Stone | a plain Stone | |
 | A mark cut into a stone | an inscription; uninscribed | enhancement, Ordinary |
 | A mark cut into a point | an engraving; the stone on this point | occupying stone |
@@ -150,7 +150,7 @@ In the Workshop the Shopkeeper holds up a curio case on the counter, and everyth
 
 ## Stones
 
-A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the center tells its nature (an ingot for Gold, a cut gem for Ruby, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal; a plain Stone leaves the center for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Ruby is plainly blue and plainly a Ruby. A stone shows at most four inscription marks; with more, three are drawn and the fourth place carries a count ("+3"), so a stone never looks as if it has fewer than it does. Inspection lists every one. A stone whose nature or inscriptions an Omen makes inactive still shows every mark, grayed and unlit, never removed.
+A stone is read in three layers: the body (shape and enamel) tells its color; the ivory inlay at the center tells its nature (an ingot for Gold, a layered pearl for the Pearl, a flame within cracks for Ember, a mirrored shape for Mirror, a coronet for Crown, a dark recess for Void, interlocking rings for Eternal, a crescent for Moonstone, a dark disk in its corona for the Eclipse; a plain Stone leaves the center for its inscriptions); the bezel tells its rarity (plain brass, beads, a milled edge, gilt with a sunburst). Inscriptions are cut in gold, struck into the bezel as hallmarks on any stone with a nature. Nature and color are independent: a blue Pearl is plainly blue and plainly a Pearl. A stone shows at most four inscription marks; with more, three are drawn and the fourth place carries a count ("+3"), so a stone never looks as if it has fewer than it does. Inspection lists every one. A stone whose nature or inscriptions an Omen makes inactive still shows every mark, grayed and unlit, never removed.
 
 ## Relics
 

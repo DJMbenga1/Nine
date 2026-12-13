@@ -79,9 +79,9 @@ describe('intrinsic stones', () => {
       [7, red('d')],
     ]);
     expect(scored.mills).toHaveLength(2);
-    // 30 + Double Mill 50 each; the Ruby grows +5 for each of the two mills.
+    // 30 + Double Mill 50 each; the Pearl grows +5 for each of the two mills.
     expect(scored.mills.every((mill) => mill.total === 80)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
 
     const restored = line([
       [0, red('gem', 'ruby', 10)],
@@ -89,7 +89,7 @@ describe('intrinsic stones', () => {
       [2, red('b')],
     ], { scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 15, label: 'Ruby' }]);
+    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 15, label: 'Pearl' }]);
   });
 
   it('scores ember three times and names it for removal without mutating the preview', () => {
@@ -222,7 +222,7 @@ describe('intrinsic stones', () => {
       [2, red('a')],
     ]);
     expect(scored.points).toBe(50);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
     expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(2);
 
     const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);

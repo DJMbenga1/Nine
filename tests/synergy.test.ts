@@ -57,10 +57,10 @@ const reds = (ids: string[], patch: Partial<Stone> = {}): [number, Stone][] =>
   ids.map((id, index) => [index, piece(id, patch)]);
 
 describe('synergy inventory', () => {
-  it('includes ten intrinsics and adds the new relics, enhancements, and engravings', () => {
-    expect(INTRINSIC_IDS).toHaveLength(10);
-    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
-    expect(ENGRAVING_IDS).toHaveLength(20);
+  it('includes twelve intrinsics and adds the new relics, enhancements, and engravings', () => {
+    expect(INTRINSIC_IDS).toHaveLength(12);
+    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
+    expect(ENGRAVING_IDS).toHaveLength(22);
     expect(RELIC_IDS).toHaveLength(180);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
@@ -323,14 +323,14 @@ describe('intrinsic and enhancement relics', () => {
     expect(lent.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
   });
 
-  it('triples only innate Ruby growth, to +15 or +45 in a Restoration, and adds lineage only for a real Gold stone', () => {
+  it('triples only innate Pearl growth, to +15 or +45 in a Restoration, and adds lineage only for a real Gold stone', () => {
     const rubyLine: [number, Stone][] = [
       [0, piece('r', { intrinsic: 'ruby', rarity: 'rare', type: 'ruby' })],
       [1, piece('b')],
       [2, piece('c')],
     ];
-    const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Ruby').reduce((sum, gain) => sum + gain.amount, 0);
-    const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Ruby').reduce((sum, gain) => sum + gain.amount, 0);
+    const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
+    const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
     // The nature's 5 × 3; the Growth inscription's 3 is not tripled.
     const ruby = play(rubyLine, { relics: ['redoubled'] });
     expect(innate(ruby)).toBe(15);
@@ -593,7 +593,7 @@ describe('engravings and resonance relics', () => {
     expect(scored.bonuses.map((bonus) => bonus.amount)).toEqual([200]);
     expect(scored.removed).toHaveLength(0);
     expect(scored.resonance).toHaveLength(1);
-    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Ruby' && gain.amount === 5)).toBe(true);
+    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 5)).toBe(true);
 
     // An Ember plays again, and the second play is also worth five times its score.
     const ember = play([

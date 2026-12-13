@@ -135,7 +135,7 @@ describe('movement and innate synergies', () => {
     expect(next.board[4]).toBeNull();
   });
 
-  it('lets a Mirror borrow value and a Ruby share growth off the board', () => {
+  it('lets a Mirror borrow value and a Pearl share growth off the board', () => {
     const state = setup('red', 'looking-glass', 'royal-blood');
     state.board[0] = stone({ id: 'ruby', intrinsic: 'ruby', baseValue: 40 });
     state.board[1] = stone({ id: 'mirror', intrinsic: 'mirror' });

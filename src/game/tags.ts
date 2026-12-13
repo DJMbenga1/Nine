@@ -56,6 +56,7 @@ export const SYNERGY_TAGS: readonly SynergyTag[] = [
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
   'economy', 'actions', 'instrument', 'discard',
   'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal', 'innate:trickster', 'innate:phantom',
+  'innate:moonstone', 'innate:eclipse',
 ];
 
 /** A stone for sale, by its innate type. Its colour is weighed apart, when the stone is drawn. */
@@ -71,6 +72,8 @@ export const STOCK_TAGS: Record<IntrinsicId, TagWeights> = {
   trickster: { 'innate:trickster': 1, move: 1, exchange: 0.5 },
   phantom: { 'innate:phantom': 1, move: 1, linked: 0.5 },
   eternal: { 'innate:eternal': 1, retrigger: 1, 'high-value': 0.4 },
+  moonstone: { 'innate:moonstone': 1, move: 1, 'high-value': 0.3 },
+  eclipse: { 'innate:eclipse': 1, growth: 1, 'high-value': 0.6, 'bag-large': 0.3 },
 };
 
 /**
@@ -95,6 +98,8 @@ export const INSCRIPTION_TAGS: Record<StoneType, TagWeights> = {
   jasper: { growth: 0.8, double: 0.3, linked: 0.3, restoration: 0.3, inscribed: 0.3 },
   topaz: { resonance: 0.7, economy: 0.8, inscribed: 0.3 },
   obsidian: { 'repeat-line': 1, restoration: 0.6, inscribed: 0.3 },
+  magnetic: { move: 1, exchange: 0.5, inscribed: 0.3 },
+  unstable: { 'high-value': 1, sparse: 0.5, inscribed: 0.3 },
 };
 
 export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
@@ -127,6 +132,8 @@ export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
   keystone: { crowded: 1, engraved: 0.3 },
   palimpsest: { 'repeat-line': 1, restoration: 0.6, engraved: 0.3 },
   crucible: { retrigger: 0.8, growth: 0.8, engraved: 0.3 },
+  wormhole: { move: 1, engraved: 0.3 },
+  'looking-glass': { place: 0.6, crowded: 0.6, engraved: 0.3 },
 };
 
 /** Studies, by formation. */

@@ -30,7 +30,7 @@
  * base weight, and nothing is ever guaranteed. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
-import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, relicOfferWeights, relicPrice } from './defs';
+import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
 import { breakthroughReady } from './mastery';
 import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
@@ -171,7 +171,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   if (kind === 'engraving') {
     // An engraving needs a point that does not already carry it.
     return ENGRAVING_IDS
-      .filter((id) => free(id) && state.engravings.some((marks) => !marks.includes(id)))
+      .filter((id) => free(id) && engravable(state, id))
       .map((id) => ({ id, weight: 1, tags: ENGRAVING_TAGS[id] }));
   }
   // One study a visit: once one is bought, the case offers none.
@@ -510,7 +510,7 @@ export function inventoryReport(state: GameState): InventoryReport {
   const stones = collection(state);
   const rejected: string[] = [];
   for (const type of SPECIAL_TYPES) if (!stones.some((stone) => !hasEnhancement(stone, type))) rejected.push(`inscription ${type}: every stone carries it`);
-  for (const id of ENGRAVING_IDS) if (!state.engravings.some((marks) => !marks.includes(id))) rejected.push(`engraving ${id}: every point carries it`);
+  for (const id of ENGRAVING_IDS) if (!engravable(state, id)) rejected.push(`engraving ${id}: ${id === 'wormhole' ? 'no two points to join' : 'every point carries it'}`);
   for (const id of visit.served) rejected.push(`service ${id}: done this visit`);
   if (visit.studied) rejected.push('studies: one a visit, already bought');
   for (const id of FORMATION_IDS) if (!breakthroughReady(state, id)) rejected.push(`breakthrough ${id}: not ready, or all three held`);
@@ -561,12 +561,21 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
   return STUDY_TAGS[id as FormationId];
 }
 
+/**
+ * Whether some point could take this engraving: one that does not carry it already. A Wormhole also
+ * needs a second point with no engraving at all, for its other end.
+ */
+function engravable(state: Pick<GameState, 'engravings'>, id: EngravingId): boolean {
+  if (id !== 'wormhole') return state.engravings.some((marks) => !marks.includes(id));
+  return state.engravings.some((marks, pos) => !marks.includes(id) && state.engravings.some((other, at) => at !== pos && other.length === 0));
+}
+
 /** Every price a ware in the case can carry. A breakthrough's needs the state; without it, a study's. */
 export function warePrice(shop: Shop, kind: ShopWareKind | 'bonus', offer: number, state?: Pick<GameState, 'progress' | 'mastery'>): number | null {
   if (kind === 'bonus') { const id = shop.bonus?.[offer]?.id; return id ? relicPrice(id) : null; }
   if (kind === 'stock') return shop.stock[offer]?.price ?? null;
   if (kind === 'relic') { const id = shop.relics[offer]?.id; return id ? relicPrice(id) : null; }
-  if (kind === 'stone') return shop.stones[offer] ? PRICES.stone : null;
+  if (kind === 'stone') { const type = shop.stones[offer]?.type; return type ? inscriptionPrice(type) : null; }
   if (kind === 'service') { const id = shop.services[offer]?.id; return id ? PRICES[id] : null; }
   if (kind === 'engraving') { const id = shop.engravings[offer]?.id; return id ? ENGRAVING_DEFS[id].price : null; }
   const study = shop.mastery[offer];

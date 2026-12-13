@@ -147,7 +147,11 @@ export interface MoneyBeat {
   relics: RelicId[];
 }
 export interface Place { stoneId: string; position: number | null }
-export interface FateBeat { kind: 'fate'; spent: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
+/**
+ * Stones that leave the board after an action: `spent` burnt out, `absorbed` taken in by an Eclipse,
+ * `shattered` by an Unstable stone. Each comes back when the Measure ends.
+ */
+export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
@@ -382,10 +386,10 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: BigInt(score.instrument.bonus), relics: [] });
     }
 
-    // Growth the rules apply after the snapshot: Ruby, Infusion, Amber, Jasper, the Crucible.
+    // Growth the rules apply after the snapshot: the Pearl, Infusion, Amber, Jasper, the Crucible.
     const grown = new Map<string, Growth>();
     const sources = [
-      // Unlabelled growth is the Growth inscription's; "Ruby" is the stone's own nature.
+      // Unlabelled growth is the Growth inscription's; "Pearl" (code: ruby) is the stone's own nature.
       ...score.rubyGains.map((gain) => ({ ...gain, label: gain.label ?? STONE_DEFS.ruby.name })),
       ...score.infusionGains.map((gain) => ({ ...gain, label: 'Infusion' })),
       ...score.aftermath.amber.map((gain) => ({ ...gain, label: 'Amber' })),
@@ -406,7 +410,7 @@ export function reckon(result: ActionResult): Beat[] {
       if (same) same.amount += gain.amount;
       else entry.sources.push({ label: gain.label, amount: gain.amount });
     }
-    // The Split Ruby can reach a Ruby still in the bag. Off-board values are read after growth.
+    // The Split Pearl can reach a Pearl still in the bag. Off-board values are read after growth.
     for (const entry of grown.values()) {
       if (entry.position == null) {
         entry.after = entry.before;
@@ -432,9 +436,14 @@ export function reckon(result: ActionResult): Beat[] {
 
     if (score.removed.length || score.spared.length || score.returned.length) {
       const place = (id: string): Place => ({ stoneId: id, position: positionOf(before, id) });
+      const absorbed = new Set(score.absorbed ?? []);
+      const shattered = new Set((score.shattered ?? []).filter((id) => !absorbed.has(id)));
+      const gone = (ids: Set<string>) => score.removed.filter((id) => ids.has(id)).map(place);
       beats.push({
         kind: 'fate',
-        spent: score.removed.map(place),
+        spent: score.removed.filter((id) => !absorbed.has(id) && !shattered.has(id)).map(place),
+        absorbed: gone(absorbed),
+        shattered: gone(shattered),
         spared: score.spared.map(place),
         returned: score.returned.map(place),
         relics: score.returned.length ? ['second-life'] : [],

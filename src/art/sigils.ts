@@ -75,7 +75,43 @@ export const STONE_SIGILS: Record<StoneType, Prim[]> = {
   jasper: [C(12, 12, 8.2), L(4.4, 9, 19.6, 9), L(4.2, 12, 19.8, 12), L(4.4, 15, 19.6, 15)],
   topaz: [P(12, 2.2, 20.4, 8, 20.4, 16, 12, 21.8, 3.6, 16, 3.6, 8), D(12, 12, 1.5)],
   obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
+  // A horseshoe magnet, its poles capped. Pulls a neighbor after it.
+  magnetic: [L(6, 3, 6, 13), L(18, 3, 18, 13), A(12, 13, 6, 0, 180), L(3.4, 6.5, 8.6, 6.5), L(15.4, 6.5, 20.6, 6.5)],
+  // A jagged star, cracked through the middle. Scores hard, then flies apart.
+  unstable: [P(...star(12, 12, 10.5, 5, 8)), O(9.5, 7.5, 12, 11, 10.5, 13, 13.5, 16.5)],
 };
+
+/** A star of `points` spikes, alternating between two radii, as a flat list for a closed polygon. */
+function star(cx: number, cy: number, outer: number, inner: number, points: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = ((-90 + (180 * i) / points) * Math.PI) / 180;
+    out.push(Math.round((cx + Math.cos(a) * r) * 100) / 100, Math.round((cy + Math.sin(a) * r) * 100) / 100);
+  }
+  return out;
+}
+
+/**
+ * A crescent opening to the right: the outer rim from one horn round the left to the other, and the
+ * inner rim back again, nearer the right. A flat list for a closed polygon.
+ */
+function crescent(cx: number, cy: number, r: number, bite: number): number[] {
+  const out: number[] = [];
+  const steps = 12;
+  for (let i = 0; i <= steps; i++) {
+    const a = ((40 + (280 * i) / steps) * Math.PI) / 180;
+    out.push(Math.round((cx + Math.cos(a) * r) * 100) / 100, Math.round((cy + Math.sin(a) * r) * 100) / 100);
+  }
+  // The inner rim: a smaller circle shifted right, joining the horns.
+  const ir = r * 0.82;
+  const icx = cx + bite;
+  for (let i = steps; i >= 0; i--) {
+    const a = ((60 + (240 * i) / steps) * Math.PI) / 180;
+    out.push(Math.round((icx + Math.cos(a) * ir) * 100) / 100, Math.round((cy + Math.sin(a) * ir) * 100) / 100);
+  }
+  return out;
+}
 
 /**
  * Auspices: the few points that favor the practitioner this Measure. Smaller and lighter than an
@@ -131,6 +167,10 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   keystone: [P(6, 18, 12, 4, 18, 18), P(8.2, 18, 12, 9, 15.8, 18), L(4, 21, 20, 21)],
   palimpsest: [L(4, 6, 20, 6), L(4, 12, 20, 12), L(4, 18, 20, 18), L(6, 4, 16, 20)],
   crucible: [P(6, 5, 18, 5, 16, 12, 18.5, 20, 5.5, 20, 8, 12), L(9, 12, 15, 12)],
+  // Two holes, and the way between them.
+  wormhole: [C(6, 17.5, 3.5), C(18, 6.5, 3.5), D(6, 17.5, 1.1), D(18, 6.5, 1.1), O(8.6, 15.2, 10.5, 11.5, 13.5, 12.5, 15.4, 8.8)],
+  // A hand glass, with a glint across it.
+  'looking-glass': [C(12, 9, 6.8), A(12, 9, 4.2, 195, 255), L(12, 15.8, 12, 22), L(9.5, 22, 14.5, 22)],
 };
 
 /**
@@ -440,14 +480,16 @@ export const RELIC_SIGILS: Record<RelicId, Prim[]> = Object.fromEntries(
 
 /**
  * The innate types. These are the stone's own face, so they are heavier than an
- * inscription: an ingot for gold, a cut gem for ruby, a stepped flame for ember,
- * a shape and its reflection for mirror, a coronet of orbs for crown, an eclipse
- * for void, two rings that cannot be parted for eternal.
+ * inscription: an ingot for gold, a layered pearl for the Pearl (code: ruby), a
+ * stepped flame for ember, a shape and its reflection for mirror, a coronet of orbs
+ * for crown, an eclipse for void, two rings that cannot be parted for eternal, a
+ * crescent for moonstone and a dark disk in its corona for the Eclipse.
  */
 export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
   stone: [D(6.5, 12, 1.8), D(12, 12, 1.8), D(17.5, 12, 1.8)],
   gold: [P(5, 17.5, 19, 17.5, 16.5, 12.5, 7.5, 12.5), P(8, 12.5, 16, 12.5, 14.2, 8, 9.8, 8), L(9.5, 15, 14.5, 15)],
-  ruby: [P(8, 5, 16, 5, 20.5, 10, 12, 20.5, 3.5, 10), L(3.5, 10, 20.5, 10), O(8, 5, 10, 10, 12, 20.5), O(16, 5, 14, 10, 12, 20.5), L(10, 10, 12, 5), L(14, 10, 12, 5)],
+  // The Pearl: a round body laid down a layer at a time, its luster on the shoulder.
+  ruby: [C(12, 12, 8.6), C(13.1, 13.1, 5.6), C(14, 14, 2.7), D(8.3, 8.3, 1.4)],
   ember: [P(12, 2.5, 15.5, 9, 18, 7, 18.5, 14, 15, 20.5, 9, 20.5, 5.5, 14, 6, 7, 8.5, 9), O(12, 20.5, 12, 13, 10, 15.5), O(12, 13, 14, 15.5)],
   mirror: [L(12, 2.5, 12, 21.5), F(undefined, 10, 6, 10, 18, 3, 12), P(14, 6, 21, 12, 14, 18)],
   crown: [O(3.5, 18, 4.5, 8.5, 9, 13.5, 12, 6, 15, 13.5, 19.5, 8.5, 20.5, 18), L(3.5, 18, 20.5, 18), L(4.5, 21, 19.5, 21), D(4.5, 6.8, 1.5), D(12, 4.2, 1.5), D(19.5, 6.8, 1.5)],
@@ -463,6 +505,10 @@ export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
     D(9, 10, 1.25), D(13, 10, 1.25), O(18, 5, 20, 9, 20, 16),
   ],
   eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
+  // A crescent moon, and the two marks it gathers.
+  moonstone: [P(...crescent(10.5, 12, 8.4, 4.2)), D(19.5, 8, 1.3), D(19.5, 16, 1.3)],
+  // A dark disk with its corona: the light around what it has taken in.
+  eclipse: [F('lacquer', ...ngon(12, 12, 6.2, 16)), C(12, 12, 6.6), ...rays(12, 12, 8.6, 11.2, 12, -90, 1.2)],
 };
 
 /** The workshop's five jobs, each drawn as the tool that does it. */

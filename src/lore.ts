@@ -49,7 +49,7 @@ export const LINEAGE: readonly School[] = [
   {
     name: 'The School of the Serpent',
     when: 'Alexandria, in the age of the alchemists',
-    text: 'Ostanes, eldest of the nine, walked west and taught the rite in a temple at Memphis. His students in Alexandria drew a serpent biting its tail around the board and turned to matter: what a stone is, and what it may become. They cut the first inscriptions and named the natures. Hesper the Red fed her rubies until they grew. Demetria the Gilder found that gold runs in families. Kleon the Glassman made the first Mirror.',
+    text: 'Ostanes, eldest of the nine, walked west and taught the rite in a temple at Memphis. His students in Alexandria drew a serpent biting its tail around the board and turned to matter: what a stone is, and what it may become. They cut the first inscriptions and named the natures. Hesper the Red fed her pearls until they grew. Demetria the Gilder found that gold runs in families. Kleon the Glassman made the first Mirror.',
   },
   {
     name: 'The House of Lamps',
@@ -128,7 +128,7 @@ export const BOARD_FLAVOR: Record<BoardId, string> = {
 export const NATURE_FLAVOR: Record<IntrinsicId, string> = {
   stone: 'Ordinary, and none the worse for it. Most of the old discoveries were made with stones like this one, picked from a riverbed.',
   gold: 'A small medallion of gold sits in it like a seed. The School of the Serpent spent a lifetime trying to remove one, and another trying to make one.',
-  ruby: 'Its color deepens with use. The Serpent said a ruby remembers every time it was fed.',
+  ruby: 'Its luster deepens with use, a layer at a time. The Serpent said a pearl remembers every time it was fed.',
   ember: 'Even after its light has faded, a little warmth may be felt within it. The Magi said every ember is a crumb of the Nine Fires.',
   trickster: 'Two serpents are cut into the enamel. The one on the left was on the right a moment ago.',
   mirror: 'Practitioners disagree as to whether it reflects the properties of matter or merely imitates them. Kleon the Glassman, who made the first, would never say.',
@@ -136,6 +136,8 @@ export const NATURE_FLAVOR: Record<IntrinsicId, string> = {
   void: 'No account of its manufacture has been found. The Lodge of Wheels weighed one and wrote down a number less than nothing.',
   eternal: 'Several surviving illustrations depict the same stone at different points in history. It is drawn in the margin of a page from every school, back to the Magi.',
   phantom: 'The felt remembers its weight for one more turn. Sister Agathe said she could hear it there.',
+  moonstone: 'A pale light moves under its surface, like the moon behind thin cloud. Sister Agathe set one on her windowsill and said it was the only stone that listened back.',
+  eclipse: 'Its face is dark, with a thin ring of light at the edge. The Magi saw the sun go dark like this on the last night of the rite, and the Shopkeeper sets it well away from his lamp.',
 };
 
 /** Inscriptions, cut with the Shopkeeper's punch dies. The School of the Serpent cut the first. */
@@ -155,6 +157,8 @@ export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
   jasper: 'A red-brown mark. The masons of the High Hearth cut it into the first stone of the temple floor.',
   topaz: 'A golden mark. The Shopkeeper says it was the hardest of his dies to come by, and smiles.',
   obsidian: 'Volcanic glass, from the mountain of the Nine Fires. The die is older than the Serpent.',
+  magnetic: 'Its die was cut from lodestone. The pins on the Shopkeeper\'s counter turn to face it when he takes it out.',
+  unstable: 'A jagged mark, cut quickly. The Lodge of Wheels cut it into stones that were meant to be used once and swept away.',
 };
 
 /** Engravings, cut into the board's points with the Shopkeeper's stencils. The Order of the Ninth Gate cut the first. */
@@ -179,6 +183,8 @@ export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
   keystone: 'A ring of small cuts, like students drawn up around a fire.',
   palimpsest: 'Cut over an older engraving, which shows through. The House of Lamps scraped and reused its vellum the same way.',
   crucible: 'A little crucible, cut deep and darkened as if by heat. It is the Serpent\'s mark.',
+  wormhole: 'Two small holes, cut on the same night. The Order of the Ninth Gate said a word spoken over one could be heard at the other.',
+  'looking-glass': 'A disk of silvered glass, set flush with the point. In the Serpent\'s glass room, every point of the board had one.',
 };
 
 /** Auspices: small gilt marks that come and go by themselves, and are welcome. */
@@ -238,7 +244,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'second-life': 'An ember carried home in cupped hands. It was not finished yet.',
   'hall-of-mirrors': 'Kleon the Glassman lined a room of the Serpent\'s house with mirrors. Look into it long enough and you will see something that was never in front of it.',
   'gilded-lineage': 'Gold from the Serpent\'s workrooms. Each generation of it remembers the one before, and the family resemblance is strong.',
-  redoubled: 'Hesper the Red fed this ruby on scraps of the rite for forty years. It has grown twice since it was set, and the setting has been let out twice.',
+  redoubled: 'Hesper the Red fed this pearl on scraps of the rite for forty years. It has grown twice since it was set, and the setting has been let out twice.',
   apprentice: 'The first lesson is a straight line. So is the last.',
   historian: 'Six daybooks from the House of Lamps, each beginning with the same date.',
   scavenger: 'A bird\'s nest from the eaves of the House of Lamps, lined with torn drafts.',
@@ -251,7 +257,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   understudy: 'Two masks hang from a single hook. The Lodge of Wheels put on a play every midwinter.',
   'haunted-ground': 'Three footsteps sounded after the door closed. Sister Agathe heard them through her horn and wrote down where they stopped.',
   furnace: 'The Serpent fired its stones in this kiln. It gives back what the fire took.',
-  'royal-blood': 'Two halves of a ruby, cut apart in the Serpent\'s workroom. They were once a single jewel, and they have not forgotten.',
+  'royal-blood': 'Two halves of a pearl, cut apart in the Serpent\'s workroom. They were once a single jewel, and they have not forgotten.',
   'kings-decree': 'A king climbed the mountain to ask the Magi a question, and left this behind. His authority extends one seat beyond the throne.',
   'looking-glass': 'One face has aged. The other has grown. It hung in the Serpent\'s glass room.',
   'common-man': 'Five neighbors brought a chair for the sixth.',

@@ -16,9 +16,9 @@ import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Sett
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
-import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
-import { intrinsicOf, rarityOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
 import {
   targetReached,
@@ -83,11 +83,14 @@ import {
   sacrificeStone,
   standingLineColors,
   transmuteStone,
+  pullStone,
+  reflectionsOn,
+  wormholeSeats,
   unlockAffliction,
   chooseLiving,
   activeRelics,
 } from './game/game';
-import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode } from './relictray';
+import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
@@ -522,7 +525,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   relic(relic, arg) {
     const game = session.game;
     if (!game || session.animating || swallowed()) return;
-    if (game.phase === 'shop') workshopRelic(game, relic, arg);
+    if (game.phase === 'shop') { if (relic !== 'magnetic') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
   crucible(kind, value) {
@@ -639,7 +642,16 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const picking = session.picking;
     if (!game?.shop || picking?.kind !== 'engraving') return;
     const id = game.shop.engravings[picking.offer]?.id;
-    if (!id || game.engravings[pos]?.includes(id)) return;
+    if (!id) return;
+    if (id === 'wormhole' && picking.pos != null) {
+      // The first end pressed again lets it go; any other point with no engraving takes the second.
+      if (pos === picking.pos) session.picking = { kind: 'engraving', offer: picking.offer, pos: null, pair: null };
+      else if (wormholeSeats(game, picking.pos).includes(pos)) session.picking = { ...picking, pair: pos };
+      else return;
+      paint();
+      return;
+    }
+    if (game.engravings[pos]?.includes(id)) return;
     session.picking = { kind: 'engraving', offer: picking.offer, pos };
     paint();
   },
@@ -649,12 +661,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || picking?.kind !== 'engraving' || picking.pos == null || session.cutting) return;
     const pos = picking.pos;
     const offer = picking.offer;
-    const result = buyEngraving(game, offer, pos);
+    const result = buyEngraving(game, offer, pos, picking.pair ?? undefined);
     if (!result.ok) return;
     // The cut itself: the burin bites, sparks fly, then the tray is put away.
     session.cutting = true;
     sound.engrave();
     view.engraveCut(pos);
+    if (picking.pair != null) view.engraveCut(picking.pair);
     later(() => {
       session.cutting = false;
       if (session.game !== game) return;
@@ -1950,6 +1963,8 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'fate': {
       for (const place of beat.spent) floatOnStone(board, place.position, 'Burnt out', 'detail');
+      for (const place of beat.absorbed) floatOnStone(board, place.position, 'Absorbed', 'detail');
+      for (const place of beat.shattered) floatOnStone(board, place.position, 'Shattered', 'detail');
       for (const place of beat.spared) floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
       for (const place of beat.returned) floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
       paint();
@@ -2504,6 +2519,9 @@ function present(): Model {
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
+    wormholes: game?.wormholes ?? [],
+    reflections: game && !kept ? reflectionsOn(game, board) : [],
+    moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},
     lit: session.lit,
     auspices: game?.auspices ?? [],
     waking: preview.waking,
@@ -2614,7 +2632,7 @@ function relicLinesOf(game: GameState | null, foreseen: Model['preview']): Relic
 }
 
 /** A relic key pressed while a Measure is played. */
-function relicKey(game: GameState, relic: RelicId, arg: string) {
+function relicKey(game: GameState, relic: TraySource, arg: string) {
   const mode = session.relicMode;
   const toggle = (next: RelicMode) => {
     session.relicMode = mode?.kind === next.kind ? null : next;
@@ -2704,6 +2722,12 @@ function relicKey(game: GameState, relic: RelicId, arg: string) {
     case 'the-great-transmutation': {
       const [offer, pos] = arg.split(':').map(Number);
       settle(transmuteStone(game, offer, pos), 'The Great Work');
+      return;
+    }
+    case 'magnetic': {
+      const result = pullStone(game, Number(arg));
+      if (result.ok) sound.page();
+      settle(result, `${STONE_DEFS.magnetic.name} · a stone pulled`);
       return;
     }
   }
@@ -2994,7 +3018,13 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   }
   for (const copied of copies) names.push(copied);
   for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
-  if (score.removed.length > 0) names.push('Ember leaves the board');
+  const taken = new Set(score.absorbed ?? []);
+  const broken = new Set(score.shattered ?? []);
+  const absorbed = score.removed.filter((id) => taken.has(id)).length;
+  const shattered = score.removed.filter((id) => !taken.has(id) && broken.has(id)).length;
+  if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');
+  if (absorbed > 0) names.push(`${INTRINSIC_DEFS.eclipse.name} absorbs ${absorbed === 1 ? 'a stone' : `${absorbed} stones`}`);
+  if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} shatters ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
   const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
   if (resonance > 0) names.push(`Resonance +${resonance}`);
   // A level this action would reach, from the next action on. Read only: nothing is practised yet.

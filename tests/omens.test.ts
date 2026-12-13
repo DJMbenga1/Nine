@@ -194,7 +194,7 @@ describe('the Measure\'s marks on the table', () => {
     const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
     expect(notice).toMatch(/Recorded for Measure VII/);
     expect(notice).toMatch(/Dormancy/);
-    expect(notice).toMatch(/Measure IX: <b>The Eclipse<\/b>/);
+    expect(notice).toMatch(/Measure IX: <b>The Long Shadow<\/b>/);
     expect(notice).toMatch(/data-act="inspect" data-round="7"/);
     const sheet = inspectMarkup(next, geometry, [], false);
     expect(sheet).toMatch(/inspect-face/);
@@ -264,7 +264,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     expect(omenRule('hollow', null, ctx)).toBe(`Every relic is inactive. You have none at present. When it falls on the Ninth, that Measure's target is ${BALANCE.hollowNinthTarget} instead of ${targetForRound(9)}.`);
     expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
     expect(omenRule('erasure', null, ctx)).toBe('Every inscription is inactive. None of your stones has one at present.');
-    expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Ruby at present.');
+    expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Pearl at present.');
   });
 
   it('keeps the plain rule for every Attempt where none is given', () => {
