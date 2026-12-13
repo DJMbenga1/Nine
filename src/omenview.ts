@@ -401,7 +401,6 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
     ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
     : '';
   return `<div class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}">
-    <i class="pin" aria-hidden="true"></i>
     <p class="notice-eyebrow">Recorded for Measure ${round}</p>
     ${upcoming.kind === 'omen' ? `<span class="notice-sign">${signs(upcoming.omens)}</span>` : ''}
     <div class="notice-head">${head}</div>

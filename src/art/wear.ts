@@ -228,7 +228,7 @@ const SHELVES: readonly [number, number, number][] = [
   [40, 440, 230], [60, 470, 400], [1150, 1560, 220], [1130, 1550, 390],
 ];
 
-const TORCHES: readonly Pt[] = [{ x: 560, y: 330 }, { x: 1040, y: 330 }];
+const TORCHES: readonly Pt[] = [{ x: 610, y: 330 }, { x: 990, y: 330 }];
 
 /** A note pinned after one visit: a scrap of paper, a few lines in a hurried hand, a pin. */
 function note(seed: number, k: number, at: Pt): string {

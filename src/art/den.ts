@@ -168,7 +168,8 @@ function denShade(r: Rand): string {
 
 /** Half the side of a breathing layer, in scene units: the largest band plus its roughness. */
 const POOL_REACH = 205;
-const TORCHES = [[560, 330], [1040, 330]] as const;
+/** His two torches, either side of him close enough to light his face. */
+const TORCHES = [[610, 330], [990, 330]] as const;
 
 function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
   let d = '';
@@ -239,7 +240,7 @@ export function denScene(seed = 5): string {
     <g class="den-wear" id="den-wear"></g>
     ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
     ${LOOK_NEW ? denShade(rand(seed + 40)) : ''}
-    ${torch(560, 330, r, 0)}${torch(1040, 330, r, 1)}
+    ${TORCHES.map(([x, y], n) => torch(x, y, r, n)).join('')}
     ${cage}
   </svg>
   <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
