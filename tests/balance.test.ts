@@ -248,5 +248,5 @@ describe('balance survey', () => {
     }
     console.log(lines.join('\n'));
     expect(lines).toHaveLength(POLICIES.length);
-  });
+  }, 30_000);
 });

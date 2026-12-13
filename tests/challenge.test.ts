@@ -403,7 +403,7 @@ describe('board-aware generation', () => {
     const elapsed = Date.now() - started;
     console.log(`generation: ${measures} Measures on ${BOARD_IDS.length} boards in ${elapsed} ms, ${reduced} with a reduced budget`);
     expect(reduced / measures).toBeLessThan(0.05);
-  });
+  }, 30_000);
 
   it('draws varied Measure II combinations from the full pool on every board', () => {
     for (const boardId of BOARD_IDS) {

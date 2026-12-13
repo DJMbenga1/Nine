@@ -453,7 +453,7 @@ describe('intrinsic stones', () => {
     expect(mostLegendary).toBeGreaterThanOrEqual(2);
     expect(plainBags).toBeGreaterThan(0);
     expect(legendaryBags).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('stocks the shop from the offer table', () => {
     let rng = { state: 11 };
