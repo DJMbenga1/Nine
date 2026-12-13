@@ -4112,3 +4112,36 @@ body.debug-on .den-side { right: 276px; }
   .opening-info .keepsakes { padding: 12px; grid-template-columns: 52px 1fr; }
   .opening-info .keepsakes > span:last-child { font-size: 14px; }
 }
+
+/* ───────────── the prelude ───────────── */
+
+/* The Shopkeeper's short film, over the study as the game opens. The film keeps its own frame, letterboxed in lacquer. */
+.prelude {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--lacquer);
+  transition: opacity 450ms ease;
+}
+/* Done or skipped: the room was lacquer, and the light comes back on the study. */
+.prelude.leaving { opacity: 0; pointer-events: none; }
+.prelude-frame { position: relative; width: min(100vw, 100vh * 16 / 9); aspect-ratio: 16 / 9; }
+.prelude-film { display: block; width: 100%; height: 100%; }
+/* While a browser waits for a touch before sound: the film's first spark, where the film will take it up. */
+.prelude-spark {
+  position: absolute;
+  left: 30.2%;
+  top: 91.1%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background-color: var(--gilt);
+  transform: rotate(45deg);
+  animation: prelude-spark 1.3s steps(1) infinite;
+}
+@keyframes prelude-spark { 0%, 100% { opacity: 1; } 40% { opacity: 0.55; } 70% { opacity: 0.85; } }
+.prelude-enter { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 18px; padding: 10px 30px 9px; }
+.prelude-skip { position: absolute; right: 1.6%; bottom: 0.8%; font-size: 12px; padding: 4px 14px 3px; opacity: 0.6; }
+.prelude-skip:hover, .prelude-skip:focus-visible { opacity: 1; }

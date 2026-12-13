@@ -13,6 +13,7 @@ import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
+import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, type BoardGeometry } from './game/board';
 import { AUSPICE_DEFS, BALANCE_PRESETS, RELIC_DEFS, FORMATION_DEFS, actionsForRound, enhancementsOf, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
@@ -1052,6 +1053,10 @@ if (session.debug) {
   };
 }
 paint();
+// The Shopkeeper's short film plays over the study as the game opens.
+if (wantsPrelude(motionStill(), location.search)) {
+  playPrelude({ app: document.querySelector('#app') as HTMLElement, muted: session.muted, effects: session.settings.effects });
+}
 
 let revealSerial = 0;
 const revealTimers: number[] = [];
