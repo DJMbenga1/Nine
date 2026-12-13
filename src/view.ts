@@ -2294,7 +2294,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
+    // Removing a hovered chip can skip pointerout and focusout. Retire its tip before
+    // replacing the tray, so a newly focused control can immediately show its own.
+    if (!overlay.hidden) {
+      hideTip();
+      if (press && overlay.contains(press.host)) cancelGesture(press.id);
+    }
     const show = (kind: string, html: string) => {
+      if (overlay.hidden) hideTip();
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;

@@ -16,6 +16,8 @@ def check(page):
         page.locator(f'[data-act="{action}"]').first.evaluate("el => el.click()")
 
     def begin():
+        # Seed zero offers an inscription in the first Workshop.
+        page.locator("#dbg-seed").evaluate("el => el.value = '0'")
         click("debug-seed")
         click("begin-chosen")
         page.keyboard.press("Space")
@@ -65,6 +67,29 @@ def check(page):
     assert page.evaluate("__ninefold.act('place', 0, 0)")
     page.wait_for_function("!__ninefold.busy()")
     assert page.evaluate("__ninefold.game().board.filter(Boolean).length") == 1
+
+    # Close without moving the pointer. Removing the hovered chip need not fire pointerout.
+    tip = page.locator("#tip")
+    click("bag")
+    page.locator('#overlay [data-tip="stone"]').first.hover()
+    assert tip.is_visible()
+    click("close-bag")
+    assert tip.is_hidden(), "bag tooltip survived close"
+
+    page.locator("#dbg-target").evaluate("el => el.value = '0'")
+    click("debug-target")
+    page.wait_for_timeout(1000)  # Let the Workshop transition finish before hovering.
+    die = page.locator('[data-act="buy-ware"][data-kind="stone"]').first
+    for action in ("cancel-pick", "choose-stone"):
+        die.evaluate("el => el.click()")
+        page.locator('#overlay [data-act="choose-stone"]').first.hover()
+        assert tip.is_visible()
+        if action == "choose-stone":
+            page.locator('#overlay [data-act="choose-stone"]').first.click()
+        else:
+            click(action)
+        page.locator("#overlay").wait_for(state="hidden")
+        assert tip.is_hidden(), f"inscription tooltip survived {action}"
     assert not errors, errors
 
 
