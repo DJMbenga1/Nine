@@ -3,8 +3,8 @@ import { createRun, moveStone, moveTargets, placeStone, placementTargets, previe
 import { toBig } from '../src/game/points';
 import type { ActionResult, GameState } from '../src/game/types';
 import {
-  classify, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, remember, rollOf, shownTier, surgeTier,
-  type ActionShape, type Level,
+  STAGED, classify, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier,
+  tempoScale, verdictOf, type ActionShape, type Level,
 } from '../src/intensity';
 
 const quiet: ActionShape = { points: 0n, mills: 0, formations: [], board: [], factor: 1, depth: 0, relics: 0, boons: 0, kept: false };
@@ -92,6 +92,45 @@ describe('the intensity hierarchy', () => {
     expect(rollOf(2)).toBeLessThan(rollOf(6));
     for (let step = 1; step < 40; step++) expect(quicken(step)).toBeLessThanOrEqual(quicken(step - 1));
     expect(quicken(100)).toBeGreaterThanOrEqual(0.35);
+    // A staged action's later beats keep a higher floor, so they still come one at a time.
+    expect(quicken(100, 0.6)).toBe(0.6);
+    expect(quicken(0, 0.6)).toBe(1);
+  });
+
+  it('keeps Brisk quick for an ordinary action and gives a great one most of its room', () => {
+    // Ordinary and meaningful actions keep Brisk's two fifths, exactly as before.
+    for (const level of [1, 2, 3] as Level[]) expect(tempoScale('brisk', level)).toBe(0.4);
+    let last = 0;
+    for (const level of [1, 2, 3, 4, 5, 6] as Level[]) {
+      const scale = tempoScale('brisk', level);
+      expect(scale).toBeGreaterThanOrEqual(last);
+      expect(scale).toBeLessThan(1);
+      expect(tempoScale('measured', level)).toBe(1);
+      expect(tempoScale('immediate', level)).toBe(0);
+      last = scale;
+    }
+  });
+
+  it('stages a great action, line by line, and holds each total long enough to be read', () => {
+    expect(STAGED).toBe(4);
+    for (const level of [1, 2, 3] as Level[]) expect(readOf(level)).toBe(0);
+    expect(readOf(4)).toBeGreaterThan(0);
+    expect(readOf(4)).toBeLessThan(readOf(5));
+    expect(readOf(5)).toBeLessThan(readOf(6));
+    // At Brisk a great line's total stands for over half a second.
+    expect(readOf(6) * tempoScale('brisk', 6)).toBeGreaterThan(500);
+  });
+
+  it('holds on the action that ends a Measure before its record covers the board, longer for a greater one', () => {
+    for (const tempo of ['measured', 'brisk', 'immediate'] as const) {
+      // Long enough to see, at every tempo: the old hold was 620 ms before tempo, 372 ms at Brisk.
+      for (const level of [1, 2, 3, 4, 5, 6] as Level[]) expect(verdictOf(tempo, level)).toBeGreaterThanOrEqual(700);
+      for (const level of [2, 3, 4, 5] as Level[]) expect(verdictOf(tempo, (level + 1) as Level)).toBeGreaterThanOrEqual(verdictOf(tempo, level));
+    }
+    expect(verdictOf('brisk', 2)).toBeGreaterThanOrEqual(1000);
+    expect(verdictOf('brisk', 6)).toBeGreaterThan(verdictOf('brisk', 2));
+    expect(verdictOf('measured', 6)).toBeGreaterThan(verdictOf('brisk', 6));
+    expect(verdictOf('immediate', 6)).toBeLessThan(verdictOf('brisk', 2));
   });
 });
 

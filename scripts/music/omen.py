@@ -101,7 +101,9 @@ for bar, text in ((13, 'F#3:6 E3:2 D3:8'), (17, 'B2:4 D3:4 A2:8'), (21, 'C3:6 B2
         beat += d
 
 ir = mk.room(rt60=3.6, predelay=0.035, bright=0.55, seed=97)
-kit.finish([
+# Two layers, as at the table: everything but the heartbeat always, and the heartbeat faint while the Measure
+# is easy, coming up as it grows tense.
+kit.finish_layers([
     ('handpan', kit.felt(hp, 2400), -27.5, 0.5),
     ('heart', heart, -29.0, 0.2),
     ('gong', gongs, -33.0, 0.6),
@@ -109,4 +111,6 @@ kit.finish([
     ('low', low.render('omen'), -35.0, 0.55),
     ('drone', mk.render(drone, 'omen'), -35.5, 0.4),
     ('cello', mk.render(cello, 'omen'), -30.0, 0.5),
-], length, loop_end, tail, ir, 'omen-dark', 'omen')
+], {'bed': ['handpan', 'cello', 'gong', 'voices', 'low', 'drone'], 'pulse': ['heart']},
+   {'bed': (1.0, 1.0), 'pulse': (0.4, 1.0)},
+   length, loop_end, tail, ir, 'omen-dark', 'omen')

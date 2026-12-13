@@ -782,6 +782,24 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   text-shadow: none;
   animation-name: drop;
 }
+/*
+ * A staged action: the line's sums and factors stand while its total is read, then the next line
+ * clears them away. Stood figures do not rise off on their own.
+ */
+.float.stand { animation: stand var(--life, 2400ms) cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.float.surge.stand { animation-name: stand-big; }
+@keyframes stand {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); }
+  10% { opacity: 1; transform: translate(-50%, -60%) scale(1.06); }
+  18%, 86% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(1); }
+}
+@keyframes stand-big {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5) rotate(-6deg); }
+  12% { opacity: 1; transform: translate(-50%, -60%) scale(1.15) rotate(2deg); }
+  20%, 86% { opacity: 1; transform: translate(-50%, -60%) scale(1) rotate(0); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(1) rotate(0); }
+}
 @keyframes pin {
   0% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(0.8); }
   12% { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1.05); }
@@ -1000,6 +1018,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   animation: hit-in 1150ms cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
 }
 .hit.milestone { animation-duration: 1700ms; }
+/* A line along the top has its figures where the callout stands: the callout stands low instead. */
+.hit.low { top: 74%; }
 .hit-word {
   padding: 2px 12px 3px;
   background-color: var(--bone);

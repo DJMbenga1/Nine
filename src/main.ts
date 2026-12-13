@@ -99,14 +99,14 @@ import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, type Tier } from './strain';
-import { crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, remember, rollOf, shownTier, surgeTier, type Level } from './intensity';
+import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
 import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type WareKind } from './view';
+import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 
@@ -1393,6 +1393,7 @@ async function playAction(result: ActionResult) {
   // It is read from the action the rules already resolved; it never changes a score.
   const reading = readAction(score, { target, recent: session.recentShares }, { kept: keptBeyondPoints(result) });
   const level = reading.level;
+  paceLevel = level;
   if (score && toBig(score.exact || score.points) > 0n) session.recentShares = remember(session.recentShares, reading.share);
 
   // The stone itself: its nature's own knock, a swap's crossing, a glide's length, a ghost's breath.
@@ -1436,7 +1437,7 @@ async function playAction(result: ActionResult) {
     : session.shownScore;
   const at: Playback = {
     board: geometry(), tier, level, target, result, cursor: toBig(before),
-    summary: { names: [], points: 0n }, beat: 0, touch: 0, heard: new Set(),
+    summary: { names: [], points: 0n }, beat: 0, last: null, touch: 0, heard: new Set(),
   };
   counterStart(at.cursor);
   const settled = toBig(result.state.scoreExact || result.state.score);
@@ -1460,11 +1461,16 @@ async function playAction(result: ActionResult) {
     session.surge = surgeTier(level);
     session.quip = level >= 3 ? quipFor(shownTier(tier, level), (result.state.seed ^ (session.actionCount * 2654435761)) >>> 0, reading.share) : null;
     session.awake = beats.some((beat) => beat.kind === 'instrument' || (beat.kind === 'mill' && beat.instrument));
-    session.hurryHint = !brief() && lengthOf(beats) >= 10;
+    // A long action, or a staged one, which takes its time: the table says it can be hurried.
+    session.hurryHint = !brief() && (lengthOf(beats) >= 10 || level >= STAGED);
   }
 
+  // The music draws back a little while a scoring action is reckoned, further for the very largest.
+  if (score && score.mills.length > 0) music.duck(level >= 5 ? 0.55 : 0.75);
   // What the action taught is said once it has resolved, after the counter (below).
   for (const beat of beats) if (beat.kind !== 'mastery') await playBeat(beat, at);
+  // A staged action's last line has been read: its standing figures give way.
+  if (level >= STAGED) view.fade(STANDING);
   payPluck();
   // A link that carried the chain past three ends the action on a cadence, not a cut.
   if (links > 0 && session.chain >= 3) {
@@ -1493,23 +1499,21 @@ async function playAction(result: ActionResult) {
   // The counter has been taking the points in as they arrived; it is let finish, or, played briefly or
   // hurried, rolled once from wherever it stood. Either way it ends on the exact score.
   await settleCounter(at.cursor, !!result.outcome);
+  music.duck(1);
   if (at.cursor !== settled) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
   if (taught) await playMastery(taught);
 
   if (result.outcome === 'win') {
     sound.win(strain.tier);
-    session.banner = 'Target reached';
-    session.quip = null;
-    session.shake = false;
+    verdict('Target reached', score);
     paint();
-    await hold(620);
+    await holdVerdict(level);
   } else if (result.outcome === 'lose') {
     sound.lose();
-    session.banner = result.state.actions > 0 ? 'No move remains' : 'Out of actions';
-    session.quip = null;
+    verdict(result.state.actions > 0 ? 'No move remains' : 'Out of actions', score);
     paint();
-    await hold(620);
+    await holdVerdict(level);
   }
 
   if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix)) {
@@ -1541,6 +1545,8 @@ async function playAction(result: ActionResult) {
 function settleAction(result: ActionResult, before?: number) {
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
+  paceLevel = 2;
+  music.duck(1);
   session.hurry = false;
   session.hurryHint = false;
   session.snap = null;
@@ -1584,6 +1590,28 @@ function settleAction(result: ActionResult, before?: number) {
   }
 }
 
+/**
+ * The action that kept or lost the Measure, shown before its record covers the board. The figures of
+ * the reckoning clear away; every line the action scored on stays lit; the banner gives the verdict
+ * and, beneath it, what this action alone brought.
+ */
+function verdict(word: string, score: ActionResult['score']) {
+  view.fade();
+  session.banner = word;
+  const total = score ? toBig(score.exact || score.points) : 0n;
+  session.bannerNote = total > 0n ? `This action +${pts(total)}` : null;
+  session.glow = score?.highlight.map((line) => ({ id: line.millId, color: line.color })) ?? [];
+  session.lit = [];
+  session.hot = null;
+  session.quip = null;
+  session.shake = false;
+}
+
+/** The table holds on the verdict for as long as the tempo and the action ask. A press hurries it. */
+function holdVerdict(level: Level): Promise<void> {
+  return sleep(Math.round(verdictOf(session.settings.tempo, level) * (session.hurry ? 0.25 : 1)));
+}
+
 interface Playback {
   board: BoardGeometry;
   tier: Tier;
@@ -1597,6 +1625,8 @@ interface Playback {
   summary: { names: string[]; points: bigint };
   /** Beats played so far: each comes a little sooner than the last. */
   beat: number;
+  /** The kind of the beat played last, so a run of resonance hops is cleared for once, not hop by hop. */
+  last: Beat['kind'] | null;
   /** Activations counted so far, for the rising clicks of a great action. */
   touch: number;
   /** Relics already heard this action: each is struck once. */
@@ -1813,9 +1843,19 @@ function formingLines(game: GameState, pos: number): number[] {
 async function playBeat(beat: Beat, at: Playback) {
   const quick = brief();
   const board = at.board;
+  const stage = staged(at);
   // Deep in a long action each beat comes a little sooner than the last; a great action is given a
-  // little more room at its start, for anticipation.
-  const scale = paceOf(at.level) * quicken(at.beat++);
+  // little more room at its start, for anticipation, and its later beats do not run together.
+  const scale = paceOf(at.level) * quicken(at.beat++, stage ? 0.6 : undefined);
+  // Staged, a line or a formation clears the figures of the one before; a run of resonance is
+  // cleared for at its first hop and then gathers, hop by hop. A bonus or the instrument, said in the
+  // middle of the board, clears only what still stands there; rising figures leave on their own.
+  const previous = at.last;
+  at.last = beat.kind;
+  if (stage && previous) {
+    if (beat.kind === 'mill' || beat.kind === 'formation' || (beat.kind === 'resonance' && previous !== 'resonance')) view.fade();
+    else if (beat.kind === 'bonus' || beat.kind === 'instrument') view.fade(STANDING);
+  }
   if (beat.relics.length) {
     session.flash = beat.relics;
     // A relic behind a large share of the action stands up from the rack; each is struck once an action.
@@ -1853,7 +1893,7 @@ async function playBeat(beat: Beat, at: Playback) {
           const point = board.points[touch.position];
           const amount = `+${pts(touch.amount)}`;
           const tone = touch.quiet ? 'quiet' : touch.royal ? 'royal' : touch.color;
-          view.floatAt(point.x, point.y, touch.mark ? `${touch.mark} ${amount}` : amount, tone);
+          view.floatAt(point.x, point.y, touch.mark ? `${touch.mark} ${amount}` : amount, `${tone} touch`);
           if (rising) sound.clack(at.touch++);
           paint();
           await pace(80 * scale * quicken(i++));
@@ -1869,14 +1909,31 @@ async function playBeat(beat: Beat, at: Playback) {
       const cascade = !quick && steps.length > 1 && (at.level >= 3 || beat.breakthrough > 1);
       const flats = flatsText(beat);
       const mults = cascade ? '' : multipliersLabel(beat);
-      if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, 'detail');
-      if (!quick && mults) view.floatAt(center.x, center.y - 3, mults, 'mult');
-      if (cascade) await playCascade(steps, center, at, tone);
+      // Staged, the stones' own figures are gathered into the line's, a moment after the last of them,
+      // and its sums and factors stand beside it until the next line clears them.
+      if (stage) {
+        await pace(140);
+        view.fade('.touch');
+      }
+      const held = stage ? ' stand' : '';
+      const life = stage ? 6000 : undefined;
+      if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, `detail${held}`, life);
+      if (!quick && mults) view.floatAt(center.x, center.y - 3, mults, `mult${held}`, life);
+      if (cascade) {
+        const figure = await playCascade(steps, center, at, tone, stage);
+        paint();
+        deliver(center.x, center.y + 7);
+        if (stage) {
+          await pace(readOf(at.level));
+          figure.release(tone, 700);
+        } else await pace(90 * scale);
+        return;
+      }
       // Played briefly there is nothing above it, so the line's figure sits on the line itself.
-      else view.floatAt(center.x, quick ? center.y : center.y + 7, pts(beat.points), tone);
+      view.floatAt(center.x, quick ? center.y : center.y + 7, pts(beat.points), `${tone}${held}`, life);
       paint();
       deliver(center.x, center.y + 7);
-      await pace(90 * scale);
+      await pace(stage ? readOf(at.level) : 90 * scale);
       return;
     }
     case 'formation': {
@@ -1906,10 +1963,11 @@ async function playBeat(beat: Beat, at: Playback) {
         const shown = at.result.score?.highlight ?? [];
         session.glow = balanced.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
       }
+      const held = stage ? ' stand' : '';
       if (quick) gist(at, beat.name, beat.points);
       else if (beat.breakthrough > 1) {
         // The award, then its breakthrough as a beat of its own.
-        view.floatAt(50, 38, `${beat.name} +${pts(beat.base)}`, 'surge');
+        view.floatAt(50, 38, `${beat.name} +${pts(beat.base)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
         paint();
@@ -1918,7 +1976,7 @@ async function playBeat(beat: Beat, at: Playback) {
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 6);
         sound.breakthrough(beat.breakthrough - 1, true);
       } else {
-        view.floatAt(50, 38, `${beat.name} +${pts(beat.points)}`, 'surge');
+        view.floatAt(50, 38, `${beat.name} +${pts(beat.points)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
         if (beat.id === 'equilibrium') sound.figure('equilibrium');
@@ -1926,7 +1984,7 @@ async function playBeat(beat: Beat, at: Playback) {
       }
       paint();
       deliver(50, 38);
-      await pace((beat.id === 'perfect-ring' ? 320 : 240) * scale);
+      await pace(stage ? readOf(at.level) : (beat.id === 'perfect-ring' ? 320 : 240) * scale);
       return;
     }
     case 'resonance': {
@@ -1939,13 +1997,15 @@ async function playBeat(beat: Beat, at: Playback) {
         if (beat.road > 0n) gist(at, RELIC_DEFS['the-long-road'].name, beat.road);
       } else {
         session.banner = 'RESONANCE';
+        session.bannerNote = null;
         session.shake = beat.rising;
         view.floatAt(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
         if (beat.road > 0n) view.floatAt(center.x, center.y + 8, `${RELIC_DEFS['the-long-road'].name} +${pts(beat.road)}`, 'detail');
       }
       paint();
       deliver(center.x, center.y);
-      await pace((beat.rising ? 170 : 120) * scale);
+      // Staged, the resonance travels hop by hop where it can be followed.
+      await pace((beat.rising ? 170 : 120) * (stage ? 1.8 : 1) * scale);
       return;
     }
     case 'aftershock': {
@@ -1953,13 +2013,14 @@ async function playBeat(beat: Beat, at: Playback) {
       if (quick) gist(at, RELIC_DEFS.aftershock.name, beat.points);
       else {
         session.banner = RELIC_DEFS.aftershock.name.toUpperCase();
+        session.bannerNote = null;
         view.floatAt(center.x, center.y + 8, `${RELIC_DEFS.aftershock.name} +${pts(beat.points)}`, 'rising');
         view.jolt(at.level >= 4 ? 0.6 : 0.3);
         sound.pulse(at.result.score?.resonance.length ?? 1, true);
       }
       paint();
       deliver(center.x, center.y + 8);
-      await pace(150 * scale);
+      await pace(150 * (stage ? 1.8 : 1) * scale);
       return;
     }
     case 'bonus': {
@@ -1967,6 +2028,7 @@ async function playBeat(beat: Beat, at: Playback) {
       if (quick) gist(at, beat.label, beat.points);
       else if (beat.label === RELIC_DEFS['the-ninth-bell'].name) {
         session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
+        session.bannerNote = null;
         sound.bell();
         from = { x: 50, y: 36 };
         view.floatAt(from.x, from.y, `${RELIC_DEFS['the-ninth-bell'].name} +${pts(beat.points)}`, 'surge');
@@ -1974,6 +2036,7 @@ async function playBeat(beat: Beat, at: Playback) {
         from = board.points[beat.position];
         session.hot = at.result.score?.returning?.stoneId ?? null;
         session.banner = beat.label.toUpperCase();
+        session.bannerNote = null;
         sound.pulse(2, false);
         view.floatAt(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'resonance');
       } else {
@@ -1997,6 +2060,7 @@ async function playBeat(beat: Beat, at: Playback) {
       if (quick) gist(at, beat.label, beat.points);
       else {
         session.banner = beat.label.toUpperCase();
+        session.bannerNote = null;
         view.floatAt(50, 30, `${beat.label} +${pts(beat.points)}`, 'surge');
         view.jolt(0.4);
         sound.pulse(beat.mills.length, false);
@@ -2060,6 +2124,7 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'seals': {
       session.banner = beat.opened.length === 1 ? 'A SEAL OPENS' : 'THE SEALS OPEN';
+      session.bannerNote = null;
       for (const seal of beat.opened) {
         const point = board.points[seal.pos];
         view.floatAt(point.x, point.y - 6, `${SEAL_DEFS[seal.kind].name} opens`, 'ash');
@@ -2099,14 +2164,20 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'action': {
       session.awake = beat.source === 'automaton' || session.awake;
       if (beat.source === 'kaleidoscope') {
-        if (!quick) session.banner = RELIC_DEFS['the-kaleidoscope'].name.toUpperCase();
+        if (!quick) {
+          session.banner = RELIC_DEFS['the-kaleidoscope'].name.toUpperCase();
+          session.bannerNote = null;
+        }
         view.floatAt(50, quick ? 81 : 36, `+${beat.count} actions`, 'action', 1700);
         if (!quick) sound.reveal('rare', 2);
         paint();
         await pace(240);
         return;
       }
-      if (!quick) session.banner = 'Action returned';
+      if (!quick) {
+        session.banner = 'Action returned';
+        session.bannerNote = null;
+      }
       view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `${RELIC_DEFS[beat.relics[0]].name} +${beat.count} ${beat.count === 1 ? 'action' : 'actions'}`, 'action', 1500);
       paint();
       await pace(200);
@@ -2130,7 +2201,10 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'phoenix': {
       const count = beat.returned.length;
-      if (!quick) session.banner = RELIC_DEFS['the-phoenix'].name.toUpperCase();
+      if (!quick) {
+        session.banner = RELIC_DEFS['the-phoenix'].name.toUpperCase();
+        session.bannerNote = null;
+      }
       view.floatAt(50, quick ? 74 : 44, `${count} ${count === 1 ? 'stone returns' : 'stones return'} to the bag\nbase +${beat.amount} each`, 'growth', 1900);
       view.flareBag();
       if (!quick) sound.reveal('legendary', count);
@@ -2146,8 +2220,10 @@ async function playBeat(beat: Beat, at: Playback) {
  * figure is struck again with the new value. A large factor is preceded by a short freeze, and a relic's
  * factor is fetched from its medal. The figures are the scorer's own steps (`cascadeOf`), exact.
  */
-async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string) {
+async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string, keep = false): Promise<Tally> {
   const figure = view.tally(center.x, center.y + 7, pts(steps[0].value), tone);
+  // Kept, the stamps stand as long as the figure does, and the caller lets it go once it is read.
+  const markLife = keep ? 6000 : undefined;
   const roll = session.settings.tempo === 'measured' ? 260 : 170;
   for (let i = 1; i < steps.length; i++) {
     if (session.hurry) break;
@@ -2155,7 +2231,7 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     const big = step.factor >= 3 || (i === steps.length - 1 && at.level >= 5);
     if (big) await pace(at.level >= 5 ? 150 : 90);
     if (step.relic) view.tether(step.relic, center.x, center.y + 7);
-    figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1);
+    figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1, markLife);
     if (step.breakthrough) {
       // The formation's own secret: named above the figure, with its seal.
       // Above the line, or below it when the line runs along the board's top edge.
@@ -2168,7 +2244,8 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
   // Hurried part-way, the figure is struck once with the line's own total.
   const last = steps[steps.length - 1].value;
   await figure.roll(last, last, 0);
-  figure.release(tone, 900);
+  if (!keep) figure.release(tone, 900);
+  return figure;
 }
 
 /**
@@ -2410,12 +2487,32 @@ function paint() {
 }
 
 /**
- * The music follows the practitioner: the study's piece in the study and its pages, the Shopkeeper's once the
- * Workshop is in view (not while the record of the Measure just kept still lies over the table), the lament
- * on a lost Attempt. The table, a won Attempt and the prelude have none.
+ * The music follows the practitioner: the study's piece in the study and its pages, the table's at the table
+ * (under an Omen, its darker twin), the Shopkeeper's once the Workshop is in view (not while the record of the
+ * Measure just kept still lies over the table), the lament on a lost Attempt. A won Attempt and the prelude have
+ * none. The table's drums follow how tense the Measure is.
  */
 function followMusic() {
   music.scene(musicScene());
+  music.intensity(tension());
+}
+
+/**
+ * How tense the Measure is, for the table's drums: nothing while it is easy, rising as the actions run out
+ * short of the target, and raised throughout by the strain of a build that has the board stirring. A Measure
+ * kept is at ease again.
+ */
+function tension(): number {
+  const game = session.game;
+  if (!game || session.screen !== 'play' || game.phase !== 'playing') return 0;
+  const target = toBig(game.targetExact || game.target);
+  const score = toBig(game.scoreExact || game.score);
+  if (target <= 0n || score >= target) return 0;
+  const short = 1 - Math.min(1, ratio(score, target));
+  const spent = Math.min(1, Math.max(0, 1 - game.actions / Math.max(1, startingActions(game))));
+  const pressure = Math.min(1, 1.7 * short * spent ** 1.5);
+  const stir = (strainOf(game, session.strainOverride).tier / 4) * 0.5;
+  return 1 - (1 - pressure) * (1 - stir);
 }
 
 function musicScene(): MusicScene | null {
@@ -3520,15 +3617,33 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
+/**
+ * A great action played in full is staged (`STAGED`): each line, formation and run of resonance has
+ * the board to itself, and a line's total stands while it is read. Hurried, it is played briefly.
+ */
+function staged(at: Playback): boolean {
+  return at.level >= STAGED && !brief();
+}
+
 /** Immediate tempo, or a hurried action: no pauses between beats, one summary per line. */
 function brief(): boolean {
   return session.hurry || session.settings.tempo === 'immediate';
 }
 
-/** A scoring beat's pause. Brisk shortens it to two fifths; Immediate and hurrying remove it. */
+/** A staged action's figures that stand until they are cleared: a line's sums, factors and total, a formation's award. */
+const STANDING = '.stand, .stamped, .cascade';
+
+/** The level of the action playing out: Brisk keeps more of a great action's pauses (`tempoScale`). */
+let paceLevel: Level = 2;
+
+/**
+ * A scoring beat's pause. Brisk shortens it, to two fifths for an ordinary action and less for a great
+ * one; Immediate and hurrying remove it.
+ */
 function pace(ms: number): Promise<void> {
   if (brief()) return Promise.resolve();
-  return sleep(session.settings.tempo === 'brisk' ? Math.max(16, Math.round(ms * 0.4)) : ms);
+  const tempo = session.settings.tempo;
+  return sleep(tempo === 'brisk' ? Math.max(16, Math.round(ms * tempoScale(tempo, paceLevel))) : ms);
 }
 
 /** A hold that is not a beat: the stone settling, the Measure's last word. Shortened, never removed. */

@@ -1,5 +1,6 @@
-"""Simulate the game's loop: decode the MP3, start the next pass at loopEnd (from loopStart) over the first pass's
-tail, and print the level in 250 ms windows around the seam. Also writes a 20 s excerpt across the seam."""
+"""Simulate the game's loop: decode the MP3 (every layer of a piece in layers, summed), start the next pass at
+loopEnd (from loopStart) over the first pass's tail, and print the level in 250 ms windows around the seam. Also
+writes a 20 s excerpt across the seam."""
 import json
 import os
 import subprocess
@@ -12,8 +13,12 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 os.makedirs('work', exist_ok=True)
 name = sys.argv[1]
 loop = json.load(open(f'game/{name}.json'))
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'game/{name}.mp3', f'work/seam-{name}.wav'], check=True)
-x, sr = sf.read(f'work/seam-{name}.wav', always_2d=True)
+# A piece in layers is heard whole: every layer at full, as when the Measure is tense.
+x = None
+for part in [f'{name}-{layer}' for layer in loop['layers']] if 'layers' in loop else [name]:
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'game/{part}.mp3', f'work/seam-{part}.wav'], check=True)
+    y, sr = sf.read(f'work/seam-{part}.wav', always_2d=True)
+    x = y if x is None else x + y
 end = int(loop['loopEnd'] * sr)
 start = int(loop['loopStart'] * sr)
 second = x[start:]

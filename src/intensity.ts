@@ -18,6 +18,7 @@
  * build does not shake it as hard as the first.
  */
 import type { ActionScore, BoardAchievementId, DirectFormation } from './game/types';
+import type { Tempo } from './settings';
 import type { Tier } from './strain';
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6;
@@ -209,9 +210,48 @@ export function paceOf(level: Level): number {
   return [1, 0.8, 0.8, 0.95, 1, 1.12, 1.25][level];
 }
 
-/** Activations in one action quicken as the run goes on: the nth step's share of its usual pause. */
-export function quicken(step: number): number {
-  return Math.max(0.35, 0.86 ** Math.max(0, step));
+/**
+ * Activations in one action quicken as the run goes on: the nth step's share of its usual pause. A
+ * staged action passes a higher floor, so its later beats still come one at a time.
+ */
+export function quicken(step: number, floor = 0.35): number {
+  return Math.max(floor, 0.86 ** Math.max(0, step));
+}
+
+/**
+ * From this level on an action is staged: each line is worked out on a clear board and its total is
+ * held long enough to be read before the next line begins, instead of every figure piling up at once.
+ */
+export const STAGED: Level = 4;
+
+/**
+ * How much of a beat's pause the tempo keeps, by the action's level. Measured keeps all of it and
+ * Immediate none. Brisk keeps two fifths of an ordinary action's pauses, so it stays quick, and
+ * more of a great one's, so that a large action can still be followed.
+ */
+export function tempoScale(tempo: Tempo, level: Level): number {
+  if (tempo === 'immediate') return 0;
+  if (tempo === 'measured') return 1;
+  return [0.4, 0.4, 0.4, 0.4, 0.6, 0.75, 0.85][level];
+}
+
+/**
+ * How long a staged action holds a line once its total is struck, before tempo: the figure stands
+ * while it is read, then gives way to the next line. An ordinary action holds nothing.
+ */
+export function readOf(level: Level): number {
+  return [0, 0, 0, 0, 560, 720, 860][level];
+}
+
+/**
+ * How long the table stays on the action that kept or lost a Measure before its record covers the
+ * board. The lines that did it stay lit and the counter shows the final figure, so it is clear what
+ * happened. A greater action gets longer, and hurrying cuts it short.
+ */
+export function verdictOf(tempo: Tempo, level: Level): number {
+  if (tempo === 'immediate') return 700;
+  const extra = [0, 0, 0, 0, 300, 600, 900][level];
+  return (tempo === 'measured' ? 1600 : 1200) + extra;
 }
 
 /** How long the counter rolls to the final figure, by level, before tempo. */

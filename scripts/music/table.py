@@ -107,10 +107,14 @@ drone.ramp(0.0, 4.0, 11, 0, 100, steps=16)
 drone.ramp(loop_end - 2.0, loop_end + 2.0, 11, 100, 0, steps=16)
 
 ir = mk.room(rt60=3.0, predelay=0.026, bright=0.7, seed=79)
-kit.finish([
+# Two layers the game balances with the state of the Measure: everything but the drums always, and the drums
+# only a touch of themselves while the Measure is easy, coming up as it grows tense.
+kit.finish_layers([
     ('handpan', pan_part, -26.5, 0.42),
     ('drums', drums, -31.0, 0.2),
     ('strings', strings.render('table'), -36.0, 0.6),
     ('voices', voices.render('table'), -36.5, 0.6),
     ('drone', mk.render(drone, 'table'), -37.0, 0.4),
-], length, loop_end, tail, ir, 'table-meditation', 'table')
+], {'bed': ['handpan', 'strings', 'voices', 'drone'], 'pulse': ['drums']},
+   {'bed': (1.0, 1.0), 'pulse': (0.35, 1.0)},
+   length, loop_end, tail, ir, 'table-meditation', 'table')
