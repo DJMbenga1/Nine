@@ -239,7 +239,7 @@ describe('formation and identity relics', () => {
     });
     expect(scored.achievements.some((award) => award.id === 'spectrum')).toBe(true);
     expect(scored.aftermath.pact).toBe('double');
-    expect(scored.mills[0]?.parts.some((part) => part.notes.includes('Retrigger'))).toBe(false);
+    expect(scored.mills[0]?.parts.some((part) => part.notes.includes('Scores again'))).toBe(false);
   });
 });
 
@@ -350,7 +350,7 @@ describe('intrinsic and enhancement relics', () => {
     const last = play(eternals, { relics: ['the-last-word'] });
     expect(plain.mills[0]?.parts).toHaveLength(9);
     expect(last.mills[0]?.parts).toHaveLength(15);
-    expect(last.mills[0]?.parts.filter((part) => part.notes.includes('Retrigger'))).toHaveLength(12);
+    expect(last.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(12);
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const echoed = play(eternals, { relics: ['the-last-word'], engravings: marks });
@@ -1257,7 +1257,7 @@ describe('extreme builds', () => {
     // Simple IV is 0 + 3 × 15 = 45, doubled by The Rosetta Stone; The Grand Design 40 × two formations seen.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(90);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
-    expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Retrigger'))).toBe(true);
+    expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
     expect(scored.aftermath.jasper).toHaveLength(3);
   });
 });

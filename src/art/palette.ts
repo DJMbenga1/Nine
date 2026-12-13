@@ -34,7 +34,7 @@ export const INK_NOTES: Record<InkName, string> = {
   oxblood: 'Red stones. Warm accents. The far end of a gauge.',
   lapis: 'Blue stones. Ruled lines in the notebook.',
   verdigris: 'Green stones. Felt. Brass that has been loved too long.',
-  ash: 'The tenth ink, held back. Only for what cannot be accounted for.',
+  ash: 'The tenth ink, saved for last. Only for what cannot be accounted for.',
 };
 
 /** One ink per stone colour. A prismatic stone is all three; where one line must stand for it, gilt does. */

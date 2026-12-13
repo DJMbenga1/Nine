@@ -158,15 +158,15 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     const spent = id === 'springboard' ? !!memory.jumped : id === 'revolving-door' ? !!memory.rotated
       : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
       : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
-    if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? 'Spent.' : 'Ready.' };
+    if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? 'Used this Measure.' : 'Ready.' };
     if (id === 'blue-moon') {
       const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;
-      marks[id] = { figure: String(left), note: `${left} blue ${left === 1 ? 'mill' : 'mills'} until the next action refund.` };
+      marks[id] = { figure: String(left), note: `${left} more blue ${left === 1 ? 'mill' : 'mills'} until you gain an action.` };
     }
   }
   if (held(state, 'the-wastebasket')) {
     marks['the-wastebasket'] = memory.wastebasket
-      ? { state: 'spent', note: 'Spent this Measure: discards cost an action again.' }
+      ? { state: 'spent', note: 'Used this Measure: discards cost an action again.' }
       : { state: 'ready', note: 'Your next discard this Measure costs no action.' };
   }
   if (held(state, 'the-pawnbroker')) {
@@ -267,7 +267,7 @@ export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => strin
       <p class="hand-note">The other goes to the bottom of the bag. Nothing is drawn until you choose.</p></div>
     </header>
     <div class="curate-row">${choices}</div>
-    <div class="tray-actions"><button type="button" class="key" data-act="cancel-curate"><span>Keep my hand</span></button></div>
+    <div class="tray-actions"><button type="button" class="key" data-act="cancel-curate"><span>Cancel the discard</span></button></div>
   </div>`;
 }
 

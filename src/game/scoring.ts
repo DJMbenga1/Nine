@@ -1221,8 +1221,8 @@ function contribute(
   const notes: string[] = [rules.base != null && base !== stone.baseValue ? `Base ${base} (Alchemist's Folly)` : `Base ${base}`];
   const triggered: RelicId[] = [];
   if (!context.retrigger && intrinsicOf(stone) !== 'stone') {
-    if (rules.innate) notes.push('Nature silent (The Black Sun)');
-    else if (rules.pale && intrinsicOf(stone) === rules.pale) notes.push('Nature silent (The Pale Stone)');
+    if (rules.innate) notes.push('Nature inactive (The Black Sun)');
+    else if (rules.pale && intrinsicOf(stone) === rules.pale) notes.push('Nature inactive (The Pale Stone)');
   }
   const marks = marksAt(query, position);
   const movedHere = moved(query, stone);
@@ -1230,7 +1230,7 @@ function contribute(
   const stay = query.tenure?.[position] ?? 0;
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
   if (context.source === 'echo') notes.push('Echo');
-  else if (context.retrigger && context.source !== 'direct') notes.push('Retrigger');
+  else if (context.retrigger && context.source !== 'direct') notes.push('Scores again');
 
   const add = (amount: number, note: string) => {
     if (amount === 0) return;
@@ -1318,14 +1318,14 @@ function contribute(
     if (marks.includes('chromatic-seal') && isOrdinaryColor(context.color)) {
       const prior = query.seal?.[position] ?? null;
       if (prior && prior !== context.color) {
-        add(60, 'Chromatic Seal +60');
+        add(60, 'Contrast +60');
         hits.push({ position, id: 'chromatic-seal' });
       }
     }
     if (marks.includes('keystone')) {
       const neighbors = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] != null).length;
       if (neighbors > 0) {
-        add(20 * neighbors, `Keystone +${20 * neighbors}`);
+        add(20 * neighbors, `Gathering +${20 * neighbors}`);
         hits.push({ position, id: 'keystone' });
       }
     }
@@ -1377,7 +1377,7 @@ function contribute(
   }
   if (cut(query, stone, 'golden')) purse.push({ source: 'Gilded', amount: struck ? 2 : 1, stoneId: stone.id, position });
   let infusion = 0;
-  if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Gilded', amount: 2, stoneId: stone.id, position });
+  if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2, stoneId: stone.id, position });
   if (context.engravings && marks.includes('infusion')) infusion = 5;
 
   return {
@@ -1966,7 +1966,7 @@ function returningNote(
     alone: false,
     prodigies: prodigyIds(query),
   }, []);
-  if (!played.part.notes.includes('Retrigger')) played.part.notes.push('Retrigger');
+  if (!played.part.notes.includes('Scores again')) played.part.notes.push('Scores again');
   const note = pack(5n * toBig(played.part.exact));
   bonuses.push({ label: 'The Returning Note', amount: note.n, exact: note.exact, relic: 'the-returning-note' });
   relics.add('the-returning-note');

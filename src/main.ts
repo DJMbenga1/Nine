@@ -1835,7 +1835,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'fate': {
-      for (const place of beat.spent) floatOnStone(board, place.position, 'Spent for the Measure', 'detail');
+      for (const place of beat.spent) floatOnStone(board, place.position, 'Burnt out', 'detail');
       for (const place of beat.spared) floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
       for (const place of beat.returned) floatOnStone(board, place.position, 'Second Life: it returns', 'detail');
       paint();
@@ -2492,7 +2492,7 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   if (measure) {
     const penalties = new Set(score.mills.flatMap((mill) => mill.penalties ?? []));
     for (const penalty of penalties) names.push(penalty);
-    if (score.suppressed.length) names.push(score.suppressed.length === 1 ? 'A line kept silent' : `${score.suppressed.length} lines kept silent`);
+    if (score.suppressed.length) names.push(score.suppressed.length === 1 ? 'A mill the Omen stops from scoring' : `${score.suppressed.length} mills the Omen stops from scoring`);
     for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
     const cracks = cracksBy(measure, score, geometry()).length;
     if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);

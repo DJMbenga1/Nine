@@ -24,39 +24,39 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'astrolabe',
     name: 'The Astrolabe',
     blurb: 'Discovery begets discovery.',
-    ability: 'Each newly completed mill strengthens the next distinct mill by 10. Repeating a line resets the bonus.',
+    ability: 'Each direct mill on a line that has not scored this Measure gains the Astrolabe\'s bonus, and then the bonus grows by 10. A direct mill on a line that has already scored resets the bonus to 0.',
   },
   carillon: {
     id: 'carillon',
     name: 'The Carillon',
     blurb: 'Every third note awakens the whole.',
-    ability: 'Every third scoring action scores half the base value of every completed mill, rounded down.',
+    ability: 'Every third scoring action also gains, for each standing mill, half the total base value of its three stones, rounded down.',
   },
   balance: {
     id: 'balance',
     name: 'The Balance',
     blurb: 'Harmony is its own reward.',
-    ability: 'Equal counts of red, blue, and green add 10 points per stone of each color to every mill completed by that action.',
+    ability: 'When the board has equal numbers of red, blue and green stones, each direct mill gains +10 points for every stone of one color: +30 with three of each.',
   },
   automaton: {
     id: 'automaton',
     name: 'The Automaton',
     blurb: 'Precision creates opportunity.',
-    ability: 'Begin each Measure with one fewer action. Every third placement refunds one action.',
+    ability: 'Begin each Measure with 1 fewer action. Every third placement gains you 1 action.',
   },
   prism: {
     id: 'prism',
     name: 'The Prism',
     blurb: 'Color is merely a possibility.',
-    ability: 'Each mill completed directly makes one random stone in hand wild until that stone is played or the Measure ends.',
+    ability: 'Each direct mill makes one random stone in your hand wild until that stone is placed or the Measure ends.',
   },
   reckoner: {
     id: 'reckoner',
     name: 'The Reckoner',
     blurb: 'Every discovery becomes knowledge.',
     ability: RECKONER_CARRY_CAP == null
-      ? 'The first time each formation scores in a Measure permanently adds 5 points to every later mill.'
-      : `The first time each formation scores in a Measure adds 5 points to every later mill. At most ${RECKONER_CARRY_CAP} of those points carry into the next Measure.`,
+      ? 'The first time each formation scores in a Measure, every later mill gains +5 points, for the rest of the Attempt.'
+      : `The first time each formation scores in a Measure, every later mill gains +5 points. Up to +${RECKONER_CARRY_CAP} of that carries into the next Measure.`,
   },
 };
 
