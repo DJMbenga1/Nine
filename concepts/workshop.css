@@ -1,392 +1,569 @@
 /*
- * Workshop concepts. One vocabulary for all three:
- *   Limelight  names, kinds and keys (kinds as small spaced capitals)
- *   Garamond   rules, always whole, never in a scroll box
- *   Bodoni     every sum of money and every count
- *   Caveat     only what he says
- * Materials: brass for kinds and keys, bone paper for what is read, felt where objects sit,
- * walnut and lacquer for his furniture. Rarity is one tag: the bezel and the word in its ink.
+ * Workshop concepts: four places, one vocabulary.
+ *   Fell small capitals  names, kinds, keys and signs
+ *   Garamond             rules, always whole
+ *   Bodoni               every sum of money and every count
+ *   Caveat               only what he says
+ * Each stage is drawn at 1440 × 900 and scaled to the window, so the four can be compared as pictures.
  */
 
-body { margin: 0; background-color: var(--lacquer); }
-#concepts { min-height: 100vh; }
+body { margin: 0; overflow: hidden; background-color: var(--lacquer); }
+#concepts { position: fixed; inset: 0; overflow: hidden; }
 
-.mk { position: relative; height: 100vh; min-height: 620px; overflow: hidden; color: var(--bone); font-family: var(--text); }
-.mk-room { position: absolute; inset: 0; }
-.mk-trader { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--counter) - 5vh); height: var(--trader-h); aspect-ratio: 320 / 380; translate: -50% 0; }
-.mk-trader .trader-art { animation: none; }
-.mk-speech {
+.mk-stage {
   position: absolute;
-  z-index: 3;
-  left: calc(50% + var(--trader-h) * 0.36);
-  bottom: calc(var(--counter) + var(--trader-h) * 0.5);
-  max-width: 290px;
-  margin: 0;
-  padding: 8px 16px 10px 18px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--lacquer);
-  font-family: var(--hand);
-  font-weight: 600;
-  font-size: 25px;
-  line-height: 1.02;
-  box-shadow: 4px 5px 0 var(--shade);
-  transform: rotate(-2deg);
+  left: 50%;
+  top: 50%;
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--k, 1));
+  color: var(--bone);
+  font-family: var(--text);
 }
+.mk-stage .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mk-stage .trader-art { animation: none; }
+.mk-stage p, .mk-stage h2, .mk-stage ul { margin: 0; }
 
-/* ── shared pieces ── */
+/* ───────────── shared pieces ───────────── */
 
 .sum { font-family: var(--figure); font-weight: 700; font-variant-numeric: lining-nums; letter-spacing: 0; }
-.sum.big { font-size: 30px; line-height: 1; color: var(--gilt); }
-.short { font-family: var(--text); font-style: italic; font-size: 13px; color: var(--oxblood); white-space: nowrap; }
+.sum.big { font-size: 34px; line-height: 1; }
+.short { font-style: italic; font-size: 15px; color: var(--oxblood); }
 
-.rtag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--sign); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1; }
-.rtag svg { width: 14px; height: 14px; display: block; overflow: visible; }
-.rtag.r-common { color: var(--umber); }
+.mk-stage .key.small { padding: 6px 15px 5px; font-size: 13.5px; letter-spacing: 0.07em; }
+.mk-stage .key b { margin-left: 3px; font-family: var(--figure); font-weight: 700; font-size: 1.08em; letter-spacing: 0; }
+
+.eyebrow-s { font-family: var(--label); font-size: 13px; letter-spacing: 0.16em; color: var(--oxblood); }
+.eph-title { font-family: var(--label); font-size: 23px; line-height: 1.1; margin: 3px 0 10px !important; }
+
+.omen-marks { list-style: none; padding: 0; display: grid; gap: 5px; margin: 0 0 14px !important; }
+.omen-marks li { display: flex; align-items: center; gap: 9px; font-size: 16px; line-height: 1.1; }
+.omen-marks .aff-icon { flex: none; width: 26px; height: 26px; display: block; overflow: visible; }
+
+.rtag { display: inline-flex; align-items: center; gap: 5px; color: var(--umber); }
+.rtag .rarity-mark { flex: none; width: 15px; height: 15px; display: block; overflow: visible; }
 .rtag.r-uncommon { color: var(--verdigris); }
 .rtag.r-rare { color: var(--lapis); }
 .rtag.r-legendary { color: var(--oxblood); }
 
-.mk-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45em;
-  padding: 8px 16px 7px;
-  border: 0;
-  background-color: var(--brass);
-  background-image: var(--tex-gilt);
+.speech-s {
+  position: absolute;
+  z-index: 4;
+  padding: 8px 15px 10px 17px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  border-radius: 14px;
+  box-shadow: 3px 4px 0 rgba(23, 18, 13, 0.5);
   color: var(--lacquer);
-  font-family: var(--sign);
-  font-size: 15px;
-  letter-spacing: 0.04em;
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 23px;
+  line-height: 1.12;
+}
+.speech-s::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background-color: var(--bone);
+  border: 2px solid var(--lacquer);
+  border-top: 0;
+  border-left: 0;
+}
+
+.purse-s { display: flex; align-items: center; gap: 10px; }
+.purse-s .coins { width: 36px; height: 60px; display: block; overflow: visible; }
+.purse-s p { display: flex; flex-direction: column; line-height: 1; }
+.purse-s .sum.big { color: var(--gilt); font-size: 32px; }
+.purse-s span { font-style: italic; font-size: 14px; color: var(--vellum); }
+
+.carry { position: absolute; z-index: 3; display: flex; gap: 12px; }
+
+/* The reading: the same words wherever it is shown. */
+.reading { position: absolute; z-index: 3; box-sizing: border-box; color: var(--lacquer); background-color: var(--bone); background-image: var(--tex-bone); }
+.reading-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-family: var(--label); font-size: 13.5px; letter-spacing: 0.14em; color: var(--umber); }
+.reading-kind > span:first-child { color: var(--oxblood); }
+.reading h2 { margin: 6px 0 12px; font-family: var(--label); font-weight: 400; font-size: 32px; line-height: 1.04; letter-spacing: 0.01em; }
+.reading-art { display: block; width: 92px; height: 92px; }
+.reading-art > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.reading-rule { margin: 0 0 18px !important; font-size: 18px; line-height: 1.4; }
+.reading footer { display: flex; align-items: center; gap: 12px; }
+.reading footer .key { margin-left: auto; }
+
+/* ───────────── I. The Orrery ───────────── */
+
+.orrery .sun {
+  position: absolute;
+  z-index: 2;
+  width: 180px;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   line-height: 1;
+  text-align: center;
+}
+.orrery .sun small { font-family: var(--label); font-size: 14px; letter-spacing: 0.24em; color: var(--brass); }
+.orrery .sun b { font-family: var(--label); font-weight: 400; font-size: 56px; color: var(--gilt); }
+.orrery .sun span { max-width: 128px; margin-top: 4px; font-style: italic; font-size: 15px; line-height: 1.15; color: var(--vellum); }
+
+.planet { position: absolute; z-index: 2; width: 0; height: 0; }
+.planet-body {
+  position: absolute;
+  left: -46px;
+  top: -46px;
+  width: 92px;
+  height: 92px;
+  box-sizing: border-box;
+  padding: 13px;
+  border-radius: 50%;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 3px solid var(--lacquer);
+  box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px var(--lacquer), 4px 6px 0 5px rgba(23, 18, 13, 0.45);
+}
+.planet-body > svg, .planet-body > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.planet.focus .planet-body {
+  left: -62px;
+  top: -62px;
+  width: 124px;
+  height: 124px;
+  padding: 17px;
+  box-shadow: 0 0 0 4px var(--gilt), 0 0 0 7px var(--lacquer), 0 0 0 15px var(--lapis), 0 0 0 17px var(--gilt), 0 0 0 19px var(--lacquer);
+}
+.planet-tag {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  translate: -50% 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 11px 4px;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), 3px 4px 0 var(--shade);
-}
-.mk-key b { font-family: var(--figure); font-weight: 700; }
-.mk-key.small { padding: 6px 12px 5px; font-size: 13px; }
-.mk-key.buy { background-color: var(--gilt); }
-.mk-key.buy .sum { font-size: 1.08em; }
-.mk-key.restock .sum { font-size: 1.05em; }
-.mk-key.lever {
-  padding: 13px 24px 12px;
-  font-size: 21px;
-  background-color: var(--gilt);
-  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--gilt), inset 0 0 0 5px var(--lacquer), 0 0 0 3px var(--brass), 0 0 0 4px var(--lacquer), 5px 6px 0 4px var(--shade);
-}
-
-.mk-carry { display: flex; gap: 8px; }
-
-.mk-purse { display: flex; align-items: center; gap: 8px; }
-.mk-coins { display: block; width: 34px; height: 44px; }
-.mk-coins svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.mk-purse small { display: block; white-space: nowrap; margin-top: 3px; font-family: var(--sign); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vellum); }
-
-/* What the next Measure carries, pinned to the wall: his furniture, lacquer in a walnut frame. */
-.mk-notice {
-  position: absolute;
-  z-index: 2;
-  left: clamp(16px, 5vw, 96px);
-  top: clamp(56px, 12vh, 120px);
-  width: 210px;
-  padding: 12px 14px 12px;
   background-color: var(--lacquer);
-  background-image: var(--tex-lacquer);
-  box-shadow: inset 0 0 0 1px var(--gilt), 0 0 0 5px var(--umber), 0 0 0 6px var(--lacquer), 5px 7px 0 5px var(--shade);
-  transform: rotate(-1.2deg);
+  border: 1px solid var(--brass);
+  font-family: var(--label);
+  font-size: 15px;
+  letter-spacing: 0.03em;
 }
-.mk-notice p { margin: 0; }
-.mk-notice-head { font-family: var(--sign); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--vellum); }
-.mk-notice-title { margin-top: 2px !important; font-family: var(--sign); font-size: 17px; color: var(--gilt); }
-.mk-notice ul { margin: 6px 0 10px; padding: 0; list-style: none; font-size: 15px; line-height: 1.3; }
-.mk-notice li::before { content: "·"; margin-right: 6px; color: var(--brass); }
+.planet-tag b:first-child { font-weight: 400; }
+.planet-tag .sum { font-size: 17px; color: var(--gilt); }
+.planet.focus .planet-tag { top: 82px; background-color: var(--gilt); background-image: var(--tex-gilt); border-color: var(--lacquer); color: var(--lacquer); }
+.planet.focus .planet-tag .sum { color: var(--lacquer); }
+.planet.above .planet-tag { top: auto; bottom: 54px; }
+.planet.focus.above .planet-tag { bottom: 82px; }
 
-.cc-spacer { flex: 1; }
-
-.mk-switch { position: fixed; z-index: 20; right: 12px; bottom: 12px; display: flex; gap: 4px; }
-.mk-switch a { padding: 4px 10px 3px; background-color: var(--lacquer); color: var(--vellum); font-family: var(--figure); font-size: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px var(--brass); }
-.mk-switch a[aria-current] { background-color: var(--gilt); color: var(--lacquer); }
-
-/* ───────────── I. The tidy case ───────────── */
-
-.c-case { --counter: 62vh; --trader-h: 46vh; }
-.c-case .mk-trader { bottom: calc(var(--counter) - 13vh); }
-.c-case .mk-speech { bottom: calc(var(--counter) + var(--trader-h) * 0.42); }
-.cc-counter {
+.orrery .carry { left: 104px; top: 30px; }
+.ephemeris {
   position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--counter);
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 10px;
-  padding: 0 clamp(10px, 2.4vw, 36px) 12px;
-}
-/* The counter's front, under the case. */
-.cc-counter::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 34% 0 0 0;
-  background-color: var(--umber);
-  background-image: var(--tex-wood);
-  box-shadow: inset 0 3px 0 var(--lacquer), inset 0 6px 0 rgba(179, 138, 62, 0.5), inset 0 9px 0 var(--lacquer);
-}
-.cc-case {
-  align-self: end;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1fr);
-  gap: 10px;
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 10px;
+  z-index: 3;
+  left: 104px;
+  top: 86px;
+  width: 264px;
   box-sizing: border-box;
-  background-color: var(--umber);
-  background-image: var(--tex-walnut);
-  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), inset 0 0 0 7px var(--lacquer), 6px 8px 0 var(--shade);
-}
-.cc-card {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  min-width: 0;
-  padding-bottom: 10px;
+  padding: 14px 18px 16px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
+  border: 1px solid var(--lacquer);
   color: var(--lacquer);
-  box-shadow: inset 0 0 0 1px var(--umber), inset 0 0 0 4px var(--bone), inset 0 0 0 5px rgba(59, 42, 29, 0.35);
+  rotate: -1.5deg;
+  box-shadow: 5px 7px 0 rgba(23, 18, 13, 0.45);
 }
-/* An Omen's relic stands apart, behind a brass partition. */
-.cc-card.omen { margin-left: 10px; }
-.cc-card.omen::before { content: ""; position: absolute; left: -16px; top: -4px; bottom: -4px; width: 6px; background-color: var(--brass); background-image: var(--tex-gilt); box-shadow: 0 0 0 1px var(--lacquer); }
-.cc-plate { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 6px 10px 5px; background-color: var(--brass); background-image: var(--tex-gilt); box-shadow: inset 0 -1px 0 var(--lacquer); }
-.cc-plate b { font-family: var(--sign); font-weight: 400; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
-.cc-plate small { font-size: 12.5px; font-style: italic; color: var(--umber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-card.omen .cc-plate { background-color: var(--oxblood); background-image: none; color: var(--bone); }
-.cc-card.omen .cc-plate small { color: var(--vellum); }
-.cc-head { display: grid; grid-template-columns: clamp(44px, 7.4vh, 58px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 12px 4px; }
-.cc-art { display: block; aspect-ratio: 1; filter: drop-shadow(2px 3px 0 rgba(23, 18, 13, 0.45)); }
-.cc-art svg, .cc-art .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
-.cc-head h3 { margin: 0 0 4px; font-family: var(--sign); font-weight: 400; font-size: 18px; line-height: 1.05; }
-.cc-rule { margin: 4px 12px 8px; font-size: clamp(13.5px, 2vh, 15px); line-height: 1.3; text-wrap: pretty; }
-.cc-card footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 10px; }
-.cc-bar {
+.orrery-keeper { position: absolute; z-index: 1; left: 76px; top: 598px; width: 214px; height: 230px; overflow: hidden; }
+.orrery-keeper .trader-art { width: 214px; height: 254px; }
+.orrery-speech { left: 246px; top: 738px; width: 294px; }
+.orrery-speech::after { left: -9px; top: 22px; rotate: 135deg; }
+
+.reading.chart {
+  right: 40px;
+  top: 48px;
+  width: 384px;
+  padding: 26px 30px 26px;
+  border: 2px solid var(--lacquer);
+  box-shadow: inset 0 0 0 6px var(--bone), inset 0 0 0 7.5px var(--brass), 6px 8px 0 rgba(23, 18, 13, 0.5);
+}
+.chart .reading-art { position: absolute; right: 26px; top: 24px; width: 80px; height: 84px; }
+.chart .reading-kind, .chart h2 { padding-right: 92px; }
+.chart h2 { min-height: 68px; }
+
+.rail-bar { position: absolute; z-index: 3; left: 330px; right: 40px; bottom: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 22px; }
+.rail-bar .purse-s { margin-right: auto; }
+
+/* ───────────── II. After Hours ───────────── */
+
+.fascia {
+  position: absolute;
+  left: 36px;
+  top: 70px;
+  width: 1052px;
+  height: 80px;
+  line-height: 82px;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--label);
+  font-size: 42px;
+  letter-spacing: 0.18em;
+  color: var(--gilt);
+}
+.fascia i { font-style: normal; margin: 0 0.2em; color: var(--bone); }
+
+.pane { position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; }
+.pane-art { display: block; width: 106px; height: 106px; }
+.pane-art > svg, .pane-art > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.pane-card {
+  position: relative;
+  margin-top: -6px;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 8px 14px;
-  box-sizing: border-box;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 11px 5px;
+  white-space: nowrap;
+  background-color: var(--vellum);
+  border: 1.5px solid var(--lacquer);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-size: 15px;
+  rotate: -3deg;
+  box-shadow: 2px 3px 0 rgba(23, 18, 13, 0.4);
+}
+.pane:nth-of-type(even) .pane-card { rotate: 2.5deg; }
+.pane-card b:first-child { font-weight: 400; }
+.pane-card .sum { font-size: 17px; color: var(--oxblood); }
+.pane.focus .pane-card { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.pane.focus .pane-art { outline: 2px dashed var(--oxblood); outline-offset: 8px; border-radius: 50%; }
+
+.door-glass { position: absolute; z-index: 1; left: 934px; top: 220px; width: 144px; height: 250px; overflow: hidden; }
+.door-keeper { position: absolute; left: -34px; top: 46px; width: 212px; height: 252px; }
+.door-keeper .trader-art { width: 100%; height: 100%; }
+.door-sign {
+  position: absolute;
+  z-index: 3;
+  left: 948px;
+  top: 500px;
+  width: 116px;
+  padding: 7px 0 7px;
+  text-align: center;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  color: var(--oxblood);
+  font-family: var(--label);
+  font-size: 26px;
+  line-height: 1;
+  rotate: -4deg;
+}
+.door-sign small { display: block; margin-top: 3px; font-family: var(--text); font-style: italic; font-size: 13px; color: var(--lacquer); }
+.door-sign::before { content: ""; position: absolute; left: 50%; top: -18px; width: 28px; height: 28px; border-left: 2px solid var(--lacquer); border-top: 2px solid var(--lacquer); transform: translateX(-50%) rotate(45deg); }
+.window-speech { left: 1194px; top: 22px; width: 226px; }
+.window-speech::after { left: 26px; bottom: -9px; rotate: 45deg; }
+
+.reading.board {
+  left: 1146px;
+  top: 300px;
+  width: 270px;
+  padding: 18px 18px 18px;
   background-color: var(--lacquer);
   background-image: var(--tex-lacquer);
-  box-shadow: inset 0 0 0 1px var(--gilt), 0 0 0 4px var(--umber), 0 0 0 5px var(--lacquer), 4px 6px 0 4px var(--shade);
-}
-.cc-cull { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 14px; border-left: 1px solid rgba(179, 138, 62, 0.45); }
-.cc-cull-art { flex: none; width: 34px; height: 34px; }
-.cc-cull-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.cc-cull > div > b { font-family: var(--sign); font-weight: 400; font-size: 15px; color: var(--gilt); }
-.cc-cull small { display: block; font-size: 13px; line-height: 1.2; color: var(--vellum); }
-
-/* ───────────── II. The vitrine ───────────── */
-
-.c-vitrine { --counter: 54vh; --trader-h: 48vh; }
-.c-vitrine .mk-trader { bottom: calc(var(--counter) * 0.62 - 6vh); }
-.c-vitrine .mk-speech { bottom: calc(var(--counter) * 0.62 + var(--trader-h) * 0.52); }
-.cv-counter {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--counter);
-  max-width: 1320px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 420px);
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 12px 18px;
-  padding: 0 clamp(10px, 2.4vw, 36px) 14px;
-}
-.c-vitrine::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: calc(100% - var(--counter) * 0.62) 0 0 0;
-  background-color: var(--umber);
-  background-image: var(--tex-wood);
-  box-shadow: inset 0 3px 0 var(--lacquer), inset 0 6px 0 rgba(179, 138, 62, 0.5), inset 0 9px 0 var(--lacquer);
-}
-.cv-glass {
-  align-self: end;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 10px;
-  background-color: var(--umber);
-  background-image: var(--tex-walnut);
-  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--brass), inset 0 0 0 7px var(--lacquer), 6px 8px 0 var(--shade);
-}
-.cv-slot {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-  padding: 12px 6px 14px;
-  border: 0;
-  background-color: var(--verdigris);
-  background-image: var(--tex-felt);
+  border: 12px solid var(--umber);
+  outline: 2px solid var(--lacquer);
   color: var(--bone);
-  font: inherit;
-  cursor: pointer;
-  box-shadow: inset 3px 4px 0 rgba(23, 18, 13, 0.45);
+  rotate: -1deg;
 }
-.cv-slot + .cv-slot { border-left: 4px solid var(--umber); }
-.cv-slot.omen { border-left: 10px solid var(--brass); }
-.cv-kind { font-family: var(--sign); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vellum); }
-.cv-slot.omen .cv-kind { padding: 2px 6px 1px; background-color: var(--oxblood); color: var(--bone); }
-.cv-art { display: block; width: clamp(54px, 12vh, 104px); aspect-ratio: 1; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.7)); transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1); }
-.cv-art svg, .cv-art .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
-.cv-name { min-height: 2.2em; display: flex; align-items: center; font-family: var(--sign); font-weight: 400; font-size: clamp(13px, 2vh, 16px); line-height: 1.1; text-align: center; }
-.cv-slot .sum { font-size: 20px; color: var(--gilt); }
-.cv-slot:hover .cv-art, .cv-slot.selected .cv-art { transform: translateY(-4px); }
-.cv-slot.selected { box-shadow: inset 0 0 0 2px var(--gilt), inset 3px 4px 0 rgba(23, 18, 13, 0.45); }
-.cv-specimen {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: end;
-  display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
-  gap: 6px;
-  min-height: 0;
-  padding: 16px 20px 14px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--lacquer);
-  box-shadow: inset 0 0 0 1px var(--umber), inset 0 0 0 5px var(--bone), inset 0 0 0 6px rgba(59, 42, 29, 0.4), 5px 7px 0 var(--shade);
-}
-.cv-specimen p { margin: 0; }
-.cv-sp-kind { font-family: var(--sign); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--umber); }
-.cv-specimen h3 { margin: 0; font-family: var(--sign); font-weight: 400; font-size: clamp(22px, 3.4vh, 28px); line-height: 1.05; }
-.cv-sp-rule { margin-top: 4px !important; font-size: clamp(14.5px, 2.2vh, 17px); line-height: 1.35; text-wrap: pretty; }
-.cv-specimen footer { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(59, 42, 29, 0.3); }
-.cv-specimen footer .sum.big { color: var(--lacquer); }
-.cv-specimen footer .mk-key { margin-left: auto; font-size: 17px; padding: 10px 20px 9px; }
-.cv-under { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 10px; }
-.cv-under .cull { margin-left: 8px; }
-.cv-way { grid-column: 2; grid-row: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.cv-way .mk-key.lever { font-size: 19px; padding: 12px 18px 11px; }
-.c-vitrine .cv-way .mk-purse { margin-right: auto; }
+.board .reading-kind { color: var(--vellum); font-size: 13px; }
+.board .reading-kind > span:first-child { color: var(--gilt); }
+.board .rtag { color: var(--vellum); }
+.board h2 { font-size: 27px; color: var(--bone); padding-right: 70px; min-height: 58px; }
+.board .reading-art { position: absolute; right: 14px; top: 16px; width: 62px; height: 66px; }
+.board .reading-rule { font-size: 16.5px; line-height: 1.36; }
+.board .sum.big { color: var(--gilt); font-size: 30px; }
+.board .short { color: var(--vellum); }
 
-/* ───────────── III. The showman's bill ───────────── */
-
-.c-bill {
-  --counter: 74px;
-  --trader-h: 58vh;
-  display: grid;
-  grid-template-columns: minmax(260px, 31%) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) var(--counter);
-}
-.c-bill .mk-trader { left: 15.5%; bottom: calc(var(--counter) - 3vh); }
-.c-bill .mk-speech { left: clamp(14px, 3vw, 40px); bottom: auto; top: clamp(16px, 7vh, 70px); max-width: min(300px, 26vw); font-size: 23px; }
-.c-bill .mk-notice { display: none; }
-.cb-bill {
-  position: relative;
-  z-index: 2;
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-  max-height: calc(100% - 16px);
-  margin: clamp(10px, 2.4vh, 26px) clamp(10px, 2.4vw, 32px) 0 0;
-  padding: 14px 24px 12px;
+.playbill {
+  position: absolute;
+  z-index: 3;
+  left: 28px;
+  top: 198px;
+  width: 172px;
   box-sizing: border-box;
-  overflow: hidden;
+  padding: 14px 12px 16px;
+  text-align: center;
   background-color: var(--bone);
   background-image: var(--tex-bone);
+  border: 1px solid var(--lacquer);
   color: var(--lacquer);
-  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 6px var(--bone), inset 0 0 0 7px var(--lacquer), 8px 10px 0 var(--shade);
+  rotate: -2deg;
+  box-shadow: 4px 5px 0 rgba(23, 18, 13, 0.5);
 }
-.cb-head { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
-.cb-head h2 { margin: 0; font-family: var(--sign); font-weight: 400; font-size: clamp(20px, 3.4vh, 28px); letter-spacing: 0.14em; text-transform: uppercase; }
-.cb-rule-line { flex: 1; height: 4px; border-block: 1px solid var(--lacquer); }
-.cb-list { margin: 0; padding: 0; list-style: none; }
-.cb-row {
-  display: grid;
-  grid-template-columns: clamp(40px, 6.6vh, 52px) minmax(130px, 180px) minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  padding: clamp(5px, 1vh, 9px) 0;
-  border-bottom: 1px solid rgba(59, 42, 29, 0.25);
+.bill-top { font-family: var(--label); font-size: 13px; letter-spacing: 0.34em; color: var(--oxblood); }
+.bill-measure { margin: 6px 0 2px !important; font-family: var(--label); font-size: 30px; line-height: 1; border-top: 2px solid var(--lacquer); border-bottom: 2px solid var(--lacquer); padding: 6px 0 5px; }
+.bill-head { font-style: italic; font-size: 16px; margin-bottom: 12px !important; }
+.bill-marks { text-align: left; }
+.bill-marks li { font-size: 14.5px; }
+.bill-marks .aff-icon { width: 22px; height: 22px; }
+
+.street-bar { position: absolute; z-index: 3; left: 24px; right: 24px; bottom: 16px; display: flex; align-items: center; gap: 18px; }
+.street-bar .carry { position: static; }
+.street-gap { flex: 1; }
+.key.fingerpost {
+  padding-right: 36px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
 }
-.cb-list:last-child .cb-row:last-child { border-bottom: 0; }
-.cb-art { display: block; aspect-ratio: 1; filter: drop-shadow(2px 3px 0 rgba(23, 18, 13, 0.45)); }
-.cb-art svg, .cb-art .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
-.cb-what small { display: block; font-family: var(--sign); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--umber); }
-.cb-what h3 { margin: 2px 0 3px; font-family: var(--sign); font-weight: 400; font-size: 18px; line-height: 1.05; }
-.cb-rule { margin: 0; font-size: clamp(13.5px, 2vh, 15px); line-height: 1.3; text-wrap: pretty; }
-.cb-buy { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: end; gap: 2px 12px; min-width: 150px; }
-.cb-buy .sum { justify-self: end; font-size: 23px; }
-.cb-buy .short { grid-row: 2; grid-column: 1; justify-self: end; }
-.cb-buy .mk-key { grid-row: 1 / span 2; grid-column: 2; min-width: 82px; }
-.cb-row.omen h3 { color: var(--oxblood); }
-.cb-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-family: var(--sign); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--oxblood); }
-.cb-divider::before, .cb-divider::after { content: ""; flex: 1; border-top: 1px solid rgba(142, 44, 34, 0.5); }
-.cb-next { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 9px 0 0; border-top: 3px double var(--lacquer); font-size: 15px; }
-.cb-next b { font-family: var(--sign); font-weight: 400; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--umber); white-space: nowrap; }
-.cb-next span { flex: 1; }
-.cb-next i { font-style: normal; color: var(--oxblood); }
-.cb-foot {
-  position: relative;
+.key.fingerpost::after { right: 24px; }
+
+/* ───────────── III. The Reading ───────────── */
+
+.tarot {
+  position: absolute;
   z-index: 2;
-  grid-column: 1 / -1;
-  grid-row: 2;
+  width: 140px;
+  height: 222px;
+  margin: -111px 0 0 -70px;
+  box-sizing: border-box;
+  padding: 12px 10px 26px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 0 clamp(10px, 2.4vw, 32px);
+  rotate: var(--rot);
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 5px var(--bone), inset 0 0 0 6.5px var(--brass), 5px 7px 0 rgba(23, 18, 13, 0.55);
+  color: var(--lacquer);
+}
+.tarot-n { font-family: var(--label); font-size: 15px; letter-spacing: 0.12em; color: var(--oxblood); }
+.tarot-window {
+  display: block;
+  width: 104px;
+  height: 108px;
+  margin: 6px 0 8px;
+  box-sizing: border-box;
+  padding: 16px 12px 10px;
+  border: 1.5px solid var(--lacquer);
+  border-radius: 52px 52px 3px 3px;
+  background-color: var(--vellum);
+}
+.tarot-window > svg, .tarot-window > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.tarot-name { margin-top: auto; font-family: var(--label); font-size: 15.5px; line-height: 1.08; text-align: center; }
+.tarot-name small { display: block; margin-top: 3px; font-family: var(--text); font-style: italic; font-size: 13.5px; }
+.tarot-coin {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  translate: -50% 0;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: var(--gilt);
+  background-image: var(--tex-gilt);
+  border: 2px solid var(--lacquer);
+  box-shadow: 2px 3px 0 rgba(23, 18, 13, 0.55);
+}
+.tarot-coin .sum { font-size: 18px; color: var(--lacquer); }
+.tarot.focus {
+  width: 156px;
+  height: 246px;
+  margin: -123px 0 0 -78px;
+  box-shadow: inset 0 0 0 5px var(--bone), inset 0 0 0 6.5px var(--oxblood), 0 0 0 4px var(--gilt), 0 0 0 6px var(--lacquer), 7px 10px 0 4px rgba(23, 18, 13, 0.55);
+}
+.tarot.focus .tarot-window { width: 118px; height: 124px; }
+.tarot.measure {
+  width: 150px;
+  height: 236px;
+  margin: -118px 0 0 -75px;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  color: var(--bone);
+  box-shadow: inset 0 0 0 5px var(--lacquer), inset 0 0 0 6.5px var(--gilt), 5px 7px 0 rgba(23, 18, 13, 0.55);
+}
+.tarot.measure .tarot-n { font-size: 30px; color: var(--gilt); letter-spacing: 0.04em; }
+.tarot.measure .tarot-window { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 2px; padding: 16px 4px 4px; background-color: var(--lapis); border-color: var(--gilt); }
+.tarot.measure .tarot-window .aff-icon { width: 40px; height: 40px; margin: 2px; border-radius: 50%; background-color: var(--bone); box-shadow: 0 0 0 1.5px var(--lacquer); }
+.tarot.measure { padding-bottom: 14px; }
+.tarot.measure .tarot-name small { color: var(--vellum); }
+
+.spread-speech { left: 930px; top: 24px; width: 300px; }
+.spread-speech::after { left: -9px; top: 24px; rotate: 135deg; }
+
+.reading.scroll { right: 30px; top: 132px; width: 336px; padding: 30px 28px 26px; border-left: 1px solid var(--umber); border-right: 1px solid var(--umber); }
+.reading.scroll::before, .reading.scroll::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  height: 18px;
+  border-radius: 9px;
   background-color: var(--umber);
   background-image: var(--tex-wood);
-  box-shadow: inset 0 3px 0 var(--lacquer), inset 0 6px 0 rgba(179, 138, 62, 0.5), inset 0 9px 0 var(--lacquer);
+  border: 2px solid var(--lacquer);
+}
+.reading.scroll::before { top: -12px; }
+.reading.scroll::after { bottom: -12px; }
+
+.spread-measure {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  top: 24px;
+  width: 232px;
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 1px solid var(--lacquer);
+  color: var(--lacquer);
+  rotate: -2deg;
+  box-shadow: 4px 6px 0 rgba(23, 18, 13, 0.5);
+}
+.spread-measure .omen-marks { margin-top: 8px !important; }
+
+.belongings {
+  position: absolute;
+  z-index: 3;
+  left: 20px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 10px 18px 10px 14px;
+  background-color: var(--walnut, var(--umber));
+  background-image: var(--tex-walnut);
+  border: 2px solid var(--lacquer);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--brass), 4px 6px 0 rgba(23, 18, 13, 0.55);
+}
+.belonging { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--bone); font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; cursor: pointer; }
+.belonging b { font-family: var(--figure); font-weight: 700; font-size: 15px; color: var(--gilt); margin-left: 3px; }
+.pouch-s .pouch { width: 40px; height: 53px; display: block; }
+.rack-s { display: flex; gap: 3px; }
+.rack-s .medallion { width: 30px; height: 31px; display: block; overflow: visible; }
+
+.spread-keys { position: absolute; z-index: 3; right: 30px; bottom: 22px; display: flex; gap: 16px; }
+
+/* ───────────── IV. The Mechanical Magus ───────────── */
+
+.marquee {
+  position: absolute;
+  left: 354px;
+  top: 66px;
+  width: 472px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-family: var(--label);
+  font-size: 31px;
+  letter-spacing: 0.12em;
+  color: var(--gilt);
+}
+.magus { position: absolute; z-index: 1; overflow: hidden; }
+.magus .trader-art { position: absolute; left: calc(50% - 128px); top: 18px; width: 256px; height: 304px; }
+.auto-speech { left: 728px; top: 168px; width: 164px; font-size: 22px; }
+.auto-speech::after { left: -9px; top: 30px; rotate: 135deg; }
+
+.counter-drums { position: absolute; z-index: 2; left: 490px; top: 428px; width: 200px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.counter-drums span { margin-right: 8px; font-family: var(--label); font-size: 13px; letter-spacing: 0.16em; color: var(--gilt); }
+.counter-drums b {
+  width: 24px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background-color: var(--bone);
+  border: 2px solid var(--lacquer);
+  outline: 1.5px solid var(--brass);
+  color: var(--lacquer);
+  font-family: var(--figure);
+  font-weight: 700;
+  font-size: 21px;
 }
 
-/* ───────────── phones: everything in one column, the room a strip above ───────────── */
-
-@media (max-width: 760px) {
-  .mk, .c-bill { display: block; height: auto; min-height: 100vh; overflow: visible; --trader-h: 30vh; }
-  .mk-room { position: relative; height: 34vh; min-height: 240px; overflow: hidden; }
-  .mk .mk-trader { left: 34%; bottom: -2vh; }
-  .mk .mk-speech { left: auto; right: 10px; top: 16px; bottom: auto; max-width: 52%; font-size: 19px; }
-  .mk-notice { position: relative; left: auto; top: auto; width: auto; margin: 12px 12px 4px; transform: none; }
-  .mk-notice ul { display: flex; flex-wrap: wrap; gap: 0 12px; margin-bottom: 8px; }
-
-  .cc-counter, .cv-counter { position: static; height: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
-  .cc-counter::before, .c-vitrine::after { display: none; }
-  .cc-case { grid-template-columns: 1fr; }
-  .cc-card.omen { margin-left: 0; margin-top: 8px; }
-  .cc-card.omen::before { left: -4px; right: -4px; top: -11px; bottom: auto; width: auto; height: 5px; }
-  .cc-bar, .cv-under, .cv-way, .cb-foot { flex-wrap: wrap; justify-content: center; }
-  .cc-cull { border-left: 0; padding-left: 0; }
-  .cc-spacer { display: none; }
-
-  .cv-glass { padding: 6px; }
-  .cv-slot { padding: 8px 2px 10px; gap: 4px; }
-  .cv-art { width: 44px; }
-  .cv-name { font-size: 11px; }
-  .cv-kind { font-size: 8.5px; letter-spacing: 0.08em; }
-  .cv-slot .sum { font-size: 16px; }
-  .cv-slot.omen { border-left-width: 6px; }
-
-  .cb-bill { margin: 12px; max-height: none; padding: 12px 14px 10px; }
-  .cb-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px 12px; }
-  .cb-rule { grid-column: 1 / -1; }
-  .cb-buy { grid-column: 3; grid-row: 1; min-width: 0; }
-  .cb-next { flex-wrap: wrap; }
-  .cb-foot { padding: 14px 12px 18px; gap: 10px; }
+.coin-slot {
+  position: absolute;
+  z-index: 2;
+  width: 208px;
+  height: 178px;
+  box-sizing: border-box;
+  background-color: var(--umber);
+  background-image: var(--tex-umber);
+  border: 3px solid var(--brass);
+  outline: 2px solid var(--lacquer);
 }
+.coin-slot .slot-n { position: absolute; left: 10px; top: 7px; font-family: var(--label); font-size: 15px; letter-spacing: 0.08em; color: var(--gilt); }
+.slot-glass {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 98px;
+  height: 98px;
+  translate: -50% 0;
+  box-sizing: border-box;
+  padding: 15px;
+  border-radius: 50%;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 4px solid var(--brass);
+  box-shadow: 0 0 0 2px var(--lacquer), inset 0 0 0 2px var(--lacquer);
+}
+.slot-glass > svg, .slot-glass > .cushioned { width: 100%; height: 100%; display: block; overflow: visible; }
+.coin-slot .slot-name { position: absolute; left: 6px; right: 6px; top: 116px; text-align: center; white-space: nowrap; font-family: var(--label); font-size: 15.5px; color: var(--bone); }
+.slot-dial { position: absolute; left: 12px; bottom: 9px; padding: 0 8px; background-color: var(--bone); border: 2px solid var(--lacquer); color: var(--lacquer); }
+.slot-dial .sum { font-size: 18px; }
+.slot-push { position: absolute; right: 13px; bottom: 9px; width: 24px; height: 24px; border-radius: 50%; background-color: var(--oxblood); border: 3px solid var(--lacquer); box-shadow: 0 0 0 3px var(--brass); }
+.coin-slot.focus { border-color: var(--gilt); background-color: var(--lapis); background-image: none; outline: 3px solid var(--lacquer); box-shadow: 0 0 0 7px var(--gilt), 0 0 0 9px var(--lacquer); z-index: 3; }
+.coin-slot.focus .slot-push { background-color: var(--gilt); }
+
+.crank-plate, .lever-plate {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  padding: 6px 6px 7px;
+  text-align: center;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  outline: 2px solid var(--brass);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-size: 14px;
+  line-height: 1.15;
+}
+.crank-plate { left: 950px; top: 630px; width: 124px; }
+.crank-plate b { display: block; margin-top: 2px; font-family: var(--figure); font-size: 21px; color: var(--oxblood); }
+.lever-plate { left: 92px; top: 718px; width: 130px; }
+.lever-plate b { display: block; margin-top: 2px; font-weight: 400; font-size: 18px; color: var(--oxblood); }
+
+.enamel {
+  position: absolute;
+  z-index: 3;
+  left: 22px;
+  top: 148px;
+  width: 190px;
+  box-sizing: border-box;
+  padding: 12px 12px 14px;
+  text-align: center;
+  background-color: var(--lapis);
+  border: 3px solid var(--bone);
+  outline: 2px solid var(--lacquer);
+  border-radius: 8px;
+  color: var(--bone);
+}
+.enamel .eyebrow-s { color: var(--gilt); }
+.enamel-measure { font-family: var(--label); font-size: 30px; line-height: 1; }
+.enamel .eph-title { font-family: var(--text); font-style: italic; font-size: 16px; }
+.enamel .omen-marks { text-align: left; }
+.enamel .omen-marks li { font-size: 14.5px; }
+.enamel .omen-marks .aff-icon { width: 23px; height: 23px; border-radius: 50%; background-color: var(--bone); }
+
+.printout { position: absolute; z-index: 3; left: 1064px; top: 108px; width: 352px; rotate: 1.2deg; transform-origin: 50% 0; }
+.reading.printed {
+  position: relative;
+  padding: 28px 28px 24px;
+  border: 1px solid var(--lacquer);
+  box-shadow: inset 0 0 0 7px var(--bone), inset 0 0 0 8.5px var(--lacquer), 6px 8px 0 rgba(23, 18, 13, 0.5);
+}
+.printed .reading-rule { font-size: 17.5px; }
+.auto-carry { right: 24px; bottom: 10px; }
