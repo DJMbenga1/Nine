@@ -1,0 +1,197 @@
+/*
+ * The press kit. Same house rules as the game: nine inks, painted textures, hard printed shadows,
+ * no gradients, square corners. Sheets of bone on the walnut, the key art in a lacquer frame.
+ */
+
+body.press-body {
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
+  overflow-x: hidden;
+}
+
+#press {
+  width: min(1180px, 100% - 32px);
+  margin: 0 auto;
+  padding: 28px 0 48px;
+  color: var(--lacquer);
+}
+
+#press a { color: var(--lapis); text-underline-offset: 3px; }
+#press a:hover { color: var(--oxblood); }
+#press a:focus-visible, #press button:focus-visible { outline: 2px dashed var(--gilt); outline-offset: 3px; }
+
+/* ───────────── the key art in its frame, and the line under it ───────────── */
+
+.press-hero {
+  padding: 18px 18px 26px;
+  text-align: center;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  border: 2px solid var(--brass);
+  outline: 4px solid var(--lacquer);
+  box-shadow: 10px 12px 0 var(--shade);
+}
+
+.hero-art { display: block; border: 2px solid var(--brass); }
+.hero-art img { display: block; width: 100%; height: auto; }
+
+.hero-line {
+  margin: 22px 0 4px;
+  font-family: var(--display);
+  font-size: clamp(26px, 4vw, 44px);
+  letter-spacing: 0.08em;
+  color: var(--gilt);
+  text-shadow: 3px 3px 0 var(--lacquer);
+}
+
+.hero-sentence {
+  max-width: 44em;
+  margin: 0 auto 20px;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.45;
+  color: var(--bone);
+}
+
+.hero-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; }
+
+/* A key is a plank of pale wood with a lacquer edge, as at the table. */
+.press-key {
+  display: inline-block;
+  padding: 9px 22px 8px;
+  font-family: var(--label);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  color: var(--lacquer) !important;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  box-shadow: 4px 5px 0 var(--shade);
+  cursor: pointer;
+}
+.press-key.lit { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.press-key:hover { transform: translate(-1px, -1px); box-shadow: 5px 6px 0 var(--shade); }
+.press-key:active { transform: translate(2px, 3px); box-shadow: 1px 2px 0 var(--shade); }
+.press-key.small { padding: 5px 16px 4px; font-size: 15px; }
+
+/* ───────────── the contents, along a lacquer rail ───────────── */
+
+.press-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  margin: 26px 0 0;
+  padding: 10px 16px 9px;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  border: 2px solid var(--brass);
+  box-shadow: 6px 7px 0 var(--shade);
+}
+.press-nav a {
+  font-family: var(--label);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  color: var(--gilt) !important;
+  text-decoration: none;
+}
+.press-nav a:hover { color: var(--bone) !important; text-decoration: underline; }
+
+/* ───────────── a sheet of bone for each part ───────────── */
+
+.sheet {
+  margin: 26px 0 0;
+  padding: 26px clamp(18px, 4vw, 44px) 30px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  border: 2px solid var(--lacquer);
+  box-shadow: 8px 10px 0 var(--shade);
+  scroll-margin-top: 70px;
+}
+
+.sheet h2 {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: 0.04em;
+  color: var(--oxblood);
+  border-bottom: 1.5px solid var(--umber);
+  padding-bottom: 6px;
+}
+.sheet h3 {
+  margin: 0 0 6px;
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  color: var(--umber);
+}
+
+.prose p, .features li, .copy-block p { font-size: 19px; line-height: 1.55; }
+.prose p { margin: 0 0 14px; max-width: 48em; }
+.note { margin: -4px 0 16px; font-family: var(--flavor); font-style: italic; font-size: 17px; color: var(--umber); }
+
+.features { margin: 0; padding: 0 0 0 1.1em; columns: 2 26em; column-gap: 40px; }
+.features li { margin: 0 0 10px; break-inside: avoid; }
+.features li::marker { color: var(--oxblood); }
+.features b { font-weight: 600; }
+
+/* ───────────── pictures ───────────── */
+
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 22px 26px; }
+.shots figure, .art-grid figure { margin: 0; }
+.shots img, .art-grid img, .film {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--lacquer);
+  box-shadow: 5px 6px 0 var(--shade);
+  background: var(--lacquer);
+}
+.shots a:hover img, .art-grid a:hover img { outline: 2px solid var(--gilt); }
+figcaption { margin-top: 9px; font-size: 17px; line-height: 1.4; color: var(--lacquer); }
+figcaption b {
+  display: block;
+  font-family: var(--label);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  color: var(--oxblood);
+}
+
+.art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 22px 24px; align-items: start; }
+.art-grid .wide { grid-column: 1 / -1; }
+.art-grid .logo img { padding: 18px; background-color: var(--lacquer); background-image: var(--tex-lacquer); }
+
+.film { max-width: 960px; }
+.downloads { display: flex; gap: 18px; margin: 12px 0 0; font-family: var(--label); font-size: 17px; }
+
+/* ───────────── facts and figures ───────────── */
+
+.facts { border-collapse: collapse; font-size: 18px; margin-bottom: 22px; }
+.facts th, .facts td { padding: 6px 18px 5px 0; border-bottom: 1px solid var(--vellum); text-align: left; vertical-align: top; }
+.facts th { font-family: var(--label); font-weight: 400; letter-spacing: 0.05em; color: var(--umber); white-space: nowrap; }
+
+.numbers { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; padding: 0; list-style: none; }
+.numbers li { font-family: var(--label); font-size: 17px; letter-spacing: 0.04em; color: var(--umber); }
+.numbers span { display: block; font-family: var(--figure); font-weight: 700; font-size: 38px; line-height: 1.1; color: var(--lacquer); }
+
+/* ───────────── copy to paste ───────────── */
+
+.copy-block { padding: 14px 0 16px; border-bottom: 1px solid var(--vellum); }
+.copy-block p { margin: 0 0 10px; max-width: 48em; }
+.copy-block + .note { margin-top: 16px; }
+
+.press-foot {
+  margin: 28px 0 0;
+  text-align: center;
+  font-family: var(--label);
+  font-size: 17px;
+  letter-spacing: 0.05em;
+  color: var(--vellum);
+}
+#press .press-foot a { color: var(--gilt); }
