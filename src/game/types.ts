@@ -70,6 +70,32 @@ export type EngravingId =
   | 'crucible';
 
 export type RelicId =
+  | 'apprentice'
+  | 'historian'
+  | 'scavenger'
+  | 'ashes-to-ashes'
+  | 'butcher'
+  | 'miser'
+  | 'crimson-harvest'
+  | 'blue-moon'
+  | 'emerald-ledger'
+  | 'understudy'
+  | 'haunted-ground'
+  | 'furnace'
+  | 'royal-blood'
+  | 'kings-decree'
+  | 'looking-glass'
+  | 'common-man'
+  | 'ferryman'
+  | 'secret-passage'
+  | 'shopkeepers-favor'
+  | 'last-rites'
+  | 'glass-house'
+  | 'survivor'
+  | 'event-horizon'
+  | 'fools-gold'
+  | 'compound-interest'
+  | 'ransom'
   | 'ouroboros'
   | 'twin-crown'
   | 'architects-seal'
@@ -420,6 +446,12 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  crossingSpent?: boolean;
+  swapped?: boolean;
+  shattered?: boolean;
+  purchased?: boolean;
+  colorsScored?: Partial<Record<OrdinaryColor, number>>;
+
   /** Completed actions the current occupant has already spent on this point. */
   tenure: number[];
   /** Direct mill activations already resolved at this point during the round. */
@@ -430,7 +462,7 @@ export interface RoundMemory {
   cast: string[];
   /** Formation types scored by earlier actions this round. */
   seen: FormationId[];
-  secondLife: boolean;
+  secondLife: number;
   /** The Ninth Bell has rung this Measure. */
   bell: boolean;
   sanctuary: boolean[];
@@ -480,6 +512,7 @@ export interface DiscardRecord {
 export interface Stone {
   /** Temporary board occupant left by a Phantom. */
   spectral?: boolean;
+  ghostActions?: number;
   id: string;
   color: Color;
   /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
@@ -630,6 +663,11 @@ export interface Affinity {
 export type FormationLevels = Record<FormationId, number>;
 
 export interface GameState {
+  /** Permanent direct mill bonuses and the unconverted balance of Compound Interest. */
+  relicGrowth?: Partial<Record<RelicId, number>>;
+  interestRemainder?: number;
+  ritesSpent?: boolean;
+
   seed: number;
   rng: Rng;
   round: number;
@@ -869,7 +907,7 @@ export interface ScoreAftermath {
   reservoir: number[];
   seal: (OrdinaryColor | null)[];
   sanctuary: boolean[];
-  secondLife: boolean;
+  secondLife: number;
   bell: boolean;
 }
 
@@ -946,6 +984,9 @@ export interface Motion {
 }
 
 export interface ActionResult {
+  extraActions?: { relic: RelicId; count: number }[];
+  replayed?: boolean;
+
   ok: boolean;
   state: GameState;
   reason?: string;
@@ -955,7 +996,7 @@ export interface ActionResult {
   motion?: Motion;
   /** The Automaton gave this action back. */
   refunded?: boolean;
-  /** The Accompanist added an action after the instrument helped. Shown only; already counted. */
+  /** The Accompanist added three actions after the instrument helped. Shown only; already counted. */
   accompanied?: boolean;
   /** Seals this action opened. */
   opened?: SealPoint[];

@@ -1272,6 +1272,10 @@ function settleAction(result: ActionResult) {
   if (session.screen !== 'play') session.menu = null;
   session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
+  if (result.replayed) {
+    sound.reveal('legendary', 2);
+    view.floatAt(50, 40, 'Last Rites · Measure replayed with 5 extra actions', 'action', 3000);
+  }
 }
 
 interface Playback {
@@ -1450,7 +1454,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'mastery': {
-      view.floatAt(50, 56, 'Simple, Double, Linked and Restoration studied', 'mastery', 1800);
+      view.floatAt(50, 56, beat.formations.includes('bridge') ? 'Bridge mastery +1' : 'Simple, Double, Linked and Restoration studied', 'mastery', 1800);
       if (!quick) sound.page();
       paint();
       await pace(240);
@@ -1536,7 +1540,7 @@ async function playBeat(beat: Beat, at: Playback) {
         return;
       }
       if (!quick) session.banner = 'Action returned';
-      view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `The Accompanist: ${beat.count} more actions`, 'action', 1500);
+      view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `${RELIC_DEFS[beat.relics[0]].name} +${beat.count} ${beat.count === 1 ? 'action' : 'actions'}`, 'action', 1500);
       paint();
       await pace(200);
       return;

@@ -60,7 +60,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(10);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
-    expect(RELIC_IDS).toHaveLength(74);
+    expect(RELIC_IDS).toHaveLength(100);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -68,7 +68,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 14, uncommon: 25, rare: 30, legendary: 5 });
+    expect(rarities).toEqual({ common: 21, uncommon: 38, rare: 35, legendary: 6 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -277,20 +277,20 @@ describe('intrinsic and enhancement relics', () => {
     expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('Unadorned'))).toBe(false);
   });
 
-  it('returns the first real Ember and lets Sanctuary take priority', () => {
+  it('returns the first two real Embers and lets Sanctuary take priority', () => {
     const embers = [0, 1, 2].map((pos) => [pos, piece(String(pos), { intrinsic: 'ember', rarity: 'uncommon' })] as [number, Stone]);
     const lived = play(embers, { relics: ['second-life'] });
-    expect(lived.returned).toEqual(['0']);
-    expect(lived.removed).toEqual(['1', '2']);
-    expect(lived.aftermath.secondLife).toBe(true);
+    expect(lived.returned).toEqual(["0", "1"]);
+    expect(lived.removed).toEqual(["2"]);
+    expect(lived.aftermath.secondLife).toBe(2);
 
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['sanctuary'];
     const spared = play(embers, { relics: ['second-life'], engravings: marks });
     expect(spared.spared).toEqual(['0']);
-    expect(spared.returned).toEqual(['1']);
-    expect(spared.removed).toEqual(['2']);
-    expect(spared.aftermath.secondLife).toBe(true);
+    expect(spared.returned).toEqual(["1", "2"]);
+    expect(spared.removed).toEqual([]);
+    expect(spared.aftermath.secondLife).toBe(2);
   });
 
   it('lets a Mirror copy the following stone when nothing precedes it, refuse another Mirror, and borrow inscriptions in the Hall', () => {
@@ -434,12 +434,12 @@ describe('acquired enhancements', () => {
       [3, piece('b2', { color: 'blue' })],
       [4, piece('b3', { color: 'blue' })],
     ], { previousCompleted: [0], relics: ['chromatic-bridge'], engravings: marks });
-    // 50 base, Conductor 30, Amethyst 30, Chromatic Bridge 20 for each of red and blue.
-    expect(hopped.resonance[0]?.retention).toBe(150);
+    // 50 base, Conductor 30, Amethyst 30, Chromatic Bridge 30 for each of red and blue.
+    expect(hopped.resonance[0]?.retention).toBe(170);
     expect(hopped.resonance[0]?.amethyst).toBe(true);
     expect(hopped.resonance[0]?.conductor).toBe(true);
-    // The Linked Mill's 60 kept at 150%.
-    expect(hopped.resonance[0]?.points).toBe(90);
+    // The Linked Mill's 60 kept at 170%.
+    expect(hopped.resonance[0]?.points).toBe(102);
     expect(hopped.relics).toContain('chromatic-bridge');
   });
 });
@@ -547,7 +547,7 @@ describe('engravings and resonance relics', () => {
     expect(insulated.relics).not.toContain('harmonic-crown');
   });
 
-  it('adds 20 retention for each different ordinary color among completed mills, for Chromatic Bridge', () => {
+  it('adds 30 retention for each different ordinary color among completed mills, for Chromatic Bridge', () => {
     // Mill 0 (red) stands; mill 1 (blue) is new and linked to it through the prismatic stone at point 2.
     const linked: [number, Stone][] = [
       [0, piece('r1')], [1, piece('r2')],
@@ -561,15 +561,15 @@ describe('engravings and resonance relics', () => {
 
     // The Linked Mill sends 60.
     expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 30]]);
-    // Red and blue: +40.
+    // Red and blue: +60.
     const two = play(linked, { previousCompleted: [0], relics: ['chromatic-bridge'] });
-    expect(hop(two)).toEqual([[0, 90, 54]]);
+    expect(hop(two)).toEqual([[0, 110, 66]]);
     expect(two.relics).toContain('chromatic-bridge');
-    // Red, blue and green: +60, though the green mill is nowhere on the path.
+    // Red, blue and green: +90, though the green mill is nowhere on the path.
     const three = play([...linked, ...greens], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] });
-    expect(hop(three)).toEqual([[0, 110, 66]]);
+    expect(hop(three)).toEqual([[0, 140, 84]]);
     // A second red mill adds no color.
-    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 90, 54]]);
+    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 66]]);
 
     // With no recipient the bridge carries nothing and does not light.
     const lone = play(reds(['a', 'b', 'c']), { relics: ['chromatic-bridge'] });
@@ -657,7 +657,7 @@ describe('economy, color, and movement', () => {
     // 3 for each of the 17 stones in the collection.
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'monochrome')?.amount).toBe(85);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(20);
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
     expect(scored.mills[0]?.factor).toBe(1);
     expect(scored.money.filter((gain) => gain.source === 'The Mint')).toHaveLength(1);
     // Small Fortune doubles at ten stones or fewer.
@@ -975,7 +975,7 @@ describe('shop, services, and a played action', () => {
     const third = placeStone(second.state, thirdIndex, 2);
     // 30 from the stones and First Principles' 20 at Simple I.
     expect(third.score?.points).toBe(50);
-    expect(third.state.actions).toBe(before + 1);
+    expect(third.state.actions).toBe(before + 2);
     expect(third.state.memory.accompanist).toBe(true);
     expect(third.state.instrument.knowledge).toBe(5);
   });

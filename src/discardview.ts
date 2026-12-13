@@ -8,7 +8,7 @@
  * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
 import { stoneSvg } from './art';
-import { DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
+import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
 import { activeRelics, peekReplacements, previewDiscard } from './game/game';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import type { Color, DiscardRecord, GameState, OrdinaryColor, RelicId, Stone } from './game/types';
@@ -87,10 +87,14 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
 
   // The discarded stone.
   for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });
-  if (held(state, 'the-pawnbroker') && outcome.money.length === 0 && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
+  if (held(state, 'the-pawnbroker') && !outcome.money.some(gain => gain.relic === 'the-pawnbroker') && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
     lines.push({ text: `The Pawnbroker has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
   }
 
+  if (held(state, 'scavenger')) lines.push({ text: 'The Scavenger +3 permanently per mill', tone: 'growth', relic: 'scavenger' });
+  if (held(state, 'glass-house') && state.firstMillScored && !state.memory.shattered) {
+    lines.push({ text: 'Breaks Glass House', tone: 'ash', relic: 'glass-house' });
+  }
   // The drawn stone, unnamed.
   for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
@@ -134,13 +138,27 @@ export function curatorOffer(state: GameState | null, slot: number | null): Cura
   return { slot, discarding: state.hand[slot], offer };
 }
 
-/** Progress marks for the held discard relics. Silent relics carry none. */
+/** Progress marks for held relics. Silent relics carry none. */
 export function relicMarks(state: GameState | null): Partial<Record<RelicId, RelicMark>> {
   const marks: Partial<Record<RelicId, RelicMark>> = {};
   if (!state || state.phase !== 'playing') return marks;
   const records = history(state);
   const colors = colorsOf(records);
   const memory = state.memory;
+  for (const id of activeRelics(state)) {
+    if (['apprentice', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest'].includes(id)) {
+      const figure = `+${state.relicGrowth?.[id] ?? 0}`;
+      const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';
+      marks[id] = { figure, note: `${figure} per direct mill.${income}` };
+    }
+    const spent = id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
+      : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
+    if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? 'Spent.' : 'Ready.' };
+    if (id === 'blue-moon') {
+      const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;
+      marks[id] = { figure: String(left), note: `${left} blue ${left === 1 ? 'mill' : 'mills'} until the next action refund.` };
+    }
+  }
   if (held(state, 'the-wastebasket')) {
     marks['the-wastebasket'] = memory.wastebasket
       ? { state: 'spent', note: 'Spent this Measure: discards cost an action again.' }
@@ -254,6 +272,7 @@ export function historyMarkup(records: readonly DiscardRecord[], pile: readonly 
   const inPile = new Set(pile.map((stone) => stone.id));
   const entries = records.map((entry) => `<li class="${inPile.has(entry.id) ? 'in-pile' : 'returned'}" title="${inPile.has(entry.id) ? 'in the discard pile' : 'back in the bag'}">${colorShape(entry.color, 12)}</li>`).join('');
   const notes = (Object.entries(marks) as [RelicId, RelicMark][])
+    .filter(([id]) => DISCARD_RELICS.includes(id))
     .map(([id, mark]) => `<li><b>${RELIC_DEFS[id].name}.</b> ${mark.note}</li>`).join('');
   return `<section class="pile discards" id="discard-history">
     <p class="pile-label">This Measure's discards <b>${records.length}</b></p>

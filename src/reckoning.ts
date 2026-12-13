@@ -122,7 +122,7 @@ export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[]
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
-export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope'; count: number; relics: RelicId[] }
+export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope' | 'relic'; count: number; relics: RelicId[] }
 /** The Wastebasket paid for a discard. */
 export interface FreeBeat { kind: 'free'; relics: RelicId[] }
 /** The Limner's Brush made the drawn stone wild. */
@@ -363,7 +363,17 @@ export function reckon(result: ActionResult): Beat[] {
       if (same) same.amount += gain.amount;
       else entry.sources.push({ label: gain.label, amount: gain.amount });
     }
+    // Royal Blood can reach a Ruby still in the bag. Off-board values are read after growth.
+    for (const entry of grown.values()) {
+      if (entry.position == null) {
+        entry.after = entry.before;
+        entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
+      }
+    }
     if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
+    if (score.relics.includes('the-keystone')) {
+      beats.push({ kind: 'mastery', formations: ['bridge'], relics: ['the-keystone'] });
+    }
     if (score.aftermath.pact) {
       beats.push({ kind: 'mastery', formations: [...PACT_FORMATIONS], relics: ['threefold-pact'] });
     }
@@ -407,7 +417,10 @@ export function reckon(result: ActionResult): Beat[] {
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
   if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });
   if (result.refunded) beats.push({ kind: 'action', source: 'automaton', count: 1, relics: [] });
-  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 2, relics: ['the-accompanist'] });
+  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 3, relics: ['the-accompanist'] });
+  for (const { relic, count } of result.extraActions ?? []) {
+    beats.push({ kind: 'action', source: 'relic', count, relics: [relic] });
+  }
   if (result.discard) beats.push(...discardBeats(result));
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });

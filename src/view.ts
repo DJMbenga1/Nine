@@ -2041,7 +2041,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       chip.classList.toggle('flash', next.flash.includes(chip.dataset.relic as RelicId));
     });
-    // Progress on the discard relics: small stepped marks at the medallion's foot, never on the board.
+    // Progress on held relics: small stepped marks at the medallion's foot, never on the board.
     const marks = marksKey(next.relicMarks);
     if (marks !== relicMarkKey) {
       relicMarkKey = marks;
@@ -2168,11 +2168,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
-      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}`;
+      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}`;
       if (node.dataset.stamp !== stamp) {
         node.innerHTML = stoneSvg(stone);
         node.dataset.stamp = stamp;
-        node.setAttribute('aria-label', `${stone.spectral ? 'Ghost, fades after your next action' : stoneLabel(stone)}, ${colorName(stone.color)}`);
+        node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -2768,7 +2768,7 @@ function positionTip(model: Model, pos: number): string {
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
   const head = stone?.spectral
-    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Stays here through your next action, then fades.</p>`
+    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
       + (model.legal.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
@@ -3051,7 +3051,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Select a Trickster and click a neighbouring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
-      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your stones and a keepsake, an Uncommon or better relic already yours for this Attempt. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your stones and a keepsake, a relic already yours for this Attempt. The chance of an Uncommon keepsake is 65%, a Rare 30% and a Legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation. The last stone you buy, inscribe or have worked on is set aside to open the next Measure in your hand.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('traditions', `
@@ -3710,7 +3710,7 @@ function reckoningMarkup(record: Reckoned): string {
         break;
       case 'mastery':
         for (const formation of beat.formations) {
-          kept.push(`<li><span>${FORMATION_DEFS[formation].name} studied to ${roman(record.mastery[formation])}</span><i>Threefold Pact</i></li>`);
+          kept.push(`<li><span>${FORMATION_DEFS[formation].name} studied to ${roman(record.mastery[formation])}</span><i>${RELIC_DEFS[beat.relics[0]].name}</i></li>`);
         }
         break;
       case 'money':
@@ -3740,7 +3740,7 @@ function reckoningMarkup(record: Reckoned): string {
         }
         break;
       case 'action':
-        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `The Kaleidoscope gave ${beat.count} actions: red, blue and green discarded.` : `The Accompanist gave ${beat.count} more actions.`}</li>`);
+        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `The Kaleidoscope gave ${beat.count} actions: red, blue and green discarded.` : `${RELIC_DEFS[beat.relics[0]].name} gave ${beat.count} more ${beat.count === 1 ? 'action' : 'actions'}.`}</li>`);
         break;
     }
   }
@@ -4083,7 +4083,7 @@ function denKeysMarkup(model: Model): string {
 
 /** The restock key: the fee for the next one is on its tag. */
 function restockMarkup(model: Model): string {
-  const cost = restockCost(model.shop);
+  const cost = restockCost(model.shop, model.relics);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the case, $${cost}${short ? `, ${short}` : ''}">

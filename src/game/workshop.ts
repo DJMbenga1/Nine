@@ -79,7 +79,8 @@ export const WORKSHOP_CONFIG = {
   repeat: 0.25,
 };
 
-export function restockCost(shop: Shop | null | undefined): number {
+export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = []): number {
+  if (!shop?.visit?.restocks && relics.includes('shopkeepers-favor')) return 0;
   const done = shop?.visit?.restocks ?? 0;
   return WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * done;
 }
@@ -496,7 +497,7 @@ export function inventoryReport(state: GameState): InventoryReport {
     })),
     bonus: (shop?.bonus ?? []).map((offer) => ({ ...offer })),
     visit,
-    nextRestock: restockCost(shop),
+    nextRestock: restockCost(shop, state.relics),
     pools,
     rejected,
   };

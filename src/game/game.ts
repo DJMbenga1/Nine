@@ -163,10 +163,19 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
 /** Salt for the keepsake award’s own stream: the seed alone decides it. */
 const KEEPSAKE_STREAM = 0x4b33e;
 
-const starters = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity !== 'common');
+// A fresh bag has no inscriptions, engravings, wilds or Workshop history.
+const buildOnly = new Set<RelicId>([
+  'brotherhood', 'communion', 'the-collectors-eye', 'the-single-cut', 'the-lapidary',
+  'the-chisel', 'small-fortune', 'the-wild-court', 'crown-of-rings', 'the-menagerie',
+  'the-inheritance', 'the-dividend', 'the-bargain', 'ashes-to-ashes', 'butcher', 'miser',
+]);
+const starters = RELIC_IDS.filter(id => !buildOnly.has(id) && RELIC_DEFS[id].rarity !== 'common');
 
 export function drawKeepsake(seed: number): RelicId {
-  return shuffle(streamOf(seed >>> 0, KEEPSAKE_STREAM), starters).items[0];
+  const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
+  const rarity = roll.value < 65 ? 'uncommon' : roll.value < 95 ? 'rare' : 'legendary';
+  const pool = starters.filter(id => RELIC_DEFS[id].rarity === rarity);
+  return pool[nextInt(roll.rng, pool.length).value];
 }
 
 /* ───────────── the Measure's challenge ───────────── */
@@ -293,6 +302,31 @@ export function placementTargets(state: GameState, handIndex?: number): number[]
   return open;
 }
 
+/** Keep permanent bonuses separate so that The Hollow can silence them without erasing them. */
+function grow(state: GameState, id: RelicId, amount: number): GameState {
+  if (!amount || !state.relics.includes(id)) return state;
+  return { ...state, relicGrowth: { ...state.relicGrowth, [id]: (state.relicGrowth?.[id] ?? 0) + amount } };
+}
+
+function interestOn(state: GameState, earned: number): GameState {
+  if (!earned || !state.relics.includes('compound-interest')) return state;
+  const balance = (state.interestRemainder ?? 0) + earned;
+  return grow({ ...state, interestRemainder: balance % 10 }, 'compound-interest', Math.floor(balance / 10) * 5);
+}
+
+function opposite(state: GameState, from: number, to: number): boolean {
+  const points = boardOf(state.boardId).points;
+  const a = points[from], b = points[to];
+  return a.ring >= 0 && a.ring === b.ring && Math.abs(a.slot - b.slot) === 4;
+}
+
+function passage(state: GameState, from: number, to: number): RelicId | null {
+  if (state.board[to] || areAdjacent(from, to, boardOf(state.boardId))) return null;
+  const relics = activeRelics(state);
+  if (relics.includes('secret-passage') && opposite(state, from, to)) return 'secret-passage';
+  return relics.includes('ferryman') && !state.memory.crossingSpent ? 'ferryman' : null;
+}
+
 function activeNature(state: GameState, stone: Stone, nature: 'trickster' | 'phantom'): boolean {
   if (intrinsicOf(stone) !== nature) return false;
   const rules = suppressionOfState(state);
@@ -306,6 +340,7 @@ function movedBoard(state: GameState, from: number, to: number): GameState['boar
   board[to] = stone;
   if (!board[from] && activeNature(state, stone, 'phantom')) {
     board[from] = {
+      ghostActions: activeRelics(state).includes('haunted-ground') ? 3 : 1,
       id: `ghost-${stone.id}-${from}`, spectral: true, type: 'ordinary',
       color: stone.color, baseValue: stone.baseValue,
     };
@@ -313,10 +348,14 @@ function movedBoard(state: GameState, from: number, to: number): GameState['boar
   return board;
 }
 
-/** Only ghosts already present before this action fade. A new one gets the next action too. */
+/** Age only ghosts that were present before this action. A new ghost keeps its full duration. */
 function fadeGhosts(previous: GameState, next: GameState): GameState {
   if (!previous.board.some(stone => stone?.spectral)) return next;
-  const board = next.board.map((stone, pos) => previous.board[pos]?.spectral ? null : stone);
+  const board = next.board.map((stone, pos) => {
+    if (!stone?.spectral || !previous.board[pos]?.spectral) return stone;
+    const remaining = (stone.ghostActions ?? 1) - 1;
+    return remaining > 0 ? { ...stone, ghostActions: remaining } : null;
+  });
   return { ...next, board, completedMills: standing(next, board) };
 }
 
@@ -334,6 +373,12 @@ export function moveTargets(state: GameState, from: number): number[] {
     !closed.has(pos) && !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)
   ));
   const far = glides(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
+  if (state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
+    for (let pos = 0; pos < state.board.length; pos++) {
+      if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) &&
+          !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)) far.push(pos);
+    }
+  }
   return [...near, ...far.filter((pos) => !near.includes(pos))];
 }
 
@@ -438,7 +483,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (stone.spectral) return fail(state, 'bound');
   if (state.board[to] && !canMove(state, from, to)) return fail(state, 'occupied');
   const gliding = glides(state, from).includes(to);
-  if (!gliding && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+  if (!gliding && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
   if (!gliding && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
@@ -561,6 +606,12 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
 
   // 6. The discarded stone: The Pawnbroker reads ownership, so silenced inscriptions still count.
   const money: ActionScore['money'] = [];
+  if (relics.includes('fools-gold') && intrinsicOf(discarded) === 'gold') {
+    money.push({ source: 'Fool’s Gold', amount: 3, relic: 'fools-gold', stoneId: discarded.id });
+    triggered.push('fools-gold');
+  }
+  if (relics.includes('scavenger')) triggered.push('scavenger');
+  if (state.firstMillScored && relics.includes('glass-house')) memory.shattered = true;
   const pawned = memory.pawned ?? 0;
   if (hasRelic(relics, 'the-pawnbroker') && pawned < DISCARD_VALUES.pawnCap) {
     const worth = enhancementsOf(discarded).length > 0 ? DISCARD_VALUES.pawn : DISCARD_VALUES.pawnPlain;
@@ -615,6 +666,8 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     const settled = settleMeasure(measure, boardOf(state.boardId), next.board, null);
     next.challenge = { ...state.challenge, measure: settled.challenge };
   }
+  if (relics.includes('scavenger')) next = grow(next, 'scavenger', 3);
+  if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   if (triggered.length) next = { ...next, affinity: observeDiscard(next.affinity, triggered) };
   const outcome: DiscardOutcome = {
     stoneId: discarded.id,
@@ -647,6 +700,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     ok: true,
     state: finished.state,
     outcome: finished.outcome,
+    ...(finished.replayed ? { replayed: true } : {}),
     snapshot,
     motion: { kind: 'discard', stoneId: discarded.id },
     score: emptyScore(),
@@ -813,6 +867,19 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     next = { ...minted.state, bag: [...minted.state.bag, inherit(state, ordinaryStone(minted.id, color))], reserved: [minted.id] };
   } else if (offer.id === 'cull' && target) {
     next = dropStone(next, target.id);
+    next = grow(next, 'ashes-to-ashes', 15);
+    if (state.relics.includes('ransom')) next = interestOn({ ...next, money: next.money + 7 }, 7);
+    if (state.relics.includes('butcher')) {
+      const share = Math.floor(target.baseValue / next.bag.length);
+      const remainder = target.baseValue % next.bag.length;
+      next.bag = next.bag.map((stone, index) => ({
+        ...stone, baseValue: stone.baseValue + share + Number(index < remainder),
+      }));
+    }
+    if (state.relics.includes('event-horizon')) {
+      const sink = next.bag.find(stone => intrinsicOf(stone) === 'void');
+      if (sink) next = replaceStone(next, { ...sink, baseValue: sink.baseValue + target.baseValue });
+    }
     next = { ...next, reserved: (next.reserved ?? []).filter((id) => id !== target.id) };
   } else if (offer.id === 'dye' && target && color) {
     next = { ...replaceStone(next, { ...target, color }), reserved: [target.id] };
@@ -860,7 +927,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
  */
 export function restockShop(state: GameState): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  const cost = restockCost(state.shop);
+  const cost = restockCost(state.shop, state.relics);
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
   const rolled = rollBays(paid, paid.rng, state.shop);
@@ -870,6 +937,7 @@ export function restockShop(state: GameState): ActionResult {
 
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
+  if (!state.memory.purchased) state = grow(state, 'miser', 20);
   const round = state.round + 1;
   // beginRound sets the target, once the Measure's Omens are known.
   return beginRound({
@@ -939,9 +1007,8 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
 }
 
 /**
- * Some relics bring the stone they need. On arrival, The Last Word and Hall of Mirrors turn the
- * plainest innate Stone into an Eternal or a Mirror, and The Colorless Crown turns the plainest stone
- * prismatic. Nothing changes when there is no such stone.
+ * Some relics bring the stone they need. On arrival, the lowest-value eligible Stones change nature
+ * without changing the bag size. The Colorless Crown changes color instead.
  */
 function bringNature(state: GameState, id: RelicId): GameState {
   if (id === 'the-colorless-crown') {
@@ -955,14 +1022,19 @@ function bringNature(state: GameState, id: RelicId): GameState {
   const gifts: Partial<Record<RelicId, Stone['intrinsic']>> = {
     'the-last-word': 'eternal', 'hall-of-mirrors': 'mirror',
     'sleight-of-hand': 'trickster', 'spirit-lantern': 'phantom',
+    'second-life': 'ember', redoubled: 'ruby', 'gilded-lineage': 'gold',
+    understudy: 'trickster', 'haunted-ground': 'phantom', 'kings-decree': 'crown',
+    'looking-glass': 'mirror', 'royal-blood': 'ruby', furnace: 'ember',
+    'event-horizon': 'void', 'fools-gold': 'gold',
   };
   const nature = gifts[id];
   if (!nature) return state;
   const plain = allStones(state)
     .filter((stone) => intrinsicOf(stone) === 'stone' && stone.color !== 'prismatic')
-    .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))[0];
-  if (!plain) return state;
-  return remap(state, (stone) => (stone.id === plain.id ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone));
+    .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))
+    .slice(0, id === 'royal-blood' ? 2 : 1);
+  if (!plain.length) return state;
+  return remap(state, (stone) => (plain.includes(stone) ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone));
 }
 
 export function upgradeStone(state: GameState, stoneId: string, type: StoneType): GameState {
@@ -1211,7 +1283,8 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const hold = Math.max(1, BALANCE.handSize + rules.hand);
-  const actions = Math.max(1, allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
+  const plainActions = relics.includes('common-man') ? Math.floor(pool.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
+  const actions = Math.max(1, plainActions + allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
   // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
   const targetExact = measureTargetExact(state.round, prepared.omens);
   const auspices = drawAuspices({
@@ -1284,9 +1357,30 @@ function commit(
   // A Tide gives its action back once the line through it is complete.
   let actions = settled.actions + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
+  const relics = activeRelics(state);
+  const extraActions: NonNullable<ActionResult['extraActions']> = [];
+  if (motion.kind === 'move' && motion.from != null && motion.to != null) {
+    if (state.board[motion.to] && relics.includes('understudy') && !memory.swapped) {
+      memory = { ...memory, swapped: true };
+      extraActions.push({ relic: 'understudy', count: 1 });
+    }
+    if (relics.includes('ferryman') && passage(state, motion.from, motion.to) === 'ferryman' &&
+        !glides(state, motion.from).includes(motion.to)) memory = { ...memory, crossingSpent: true };
+  }
+  const colorsScored = { ...memory.colorsScored };
+  for (const mill of score.mills) {
+    if (mill.color === 'trinity') continue;
+    const n = colorsScored[mill.color] = (colorsScored[mill.color] ?? 0) + 1;
+    if (mill.color === 'blue' && n % 3 === 0 && relics.includes('blue-moon')) {
+      extraActions.push({ relic: 'blue-moon', count: 1 });
+    }
+  }
+  for (const bonus of extraActions) actions += bonus.count;
+  memory = { ...memory, colorsScored };
+  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length) memory.shattered = true;
   let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
-    actions += 2;
+    actions += 3;
     memory = { ...memory, accompanist: true };
     accompanied = true;
   }
@@ -1310,6 +1404,15 @@ function commit(
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
+  if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
+  if (relics.includes('apprentice')) next = grow(next, 'apprentice', 2 * score.mills.filter(m => m.formation === 'simple').length);
+  if (relics.includes('historian')) {
+    const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
+    next = grow(next, 'historian', fresh.size * 5);
+  }
+  if (relics.includes('survivor') && state.actions === 1 && !targetReached(state) && targetReached(next)) {
+    next = grow(next, 'survivor', 50);
+  }
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = fadeGhosts(state, settleEmbers(next, score));
@@ -1335,11 +1438,13 @@ function commit(
     ok: true,
     state: finished.state,
     outcome: finished.outcome,
+    ...(finished.replayed ? { replayed: true } : {}),
     score,
     snapshot,
     motion,
     refunded: settled.refunded,
     ...(accompanied ? { accompanied } : {}),
+    ...(extraActions.length ? { extraActions } : {}),
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
     ...(cracked ? { cracked } : {}),
@@ -1387,6 +1492,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   let equilibriumAwarded = state.equilibriumAwarded ?? false;
   const mastery = formationLevels(state.mastery, 1);
   if (score.aftermath.pact) for (const id of PACT_FORMATIONS) mastery[id] += 1;
+  if (activeRelics(state).includes('the-keystone')) mastery.bridge += score.mills.filter(m => m.formation === 'bridge').length;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
@@ -1447,10 +1553,14 @@ function goalOf(state: GameState): string {
   return state.targetExact;
 }
 
-function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose' } {
+function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose'; replayed?: boolean } {
   const reached = targetReached(state);
   if (reached && (!state.holdRound || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
   if (state.actions <= 0 || (!reached && !hasLegalAction(state))) {
+    if (!state.ritesSpent && activeRelics(state).includes('last-rites')) {
+      const replay = restartRound({ ...state, ritesSpent: true });
+      return { state: { ...replay, actions: replay.actions + 5, openingActions: replay.openingActions + 5 }, replayed: true };
+    }
     return { state: { ...state, phase: 'defeat' }, outcome: 'lose' };
   }
   return { state };
@@ -1477,7 +1587,8 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     affinity: bank(state.affinity),
     lastMeasure: { ...recordMeasure(state, measure, reward, omen), ...(interest ? { interest } : {}) },
   };
-  const banked = bankStones(paid);
+  const banked = bankStones(activeRelics(state).includes('compound-interest')
+    ? interestOn(paid, paid.money - state.money) : paid);
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
@@ -1625,6 +1736,9 @@ function scoreQuery(
   const measure = measureOf(state);
   return {
     board,
+    relicGrowth: state.relicGrowth,
+    colorsScored: memory.colorsScored,
+    shattered: memory.shattered,
     previousCompleted: state.completedMills,
     scoredLines: state.scoredLines,
     relics: state.relics,
@@ -1837,7 +1951,7 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     seal: Array.from({ length: points }, () => null),
     cast: Array.from({ length: mills }, () => ''),
     seen: [],
-    secondLife: false,
+    secondLife: 0,
     bell: false,
     sanctuary: Array.from({ length: points }, () => false),
     echo: Array.from({ length: points }, () => false),
@@ -1914,7 +2028,7 @@ function pay(state: GameState, amount: number, service = false): { money: number
     price = 0;
     memory = { ...memory, bargain: true };
   }
-  return { money: state.money - price, memory: { ...memory, spent: memory.spent + price } };
+  return { money: state.money - price, memory: { ...memory, purchased: true, spent: memory.spent + price } };
 }
 
 function inherit(state: GameState, stone: Stone): Stone {

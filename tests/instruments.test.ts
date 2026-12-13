@@ -244,7 +244,7 @@ describe('instruments', () => {
   });
 
   it('grows the Reckoner after the action and keeps the total into the next round', () => {
-    const opened = createRun(21, { instrument: 'reckoner' });
+    const opened = createRun(21, { keepsakes: false, instrument: 'reckoner' });
     const ids = primary(opened);
     let state = arrange(opened, {
       hand: [ids[2], ids[3]],

@@ -1,6 +1,6 @@
 import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
-import { AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
+import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION } from './omens';
@@ -48,6 +48,10 @@ export interface ScoreChallenge {
 }
 
 export interface ScoreQuery {
+  relicGrowth?: Partial<Record<RelicId, number>>;
+  colorsScored?: Partial<Record<OrdinaryColor, number>>;
+  shattered?: boolean;
+
   board: readonly (Stone | null)[];
   previousCompleted: readonly number[];
   scoredLines: readonly number[];
@@ -97,7 +101,7 @@ export interface ScoreQuery {
   lastAction?: 'place' | 'move' | null;
   rings?: readonly number[];
   sanctuary?: readonly boolean[];
-  secondLife?: boolean;
+  secondLife?: number;
   /** The Ninth Bell has rung this Measure. */
   bell?: boolean;
   /** Stones The Limner's Brush made wild. A relic's doing: The Hollow silences them, The Closed Eye does not. */
@@ -323,8 +327,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const funeral = funeralBoost(query);
   const millExacts: bigint[] = [];
   const shape = shapeOf(query, formed, previous, geometry);
-  // The Tripod reads the board as the action leaves it: three standing lines that share no stone.
-  const poised = hasRelic(query.relics, 'the-tripod') && disjointTriple(formed, geometry) !== null;
+  const poised = !hasRelic(query.relics, 'the-tripod') ? 0
+    : disjointTriple(formed, geometry) ? 4
+    : formed.some((id, i) => formed.slice(i + 1).some(other => !millsSharePosition(id, other, geometry))) ? 2 : 0;
   const boons = auspiceBoons(query, eligible, geometry);
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
@@ -414,6 +419,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   });
 
 
+  if (hasRelic(query.relics, 'emerald-ledger')) {
+    const count = Math.min(2 - (query.colorsScored?.green ?? 0), mills.filter(m => m.color === 'green').length);
+    if (count > 0) {
+      money.push({ source: 'Emerald Ledger', amount: count * 2, relic: 'emerald-ledger' });
+      relics.add('emerald-ledger');
+    }
+  }
   const minted = new Set(query.mint ?? []);
   for (const mill of mills) {
     if (!isOrdinaryColor(mill.color) || minted.has(mill.color)) continue;
@@ -453,6 +465,33 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   ];
   const infusionGains: RubyGain[] = [...infusionMap.entries()].map(([stoneId, amount]) => ({ stoneId, amount }));
   const split = splitRemoval(query, removed);
+  // Only the original activations propagate growth. Shared gains never start another chain.
+  const share = (stone: Stone, amount: number, relic: RelicId) => {
+    if (stone.spectral || amount <= 0) return;
+    rubyGains.push({ stoneId: stone.id, amount, label: RELIC_DEFS[relic].name });
+    relics.add(relic);
+  };
+  if (hasRelic(query.relics, 'crimson-harvest') && !query.colorsScored?.red) {
+    const first = mills.find(m => m.color === 'red');
+    if (first) for (const pos of geometry.mills[first.millId]) share(query.board[pos]!, 3, 'crimson-harvest');
+  }
+  if (hasRelic(query.relics, 'royal-blood')) {
+    const rubies = collection.filter(stone => intrinsicOf(stone) === 'ruby').sort((a, b) => a.id.localeCompare(b.id));
+    for (const [id, value] of innateMap) {
+      const sibling = rubies.find(stone => stone.id !== id);
+      if (sibling && rubies.some(stone => stone.id === id)) share(sibling, Math.floor(value / 2), 'royal-blood');
+    }
+  }
+  if (hasRelic(query.relics, 'furnace')) {
+    for (const id of split.ashes) {
+      const ember = query.board.find(stone => stone?.id === id);
+      if (!ember || intrinsicOf(ember) !== 'ember') continue;
+      const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
+      if (!mill) continue;
+      const peers = geometry.mills[mill.millId].map(pos => query.board[pos]!).filter(stone => stone.id !== id);
+      peers.forEach((stone, i) => share(stone, Math.floor((ember.baseValue + (i === 0 ? 1 : 0)) / 2), 'furnace'));
+    }
+  }
   const highlight = highlightLines(query, formed, mills, achievements, resonance, geometry);
   const instrument = instrumentPulse(query, eligible, formed, geometry, astrolabe.discovery);
 
@@ -584,7 +623,7 @@ function emptyAftermath(points: number, mills: number): ScoreAftermath {
     reservoir: Array.from({ length: points }, () => 0),
     seal: Array.from({ length: points }, () => null),
     sanctuary: Array.from({ length: points }, () => false),
-    secondLife: false,
+    secondLife: 0,
     bell: false,
   };
 }
@@ -991,7 +1030,14 @@ function activateMill(
     const previous = act.index > 0 ? readable(act.index - 1) : null;
     const next = act.index + 1 < ordered.length ? readable(act.index + 1) : null;
     const resolved = abilityOf(query, current.stone, previous, next, hall);
-    const scorer = hall && resolved.copied && resolved.ability ? borrowed(current.stone, previous, next) : current.stone;
+    let scorer = hall && resolved.copied && resolved.ability ? borrowed(current.stone, previous, next) : current.stone;
+    if (resolved.copied && resolved.ability && hasRelic(query.relics, 'looking-glass')) {
+      const source = [previous, next].find(stone => stone && intrinsicOf(stone) === resolved.ability);
+      if (source && baseOf(query, source) > baseOf(query, scorer)) {
+        scorer = { ...scorer, baseValue: source.baseValue };
+        triggered.add('looking-glass');
+      }
+    }
     const direct = contribute(query, scorer, current.position, peers, {
       ability: resolved.ability,
       copied: resolved.copied,
@@ -1050,8 +1096,12 @@ function activateMill(
       if (!removed.includes(current.stone.id)) removed.push(current.stone.id);
     }
     // A Crown standing in two completed lines raises each of them whole.
-    if (!act.retrigger && resolved.ability === 'crown' && standingMills(query, current.position, formed) >= 2 && !crowns.includes(current.stone.id)) {
-      crowns.push(current.stone.id);
+    if (!act.retrigger && resolved.ability === 'crown' && !crowns.includes(current.stone.id)) {
+      const standing = standingMills(query, current.position, formed);
+      const beside = hasRelic(query.relics, 'kings-decree') && geo(query).neighbors[current.position].some(pos =>
+        geo(query).millsAt[pos].some(id => id !== millId && formed.has(id)));
+      if (standing >= 2 || beside) crowns.push(current.stone.id);
+      if (standing < 2 && beside) triggered.add('kings-decree');
     }
     if (!act.retrigger && !extinguished && resolved.ability === 'eternal') {
       const extra = ordered
@@ -1367,6 +1417,12 @@ function flatBonuses(
 ): FlatBonus[] {
   const flats: FlatBonus[] = [];
   const geometry = geo(query);
+  if (query.relicGrowth) {
+    for (const relic of Object.keys(query.relicGrowth) as RelicId[]) {
+      const amount = query.relicGrowth[relic] ?? 0;
+      if (amount > 0 && hasRelic(query.relics, relic)) flats.push({ label: RELIC_DEFS[relic].name, amount, relic });
+    }
+  }
   if (query.millUpgrade > 0) flats.push({ label: 'Mill cut', amount: query.millUpgrade });
   if (hasRelic(query.relics, 'master-mason')) flats.push({ label: 'Master Mason', amount: 30, relic: 'master-mason' });
   if (hasRelic(query.relics, 'sleight-of-hand') && swapPartner(query)) {
@@ -1418,7 +1474,7 @@ function flatBonuses(
     const waiting = (query.hand ?? []).filter((stone) => (
       stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions)
     )).length;
-    if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 20 * waiting, relic: 'the-unplayed' });
+    if (waiting > 0) flats.push({ label: 'The Unplayed', amount: 30 * waiting, relic: 'the-unplayed' });
   }
   if (hasRelic(query.relics, 'the-undertaker') && (query.discardCount ?? 0) > 0) {
     flats.push({ label: 'The Undertaker', amount: DISCARD_VALUES.undertaker * (query.discardCount ?? 0), relic: 'the-undertaker' });
@@ -1434,13 +1490,16 @@ function multiplierList(
   double: boolean,
   reformed: boolean,
   solitary: boolean,
-  poised: boolean,
+  poised: number,
   formation: DirectFormation,
   wilds: readonly boolean[],
   collectionSize: number,
   color: string,
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
+  if (!query.shattered && hasRelic(query.relics, 'glass-house')) {
+    multipliers.push({ label: 'Glass House', factor: 3, relic: 'glass-house' });
+  }
   if (query.finalAction && !query.bell && hasRelic(query.relics, 'the-ninth-bell')) multipliers.push({ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' });
   if (!query.firstMillScored && hasRelic(query.relics, 'opening-move')) multipliers.push({ label: 'Opening Move', factor: 3, relic: 'opening-move' });
   if (color === 'trinity' && hasRelic(query.relics, 'trinity')) multipliers.push({ label: 'Trinity', factor: 3, relic: 'trinity' });
@@ -1448,7 +1507,7 @@ function multiplierList(
   if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: 'Twin Crown', factor: 4, relic: 'twin-crown' });
   if (formation === 'exchange' && hasRelic(query.relics, 'the-changeling')) multipliers.push({ label: 'The Changeling', factor: 3, relic: 'the-changeling' });
   if (formation === 'bridge' && hasRelic(query.relics, 'the-keystone')) multipliers.push({ label: 'The Keystone', factor: 4, relic: 'the-keystone' });
-  if (poised && hasRelic(query.relics, 'the-tripod')) multipliers.push({ label: 'The Tripod', factor: 2, relic: 'the-tripod' });
+  if (poised && hasRelic(query.relics, 'the-tripod')) multipliers.push({ label: 'The Tripod', factor: poised, relic: 'the-tripod' });
   if (hasRelic(query.relics, 'brotherhood') && stones.some((stone) => enhancementsOf(stone).length > 0) && sharesInscription(stones)) {
     multipliers.push({ label: 'Brotherhood', factor: 3, relic: 'brotherhood' });
   }
@@ -1498,7 +1557,7 @@ function resolveResonance(
   const harmonic = hasRelic(query.relics, 'harmonic-crown');
   // Chromatic Bridge: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
-  const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 20 * colors.size : 0;
+  const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size : 0;
   const recipients = new Map<number, ResonanceAward>();
   for (const source of mills) {
     // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
@@ -1807,9 +1866,9 @@ function noteGrowth(
   }
 }
 
-function splitRemoval(query: ScoreQuery, removed: readonly string[]): { ashes: string[]; spared: string[]; returned: string[]; sanctuary: boolean[]; secondLife: boolean } {
+function splitRemoval(query: ScoreQuery, removed: readonly string[]): { ashes: string[]; spared: string[]; returned: string[]; sanctuary: boolean[]; secondLife: number } {
   const sanctuary = (query.sanctuary ?? query.board.map(() => false)).slice();
-  let secondLife = query.secondLife ?? false;
+  let secondLife = query.secondLife ?? 0;
   const ashes: string[] = [];
   const spared: string[] = [];
   const returned: string[] = [];
@@ -1821,8 +1880,8 @@ function splitRemoval(query: ScoreQuery, removed: readonly string[]): { ashes: s
       spared.push(id);
       continue;
     }
-    if (!secondLife && hasRelic(query.relics, 'second-life') && stone && intrinsicOf(stone) === 'ember') {
-      secondLife = true;
+    if (secondLife < 2 && hasRelic(query.relics, 'second-life') && stone && intrinsicOf(stone) === 'ember') {
+      secondLife++;
       returned.push(id);
       continue;
     }
@@ -1843,7 +1902,7 @@ function buildAftermath(
   money: readonly MoneyGain[],
   minted: ReadonlySet<OrdinaryColor>,
   pact: DirectFormation | null,
-  split: { sanctuary: boolean[]; secondLife: boolean },
+  split: { sanctuary: boolean[]; secondLife: number },
 ): ScoreAftermath {
   const bell = (query.bell ?? false) || mills.some((mill) => mill.multipliers.some((multiplier) => multiplier.relic === 'the-ninth-bell'));
   const reservoir = (query.reservoir ?? query.board.map(() => 0)).slice();

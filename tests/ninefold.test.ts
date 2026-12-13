@@ -450,7 +450,7 @@ describe('a relic for each new formation', () => {
 
   it('stands beside the other formation relics, drawn and described like them', () => {
     expect(RELIC_DEFS['the-changeling']).toMatchObject({ name: 'The Changeling', rarity: 'uncommon', effect: 'An Exchange scores ×3.' });
-    expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4.' });
+    expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4 and permanently raises Bridge mastery by one level after scoring.' });
     expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Tripod', rarity: 'uncommon' });
     for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
       expect(RELIC_IDS).toContain(id);
@@ -489,16 +489,16 @@ describe('a relic for each new formation', () => {
     expect(tripled(linked, 'The Keystone')).toEqual([]);
   });
 
-  it('The Tripod: direct mills score ×2 while three lines that share no stone stand', () => {
+  it('The Tripod: direct mills score ×4 while three lines that share no stone stand', () => {
     const plain = score(apart, { previousCompleted: [0, 6] });
     const steady = score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] });
-    expect(tripled(steady, 'The Tripod')).toEqual([{ label: 'The Tripod', factor: 2, relic: 'the-tripod' }]);
-    expect(steady.mills[0].total).toBe(plain.mills[0].total * 2);
+    expect(tripled(steady, 'The Tripod')).toEqual([{ label: 'The Tripod', factor: 4, relic: 'the-tripod' }]);
+    expect(steady.mills[0].total).toBe(plain.mills[0].total * 4);
     // The Equilibrium award itself is not a direct mill, and is not doubled.
     expect(steady.achievements).toEqual(plain.achievements);
-    // Two lines apart are not enough.
-    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Tripod')).toEqual([]);
-    // Once three stand apart, any later line is doubled, Equilibrium paid or not, even one that touches them.
+    // Two lines apart double the mill.
+    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Tripod')).toMatchObject([{ factor: 2 }]);
+    // Once three stand apart, any later line is quadrupled, Equilibrium paid or not, even one that touches them.
     const later = score([...reds([0, 1, 2, 12, 13, 14, 22, 23, 16, 7]), [15, red('p')]], {
       previousCompleted: [0, 6, 11],
       relics: ['the-tripod'],

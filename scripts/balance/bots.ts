@@ -609,7 +609,7 @@ export interface RestockHabit {
 /** The case restocked, if the habit allows it now; null otherwise. */
 function restocked(state: GameState, habit: RestockHabit): GameState | null {
   if (!state.shop || visitOf(state.shop).restocks >= habit.most) return null;
-  if (state.money - restockCost(state.shop) < habit.reserve) return null;
+  if (state.money - restockCost(state.shop, state.relics) < habit.reserve) return null;
   const result = restockShop(state);
   return result.ok ? result.state : null;
 }
