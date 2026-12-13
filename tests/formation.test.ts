@@ -47,7 +47,7 @@ describe('formations', () => {
     expect(scored.achievements).toEqual([]);
   });
 
-  it('classifies both lines of a double mill as double, and still lets Ouroboros see a reform', () => {
+  it('classifies both lines of a double mill as double, and still lets The Ledger Serpent see a reform', () => {
     const scored = line(
       [
         [0, red('shared')],
@@ -60,9 +60,9 @@ describe('formations', () => {
     );
     expect(scored.mills.every((mill) => mill.formation === 'double')).toBe(true);
     expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
-    expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
+    expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['The Ledger Serpent']);
     expect(scored.mills.find((mill) => mill.millId === 3)?.multipliers).toEqual([]);
-    // Each line 30 + the level-1 Double Mill 50 = 80; the reformed one ×2 for Ouroboros.
+    // Each line 30 + the level-1 Double Mill 50 = 80; the reformed one ×2 for The Ledger Serpent.
     expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(160);
     expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(80);
     expect(scored.points).toBe(240);
@@ -200,7 +200,7 @@ describe('formations', () => {
       ],
       { scoredLines: [0], relics: ['ouroboros'], mastery: { restoration: 3 } },
     );
-    // Restoration 15 + 2 levels × 40 = 95, added to 30 before Ouroboros ×2.
+    // Restoration 15 + 2 levels × 40 = 95, added to 30 before The Ledger Serpent ×2.
     expect(formationBonus('restoration', 3)).toBe(95);
     expect(restored.mills[0]?.raw).toBe(125);
     expect(restored.points).toBe(250);
@@ -219,7 +219,7 @@ describe('formations', () => {
       ],
       { previousCompleted: [4, 8], relics: ['brotherhood'], equilibriumAwarded: true },
     );
-    // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum's 150 stays outside it.
+    // The three Ruby stones share a cut: The Chapel Medal ×3 on the mill, and Spectrum's 150 stays outside it.
     expect(spectrum.mills[0]?.total).toBe(90);
     expect(spectrum.points).toBe(240);
   });

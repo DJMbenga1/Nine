@@ -115,7 +115,7 @@ interface Session {
   hover: number | null;
   bagOpen: boolean;
   ledgerOpen: boolean;
-  /** The Curator's tray, open for one discard. Nothing is drawn until a stone is chosen. */
+  /** The Curator's Frame's tray, open for one discard. Nothing is drawn until a stone is chosen. */
   curating: CuratorOffer | null;
   picking: Model['picking'];
   /** He has taken the case away to fill it again. */
@@ -416,7 +416,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   discard() {
     const game = session.game;
     if (!playing() || !game || session.selectedHand == null) return;
-    // The Curator: the choice is made in its tray first, so a cancelled choice never reaches the rules.
+    // The Curator's Frame: the choice is made in its tray first, so a cancelled choice never reaches the rules.
     const offer = curatorOffer(game, session.selectedHand);
     if (offer) {
       session.curating = offer;
@@ -910,7 +910,7 @@ window.addEventListener('keydown', (event) => {
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
   const typing = !!field && (field.tagName === 'TEXTAREA' || ['text', 'search', 'number', 'email', 'url', 'tel', 'password'].includes(field.type));
   if (typing && !(event.key === 'Escape' && !field!.value)) return;
-  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's
+  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's Frame's
   // first stone, the record's onward key, the Omen's page.
   if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
@@ -949,7 +949,7 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) hurry();
     return;
   }
-  // The Curator's tray: arrows move between its two stones; Escape keeps the hand.
+  // The Curator's Frame's tray: arrows move between its two stones; Escape keeps the hand.
   if (session.curating && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
     const picks = [...document.querySelectorAll<HTMLButtonElement>('.curate-pick')];
     const at = picks.indexOf(document.activeElement as HTMLButtonElement);
@@ -1408,7 +1408,7 @@ function settleAction(result: ActionResult) {
   paint();
   if (result.replayed) {
     sound.reveal('legendary', 2);
-    view.floatAt(50, 40, 'Last Rites · Measure replayed with 5 extra actions', 'action', 3000);
+    view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);
   }
 }
 
@@ -1764,12 +1764,12 @@ async function playBeat(beat: Beat, at: Playback) {
       const center = millCenter(beat.millId, board);
       if (quick) {
         gist(at, 'Resonance', beat.points);
-        if (beat.road > 0n) gist(at, 'Long Road', beat.road);
+        if (beat.road > 0n) gist(at, RELIC_DEFS['the-long-road'].name, beat.road);
       } else {
         session.banner = 'RESONANCE';
         session.shake = beat.rising;
         view.floatAt(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
-        if (beat.road > 0n) view.floatAt(center.x, center.y + 8, `Long Road +${pts(beat.road)}`, 'detail');
+        if (beat.road > 0n) view.floatAt(center.x, center.y + 8, `${RELIC_DEFS['the-long-road'].name} +${pts(beat.road)}`, 'detail');
       }
       paint();
       deliver(center.x, center.y);
@@ -1778,10 +1778,10 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'aftershock': {
       const center = millCenter(beat.millId, board);
-      if (quick) gist(at, 'Aftershock', beat.points);
+      if (quick) gist(at, RELIC_DEFS.aftershock.name, beat.points);
       else {
-        session.banner = 'AFTERSHOCK';
-        view.floatAt(center.x, center.y + 8, `Aftershock +${pts(beat.points)}`, 'rising');
+        session.banner = RELIC_DEFS.aftershock.name.toUpperCase();
+        view.floatAt(center.x, center.y + 8, `${RELIC_DEFS.aftershock.name} +${pts(beat.points)}`, 'rising');
         view.jolt(at.level >= 4 ? 0.6 : 0.3);
         sound.pulse(at.result.score?.resonance.length ?? 1, true);
       }
@@ -1793,11 +1793,11 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'bonus': {
       let from = { x: 50, y: 44 };
       if (quick) gist(at, beat.label, beat.points);
-      else if (beat.label === 'The Ninth Bell') {
-        session.banner = 'THE NINTH BELL';
+      else if (beat.label === RELIC_DEFS['the-ninth-bell'].name) {
+        session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
         sound.bell();
         from = { x: 50, y: 36 };
-        view.floatAt(from.x, from.y, `The Ninth Bell +${pts(beat.points)}`, 'surge');
+        view.floatAt(from.x, from.y, `${RELIC_DEFS['the-ninth-bell'].name} +${pts(beat.points)}`, 'surge');
       } else if (beat.position != null) {
         from = board.points[beat.position];
         session.hot = at.result.score?.returning?.stoneId ?? null;
@@ -1870,7 +1870,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'fate': {
       for (const place of beat.spent) floatOnStone(board, place.position, 'Burnt out', 'detail');
       for (const place of beat.spared) floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
-      for (const place of beat.returned) floatOnStone(board, place.position, 'Second Life: it returns', 'detail');
+      for (const place of beat.returned) floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
       paint();
       await pace(220);
       return;
@@ -1925,7 +1925,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'action': {
       session.awake = beat.source === 'automaton' || session.awake;
       if (beat.source === 'kaleidoscope') {
-        if (!quick) session.banner = 'THE KALEIDOSCOPE';
+        if (!quick) session.banner = RELIC_DEFS['the-kaleidoscope'].name.toUpperCase();
         view.floatAt(50, quick ? 81 : 36, `+${beat.count} actions`, 'action', 1700);
         if (!quick) sound.reveal('rare', 2);
         paint();
@@ -1940,14 +1940,14 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'free': {
       // Written by the pegs, in the ink extra actions use: the discard took none.
-      view.floatAt(50, quick ? 81 : 84, 'Free: The Wastebasket', 'action', 1400);
+      view.floatAt(50, quick ? 81 : 84, `Free: ${RELIC_DEFS['the-wastebasket'].name}`, 'action', 1400);
       paint();
       await pace(quick ? 120 : 220);
       return;
     }
     case 'brushed': {
       session.hot = beat.stoneId;
-      view.floatAt(50, quick ? 81 : 88, "The Limner's Brush: the drawn stone is wild", 'wild', 1500);
+      view.floatAt(50, quick ? 81 : 88, `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild`, 'wild', 1500);
       if (!quick) sound.reveal('rare', 1);
       paint();
       await pace(quick ? 120 : 240);
@@ -1956,7 +1956,7 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'phoenix': {
       const count = beat.returned.length;
-      if (!quick) session.banner = 'THE PHOENIX';
+      if (!quick) session.banner = RELIC_DEFS['the-phoenix'].name.toUpperCase();
       view.floatAt(50, quick ? 74 : 44, `${count} ${count === 1 ? 'stone returns' : 'stones return'} to the bag\nbase +${beat.amount} each`, 'growth', 1900);
       view.flareBag();
       if (!quick) sound.reveal('legendary', count);
@@ -2693,7 +2693,7 @@ function forecastLabel(score: ActionScore, game: GameState): string {
     for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
     const cracks = cracksBy(measure, score, geometry()).length;
     if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);
-    if (suppressionFor(measure).vanishing && score.mills.length) names.push(score.mills.length === 1 ? 'The Vanishing seals a point' : `The Vanishing seals ${score.mills.length} points`);
+    if (suppressionFor(measure).vanishing && score.mills.length) names.push(score.mills.length === 1 ? `${OMEN_DEFS.vanishing.name} seals a point` : `${OMEN_DEFS.vanishing.name} seals ${score.mills.length} points`);
   }
   return names.join('\n');
 }

@@ -127,7 +127,7 @@ describe('nine formations', () => {
       ['spectrum', 'equilibrium', 'perfect-ring'],
     ]);
     expect([...DIRECT_FORMATIONS].sort()).toEqual(['bridge', 'double', 'exchange', 'linked', 'restoration', 'simple']);
-    // The Threefold Pact still raises the four its text names, and no others.
+    // The Poor-Box Triangle still raises the four its text names, and no others.
     expect(PACT_FORMATIONS).toEqual(['simple', 'double', 'linked', 'restoration']);
     for (const id of FORMATION_IDS) {
       expect(STUDY_TAGS[id]).toBeDefined();
@@ -137,7 +137,7 @@ describe('nine formations', () => {
     expect(formationBonus('exchange', 1)).toBe(50);
     expect(formationBonus('bridge', 1)).toBe(70);
     expect(formationBonus('equilibrium', 1)).toBe(75);
-    // (50 + 2 × 65), doubled by the Rosetta Stone.
+    // (50 + 2 × 65), doubled by the Trilingual Slate.
     expect(formationBonus('exchange', 3, true)).toBe(360);
   });
 });
@@ -227,10 +227,10 @@ describe('Exchange', () => {
     expect(moveStone(severed, 1, 9)).toMatchObject({ ok: false, reason: 'severed' });
   });
 
-  it('respects scoring suppression: The Stillness halves it, The Great Forgetting removes its bonus', () => {
+  it('respects scoring suppression: The Slack Water halves it, The Lead Box removes its bonus', () => {
     const still = score(slid, move, ['stillness']);
     expect(still.mills[0].formation).toBe('exchange');
-    expect(still.mills[0].penalties).toContain('The Stillness ×½');
+    expect(still.mills[0].penalties).toContain('The Slack Water ×½');
     const forgotten = score(slid, move, ['great-forgetting']);
     expect(forgotten.mills[0].formation).toBe('exchange');
     expect(flat(forgotten, 'Exchange')).toEqual([]);
@@ -314,11 +314,11 @@ describe('Bridge', () => {
     expect(plain.resonance.map((award) => [award.millId, award.retention])).toEqual([[3, 50], [11, 50]]);
     const studied = score(span, { previousCompleted: [3, 11], mastery: { bridge: 3, linked: 1 } });
     expect(studied.resonance.map((award) => award.retention)).toEqual([60, 60]);
-    // Harmonic Crown reads a Bridge as linked: three times the pulse.
+    // The Glass Harmonica reads a Bridge as linked: three times the pulse.
     const crowned = score(span, { previousCompleted: [3, 11], relics: ['harmonic-crown'] });
     expect(crowned.relics).toContain('harmonic-crown');
     expect(crowned.resonance[0].points).toBe(plain.resonance[0].points * 3);
-    // The Great Silence: no resonance, but still a Bridge.
+    // The Silent Well: no resonance, but still a Bridge.
     const silent = score(span, { previousCompleted: [3, 11] }, ['great-silence']);
     expect(silent.mills[0].formation).toBe('bridge');
     expect(silent.resonance).toEqual([]);
@@ -412,11 +412,11 @@ describe('Equilibrium', () => {
   });
 
   it('keeps its own lifecycle under the Omens', () => {
-    // The Unison and The Broken Circle name other achievements; Equilibrium is untouched.
+    // The One Bell and The Unmended Net name other achievements; Equilibrium is untouched.
     expect(score(apart, { previousCompleted: [0, 6] }, ['unison', 'broken-circle']).achievements.map((award) => award.id)).toEqual(['equilibrium']);
-    // The Great Forgetting: earned, and spent, for nothing.
+    // The Lead Box: earned, and spent, for nothing.
     expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
-    // The False Geometry reads level I whatever was studied.
+    // The Slipped Wheels reads level I whatever was studied.
     expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(75);
     // 75 + 2 × 125.
     expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(325);
@@ -450,9 +450,9 @@ describe('a relic for each new formation', () => {
   const apart: [number, Stone][] = [...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]];
 
   it('stands beside the other formation relics, drawn and described like them', () => {
-    expect(RELIC_DEFS['the-changeling']).toMatchObject({ name: 'The Changeling', rarity: 'uncommon', effect: 'An Exchange scores ×3.' });
+    expect(RELIC_DEFS['the-changeling']).toMatchObject({ name: 'The Marrow Changeling', rarity: 'uncommon', effect: 'An Exchange scores ×3.' });
     expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4, then raises Bridge mastery by one level. Practice already earned is not lost.' });
-    expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Tripod', rarity: 'uncommon' });
+    expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Surveyor\'s Tripod', rarity: 'uncommon' });
     for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_SIGILS[id].length, id).toBeGreaterThan(4);
@@ -465,18 +465,18 @@ describe('a relic for each new formation', () => {
     expect(RELIC_TAGS['the-tripod'].equilibrium).toBe(1);
   });
 
-  it('The Changeling: an Exchange scores ×3, and nothing else does', () => {
+  it('The Marrow Changeling: an Exchange scores ×3, and nothing else does', () => {
     const plain = score(slid, slide);
     const changed = score(slid, { ...slide, relics: ['the-changeling'] });
-    expect(tripled(changed, 'The Changeling')).toEqual([{ label: 'The Changeling', factor: 3, relic: 'the-changeling' }]);
+    expect(tripled(changed, 'The Marrow Changeling')).toEqual([{ label: 'The Marrow Changeling', factor: 3, relic: 'the-changeling' }]);
     expect(changed.mills[0].total).toBe(plain.mills[0].total * 3);
     expect(changed.relics).toContain('the-changeling');
-    // The same slide onto a line that already scored is a Restoration: no Changeling.
+    // The same slide onto a line that already scored is a Restoration: no The Marrow Changeling.
     const back = score(slid, { ...slide, scoredLines: [0, 4], relics: ['the-changeling'] });
     expect(back.mills[0].formation).toBe('restoration');
-    expect(tripled(back, 'The Changeling')).toEqual([]);
+    expect(tripled(back, 'The Marrow Changeling')).toEqual([]);
     // A placement, or a Bridge, is no Exchange.
-    expect(tripled(score(span, { previousCompleted: [3, 11], placedStoneId: 'p', relics: ['the-changeling'] }), 'The Changeling')).toEqual([]);
+    expect(tripled(score(span, { previousCompleted: [3, 11], placedStoneId: 'p', relics: ['the-changeling'] }), 'The Marrow Changeling')).toEqual([]);
   });
 
   it('The Keystone: a Bridge scores ×4; a Linked Mill does not', () => {
@@ -490,15 +490,15 @@ describe('a relic for each new formation', () => {
     expect(tripled(linked, 'The Keystone')).toEqual([]);
   });
 
-  it('The Tripod: direct mills score ×4 while three lines that share no stone stand', () => {
+  it('The Surveyor\'s Tripod: direct mills score ×4 while three lines that share no stone stand', () => {
     const plain = score(apart, { previousCompleted: [0, 6] });
     const steady = score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] });
-    expect(tripled(steady, 'The Tripod')).toEqual([{ label: 'The Tripod', factor: 4, relic: 'the-tripod' }]);
+    expect(tripled(steady, 'The Surveyor\'s Tripod')).toEqual([{ label: 'The Surveyor\'s Tripod', factor: 4, relic: 'the-tripod' }]);
     expect(steady.mills[0].total).toBe(plain.mills[0].total * 4);
     // The Equilibrium award itself is not a direct mill, and is not doubled.
     expect(steady.achievements).toEqual(plain.achievements);
     // Two lines apart double the mill.
-    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Tripod')).toMatchObject([{ factor: 2 }]);
+    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Surveyor\'s Tripod')).toMatchObject([{ factor: 2 }]);
     // Once three stand apart, any later line is quadrupled, Equilibrium paid or not, even one that touches them.
     const later = score([...reds([0, 1, 2, 12, 13, 14, 22, 23, 16, 7]), [15, red('p')]], {
       previousCompleted: [0, 6, 11],
@@ -506,21 +506,21 @@ describe('a relic for each new formation', () => {
       equilibriumAwarded: true,
     });
     expect(later.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[15, 'linked']]);
-    expect(tripled(later, 'The Tripod')).toHaveLength(1);
-    // The Hollow silences it with every other relic.
-    expect(tripled(score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] }, ['hollow']), 'The Tripod')).toEqual([]);
+    expect(tripled(later, 'The Surveyor\'s Tripod')).toHaveLength(1);
+    // The Empty House silences it with every other relic.
+    expect(tripled(score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] }, ['hollow']), 'The Surveyor\'s Tripod')).toEqual([]);
   });
 
   it('forecasts with each relic exactly what the action does', () => {
     const exchange = table(allRed([0, 1, 2, 8, 10, 14, 15]), [], { scoredLines: [0], patch: { relics: ['the-changeling'] } });
     expect(essence(previewMove(exchange, 1, 9))).toEqual(essence(moveStone(exchange, 1, 9).score));
-    expect(moveStone(exchange, 1, 9).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Changeling');
+    expect(moveStone(exchange, 1, 9).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Marrow Changeling');
     const bridge = table(allRed([6, 7, 0, 22, 23, 16]), ['red'], { patch: { relics: ['the-keystone'] } });
     expect(essence(previewPlace(bridge, 0, 15))).toEqual(essence(placeStone(bridge, 0, 15).score));
     expect(placeStone(bridge, 0, 15).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Keystone');
     const balanced = table(allRed([0, 1, 2, 12, 13, 14, 22, 23]), ['red'], { patch: { relics: ['the-tripod'] } });
     expect(essence(previewPlace(balanced, 0, 16))).toEqual(essence(placeStone(balanced, 0, 16).score));
-    expect(placeStone(balanced, 0, 16).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Tripod');
+    expect(placeStone(balanced, 0, 16).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Surveyor\'s Tripod');
   });
 });
 
@@ -558,20 +558,20 @@ describe('the nine formations together', () => {
     // The Reckoner learns each new formation once.
     expect(formationsScored([{ formation: 'exchange' }, { formation: 'bridge' }], [{ id: 'equilibrium' }, { id: 'perfect-ring' }, { id: 'perfect-ring' }]))
       .toEqual(['exchange', 'bridge', 'equilibrium', 'perfect-ring']);
-    // The Grand Design counts every distinct formation seen this Measure, the new ones among them.
+    // The Plate of Figures counts every distinct formation seen this Measure, the new ones among them.
     const designed = score([...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]], { previousCompleted: [3, 11], relics: ['the-grand-design'], seen: ['exchange', 'equilibrium'] });
     // +40 for each of the two formations already seen this Measure.
-    expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(80);
+    expect(flat(designed, 'The Plate of Figures')[0]?.amount).toBe(80);
     expect(designed.aftermath.seen).toEqual(['exchange', 'equilibrium', 'bridge']);
-    // The Rosetta Stone doubles Equilibrium with the other achievements.
+    // The Trilingual Slate doubles Equilibrium with the other achievements.
     const rosetta = score([...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]], { previousCompleted: [0, 6], relics: ['the-rosetta-stone'] });
     expect(rosetta.achievements[0].points).toBe(150);
-    // First Principles stays with Simple Mills.
+    // The Copybook stays with Simple Mills.
     const slid = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], relics: ['first-principles'],
     });
     expect(slid.mills[0].formation).toBe('exchange');
-    expect(flat(slid, 'First Principles')).toEqual([]);
+    expect(flat(slid, 'The Copybook')).toEqual([]);
     // Quartz reads the mill's own formation: Exchange studied to III adds 15 × 3.
     const quartz = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m', { type: 'quartz' })], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], mastery: { exchange: 3 },

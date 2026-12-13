@@ -22,7 +22,7 @@ export const OMEN_MEASURES: readonly number[] = [3, 6, 9];
 
 const NATURE_NAMES = Object.fromEntries(Object.entries(INTRINSIC_DEFS).map(([id, def]) => [id, def.name])) as Record<IntrinsicId, string>;
 
-/** "The Hollow", or "The Hollow and The Fixed Form". */
+/** "The Empty House", or "The Empty House and The Shelving". */
 export function omenNames(ids: readonly OmenId[]): string {
   return ids.map((id) => OMEN_DEFS[id].name).join(' and ');
 }
@@ -133,7 +133,7 @@ function extraActivations(ctx: RuleContext): string[] {
   return out;
 }
 
-/** Everything in play that multiplies a single stone, which The Eclipse sets at ×1. */
+/** Everything in play that multiplies a single stone, which The Wrong-Side Light sets at ×1. */
 function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   const natures = (['crown', 'void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
@@ -280,7 +280,7 @@ export function natureNote(measure: MeasureChallenge | null | undefined, nature:
   if (nature === 'stone') return null;
   const black = culprit(measure, (rules) => !!rules.innate);
   if (black) return `Ability inactive during ${during(black)}.`;
-  if (measure?.pale && measure.pale === nature) return 'Ability inactive during The Pale Stone.';
+  if (measure?.pale && measure.pale === nature) return `Ability inactive during ${OMEN_DEFS['pale-stone'].name}.`;
   return null;
 }
 
@@ -336,7 +336,7 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     const omen = measure.omens.find((id) => OMEN_DEFS[id].board);
     add('sealed', omen ? `Laid by ${OMEN_DEFS[omen].name}.` : '');
   }
-  if (measure.vanished.includes(pos)) notes.push({ name: 'Vanished', text: 'The Vanishing sealed this point for the rest of the Measure. Its engravings are inactive until the Measure ends.' });
+  if (measure.vanished.includes(pos)) notes.push({ name: 'Vanished', text: `${OMEN_DEFS.vanishing.name} sealed this point for the rest of the Measure. Its engravings are inactive until the Measure ends.` });
   const seal = measure.seals.find((entry) => entry.pos === pos);
   if (seal) {
     const def = SEAL_DEFS[seal.kind];

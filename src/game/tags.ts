@@ -75,7 +75,7 @@ export const STOCK_TAGS: Record<IntrinsicId, TagWeights> = {
 
 /**
  * Inscriptions. Every inscription also answers a little to builds made of inscriptions, so a
- * collection built around them (Opal, The Collector's Eye, The Lapidary) finds more of them; a
+ * collection built around them (Opal, The Marrow Abacus, The Cutter's Loupe) finds more of them; a
  * practitioner who has merely bought some does not.
  */
 export const INSCRIPTION_TAGS: Record<StoneType, TagWeights> = {
@@ -105,7 +105,7 @@ export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
   polish: { 'high-value': 0.8, growth: 0.3 },
 };
 
-/** Engravings. Each also answers a little to a board already cut, as The Chisel does. */
+/** Engravings. Each also answers a little to a board already cut, as The Well-Step Chisel does. */
 export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
   empowered: { engraved: 0.3 },
   gilded: { economy: 1, engraved: 0.3 },

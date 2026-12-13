@@ -264,7 +264,7 @@ describe('restocking', () => {
     }
   });
 
-  it('leaves The Bargain unspent and The Dividend uncounted', () => {
+  it('leaves Mrs. Toll\'s Chit unspent and The Piece of Eight uncounted', () => {
     const opened = { ...visit(13), money: 30, relics: ['the-bargain', 'the-dividend'] as RelicId[] };
     const restocked = restockShop(opened).state;
     expect(restocked.money).toBe(28);
@@ -280,7 +280,7 @@ describe('restocking', () => {
     expect(served.ok).toBe(true);
     expect(served.state.money).toBe(28);
     expect(served.state.memory.bargain).toBe(true);
-    // And a restock after the Bargain is spent does not bring it back.
+    // And a restock after Mrs. Toll's Chit is spent does not bring it back.
     expect(restockShop(served.state).state.memory.bargain).toBe(true);
   });
 

@@ -179,7 +179,7 @@ describe('the reckoning', () => {
     expect(rung.score?.bonuses.map((bonus) => bonus.label)).toEqual(['The Returning Note']);
     expect(reckon(rung).filter((beat) => beat.kind === 'bonus')).toHaveLength(1);
     check(rung, seen);
-    // The sampled runs cover a mix of beats. The next test exercises Aftershock directly.
+    // The sampled runs cover a mix of beats. The next test exercises Hester Cole's Conch directly.
     for (const kind of ['mill', 'resonance', 'bonus', 'growth', 'money', 'fate', 'action']) {
       expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(0);
     }
@@ -189,7 +189,7 @@ describe('the reckoning', () => {
     expect(cascades.fallback).toBeLessThanOrEqual(Math.ceil(cascades.full * 0.02));
   }, 60_000);
 
-  it('plays out Spectrum, the Pact, the Ninth Bell, the Long Road, Aftershock, the Returning Note and the Carillon', () => {
+  it('plays out Spectrum, the Pact, the Ninth Bell, Wrenn\'s Long Road, Hester Cole\'s Conch, the Returning Note and the Carillon', () => {
     const piece = (id: string, patch: Partial<Stone> = {}): Stone => ({
       id, color: 'red', type: 'ordinary', baseValue: 10, intrinsic: 'stone', rarity: 'common', ...patch,
     });
@@ -250,7 +250,7 @@ describe('the reckoning', () => {
       const lit = new Set(beats.flatMap((beat) => beat.relics));
       for (const id of played.score?.relics ?? []) expect(lit.has(id), id).toBe(true);
     }
-    // The Long Road's points are shown, kept apart from the resonance they ride on.
+    // Wrenn's Long Road's points are shown, kept apart from the resonance they ride on.
     const road = reckon(cases[2].result).find((beat) => beat.kind === 'resonance');
     expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(60n);
     // What the action taught comes last: the practice it earned, then the four levels the Threefold

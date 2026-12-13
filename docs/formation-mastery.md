@@ -12,7 +12,7 @@ The rules live in `src/game/mastery.ts`, and the numbers in `src/game/defs.ts` (
 - **Several formations in one action.** Each distinct formation earns 1 practice. A Double Mill earns 1 for the Double, however many lines it closed. Spectrum, Equilibrium and Perfect Ring each earn 1 every time they are awarded. Two Perfect Rings awarded at once earn 2.
 - **What earns nothing.** Resonance and relic retriggers earn no practice: they are not completions. A formation an Omen or Affliction prevents is never completed, so it earns nothing.
 - **Kept apart.** Lifetime completions (`practised` levels × threshold + `practice`) are recorded separately from levels bought (`studied`) and levels granted by relics (`granted`). A study never adds completions.
-- **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost.
+- **Restarting a Measure** (The Da Capo Leaf, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost.
 
 ## Values
 
@@ -30,7 +30,7 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Equilibrium | 2 | +75 | +125 | once a Measure |
 | Perfect Ring | 1 | +300 | +350 | once a Measure |
 
-Restoration is no longer a penalty: Level I pays +15. The Rosetta Stone still doubles a positive bonus at every level.
+Restoration is no longer a penalty: Level I pays +15. The Trilingual Slate still doubles a positive bonus at every level.
 
 ## The study bay
 
@@ -53,20 +53,20 @@ Restoration is no longer a penalty: Level I pays +15. The Rosetta Stone still do
 - **Bought in order.** First, then Second, then Third. Each replaces the one before: a third breakthrough scores ×4, not ×2 × 3 × 4.
 - **On a line** (Simple, Linked, Restoration, Double, Exchange, Bridge), the breakthrough is the mill's first multiplier. It multiplies the whole mill, stones and formation bonus alike, before every other multiplier. A Double Mill applies it once to each of its lines, never twice to one.
 - **On a board formation** (Spectrum, Equilibrium, Perfect Ring), it multiplies the award after every other change to the award.
-- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Rosetta Stone doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
+- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Trilingual Slate doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
 - Big scores stay exact: the bigint path multiplies in the same order.
 
 ## Relics, Omens and Afflictions
 
 | Thing | What it does now |
 | --- | --- |
-| Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
+| The Poor-Box Triangle | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
 | The Keystone | A Bridge scores ×4 and raises Bridge one level after scoring, keeping practice. A Bridge breakthrough multiplies the line first, then the ×4. |
-| The Rosetta Stone | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
-| Crown of Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
-| False Geometry | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
-| The Great Forgetting | No formation bonus and no breakthrough this Measure. Practice is still earned. |
-| The Great Silence and other Omens that prevent a formation | Nothing completed, so no practice. Nothing earned is ever taken away. |
+| The Trilingual Slate | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
+| The Keepers' Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
+| The Slipped Wheels | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
+| The Lead Box | No formation bonus and no breakthrough this Measure. Practice is still earned. |
+| The Silent Well and other Omens that prevent a formation | Nothing completed, so no practice. Nothing earned is ever taken away. |
 
 `src/omens.ts` writes the table's note for both suppressing Omens: the effective mastery this Measure, then what is owned, then "Practice is still earned."
 
@@ -90,7 +90,7 @@ The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 - how many times it has scored;
 - its rule, handwritten like the rest of the entry.
 
-The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
+The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under The Slipped Wheels or The Lead Box the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
 
 **The Ledger does not advertise breakthroughs.** Neither the entry, its tip nor its seals say how a breakthrough is bought, what it costs or what mastery it needs. The Ledger shows a breakthrough only once it is held, on the blue badge and the pressed seal. The Codex, the glossary and the Workshop's card explain buying one.
 

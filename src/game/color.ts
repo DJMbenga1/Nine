@@ -12,7 +12,7 @@ import type { ColorPoint, Color, EngravingId, MeasureChallenge, MillColor, Ordin
  *
  * A naturally prismatic stone on Stained Glass takes the glass's color for everything that reads
  * color, and it is still wild. Anything that asks whether a stone is naturally prismatic (The
- * Colorless Crown) reads its own color.
+ * The Cape Light Crystal) reads its own color.
  *
  * Entry rules (Color Lock, Alternation, Discord) are asked of `entryBlock`, and every legality check
  * asks it: placement and movement targets, the actions themselves, the previews, the legal-action
@@ -119,11 +119,11 @@ export function alternationColor(steps: number): OrdinaryColor {
 export interface EntryContext {
   measure: MeasureChallenge | null | undefined;
   board: readonly (Stone | null)[];
-  /** The point engravings that answer; left out under The Unwritten. */
+  /** The point engravings that answer; left out under The Worn Step. */
   engravings?: readonly (readonly EngravingId[])[];
   /** Stones wild for now: the Prism instrument's grants and The Limner's Brush. */
   wildIds: readonly string[];
-  /** Whether inscriptions answer (The Erasure and The Alchemist's Folly silence them). */
+  /** Whether inscriptions answer (The Unread Marks and The Undone Years silence them). */
   inscriptions: boolean;
 }
 

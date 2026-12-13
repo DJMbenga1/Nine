@@ -86,16 +86,16 @@ describe('the Omen signs', () => {
 
 describe('what an Omen silences is written beside it', () => {
   it('uses the brief\'s own wording for inactive things', () => {
-    expect(relicNote(omenMeasure('hollow', 9))).toBe('Inactive during The Hollow.');
-    expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Ability inactive during The Black Sun.');
-    expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: level I during The False Geometry\. Your mastery: level III\. Practice is still earned\./);
-    expect(masteryNote(omenMeasure('false-geometry', 6), 1, 2)).toMatch(/^Effective mastery: level I, no breakthrough, during The False Geometry\. Your mastery: level I, breakthrough ×2\./);
-    expect(masteryNote(omenMeasure('great-forgetting', 9), 4, 3)).toMatch(/No formation bonus or breakthrough during The Great Forgetting\. Your mastery: level IV, breakthrough ×3\. Practice is still earned\./);
-    expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
-    expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
+    expect(relicNote(omenMeasure('hollow', 9))).toBe('Inactive during The Empty House.');
+    expect(natureNote(omenMeasure('black-sun', 9), 'ruby')).toBe('Ability inactive during The Sleeper Turns.');
+    expect(masteryNote(omenMeasure('false-geometry', 6), 3)).toMatch(/^Effective mastery: level I during The Slipped Wheels\. Your mastery: level III\. Practice is still earned\./);
+    expect(masteryNote(omenMeasure('false-geometry', 6), 1, 2)).toMatch(/^Effective mastery: level I, no breakthrough, during The Slipped Wheels\. Your mastery: level I, breakthrough ×2\./);
+    expect(masteryNote(omenMeasure('great-forgetting', 9), 4, 3)).toMatch(/No formation bonus or breakthrough during The Lead Box\. Your mastery: level IV, breakthrough ×3\. Practice is still earned\./);
+    expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Lead Box/);
+    expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Shuttered Study\./);
     expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Halved during/);
-    expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Erasure/);
-    expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
+    expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Unread Marks/);
+    expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Worn Step/);
   });
 
   it('says nothing when nothing is silenced', () => {
@@ -170,7 +170,7 @@ describe('the Measure\'s marks on the table', () => {
     const measure = omenMeasure('fixed-form', 6);
     const page = omenIntroMarkup(measure, '1,234', false);
     expect(page).toMatch(/Measure VI · Greater Omen/);
-    expect(page).toMatch(/The Fixed Form/);
+    expect(page).toMatch(/The Shelving/);
     expect(page).toMatch(/class="omen-sign"/);
     expect(page).toContain(OMEN_DEFS['fixed-form'].effect);
     expect(page).toContain(OMEN_DEFS['fixed-form'].observation);
@@ -194,7 +194,7 @@ describe('the Measure\'s marks on the table', () => {
     const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
     expect(notice).toMatch(/Recorded for Measure VII/);
     expect(notice).toMatch(/Dormancy/);
-    expect(notice).toMatch(/Measure IX: <b>The Eclipse<\/b>/);
+    expect(notice).toMatch(/Measure IX: <b>The Wrong-Side Light<\/b>/);
     expect(notice).toMatch(/data-act="inspect" data-round="7"/);
     const sheet = inspectMarkup(next, geometry, [], false);
     expect(sheet).toMatch(/inspect-face/);
@@ -245,7 +245,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const stones = [stone('a', 'gold', 'golden'), stone('b', 'eternal'), stone('c', 'ember', 'onyx'), stone('d', 'mirror')];
     const mastery = { ...emptyFormationLevels(1), simple: 3 };
     const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], mastery, 'reckoner');
-    expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Hourglass');
+    expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and The Eleven-Year Glass');
     expect(omenRule('erasure', null, ctx)).toContain('Gilded and Onyx, on two of your stones');
     expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
     expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
@@ -276,7 +276,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const measure = omenMeasure('hollow', 9);
     const geometry = boardOf('classic');
     for (const html of [omenIntroMarkup(measure, '120', false, ctx), inspectMarkup(measure, geometry, [], false, ctx), noticeMarkup(measure, null, ctx)]) {
-      expect(html).toContain('Every relic is inactive: Hourglass.');
+      expect(html).toContain('Every relic is inactive: The Eleven-Year Glass.');
     }
   });
 
