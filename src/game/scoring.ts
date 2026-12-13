@@ -1,3 +1,4 @@
+import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
 import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
@@ -48,6 +49,10 @@ export interface ScoreChallenge {
 }
 
 export interface ScoreQuery {
+  rollSeed?: number;
+  actionsLeft?: number;
+  lastSlide?: number;
+
   relicGrowth?: Partial<Record<RelicId, number>>;
   colorsScored?: Partial<Record<OrdinaryColor, number>>;
   shattered?: boolean;
@@ -355,6 +360,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (bonus !== 0) flats.push({ label: formationName(formation, eligible.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const multipliers = multiplierList(query, peers, line, occupied, double, reformed, alone, poised, formation, wilds, collection.length, color);
+    if (query.relics.includes('gambler')) {
+      const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, 2);
+      multipliers.push({ label: 'The Gambler', factor: roll.value ? 3 : 1, relic: 'gambler' });
+    }
+    if (query.relics.includes('architect')) {
+      const count = line.filter(pos => marksAt(query, pos).length > 0).length;
+      if (count >= 2) multipliers.push({ label: 'The Architect', factor: count === 3 ? 4 : 2, relic: 'architect' });
+    }
     for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));
     for (const boon of boons) {
@@ -419,6 +432,25 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   });
 
 
+  const pay = (relic: RelicId, amount: number) => {
+    if (amount <= 0 || !query.relics.includes(relic)) return;
+    money.push({ source: RELIC_DEFS[relic].name, amount, relic });
+    relics.add(relic);
+  };
+  if (mills.length && !query.firstMillScored) {
+    pay('first-light', 2);
+    if (query.money === 0) pay('double-or-nothing', 5);
+  }
+  if (query.action === 'move') pay('courier', mills.length);
+  if (boons.length) pay('tollbook', 2);
+  if (query.relics.includes('corner-shop')) {
+    for (const mill of mills) {
+      const points = geometry.mills[mill.millId].map(pos => geometry.points[pos]);
+      if (!mill.reformed && points.every(p => p.ring === points[0].ring && p.ring >= 0)) {
+        pay('corner-shop', points.filter(p => p.slot % 2 === 0).length);
+      }
+    }
+  }
   if (hasRelic(query.relics, 'emerald-ledger')) {
     const count = Math.min(2 - (query.colorsScored?.green ?? 0), mills.filter(m => m.color === 'green').length);
     if (count > 0) {
@@ -1417,6 +1449,43 @@ function flatBonuses(
 ): FlatBonus[] {
   const flats: FlatBonus[] = [];
   const geometry = geo(query);
+  const hand = query.hand ?? [];
+  const middle = line[1];
+  for (const relic of query.relics) {
+    let amount = 0;
+    switch (relic) {
+      case 'bookends':
+        if (intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
+        break;
+      case 'crossroads': amount = 15 * line.filter(pos => geometry.neighbors[pos].length === 4).length; break;
+      case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 50; break;
+      case 'spindle': {
+        const rings = new Set(line.map(pos => geometry.points[pos].ring));
+        if (!rings.has(-1) && rings.size === 3) amount = 80;
+        break;
+      }
+      case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = 60; break;
+      case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
+      case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
+      case 'three-pockets': if (['red', 'blue', 'green'].every(c => hand.some(stone => stone.color === c))) amount = 40; break;
+      case 'scarlet-seal': if (color === 'red') amount = 20 * hand.filter(stone => stone.color === 'blue').length; break;
+      case 'indigo-seal': if (color === 'blue') amount = 20 * hand.filter(stone => stone.color === 'green').length; break;
+      case 'jade-seal': if (color === 'green') amount = 20 * hand.filter(stone => stone.color === 'red').length; break;
+      case 'chalk': amount = 8 * line.filter(pos => !marksAt(query, pos).length).length; break;
+      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => query.board[pos]).length; break;
+      case 'low-tide': if (formed.length === 2) amount = 35; break;
+      case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
+      case 'yardstick': amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
+      case 'counterweight': {
+        const values = collection.map(stone => stone.baseValue);
+        if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
+        break;
+      }
+      case 'sundial': if (!query.firstMillScored) amount = 12 * (query.engravings ?? []).filter(row => row.length).length; break;
+      case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;
+    }
+    if (amount > 0) flats.push({ label: RELIC_DEFS[relic].name, amount, relic });
+  }
   if (query.relicGrowth) {
     for (const relic of Object.keys(query.relicGrowth) as RelicId[]) {
       const amount = query.relicGrowth[relic] ?? 0;
@@ -1497,6 +1566,12 @@ function multiplierList(
   color: string,
 ): Multiplier[] {
   const multipliers: Multiplier[] = [];
+  if (collectionSize <= 9 && query.relics.includes('devils-contract')) {
+    multipliers.push({ label: 'Devil’s Contract', factor: 3, relic: 'devils-contract' });
+  }
+  if (query.money === 0 && !query.firstMillScored && query.relics.includes('double-or-nothing')) {
+    multipliers.push({ label: 'Double or Nothing', factor: 2, relic: 'double-or-nothing' });
+  }
   if (!query.shattered && hasRelic(query.relics, 'glass-house')) {
     multipliers.push({ label: 'Glass House', factor: 3, relic: 'glass-house' });
   }

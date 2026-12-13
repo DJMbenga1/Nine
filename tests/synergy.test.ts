@@ -60,7 +60,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(10);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
-    expect(RELIC_IDS).toHaveLength(100);
+    expect(RELIC_IDS).toHaveLength(150);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -68,7 +68,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 21, uncommon: 38, rare: 35, legendary: 6 });
+    expect(rarities).toEqual({ common: 45, uncommon: 55, rare: 40, legendary: 10 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;

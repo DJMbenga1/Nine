@@ -460,7 +460,7 @@ function discardBeats(result: ActionResult): Beat[] {
         after,
         sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
       }],
-      relics: ['the-inkwell'],
+      relics: outcome.growth.map(gain => gain.label === 'Foundling' ? 'foundling' : 'the-inkwell'),
     });
   }
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });

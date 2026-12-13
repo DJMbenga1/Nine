@@ -70,6 +70,56 @@ export type EngravingId =
   | 'crucible';
 
 export type RelicId =
+  | 'bookends'
+  | 'crossroads'
+  | 'outer-watch'
+  | 'spindle'
+  | 'corner-shop'
+  | 'night-shift'
+  | 'first-light'
+  | 'steady-hand'
+  | 'courier'
+  | 'empty-sleeve'
+  | 'three-pockets'
+  | 'scarlet-seal'
+  | 'indigo-seal'
+  | 'jade-seal'
+  | 'chalk'
+  | 'mortar'
+  | 'low-tide'
+  | 'penny-pincher'
+  | 'foundling'
+  | 'scrap-metal'
+  | 'tollbook'
+  | 'pocket-watch'
+  | 'tax-rebate'
+  | 'whetstone'
+  | 'satchel'
+  | 'pilgrim'
+  | 'rainbow'
+  | 'painter'
+  | 'borrowed-time'
+  | 'springboard'
+  | 'undertome'
+  | 'offering'
+  | 'appraiser'
+  | 'backstage'
+  | 'rain-check'
+  | 'yardstick'
+  | 'bellows'
+  | 'counterweight'
+  | 'sundial'
+  | 'needle'
+  | 'vault'
+  | 'gambler'
+  | 'smuggler'
+  | 'revolving-door'
+  | 'double-or-nothing'
+  | 'architect'
+  | 'cabinet'
+  | 'timekeeper'
+  | 'colorblind'
+  | 'devils-contract'
   | 'apprentice'
   | 'historian'
   | 'scavenger'
@@ -446,6 +496,14 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  jumped?: boolean;
+  rotated?: boolean;
+  backstage?: boolean;
+  lastSlide?: number;
+  wildColor?: OrdinaryColor;
+  actionNumber?: number;
+  carry?: number;
+
   crossingSpent?: boolean;
   swapped?: boolean;
   shattered?: boolean;
@@ -663,6 +721,7 @@ export interface Affinity {
 export type FormationLevels = Record<FormationId, number>;
 
 export interface GameState {
+  pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of Compound Interest. */
   relicGrowth?: Partial<Record<RelicId, number>>;
   interestRemainder?: number;

@@ -16,7 +16,7 @@ import type { GameState, ServiceId, Stone } from '../src/game/types';
 import { arrange, colorsBySize, idsWhere } from './helpers';
 
 function shopped(seed: number, service: ServiceId, money = 40): GameState {
-  const opened = setTarget(createRun(seed), 0);
+  const opened = setTarget(createRun(seed, { keepsakes: false }), 0);
   return {
     ...opened,
     money,

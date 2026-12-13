@@ -157,11 +157,11 @@ describe('instruments', () => {
   });
 
   it('refunds the Automaton on every third placement and starts one action short', () => {
-    const opened = createRun(1, { instrument: 'automaton' });
+    const opened = createRun(1, { instrument: 'automaton', keepsakes: false });
     expect(opened.actions).toBe(actionsForRound(1) - 1);
     expect(restartRound(grantRelic(opened, 'hourglass')).actions).toBe(actionsForRound(1) - 1 + HOURGLASS_ACTIONS);
 
-    let state = arrange(createRun(9, { instrument: 'automaton' }), {
+    let state = arrange(createRun(9, { instrument: 'automaton', keepsakes: false }), {
       hand: ['s01', 's02', 's03', 's04'],
       actions: 3,
       target: 500,

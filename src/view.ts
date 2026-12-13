@@ -3938,7 +3938,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const item = shop.services[offer];
     if (!item) return null;
     const def = SERVICE_DEFS[item.id];
-    const price = model.freeService ? 0 : def.price;
+    const price = (model.freeService || (item.id === 'cull' && model.relics.includes('devils-contract'))) ? 0 : def.price;
     const carve = item.id === 'carve';
     // A cull is on the counter every visit, but the bag never goes below its fewest stones.
     const fewest = item.id === 'cull' && model.stones.length <= MIN_BAG;
@@ -3996,7 +3996,7 @@ const PLATES: Record<WareKind, { title: string; sub: string }> = {
   service: { title: 'Service', sub: 'a job on a stone' },
   engraving: { title: 'Engraving', sub: 'cut into a point' },
   mastery: { title: 'Study', sub: 'deepens a formation' },
-  bonus: { title: 'Relic', sub: 'the Omen’s due' },
+  bonus: { title: 'Relic', sub: 'extra offer' },
 };
 
 /**
@@ -4048,7 +4048,7 @@ function cullMarkup(model: Model, seed: number): string {
   if (!shop || offer < 0) return '';
   const item = shop.services[offer];
   const def = SERVICE_DEFS.cull;
-  const price = model.freeService ? 0 : def.price;
+  const price = (model.freeService || (item.id === 'cull' && model.relics.includes('devils-contract'))) ? 0 : def.price;
   const figure = price === 0 ? 'free' : `$${price}`;
   const fewest = model.stones.length <= MIN_BAG;
   const why = fewest ? 'too few' : price > model.money ? `short $${price - model.money}` : null;
@@ -4271,7 +4271,7 @@ function servicePickMarkup(model: Model): string {
   const offer = picking ? model.shop?.services[picking.offer] : null;
   if (!picking || !offer) return '';
   const def = SERVICE_DEFS[offer.id];
-  const price = model.freeService ? 'free' : `$${def.price}`;
+  const price = (model.freeService || (offer.id === 'cull' && model.relics.includes('devils-contract'))) ? 'free' : `$${def.price}`;
   const chosen = model.stones.find((stone) => stone.id === picking.stoneId) ?? null;
   const colors: Color[] = ['red', 'blue', 'green'];
   const needsStone = offer.id !== 'carve';

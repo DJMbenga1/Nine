@@ -423,7 +423,7 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
 /** A new visit's case: the four bays, then whatever an Omen earned. */
 export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
   const rolled = rollBays(state, state.rng, null);
-  const extra = rollBonus(state, rolled.rng, Math.max(0, state.challenge.extraRelics), rolled.shop);
+  const extra = rollBonus(state, rolled.rng, Math.max(0, state.challenge.extraRelics) + Number(state.relics.includes('appraiser')), rolled.shop);
   return { rng: extra.rng, shop: { ...rolled.shop, bonus: extra.bonus } };
 }
 

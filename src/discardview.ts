@@ -95,8 +95,11 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   if (held(state, 'glass-house') && state.firstMillScored && !state.memory.shattered) {
     lines.push({ text: 'Breaks Glass House', tone: 'ash', relic: 'glass-house' });
   }
+  if (held(state, 'painter') && !history(state).length && stone.color !== 'prismatic') {
+    lines.push({ text: `The Painter dyes the replacement ${stone.color} unless it is prismatic.`, tone: 'color', relic: 'painter' });
+  }
   // The drawn stone, unnamed.
-  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: 'the-inkwell' });
+  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === 'Foundling' ? 'foundling' : 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
   if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: "The Limner's Brush: the drawn stone is wild until played", tone: 'wild', relic: 'the-limners-brush' });
 
@@ -146,12 +149,14 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
   const colors = colorsOf(records);
   const memory = state.memory;
   for (const id of activeRelics(state)) {
-    if (['apprentice', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest'].includes(id)) {
+    if (['apprentice', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper'].includes(id)) {
       const figure = `+${state.relicGrowth?.[id] ?? 0}`;
       const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';
       marks[id] = { figure, note: `${figure} per direct mill.${income}` };
     }
-    const spent = id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
+    if (id === 'colorblind' && memory.wildColor) marks[id] = { note: `All ${memory.wildColor} stones are wild this Measure.` };
+    const spent = id === 'springboard' ? !!memory.jumped : id === 'revolving-door' ? !!memory.rotated
+      : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
       : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
     if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? 'Spent.' : 'Ready.' };
     if (id === 'blue-moon') {
