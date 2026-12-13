@@ -16,98 +16,98 @@ export interface StoneDef {
 export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ordinary: {
     type: 'ordinary',
-    name: 'Ordinary',
-    ability: 'Scores its base value of 10.',
+    name: 'Uninscribed',
+    ability: 'No inscription. The stone scores its base value.',
     special: false,
   },
   golden: {
     type: 'golden',
     name: 'Gilded',
-    ability: 'Earn $1 whenever this stone scores, $2 when it is placed to complete the line. It still scores its base value.',
+    ability: 'Earn $1 whenever this stone scores, or $2 when it is placed to form the mill. It scores its points as usual.',
     special: true,
   },
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Permanently gains +3 base value whenever it scores. The bonus lasts for the Attempt.',
+    ability: 'Gains +3 base value whenever it scores.',
     special: true,
   },
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Scores an additional 40 points if this stone moved to complete the line.',
+    ability: 'Gains +40 points when this stone\'s own move formed the mill.',
     special: true,
   },
   crown: {
     type: 'crown',
     name: 'Sovereign',
-    ability: 'Triples its own scoring contribution when the action completes two or more lines at once.',
+    ability: 'Triples its own points when its action forms two or more mills.',
     special: true,
   },
   emerald: {
     type: 'emerald',
     name: 'Emerald',
-    ability: 'Scores an additional 12 points for each empty point beside it.',
+    ability: 'Gains +12 points for each empty point next to it.',
     special: true,
   },
   sapphire: {
     type: 'sapphire',
     name: 'Sapphire',
-    ability: 'Scores an additional 25 points if this line has not yet scored this Measure.',
+    ability: 'Gains +25 points when its line has not scored yet this Measure.',
     special: true,
   },
   prism: {
     type: 'prism',
     name: 'Prism',
-    ability: 'Wild. It completes a mill with any one color. A line of only prisms is not a mill.',
+    ability: 'This stone is wild: it counts as any one color in a mill. Three wild stones alone are not a mill.',
     special: true,
   },
   amethyst: {
     type: 'amethyst',
     name: 'Amethyst',
-    ability: 'Resonance crossing this stone keeps an extra 30 percentage points.',
+    ability: 'Resonance passing through this stone gains +30% retention.',
     special: true,
   },
   onyx: {
     type: 'onyx',
     name: 'Onyx',
-    ability: 'Triples its own contribution in a line that shares no point with another completed line.',
+    ability: 'Triples its own points in a mill that shares no point with another standing mill.',
     special: true,
   },
   quartz: {
     type: 'quartz',
     name: 'Quartz',
-    ability: 'Gains +15 points for each mastery level of this line\'s formation.',
+    ability: 'Gains +15 points for each mastery level of its mill\'s formation.',
     special: true,
   },
   opal: {
     type: 'opal',
     name: 'Opal',
-    ability: 'Gains +20 points for each distinct inscription on the other two stones.',
+    ability: 'Gains +20 points for each different inscription on the other two stones of its mill.',
     special: true,
   },
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each Measure, it permanently gains +2 for every action it has stayed on this point. The new value scores next time.',
+    ability: 'The first time it scores each Measure, it gains +2 base value for each action it has stood on its point. The new value counts from its next scoring.',
     special: true,
   },
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Permanently gains +5 the first time it scores in each formation during a Measure. The new value scores next time.',
+    ability: 'Gains +5 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
     special: true,
   },
   topaz: {
     type: 'topaz',
     name: 'Topaz',
-    ability: 'Earns $1 whenever one of its lines receives resonance.',
+    ability: 'Earn $1 whenever a mill through this stone receives resonance.',
     special: true,
   },
   obsidian: {
     type: 'obsidian',
     name: 'Obsidian',
-    ability: 'Triples its own contribution when the line has already scored this Measure.',
+    ability: 'Triples its own points when its line has already scored this Measure.',
     special: true,
   },
 };
@@ -151,7 +151,7 @@ export interface BalanceConfig {
   startingBags: readonly StartingBag[];
   /** How often each rarity of nature rolls on a starting stone, out of 1000. All plain Stone: [{ common: 1000 }]. */
   startingNatures: readonly { rarity: Rarity; weight: number }[];
-  /** Paid for keeping a Measure: base, plus $1 for every `step` unused actions (two when omitted) up to the cap. */
+  /** Paid for completing a Measure: base, plus $1 for every `step` unused actions (two when omitted) up to the cap. */
   clearReward: { base: number; cap: number; step?: number };
   /** What a relic costs in the Workshop, by its rarity. Relics are worth more than stones of the same rarity. */
   relicPrices: Record<Rarity, number>;
@@ -421,31 +421,31 @@ export const SERVICE_DEFS: Record<ServiceId, ServiceDef> = {
   carve: {
     id: 'carve',
     name: 'Carve',
-    effect: 'Add an ordinary Stone of a color you choose. It starts at 10.',
+    effect: 'Add a new plain Stone to your bag: red, blue or green as you choose, uninscribed, with base value 10.',
     price: PRICES.carve,
   },
   cull: {
     id: 'cull',
     name: 'Cull',
-    effect: 'Remove a stone, and everything cut into it, for the rest of the Attempt.',
+    effect: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.',
     price: PRICES.cull,
   },
   dye: {
     id: 'dye',
     name: 'Dye',
-    effect: 'Change a stone\'s color. Its value and enhancements stay.',
+    effect: 'Change a stone\'s color. Its base value, nature and inscriptions do not change.',
     price: PRICES.dye,
   },
   replicate: {
     id: 'replicate',
     name: 'Replicate',
-    effect: 'Copy a stone, including its value and every enhancement.',
+    effect: 'Add an exact copy of a stone to your bag: its color, nature, base value and inscriptions.',
     price: PRICES.replicate,
   },
   polish: {
     id: 'polish',
     name: 'Polish',
-    effect: 'Add 10 to a stone\'s base value. Its color and enhancements stay.',
+    effect: 'A stone gains +10 base value. Nothing else about it changes.',
     price: PRICES.polish,
   },
 };
@@ -454,6 +454,9 @@ export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 
 export const HOURGLASS_ACTIONS = 2;
 export const BASE_VALUE = 10;
+
+/** Base value The Lapidary adds to a stone each time you buy it an inscription. */
+export const LAPIDARY_GROWTH = 15;
 
 export interface EngravingDef {
   id: EngravingId;
@@ -485,38 +488,38 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
   tide: {
     id: 'tide',
     name: 'Tide',
-    effect: 'The first line completed through this point gives an extra action.',
+    effect: 'The first mill formed through this point gains you 1 action.',
     short: '+1 action',
   },
   lamp: {
     id: 'lamp',
     name: 'Lamp',
-    effect: 'The first line completed through this point scores ×2.',
+    effect: 'The first mill formed through this point scores ×2.',
     short: '×2',
   },
   purse: {
     id: 'purse',
-    name: 'Purse',
-    effect: 'The first line completed through this point pays $3.',
+    name: 'Windfall',
+    effect: 'The first mill formed through this point earns you $3.',
     short: '+$3',
   },
   seed: {
     id: 'seed',
     name: 'Seed',
-    effect: 'The first line completed through this point: the stone standing here keeps +15 base value.',
+    effect: 'The first mill formed through this point gives the stone on this point +15 base value.',
     short: '+15 base',
   },
   current: {
     id: 'current',
     name: 'Current',
-    effect: 'Slide a stone onto this point to complete a line: that line scores ×3.',
-    short: '×3 by sliding',
+    effect: 'A mill formed by moving a stone onto this point scores ×3.',
+    short: '×3 by a move',
   },
   confluence: {
     id: 'confluence',
     name: 'Confluence',
-    effect: 'Complete two lines at once through this point: each scores ×3.',
-    short: '×3 on two lines',
+    effect: 'When one action forms two mills through this point, each scores ×3.',
+    short: '×3 on two mills',
   },
 };
 
@@ -526,121 +529,121 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   empowered: {
     id: 'empowered',
     name: 'Empowered',
-    effect: 'The occupying stone gains +30 points whenever it scores.',
+    effect: 'The stone on this point gains +30 points whenever it scores.',
     price: 4,
   },
   gilded: {
     id: 'gilded',
-    name: 'Gilded',
-    effect: 'Earn $2 whenever the occupying stone scores. The stone still scores its points.',
+    name: 'Coffer',
+    effect: 'Earn $2 whenever the stone on this point scores. It scores its points as usual.',
     price: 4,
   },
   royal: {
     id: 'royal',
     name: 'Royal',
-    effect: "Doubles the occupying stone's own scoring contribution. It does not multiply the whole mill.",
+    effect: 'The stone on this point doubles its own points. The rest of the mill is not multiplied.',
     price: 5,
   },
   prismatic: {
     id: 'prismatic',
     name: 'Prismatic',
-    effect: 'The occupying stone is wild while it stands here. It keeps its color and enhancements when it leaves.',
+    effect: 'The stone on this point is wild while it stands here. When it leaves, it is its own color again.',
     price: 5,
   },
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The occupying stone permanently gains +5 base value whenever it scores here.',
+    effect: 'The stone on this point gains +5 base value whenever it scores here.',
     price: 5,
   },
   momentum: {
     id: 'momentum',
     name: 'Momentum',
-    effect: 'A line completed by sliding a stone onto this point scores ×2, whole.',
+    effect: 'A mill formed by moving a stone onto this point scores ×2.',
     price: 4,
   },
   foundation: {
     id: 'foundation',
     name: 'Foundation',
-    effect: 'The occupying stone gains +50 points when it is placed from the hand onto this point to complete a line.',
+    effect: 'A stone placed from your hand onto this point gains +50 points when that placement forms a mill.',
     price: 4,
   },
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'The occupying stone gains +15 points for every different line scored this Measure, its own included.',
+    effect: 'The stone on this point gains +15 points for each different line that has scored this Measure, its own included.',
     price: 4,
   },
   conductor: {
     id: 'conductor',
     name: 'Conductor',
-    effect: 'Resonance passing through this point keeps an extra 30 percentage points.',
+    effect: 'Resonance passing through this point gains +30% retention.',
     price: 5,
   },
   'amplifying-seal': {
     id: 'amplifying-seal',
-    name: 'Amplifying Seal',
-    effect: 'Resonance passing through this point gains 60 points after retention.',
+    name: 'Swell',
+    effect: 'Resonance passing through this point gains +60 points, after retention.',
     price: 5,
   },
   echo: {
     id: 'echo',
     name: 'Echo',
-    effect: 'A stone scoring directly on this point activates once more, every time. That activation does not retrigger again.',
+    effect: 'A stone on this point that scores in a direct mill scores again, every time. That second scoring makes nothing else score again.',
     price: 6,
   },
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
-    effect: 'A stone that would leave the board from this point stays, every time. Workshop removal is not prevented.',
+    effect: 'A stone on this point is never taken off the board, by an Ember burning out or anything else. A cull in the Workshop still removes it from your bag.',
     price: 5,
   },
   convergence: {
     id: 'convergence',
     name: 'Convergence',
-    effect: 'The occupying stone gains +40 points for every other completed line sharing this point.',
+    effect: 'The stone on this point gains +40 points for each other standing mill through this point.',
     price: 5,
   },
   reservoir: {
     id: 'reservoir',
     name: 'Reservoir',
-    effect: 'The occupying stone gains +20 points for every earlier direct line activation on this point this Measure.',
+    effect: 'The stone on this point gains +20 points for each earlier direct mill through this point this Measure.',
     price: 5,
   },
   anchor: {
     id: 'anchor',
     name: 'Anchor',
-    effect: 'The occupying stone gains +8 points for every completed action it has stayed on this point.',
+    effect: 'The stone on this point gains +8 points for each earlier action it has stood here.',
     price: 4,
   },
   lens: {
     id: 'lens',
     name: 'Lens',
-    effect: "Doubles the occupying stone's own contribution when its permanent base value is at least 30, and triples it from 60.",
+    effect: 'The stone on this point doubles its own points when its base value is 30 or more, and triples them at 60 or more.',
     price: 5,
   },
   'chromatic-seal': {
     id: 'chromatic-seal',
-    name: 'Chromatic Seal',
-    effect: 'The occupying stone gains +60 points when this line\'s ordinary color differs from the previous ordinary color scored through this point.',
+    name: 'Contrast',
+    effect: 'The stone on this point gains +60 points when its mill is not the color of the last mill that scored through this point. Only ordinary colors count.',
     price: 4,
   },
   keystone: {
     id: 'keystone',
-    name: 'Keystone',
-    effect: 'The occupying stone gains +20 points for each neighboring point that is occupied.',
+    name: 'Gathering',
+    effect: 'The stone on this point gains +20 points for each neighboring point with a stone on it.',
     price: 4,
   },
   palimpsest: {
     id: 'palimpsest',
     name: 'Palimpsest',
-    effect: 'A line formed again this Measure through this point scores ×2, whole.',
+    effect: 'A mill formed again through this point scores ×2.',
     price: 4,
   },
   crucible: {
     id: 'crucible',
     name: 'Crucible',
-    effect: 'The occupying stone permanently gains +5 base value whenever it receives an extra activation. The new value scores next time.',
+    effect: 'The stone on this point gains +5 base value whenever it scores again. The new value counts from its next scoring.',
     price: 5,
   },
 };
@@ -678,7 +681,7 @@ export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhance
 
 export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string {
   const extras = enhancementsOf(stone);
-  if (!extras.length) return 'Ordinary';
+  if (!extras.length) return 'Uninscribed';
   return extras.map((type) => STONE_DEFS[type].name).join(' · ');
 }
 
@@ -715,7 +718,7 @@ export function measureTargetExact(round: number, omens: readonly OmenId[] = [])
   return targetExactForRound(round);
 }
 
-/** The reward for keeping a Measure: $7, plus $1 for every two unused actions, capped at $3 (in the default balance). */
+/** The reward for completing a Measure: $7, plus $1 for every two unused actions, capped at $3 (in the default balance). */
 export function clearReward(actionsLeft: number): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
@@ -754,7 +757,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'simple',
     name: 'Simple Mill',
     shout: 'SIMPLE MILL',
-    requirement: 'Complete one new mill that stands alone.',
+    requirement: 'Form a mill that shares no stone with another standing mill.',
     base: 0,
     perLevel: 30,
     practice: 5,
@@ -763,7 +766,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'linked',
     name: 'Linked Mill',
     shout: 'LINKED MILL',
-    requirement: 'Complete a new mill that shares a stone with a mill still standing.',
+    requirement: 'Form a mill that shares a stone with another standing mill.',
     base: 30,
     perLevel: 45,
     practice: 4,
@@ -772,7 +775,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Break a mill that has already scored, then form it again.',
+    requirement: 'Break a mill that has already scored this Measure, then form it again.',
     base: 15,
     perLevel: 40,
     practice: 4,
@@ -781,7 +784,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'double',
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
-    requirement: 'Complete two mills with one action.',
+    requirement: 'Form two mills with one action.',
     base: 50,
     perLevel: 50,
     practice: 3,
@@ -790,7 +793,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'exchange',
     name: 'Exchange',
     shout: 'EXCHANGE',
-    requirement: 'Move a stone out of a standing mill to complete a new mill elsewhere.',
+    requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
     base: 50,
     perLevel: 65,
     practice: 3,
@@ -799,7 +802,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'bridge',
     name: 'Bridge',
     shout: 'BRIDGE',
-    requirement: 'Complete a new mill that joins two separate standing mills, sharing a different stone with each.',
+    requirement: 'Form a mill that joins two separate standing mills, sharing a different stone with each.',
     base: 70,
     perLevel: 80,
     practice: 2,
@@ -808,7 +811,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'spectrum',
     name: 'Spectrum',
     shout: 'SPECTRUM',
-    requirement: 'Have a red mill, a blue mill, and a green mill standing at once.',
+    requirement: 'Have a red, a blue and a green mill standing at once.',
     base: 150,
     perLevel: 200,
     practice: 2,
@@ -826,7 +829,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'perfect-ring',
     name: 'Perfect Ring',
     shout: 'PERFECT RING',
-    requirement: 'Complete all four sides of one square.',
+    requirement: 'Have mills standing on all four sides of one ring.',
     base: 300,
     perLevel: 350,
     practice: 1,

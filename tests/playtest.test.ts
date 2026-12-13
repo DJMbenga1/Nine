@@ -324,7 +324,7 @@ describe('balance presets', () => {
 
 describe('the Reckoner\'s carry cap', () => {
   it('says so in its rule', () => {
-    expect(INSTRUMENT_DEFS.reckoner.ability).toBe('The first time each formation scores in a Measure adds 5 points to every later mill. At most 20 of those points carry into the next Measure.');
+    expect(INSTRUMENT_DEFS.reckoner.ability).toBe('The first time each formation scores in a Measure, every later mill gains +5 points. Up to +20 of that carries into the next Measure.');
   });
 
   it('is 20, and can be switched off', () => {

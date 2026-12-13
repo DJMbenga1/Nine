@@ -214,7 +214,7 @@ export function scoresPoints(beat: Beat): beat is ScoreBeat {
 
 function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
   const mark = part.notes.find((note) => (
-    note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Retrigger' || note === 'Echo'
+    note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Scores again' || note === 'Echo'
   )) ?? null;
   return {
     stoneId: part.stoneId,
@@ -224,7 +224,7 @@ function touchOf(part: { stoneId: string; position: number; color: Color; amount
     mark,
     royal: part.notes.some((note) => note.startsWith('Royal')),
     color: part.color,
-    quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature silent')),
+    quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature inactive')),
     notes: part.notes.slice(),
   };
 }

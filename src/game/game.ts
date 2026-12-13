@@ -16,6 +16,7 @@ import {
 } from './challenge';
 import {
   BASE_VALUE,
+  LAPIDARY_GROWTH,
   ENGRAVING_DEFS,
   ENGRAVING_IDS,
   FORMATION_IDS,
@@ -2208,7 +2209,6 @@ function inherit(state: GameState, stone: Stone): Stone {
 }
 
 /** The Lapidary: base value an inscribed stone gains. */
-const LAPIDARY_GROWTH = 15;
 
 function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {
   const cut = inscribe(stone, type);

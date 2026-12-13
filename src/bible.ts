@@ -66,7 +66,7 @@ const TIERS: Tier[] = [0, 1, 2, 3, 4];
 const PRINCIPLES: [string, string][] = [
   ['Whimsy without cynicism. Mystery without pretension. Humor without sarcasm.', 'An illustrated occult storybook laid on an antique workbench. The practice is old and sincere; the world is suggested, never explained. See STYLE.md for the words.'],
   ['Every line is drawn by a hand that wobbles.', 'All geometry comes from seeded rough strokes: lines bow, circles wander, hatching is uneven. The same seed always draws the same wobble, so a piece looks made, not randomised. Hit areas stay exact.'],
-  ['Nine inks, and a tenth held back.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. Ash, the tenth, appears only for what cannot be accounted for: Omens, eerie moments, Beyond the Ninth. No CSS gradients; surfaces are painted texture tiles.'],
+  ['Nine inks, and a tenth saved for last.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. Ash, the tenth, appears only for what cannot be accounted for: Omens, eerie moments, Beyond the Ninth. No CSS gradients; surfaces are painted texture tiles.'],
   ['Every mark has its own sign.', 'Inscriptions, natures, engravings, services, relics and Omens each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
   ['Type with a job.', 'Small capitals title and label, Garamond states the rules, old italic carries flavor, Bodoni counts, and a hand writes notes. A face never does another face\'s job, and a rule is never set in the hand.'],
   ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack; the bag is cloth with a cord. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
@@ -125,7 +125,7 @@ function stones(): string {
   ].join('');
   const sigils = STONE_TYPES.map((type) => `<figure class="sigil-card">${sigilSvg(STONE_SIGILS[type])}<figcaption>${STONE_DEFS[type].name}</figcaption></figure>`).join('');
   return `<div class="pair">
-      <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Colour is never the only clue.</p></div>
+      <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Color is never the only clue.</p></div>
       <div class="felt"><div class="stones">${rich}</div><p class="memo">Inscriptions stack as sigils on the enamel. Growth cuts notches into the brass rim.</p></div>
     </div>
     <h3>Natures, inlaid in ivory</h3>
@@ -146,8 +146,8 @@ function engravings(): string {
   const medals = byRarity.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}<i class="rarity ${RELIC_DEFS[id].rarity}">${RELIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
   return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>
-    <h3>Relics, brass medallions kept on the case</h3>
-    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing keeps to a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind. On the rack, a discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
+    <h3>Relics, brass medallions hung on the rack</h3>
+    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing uses only a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind. On the rack, a discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
     <div class="medals-grid">${medals}</div>`;
 }
 
@@ -162,7 +162,7 @@ function instrument(): string {
       <div class="plate notes-row">${(['crotchet', 'quaver', 'beamed', 'run', 'flourish'] as const).map((kind, i) => musicNote(kind, i)).join('')}<span>Notes escape the grille, fancier as it strains.</span></div>
     </div>
   </div>
-  <h3>Six faces, kept as brass plates in the cabinet</h3>
+  <h3>Six faces, as brass plates in the cabinet</h3>
   <div class="boards-grid">${BOARD_IDS.map((id) => {
     const geometry = boardOf(id);
     return `<figure class="board-card">${boardPlate(geometry)}<figcaption><b>${geometry.name}</b><span>${geometry.blurb}</span></figcaption></figure>`;
@@ -194,8 +194,8 @@ function den(): string {
   return `<div class="pair den-pair">
     <div class="den-plate"><div class="den-trader">${trader()}</div></div>
     <div class="den-notes">
-      <p>When a Measure is kept, the table darkens to lacquer and the light comes up again in the Workshop upstairs: stone walls, two torches, shelves of curiosities, dust turning in the light. The Shopkeeper is small, his hat is too tall, and his eyes follow the cursor.</p>
-      <p>His counter is laid out in two wings, each under a painted sign with a brass bracket reaching to its ends. For your bag, on the left: Stones that join it, Services for one job on one stone (a cull to remove a stone is always among them), and Inscriptions cut into a stone. For your board, on the right: Relics kept beside it, Engravings cut into a point, and Studies that deepen a formation, one a visit. Each tray stands under a brass placard giving its name and, below it, those few words. A ware and its tag are one thing to press. The tag gives only the name and the price, and says “short $2” rather than going grey when the purse cannot cover it.</p>
+      <p>When a Measure is completed, the table darkens to lacquer and the light comes up again in the Workshop upstairs: stone walls, two torches, shelves of curiosities, dust turning in the light. The Shopkeeper is small, his hat is too tall, and his eyes follow the cursor.</p>
+      <p>His counter is laid out in two wings, each under a painted sign with a brass bracket reaching to its ends. For your bag, on the left: Stones that join it, Services for one job on one stone (a cull to remove a stone is always among them), and Inscriptions cut into a stone. For your board, on the right: Relics that hang on the rack beside it, Engravings cut into a point, and Studies that deepen a formation, one a visit. Each tray stands under a brass placard giving its name and, below it, those few words. A ware and its tag are one thing to press. The tag gives only the name and the price, and says “short $2” rather than going gray when the purse cannot cover it.</p>
       <p>Between his paws lies the showing card, a sheet of bone paper on the counter. Until something is chosen it is the Measure's receipt: what was scored against what, what it earned, and how the counter works. Pressing a ware lays it there: drawn large, with its family and rarity, what it does in the plain face, where it goes and what is asked next, and a line of flavor when there is room. Pointing at another ware shows it in its place for a moment, marked “looking”. Under the card is the one brass key that buys (“Buy · $5”, or “Choose a stone · $3” when a choice comes before the price), with the purse beside it. Nothing is paid until that key, or the choice after it, is pressed; Escape puts the ware back.</p>
       <p>Pay him and his arm reaches out for the coins in the purse, he nods, pleased, and the ware drops from the card through the floor to the table.</p>
       <p>He is warm, curious and delighted by the practice. He speaks only about what has really happened: his greeting looks at the Measure just finished, a remarkable score or a new legendary stone before anything else. He does not remark on every purchase, he drifts into a peculiar thought at most twice a visit, and no line repeats until the others in its pool have been heard. None of it touches the Attempt's seed.</p>
@@ -224,7 +224,7 @@ function notebook(): string {
     ${FORMATION_IDS.map((id, i) => `<figure class="study">${formationSketch(id, i + 3)}<figcaption>${FORMATION_DEFS[id].name}</figcaption></figure>`).join('')}
     <figure class="study tally-study">${tallySvg(13, 4)}<figcaption>counted thirteen times</figcaption></figure>
   </div>
-  <p class="memo dark">Nine formations, kept in three rows: the line (Simple, Linked, Restoration), the action (Double, Exchange, Bridge) and the board (Spectrum, Equilibrium, Perfect Ring). The Ledger opens out to a page for each row. No formation's sketch implies a color it does not need: Equilibrium mixes two.</p>
+  <p class="memo dark">Nine formations, in three rows: the line (Simple, Linked, Restoration), the action (Double, Exchange, Bridge) and the board (Spectrum, Equilibrium, Perfect Ring). The Ledger opens out to a page for each row. No formation's sketch implies a color it does not need: Equilibrium mixes two.</p>
   <p class="memo dark">The ledger is a squared notebook in pencil and two inks. Stones are scribbled, not filled. Levels are circled Roman numerals; counts are tally marks. The shop's studies are torn from the same notebook.</p>`;
 }
 
@@ -247,7 +247,7 @@ function omens(): string {
   const seals = SEAL_KINDS.map((kind) => `<figure class="omen-card aff-card"><div class="seal-plate">${sealIcon(kind)}</div><figcaption><b>${SEAL_DEFS[kind].name}</b><span>${SEAL_DEFS[kind].condition}</span></figcaption></figure>`).join('');
   return `<div class="omen-preface">
       <div class="omen-dial">${measureDial()}</div>
-      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc holds an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign. Each sign is a figure copied into a manuscript: ash over lacquer, a little hatching, small stars. Its rule is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
+      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc shows an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign. Each sign is a figure copied into a manuscript: ash over lacquer, a little hatching, small stars. Its rule is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
     </div>
     ${tiers}
     <h4 class="omen-tier">Afflictions</h4>
@@ -267,7 +267,7 @@ function strain(): string {
     <td>${TIER_NOTES[tier]}<div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
     <td><a class="key" href="./?strain=${tier}"><span>Open at ${roman(tier + 1)}</span></a></td>
   </tr>`).join('');
-  return `<p class="memo dark">Strength counts relics, engravings, inscriptions, studies, stone growth and Measures kept. Five thresholds set how stirred the board becomes. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
+  return `<p class="memo dark">Strength counts relics, engravings, inscriptions, studies, stone growth and Measures completed. Five thresholds set how stirred the board becomes. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
     <table class="tiers"><thead><tr><th>Composure</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -282,8 +282,8 @@ function wear(): string {
       <svg class="wear-wall" viewBox="380 20 900 200" aria-hidden="true"><rect x="380" y="20" width="900" height="200" fill="${INK.lacquer}"/>${denWear(21, done)}</svg>
       <figcaption><b>${label}</b></figcaption>
     </figure>`;
-  return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so each keeps its own. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop is lived in: a note pinned after each visit, dust, small webs, soot over lower-burning torches. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
-    <div class="omen-signs wear-figs">${face(0, 'Measure I', 'As it came from the maker.')}${face(8, 'The Ninth', 'Eight Measures of handling.')}${face(17, 'Measure XVIII', 'Ash, and the tally kept in it.')}</div>
+  return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so that each Attempt wears its own way. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop is lived in: a note pinned after each visit, dust, small webs, soot over lower-burning torches. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
+    <div class="omen-signs wear-figs">${face(0, 'Measure I', 'As it came from the maker.')}${face(8, 'The Ninth', 'Eight Measures of handling.')}${face(17, 'Measure XVIII', 'Ash, and the tally scratched in it.')}</div>
     <div class="omen-signs wear-figs">${wall(8, 'The Workshop wall before the Ninth')}${wall(16, 'The same wall, far beyond it')}</div>`;
 }
 

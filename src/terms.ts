@@ -1,0 +1,177 @@
+/**
+ * The language of the table: one word for each thing, and one meaning for each word.
+ *
+ * Every rule the player reads (relics, natures, inscriptions, engravings, Auspices, services,
+ * Afflictions, Omens, devices, boards, formations, the Codex and the table's labels) uses these
+ * words and only these. The Codex prints this list as its Terms page, and tests/language.test.ts
+ * reads every rule text against UNSAID, so a vague or second word for something cannot creep back.
+ */
+
+export interface Term {
+  term: string;
+  means: string;
+}
+
+export interface TermGroup {
+  title: string;
+  terms: readonly Term[];
+}
+
+export const TERMS: readonly TermGroup[] = [
+  {
+    title: 'The Attempt',
+    terms: [
+      { term: 'Attempt', means: 'One try at the nine Measures, from the first stone to the end of the Ninth, or to the Measure that fails.' },
+      { term: 'Measure', means: 'One stage of an Attempt. Each Measure has a target and a number of actions.' },
+      { term: 'Target', means: 'The score a Measure asks for.' },
+      { term: 'Complete', means: 'You complete a Measure by reaching its target. The Measure ends at once, its money goes to your purse, and you climb to the Workshop.' },
+      { term: 'Fail', means: 'A Measure fails when your actions run out, or no action is possible, before you reach the target. The Attempt ends.' },
+      { term: 'Beyond the Ninth', means: 'The Measures after the Ninth, if you go on. Each target is half again the last.' },
+    ],
+  },
+  {
+    title: 'Your stones, and where they are',
+    terms: [
+      { term: 'Stone', means: 'A playing piece. Every stone has a color, a nature, a base value and a rarity, and it may have inscriptions.' },
+      { term: 'Your stones', means: 'Every stone you own, wherever it is: in the bag, in your hand, on the board, in the discard pile, or burnt out.' },
+      { term: 'Bag', means: 'Where your stones wait to be drawn. Every Measure begins with all your stones in the bag, and between Measures every stone you own is in it.' },
+      { term: 'Draw', means: 'Take the top stone of the bag into your hand. After each placement your hand is filled again from the bag.' },
+      { term: 'Hand', means: 'The stones you have drawn and not yet placed or discarded.' },
+      { term: 'Discard pile', means: 'The stones you have discarded this Measure. They go back into the bag when the Measure ends.' },
+      { term: 'Burnt out', means: 'An Ember that has scored leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
+    ],
+  },
+  {
+    title: 'The purse',
+    terms: [
+      { term: 'Purse', means: 'Your money. Amounts are written with a $ sign, as $5.' },
+      { term: 'Earn', means: 'Add money to your purse.' },
+      { term: 'Price', means: 'What a ware in the Workshop costs. It is paid from your purse.' },
+    ],
+  },
+  {
+    title: 'Actions',
+    terms: [
+      { term: 'Action', means: 'One placement, one move or one discard.' },
+      { term: 'Place', means: 'Put a stone from your hand on an empty point.' },
+      { term: 'Move', means: 'Shift a stone that is already on the board. Slides, glides, swaps, jumps and crossings are all moves.' },
+      { term: 'Slide', means: 'Move a stone along one groove to the neighboring point, which must be empty.' },
+      { term: 'Glide', means: 'Slide straight on along the grooves, across any number of empty points, as one move.' },
+      { term: 'Discard', means: 'Put a stone from your hand on the discard pile. The top stone of the bag replaces it in your hand.' },
+      { term: 'Gain an action', means: 'Add one action to the Measure you are playing, or to the Measure the rule names.' },
+    ],
+  },
+  {
+    title: 'The board',
+    terms: [
+      { term: 'Point', means: 'A place where one stone can stand.' },
+      { term: 'Groove', means: 'The cut that joins two neighboring points. Stones slide along grooves.' },
+      { term: 'Neighboring points', means: 'Two points joined by one groove.' },
+      { term: 'Line', means: 'Three points in a row along the grooves. A mill can form only on a line.' },
+      { term: 'Ring', means: 'One of the board\'s squares of points: the outer ring, the middle ring, the inner ring.' },
+    ],
+  },
+  {
+    title: 'Mills',
+    terms: [
+      { term: 'Mill', means: 'Three stones of one color on one line. A wild stone counts as any color, but three wild stones alone are not a mill.' },
+      { term: 'Form', means: 'An action forms a mill when the mill was not on the board before the action.' },
+      { term: 'Direct mill', means: 'A mill your action has just formed, as opposed to a mill that only receives resonance.' },
+      { term: 'Standing mill', means: 'A mill on the board right now, whenever it was formed.' },
+      { term: 'Break', means: 'A mill breaks when one of its three stones leaves the line.' },
+      { term: 'Form again', means: 'Form a mill on a line that has already scored this Measure.' },
+      { term: 'Scoring action', means: 'An action that forms at least one mill.' },
+    ],
+  },
+  {
+    title: 'Score',
+    terms: [
+      { term: 'Base value', means: 'A stone\'s own worth. A new stone\'s is 10. A change to a base value lasts for the rest of the Attempt.' },
+      { term: 'A stone\'s points', means: 'What one stone adds to its mill: its base value, and every bonus that names that stone.' },
+      { term: '+N points', means: 'Added once, to the mill or the stone the rule names.' },
+      { term: '×N', means: 'Multiplies the whole mill\'s score, unless the rule says it multiplies one stone\'s points.' },
+      { term: 'Score again', means: 'A stone\'s points are counted once more in the same mill. Ember, Eternal, the Echo engraving and The Returning Note make stones score again.' },
+      { term: 'Resonance', means: 'When a mill forms on a line that has not yet scored this Measure, it sends resonance along the standing mills that share its stones. Each mill it reaches scores a share of the sender\'s score.' },
+      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first.' },
+    ],
+  },
+  {
+    title: 'What a stone is',
+    terms: [
+      { term: 'Color', means: 'Red, blue, green or prismatic. Red, blue and green are the ordinary colors.' },
+      { term: 'Wild', means: 'Counts as any one color in a mill. A prismatic stone is always wild.' },
+      { term: 'Nature', means: 'What a stone is: Stone, Gold, Ruby, Ember, Trickster, Mirror, Crown, Void, Eternal or Phantom. Every nature but Stone has an ability.' },
+      { term: 'Plain Stone', means: 'A stone whose nature is Stone.' },
+      { term: 'Weakest plain Stone', means: 'Your plain Stone of an ordinary color with the lowest base value. A relic that changes a stone when you gain it changes this one. For a starting relic, a stone of a color you own at least three of is chosen first.' },
+      { term: 'Rarity', means: 'Common, uncommon, rare or legendary. A stone\'s bezel and a relic\'s rim show it.' },
+      { term: 'Inscription', means: 'A mark cut into a stone in the Workshop. It goes wherever the stone goes. A stone can have several.' },
+      { term: 'Uninscribed', means: 'Having no inscription.' },
+    ],
+  },
+  {
+    title: 'Marks on the board',
+    terms: [
+      { term: 'Engraving', means: 'A mark cut into a point in the Workshop. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.' },
+      { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point, and is then used up.' },
+      { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
+      { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
+    ],
+  },
+  {
+    title: 'Relics and the device',
+    terms: [
+      { term: 'Relic', means: 'A medallion that hangs on the rack beside the board. It acts for the rest of the Attempt.' },
+      { term: 'Gain a relic', means: 'Start the Attempt with it, buy it in the Workshop, or be given it by another relic. Some relics change one of your stones when you gain them.' },
+      { term: 'Device', means: 'The instrument you choose with your board. It stands beside the board for the whole Attempt.' },
+    ],
+  },
+  {
+    title: 'The Workshop',
+    terms: [
+      { term: 'Workshop', means: 'The Shopkeeper\'s room at the top of the stair. You climb to it after each Measure you complete.' },
+      { term: 'Ware', means: 'Anything in the Shopkeeper\'s case: stones, relics, inscriptions, services, engravings and studies.' },
+      { term: 'Service', means: 'One job on one stone: Carve, Cull, Dye, Replicate or Polish.' },
+      { term: 'Cull', means: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.' },
+      { term: 'Restock', means: 'Pay to have the case filled with new wares.' },
+      { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. A visit sells one study or Breakthrough, even after a restock.' },
+      { term: 'Breakthrough', means: 'A ware that multiplies one formation: ×2, then ×3, then ×4, each replacing the last. They come in order, at mastery III, V and VII.' },
+    ],
+  },
+  {
+    title: 'Formations',
+    terms: [
+      { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Equilibrium, Perfect Ring).' },
+      { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
+      { term: 'Practice', means: 'What scoring a formation earns toward its next mastery level: one each time it scores. Every level of a formation asks the same number.' },
+      { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
+    ],
+  },
+  {
+    title: 'Omens',
+    terms: [
+      { term: 'Omen', means: 'A phenomenon that changes the rules for one Measure: a Lesser Omen on the Third, a Greater on the Sixth, the Final Omen on the Ninth.' },
+      { term: 'Inactive', means: 'Switched off for the Omen\'s Measure. It works again, unchanged, when that Measure ends.' },
+      { term: 'Overcome', means: 'Complete an Omen\'s Measure.' },
+    ],
+  },
+];
+
+/**
+ * Words a rule never uses, each with the word that says it plainly. Matched whole-word and without
+ * regard to case against every rule text; flavor is read against the first group only.
+ */
+export const UNSAID: readonly { word: RegExp; say: string }[] = [
+  { word: /\bhel[dl]\b|\bhold(s|ing)?\b/i, say: 'name where the thing is: in your bag, in your hand, on the board, in your purse' },
+  { word: /\bkept\b|\bkeep(s|ing)?\b/i, say: 'name what happens: it lasts, it stays on the point, it is not lost; or complete (a Measure)' },
+  { word: /\bcollection\b/i, say: 'your stones (every stone you own)' },
+  { word: /\bset aside\b/i, say: 'discard, or the discard pile' },
+  { word: /\bon arrival\b/i, say: 'when you gain this relic' },
+  { word: /\bretrigger(s|ed)?\b|\bactivat(e|es|ed|ion|ions)\b/i, say: 'score, or score again' },
+  { word: /\bcontribution\b/i, say: 'its points (a stone\'s points)' },
+  { word: /\boccupying\b/i, say: 'the stone on this point' },
+  { word: /\binnate\b|\bintrinsic\b/i, say: 'nature, or the nature\'s ability' },
+  { word: /\bcompleted (mill|line)s?\b|\bcomplete[sd]? (a |the |one |two |\w+ )?(line|lines|mill|mills)\b|\bline completed\b/i, say: 'form a mill; a standing mill' },
+  { word: /\brefunds?\b|\bgrants?\b/i, say: 'gain (an action), earn (money)' },
+  { word: /\breceive \$|\brecover \$|\bdollars?\b/i, say: 'earn $N' },
+  { word: /\bconnections?\b/i, say: 'groove' },
+];

@@ -96,7 +96,7 @@ export const QUIPS: Record<Tier, string[]> = {
   1: ['The stones are warm.', 'A faint hum.', 'Worth writing down.', 'Listen to that.', 'Interesting.'],
   2: ['The lines are ringing.', 'I have not seen this before.', 'Write it down.', 'The board answers.', 'Curious.'],
   3: ['Something is answering.', 'The candle leans toward the board.', 'Listen.', 'Is this in the manuscripts?', 'Careful now.'],
-  4: ['No account describes this.', 'The stones are singing.', 'Remarkable.', 'Is this what they meant?', 'Keep going.'],
+  4: ['No account describes this.', 'The stones are singing.', 'Remarkable.', 'Is this what they meant?', 'Go on.'],
 };
 
 export function quipFor(tier: Tier, salt: number, surge: number): string | null {

@@ -223,7 +223,7 @@ describe('intrinsic stones', () => {
     ]);
     expect(scored.points).toBe(50);
     expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Ruby' }]);
-    expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Retrigger'))).toHaveLength(2);
+    expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(2);
 
     const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marked[1] = ['empowered'];

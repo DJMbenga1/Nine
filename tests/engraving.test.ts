@@ -116,7 +116,7 @@ describe('board engravings', () => {
     );
     // Discovery counts this line alone: 10 + 15.
     expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
-    expect(first.money).toEqual([{ source: 'Gilded', amount: 2, stoneId: 'b', position: 1 }]);
+    expect(first.money).toEqual([{ source: 'Coffer', amount: 2, stoneId: 'b', position: 1 }]);
     const again = score(
       [
         [0, stone({ id: 'a' })],
