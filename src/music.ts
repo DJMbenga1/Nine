@@ -2,21 +2,23 @@ import { existingContext } from './audio';
 
 /**
  * The music: a recorded piece for each place, in public/music, made by scripts/music. The study has a nocturne
- * for piano and cello; the Workshop the Shopkeeper's theme, a minimal bazaar in 9/8 with hypnotic drums and
- * something uncanny low underneath; a lost Attempt the waltz as a lament, on a worn music box and a cello. The
- * table has none yet.
+ * for piano and cello. The table has a minimal, meditative piece for handpan and light hand drums, and a Measure
+ * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck, so a
+ * scoring action never clashes with them. The Workshop has the Shopkeeper's theme, a minimal bazaar in 9/8 with
+ * hypnotic drums; a lost Attempt the waltz as a lament, on a worn music box and a cello.
  *
  * Each piece is a loop. Its body (loopStart to loopEnd) repeats, and the file goes on past loopEnd with the
  * body's tail: the last notes' ring and the room. Every pass plays to the end of the file, so that tail sounds
  * under the start of the next pass and the seam is never heard. Passes are scheduled on the audio clock a few
- * seconds ahead, so a busy frame cannot make one late. A change of place crossfades; the Workshop takes up its
- * piece where it was left, so the Shopkeeper's music seems to have gone on while you were downstairs.
+ * seconds ahead, so a busy frame cannot make one late. A change of place crossfades; the table and the Workshop
+ * take up their pieces where they were left, so each seems to have gone on while you were elsewhere, and an
+ * Omen's piece begins from the top each time.
  *
  * Nothing plays before the page has been touched (a browser will not start sound before then) or while the
  * prelude runs, and the music is put away when sound is off or its volume is nothing.
  */
 
-export type MusicScene = 'study' | 'workshop' | 'defeat' | 'table';
+export type MusicScene = 'study' | 'table' | 'omen' | 'workshop' | 'defeat';
 
 export interface Track {
   /** Served beside the page. */
@@ -34,6 +36,9 @@ export interface Track {
 
 export const TRACKS: Partial<Record<MusicScene, Track>> = {
   study: { src: 'music/study.mp3', loopStart: 0, loopEnd: 88.8773, level: 1, resume: false, delay: 0 },
+  // The table's two sit lower than the rest: the strings and stones play over them all the time.
+  table: { src: 'music/table.mp3', loopStart: 0, loopEnd: 126.3158, level: 0.8, resume: true, delay: 0 },
+  omen: { src: 'music/omen.mp3', loopStart: 0, loopEnd: 116.3636, level: 0.82, resume: false, delay: 0 },
   workshop: { src: 'music/workshop.mp3', loopStart: 0, loopEnd: 113.1429, level: 0.9, resume: true, delay: 0 },
   defeat: { src: 'music/defeat.mp3', loopStart: 0, loopEnd: 63.1754, level: 0.95, resume: false, delay: 1.8 },
 };

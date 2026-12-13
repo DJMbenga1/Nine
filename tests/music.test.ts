@@ -107,7 +107,7 @@ describe('the music', () => {
     music.scene('study');
     await flush();
     ctx.currentTime = 20;
-    music.scene('table');
+    music.scene(null);
     await flush();
     const first = ctx.sources[0]!;
     expect(first.stoppedAt).toBeGreaterThan(20);
@@ -116,22 +116,37 @@ describe('the music', () => {
     expect(music.describe().scene).toBeNull();
   });
 
-  it('takes the Workshop up where it was left, and the study from the top', async () => {
+  it('takes the table and the Workshop up where they were left, and the study and an Omen from the top', async () => {
     audio.context = ctx;
     const music = createMusic(() => muted);
     music.scene('workshop');
     await flush();
     ctx.currentTime = 50.05;
-    music.scene('table');
+    music.scene('omen');
+    await flush();
+    // The Omen's piece begins as the Workshop's fades.
+    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(50.1, 3), offset: 0 });
+    expect(music.describe().scene).toBe('omen');
     ctx.currentTime = 120;
     music.scene('workshop');
     await flush();
     expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(50, 3);
 
+    music.scene('table');
+    await flush();
+    ctx.currentTime = 150.05;
+    music.scene('omen');
+    await flush();
+    expect(ctx.sources.at(-1)!.started!.offset).toBe(0);
+    ctx.currentTime = 160;
+    music.scene('table');
+    await flush();
+    expect(ctx.sources.at(-1)!.started!.offset).toBeCloseTo(30, 3);
+
     music.scene('study');
     await flush();
-    ctx.currentTime = 150;
-    music.scene('table');
+    ctx.currentTime = 170;
+    music.scene(null);
     music.scene('study');
     await flush();
     expect(ctx.sources.at(-1)!.started!.offset).toBe(0);

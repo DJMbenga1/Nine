@@ -2428,7 +2428,9 @@ function musicScene(): MusicScene | null {
     case 'defeat':
       return 'defeat';
     case 'play':
-      return game?.phase === 'shop' && game.shop && !session.record ? 'workshop' : 'table';
+      if (game?.phase === 'shop' && game.shop && !session.record) return 'workshop';
+      // A Measure played under an Omen has its own, darker piece, from the Omen's page to the record.
+      return game?.challenge?.enabled && game.challenge.measure?.kind === 'omen' ? 'omen' : 'table';
     default:
       return null;
   }

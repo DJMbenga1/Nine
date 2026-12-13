@@ -3842,7 +3842,7 @@ function settingsControls(model: Model): string {
       <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
       <p class="setting-note">${note}</p>
     </div>`;
-  return `${model.musicSupplied ? slider('music', 'Music', 'The study, the Workshop and a lost Attempt each have their own piece.') : `<div class="setting">
+  return `${model.musicSupplied ? slider('music', 'Music', 'The study, the table, an Omen, the Workshop and a lost Attempt each have their own piece.') : `<div class="setting">
       <span class="setting-label">Music</span>
       <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
     </div>`}
