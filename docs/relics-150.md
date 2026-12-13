@@ -195,7 +195,7 @@ On commit 4aaa196, I forced each relic separately before the first deal, includi
 | Sundial | Uncommon | Each different point with an engraving in your collection adds 12 points to the first direct mill action each Measure. |
 | Compass Needle | Uncommon | A direct mill that passes through the last slide destination gains 75 points on the following action. |
 | The Vault | Uncommon | Every $15 held when a Measure is kept permanently adds 5 points to future direct mills. |
-| The Gambler | Rare | Every direct mill rolls ×1 or ×3 with equal odds, determined by the seed, action and line. The preview shows the roll. |
+| The Gambler | Rare | Every direct mill rolls ×3 one time in three, and ×1 otherwise, determined by the seed, action and line. The preview shows the roll. |
 | The Smuggler | Rare | Every third Measure you keep grants a random unowned Rare relic before the Workshop opens. |
 | Revolving Door | Rare | Slide to any open point on the same ring once per Measure. |
 | Double or Nothing | Rare | The first direct mill action each Measure doubles all its mills if you have no money. It also grants $5. |

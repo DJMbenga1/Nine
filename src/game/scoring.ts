@@ -321,7 +321,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const jasperGains: RubyGain[] = [];
   const rosetta = hasRelic(query.relics, 'the-rosetta-stone');
   const prodigies = prodigyIds(query);
-  const collection = query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
+  const collection = collectionOf(query);
 
   const dimmed = rules.instrument === 'dimmed';
   const dim = (amount: number) => (dimmed ? Math.floor(amount / 2) : amount);
@@ -361,8 +361,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const multipliers = multiplierList(query, peers, line, occupied, double, reformed, alone, poised, formation, wilds, collection.length, color);
     if (query.relics.includes('gambler')) {
-      const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, 2);
-      multipliers.push({ label: 'The Gambler', factor: roll.value ? 3 : 1, relic: 'gambler' });
+      // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
+      const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, GAMBLER_ODDS);
+      multipliers.push({ label: 'The Gambler', factor: roll.value === 0 ? 3 : 1, relic: 'gambler' });
+    }
+    if (query.relics.includes('the-junction') && junctionLinks(millId, formed, geometry) >= THRESHOLDS.junction) {
+      multipliers.push({ label: 'The Junction', factor: 2, relic: 'the-junction' });
     }
     if (query.relics.includes('architect')) {
       const count = line.filter(pos => marksAt(query, pos).length > 0).length;
@@ -375,10 +379,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         multipliers.push({ label: `${AUSPICE_DEFS[boon.kind].name} ×${boon.factor}`, factor: boon.factor, auspice: boon.kind });
       }
     }
-    remember(relics, flats, multipliers);
-
     const parts = activated.parts;
     const stoneExact = parts.reduce((sum, part) => sum + toBig(part.exact ?? part.amount), 0n);
+    settleThresholds(flats, multipliers, stoneExact);
+    remember(relics, flats, multipliers);
+
     const flatSum = flats.reduce((sum, flat) => sum + flat.amount, 0);
     const factor = multipliers.reduce((product, mult) => product * mult.factor, 1);
     const rawExact = stoneExact + BigInt(flatSum);
@@ -1399,6 +1404,65 @@ function contribute(
 /** The Lens: ×2 from this base value, ×3 from the higher. */
 const LENS = { low: 30, high: 60 } as const;
 
+/** The Gambler rolls ×3 one time in this many. */
+export const GAMBLER_ODDS = 3;
+
+/**
+ * Where four relics may double a mill instead of adding: dollars held for Crownless Fortune, stones in
+ * the collection for The Hoarder, stones of the mill's color for Monochrome, other completed mills
+ * sharing a point for The Junction. The first three stop adding more past their thresholds.
+ */
+export const THRESHOLDS = { crownless: 15, hoarder: 18, monochrome: 9, junction: 2 } as const;
+
+const THRESHOLD_RELICS: readonly RelicId[] = ['crownless-fortune', 'the-hoarder', 'monochrome', 'the-junction'];
+
+/**
+ * From its threshold, each of these relics doubles the mill instead of adding, when that scores more;
+ * otherwise it keeps adding. The choice is made for all of them together, so reaching a threshold never
+ * scores a mill less. Other multipliers act on every choice alike, so only the points before them decide.
+ */
+function settleThresholds(flats: FlatBonus[], multipliers: Multiplier[], stones: bigint): void {
+  const open = THRESHOLD_RELICS.filter((relic) => (
+    multipliers.some((mult) => mult.relic === relic) && flats.some((flat) => flat.relic === relic)
+  ));
+  if (!open.length) return;
+  const base = stones + BigInt(flats.reduce((sum, flat) => sum + flat.amount, 0));
+  const amount = (relic: RelicId) => BigInt(flats.find((flat) => flat.relic === relic)!.amount);
+  // Each subset of the open relics doubles; the rest keep adding. The best wins, and on a tie, more doubling.
+  let best = -1n;
+  let chosen = 0;
+  for (let mask = 0; mask < 1 << open.length; mask++) {
+    let points = base;
+    let factor = 1n;
+    open.forEach((relic, index) => {
+      if (mask & (1 << index)) {
+        points -= amount(relic);
+        factor *= 2n;
+      }
+    });
+    const total = points * factor;
+    if (total > best || (total === best && popcount(mask) > popcount(chosen))) {
+      best = total;
+      chosen = mask;
+    }
+  }
+  open.forEach((relic, index) => {
+    if (chosen & (1 << index)) flats.splice(flats.findIndex((flat) => flat.relic === relic), 1);
+    else multipliers.splice(multipliers.findIndex((mult) => mult.relic === relic), 1);
+  });
+}
+
+function popcount(mask: number): number {
+  let count = 0;
+  for (let rest = mask; rest; rest &= rest - 1) count += 1;
+  return count;
+}
+
+/** The Junction's count: other completed mills that share a point with this one. */
+function junctionLinks(millId: number, formed: readonly number[], geometry: BoardGeometry): number {
+  return formed.filter((id) => id !== millId && millsSharePosition(millId, id, geometry)).length;
+}
+
 /**
  * Engravings that raise a whole line through their point: Momentum for a stone slid onto it to
  * complete the line, Palimpsest for a line formed again.
@@ -1443,13 +1507,20 @@ function voidAlone(stone: Stone, voids: number): boolean {
   return intrinsicOf(stone) === 'void' ? voids === 1 : voids === 0;
 }
 
+/** Every stone the practitioner owns, or the stones on the board when a query does not say. */
+function collectionOf(query: ScoreQuery): readonly Stone[] {
+  return query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
+}
+
+/** The Prodigy's stone: the one stone with the highest base value. A tie for highest gives none. */
 function prodigyIds(query: ScoreQuery): Set<string> {
-  const stones = query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
+  const stones = collectionOf(query);
   let max = -1;
   for (const stone of stones) max = Math.max(max, stone.baseValue);
   const ids = new Set<string>();
   if (max < 0) return ids;
-  for (const stone of stones) if (stone.baseValue === max) ids.add(stone.id);
+  const top = stones.filter((stone) => stone.baseValue === max);
+  if (top.length === 1) ids.add(top[0].id);
   return ids;
 }
 
@@ -1535,7 +1606,7 @@ function flatBonuses(
     if (cuts.size > 0) flats.push({ label: "Collector's Eye", amount: 25 * cuts.size, relic: 'the-collectors-eye' });
   }
   if (hasRelic(query.relics, 'the-junction')) {
-    const links = formed.filter((id) => id !== millId && millsSharePosition(millId, id, geometry)).length;
+    const links = junctionLinks(millId, formed, geometry);
     if (links > 0) flats.push({ label: 'The Junction', amount: 50 * links, relic: 'the-junction' });
   }
   if (hasRelic(query.relics, 'the-chisel')) {
@@ -1546,15 +1617,18 @@ function flatBonuses(
     const kinds = new Set(collection.map((stone) => intrinsicOf(stone)));
     if (kinds.size > 0) flats.push({ label: 'The Collector', amount: 10 * kinds.size, relic: 'the-collector' });
   }
+  // These three add points up to their thresholds and stop growing there. From a threshold they double
+  // the mill instead when that scores more (multiplierList, settleThresholds); The Junction's ×2 is
+  // added in evaluateTransition.
   if (hasRelic(query.relics, 'crownless-fortune') && (query.money ?? 0) > 0) {
-    flats.push({ label: 'Crownless Fortune', amount: 5 * (query.money ?? 0), relic: 'crownless-fortune' });
+    flats.push({ label: 'Crownless Fortune', amount: 5 * Math.min(query.money ?? 0, THRESHOLDS.crownless), relic: 'crownless-fortune' });
   }
   if (hasRelic(query.relics, 'the-hoarder') && collection.length > 0) {
-    flats.push({ label: 'The Hoarder', amount: 3 * collection.length, relic: 'the-hoarder' });
+    flats.push({ label: 'The Hoarder', amount: 3 * Math.min(collection.length, THRESHOLDS.hoarder), relic: 'the-hoarder' });
   }
   if (hasRelic(query.relics, 'monochrome') && isOrdinaryColor(color)) {
     const matched = collection.filter((stone) => stone.color === color).length;
-    if (matched > 0) flats.push({ label: 'Monochrome', amount: 5 * matched, relic: 'monochrome' });
+    if (matched > 0) flats.push({ label: 'Monochrome', amount: 5 * Math.min(matched, THRESHOLDS.monochrome), relic: 'monochrome' });
   }
   if (hasRelic(query.relics, 'the-unplayed') && isOrdinaryColor(color)) {
     const wildIds = wildIdsOf(query);
@@ -1627,6 +1701,15 @@ function multiplierList(
     multipliers.push({ label: 'The Pendulum', factor: 3, relic: 'the-pendulum' });
   }
   if (collectionSize <= 10 && hasRelic(query.relics, 'small-fortune')) multipliers.push({ label: 'Small Fortune', factor: 2, relic: 'small-fortune' });
+  if ((query.money ?? 0) >= THRESHOLDS.crownless && hasRelic(query.relics, 'crownless-fortune')) {
+    multipliers.push({ label: 'Crownless Fortune', factor: 2, relic: 'crownless-fortune' });
+  }
+  if (collectionSize >= THRESHOLDS.hoarder && hasRelic(query.relics, 'the-hoarder')) {
+    multipliers.push({ label: 'The Hoarder', factor: 2, relic: 'the-hoarder' });
+  }
+  if (isOrdinaryColor(color) && hasRelic(query.relics, 'monochrome') && collectionOf(query).filter((stone) => stone.color === color).length >= THRESHOLDS.monochrome) {
+    multipliers.push({ label: 'Monochrome', factor: 2, relic: 'monochrome' });
+  }
   return multipliers;
 }
 

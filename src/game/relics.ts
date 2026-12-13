@@ -272,7 +272,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-prodigy',
     name: 'The Prodigy',
     rarity: 'rare',
-    effect: 'Your highest-base-value stone triples its own contribution. Ties all qualify.',
+    effect: 'Your one highest-base-value stone triples its own contribution. While two or more stones tie for highest, none does.',
   },
   'sympathetic-cut': {
     id: 'sympathetic-cut',
@@ -296,7 +296,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-junction',
     name: 'The Junction',
     rarity: 'uncommon',
-    effect: 'A direct mill gains +50 points for every other completed mill that shares one of its points.',
+    effect: 'A direct mill gains +50 points for every other completed mill that shares one of its points. With two or more, it scores ×2 instead when that is more.',
   },
   'the-chisel': {
     id: 'the-chisel',
@@ -332,7 +332,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crownless-fortune',
     name: 'Crownless Fortune',
     rarity: 'rare',
-    effect: 'A direct mill gains +5 points for every dollar held when the action begins.',
+    effect: 'A direct mill gains +5 points for every dollar held when the action begins, up to $15. While you hold $15 or more, it scores ×2 instead when that is more.',
   },
   'the-bargain': {
     id: 'the-bargain',
@@ -350,7 +350,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hoarder',
     name: 'The Hoarder',
     rarity: 'uncommon',
-    effect: 'A direct mill gains +3 points for every stone in your collection.',
+    effect: 'A direct mill gains +3 points for every stone in your collection, up to 18. With 18 or more, it scores ×2 instead when that is more.',
   },
   'the-dividend': {
     id: 'the-dividend',
@@ -374,7 +374,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'monochrome',
     name: 'Monochrome',
     rarity: 'uncommon',
-    effect: 'A direct mill gains +5 points for every stone in your collection of its ordinary color.',
+    effect: 'A direct mill gains +5 points for every stone in your collection of its ordinary color, up to nine. With nine or more, it scores ×2 instead when that is more.',
   },
   'the-wild-court': {
     id: 'the-wild-court',
@@ -868,7 +868,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'gambler',
     name: 'The Gambler',
     rarity: 'rare',
-    effect: 'Every direct mill rolls ×1 or ×3 with equal odds, determined by the seed, action and line. The preview shows the roll.',
+    effect: 'Every direct mill rolls ×3 one time in three, and ×1 otherwise, determined by the seed, action and line. The preview shows the roll.',
   },
   'smuggler': {
     id: 'smuggler',

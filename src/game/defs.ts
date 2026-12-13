@@ -161,6 +161,14 @@ export interface BalanceConfig {
    * Omitted: the standard odds, RELIC_OFFER_WEIGHTS, throughout.
    */
   relicOdds?: { first: Record<Rarity, number>; ninth: Record<Rarity, number> };
+  /**
+   * Measure I's hand is dealt once more, from the seed, when no two of its stones could share a mill:
+   * no ordinary color with three or more stones in the bag has two in the hand. The second hand stands,
+   * whatever it holds. Omitted: the first hand always stands.
+   */
+  openingRedraw?: boolean;
+  /** Relics left out of the keepsake pool. They are still offered in the Workshop. Omitted: none. */
+  quietKeepsakes?: readonly RelicId[];
 }
 
 const STANDARD_BAGS: readonly StartingBag[] = [
@@ -191,6 +199,20 @@ const STANDARD_NATURES: readonly { rarity: Rarity; weight: number }[] = [
 ];
 
 /**
+ * Keepsakes that rarely change the first two Measures: they wait on a discard, a slide the
+ * practitioner seldom makes, resonance, or a lost Measure. Playtest 6 leaves them out of the keepsake
+ * pool; every one is still offered in the Workshop.
+ */
+const QUIET_KEEPSAKES: readonly RelicId[] = [
+  // Uncommon: 7 of 31.
+  'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'understudy', 'springboard',
+  // Rare: 6 of 26.
+  'the-kaleidoscope', 'the-limners-brush', 'the-chromatic-funeral', 'ouroboric-echo', 'amplifier', 'revolving-door',
+  // Legendary: 2 of 7.
+  'last-rites', 'perpetuity',
+];
+
+/**
  * Named balance presets, chosen for a playtest with ?balance=<id>. The balance lab (npm run balance;
  * docs/balance-lab.md) is how they were found and how a new one can be checked.
  */
@@ -211,6 +233,25 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
       first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
       ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
     },
+  },
+  'playtest-6': {
+    label: 'Playtest 6',
+    note: 'Playtest 5 with a livelier start: Measure I\'s hand is dealt once more when no two of its stones could share a mill, and keepsakes that do little in the first Measures stay in the Workshop instead of opening an Attempt.',
+    targets: [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200],
+    actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
+    hollowNinthTarget: 1700,
+    handSize: 4,
+    startingMoney: 4,
+    startingBags: LEAN_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 6, cap: 3, step: 1 },
+    relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
+    relicOdds: {
+      first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
+      ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
+    },
+    openingRedraw: true,
+    quietKeepsakes: QUIET_KEEPSAKES,
   },
   'playtest-2': {
     label: 'Playtest 2',
@@ -296,7 +337,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-5';
+export const DEFAULT_BALANCE = 'playtest-6';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
@@ -308,6 +349,7 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
     clearReward: { ...config.clearReward },
     relicPrices: { ...config.relicPrices },
     ...(config.relicOdds ? { relicOdds: { first: { ...config.relicOdds.first }, ninth: { ...config.relicOdds.ninth } } } : {}),
+    ...(config.quietKeepsakes ? { quietKeepsakes: [...config.quietKeepsakes] } : {}),
   };
 }
 
