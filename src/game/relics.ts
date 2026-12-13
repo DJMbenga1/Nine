@@ -366,7 +366,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   trinity: {
     id: 'trinity',
-    name: 'Ash\'s Three Rings',
+    name: 'Trinity',
     rarity: 'legendary',
     effect: 'A red, a blue and a green stone on one line form a mill when none of them is wild, and that mill scores ×3. It counts as multicolored, not as red, blue or green.',
   },
@@ -440,7 +440,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'the-phoenix': {
     id: 'the-phoenix',
-    name: 'The Drowned Hymnal',
+    name: 'The Phoenix',
     rarity: 'legendary',
     effect: 'The first time in a Measure that an action ends with the bag empty and a stone in the discard pile, the discard pile is shuffled back into the bag and each of its stones gains +5 base value.',
   },
@@ -902,7 +902,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'timekeeper': {
     id: 'timekeeper',
-    name: 'The Sleeper\'s Clock',
+    name: 'Timekeeper',
     rarity: 'legendary',
     effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, your weakest plain Stone becomes an Eternal.',
   },
@@ -947,7 +947,7 @@ export const DISCARD_VALUES = {
   pawnCap: 4,
   /** Mercy's Kaleidoscope: actions once all three ordinary colors are discarded. */
   kaleidoscope: 4,
-  /** The Drowned Hymnal: base value each returned stone gains. */
+  /** The Phoenix: base value each returned stone gains. */
   phoenix: 5,
   /** The Clerk's Inkwell: base value the replacement gains. */
   inkwell: 5,

@@ -234,7 +234,7 @@ function lineBase(query: ScoreQuery, line: readonly number[]): number {
   }, 0);
 }
 
-/** The innate ability that fires, after The Sleeper Turns and The Pale Stone. A Mirror cannot copy a silenced nature. */
+/** The innate ability that fires, after The Black Sun and The Pale Stone. A Mirror cannot copy a silenced nature. */
 function abilityOf(
   query: ScoreQuery,
   stone: Stone,
@@ -745,7 +745,7 @@ function ownedLevel(query: ScoreQuery, id: FormationId): number {
   return query.mastery?.[id] ?? 1;
 }
 
-/** A formation's bonus. The Lead Box removes it at every level. */
+/** A formation's bonus. The Great Forgetting removes it at every level. */
 function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): number {
   if (sup(query).formations === 'forgotten') return 0;
   return formationBonus(id, masteryLevel(query, id), rosetta);
@@ -753,7 +753,7 @@ function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): number {
 
 /**
  * A formation's breakthrough multiplier as scoring reads it: ×1 unstudied. The Slipped Wheels and The
- * Lead Box suppress it for the Measure; the breakthrough itself is kept.
+ * Great Forgetting suppress it for the Measure; the breakthrough itself is kept.
  */
 function breakthroughOf(query: ScoreQuery, id: FormationId): number {
   if (sup(query).formations) return 1;

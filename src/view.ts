@@ -422,7 +422,7 @@ export interface View {
   spin(turns: number): void;
   /** One rivet leaves its hole and comes back. */
   popRivet(): void;
-  /** The pouch flares gilt: The Drowned Hymnal returned the discard pile to it. */
+  /** The pouch flares gilt: The Phoenix returned the discard pile to it. */
   flareBag(): void;
   /** The trader's arm shoots out, takes the coins, and the ware drops to the device. */
   snatch(kind: WareKind, offer: number): void;
@@ -2635,7 +2635,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     restart(pick, 'popped');
   }
 
-  /** The Drowned Hymnal: the pouch flares gilt as the discard pile goes back into it. */
+  /** The Phoenix: the pouch flares gilt as the discard pile goes back into it. */
   function flareBag() {
     const key = root.querySelector<HTMLElement>('#bag-btn');
     if (key) restart(key, 'flare');
@@ -3511,7 +3511,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} acts last, and only then does the Measure complete or fail.</p>
+      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
       <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
@@ -4052,7 +4052,7 @@ function stoneName(stone: Stone | null | undefined): string {
 }
 
 function lineName(color: MillColor): string {
-  return color === 'trinity' ? `a line of ${RELIC_DEFS.trinity.name}` : `a ${colorName(color)} line`;
+  return color === 'trinity' ? `a ${RELIC_DEFS.trinity.name} line` : `a ${colorName(color)} line`;
 }
 
 /**
@@ -4292,7 +4292,7 @@ interface Standing {
   level: number;
   /** The level the Measure lets count: I under The Slipped Wheels. */
   effective: number;
-  /** No formation bonus or breakthrough at all: The Lead Box. */
+  /** No formation bonus or breakthrough at all: The Great Forgetting. */
   forgotten: boolean;
   /** Mastery and breakthroughs held but not in effect this Measure. */
   suppressed: boolean;

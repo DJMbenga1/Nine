@@ -236,7 +236,7 @@ describe('Mercy\'s Kaleidoscope', () => {
     expect(third.state.actions).toBe(9 - 1 + 4);
   });
 
-  it('counts the history, so stones the Drowned Hymnal returned still count', () => {
+  it('counts the history, so stones the Phoenix returned still count', () => {
     let state = table({ hand: [s('r', 'red'), s('b', 'blue'), s('g', 'green')], bag: [s('x'), s('y')], relics: ['the-kaleidoscope', 'the-phoenix'] });
     state = ok(discardStone(state, 0)).state;
     const risen = ok(discardStone(state, 1));
@@ -362,7 +362,7 @@ describe('The Clerk\'s Inkwell', () => {
   });
 });
 
-describe('The Drowned Hymnal', () => {
+describe('The Phoenix', () => {
   it('returns the discard pile to the bag when a discard empties it, each stone +5, once', () => {
     const state = table({
       hand: [inscribed('a', 'blue', 'ruby'), s('b')],
@@ -429,7 +429,7 @@ describe('The Stoker\'s Shovel', () => {
     expect(placed.score?.relics).toContain('the-undertaker');
   });
 
-  it('reads the pile, so the bonus drops when the Drowned Hymnal empties it', () => {
+  it('reads the pile, so the bonus drops when the Phoenix empties it', () => {
     const state = table({ hand: [s('a'), s('r3')], bag: [s('x')], board: { 0: s('r1'), 1: s('r2') }, discard: [s('d1')], relics: ['the-undertaker', 'the-phoenix'] });
     const risen = ok(discardStone(state, 0));
     expect(risen.state.discard).toEqual([]);
@@ -670,11 +670,11 @@ describe('the discard, as the table plays and shows it', () => {
     }
   });
 
-  it('the Stoker\'s Shovel forecast counts the pile the Drowned Hymnal leaves', () => {
+  it('the Stoker\'s Shovel forecast counts the pile the Phoenix leaves', () => {
     const state = table({ hand: [s('a'), s('b')], bag: [s('x')], discard: [s('d1'), s('d2'), s('d3')], relics: ['the-undertaker', 'the-phoenix'] });
     const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
-    expect(text).toContain('The Drowned Hymnal');
-    // Three stones at +15, then none once the Drowned Hymnal takes the pile back.
+    expect(text).toContain('The Phoenix');
+    // Three stones at +15, then none once the Phoenix takes the pile back.
     expect(text).toContain('The Stoker\'s Shovel: +45 → +0 a mill');
     expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
   });

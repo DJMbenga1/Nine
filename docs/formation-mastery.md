@@ -65,7 +65,7 @@ Restoration is no longer a penalty: Level I pays +15. The Trilingual Slate still
 | The Trilingual Slate | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
 | The Keepers' Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
 | The Slipped Wheels | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
-| The Lead Box | No formation bonus and no breakthrough this Measure. Practice is still earned. |
+| The Great Forgetting | No formation bonus and no breakthrough this Measure. Practice is still earned. |
 | The Silent Well and other Omens that prevent a formation | Nothing completed, so no practice. Nothing earned is ever taken away. |
 
 `src/omens.ts` writes the table's note for both suppressing Omens: the effective mastery this Measure, then what is owned, then "Practice is still earned."
@@ -90,7 +90,7 @@ The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 - how many times it has scored;
 - its rule, handwritten like the rest of the entry.
 
-The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under The Slipped Wheels or The Lead Box the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
+The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under The Slipped Wheels or The Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
 
 **The Ledger does not advertise breakthroughs.** Neither the entry, its tip nor its seals say how a breakthrough is bought, what it costs or what mastery it needs. The Ledger shows a breakthrough only once it is held, on the blue badge and the pressed seal. The Codex, the glossary and the Workshop's card explain buying one.
 

@@ -725,7 +725,7 @@ describe('economy, color, and movement', () => {
     }
   });
 
-  it('accepts a line of Ash\'s Three Rings in three ordinary colors, scores it ×3, and keeps it out of Spectrum and The Three-Star Die', () => {
+  it('accepts a Trinity of three ordinary colors, scores it ×3, and keeps it out of Spectrum and The Three-Star Die', () => {
     // Red has already been minted, so any further ordinary color would pay.
     const scored = play([
       [0, piece('r')],

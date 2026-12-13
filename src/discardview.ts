@@ -119,7 +119,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker;
-    // After the Drowned Hymnal, if it rises: the pile it takes back no longer counts.
+    // After the Phoenix, if it rises: the pile it takes back no longer counts.
     lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * result.state.discard.length} a mill`, tone: 'pile', relic: 'the-undertaker' });
   }
 
