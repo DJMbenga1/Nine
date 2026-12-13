@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { wordmark } from '../src/art/lettering';
-import { plateArt, plateJewel, studyScene } from '../src/art/study';
+import { STUDY_STONES, boardPoint, meteor, plateArt, plateJewel, standingMills, studyMills, studyScene } from '../src/art/study';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
+import { moveStudyStone, nearestPoint, resetStudy, studyLayout, studyLit } from '../src/study-toys';
 
 describe('the study and its title', () => {
   it('sets the chosen device on the table, with every coordinate a number', () => {
@@ -25,5 +26,56 @@ describe('the study and its title', () => {
     expect(title).toContain('aria-label="Ninefold"');
     expect(title.match(/class="letter"/g)).toHaveLength(8);
     expect(title).not.toMatch(/NaN|undefined/);
+  });
+});
+
+describe('the study answers the hand', () => {
+  it('draws each stone left on the old board as a piece that can be taken up, at its point', () => {
+    const svg = studyScene('astrolabe', 7, [[2, 'red'], [13, 'blue']]);
+    expect(svg).toContain('data-toy="stone" data-at="2" data-color="red"');
+    expect(svg).toContain('data-toy="stone" data-at="13" data-color="blue"');
+    expect(svg.match(/class="study-stone"/g)).toHaveLength(2);
+    for (const toy of ['window', 'candle', 'board', 'book', 'hourglass', 'armillary', 'jar']) expect(svg).toContain(`data-toy="${toy}"`);
+    expect(svg.match(/data-toy="book"/g)).toHaveLength(8);
+    expect(svg).toContain('class="sky-fx"');
+    expect(svg).toContain('class="flame-gust"');
+  });
+
+  it('finds the point a stone is let go over, and none far from the board', () => {
+    for (let i = 0; i < 24; i++) {
+      const p = boardPoint(i);
+      expect(nearestPoint({ x: p.x + 6, y: p.y - 4 })).toBe(i);
+    }
+    expect(nearestPoint({ x: 200, y: 300 })).toBeNull();
+  });
+
+  it('moves a stone only to a free point, and tells which mills the move made', () => {
+    resetStudy();
+    expect(standingMills(studyLayout())).toEqual([]);
+    expect(moveStudyStone(20, 1)).toBeNull(); // taken
+    expect(moveStudyStone(5, 6)).toBeNull(); // no stone there
+    expect(moveStudyStone(20, 20)).toBeNull();
+    expect(moveStudyStone(20, 2)).toEqual([0]); // the reds across the top: mill 0
+    expect(standingMills(studyLayout())).toEqual([0]);
+    expect(moveStudyStone(2, 3)).toEqual([]); // and broken again
+    expect(standingMills(studyLayout())).toEqual([]);
+    resetStudy();
+    expect(studyLayout()).toEqual([...STUDY_STONES]);
+    expect(studyLit()).toBe(false);
+  });
+
+  it('lights a standing mill along its groove, and a falling star crosses the window cleanly', () => {
+    const lit = studyMills([0, 14], [14]);
+    expect(lit.match(/class="study-mill/g)).toHaveLength(2);
+    expect(lit.match(/study-mill fresh/g)).toHaveLength(1);
+    expect(lit).not.toMatch(/NaN|undefined/);
+    const star = meteor({ x: 1300, y: 90 }, { x: 1180, y: 160 });
+    expect(star.match(/data-dash="/g)).toHaveLength(3);
+    expect(star).not.toMatch(/NaN|undefined/);
+  });
+
+  it('keeps a light behind each letter of the sign, for when it is lit', () => {
+    expect(wordmark('NINEFOLD', 9, 'wordmark', true).match(/class="wr-halo"/g)).toHaveLength(8);
+    expect(wordmark('NINEFOLD', 9, 'wordmark', false)).not.toContain('wr-halo');
   });
 });

@@ -529,6 +529,20 @@ export interface Feel {
 
 export type ServiceSound = 'inscribe' | 'carve' | 'dye' | 'replicate' | 'polish' | 'study' | 'stone';
 
+/**
+ * The study's small things, pressed behind the main menu: a star falling past the window, a breath on
+ * the candle (three quick ones nearly put it out), a stone lifted from the old board, set on a point,
+ * set back, or knocked against a point already taken, a mill made there, a letter of the sign lit and
+ * the sign put out, a book drawn up and let back, the leaning book stood up or let fall, the hourglass
+ * turned, the armillary set spinning, and the jar of stones shaken.
+ */
+export type StudyToy =
+  | 'star' | 'breath' | 'gutter'
+  | 'lift' | 'set' | 'return' | 'refuse' | 'mill'
+  | 'letter' | 'unlit'
+  | 'book' | 'shelve' | 'lean'
+  | 'hourglass' | 'armillary' | 'jar';
+
 export interface Sounds {
   place(tier?: Tier, feel?: Feel): void;
   move(tier?: Tier, feel?: Feel): void;
@@ -634,6 +648,8 @@ export interface Sounds {
    * is its beat on a line, quieter than the purchase.
    */
   breakthrough(tier: number, scoring?: boolean): void;
+  /** One of the study's small things, answering a press. `step` counts the sign's letters as they light. */
+  toy(kind: StudyToy, step?: number): void;
 }
 
 export function createSounds(muted: () => boolean): Sounds {
@@ -867,6 +883,95 @@ export function createSounds(muted: () => boolean): Sounds {
         chord.forEach((step, i) => tine(ctx, pitch(step), 0.2 + i * 0.07, { gain: 0.034 * soft, decay: 1.2 + t * 0.15 }));
         if (!scoring) strum(ctx, CHORDS[0].notes, 0.46, 0.026 + t * 0.004, true, 0.06);
         harmonic(ctx, midi(D3 + 24 + t * 7), 0.55, 0.022 * soft, 2 + t * 0.3);
+      });
+    },
+    toy(kind, step = 0) {
+      play((ctx) => {
+        switch (kind) {
+          case 'star':
+            // Barely there: three high tines falling, and a breath of air across the glass.
+            [16, 14, 11].forEach((n, i) => tine(ctx, pitch(n), i * 0.06, { gain: 0.007 - i * 0.0015, decay: 0.45 }));
+            noise(ctx, 0, 0.36, 0.008, 'highpass', 6400, 3200, 0.7);
+            break;
+          case 'breath':
+          case 'gutter':
+            // A breath across the wick, and the flame fluttering in it; nearly out, it hisses.
+            noise(ctx, 0, kind === 'gutter' ? 0.5 : 0.36, kind === 'gutter' ? 0.06 : 0.042, 'lowpass', 700, 2200, 0.6);
+            for (let i = 0; i < 4; i++) noise(ctx, 0.1 + i * 0.07, 0.03, 0.018, 'lowpass', 320, 220, 1);
+            if (kind === 'gutter') noise(ctx, 0.16, 0.5, 0.012, 'highpass', 5200, 7400, 0.8);
+            break;
+          case 'lift':
+            noise(ctx, 0, 0.016, 0.06, 'bandpass', 1500 * vary(0.05), 2400, 2.5);
+            thunk(ctx, 0, 250 * vary(0.04), 0.022);
+            break;
+          case 'set':
+            // Into a brass seat: the knock of the stone and the faint ring of the seat under it.
+            noise(ctx, 0, 0.014, 0.06, 'bandpass', 1200 * vary(0.05), 1000, 2.5);
+            thunk(ctx, 0, 210 * vary(0.04), 0.04);
+            tine(ctx, 2637 * vary(0.02), 0.004, { gain: 0.008, decay: 0.2 });
+            break;
+          case 'return':
+            noise(ctx, 0, 0.012, 0.04, 'bandpass', 1300 * vary(0.05), 1100, 2.5);
+            thunk(ctx, 0, 200 * vary(0.04), 0.024);
+            break;
+          case 'refuse':
+            thunk(ctx, 0, 150, 0.06);
+            noise(ctx, 0, 0.02, 0.06, 'bandpass', 760, 620, 2);
+            thunk(ctx, 0.075, 118, 0.04);
+            break;
+          case 'mill':
+            // Three stones in a line on the old board: the triad, rising, on the music box.
+            [0, 2, 4].forEach((n, i) => tine(ctx, pitch(n, -1), 0.05 + i * 0.09, { gain: 0.024, decay: 1 + i * 0.2 }));
+            break;
+          case 'letter':
+            // The sign lights letter by letter: a tick of the switch and a note up the scale for each.
+            noise(ctx, 0, 0.008, 0.035, 'bandpass', 3000, 2800, 4);
+            tine(ctx, pitch(Math.min(step, 9), -1), 0.004, { gain: 0.012, decay: 0.5 });
+            break;
+          case 'unlit':
+            noise(ctx, 0, 0.008, 0.06, 'bandpass', 3000, 2800, 4);
+            thunk(ctx, 0, 420, 0.02);
+            tine(ctx, pitch(4, -1), 0.02, { gain: 0.01, decay: 0.4 });
+            tine(ctx, pitch(0, -1), 0.1, { gain: 0.01, decay: 0.6 });
+            break;
+          case 'book':
+            // Leather against leather as a book is drawn up from its row.
+            noise(ctx, 0, 0.12, 0.03, 'bandpass', 900, 1500, 1);
+            thunk(ctx, 0, 190 * vary(0.05), 0.018);
+            break;
+          case 'shelve':
+            thunk(ctx, 0, 150 * vary(0.05), 0.05);
+            noise(ctx, 0, 0.05, 0.03, 'lowpass', 900, 500, 0.8);
+            break;
+          case 'lean':
+            thunk(ctx, 0, 140, 0.05);
+            noise(ctx, 0, 0.02, 0.05, 'bandpass', 700, 560, 2);
+            thunk(ctx, 0.09, 120, 0.025);
+            break;
+          case 'hourglass':
+            // Turned over and set down, and the sand beginning to run.
+            thunk(ctx, 0, 220, 0.025);
+            thunk(ctx, 0.42, 180, 0.04);
+            noise(ctx, 0.42, 0.02, 0.03, 'bandpass', 1800, 1600, 2);
+            for (let i = 0; i < 10; i++) noise(ctx, 0.5 + i * 0.07, 0.04, 0.006, 'highpass', 5000 + Math.random() * 2000, 4000, 0.8);
+            break;
+          case 'armillary': {
+            // Brass rings spinning down on their pivot: ticks spreading apart, and one faint ring.
+            let at = 0;
+            for (let i = 0; i < 9; i++) {
+              noise(ctx, at, 0.008, 0.05 * (1 - i / 11), 'bandpass', 3000 * vary(0.05), 2800, 4);
+              at += 0.07 * 1.24 ** i;
+            }
+            tine(ctx, pitch(14, -1), 0, { gain: 0.008, decay: 1.2 });
+            break;
+          }
+          case 'jar':
+            // Stones knocking in glass.
+            for (let i = 0; i < 7; i++) noise(ctx, 0.02 + i * (0.03 + Math.random() * 0.03), 0.012, 0.06, 'bandpass', 2200 + Math.random() * 1800, 2200, 3);
+            tine(ctx, 2349 * vary(0.03), 0.02, { gain: 0.008, decay: 0.3 });
+            tine(ctx, 3136 * vary(0.03), 0.1, { gain: 0.006, decay: 0.25 });
+            break;
+        }
       });
     },
     sparkle() {

@@ -804,6 +804,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.lastShort = now;
     speak(voice.line('short'), 2200, true);
   },
+  toy(kind, step) {
+    sound.toy(kind, step);
+  },
   cue(kind) {
     if (kind === 'arrive') sound.bell();
     else if (kind === 'measure') sound.ratchet();

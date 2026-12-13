@@ -1,0 +1,495 @@
+import type { StudyToy } from './audio';
+import { CANDLE_AT, SKY, STUDY_STONES, boardPoint, meteor, standingMills, studyMills, studyStone, type StudyStone } from './art/study';
+import { CLASSIC } from './game/board';
+import type { Color } from './game/types';
+import { motionStill } from './settings';
+
+/**
+ * The study behind the main menu answers the hand. A press on the window sends a star falling past it
+ * (now and then three); a breath on the candle bends its flame away from the side it came from, and
+ * three quick ones nearly put it out. The stones on the old board can be taken up and set on another
+ * point, by dragging or by a tap on the stone and a tap on the point, and three of a color in a line
+ * light their groove as a mill. NINEFOLD on the plaque lights letter by letter, and goes out at a
+ * second press. The books on the shelf are drawn up and let back, rock in their row, shed dust; one
+ * works the armillary on the shelf above, and the leaning one can be stood up. The hourglass turns
+ * over, the armillary spins, the jar of stones rattles.
+ *
+ * All of it is decoration: nothing here touches a run, and none of it waits on anything. What the
+ * hand changes is kept while the game is open, so the room is as it was left after a visit to the
+ * Codex. Reduced motion keeps every answer and its sound, held rather than moved.
+ */
+
+type Play = (kind: StudyToy, step?: number) => void;
+type At = { x: number; y: number };
+
+/** What the study keeps while the game is open. */
+const kept = {
+  stones: new Map<number, Color>(STUDY_STONES),
+  lit: false,
+  /** The leaning book stood up. */
+  upright: false,
+  /** Times the hourglass has been turned. */
+  turns: 0,
+};
+
+/** The stones as they now stand on the old board. */
+export function studyLayout(): StudyStone[] {
+  return [...kept.stones];
+}
+
+/** Whether NINEFOLD was left lit. */
+export function studyLit(): boolean {
+  return kept.lit;
+}
+
+/** Back to the room as it is first found (for tests). */
+export function resetStudy(): void {
+  kept.stones = new Map(STUDY_STONES);
+  kept.lit = false;
+  kept.upright = false;
+  kept.turns = 0;
+}
+
+/** Each letter of the sign lights this long after the one before it; the CSS keeps the same beat. */
+const LETTER_MS = 80;
+/** How high a stone in the hand rides above its point, in stage units. */
+const LIFT = 12;
+/** How near a point a stone let go must fall to take it. */
+const REACH = 34;
+
+/**
+ * The point nearest a place on the stage, if one lies within reach of it. The board is seen at a
+ * slant, so distances down it count for more than across it.
+ */
+export function nearestPoint(p: At, reach = REACH): number | null {
+  let best: number | null = null;
+  let bestDistance = reach * reach;
+  for (let i = 0; i < CLASSIC.points.length; i++) {
+    const q = boardPoint(i);
+    const dx = p.x - q.x;
+    const dy = (p.y - q.y) * 1.3;
+    const distance = dx * dx + dy * dy;
+    if (distance <= bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * Move a stone on the kept board, if the point is free. Returns the mills newly made by the move,
+ * or null when the move cannot be made (no stone there, the point taken, or the same point).
+ */
+export function moveStudyStone(from: number, to: number): number[] | null {
+  const color = kept.stones.get(from);
+  if (!color || from === to || kept.stones.has(to)) return null;
+  const before = standingMills(kept.stones);
+  kept.stones.delete(from);
+  kept.stones.set(to, color);
+  return standingMills(kept.stones).filter((id) => !before.includes(id));
+}
+
+/** Keyframes eased one step at a time, so a motion of several beats keeps their timing. */
+function eased(frames: Keyframe[], easing = 'ease-in-out'): Keyframe[] {
+  return frames.map((frame) => ({ easing, ...frame }));
+}
+
+/** The book at each place on the shelf does its own thing when pressed; the leaning one stands up. */
+const BOOK_TRICKS = ['rise', 'rock', 'dust', 'lever', 'rise', 'rock', 'stand', 'dust'] as const;
+
+interface Carry {
+  el: SVGGElement;
+  from: number;
+  color: Color;
+  start: At;
+  pointer: number;
+  moved: boolean;
+  /** It was already in the hand from a tap, so a tap now sets it back. */
+  wasHeld: boolean;
+  /** Where it sits now, relative to its point. */
+  dx: number;
+  dy: number;
+}
+
+/**
+ * Wire the study's small things on a freshly drawn title. The listeners live on the scene and the
+ * sign, and go with them when the screen is redrawn.
+ */
+export function wireStudy(screen: HTMLElement, play: Play): void {
+  const svg = screen.querySelector<SVGSVGElement>('.study-scene');
+  if (!svg) return;
+  const titleBoard = screen.querySelector<HTMLElement>('.title-board');
+  const sign = screen.querySelector<HTMLElement>('.study-wordmark');
+  const stones = svg.querySelector<SVGGElement>('.study-stones');
+  const mills = svg.querySelector<SVGGElement>('.study-mills');
+  const still = motionStill;
+  const later = (fn: () => void, ms: number) => window.setTimeout(() => { if (svg.isConnected) fn(); }, ms);
+
+  const toStage = (event: PointerEvent | MouseEvent): At => {
+    const m = svg.getScreenCTM();
+    if (!m) return { x: 0, y: 0 };
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  };
+
+  // The room as it was left.
+  titleBoard?.classList.toggle('lit', kept.lit);
+  const leaner = [...svg.querySelectorAll<SVGGElement>('.study-book')].find((book) => Number(book.dataset.lean) > 10);
+  if (leaner && kept.upright) leaner.style.transform = `skewX(${standAngle(leaner)}deg)`;
+  const hourglass = svg.querySelector<SVGGElement>('.study-hourglass');
+  if (hourglass && kept.turns) hourglass.style.transform = `rotate(${kept.turns * 180}deg)`;
+
+  /* ── the sign ── */
+  sign?.addEventListener('click', () => {
+    if (!titleBoard) return;
+    kept.lit = !kept.lit;
+    titleBoard.classList.remove('steady');
+    titleBoard.classList.toggle('lit', kept.lit);
+    if (!kept.lit) {
+      play('unlit');
+      return;
+    }
+    const letters = sign.querySelectorAll('.letter').length;
+    for (let i = 0; i < letters; i++) later(() => { if (kept.lit) play('letter', i); }, i * LETTER_MS);
+  });
+
+  /* ── the stones on the old board ── */
+  let carry: Carry | null = null;
+  /** A stone taken up by a tap, waiting for a tap on a point. */
+  let held: { el: SVGGElement; from: number; color: Color } | null = null;
+
+  const place = (el: SVGGElement, dx: number, dy: number) => {
+    el.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
+  };
+
+  /** Farthest first, so the nearer stones stand in front; the one in the hand stays on top. */
+  const restack = () => {
+    if (!stones) return;
+    const order = [...stones.children] as SVGGElement[];
+    order.sort((a, b) => boardPoint(Number(a.dataset.at)).y - boardPoint(Number(b.dataset.at)).y);
+    for (const el of order) if (el !== carry?.el && el !== held?.el) stones.appendChild(el);
+  };
+
+  const setBack = (el: SVGGElement, knocked = false, dx = 0, dy = -LIFT) => {
+    if (held?.el === el) held = null;
+    el.classList.remove('held', 'in-hand');
+    place(el, 0, 0);
+    restack();
+    if (!knocked) play('return');
+    if (!still() && (dx || dy)) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0px, 0px)' }], { duration: 170, easing: 'ease-out' });
+  };
+
+  const moveTo = (el: SVGGElement, from: number, to: number, color: Color, dx: number, dy: number) => {
+    const standing = standingMills(kept.stones);
+    const fresh = moveStudyStone(from, to);
+    if (!fresh) {
+      setBack(el, false, dx, dy);
+      return;
+    }
+    if (held?.el === el) held = null;
+    // The groove of a mill just broken goes dark at once; a new one lights when its stone lands.
+    if (mills) mills.innerHTML = studyMills(standingMills(kept.stones).filter((id) => standing.includes(id)));
+    el.insertAdjacentHTML('afterend', studyStone(to, color));
+    const next = el.nextElementSibling as SVGGElement;
+    el.remove();
+    restack();
+    const a = boardPoint(from);
+    const b = boardPoint(to);
+    const rx = a.x + dx - b.x;
+    const ry = a.y + dy - b.y;
+    const land = () => {
+      play('set');
+      if (mills) mills.innerHTML = studyMills(standingMills(kept.stones), fresh);
+      if (fresh.length) later(() => play('mill'), 60);
+    };
+    if (still() || rx * rx + ry * ry < 4) {
+      land();
+      return;
+    }
+    const flight = next.animate([{ transform: `translate(${rx}px, ${ry}px)` }, { transform: 'translate(0px, 0px)' }], { duration: Math.min(340, 130 + Math.hypot(rx, ry) * 0.7), easing: 'ease-out' });
+    flight.onfinish = land;
+  };
+
+  const take = (el: SVGGElement, event: PointerEvent) => {
+    const from = Number(el.dataset.at);
+    const color = el.dataset.color as Color;
+    const wasHeld = held?.el === el;
+    if (held && !wasHeld) setBack(held.el);
+    held = null;
+    stones?.appendChild(el);
+    el.setPointerCapture(event.pointerId);
+    carry = { el, from, color, start: toStage(event), pointer: event.pointerId, moved: false, wasHeld, dx: 0, dy: -LIFT };
+    el.classList.add('in-hand');
+    if (!wasHeld) play('lift');
+    place(el, 0, -LIFT);
+    event.preventDefault();
+  };
+
+  svg.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const toy = (event.target as Element).closest<SVGGElement>('[data-toy]');
+    if (toy?.dataset.toy === 'stone') {
+      take(toy, event);
+      return;
+    }
+    if (!held) return;
+    const { el, from, color } = held;
+    if (toy?.dataset.toy !== 'board') {
+      setBack(el);
+      return;
+    }
+    const to = nearestPoint(toStage(event), REACH + 10);
+    if (to === null || to === from) setBack(el);
+    else if (kept.stones.has(to)) play('refuse');
+    else {
+      el.classList.remove('held');
+      moveTo(el, from, to, color, 0, -LIFT);
+    }
+  });
+
+  svg.addEventListener('pointermove', (event) => {
+    if (!carry || event.pointerId !== carry.pointer) return;
+    const p = toStage(event);
+    const dx = p.x - carry.start.x;
+    const dy = p.y - carry.start.y;
+    if (!carry.moved && dx * dx + dy * dy < 25) return;
+    carry.moved = true;
+    carry.dx = dx;
+    carry.dy = dy - LIFT;
+    place(carry.el, carry.dx, carry.dy);
+  });
+
+  const letGo = (event: PointerEvent) => {
+    if (!carry || event.pointerId !== carry.pointer) return;
+    const c = carry;
+    carry = null;
+    c.el.classList.remove('in-hand');
+    if (event.type === 'pointercancel') {
+      setBack(c.el, false, c.dx, c.dy);
+      return;
+    }
+    if (!c.moved) {
+      if (c.wasHeld) setBack(c.el);
+      else {
+        held = { el: c.el, from: c.from, color: c.color };
+        c.el.classList.add('held');
+      }
+      return;
+    }
+    const origin = boardPoint(c.from);
+    const to = nearestPoint({ x: origin.x + c.dx, y: origin.y + c.dy + LIFT });
+    if (to === null || to === c.from) setBack(c.el, false, c.dx, c.dy);
+    else if (kept.stones.has(to)) {
+      play('refuse');
+      setBack(c.el, true, c.dx, c.dy);
+    } else moveTo(c.el, c.from, to, c.color, c.dx, c.dy);
+  };
+  svg.addEventListener('pointerup', letGo);
+  svg.addEventListener('pointercancel', letGo);
+
+  /* ── everything else answers a click ── */
+  svg.addEventListener('click', (event) => {
+    const toy = (event.target as Element).closest<SVGGElement>('[data-toy]');
+    switch (toy?.dataset.toy) {
+      case 'window': fallingStar(); break;
+      case 'candle': breathe(toStage(event).x); break;
+      case 'book': pullBook(toy); break;
+      case 'hourglass': turnHourglass(toy); break;
+      case 'armillary': spinArmillary(); break;
+      case 'jar': shakeJar(toy); break;
+      default: break;
+    }
+  });
+
+  /* ── the window ── */
+  const fallingStar = () => {
+    const sky = svg.querySelector<SVGGElement>('.sky-fx');
+    if (!sky) return;
+    play('star');
+    const shower = Math.random() < 0.18 ? 3 : 1;
+    for (let k = 0; k < shower; k++) later(() => launch(sky), k * 230);
+  };
+
+  const launch = (sky: SVGGElement) => {
+    const leftward = Math.random() < 0.65;
+    const span = SKY.right - SKY.left - 110;
+    const x = leftward ? SKY.left + 110 + Math.random() * span : SKY.left + Math.random() * span;
+    const y = SKY.top + Math.random() * (SKY.low - SKY.top) * 0.6;
+    const angle = (((leftward ? 152 : 28) + (Math.random() * 14 - 7)) * Math.PI) / 180;
+    const length = 130 + Math.random() * 90;
+    sky.insertAdjacentHTML('beforeend', meteor({ x, y }, { x: x + Math.cos(angle) * length, y: y + Math.sin(angle) * length }));
+    const star = sky.lastElementChild as SVGGElement;
+    const strands = [...star.querySelectorAll<SVGPathElement>('path')];
+    if (still()) {
+      // Held: the streak shown where it fell, for a moment.
+      star.setAttribute('opacity', '1');
+      for (const strand of strands) strand.setAttribute('stroke-dashoffset', String(Number(strand.dataset.dash) - 64));
+      later(() => star.remove(), 700);
+      return;
+    }
+    const duration = 640 + Math.random() * 260;
+    star.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration, fill: 'forwards' });
+    let last: Animation | null = null;
+    for (const strand of strands) {
+      const dash = Number(strand.dataset.dash);
+      last = strand.animate([{ strokeDashoffset: String(dash) }, { strokeDashoffset: String(dash - 118) }], { duration, easing: 'cubic-bezier(.3,.15,.55,1)', fill: 'forwards' });
+    }
+    if (last) last.onfinish = () => star.remove();
+    else star.remove();
+  };
+
+  /* ── the candle ── */
+  let breaths: number[] = [];
+  const breathe = (x: number) => {
+    const now = performance.now();
+    breaths = breaths.filter((t) => now - t < 1800);
+    breaths.push(now);
+    const gutter = breaths.length >= 3;
+    if (gutter) breaths = [];
+    play(gutter ? 'gutter' : 'breath');
+    const gust = screen.querySelector<SVGGElement>('.flame-gust');
+    const light = screen.querySelector<SVGElement>('.scene-light');
+    const smoke = screen.querySelector<SVGPathElement>('.flame-smoke');
+    if (!gust || still()) return;
+    // A breath from the left bends the flame to the right, and the other way about.
+    const s = x < CANDLE_AT.x ? 1 : -1;
+    gust.getAnimations().forEach((a) => a.cancel());
+    light?.getAnimations().filter((a) => !(a instanceof CSSAnimation)).forEach((a) => a.cancel());
+    if (gutter) {
+      gust.animate(eased([
+        { transform: 'rotate(0deg) scale(1, 1)' },
+        { transform: `rotate(${s * 40}deg) scale(0.5, 0.32)`, offset: 0.1 },
+        { transform: `rotate(${s * 12}deg) scale(0.22, 0.14)`, offset: 0.22 },
+        { transform: 'rotate(0deg) scale(0.2, 0.12)', offset: 0.58 },
+        { transform: 'rotate(0deg) scale(0.75, 1.16)', offset: 0.78 },
+        { transform: 'rotate(0deg) scale(1, 1)' },
+      ]), { duration: 2600 });
+      light?.animate([{ opacity: 1 }, { opacity: 0.12, offset: 0.2 }, { opacity: 0.12, offset: 0.6 }, { opacity: 1 }], { duration: 2600 });
+      smoke?.animate([
+        { opacity: 0, transform: 'translate(0px, 0px)' },
+        { opacity: 0.75, transform: 'translate(0px, -4px)', offset: 0.25 },
+        { opacity: 0, transform: `translate(${s * 8}px, -30px)` },
+      ], { duration: 1800, delay: 220, easing: 'ease-out' });
+      return;
+    }
+    gust.animate(eased([
+      { transform: 'rotate(0deg) scale(1, 1)', easing: 'ease-out' },
+      { transform: `rotate(${s * 44}deg) skewX(${s * -10}deg) scale(0.86, 0.76)`, offset: 0.16 },
+      { transform: `rotate(${s * -18}deg) scale(1.04, 1.12)`, offset: 0.38 },
+      { transform: `rotate(${s * 9}deg) scale(0.97, 0.96)`, offset: 0.58 },
+      { transform: `rotate(${s * -3}deg) scale(1.01, 1.02)`, offset: 0.78 },
+      { transform: 'rotate(0deg) scale(1, 1)' },
+    ]), { duration: 1400 });
+    light?.animate([{ opacity: 1 }, { opacity: 0.4, offset: 0.16 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0.7, offset: 0.6 }, { opacity: 1 }], { duration: 1400 });
+  };
+
+  /* ── the shelf ── */
+  const pullBook = (el: SVGGElement) => {
+    if (!still() && el.getAnimations().some((a) => a.playState === 'running')) return;
+    const trick = BOOK_TRICKS[Number(el.dataset.book)] ?? 'rise';
+    if (trick === 'stand' && Number(el.dataset.lean) > 10) {
+      standBook(el);
+      return;
+    }
+    play(trick === 'rock' ? 'shelve' : 'book');
+    if (trick !== 'rock') later(() => play('shelve'), still() ? 260 : trick === 'lever' ? 820 : 600);
+    if (trick === 'lever') later(spinArmillary, 300);
+    if (trick === 'dust') later(() => dust(el), still() ? 0 : 230);
+    if (still()) return;
+    if (trick === 'rock') {
+      el.animate(eased([0, -5, 3.5, -2, 1, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }))), { duration: 720 });
+    } else if (trick === 'lever') {
+      el.animate(eased([
+        { transform: 'rotate(0deg)' },
+        { transform: 'translate(0px, -6px) rotate(-7deg)', offset: 0.28 },
+        { transform: 'translate(0px, -6px) rotate(-7deg)', offset: 0.7 },
+        { transform: 'rotate(0deg)' },
+      ]), { duration: 960 });
+    } else {
+      el.animate(eased([
+        { transform: 'translate(0px, 0px)' },
+        { transform: 'translate(0px, -12px)', offset: 0.3 },
+        { transform: 'translate(0px, -12px)', offset: 0.55 },
+        { transform: 'translate(0px, 0px)', offset: 0.8 },
+        { transform: 'translate(0px, -1.5px)', offset: 0.9 },
+        { transform: 'translate(0px, 0px)' },
+      ]), { duration: 760 });
+    }
+  };
+
+  /** The leaning book stood up straight, or let fall back against its neighbour. */
+  const standBook = (el: SVGGElement) => {
+    const deg = standAngle(el);
+    kept.upright = !kept.upright;
+    el.style.transform = kept.upright ? `skewX(${deg}deg)` : '';
+    if (kept.upright) play('book');
+    else later(() => play('lean'), still() ? 0 : 260);
+    if (still()) return;
+    if (kept.upright) {
+      el.animate(eased([{ transform: 'skewX(0deg)' }, { transform: `translate(0px, -3px) skewX(${deg * 1.1}deg)`, offset: 0.6 }, { transform: `skewX(${deg}deg)` }], 'ease-out'), { duration: 420 });
+    } else {
+      el.animate(eased([
+        { transform: `skewX(${deg}deg)`, easing: 'ease-in' },
+        { transform: 'skewX(0deg)', offset: 0.55 },
+        { transform: `skewX(${-deg * 0.1}deg)`, offset: 0.72 },
+        { transform: `skewX(${deg * 0.03}deg)`, offset: 0.88 },
+        { transform: 'skewX(0deg)' },
+      ], 'ease-out'), { duration: 520 });
+    }
+  };
+
+  /** A little dust shaken from the top of a book, rising and gone. */
+  const dust = (el: SVGGElement) => {
+    const fx = svg.querySelector<SVGGElement>('.shelf-fx');
+    if (!fx || still()) return;
+    const x = Number(el.dataset.x);
+    const w = Number(el.dataset.w);
+    const top = 296 - Number(el.dataset.h) - 12;
+    for (let i = 0; i < 8; i++) {
+      fx.insertAdjacentHTML('beforeend', `<circle cx="${(x + Math.random() * w).toFixed(1)}" cy="${(top + Math.random() * 6).toFixed(1)}" r="${(1.2 + Math.random() * 1.6).toFixed(1)}" fill="#c9b48a"/>`);
+      const mote = fx.lastElementChild as SVGCircleElement;
+      const drift = `translate(${((Math.random() - 0.5) * 34).toFixed(1)}px, ${(-14 - Math.random() * 26).toFixed(1)}px)`;
+      mote.animate([{ opacity: 0, transform: 'translate(0px, 0px)' }, { opacity: 0.8, offset: 0.15 }, { opacity: 0, transform: drift }], { duration: 1100 + Math.random() * 700, easing: 'ease-out', fill: 'forwards' })
+        .onfinish = () => mote.remove();
+    }
+  };
+
+  const turnHourglass = (el: SVGGElement) => {
+    kept.turns += 1;
+    play('hourglass');
+    const was = (kept.turns - 1) * 180;
+    el.style.transform = `rotate(${was + 180}deg)`;
+    if (still()) return;
+    el.animate(eased([
+      { transform: `rotate(${was}deg)`, easing: 'ease-in' },
+      { transform: `translate(0px, -10px) rotate(${was + 90}deg)`, offset: 0.5, easing: 'ease-out' },
+      { transform: `rotate(${was + 180}deg)` },
+    ]), { duration: 520 });
+  };
+
+  /** The armillary's rings spun on their pivot, slowing to a stop; seen from the chair, a turn is a narrowing and a widening. */
+  const spinArmillary = () => {
+    const rings = svg.querySelector<SVGGElement>('.armillary-rings');
+    play('armillary');
+    if (!rings || still()) return;
+    rings.getAnimations().forEach((a) => a.cancel());
+    const eighths = 24;
+    const frames: Keyframe[] = [];
+    for (let k = 0; k <= eighths; k++) {
+      frames.push({ transform: `scaleX(${Math.cos((k * Math.PI) / 4).toFixed(3)})`, offset: 1 - Math.sqrt(1 - k / eighths) });
+    }
+    rings.animate(frames, { duration: 2600 });
+  };
+
+  const shakeJar = (el: SVGGElement) => {
+    play('jar');
+    if (still()) return;
+    el.animate(eased([0, -3, 3, -2, 2, -1, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }))), { duration: 440 });
+  };
+}
+
+/** The shear that stands the leaning book upright: its top is set back over its foot. */
+function standAngle(book: SVGGElement): number {
+  return (Math.atan(Number(book.dataset.lean) / Number(book.dataset.h)) * 180) / Math.PI;
+}
