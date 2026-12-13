@@ -156,13 +156,54 @@ Setup:
 - Without the Workshop, still nobody keeps the Ninth.
 - `newcomer` still never does.
 - The losses still come late, in VI–IX.
-- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned here.
-- The options are:
+- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned at first.
+- The options were:
   - keep it;
   - raise the late targets (VII–IX) by about 10–15%;
   - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
+- After discussing it, the late targets were raised. That made Playtest 7, now the default (see below).
 
 **Caveats:**
 - The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.
 - They also never build toward one formation on purpose.
 - A person chasing a build will buy more breakthroughs than the lab does.
+
+### Playtest 7: the late targets raised
+
+Playtest 7 is Playtest 6 with Measures VI to IX a fifth higher. Everything else is unchanged: actions, bags, purse, prices and odds.
+
+| Measure | VI | VII | VIII | IX | The Hollow's Ninth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Playtest 6 | 1600 | 2600 | 3600 | 4200 | 1700 |
+| Playtest 7 | 1900 | 3100 | 4300 | 5000 | 2050 |
+
+**Candidates.** Each was run on seeds 1–36 with the new mastery rules. The figures are Ninths kept by `casual` / `expert` / `planner` / `builder`:
+
+| Candidate | VI | VII | VIII | IX | Hollow | Won |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Playtest 6 (no raise) | 1600 | 2600 | 3600 | 4200 | 1700 | 19% / 53% / 22% / 53% |
+| VII–IX +10% | 1600 | 2850 | 3950 | 4600 | 1850 | 17% / 53% / 25% / 44% |
+| VII–IX +15% | 1600 | 3000 | 4150 | 4850 | 1950 | 17% / 50% / 22% / 39% |
+| **VI–IX +20% (chosen)** | 1900 | 3100 | 4300 | 5000 | 2050 | 14% / 47% / 19% / 44% |
+| VI +15%, VII–IX +30% | 1850 | 3400 | 4700 | 5450 | 2200 | 17% / 47% / 17% / 44% |
+
+- Raising only VII–IX barely touched the strongest shoppers. Their late scores run far past the targets, so a 10–15% raise is still well within reach.
+- Raising VI as well brings `casual` and `planner` back near their rates before mastery changed. It costs the strong practitioners as much as the steeper late raise does.
+- `expert` and `builder` stay higher than before. Both see the bag and search ahead, so they are upper bounds on skill, not models of people. Raising the targets far enough to pull them back down would have made the game much harder for everyone else.
+
+**Confirmation, seeds 1–72.** The figures are Attempts out of 72 that kept each Measure, the Ninth being a win. "Playtest 6" is the old mastery rules, from `docs/balance-playtest-6.md`.
+
+| Practitioner | Run | V | VI | VII | VIII | IX (won) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| newcomer | Playtest 6 | 18 | 11 | 2 | 0 | 0 |
+| newcomer | Playtest 7 | 27 | 12 | 5 | 1 | 0 |
+| casual | Playtest 6 | 42 | 24 | 17 | 10 | 7 (10%) |
+| casual | Playtest 7 | 52 | 28 | 19 | 11 | 10 (14%) |
+| expert | Playtest 6 | 65 | 48 | 38 | 29 | 21 (29%) |
+| expert | Playtest 7 | 62 | 49 | 41 | 32 | 25 (35%) |
+| planner | Playtest 7 | 59 | 38 | 28 | 21 | 13 (18%) |
+
+- More practitioners now reach the Sixth: mastery pays sooner, and the first five targets are unchanged.
+- From there the climb looks much as it did under Playtest 6. The Sixth is the steepest step, and each later Measure loses a few more.
+- The Ninth is kept a little more often than before mastery changed, not twice as often.
+- Nobody keeps the Ninth without the Workshop, and `newcomer` still never does.
