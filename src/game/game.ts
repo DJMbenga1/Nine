@@ -61,6 +61,7 @@ import type {
   KeyTarget,
   MeasureChallenge,
   MeasureRecord,
+  MillColor,
   OmenId,
   OrdinaryColor,
   PhoenixRise,
@@ -1495,6 +1496,11 @@ export function chooseLiving(state: GameState, index: number | null): GameState 
   if (state.phase !== 'shop' || !state.living) return state;
   if (index != null && !state.living.options[index]) return state;
   return { ...state, living: { ...state.living, chosen: index } };
+}
+
+/** Every line standing now with its color, as the scorer reads it: crooked and empty-seat lines included. */
+export function standingLineColors(state: GameState): { millId: number; color: MillColor }[] {
+  return standingColors(scoreQuery(state, state.board, 'place', null, state.hand, null));
 }
 
 /* ───────────── relic abilities: what the practitioner may do with a relic ───────────── */
