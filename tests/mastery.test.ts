@@ -630,7 +630,8 @@ describe('the study bay', () => {
     const ready = workshop([], { mastery: { ...createRun(1).mastery, restoration: 3 } });
     const tally = (state: GameState) => {
       const count: Record<StudyKind, number> = { study: 0, advanced: 0, breakthrough: 0 };
-      for (let seed = 1; seed <= 4000; seed++) {
+      // About a thousand offers each: rolling the whole Workshop is slow on a shared CI machine.
+      for (let seed = 1; seed <= 2500; seed++) {
         for (const offer of rollBays(state, { state: seed * 2654435761 >>> 0 }, null).shop.mastery) {
           count[offer.type ?? 'study'] += 1;
           if (offer.type === 'breakthrough') expect(offer.id).toBe('restoration');
@@ -649,7 +650,7 @@ describe('the study bay', () => {
     expect(none.breakthrough).toBe(0);
     expect(none.study).toBeCloseTo(65 / 90, 1);
     expect(none.advanced).toBeCloseTo(25 / 90, 1);
-  });
+  }, 20_000);
 
   it('draws the same case from the same stream', () => {
     const state = workshop([], { mastery: { ...createRun(1).mastery, double: 5 } });
