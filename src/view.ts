@@ -4826,7 +4826,7 @@ function tilt(seed: number, spread = 2.4): string {
 }
 
 /** The room's rare unaccountable moments. None of them startle; all of them pass. */
-const EERIE = ['jar', 'idol', 'dim', 'cage', 'floor'] as const;
+const EERIE = ['jar', 'idol', 'dim', 'swing', 'floor'] as const;
 
 /** One ware in the case, and everything its bay and its label say about it. */
 interface WareFacts {
@@ -4855,6 +4855,8 @@ interface WareFacts {
   badge?: string;
   /** A study's change, large on its card: the bonus from and to, or the breakthrough's multiplier. */
   gain?: { head: string; figure: string };
+  /** His catalogue number for it, unique on the stand. */
+  lot?: number;
 }
 
 /**
@@ -5072,10 +5074,17 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
-  return {
-    bays: baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known),
-    bonus: (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known),
-  };
+  const bays = baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
+  const bonus = (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known);
+  // No two things on his stand ever share a number.
+  const used = new Set<number>();
+  for (const facts of [...bays, ...bonus]) {
+    let lot = lotNumber(facts);
+    while (used.has(lot)) lot = lot >= 999 ? 101 : lot + 1;
+    used.add(lot);
+    facts.lot = lot;
+  }
+  return { bays, bonus };
 }
 
 /** What is picked out when a stand is first seen: the first ware that can be bought, else the first unsold. */
@@ -5097,8 +5106,17 @@ const pickedOut = (pick: WarePick | null, facts: WareFacts) => !!pick && pick.ki
 const priceWords = (price: number) => (price === 0 ? 'free' : `$${price}`);
 
 /**
- * One ware on the stand: the thing itself, drawn large, its name, its kind (and rarity, in rarity's ink),
- * and its price in the house numerals. A study shows what it changes instead of a rarity: the bonus from
+ * The number he gives a ware in his catalogue: the same for the same thing every time it comes round,
+ * as a dealer who keeps such books would have it.
+ */
+function lotNumber(facts: WareFacts): number {
+  return 101 + (hash(`lot:${facts.kind === 'bonus' ? 'relic' : facts.kind}:${facts.name}`) % 899);
+}
+
+/**
+ * One ware on the stand, mounted as he mounts everything he sells: the thing itself drawn large on velvet
+ * in its rarity's ink, over a label with his catalogue number, its name, its kind (and rarity, on a tab of
+ * rarity's ink), and its price in the house numerals. A study shows what it changes instead of a rarity: the bonus from
  * and to, or the breakthrough's multiplier. The whole card picks the ware out; its words and its key are
  * in the panel beneath. A sold card keeps its place, faded, until the stand is filled again.
  */
@@ -5116,10 +5134,14 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}`;
   return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-art"><span class="object" aria-hidden="true">${facts.art}</span></span>
-        <span class="ware-words"><span class="ware-name">${facts.name}</span><span class="ware-kind"><span>${plate.title}</span>${rarity}</span></span>
-        ${gain}
-        ${price}
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span></span>
+        <span class="ware-label">
+          <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
+          <span class="ware-name">${facts.name}</span>
+          <span class="ware-kind"><span>${plate.title}</span>${rarity}</span>
+          ${gain}
+          ${price}
+        </span>
       </button>
     </article>`;
 }
