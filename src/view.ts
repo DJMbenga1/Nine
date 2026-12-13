@@ -8,6 +8,7 @@ import {
   cushion,
   denScene,
   auspiceMark,
+  breakthroughSeal,
   engravingMark,
   faceArt,
   formationSketch,
@@ -54,13 +55,14 @@ import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, FORMATION_ROWS, MIN_BAG, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, enhancementsOf, formationBonus, hasEnhancement, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import type { Gaze } from './shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
-import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
@@ -177,6 +179,10 @@ export interface Model {
   /** Relics whose contribution is large enough to be felt: a multiplier, or most of a line. */
   flashMajor: RelicId[];
   banner: string | null;
+  /** Beneath the banner: the formation's mastery, bonus and breakthrough as the line scored. */
+  bannerNote: string | null;
+  /** The Ledger's key glows: the action just played taught something. */
+  ledgerGlow: boolean;
   quip: string | null;
   shake: boolean;
   animating: boolean;
@@ -184,6 +190,8 @@ export interface Model {
   bagOpen: boolean;
   ledgerOpen: boolean;
   mastery: FormationLevels;
+  /** Practice, studies, grants and breakthroughs, every entry filled (src/game/mastery.ts). */
+  progress: FormationProgress;
   formationCounts: FormationLevels;
   holdRound: boolean;
   canEndRound: boolean;
@@ -447,6 +455,27 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
+  /**
+   * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
+   * draws on (the mills a Bridge joins, the line an Exchange left, the mills a Linked Mill touches).
+   */
+  figure(kind: FormationId, lines: number[], from?: number[]): void;
+  /** A study or breakthrough just bought, said over the counter a moment: what changed, and that practice is kept. */
+  learned(card: LearnedCard): void;
+}
+
+/** What a study or a breakthrough bought in the Workshop changed, for its brief card over the counter. */
+export interface LearnedCard {
+  kind: StudyKind;
+  name: string;
+  /** "Mastery II → III", "First Breakthrough". */
+  head: string;
+  /** The bonus, or the multiplier, before and after: "+75" and "+120", "×1" and "×2". */
+  from: string;
+  to: string;
+  note: string;
+  /** A breakthrough's tier, for its seal. */
+  tier?: number;
 }
 
 export interface CrescendoHit {
@@ -1270,6 +1299,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       shout.textContent = next.banner ?? '';
       if (next.banner) restart(banner, 'stamp');
     }
+    const bannerNote = banner.querySelector('.banner-note') as HTMLElement;
+    setHidden(bannerNote, !next.bannerNote);
+    if (bannerNote.textContent !== (next.bannerNote ?? '')) bannerNote.textContent = next.bannerNote ?? '';
+    root.querySelector('.book-key')?.classList.toggle('taught', next.ledgerGlow);
     const quip = root.querySelector('.quip') as HTMLElement;
     setHidden(quip, !next.quip || !next.banner);
     if (quip.textContent !== (next.quip ?? '')) {
@@ -2419,7 +2452,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const overlay = root.querySelector('#overlay') as HTMLElement;
     const key = [
       next.bagOpen ? 'bag' : '',
-      next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}`).join(',')}:${next.challenge.measure?.omens.join('+') ?? ''}` : '',
+      next.ledgerOpen ? `ledger:${FORMATION_IDS.map((id) => `${next.mastery[id]}:${next.formationCounts[id]}:${next.progress.practice[id]}:${next.progress.breakthroughs[id]}`).join(',')}:${next.phase}:${next.challenge.measure?.omens.join('+') ?? ''}` : '',
       next.picking ? pickingKey(next.picking) : '',
       next.picking?.kind === 'engraving' ? layerKey(next.challenge.upcoming, []) : '',
       next.bagOpen ? `${next.phase}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}:${next.bag.length}:${next.hand.length}:${next.onBoard}:${next.discard.length}:${next.ashes.length}` : '',
@@ -2845,6 +2878,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     markLines(ids, 'forming', 1300);
   }
 
+  function learned(card: LearnedCard) {
+    const den = root.querySelector('.den') as HTMLElement | null;
+    if (!den) return;
+    den.querySelector('.learned')?.remove();
+    const el = document.createElement('div');
+    el.className = `learned ${card.kind}`;
+    el.setAttribute('role', 'status');
+    const seal = card.kind === 'breakthrough' && card.tier ? `<span class="learned-seal">${breakthroughSeal(card.tier, true, card.tier * 11)}</span>` : '';
+    el.innerHTML = `${seal}<p class="learned-name">${card.name}</p><p class="learned-head">${card.head}</p>`
+      + `<p class="learned-change"><s>${card.from}</s><span class="arrow">→</span><b>${card.to}</b></p><p class="learned-note">${card.note}</p>`;
+    den.appendChild(el);
+    window.setTimeout(() => el.remove(), card.kind === 'breakthrough' ? 2900 : 2200);
+  }
+
+  function figure(kind: FormationId, lines: number[], from: number[] = []) {
+    const life = kind === 'perfect-ring' ? 1500 : kind === 'equilibrium' || kind === 'spectrum' ? 1300 : 1000;
+    markLines(from, `fig-${kind}-from`, life);
+    markLines(lines, `fig-${kind}`, life);
+  }
+
   /*
    * Motes: the points leave the board and are carried to the counter. Each is one small layer that lives
    * for half a second; never more than a dozen at once, so a long action cannot fill the screen with them.
@@ -3043,7 +3096,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   return {
     cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
-    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming,
+    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, figure, learned,
   };
 }
 
@@ -3089,6 +3142,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
   }
+  if (host.dataset.tip === 'formation' && model) return formationTip(model, host.dataset.formation as FormationId);
   if (host.dataset.tip === 'discard') {
     const slip = model?.discardSlip;
     return slip ? `<b>If you discard it</b>${slip.lines.map((line) => `<p class="slip-line slip-${line.tone}">${line.text}</p>`).join('')}` : '';
@@ -3592,7 +3646,7 @@ function playMarkup(model: Model): string {
               <div class="preview-stone" hidden></div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
-              <div class="banner" hidden><span class="shout"></span></div>
+              <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span></div>
               <p class="quip" hidden></p>
             </div>
             <div class="measure-record" id="measure-record" hidden></div>
@@ -3970,16 +4024,6 @@ function beyondMarkup(): string {
 
 /* ───────────────────────── the notebook ───────────────────────── */
 
-function bonusText(id: FormationId, level: number, rosetta = false): string {
-  const amount = formationBonus(id, level, rosetta);
-  const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
-  return id === 'double' ? `${printed} per line` : printed;
-}
-
-function levelRing(level: number, seed: number): string {
-  return `<span class="level-ring" style="--tilt:${((seed % 5) - 2) * 3}deg">${roman(level)}</span>`;
-}
-
 const TEMPO_NAMES: Record<Tempo, string> = { measured: 'Measured', brisk: 'Brisk', immediate: 'Immediate' };
 const TEMPO_NOTES: Record<Tempo, string> = {
   measured: 'Every stone, line and echo is played out in turn.',
@@ -4101,8 +4145,14 @@ function reckoningMarkup(record: Reckoned): string {
         actions.push(`<li>The Wastebasket paid for the discard: no action spent.</li>`);
         break;
       case 'mastery':
-        for (const formation of beat.formations) {
-          kept.push(`<li><span>${FORMATION_DEFS[formation].name} studied to ${roman(record.mastery[formation])}</span><i>${RELIC_DEFS[beat.relics[0]].name}</i></li>`);
+        for (const gain of beat.practice) {
+          const name = FORMATION_DEFS[gain.id].name;
+          kept.push(gain.to > gain.from
+            ? `<li><span>${name} mastery ${roman(gain.from)} → <b>${roman(gain.to)}</b></span><i>practice</i></li>`
+            : `<li><span>${name}: practice ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}</span><i>practice</i></li>`);
+        }
+        for (const grant of beat.granted) {
+          kept.push(`<li><span>${FORMATION_DEFS[grant.id].name} mastery ${roman(grant.from)} → <b>${roman(grant.to)}</b></span><i>${RELIC_DEFS[grant.relic].name}</i></li>`);
         }
         break;
       case 'money':
@@ -4231,20 +4281,134 @@ function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { k
   return [...byStone.values()];
 }
 
-function ledgerEntry(model: Model, id: FormationId, index: number): string {
-  const def = FORMATION_DEFS[id];
+/** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
+interface Standing {
+  level: number;
+  /** The level the Measure lets count: I under The False Geometry. */
+  effective: number;
+  /** No formation bonus or breakthrough at all: The Great Forgetting. */
+  forgotten: boolean;
+  /** Mastery and breakthroughs held but not in effect this Measure. */
+  suppressed: boolean;
+  tier: number;
+  factor: number;
+  practice: number;
+  need: number;
+  completions: number;
+  rosetta: boolean;
+}
+
+function standingOf(model: Model, id: FormationId): Standing {
   const level = model.mastery[id];
-  const count = model.formationCounts[id];
-  return `<article class="entry" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
-    <div class="sketch-box">${formationSketch(id, index)}</div>
+  // Only the Measure in play bends mastery; in the Workshop the next one has not begun.
+  const rules = model.phase === 'playing' ? suppressionFor(model.challenge.measure) : null;
+  const forgotten = rules?.formations === 'forgotten';
+  const silenced = !!rules?.formations;
+  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, model.progress.breakthroughs[id] ?? 0));
+  return {
+    level,
+    effective: silenced ? 1 : level,
+    forgotten,
+    suppressed: silenced && (level > 1 || tier > 0 || forgotten),
+    tier,
+    factor: breakthroughFactor(tier),
+    practice: model.progress.practice[id] ?? 0,
+    need: practiceNeeded(id),
+    completions: model.formationCounts[id],
+    // The Hollow silences the Rosetta Stone with every other relic.
+    rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
+  };
+}
+
+/** "+135", "+100 per line", "+350 award": a formation's bonus at a level, as the Ledger prints it. */
+function bonusText(id: FormationId, level: number, rosetta = false): string {
+  const amount = formationBonus(id, level, rosetta);
+  const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
+  return id === 'double' ? `${printed} per line` : printed;
+}
+
+function levelRing(level: number, seed: number): string {
+  return `<span class="level-ring" style="--tilt:${((seed % 5) - 2) * 3}deg">${roman(level)}</span>`;
+}
+
+/** The three seals of a formation's breakthroughs, the ones held pressed in wax. */
+function sealRow(id: FormationId, tier: number, seed: number): string {
+  return `<span class="seals" aria-label="${tier ? `${BREAKTHROUGHS[tier - 1].name}: ×${breakthroughFactor(tier)}` : 'no breakthrough yet'}">${BREAKTHROUGHS.map((def) => `<span class="seal-slot${def.tier <= tier ? ' held' : ''}" title="${def.name} · ×${def.factor} · Mastery ${roman(def.level)}">${breakthroughSeal(def.tier, def.tier <= tier, seed + def.tier)}</span>`).join('')}</span>`;
+}
+
+/** Practice toward the next level: a pip for each completion it takes, inked as they are earned. */
+function practicePips(practice: number, need: number): string {
+  return `<span class="pips" aria-hidden="true">${Array.from({ length: need }, (_, i) => `<i${i < practice ? ' class="on"' : ''}></i>`).join('')}</span>`;
+}
+
+/**
+ * One formation in the Ledger. Its mastery, the bonus that brings and its breakthrough stand largest;
+ * then the practice toward the next level, how often it has been completed, what else the level gives,
+ * its three seals and what the next one asks. An Omen that suppresses mastery is said plainly, with the
+ * level owned beside the level in effect. Resting on the entry says what the next level would bring.
+ */
+function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boolean): string {
+  const def = FORMATION_DEFS[id];
+  const now = standingOf(model, id);
+  const board = BOARD_FORMATIONS.includes(id);
+  const worth = now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
+  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
+  const owned = bonusText(id, now.level, now.rosetta);
+  const factor = now.suppressed ? 1 : now.factor;
+  const next = nextBreakthrough(now.tier);
+  const nextNote = !next
+    ? 'every breakthrough held'
+    : now.level >= next.level
+      ? `${next.name.toLowerCase()} ×${next.factor} ready · $${next.price} in the Workshop`
+      : `${next.name.toLowerCase()} ×${next.factor} at Mastery ${roman(next.level)}`;
+  const retention = board ? '' : `<p class="aside">resonance kept ${standardRetention(now.effective)}%${standardRetention(now.level + 1) > standardRetention(now.level) ? `, ${standardRetention(now.level + 1)}% at ${roman(now.level + 1)}` : ''}</p>`;
+  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${def.name}, mastery ${roman(now.level)}">
+    <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
     <div class="entry-text">
-      <h3>${def.name} ${levelRing(level, index)}</h3>
+      <h3><span class="entry-name">${def.name}</span>${levelRing(now.level, index)}</h3>
+      ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
+      <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
+      <p class="practice">${practicePips(now.practice, now.need)}<span>practice ${now.practice}/${now.need} toward ${roman(now.level + 1)}</span></p>
+      <p class="count">${now.completions ? `completed <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet completed</em>'}</p>
+      ${retention}
+      <p class="aside next-seal">${nextNote}</p>
+      ${note ? `<p class="omen-note">${note}</p>` : ''}
       <p class="rule">${def.requirement}</p>
-      <p class="sum">worth ${bonusText(id, level, model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)))}</p>
-      ${(() => { const note = masteryNote(model.challenge.measure, level); return note ? `<p class="omen-note">${note}</p>` : ''; })()}
-      <p class="count">${count ? tallySvg(count, index) : '<em>not yet</em>'}${count > 40 ? `<span>${count}</span>` : ''}</p>
     </div>
   </article>`;
+}
+
+/** Resting on a Ledger entry: what the next level brings, and what the next breakthrough asks. */
+function formationTip(model: Model, id: FormationId): string {
+  const def = FORMATION_DEFS[id];
+  const now = standingOf(model, id);
+  const board = BOARD_FORMATIONS.includes(id);
+  const lines = [
+    `<p>Mastery ${roman(now.level)} → ${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${board ? ', a separate award' : ''}.</p>`,
+    board ? '' : `<p>Standard resonance retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%.</p>`,
+    `<p class="meta">${now.need - now.practice} more ${now.need - now.practice === 1 ? 'completion' : 'completions'} to reach it; a study adds a level at once and keeps the practice.</p>`,
+  ];
+  const next = nextBreakthrough(now.tier);
+  lines.push(next
+    ? `<p>${next.name}: ×${next.factor} on ${board ? `every ${def.name} award` : `every ${def.name}, stones and bonus alike${id === 'double' ? ', on each line' : ''}`}. Needs Mastery ${roman(next.level)}; $${next.price}.</p>`
+    : `<p>All three breakthroughs held: ×${now.factor}.</p>`);
+  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)}${now.tier ? ` · ${BREAKTHROUGHS[now.tier - 1].name.toLowerCase()} ×${now.factor}` : ''}</div>${lines.join('')}${note ? `<p class="omen-note">${note}</p>` : ''}`;
+}
+
+/** The formation furthest developed, by levels above I and breakthroughs held; none before any is. */
+function foremostOf(model: Model): FormationId | null {
+  let best: FormationId | null = null;
+  let top = 0;
+  for (const id of FORMATION_IDS) {
+    const weight = (model.mastery[id] - 1) + 3 * (model.progress.breakthroughs[id] ?? 0);
+    if (weight > top) {
+      top = weight;
+      best = id;
+    }
+  }
+  return best;
 }
 
 /**
@@ -4252,7 +4416,8 @@ function ledgerEntry(model: Model, id: FormationId, index: number): string {
  * the craft of a single action; the board as a whole. The third page folds out from the second.
  */
 function ledgerMarkup(model: Model): string {
-  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i)).join(''));
+  const foremost = foremostOf(model);
+  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
   return `<div class="notebook gatefold" data-act="sheet">
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
@@ -4261,12 +4426,12 @@ function ledgerMarkup(model: Model): string {
     </div>
     <div class="spine" aria-hidden="true"></div>
     <div class="page middle">
-      <p class="margin-note">one name to a line:<br>the first that fits.</p>
+      <p class="margin-note">practice raises mastery;<br>studies hasten it.</p>
       ${craft}
     </div>
     <div class="fold" aria-hidden="true"></div>
     <div class="page right">
-      <p class="margin-note">studied: worth more.<br>counted: done so far.</p>
+      <p class="margin-note">breakthroughs multiply<br>what it is worth.</p>
       ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
@@ -4302,6 +4467,12 @@ interface WareFacts {
   placard: string;
   /** What you already carry that its own words, or theirs, name: never a judgement of worth. */
   kin?: Kin;
+  /** A plate of its own over the bay, in place of its kind's: an Advanced Study, a Breakthrough. */
+  plate?: { title: string; sub: string };
+  /** A finer kind of ware, for its card's dress: `advanced`, `breakthrough`. */
+  variant?: string;
+  /** Worn where a rarity would be: "advanced", "first breakthrough". Not a rarity. */
+  badge?: string;
 }
 
 /**
@@ -4429,16 +4600,65 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   }
   const item = shop.mastery[offer];
   if (!item) return null;
-  const def = FORMATION_DEFS[item.id];
-  const level = model.mastery[item.id];
-  const rosetta = model.relics.includes('the-rosetta-stone');
+  const card = studyCard(model, item.id, item.type ?? 'study');
   const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
+  const price = card.price ?? 0;
   return {
-    kind, offer, name: def.name, rarity: null,
-    art: `<span class="page-scrap">${formationSketch(item.id, offer + 10)}</span>`,
-    rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.${rosetta && level >= 1 ? ' The Rosetta Stone doubles the rise.' : ''}`,
-    price: PRICES.mastery, sold: item.sold, why: taken ? 'one a visit' : short(PRICES.mastery), verb: 'Buy', placard: 'one a visit',
-    kin: kinOf(model, [def.name]),
+    kind, offer, name: FORMATION_DEFS[item.id].name, rarity: null,
+    art: card.art,
+    rule: card.rule,
+    price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one a visit',
+    kin: kinOf(model, [FORMATION_DEFS[item.id].name]),
+    plate: card.plate,
+    variant: card.variant,
+    badge: card.badge,
+  };
+}
+
+/**
+ * A study-bay card, kept compact: the change in mastery and in bonus, what each completion is now worth
+ * more, and any rise in resonance retention. A breakthrough's card names the multiplier it brings, what
+ * it multiplies and the mastery it asks.
+ */
+function studyCard(model: Model, id: FormationId, kind: StudyKind): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string } {
+  const def = FORMATION_DEFS[id];
+  const level = model.mastery[id];
+  const rosetta = model.relics.includes('the-rosetta-stone');
+  const board = BOARD_FORMATIONS.includes(id);
+  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, model.progress.breakthroughs[id] ?? 0));
+  const seed = hash(id) % 97;
+  if (kind === 'breakthrough') {
+    const next = nextBreakthrough(tier);
+    const factor = breakthroughFactor(tier);
+    const whole = next ? (next.factor === 2 ? 'twice' : next.factor === 3 ? 'three times' : 'four times') : '';
+    const what = board
+      ? `Every ${def.name} award scores ${whole} its normal value.`
+      : `All ${def.name}${id === 'double' ? ' lines' : 's'} score ${whole} their normal direct value${id === 'double' ? ', each line once' : ''}.`;
+    return {
+      art: `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
+      rule: next
+        ? `<span class="study-card"><b class="study-head">${next.name}</b><span class="study-gain">×${factor} → ×${next.factor}</span><span class="study-line">${what}</span><span class="study-line quiet">Mastery ${roman(next.level)} required.</span></span>`
+        : `<span class="study-card"><span class="study-line">Every breakthrough is held.</span></span>`,
+      price: next && level >= next.level ? next.price : null,
+      plate: { title: 'Breakthrough', sub: 'multiplies a formation' },
+      variant: 'breakthrough',
+      badge: next ? next.name.toLowerCase() : 'breakthrough',
+    };
+  }
+  const levels = STUDY_LEVELS[kind];
+  const to = level + levels;
+  const from = formationBonus(id, level, rosetta);
+  const after = formationBonus(id, to, rosetta);
+  const signedNum = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+  const kept = standardRetention(to) - standardRetention(level);
+  const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
+  return {
+    art: `<span class="page-scrap">${formationSketch(id, seed)}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? '<span class="study-line quiet">The Rosetta Stone doubles the bonus.</span>' : ''}</span>`,
+    price: STUDY_PRICES[kind],
+    plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
+    variant: kind === 'advanced' ? 'advanced' : undefined,
+    badge: kind === 'advanced' ? 'advanced' : undefined,
   };
 }
 
@@ -4465,18 +4685,20 @@ const PLATES: Record<WareKind, { title: string; sub: string }> = {
 function bayMarkup(facts: WareFacts, seed: number, index = 0): string {
   const { kind, offer, name, rarity, price, why } = facts;
   const tilt = ((rand(seed)() - 0.5) * 1.8).toFixed(2);
-  const plate = PLATES[kind];
-  const rarityLine = rarity ? `<span class="bay-rarity rarity ${rarity}">${rarityMark(rarity, seed)}<span>${rarity}</span></span>` : '';
+  const plate = facts.plate ?? PLATES[kind];
+  const rarityLine = rarity
+    ? `<span class="bay-rarity rarity ${rarity}">${rarityMark(rarity, seed)}<span>${rarity}</span></span>`
+    : facts.badge ? `<span class="bay-rarity study-badge ${facts.variant ?? ''}"><span>${facts.badge}</span></span>` : '';
   const named = `<p class="bay-name">${name}${rarityLine}</p>`;
   if (facts.sold) {
-    return `<div class="ware bay ${kind}-ware sold" role="listitem" aria-label="${plate.title}: ${name}, sold" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" style="--tt:${tilt}deg">
+    return `<div class="ware bay ${kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''} sold" role="listitem" aria-label="${plate.title}: ${name}, sold" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" style="--tt:${tilt}deg">
       <span class="object" aria-hidden="true"></span>
       <div class="bay-label">${named}<span class="sold-stamp">Sold</span></div>
     </div>`;
   }
   const figure = price === 0 ? 'free' : `$${price}`;
   const refused = why ? ` aria-disabled="true" data-why="${why}"` : '';
-  return `<div class="ware bay ${kind}-ware${why ? ' cannot' : ''}" role="listitem" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}"${rarity ? ` data-rarity="${rarity}"` : ''} style="--tt:${tilt}deg;--i:${index}">
+  return `<div class="ware bay ${kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${why ? ' cannot' : ''}" role="listitem" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}"${rarity ? ` data-rarity="${rarity}"` : ''} style="--tt:${tilt}deg;--i:${index}">
       <span class="object" aria-hidden="true">${facts.art}</span>
       <div class="bay-label">
         ${named}${kinMarkup(facts.kin, seed)}
@@ -4564,8 +4786,8 @@ function denWaresMarkup(model: Model): string {
     ...(shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)),
   ].filter((facts): facts is WareFacts => !!facts);
   const plates = wares.map((facts) => {
-    const plate = PLATES[facts.kind];
-    return `<span class="curio-plate${facts.kind === 'bonus' ? ' omen' : ''}"><b>${plate.title}</b><small>${plate.sub}</small></span>`;
+    const plate = facts.plate ?? PLATES[facts.kind];
+    return `<span class="curio-plate${facts.kind === 'bonus' ? ' omen' : ''}${facts.variant ? ` ${facts.variant}` : ''}"><b>${plate.title}</b><small>${plate.sub}</small></span>`;
   }).join('');
   const bays = wares.map((facts, index) => bayMarkup(facts, seed + index * 13 + facts.offer * 7, index)).join('');
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">

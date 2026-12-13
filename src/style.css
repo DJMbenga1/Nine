@@ -1471,6 +1471,57 @@ svg.tally { height: 20px; }
   border-radius: 48% 52% 46% 54% / 55% 45% 55% 45%;
   transform: rotate(var(--tilt, -4deg));
 }
+/*
+ * A Ledger entry: mastery in its ring, the bonus it brings and the breakthrough's factor stand largest;
+ * practice is a row of pips inked as completions come; the three seals sit under the sketch. The
+ * formation furthest developed carries a gilt rule in the margin.
+ */
+.entry { position: relative; outline: none; }
+.entry:focus-visible { outline: 2px dashed var(--lapis); outline-offset: 4px; }
+.entry-text h3 { justify-content: space-between; }
+.entry-name { flex: 1; min-width: 0; }
+.entry .level-ring { min-width: 50px; height: 40px; font-size: 27px; border-width: 2px; }
+.entry-text p.worth { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.worth .bonus { font-family: var(--figure); font-size: 27px; line-height: 1; color: var(--oxblood); }
+.worth .bonus small { font-family: var(--hand); font-size: 17px; font-weight: 600; }
+.worth .factor {
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1;
+  padding: 2px 7px 1px;
+  color: var(--bone);
+  background: var(--lapis);
+  box-shadow: inset 0 0 0 1px var(--lacquer), 1.5px 2px 0 var(--shade);
+  transform: rotate(-3deg);
+}
+.worth .owned { font-family: var(--hand); font-size: 18px; color: var(--ash); }
+.entry.suppressed .worth .bonus { color: var(--ash); }
+.entry-text p.practice { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 18px; margin-top: 4px; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 9px; height: 9px; border: 1.3px solid var(--lacquer); border-radius: 48% 52% 50% 50%; }
+.pips i.on { background: var(--lacquer); }
+.entry-text p.count { font-size: 18px; min-height: 0; }
+.entry-text p.count b { font-family: var(--figure); font-size: 19px; }
+.entry-text p.aside { font-size: 16.5px; color: var(--umber); }
+.entry-text p.next-seal { color: var(--lapis); }
+.entry-text p.rule { font-size: 14px; color: var(--umber); margin-top: 6px; }
+.seals { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.seal-slot { display: inline-block; line-height: 0; }
+.seal { width: 27px; height: 27px; }
+.seal-slot.held .seal { filter: drop-shadow(1px 1.5px 0 var(--shade)); transform: rotate(-6deg); }
+.entry.foremost::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  background: var(--gilt);
+  box-shadow: 0 0 0 1px var(--lacquer);
+}
+.entry-text p.foremost-note { margin-top: 0; font-size: 17px; color: var(--brass, var(--umber)); transform: rotate(-1.5deg); }
+.tip b.inline { display: inline; font-size: inherit; }
+
 .ribbon {
   position: absolute;
   right: 54px;
@@ -1918,6 +1969,72 @@ svg.tally { height: 20px; }
 .page-scrap::after { content: ""; position: absolute; left: 14%; top: 0; bottom: 0; border-left: 1.5px solid var(--oxblood); opacity: 0.55; }
 .page-scrap .sketch { position: relative; width: 100%; height: 100%; display: block; }
 .page-scrap .sketch path { stroke-width: 1.5; }
+/* A breakthrough's page is sealed: its wax pressed over the corner. */
+.page-scrap.sealed .seal { position: absolute; right: 4%; bottom: 6%; width: 34%; height: auto; transform: rotate(-8deg); filter: drop-shadow(2px 3px 0 var(--shade)); }
+
+/*
+ * A study's card says only what changes: mastery from and to, the bonus from and to, what each
+ * completion is now worth more and any rise in resonance kept. An Advanced Study wears a lapis ribbon;
+ * a Breakthrough an oxblood one with gilt letters, and its label is illuminated with a gilt rule.
+ */
+.study-card { display: grid; gap: 2px; text-align: center; }
+.study-head { display: block; font-family: var(--label); font-weight: 400; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.study-gain { display: block; font-family: var(--figure); font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--oxblood); }
+.study-line { display: block; font-size: 13.5px; line-height: 1.22; }
+.study-line.quiet { color: var(--umber); font-style: italic; }
+.bay-label .study-badge { background-color: var(--lapis); }
+.bay-label .study-badge.breakthrough { background-color: var(--oxblood); color: var(--gilt); }
+.breakthrough-ware .bay-label { box-shadow: 0 0 0 2px var(--gilt), 0 0 0 3px var(--lacquer), 4px 5px 0 var(--shade); }
+.breakthrough-ware .bay-label::after { border-color: rgba(142, 44, 34, 0.55); }
+.breakthrough-ware .study-gain { font-size: 26px; color: var(--lapis); }
+.breakthrough-ware:not(.sold) .object { animation: seal-glint 2600ms ease-in-out infinite; }
+@keyframes seal-glint { 0%, 100% { filter: drop-shadow(5px 7px 0 rgba(23, 18, 13, 0.6)); } 50% { filter: drop-shadow(5px 7px 0 rgba(23, 18, 13, 0.6)) drop-shadow(0 0 8px rgba(236, 208, 138, 0.55)); } }
+.curio-plate.breakthrough { background-color: var(--oxblood); color: var(--gilt); }
+.curio-plate.advanced { background-color: var(--lapis); color: var(--bone); }
+.curio-plate.advanced small, .curio-plate.breakthrough small { color: var(--bone); }
+
+/*
+ * A study just bought: a card over the counter for a moment. A study's bonus is struck through and the
+ * new one written beside it; a breakthrough's seal is pressed first, then its multiplier turns over.
+ */
+.learned {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 40;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 260px;
+  padding: 14px 26px 12px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  color: var(--lacquer);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--bone), inset 0 0 0 5px var(--lapis), 6px 8px 0 var(--shade);
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  pointer-events: none;
+  animation: learned-in 2200ms ease forwards;
+}
+.learned p { margin: 0; text-align: center; }
+.learned-name { font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; text-transform: uppercase; }
+.learned-head { font-family: var(--label); font-size: 15px; letter-spacing: 0.08em; color: var(--lapis); }
+.learned-change { display: flex; align-items: baseline; gap: 10px; font-family: var(--figure); font-weight: 700; }
+.learned-change s { font-size: 20px; color: var(--ash); }
+.learned-change .arrow { font-size: 18px; color: var(--umber); }
+.learned-change b { font-size: 30px; color: var(--oxblood); animation: learned-write 700ms ease 300ms both; }
+.learned-note { font-family: var(--hand); font-weight: 600; font-size: 18px; color: var(--umber); }
+.learned.breakthrough {
+  animation-duration: 2900ms;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--bone), inset 0 0 0 6px var(--gilt), 0 0 0 2px var(--oxblood), 6px 8px 0 var(--shade), 0 0 40px 8px rgba(236, 208, 138, 0.45);
+}
+.learned.breakthrough .learned-head { color: var(--oxblood); }
+.learned.breakthrough .learned-change b { font-family: var(--display); font-size: 40px; color: var(--lapis); animation: learned-turn 800ms cubic-bezier(0.3, 1.6, 0.5, 1) 650ms both; }
+.learned-seal { width: 64px; height: 64px; margin-bottom: 2px; animation: learned-press 600ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.learned-seal .seal { width: 100%; height: 100%; }
+@keyframes learned-in { 0% { opacity: 0; transform: translate(-50%, -40%) rotate(-4deg) scale(0.92); } 10% { opacity: 1; transform: translate(-50%, -50%) rotate(-1.2deg) scale(1); } 86% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -56%) rotate(-1.2deg); } }
+@keyframes learned-write { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes learned-turn { 0% { opacity: 0; transform: rotateX(90deg) scale(1.4); } 100% { opacity: 1; transform: none; } }
+@keyframes learned-press { 0% { opacity: 0; transform: scale(1.8) rotate(-20deg); } 70% { opacity: 1; transform: scale(0.94) rotate(-6deg); } 100% { transform: scale(1) rotate(-6deg); filter: drop-shadow(0 0 10px rgba(236, 208, 138, 0.8)); } }
 /*
  * Each ware's label is a specimen card pinned to the felt, as in an old cabinet of curiosities: bone
  * paper inside a printed double rule, a brass pin at its head, the name in capitals, the rarity as the
@@ -3772,6 +3889,92 @@ body.debug-on .den-side { right: 276px; }
 .mill.current .lamp { stroke: var(--gilt); stroke-width: 0.55; stroke-dasharray: 4 3; animation: march 520ms steps(6) 1; }
 .mill.sympathy .lamp { stroke: var(--gilt); stroke-width: 0.3; stroke-dasharray: 0.6 4; animation: march 700ms steps(7) 1; }
 .mill.forming .lamp { stroke: var(--bone); stroke-width: 0.32; stroke-dasharray: 0.8 2.6; opacity: 0.75; animation: march 1300ms steps(6) 1; }
+
+/*
+ * Each formation's own figure on the grooves as it scores, one-shot like the rest. A Simple Mill pulses
+ * once. A Linked Mill's light runs on into the mills it touches. A Restoration flickers, then rekindles.
+ * A Double Mill's lines flare together. An Exchange drains the line abandoned into the line made. A
+ * Bridge lights the two mills it joined, then itself. Spectrum's lines converge in their own colours;
+ * Equilibrium's three pulse in step; a Perfect Ring's light runs the whole circuit.
+ */
+.mill[class*="fig-"] .lamp { stroke-linecap: round; }
+.mill.fig-simple .lamp { stroke: var(--gilt); stroke-width: 0.9; animation: fig-pulse 700ms ease-out 1; }
+.mill.fig-linked .lamp { stroke: var(--gilt); stroke-width: 0.55; stroke-dasharray: 2.4 1.6; animation: march 500ms steps(5) 2; }
+.mill.fig-linked-from .lamp { stroke: var(--gilt); stroke-width: 0.45; stroke-dasharray: 1 3; animation: march 600ms steps(6) 1 300ms both; }
+.mill.fig-restoration .lamp { stroke: var(--gilt); stroke-width: 0.8; animation: fig-rekindle 950ms ease-out 1; }
+.mill.fig-double .lamp { stroke: var(--bone); stroke-width: 1; animation: fig-flare 800ms ease-out 1; }
+.mill.fig-double .groove { stroke-width: 1.45; }
+.mill.fig-exchange-from .lamp { stroke: var(--ash); stroke-width: 0.6; stroke-dasharray: 3 3; animation: fig-drain 700ms ease-in 1 forwards; }
+.mill.fig-exchange .lamp { stroke: var(--gilt); stroke-width: 0.7; stroke-dasharray: 3 3; animation: fig-fill 800ms ease-out 1 250ms both; }
+.mill.fig-bridge-from .lamp { stroke: var(--gilt); stroke-width: 0.7; animation: fig-pulse 600ms ease-out 1; }
+.mill.fig-bridge .lamp { stroke: var(--bone); stroke-width: 0.85; animation: fig-pulse 700ms ease-out 1 300ms both; }
+.mill.fig-spectrum .lamp { stroke: var(--gilt); stroke-width: 0.8; animation: fig-converge 1200ms ease-in-out 1; }
+.mill.fig-spectrum.glow.red .lamp { stroke: #e9a79c; }
+.mill.fig-spectrum.glow.blue .lamp { stroke: #b9cbe6; }
+.mill.fig-spectrum.glow.green .lamp { stroke: #b5d8c6; }
+.mill.fig-equilibrium .lamp { stroke: var(--gilt); stroke-width: 0.75; animation: fig-pulse 400ms ease-out 3; }
+.mill.fig-perfect-ring .lamp { stroke: var(--bone); stroke-width: 0.75; stroke-dasharray: 6 18; animation: fig-circuit 1400ms linear 1; }
+@keyframes fig-pulse { 0% { opacity: 0; stroke-width: 0.3; } 35% { opacity: 1; stroke-width: 1.3; } 100% { opacity: 0.1; stroke-width: 0.5; } }
+@keyframes fig-rekindle { 0% { opacity: 0.2; } 15% { opacity: 0.8; } 25% { opacity: 0.1; } 40% { opacity: 0.6; } 55% { opacity: 0.2; } 75% { opacity: 1; stroke-width: 1.2; } 100% { opacity: 0.15; } }
+@keyframes fig-flare { 0% { opacity: 0; stroke-width: 0.4; } 25% { opacity: 1; stroke-width: 1.7; } 100% { opacity: 0.1; stroke-width: 0.6; } }
+@keyframes fig-drain { from { opacity: 0.9; stroke-dashoffset: 0; } to { opacity: 0; stroke-dashoffset: -12; } }
+@keyframes fig-fill { from { opacity: 0; stroke-dashoffset: 12; } 60% { opacity: 1; } to { opacity: 0.2; stroke-dashoffset: 0; } }
+@keyframes fig-converge { 0% { opacity: 0; stroke-dasharray: 0.5 4; } 60% { opacity: 1; stroke-dasharray: 3 1; } 100% { opacity: 0.2; stroke-dasharray: 8 0; } }
+@keyframes fig-circuit { from { stroke-dashoffset: 24; opacity: 1; } 85% { opacity: 1; } to { stroke-dashoffset: -24; opacity: 0; } }
+
+/* The formation's mastery, bonus and breakthrough, small beneath its banner. */
+.banner .shout { display: block; }
+.banner-note {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--label);
+  font-size: clamp(10px, calc(var(--face) * 0.021), 13px);
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.banner-note[hidden] { display: none; }
+
+/*
+ * What an action taught: practice is a pencilled note in the margin, quiet; a level reached is a lapis
+ * plate with gilt letters, held a moment longer. A breakthrough on a line is a sealed figure.
+ */
+.float.practice {
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--bone);
+  opacity: 0.92;
+  text-shadow: 1px 0 0 var(--lacquer), -1px 0 0 var(--lacquer), 0 1px 0 var(--lacquer), 0 -1px 0 var(--lacquer);
+  animation: pin var(--life, 1700ms) ease forwards;
+}
+.float.mastery-up {
+  padding: 6px 18px 7px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: var(--bone);
+  background-color: var(--lapis);
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px var(--lapis), inset 0 0 0 4px var(--gilt), 2px 3px 0 var(--shade);
+  animation: pin var(--life, 2600ms) ease forwards;
+}
+.float.mastery-up::first-line { font-size: 20px; letter-spacing: 0.16em; color: var(--gilt); }
+.float.breakthrough {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: var(--gilt);
+  text-shadow: 1.5px 0 0 var(--oxblood), -1.5px 0 0 var(--oxblood), 0 1.5px 0 var(--oxblood), 0 -1.5px 0 var(--oxblood), 2px 3px 0 var(--lacquer);
+  animation: rise-big var(--life, 1300ms) cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+/* The Ledger's key, a moment after an action taught something: its gilt warms, once. */
+.book-key.taught { animation: ledger-taught 1300ms ease-out 1; box-shadow: 0 0 0 2px var(--gilt), 0 0 14px 2px rgba(214, 178, 96, 0.55); }
+@keyframes ledger-taught { 0% { box-shadow: 0 0 0 0 var(--gilt); } 30% { box-shadow: 0 0 0 3px var(--gilt), 0 0 22px 6px rgba(214, 178, 96, 0.7); } 100% { box-shadow: 0 0 0 2px var(--gilt), 0 0 14px 2px rgba(214, 178, 96, 0.55); } }
 /* In a forecast, a line reached by resonance rather than closed directly: a dashed groove, never marching. */
 .mill.echo .groove { stroke: var(--brass); stroke-width: 0.78; stroke-dasharray: 1.3 1.3; }
 .mill.echo .lamp { stroke: var(--bone); stroke-width: 0.22; stroke-dasharray: 0.4 2.2; }

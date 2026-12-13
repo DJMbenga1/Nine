@@ -1,3 +1,4 @@
+import { practiceFrom } from '../src/game/mastery';
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '../src/game/board';
 import { PACT_FORMATIONS, ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from '../src/game/defs';
@@ -206,15 +207,22 @@ describe('the reckoning', () => {
         motion: { kind: 'place', stoneId: entries[0][1].id, to: entries[0][0] },
       };
     };
+    // The Pact's action as the rules report it: practice for what it completed, then the Pact's grants.
+    const pacted = (() => {
+      const played = result([
+        [0, piece('r1')], [1, piece('r2')], [2, piece('r3')],
+        [8, piece('b1', { color: 'blue' })], [9, piece('b2', { color: 'blue' })], [10, piece('b3', { color: 'blue' })],
+        [16, piece('g1', { color: 'green' })], [17, piece('g2', { color: 'green' })], [18, piece('g3', { color: 'green' })],
+      ], { relics: ['threefold-pact'], previousCompleted: [0, 4], mastery: { simple: 4, double: 2, linked: 2, restoration: 3 } });
+      const levels = { simple: 4, double: 2, linked: 2, restoration: 3 } as const;
+      return {
+        ...played,
+        practice: practiceFrom(shell, played.score),
+        granted: PACT_FORMATIONS.map((id) => ({ id, from: levels[id as keyof typeof levels], to: levels[id as keyof typeof levels] + 1, relic: 'threefold-pact' as const })),
+      };
+    })();
     const cases: { result: ActionResult; kinds: Beat['kind'][] }[] = [
-      {
-        result: result([
-          [0, piece('r1')], [1, piece('r2')], [2, piece('r3')],
-          [8, piece('b1', { color: 'blue' })], [9, piece('b2', { color: 'blue' })], [10, piece('b3', { color: 'blue' })],
-          [16, piece('g1', { color: 'green' })], [17, piece('g2', { color: 'green' })], [18, piece('g3', { color: 'green' })],
-        ], { relics: ['threefold-pact'], previousCompleted: [0, 4], mastery: { simple: 4, double: 2, linked: 2, restoration: 3 } }),
-        kinds: ['formation', 'mastery'],
-      },
+      { result: pacted, kinds: ['formation', 'mastery'] },
       {
         result: result([[0, piece('a')], [1, piece('b')], [2, piece('c')]], { relics: ['the-ninth-bell'], finalAction: true }),
         kinds: ['mill'],
@@ -245,9 +253,15 @@ describe('the reckoning', () => {
     // The Long Road's points are shown, kept apart from the resonance they ride on.
     const road = reckon(cases[2].result).find((beat) => beat.kind === 'resonance');
     expect(road && road.kind === 'resonance' ? road.road : 0n).toBe(60n);
-    // The Threefold Pact's beat names the four formations it raises: Simple, Double, Linked, Restoration.
-    const pact = reckon(cases[0].result).find((beat) => beat.kind === 'mastery');
-    expect(pact).toEqual({ kind: 'mastery', formations: [...PACT_FORMATIONS], relics: ['threefold-pact'] });
+    // What the action taught comes last: the practice it earned, then the four levels the Threefold
+    // Pact raises (Simple, Double, Linked, Restoration), with the Pact lit.
+    const taught = reckon(cases[0].result);
+    const pact = taught[taught.length - 1];
+    expect(pact.kind).toBe('mastery');
+    expect(pact.kind === 'mastery' ? pact.granted.map((entry) => entry.id) : []).toEqual([...PACT_FORMATIONS]);
+    expect(pact.kind === 'mastery' ? pact.practice.map((gain) => gain.id) : []).toEqual(['simple', 'spectrum', 'equilibrium']);
+    expect(pact.relics).toEqual(['threefold-pact']);
+    expect(pointsOf(pact)).toBe(0n);
     // The Ninth Bell has no beat of its own: it is the ×4 on the mill it rang for, 30 × 4.
     const bell = reckon(cases[1].result);
     expect(bell.map((beat) => beat.kind)).toEqual(['mill']);

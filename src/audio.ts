@@ -588,6 +588,15 @@ export interface Sounds {
    * Equilibrium: three strings, left, centre and right, struck evenly and let ring.
    */
   figure(kind: 'exchange' | 'bridge' | 'equilibrium'): void;
+  /** Practice earned toward a formation's next level: a pencil tick in the margin, barely there. */
+  practice(): void;
+  /** A formation's mastery rose: a page, then a rising figure, a step longer for each level. */
+  mastery(levels: number): void;
+  /**
+   * A breakthrough: a seal pressed into wax and the brass opening, fuller with each tier. `scoring`
+   * is its beat on a line, quieter than the purchase.
+   */
+  breakthrough(tier: number, scoring?: boolean): void;
 }
 
 export function createSounds(muted: () => boolean): Sounds {
@@ -795,6 +804,32 @@ export function createSounds(muted: () => boolean): Sounds {
         tine(ctx, pitch(4, -1), 0, { gain: 0.03, decay: 0.7 });
         tine(ctx, pitch(7, -1), 0.09, { gain: 0.032, decay: 1 });
         noise(ctx, 0.16, 0.01, 0.04, 'bandpass', 2800, 2600, 3);
+      });
+    },
+    practice() {
+      play((ctx) => {
+        noise(ctx, 0, 0.012, 0.022, 'bandpass', 3200, 2800, 3);
+        tine(ctx, pitch(11, -1), 0.02, { gain: 0.011, decay: 0.35 });
+      });
+    },
+    mastery(levels) {
+      play((ctx) => {
+        noise(ctx, 0, 0.14, 0.032, 'bandpass', 1800, 4200, 0.9);
+        const steps = [0, 4, 7, 11, 14];
+        const n = Math.min(steps.length, 2 + Math.max(1, levels));
+        for (let i = 0; i < n; i++) tine(ctx, pitch(steps[i], -1), 0.1 + i * 0.09, { gain: 0.03, decay: 0.9 + i * 0.12 });
+      });
+    },
+    breakthrough(tier, scoring = false) {
+      play((ctx) => {
+        const t = Math.min(3, Math.max(1, Math.floor(tier)));
+        const soft = scoring ? 0.6 : 1;
+        thunk(ctx, 0, 120, 0.07 * soft);
+        noise(ctx, 0.02, 0.2, 0.045 * soft, 'lowpass', 700, 500, 0.8);
+        const chord = [[0, 4, 7], [0, 4, 7, 11], [0, 4, 7, 11, 14]][t - 1];
+        chord.forEach((step, i) => tine(ctx, pitch(step), 0.2 + i * 0.07, { gain: 0.034 * soft, decay: 1.2 + t * 0.15 }));
+        if (!scoring) strum(ctx, CHORDS[0].notes, 0.46, 0.026 + t * 0.004, true, 0.06);
+        harmonic(ctx, midi(D3 + 24 + t * 7), 0.55, 0.022 * soft, 2 + t * 0.3);
       });
     },
     sparkle() {

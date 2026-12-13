@@ -3,7 +3,8 @@
  * used, what was bought after it), kept as the table is painted and copied from the closing record
  * as a Markdown table. It reads the rules' state and never changes it.
  */
-import { BALANCE, ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, SERVICE_DEFS, STONE_DEFS, balanceId } from './game/defs';
+import { BALANCE, BREAKTHROUGHS, ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, SERVICE_DEFS, STONE_DEFS, balanceId } from './game/defs';
+import { breakthroughTier } from './game/mastery';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
@@ -102,7 +103,17 @@ export function wareLabel(state: GameState, kind: 'relic' | 'bonus' | 'stone' | 
     return stone ? `${stone.color} ${INTRINSIC_DEFS[stone.intrinsic ?? 'stone'].name}` : 'a stone';
   }
   if (kind === 'engraving') return `${ENGRAVING_DEFS[shop.engravings[offer]?.id]?.name ?? 'an'} engraving`;
-  if (kind === 'mastery') return `${FORMATION_DEFS[shop.mastery[offer]?.id]?.name ?? 'a'} study`;
+  if (kind === 'mastery') {
+    const study = shop.mastery[offer];
+    const name = FORMATION_DEFS[study?.id]?.name ?? 'a formation';
+    if (study?.type === 'advanced') return `${name} advanced study`;
+    if (study?.type === 'breakthrough') {
+      // Read once bought: the tier held is the one just taken.
+      const tier = breakthroughTier(state, study.id) + (study.sold ? 0 : 1);
+      return `${name} ${(BREAKTHROUGHS[tier - 1]?.name ?? 'breakthrough').toLowerCase()}`;
+    }
+    return `${name} study`;
+  }
   return SERVICE_DEFS[shop.services[offer]?.id]?.name ?? 'a service';
 }
 

@@ -16,7 +16,7 @@ import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Sett
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic } from './music';
 import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
-import { AUSPICE_DEFS, BALANCE_PRESETS, RELIC_DEFS, FORMATION_DEFS, actionsForRound, enhancementsOf, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
@@ -65,7 +65,7 @@ import {
   upgradeStone,
 } from './game/game';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, isSevered, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
@@ -76,7 +76,8 @@ import { crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, rememb
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
-import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type Reckoned } from './reckoning';
+import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
+import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
@@ -128,6 +129,10 @@ interface Session {
   hot: string | null;
   pop: string | null;
   banner: string | null;
+  /** Under the banner: the formation's mastery, its bonus and its breakthrough, as the line scored. */
+  bannerNote: string | null;
+  /** The Ledger's key glows until then: the action just played taught something. */
+  ledgerGlowUntil: number;
   lit: number[];
   dragEndedAt: number;
   shake: boolean;
@@ -228,6 +233,8 @@ const session: Session = {
   hot: null,
   pop: null,
   banner: null,
+  bannerNote: null,
+  ledgerGlowUntil: 0,
   lit: [],
   dragEndedAt: 0,
   shake: false,
@@ -472,6 +479,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!result.ok) return;
     session.game = result.state;
     sold('mastery', offer);
+    announceStudy(game, result.state, offer);
   },
   endRound() {
     const game = session.game;
@@ -1288,7 +1296,8 @@ async function playAction(result: ActionResult) {
     session.hurryHint = !brief() && lengthOf(beats) >= 10;
   }
 
-  for (const beat of beats) await playBeat(beat, at);
+  // What the action taught is said once it has resolved, after the counter (below).
+  for (const beat of beats) if (beat.kind !== 'mastery') await playBeat(beat, at);
   payPluck();
   // A link that carried the chain past three ends the action on a cadence, not a cut.
   if (links > 0 && session.chain >= 3) {
@@ -1318,6 +1327,8 @@ async function playAction(result: ActionResult) {
   // hurried, rolled once from wherever it stood. Either way it ends on the exact score.
   await settleCounter(at.cursor, !!result.outcome);
   if (at.cursor !== settled) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
+  const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
+  if (taught) await playMastery(taught);
 
   if (result.outcome === 'win') {
     sound.win(strain.tier);
@@ -1650,9 +1661,11 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'mill': {
       await connect([beat.millId], beat.color, at.tier);
       session.banner = beat.shout;
+      session.bannerNote = masteryLine(beat.mastery, beat.bonus, beat.breakthrough, beat.formation === 'double');
       session.shake = beat.formation === 'double';
       // A Bridge lights the two mills it joined; an Exchange, the line the stone left, gap and all.
       session.glow = [beat.millId, ...beat.joins, ...beat.leaves].map((id) => ({ id, color: beat.color }));
+      if (!quick) figureOf(beat, at);
       if (!quick && (beat.formation === 'exchange' || beat.formation === 'bridge')) sound.figure(beat.formation);
       session.lit = [...new Set(beat.hits.map((hit) => hit.position))];
       paint();
@@ -1679,8 +1692,9 @@ async function playBeat(beat: Beat, at: Playback) {
       const own = beatLevel(beat.points, at);
       const tone = own >= 4 ? 'surge' : 'gold';
       // A notable line works its multipliers out where it stands: subtotal, each factor, the new value.
+      // A breakthrough always does: it is the formation's own beat.
       const steps = cascadeOf(beat);
-      const cascade = !quick && at.level >= 3 && steps.length > 1;
+      const cascade = !quick && steps.length > 1 && (at.level >= 3 || beat.breakthrough > 1);
       const flats = flatsText(beat);
       const mults = cascade ? '' : multipliersLabel(beat);
       if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, 'detail');
@@ -1700,15 +1714,38 @@ async function playBeat(beat: Beat, at: Playback) {
       const lines = ring ? [...ring] : balanced ? [...balanced] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
       await connect(lines, color, at.tier);
       session.banner = FORMATION_DEFS[beat.id].shout;
+      session.bannerNote = masteryLine(beat.mastery, Number(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
+      if (!quick) {
+        view.figure(beat.id, lines);
+        if (ring) sound.flourish(4);
+      }
+      // Spectrum gathers every standing line, each in its own colour, toward the one just made.
+      if (beat.id === 'spectrum') {
+        const shown = at.result.score?.highlight ?? [];
+        if (shown.length) {
+          session.glow = shown.map((line) => ({ id: line.millId, color: line.color }));
+          lines.splice(0, lines.length, ...shown.map((line) => line.millId));
+        }
+      }
       // Equilibrium lights its three lines, each in its own color.
       if (balanced) {
         const shown = at.result.score?.highlight ?? [];
         session.glow = balanced.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
       }
       if (quick) gist(at, beat.name, beat.points);
-      else {
+      else if (beat.breakthrough > 1) {
+        // The award, then its breakthrough as a beat of its own.
+        view.floatAt(50, 38, `${beat.name} +${pts(beat.base)}`, 'surge');
+        view.jolt(at.level >= 5 ? 0.8 : 0.45);
+        sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
+        paint();
+        await pace(260 * scale);
+        view.floatAt(50, 30, `Breakthrough ×${beat.breakthrough}  +${pts(beat.points)}`, 'breakthrough', 1500);
+        view.notes(noteKindOf(Math.max(4, at.level) as Level), 6);
+        sound.breakthrough(beat.breakthrough - 1, true);
+      } else {
         view.floatAt(50, 38, `${beat.name} +${pts(beat.points)}`, 'surge');
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
@@ -1813,13 +1850,9 @@ async function playBeat(beat: Beat, at: Playback) {
       await pace(240);
       return;
     }
-    case 'mastery': {
-      view.floatAt(50, 56, beat.formations.includes('bridge') ? 'Bridge mastery +1' : 'Simple, Double, Linked and Restoration studied', 'mastery', 1800);
-      if (!quick) sound.page();
-      paint();
-      await pace(240);
+    case 'mastery':
+      // Played on its own once the action has resolved (`playMastery`).
       return;
-    }
     case 'money': {
       if (!quick && beat.gains.length <= 8) {
         for (const gain of beat.gains) {
@@ -1949,13 +1982,99 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     if (big) await pace(at.level >= 5 ? 150 : 90);
     if (step.relic) view.tether(step.relic, center.x, center.y + 7);
     figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1);
-    sound.multiply(step.factor, i - 1, at.level);
+    if (step.breakthrough) {
+      // The formation's own secret: named above the figure, with its seal.
+      view.floatAt(center.x, center.y - 4, `${step.label} ${step.mark}`, 'breakthrough', 1300);
+      sound.breakthrough(step.factor - 1, true);
+      await pace(120);
+    } else sound.multiply(step.factor, i - 1, at.level);
     await figure.roll(steps[i - 1].value, step.value, brief() ? 0 : Math.round(roll * quicken(i - 1)));
   }
   // Hurried part-way, the figure is struck once with the line's own total.
   const last = steps[steps.length - 1].value;
   await figure.roll(last, last, 0);
   figure.release(tone, 900);
+}
+
+/**
+ * What an action taught, once it has resolved: a quiet tick for practice earned, and for a level
+ * reached (by practice or a relic's grant) a larger "Mastery increased" with the bonus it brings.
+ * Several formations are said together in one float. The Ledger's key glows a moment after.
+ */
+async function playMastery(beat: MasteryBeat) {
+  const rosetta = !!session.game?.relics.includes('the-rosetta-stone');
+  const rises = new Map<FormationId, { from: number; to: number; relics: RelicId[] }>();
+  for (const gain of beat.practice) if (gain.to > gain.from) rises.set(gain.id, { from: gain.from, to: gain.to, relics: [] });
+  for (const grant of beat.granted) {
+    const held = rises.get(grant.id);
+    if (held) rises.set(grant.id, { from: held.from, to: Math.max(held.to, grant.to), relics: [...held.relics, grant.relic] });
+    else rises.set(grant.id, { from: grant.from, to: grant.to, relics: [grant.relic] });
+  }
+  const ticks = beat.practice.filter((gain) => gain.to === gain.from);
+  session.ledgerGlowUntil = performance.now() + (rises.size ? 2600 : 1400);
+  later(() => paint(), rises.size ? 2650 : 1450);
+  if (beat.relics.length) session.flash = beat.relics;
+  if (rises.size) {
+    const lines = [...rises].map(([id, rise]) => {
+      const bonus = `${signed(formationBonus(id, rise.from, rosetta))} → ${signed(formationBonus(id, rise.to, rosetta))}${id === 'double' ? ' per line' : ''}`;
+      const by = rise.relics.length ? ` · ${[...new Set(rise.relics)].map((relic) => RELIC_DEFS[relic].name).join(', ')}` : '';
+      return `${FORMATION_DEFS[id].name} ${roman(rise.from)} → ${roman(rise.to)} · ${bonus}${by}`;
+    });
+    view.floatAt(50, 44, `MASTERY INCREASED\n${lines.join('\n')}`, 'mastery-up', 2600);
+    sound.mastery([...rises.values()].reduce((sum, rise) => sum + rise.to - rise.from, 0));
+  }
+  if (ticks.length) {
+    const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}`);
+    view.floatAt(50, rises.size ? 64 : 60, lines.join('\n'), 'practice', 1700);
+    if (!rises.size) sound.practice();
+  }
+  paint();
+  await pace(rises.size ? 560 : 140);
+}
+
+/**
+ * The line beneath a formation's banner: the mastery it was played at, the bonus that brought and its
+ * breakthrough. Empty when the action does not say.
+ */
+function masteryLine(level: number | null, bonus: number, breakthrough: number, perLine: boolean): string | null {
+  if (level == null) return breakthrough > 1 ? `Breakthrough ×${breakthrough}` : null;
+  const parts = [`Mastery ${roman(level)}`];
+  if (bonus !== 0) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
+  if (breakthrough > 1) parts.push(`Breakthrough ×${breakthrough}`);
+  return parts.join(' · ');
+}
+
+function signed(amount: number): string {
+  return amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
+}
+
+/**
+ * A formation's own figure on the grooves: a Simple Mill pulses; a Linked Mill's light runs into the
+ * mills it touches; a Restoration rekindles; a Double Mill lights both lines at once; an Exchange
+ * carries light from the line abandoned to the line made; a Bridge lights the two mills it joined.
+ */
+function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
+  const fresh = at.result.score?.mills.map((mill) => mill.millId) ?? [beat.millId];
+  switch (beat.formation) {
+    case 'double':
+      view.figure('double', fresh);
+      return;
+    case 'linked': {
+      const line = at.board.mills[beat.millId];
+      const touching = (at.result.state.completedMills ?? [])
+        .filter((id) => !fresh.includes(id) && at.board.mills[id]?.some((pos) => line.includes(pos)));
+      view.figure('linked', [beat.millId], touching);
+      return;
+    }
+    case 'exchange':
+      view.figure('exchange', [beat.millId], beat.leaves);
+      return;
+    case 'bridge':
+      view.figure('bridge', [beat.millId], beat.joins);
+      return;
+    default:
+      view.figure(beat.formation, [beat.millId]);
+  }
 }
 
 /** Played briefly: an effect beyond the lines joins the one summary said at the end. */
@@ -1987,7 +2106,7 @@ function multipliersLabel(beat: Extract<Beat, { kind: 'mill' }>): string {
 }
 
 function roman(n: number): string {
-  const table: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  const table: [number, string][] = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   let out = '';
   let left = Math.max(0, Math.floor(n));
   for (const [value, mark] of table) {
@@ -2135,7 +2254,9 @@ function sold(kind: WareKind, offer: number) {
   if (relic) later(() => sound.acquire(RELIC_DEFS[relic].rarity), 140);
   else if (stone) later(() => sound.acquire(stone.rarity ?? rarityOf(intrinsicOf(stone))), 140);
   else {
-    const work: ServiceSound | null = kind === 'mastery' ? 'study' : kind === 'engraving' ? 'inscribe' : kind === 'stone' ? 'stone'
+    // A breakthrough is answered by its own seal (`announceStudy`), not the page of a study.
+    const breakthrough = kind === 'mastery' && game?.shop?.mastery[offer]?.type === 'breakthrough';
+    const work: ServiceSound | null = breakthrough ? null : kind === 'mastery' ? 'study' : kind === 'engraving' ? 'inscribe' : kind === 'stone' ? 'stone'
       : kind === 'service' ? (serviceSound(game?.shop?.services[offer]?.id) ?? null) : null;
     if (work) later(() => sound.service(work), 140);
   }
@@ -2150,6 +2271,51 @@ function sold(kind: WareKind, offer: number) {
     // Not every purchase needs a word: browsing should stay quiet.
     later(() => speak(voice.line('bought'), 1900), 420);
   }
+}
+
+/**
+ * A study or breakthrough bought: a brief card over the counter. A study shows the level and bonus it
+ * brought and that the practice already earned is kept; a breakthrough presses its seal and turns the
+ * formation's multiplier over, with a fuller sound.
+ */
+function announceStudy(before: GameState, after: GameState, offer: number) {
+  const item = before.shop?.mastery[offer];
+  if (!item) return;
+  const id = item.id;
+  const name = FORMATION_DEFS[id].name;
+  const kind = item.type ?? 'study';
+  if (kind === 'breakthrough') {
+    const was = progressOf(before).breakthroughs[id];
+    const now = progressOf(after).breakthroughs[id];
+    const factor = breakthroughFactor(now);
+    const board = BOARD_FORMATIONS.includes(id);
+    later(() => {
+      view.learned({
+        kind, name, tier: now,
+        head: BREAKTHROUGHS[now - 1]?.name ?? 'Breakthrough',
+        from: `×${breakthroughFactor(was)}`,
+        to: `×${factor}`,
+        note: board ? `Every ${name} award ×${factor}` : `Every ${name}${id === 'double' ? ' line' : ''} ×${factor}, stones and bonus alike`,
+      });
+      sound.breakthrough(now);
+    }, 220);
+    return;
+  }
+  const rosetta = before.relics.includes('the-rosetta-stone');
+  const from = before.mastery[id];
+  const to = after.mastery[id];
+  const progress = progressOf(after);
+  const need = practiceNeeded(id);
+  later(() => {
+    view.learned({
+      kind, name,
+      head: `Mastery ${roman(from)} → ${roman(to)}`,
+      from: signed(formationBonus(id, from, rosetta)),
+      to: `${signed(formationBonus(id, to, rosetta))}${id === 'double' ? ' a line' : ''}`,
+      note: `practice kept · ${progress.practice[id]}/${need} toward ${roman(to + 1)}`,
+    });
+    if (kind === 'advanced') later(() => sound.mastery(STUDY_LEVELS.advanced), 120);
+  }, 220);
 }
 
 /** A Workshop service's own sound. The cull is the snatch alone. */
@@ -2286,6 +2452,9 @@ function present(): Model {
     flash: session.flash,
     flashMajor: session.flashMajor,
     banner: session.banner,
+    bannerNote: session.bannerNote,
+    ledgerGlow: performance.now() < session.ledgerGlowUntil,
+    progress: progressOf(game ?? { mastery: emptyFormationLevels(1) }),
     shake: session.shake,
     animating: session.animating,
     phase,
@@ -2448,9 +2617,11 @@ function forecastOf(score: ActionScore, game: GameState, pos: number): NonNullab
   const target = toBig(game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
   const names = forecastLabel(score, game).split('\n').filter(Boolean);
-  // A notable action names itself first, drawn as a heading, instead of in the list below it.
-  const headline = level >= 4 && names.length ? names[0] : null;
-  const label = (headline ? names.slice(1) : names).join('\n');
+  // A notable action names itself first, drawn as a heading, instead of in the list below it; the
+  // mastery, bonus and breakthrough it is played at stay in the list.
+  const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
+  const details = headline ? names[0].slice(headline.length + 3) : '';
+  const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
   const factors = new Set<number>();
   for (const mill of score.mills) for (const mult of mill.multipliers) if (mult.factor > 1) factors.add(mult.factor);
   const mults = level >= 4 ? [...factors].sort((a, b) => b - a).slice(0, 3).map((factor) => `×${factor}`) : [];
@@ -2471,8 +2642,30 @@ function attemptBest(kept: MeasureRecord, game: GameState): boolean {
 }
 
 function forecastLabel(score: ActionScore, game: GameState): string {
-  const names = [...new Set(score.mills.map((mill) => mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name))];
-  for (const award of score.achievements) names.push(FORMATION_DEFS[award.id].name);
+  // Each formation with the mastery it would be played at, its bonus and its breakthrough, as the rules
+  // read them now: "Restoration · Mastery III +95 ×2".
+  const measure = measureOf(game);
+  const silenced = !!suppressionFor(measure).formations;
+  const levels = formationLevels(game.mastery, 1);
+  const describe = (name: string, id: FormationId, bonus: number, breakthrough: number, perLine: boolean) => {
+    const parts = [`Mastery ${roman(silenced ? 1 : levels[id])}`];
+    if (bonus !== 0) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
+    if (breakthrough > 1) parts.push(`×${breakthrough}`);
+    return `${name} · ${parts.join(' ')}`;
+  };
+  const named = new Set<string>();
+  const names: string[] = [];
+  for (const mill of score.mills) {
+    const name = mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name;
+    if (named.has(name)) continue;
+    named.add(name);
+    const bonus = mill.flats.find((flat) => flat.label === name)?.amount ?? 0;
+    const breakthrough = mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1;
+    names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double'));
+  }
+  for (const award of score.achievements) {
+    names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.base ?? award.points, award.breakthrough ?? 1, false));
+  }
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${score.instrument.bonus}`);
   if (score.instrument.note) names.push(score.instrument.note);
   const copies = new Set<string>();
@@ -2487,8 +2680,11 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   if (score.removed.length > 0) names.push('Ember leaves the board');
   const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
   if (resonance > 0) names.push(`Resonance +${resonance}`);
+  // A level this action would reach, from the next action on. Read only: nothing is practised yet.
+  for (const gain of practiceFrom(game, score)) {
+    if (gain.to > gain.from) names.push(`${FORMATION_DEFS[gain.id].name} mastery rises to ${roman(gain.to)}`);
+  }
   // What the Measure's challenge will do with this action, said plainly before it is made.
-  const measure = measureOf(game);
   if (measure) {
     const penalties = new Set(score.mills.flatMap((mill) => mill.penalties ?? []));
     for (const penalty of penalties) names.push(penalty);
@@ -2830,6 +3026,7 @@ function clearFx() {
   session.hot = null;
   session.pop = null;
   session.banner = null;
+  session.bannerNote = null;
   session.lit = [];
   session.shake = false;
   session.scorePulse = false;

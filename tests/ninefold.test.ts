@@ -451,7 +451,7 @@ describe('a relic for each new formation', () => {
 
   it('stands beside the other formation relics, drawn and described like them', () => {
     expect(RELIC_DEFS['the-changeling']).toMatchObject({ name: 'The Changeling', rarity: 'uncommon', effect: 'An Exchange scores ×3.' });
-    expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4 and permanently raises Bridge mastery by one level after scoring.' });
+    expect(RELIC_DEFS['the-keystone']).toMatchObject({ name: 'The Keystone', rarity: 'rare', effect: 'A Bridge scores ×4 and permanently raises Bridge mastery by one level after scoring, keeping the practice already earned.' });
     expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Tripod', rarity: 'uncommon' });
     for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
       expect(RELIC_IDS).toContain(id);

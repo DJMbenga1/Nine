@@ -146,7 +146,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-rosetta-stone',
     name: 'The Rosetta Stone',
     rarity: 'rare',
-    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum, Equilibrium and Perfect Ring. Penalties and resonance retention are unchanged.',
+    effect: 'Doubles every formation bonus from mastery, at every level, including Spectrum, Equilibrium and Perfect Ring. A breakthrough multiplies the doubled bonus. Penalties and resonance retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -164,7 +164,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'threefold-pact',
     name: 'Threefold Pact',
     rarity: 'uncommon',
-    effect: 'Gain one action for scoring your second ordinary mill color each Measure and one for completing Spectrum. Spectrum also raises Simple, Double, Linked, and Restoration mastery by one level each after this action.',
+    effect: 'Gain one action for scoring your second ordinary mill color each Measure and one for completing Spectrum. Spectrum also raises Simple, Double, Linked, and Restoration mastery by one level each after this action, keeping the practice already earned.',
   },
   'the-changeling': {
     id: 'the-changeling',
@@ -176,7 +176,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-keystone',
     name: 'The Keystone',
     rarity: 'rare',
-    effect: 'A Bridge scores ×4 and permanently raises Bridge mastery by one level after scoring.',
+    effect: 'A Bridge scores ×4 and permanently raises Bridge mastery by one level after scoring, keeping the practice already earned.',
   },
   'the-tripod': {
     id: 'the-tripod',
