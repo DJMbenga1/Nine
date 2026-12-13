@@ -484,6 +484,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
 
   const bonuses: FlatBonus[] = [];
   const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks);
+  if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
+    const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
+    if (colors.size >= 2) {
+      bonuses.push({ label: 'Chromatic Bridge', amount: 30, relic: 'chromatic-bridge' });
+      relics.add('chromatic-bridge');
+    }
+  }
   const pact = spectrumPact(query, achievements, relics);
 
 
@@ -1062,14 +1069,9 @@ function activateMill(
     const previous = act.index > 0 ? readable(act.index - 1) : null;
     const next = act.index + 1 < ordered.length ? readable(act.index + 1) : null;
     const resolved = abilityOf(query, current.stone, previous, next, hall);
-    let scorer = hall && resolved.copied && resolved.ability ? borrowed(current.stone, previous, next) : current.stone;
-    if (resolved.copied && resolved.ability && hasRelic(query.relics, 'looking-glass')) {
-      const source = [previous, next].find(stone => stone && intrinsicOf(stone) === resolved.ability);
-      if (source && baseOf(query, source) > baseOf(query, scorer)) {
-        scorer = { ...scorer, baseValue: source.baseValue };
-        triggered.add('looking-glass');
-      }
-    }
+    const scorer = resolved.copied
+      ? mirrorScorer(query, current.stone, previous, next, triggered)
+      : current.stone;
     const direct = contribute(query, scorer, current.position, peers, {
       ability: resolved.ability,
       copied: resolved.copied,
@@ -1151,17 +1153,31 @@ function activateMill(
   return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns };
 }
 
-/**
- * The Hall of Mirrors: a Mirror that copies a nature also reads the inscriptions of the stone it
- * copied, beside its own, for its own score. Nothing is cut into it.
- */
-function borrowed(mirror: Stone, previous: Stone | null, next: Stone | null): Stone {
-  const source = previous && intrinsicOf(previous) !== 'mirror' && intrinsicOf(previous) !== 'stone' ? previous : next;
-  if (!source) return mirror;
-  const own = enhancementsOf(mirror);
-  const extra = enhancementsOf(source).filter((id) => !own.includes(id));
-  if (extra.length === 0) return mirror;
-  return { ...mirror, enhancements: [...own, ...extra], type: own.length ? mirror.type : extra[0] };
+/** A Mirror can borrow from plain neighbors too. Never mutate the collection or copy another Mirror. */
+function mirrorScorer(
+  query: ScoreQuery, mirror: Stone, previous: Stone | null, next: Stone | null, triggered: Set<RelicId>,
+): Stone {
+  const hall = hasRelic(query.relics, 'hall-of-mirrors');
+  const glass = hasRelic(query.relics, 'looking-glass');
+  if (!hall && !glass) return mirror;
+  const rules = sup(query);
+  const neighbors = [previous, next].filter((s): s is Stone =>
+    !!s && intrinsicOf(s) !== 'mirror' && intrinsicOf(s) !== rules.pale);
+  let scorer = mirror;
+  if (glass && rules.base == null) {
+    const best = Math.max(mirror.baseValue + 20, ...neighbors.map(s => s.baseValue));
+    scorer = { ...scorer, baseValue: best };
+    triggered.add('looking-glass');
+  }
+  if (hall && !rules.inscriptions) {
+    const own = enhancementsOf(mirror);
+    const cuts = [...new Set([...own, ...neighbors.flatMap(enhancementsOf)])];
+    if (cuts.length > own.length) {
+      scorer = { ...scorer, enhancements: cuts, type: cuts[0] };
+      triggered.add('hall-of-mirrors');
+    }
+  }
+  return scorer;
 }
 
 function addGain(map: Map<string, number>, id: string, amount: number): void {
@@ -1238,7 +1254,7 @@ function contribute(
     triggered.push('the-unremarkable');
   }
   if (enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
-    add(15, 'Unadorned +15');
+    add(12, 'Unadorned +12');
     triggered.push('the-unadorned');
   }
   if (hasRelic(query.relics, 'sympathetic-cut')) {
@@ -1464,6 +1480,7 @@ function flatBonuses(
         if (!rings.has(-1) && rings.size === 3) amount = 80;
         break;
       }
+      case 'hall-of-mirrors': if (stones.some(s => intrinsicOf(s) === 'mirror')) amount = 20; break;
       case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = 60; break;
       case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
       case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
@@ -1494,8 +1511,9 @@ function flatBonuses(
   }
   if (query.millUpgrade > 0) flats.push({ label: 'Mill cut', amount: query.millUpgrade });
   if (hasRelic(query.relics, 'master-mason')) flats.push({ label: 'Master Mason', amount: 30, relic: 'master-mason' });
-  if (hasRelic(query.relics, 'sleight-of-hand') && swapPartner(query)) {
-    flats.push({ label: 'Sleight of Hand', amount: 60, relic: 'sleight-of-hand' });
+  if (hasRelic(query.relics, 'sleight-of-hand')) {
+    const amount = swapPartner(query) ? 60 : stones.some(s => intrinsicOf(s) === 'trickster') ? 30 : 0;
+    if (amount) flats.push({ label: 'Sleight of Hand', amount, relic: 'sleight-of-hand' });
   }
   if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral)) {
     flats.push({ label: 'Spirit Lantern', amount: 80, relic: 'spirit-lantern' });
@@ -1506,7 +1524,7 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'the-hermit')) {
     const vacant = query.board.length - occupied;
-    if (vacant > 0) flats.push({ label: 'The Hermit', amount: vacant * 3, relic: 'the-hermit' });
+    if (vacant > 0) flats.push({ label: 'The Hermit', amount: vacant * 2, relic: 'the-hermit' });
   }
   if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {
     flats.push({ label: 'The Grand Design', amount: 40 * (query.seen?.length ?? 0), relic: 'the-grand-design' });
@@ -1846,8 +1864,9 @@ function returningNote(
   const previous = readable(index - 1);
   const next = readable(index + 1);
   const resolved = abilityOf(query, chosen.stone, previous, next, hasRelic(query.relics, 'hall-of-mirrors'));
+  const scorer = resolved.copied ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
   const color = host.color;
-  const played = contribute(query, chosen.stone, chosen.position, stones, {
+  const played = contribute(query, scorer, chosen.position, stones, {
     ability: resolved.ability,
     copied: resolved.copied,
     engravings: false,
@@ -1874,7 +1893,7 @@ function returningNote(
   addGain(innateMap, chosen.stone.id, played.innate);
   sparks.push({ stoneId: chosen.stone.id, position: chosen.position });
   if (resolved.ability === 'ember') {
-    const again = contribute(query, chosen.stone, chosen.position, stones, {
+    const again = contribute(query, scorer, chosen.position, stones, {
       ability: resolved.ability,
       copied: resolved.copied,
       engravings: false,

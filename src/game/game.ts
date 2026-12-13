@@ -1433,6 +1433,12 @@ function commit(
       extraActions.push({ relic: 'blue-moon', count: 1 });
     }
   }
+  if (relics.includes('threefold-pact')) {
+    const distinct = (counts: typeof colorsScored) => COLORS.filter(color => counts[color]).length;
+    const secondColor = distinct(memory.colorsScored ?? {}) < 2 && distinct(colorsScored) >= 2;
+    const count = Number(secondColor) + Number(!!score.aftermath.pact);
+    if (count) extraActions.push({ relic: 'threefold-pact', count });
+  }
   for (const bonus of extraActions) actions += bonus.count;
   memory = { ...memory, colorsScored, lastSlide: motion.kind === 'move' ? motion.to : undefined,
     actionNumber: (memory.actionNumber ?? 0) + 1 };

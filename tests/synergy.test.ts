@@ -269,9 +269,9 @@ describe('intrinsic and enhancement relics', () => {
       [1, piece('b')],
       [2, piece('c', { intrinsic: 'eternal', rarity: 'legendary' })],
     ], { relics: ['the-unremarkable', 'the-unadorned'] });
-    // 10 + Unremarkable 10 + Unadorned 15; the Eternal is no Stone, so only Unadorned.
-    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(35);
-    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(25);
+    // 10 + Unremarkable 10 + Unadorned 12; the Eternal is no Stone, so only Unadorned.
+    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(32);
+    expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(22);
     const cut = play(reds(['a', 'b', 'c'], { type: 'ruby' }), { relics: ['the-unremarkable', 'the-unadorned'] });
     expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('Unremarkable'))).toBe(true);
     expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('Unadorned'))).toBe(false);
@@ -1151,10 +1151,10 @@ describe('extreme builds', () => {
     const purist = play(reds(['a', 'b', 'c']), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
-    // Each plain stone is 10 + Unremarkable 10 (its base again) + Unadorned 15, plus First Principles 20. Uncut
+    // Each plain stone is 10 + Unremarkable 10 (its base again) + Unadorned 12, plus First Principles 20. Uncut
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
-    expect(purist.points).toBe(3 * 35 + 20);
+    expect(purist.points).toBe(3 * 32 + 20);
     // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],

@@ -2,7 +2,25 @@
 
 The pool now contains 45 Common, 55 Uncommon, 40 Rare and 10 Legendary relics. Of the 50 additions, 24 are Common so players can start pursuing a strategy with their first purchases. Automatic keepsakes still roll 65% Uncommon, 30% Rare and 5% Legendary. An old seed can roll a different relic within the same tier.
 
-## Which returning relics deserve attention?
+## Balance changes after the audit
+
+Five relics gained earlier payoffs and two Common bonuses came down. Rarities, prices and The Tripod stayed the same.
+
+| Relic | Updated rule | Opening before → after | Upgraded before → after |
+| --- | --- | ---: | ---: |
+| Sleight of Hand | Trickster mills gain 30 points. Swaps still give 60 instead on each scoring end. | 7.5 → 60.8 | 7.5 → 55.2 |
+| Chromatic Bridge | Add 30 points once per scoring action with two or more ordinary mill colors standing. Retention is unchanged. | 17.6 → 72.0 | 30.3 → 83.7 |
+| Threefold Pact | Gain one action on scoring a second ordinary mill color each Measure and one on Spectrum. Keep the four mastery increases. | 0.5 → 26.1 | 0.5 → 67.4 |
+| Hall of Mirrors | Mirror mills gain 20 points. Mirrors read distinct inscriptions from both neighboring non-Mirrors in scoring order, even plain Stones. | 0.8 → 20.0 | 1.5 → 28.3 |
+| Looking Glass | A Mirror uses its base plus 20 or the highest neighboring non-Mirror base in scoring order, whichever is greater. | 0.8 → 30.5 | 4.3 → 34.2 |
+| The Hermit | Each empty point adds 2 per direct mill, down from 3. | 283.1 → 188.6 | 282.9 → 188.7 |
+| The Unadorned | Each uninscribed activation earns 12, down from 15. | 251.5 → 201.4 | 97.5 → 78.6 |
+
+Values are mean points above a matched no-relic run. I used the 32 opening seeds and greedy policy described below, granting one relic after dealing with keepsakes disabled. For the upgraded scenario, I gave every other stone in hand then bag an Emerald inscription and base 35. This isolates one upgrade pattern. Only one baseline opening reached Spectrum, which motivated rewarding the second color sooner.
+
+I also replayed the 96 newcomer attempts below against the 150-relic version at 3fc0f99. Clears for Measures I through IX changed from **95, 82, 60, 35, 15, 8, 4, 2, 0** to **95, 82, 60, 32, 14, 8, 5, 2, 0**. The sample cannot establish a change in win rate.
+
+## Original audit before these changes
 
 I left the original 100 effects unchanged for this comparison. The strongest candidates for a follow-up playtest are these.
 

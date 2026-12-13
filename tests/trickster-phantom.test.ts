@@ -41,6 +41,9 @@ describe('Trickster', () => {
     expect(result.score).toEqual(previewMove(start, 1, 9));
     expect(result.score?.mills).toHaveLength(2);
     expect(result.score?.relics).toContain('sleight-of-hand');
+    for (const mill of result.score!.mills) {
+      expect(mill.flats.filter(flat => flat.relic === 'sleight-of-hand').map(flat => flat.amount)).toEqual([60]);
+    }
   });
 
   it('respects bindings and color locks on the returning stone', () => {

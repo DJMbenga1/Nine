@@ -122,7 +122,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hermit',
     name: 'The Hermit',
     rarity: 'common',
-    effect: 'Every direct mill gains 3 points for each empty point on the board.',
+    effect: 'Every direct mill gains 2 points for each empty point on the board.',
   },
   'first-principles': {
     id: 'first-principles',
@@ -164,7 +164,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'threefold-pact',
     name: 'Threefold Pact',
     rarity: 'uncommon',
-    effect: 'Completing Spectrum raises Simple, Double, Linked, and Restoration mastery by one level each after this action.',
+    effect: 'Gain one action for scoring your second ordinary mill color each Measure and one for completing Spectrum. Spectrum also raises Simple, Double, Linked, and Restoration mastery by one level each after this action.',
   },
   'the-changeling': {
     id: 'the-changeling',
@@ -206,7 +206,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'hall-of-mirrors',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'A Mirror also reads the inscriptions of the stone it copies, beside its own. On arrival, your plainest innate Stone becomes a Mirror.',
+    effect: 'Direct mills with a Mirror gain 20 points. Mirrors also use distinct inscriptions from both neighboring non-Mirrors in scoring order, including plain Stones. On arrival, your plainest innate Stone becomes a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
@@ -224,7 +224,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sleight-of-hand',
     name: 'Sleight of Hand',
     rarity: 'rare',
-    effect: 'Each direct mill completed by a swap gains 60 points. On arrival, your plainest innate Stone becomes a Trickster.',
+    effect: 'Direct mills with a Trickster gain 30 points. A swap awards 60 instead to each direct mill it completes. On arrival, your plainest innate Stone becomes a Trickster.',
   },
   'spirit-lantern': {
     id: 'spirit-lantern',
@@ -254,7 +254,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-unadorned',
     name: 'The Unadorned',
     rarity: 'common',
-    effect: 'A stone with no inscriptions gains +15 points whenever it activates.',
+    effect: 'A stone with no inscriptions gains +12 points whenever it activates.',
   },
   'the-single-cut': {
     id: 'the-single-cut',
@@ -284,7 +284,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chromatic-bridge',
     name: 'Chromatic Bridge',
     rarity: 'rare',
-    effect: 'Resonance retention gains 30 percentage points for each different ordinary color among completed mills.',
+    effect: 'Gain 30 points per scoring action while mills of at least two ordinary colors stand. Resonance retention gains 30 percentage points per standing mill color (ordinary only).',
   },
   'ancient-foundation': {
     id: 'ancient-foundation',
@@ -550,7 +550,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'looking-glass',
     name: 'Looking Glass',
     rarity: 'uncommon',
-    effect: 'A Mirror uses the higher of its base value and that of the stone it copies. Turn a plain Stone into a Mirror on arrival.',
+    effect: 'Mirrors score with +20 base value or the highest neighboring non-Mirror base in scoring order, whichever is greater. Turn a plain Stone into a Mirror on arrival.',
   },
   'common-man': {
     id: 'common-man',

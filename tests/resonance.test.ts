@@ -189,8 +189,8 @@ describe('resonance', () => {
       { relics: ['isolation', 'the-hermit'] },
     );
     expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Isolation']);
-    // The Hermit pays 3 for each of the 21 empty points: (30 + 63) × 2.
-    expect(alone.mills[0]?.total).toBe(186);
+    // The Hermit pays 2 for each of the 21 empty points: (30 + 42) × 2.
+    expect(alone.mills[0]?.total).toBe(144);
     expect(alone.resonance).toEqual([]);
 
     const linked = line(

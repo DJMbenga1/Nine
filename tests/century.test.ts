@@ -207,3 +207,56 @@ describe('Workshop and recovery', () => {
     expect(discardStone({ ...first.state, actions: 1 }, 0).state.phase).toBe('defeat');
   });
 });
+
+describe('relic audit adjustments', () => {
+  it('pays Sleight on a Trickster placement without needing a swap', () => {
+    const state = setup('red', 'sleight-of-hand');
+    state.hand[0].intrinsic = 'trickster';
+    const result = placeStone(state, 0, 2);
+    expect(result.score).toEqual(previewPlace(state, 0, 2));
+    expect(result.score?.points).toBe(60);
+  });
+
+  it('borrows both plain neighbors’ inscriptions and the stronger base without altering the Mirror', () => {
+    const state = setup('red', 'hall-of-mirrors', 'looking-glass');
+    state.board[0]!.type = 'golden';
+    state.board[1]!.intrinsic = 'mirror';
+    state.hand[0].type = 'emerald';
+    state.hand[0].baseValue = 45;
+    const result = placeStone(state, 0, 2);
+    const mirror = result.score?.mills[0].parts.find(part => part.stoneId === 'p1');
+    expect(mirror?.notes).toContain('Base 45');
+    expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
+    expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
+    expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
+    expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'Hall of Mirrors', amount: 20 });
+  });
+
+  it('gives a lone Mirror its base bonus and respects the Hollow', () => {
+    const state = setup('red', 'looking-glass');
+    state.board[1]!.intrinsic = 'mirror';
+    expect(previewPlace(state, 0, 2)?.points).toBe(50);
+    const hollow = editMeasure(state, m => ({ ...m, omens: ['hollow'] }));
+    expect(previewPlace(hollow, 0, 2)?.points).toBe(30);
+  });
+
+  it('rewards a second color without resonance and refunds Spectrum separately', () => {
+    const state = setup('red', 'threefold-pact', 'chromatic-bridge');
+    for (const pos of [8, 9, 10]) state.board[pos] = stone({ id: 'b' + pos, color: 'blue' });
+    state.completedMills = [4];
+    state.memory.colorsScored = { blue: 1 };
+    const second = placeStone(state, 0, 2);
+    expect(second.state.actions).toBe(state.actions);
+    expect(second.score?.resonance).toHaveLength(0);
+    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 30, label: 'Chromatic Bridge' });
+    expect(second.score?.points).toBe(60);
+    const next = second.state;
+    for (const pos of [16, 17]) next.board[pos] = stone({ id: 'g' + pos, color: 'green' });
+    next.hand[0].color = 'green';
+    const third = placeStone(next, 0, 18);
+    expect(third.state.actions).toBe(next.actions);
+    expect(third.state.spectrumAwarded).toBe(true);
+    expect(third.state.mastery.simple).toBe(next.mastery.simple + 1);
+    expect(third.extraActions).toEqual([{ relic: 'threefold-pact', count: 1 }]);
+  });
+});
