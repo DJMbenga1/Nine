@@ -670,7 +670,7 @@ describe('Lesser Omens', () => {
     expect(score(SIMPLE_LINE, {}, ['stillness']).mills[0].total).toBe(30);
   });
 
-  it('The Waning Moon halves retention after every bonus, The Perpetual Lamp included', () => {
+  it('The Waning Moon halves retention after every bonus, Rosenkreutz\'s Lamp included', () => {
     expect(chain(['waning']).resonance.map((award) => [award.millId, award.points, award.retention])).toEqual([
       [12, 25, 25],
       [4, 6, 25],

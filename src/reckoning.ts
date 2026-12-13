@@ -67,7 +67,7 @@ export interface MillBeat {
    * action does not say (a reckoning read from a bare score).
    */
   mastery: number | null;
-  /** The formation's bonus on this line, after the Tablet of Tongues. 0 when it has none. */
+  /** The formation's bonus on this line, after the Corpus Hermeticum. 0 when it has none. */
   bonus: number;
   /** The formation's breakthrough multiplier on this line: 1 for none. */
   breakthrough: number;
@@ -271,7 +271,7 @@ function formationName(formation: DirectFormation, count: number): { name: strin
 
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
- * Spectrum, Equilibrium and Perfect Ring, resonance (with The Long Road), Navid's Glass Bell, the independent bonuses
+ * Spectrum, Equilibrium and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses
  * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
  * spared, the Measure's challenge, and actions given back.
  */
@@ -573,7 +573,7 @@ function bareLabel(label: string): string {
 /**
  * The steps of a line's multipliers, in the order the scorer applied them (`evaluateTransition`:
  * stones and flats, then every whole-mill multiplier, then the percentage rounded down, then the
- * Omen's halvings). Factors of one (a Gambler's miss) are left out: they change nothing. Repeats of the
+ * Omen's halvings). Factors of one (a Cardano's Dice's miss) are left out: they change nothing. Repeats of the
  * same multiplier side by side are one step. The last value is always the line's own total; if it ever
  * were not, the cascade is given up for the plain figure rather than show a sum that did not happen.
  */

@@ -5,7 +5,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
 import type { Stone } from '../src/game/types';
-import { BEYOND, BOARD_FLAVOR, DEFEAT, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
+import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
 import { omenRule, ruleContext } from '../src/omens';
 import { LINES } from '../src/shopkeeper';
 import { TERMS, UNSAID } from '../src/terms';
@@ -44,6 +44,9 @@ function flavor(): [string, string][] {
   for (const school of LINEAGE) out.push([`lineage ${school.name}`, `${school.when} ${school.text}`]);
   out.push(['lineage note', LINEAGE_NOTE]);
   out.push(['traditions note', TRADITIONS_NOTE]);
+  RESISTANCE.forEach((line, i) => out.push([`resistance ${i}`, line]));
+  const tables = { affliction: AFFLICTION_FLAVOR, inscription: INSCRIPTION_FLAVOR, engraving: ENGRAVING_FLAVOR, auspice: AUSPICE_FLAVOR, service: SERVICE_FLAVOR };
+  for (const [kind, table] of Object.entries(tables)) for (const [id, line] of Object.entries(table)) out.push([`${kind} ${id}`, line ?? '']);
   for (const [id, line] of Object.entries(INSTRUMENT_FLAVOR)) out.push([`device ${id}`, line]);
   for (const [id, line] of Object.entries(BOARD_FLAVOR)) out.push([`board ${id}`, line]);
   for (const [id, line] of Object.entries(NATURE_FLAVOR)) out.push([`nature ${id}`, line]);

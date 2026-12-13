@@ -112,7 +112,7 @@ Each piece of content was audited against two questions: does it change what a p
   - *Merchant's Coin* became **interest**: keeping a Measure pays $1 for every $5 held, up to $4. It is the economy relic for a practitioner who saves.
   - *Gilded Lineage* doubles Gold's pay.
   - *The Pawnbroker* pays for every discard.
-  - *Small Fortune* and *The Hoarder* were resized to the smaller bag.
+  - *The Enneagram* and *The Hoarder* were resized to the smaller bag.
 - **The Automaton** costs one action, not two, and refunds every third placement, not every fourth.
 
 ### A leaner bag, a first direction, and a stone that arrives (§10–11)
@@ -182,7 +182,7 @@ Measured with `node sim/run.mjs engagement --impact 60`. Every ware offered at t
 - **Engravings needed one more change.**
   - At first the Auspices kept off engraved points, which drew play *away* from the practitioner's engravings: 67.5% made no difference.
   - Now the first Auspice of a Measure falls on a line through an engraved point when it can, and an engraving changes the next Measure 85% of the time.
-- **Most of the relics that still change nothing pay in money**, which a score does not see: Merchant's Coin, The Mint, Gilded Lineage, The Pawnbroker. The others ask for a build a one-action player never makes: Sympathetic Cut, The Changeling, The Tripod.
+- **Most of the relics that still change nothing pay in money**, which a score does not see: Merchant's Coin, The Mint, Gilded Lineage, The Pawnbroker. The others ask for a build a one-action player never makes: Sympathetic Cut, The Changeling, The Delphic Tripod.
 
 ### The Workshop
 
@@ -259,6 +259,6 @@ The board's explanations of refused points now cover glide destinations too, so 
 - **Careless versus careful shopping.** `casual` (17%) wins less than under Playtest 4 (24%), while `planner` and `expert` win more. The rollout shoppers are already good shoppers; a person who shops by feel may land nearer `newcomer` (2%), which may be too hard. The Measure-by-Measure targets are the knob: `BALANCE_PRESETS['playtest-5']`.
 - **Late scores spread very wide.** Multipliers now stack: ×3 inscriptions, Lamps, Lens ×3, Crowns. A Ninth's ceiling score runs from about 1,500 to 17,000 between the 10th and 90th percentile. That is the roguelike's spectacle, but it means late targets judge the build more than the play.
 - **Studies still rarely change the next Measure** (60%). Studies of formations a practitioner does not make (Perfect Ring, Bridge, Spectrum) are the bulk. They pay over an Attempt, not a Measure; this was not reworked.
-- **Build relics a simple player never triggers** (Sympathetic Cut, The Changeling, The Tripod) remain. They are fine for a human who builds for them, but the bots cannot judge them.
+- **Build relics a simple player never triggers** (Sympathetic Cut, The Changeling, The Delphic Tripod) remain. They are fine for a human who builds for them, but the bots cannot judge them.
 - **Auspices are learned by seeing them.** The First Measure always shows a Lamp, and the Codex and every tip explain them, but no tutorial line points one out.
 - **Only scripted browser checks were run**, not a human playtest. How the Auspices read at a glance, and whether keepsakes feel like a choice, needs people.

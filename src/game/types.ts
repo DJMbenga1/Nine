@@ -597,8 +597,8 @@ export interface RoundMemory {
 
   /**
    * Relics whose once-a-Measure rule has been used this Measure: The Tallow Candle, The Ashen Coin,
-   * The Letter Opener, The Unfinished Work, The Open Book, The Retort, The Black Key, The Lodestone,
-   * The Procession, The Sacrificial Altar, The Inverted World and The Self-Cutting Burin.
+   * The Letter Opener, The Unfinished Work, The Cipher Manuscript, The Retort, The Black Key, The Lodestone,
+   * The Procession, The Sacrificial Altar, The Smaragdine Tablet and The Self-Cutting Burin.
    */
   used?: RelicId[];
   /** The Copper Nail: the lines each stone has scored in directly this Measure. */
@@ -1066,7 +1066,7 @@ export interface MillBreakdown {
   crooked?: boolean;
   /** The empty point between its two stones: The Empty Seat. */
   seat?: number;
-  /** Three innate types wed their inscriptions: The Wedding Vessel. */
+  /** Three innate types wed their inscriptions: The Chymical Wedding. */
   married?: boolean;
   /** Omen penalties applied after every mill multiplier, such as The Thinning Smoke's half. */
   penalties?: string[];
@@ -1119,7 +1119,7 @@ export interface ResonanceAward {
   seal: boolean;
   /** Amethyst on the junction stone added retention. */
   amethyst: boolean;
-  /** The Long Road's extra points. They do not propagate or feed Navid's Glass Bell. */
+  /** The Long Road's extra points. They do not propagate or feed Mesmer's Harmonica. */
   road: number;
   color: MillColor;
   exact?: string;
@@ -1183,9 +1183,9 @@ export interface ActionScore {
   double: boolean;
   achievements: BoardAchievement[];
   resonance: ResonanceAward[];
-  /** Extra copy of the farthest recipient's resonance, from Navid's Glass Bell. */
+  /** Extra copy of the farthest recipient's resonance, from Mesmer's Harmonica. */
   aftershock: number;
-  /** Navid's Glass Bell in full when it is more than zero, for totals past the safe integer edge. */
+  /** Mesmer's Harmonica in full when it is more than zero, for totals past the safe integer edge. */
   aftershockExact?: string;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
@@ -1244,7 +1244,7 @@ export interface KeyTarget {
   edge?: [number, number];
 }
 
-/** What The Inverted World would do now: the turned board, its score, and why it may not be done. */
+/** What The Smaragdine Tablet would do now: the turned board, its score, and why it may not be done. */
 export interface InversionPreview {
   /** Each point's opposite: the stone at `pos` goes to `map[pos]`. */
   map: number[];

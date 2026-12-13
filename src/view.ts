@@ -44,7 +44,7 @@ import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -256,7 +256,7 @@ export interface Model {
   tray: RelicTray | null;
   /** The Workshop's relic choices: The Living Board, The Wandering Sigil. */
   denTray: DenTray | null;
-  /** The Inverted World's preview: where each stone would stand, the points it may not, and the projected score. */
+  /** The Smaragdine Tablet's preview: where each stone would stand, the points it may not, and the projected score. */
   inversion: { board: (Stone | null)[]; illegal: number[] } | null;
   /** Lines the base board does not draw: crooked and empty-seat mills standing or foreseen, and The Scraped Leaf's notches. */
   relicLines: RelicLines;
@@ -477,7 +477,7 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
-  /** The Inverted World: the stones lift, turn half a circle about the center, and settle. */
+  /** The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle. */
   invert(): Promise<void>;
   /**
    * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
@@ -2303,7 +2303,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   let trayKey = '';
-  /** The Inverted World is turning the stones' layer: no stone slides on its own. */
+  /** The Smaragdine Tablet is turning the stones' layer: no stone slides on its own. */
   let inverting = false;
   /** The relic keys beneath the board: drawn again only when what they offer changes. */
   function updateTray(next: Model) {
@@ -2362,7 +2362,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   let inversionKey = '';
-  /** The Inverted World's preview: each stone shown faintly where it would stand, and the points it may not. */
+  /** The Smaragdine Tablet's preview: each stone shown faintly where it would stand, and the points it may not. */
   function updateInversion(next: Model) {
     const host = root.querySelector('#invert-ghosts') as HTMLElement | null;
     if (!host) return;
@@ -2437,7 +2437,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         node.dataset.pos = String(pos);
         node.style.left = `${point.x}%`;
         node.style.top = `${point.y}%`;
-        // A slide: jump to the new point, then glide there on the compositor. The Inverted World turns
+        // A slide: jump to the new point, then glide there on the compositor. The Smaragdine Tablet turns
         // the whole layer instead.
         if (was >= 0 && !still && !inverting) {
           const from = geometry.points[was];
@@ -3208,7 +3208,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /**
-   * The Inverted World. The stones are drawn on their new points at once; the layer that holds them
+   * The Smaragdine Tablet. The stones are drawn on their new points at once; the layer that holds them
    * starts turned half a circle, so it shows them where they stood, lifts, turns back, and settles.
    * The turn is exact: each point's opposite is the point half a circle round the center.
    */
@@ -3556,7 +3556,7 @@ function codexOmens(met: readonly string[]): string {
   const introduced = CHALLENGE_CONFIG.introduced as Partial<Record<AfflictionKind, number>>;
   const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
     kindIcon(kind, 'crimson', { color: kind === 'locked' ? 'blue' : 'red' }), AFFLICTION_DEFS[kind].name,
-    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`)).join('');
+    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])).join('');
   const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
     `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)).join('');
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
@@ -3568,11 +3568,12 @@ function codexOmens(met: readonly string[]): string {
     return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
   }).join('');
   return `
+      <div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
       <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
       <p>${omenRewards()}</p>
       <p>Whatever an Omen makes inactive works again, unchanged, when its Measure ends. Every mark an Affliction lays is lifted when its Measure ends. Neither ever removes a stone, a relic, an inscription or an engraving.</p>
-      <p>Beneath each Omen's rule is a note left by an earlier practitioner, saying what it was like. The notes never explain an Omen, and you never need them to play.</p>
+      <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
       <h4 class="codex-sub">Afflictions</h4>
       <div class="c-entries">${afflictions}</div>
       <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a Prism, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
@@ -4362,7 +4363,7 @@ function reckoningMarkup(record: Reckoned): string {
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
   const MOTIONS: Record<string, string> = {
     move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
-    altar: 'The Sacrificial Altar', invert: 'The Inverted World', transmute: 'The Great Work', retort: 'The Retort',
+    altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
   };
   const motion = MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
@@ -4492,7 +4493,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     practice: model.progress.practice[id] ?? 0,
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
-    // The Hollow silences the Tablet of Tongues with every other relic.
+    // The Hollow silences the Corpus Hermeticum with every other relic.
     rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
   };
 }

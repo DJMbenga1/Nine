@@ -27,7 +27,7 @@ describe('the expanded relic pool', () => {
     expect(result.state.relicGrowth?.pilgrim).toBe(6);
   });
 
-  it('rolls the Gambler\'s ×3 about one time in three, the same way every time', () => {
+  it('rolls Cardano\'s Dice\'s ×3 about one time in three, the same way every time', () => {
     const roll = (rollSeed: number) => evaluateTransition({
       board: [stone({ id: 'a' }), stone({ id: 'b' }), stone({ id: 'c' }), ...Array(21).fill(null)],
       previousCompleted: [], scoredLines: [], relics: ['gambler'], millUpgrade: 0, firstMillScored: true,

@@ -275,7 +275,7 @@ export function isCrooked(geometry: BoardGeometry, millId: number): boolean {
   return geometry.straight != null && millId >= geometry.straight;
 }
 
-/** The point opposite each point, half a circle about the centre: The Inverted World. */
+/** The point opposite each point, half a circle about the centre: The Smaragdine Tablet. */
 export function inversionOf(geometry: BoardGeometry): number[] {
   return geometry.points.map((point) => {
     const twin = geometry.points.findIndex((other) => Math.abs(other.x - (100 - point.x)) < 1e-9 && Math.abs(other.y - (100 - point.y)) < 1e-9);

@@ -38,7 +38,7 @@ Move a stone out of a standing mill, breaking it, and complete in the same actio
 - **Breaking more than one mill adds nothing.** The award is paid once.
 - **No farming.** A line that already scored this Measure is a Restoration, however it was rebuilt. Sliding A→B scores an Exchange; sliding back to A is a Restoration; sliding to B again is a Restoration.
 - **Restrictions hold.** Fixed, bound and severed stones, Stillness, the Great Forgetting and False Geometry act on an Exchange as on any other move or line.
-- **Structure is kept.** An Exchange that lands beside another standing mill is still structurally linked (the `linked` flag on the breakdown). Harmonic Crown, the Harmonic Seal and the affinity readings treat it as Linked (see below).
+- **Structure is kept.** An Exchange that lands beside another standing mill is still structurally linked (the `linked` flag on the breakdown). The Monochord, the Harmonic Seal and the affinity readings treat it as Linked (see below).
 
 ### Bridge
 
@@ -105,7 +105,7 @@ No global multiplier was added, and no existing value changed.
 
 | Relic | Effect now | Changed? |
 | --- | --- | --- |
-| Harmonic Crown | Triples the starting pulse for Double, Linked and Bridge, and for an Exchange that lands beside a standing mill (`linksStanding`). | No: exactly the lines it covered before, because a Bridge or a linked Exchange would have been a Linked Mill. Text updated. |
+| The Monochord | Triples the starting pulse for Double, Linked and Bridge, and for an Exchange that lands beside a standing mill (`linksStanding`). | No: exactly the lines it covered before, because a Bridge or a linked Exchange would have been a Linked Mill. Text updated. |
 | The Harmonic Seal | Opens on the same set. | No. Text updated. |
 | The Rosetta Stone | Doubles every positive formation bonus, the new three included. | No (text names Equilibrium). |
 | The Grand Design | Rises with distinct formations scored, so it can reach higher with nine. | Ceiling higher. The lab shows +65%/+25% before and after. |
@@ -149,22 +149,22 @@ Most of the old formations have a relic of their own: Ouroboros for Restoration,
 | --- | --- | --- | --- |
 | **The Changeling** | uncommon | An Exchange scores ×3. | Ouroboros (Restoration ×2), The Pendulum (×3 on a switch) |
 | **The Keystone** | rare | A Bridge scores ×4. | Twin Crown (each mill of a Double ×4) |
-| **The Tripod** | uncommon | Direct mills score ×2 while three completed mills that share no stone stand on the board. | Isolation (×2 while a mill stands alone), Empty Throne |
+| **The Delphic Tripod** | uncommon | Direct mills score ×2 while three completed mills that share no stone stand on the board. | Isolation (×2 while a mill stands alone), Empty Throne |
 
 Why these:
 
 - **The Changeling.** A ×3 multiplier on the line, as Ouroboros is a ×2 on a restored line. An Exchange is harder to set up than a Restoration, so it pays more. Each line can be an Exchange only once a Measure, so the relic cannot be farmed. It stacks with The Pendulum when a move follows a placement.
 - **The Keystone.** The Bridge is the hardest line to make, so its relic is rare and pays like Twin Crown.
-- **The Tripod.** Isolation's opposite. Isolation pays while a mill stands alone; the Tripod pays while the board holds three mills apart. Holding one rules out the other, so a build picks a side. It is read after the action, so the mill that completes the three is doubled too, as is any later line while the three stand. The Equilibrium award itself is not a direct mill and is not doubled.
+- **The Delphic Tripod.** Isolation's opposite. Isolation pays while a mill stands alone; the Delphic Tripod pays while the board holds three mills apart. Holding one rules out the other, so a build picks a side. It is read after the action, so the mill that completes the three is doubled too, as is any later line while the three stand. The Equilibrium award itself is not a direct mill and is not doubled.
 
 **What else they touch**
-- **Workshop leanings.** Each relic leans toward its formation: the Changeling toward moving, the Keystone toward shared stones, the Tripod toward a crowded board.
+- **Workshop leanings.** Each relic leans toward its formation: the Changeling toward moving, the Keystone toward shared stones, the Delphic Tripod toward a crowded board.
 - **Omens.** The Hollow silences them with the other relics. Like Ouroboros and Twin Crown, they are not stopped by Omens that strip the formation bonus, because they read the line's name, not its bonus.
 
 Each has its own medallion in the relic grammar, without color because none is about color:
 - **The Changeling:** a broken line, its empty point, and the stone's path down to the line it completes.
 - **The Keystone:** an arch on two piers, with a dark wedge at the crown.
-- **The Tripod:** a bowl on three legs that never touch.
+- **The Delphic Tripod:** a bowl on three legs that never touch.
 
 Each also has a line of lore, and appears in the Codex, the art bible and the debug panel's relic list.
 
@@ -175,14 +175,14 @@ Each also has a line of lore, and appears in the Codex, the art bible and the de
 | Empty Throne | +20% | +28% |
 | Isolation | +16% | +21% |
 | Ouroboros | +8% | +14% |
-| **The Tripod** | **+11%** | **+5%** |
+| **The Delphic Tripod** | **+11%** | **+5%** |
 | The Pendulum | +0% | +1% |
 | **The Changeling** | **+0%** | **+0%** |
 | **The Keystone** | **+0%** | **+0%** |
 | Twin Crown | +0% | +0% |
 | Crown of Rings | +0% | +0% |
 
-The Tripod sits with the other uncommons and dominates none of them. The Changeling and the Keystone are build-arounds, like Twin Crown and Crown of Rings: the bots never plan a move or a Bridge, so the lab cannot see them. A person who builds for them can.
+The Delphic Tripod sits with the other uncommons and dominates none of them. The Changeling and the Keystone are build-arounds, like Twin Crown and Crown of Rings: the bots never plan a move or a Bridge, so the lab cannot see them. A person who builds for them can.
 
 ## Balance lab, before and after
 
@@ -233,7 +233,7 @@ For comparison, Spectrum adds 2–12 a Measure and Perfect Ring 4–20. Equilibr
 Bridge's average bonus can read below 60 because one Omen removes every formation bonus for its Measure. A Bridge scored under that Omen counts as a Bridge with no bonus.
 
 **Relics (newcomer, granted before Measure I; early / late gain).** No relic moved by more than the noise:
-- Harmonic Crown: +37/+27% → +36/+28%.
+- The Monochord: +37/+27% → +36/+28%.
 - Grand Design: +66/+25% → +65/+25%.
 - Rosetta Stone: +25/+10% → +30/+11%. It doubles Equilibrium too.
 - First Principles: +9/+5% → +8/+5%.

@@ -207,7 +207,7 @@ describe('uncommon relics encourage a strategy', () => {
     expect(third.state.actions).toBe(state.actions - 1);
   });
 
-  it('The Open Book shows three stones and lets them be reordered once, drawing nothing', () => {
+  it('The Cipher Manuscript shows three stones and lets them be reordered once, drawing nothing', () => {
     const state = run('the-open-book');
     const pages = openPages(state);
     expect(pages.map((s) => s.id)).toEqual(state.bag.slice(0, 3).map((s) => s.id));
@@ -493,7 +493,7 @@ describe('legendary relics rewrite a rule', () => {
     expect(straight?.mills.map((m) => m.millId)).toEqual([0]);
   });
 
-  it('The Wedding Vessel shares a line\'s inscriptions among three different natures', () => {
+  it('The Chymical Wedding shares a line\'s inscriptions among three different natures', () => {
     const natures: IntrinsicId[] = ['stone', 'gold', 'trickster'];
     const build = (relics: RelicId[]) => {
       const state = lay(run(...relics), { 0: 'red', 1: 'red' }, ['red']);
@@ -516,7 +516,7 @@ describe('legendary relics rewrite a rule', () => {
     expect(after.board[1]?.type).toBe('ordinary');
   });
 
-  it('The Inverted World turns every stone about the center and scores each standing line once', () => {
+  it('The Smaragdine Tablet turns every stone about the center and scores each standing line once', () => {
     const state = lay(run('the-inverted-world'), { 0: 'red', 1: 'red', 2: 'red', 9: 'blue' });
     const preview = previewInvert(state);
     expect(preview.reason).toBeNull();
@@ -681,7 +681,7 @@ describe('the rewritten rules meet the others', () => {
     expect(targets).toContain(9);
   });
 
-  it('The Inverted World is refused while an Omen holds the stones where they are', () => {
+  it('The Smaragdine Tablet is refused while an Omen holds the stones where they are', () => {
     const state = lay(run('the-inverted-world'), { 0: 'red', 1: 'red', 2: 'red' });
     const fixed = editMeasure(state, (m) => ({ ...m, kind: 'omen', omens: ['fixed-form'] }));
     expect(previewInvert(fixed).reason).toBe('fixed');
