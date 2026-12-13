@@ -1,5 +1,5 @@
 import { nextInt } from './rng';
-import { CLASSIC, completeMillIds, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, type BoardGeometry } from './board';
+import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
 import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
@@ -33,6 +33,7 @@ import type {
   ScoreAftermath,
   Stone,
   StonePart,
+  StoneType,
   IntrinsicId,
   Suppression,
 } from './types';
@@ -46,6 +47,10 @@ export interface ScoreChallenge {
   insulated?: readonly number[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
+  /** Points no stone may enter right now. An empty seat must be open: The Empty Seat. */
+  closed?: readonly number[];
+  /** Points and connections an Affliction marks while it lasts: The Ashen Coin. */
+  marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
 }
 
 export interface ScoreQuery {
@@ -65,7 +70,11 @@ export interface ScoreQuery {
   firstMillScored: boolean;
   /** True when this action spends the Measure's last action. */
   finalAction?: boolean;
-  action: 'place' | 'move';
+  /**
+   * What happened. An event scores without a stone being placed or slid: The Sacrificial Altar, The
+   * Inverted World and The Great Transmutation. It is neither a placement nor a slide.
+   */
+  action: 'place' | 'move' | 'event';
   movedStoneId: string | null;
   /**
    * The point a moved stone left. Exchange reads it: the mills that stood through this point broke as
@@ -125,6 +134,27 @@ export interface ScoreQuery {
   only?: number;
   /** This Measure's Auspices that have not acted yet. */
   auspices?: readonly Auspice[];
+
+  /** Lines an event scores again, whatever stood before it: The Sacrificial Altar, The Inverted World. */
+  forced?: readonly number[];
+  /** Stones that slid together in one action, each with where it left and arrived: The Procession. */
+  convoy?: readonly { id: string; from: number; to: number }[];
+  /** Standing lines with an empty point between their stones. Set by the scorer itself: The Empty Seat. */
+  seats?: readonly number[];
+  /** The Copper Nail: lines each stone has scored in directly this Measure, and the stones it grew. */
+  nail?: Readonly<Record<string, readonly number[]>>;
+  nailed?: readonly string[];
+  /** The Worn Sandal: points each stone carries toward its next direct mill. */
+  sandal?: Readonly<Record<string, number>>;
+  /** The Ashen Coin has paid this Measure. */
+  ashen?: boolean;
+  /** The Chromatic Testament's run so far. */
+  testament?: readonly OrdinaryColor[];
+  /** Each line's last direct score this Measure, exact, and the lines The Broken Circle has paid for. */
+  lastDirect?: readonly string[];
+  dismantled?: readonly number[];
+  /** The Palimpsest's colors, by line id. */
+  lineColors?: readonly (readonly OrdinaryColor[])[];
 }
 
 /**
@@ -136,7 +166,15 @@ export interface ScoreQuery {
  * Retriggers do not enqueue further retriggers. Resonance visits each mill once.
  */
 function geo(query: ScoreQuery): BoardGeometry {
-  return query.geometry ?? CLASSIC;
+  const base = query.geometry ?? CLASSIC;
+  // The Crooked Rule adds its lines to the board's own; under The Hollow the relics are gone and so are they.
+  return hasRelic(query.relics, 'the-crooked-rule') ? withCrooked(base) : base;
+}
+
+/** The board's lines as this query reads them, The Crooked Rule's included. */
+export function scoringGeometry(query: Pick<ScoreQuery, 'geometry' | 'relics'>): BoardGeometry {
+  const base = query.geometry ?? CLASSIC;
+  return hasRelic(query.relics, 'the-crooked-rule') ? withCrooked(base) : base;
 }
 
 function sup(query: ScoreQuery): Suppression {
@@ -248,15 +286,51 @@ function abilityOf(
 /** Lines standing on this board, as the Measure's Omens allow them to be read. */
 export function standingLines(raw: ScoreQuery): number[] {
   const query = effectiveQuery(raw);
-  return completeMillIds(
+  const geometry = geo(query);
+  const full = completeMillIds(
     query.board,
     query.engravings,
-    geo(query),
+    geometry,
     wildIdsOf(query),
     hasRelic(query.relics, 'trinity'),
     !sup(query).inscriptions,
     query.challenge?.dormant,
   );
+  if (!hasRelic(query.relics, 'the-empty-seat')) return full;
+  const seats = geometry.mills.flatMap((line, id) => (seatColor(query, line) ? [id] : []));
+  return [...full, ...seats].sort((a, b) => a - b);
+}
+
+/**
+ * The Empty Seat: two stones of one ordinary color at the ends of a line, neither of them wild, with
+ * the point between them empty and open. The empty point is not a stone: it has no color, no nature
+ * and no inscription. Returns the color, or null when the line is not such a seat.
+ */
+function seatColor(query: ScoreQuery, line: readonly number[]): OrdinaryColor | null {
+  if (!hasRelic(query.relics, 'the-empty-seat')) return null;
+  const [first, middle, last] = line;
+  if (query.board[middle] || query.challenge?.closed?.includes(middle)) return null;
+  const left = query.board[first];
+  const right = query.board[last];
+  if (!left || !right) return null;
+  const wildIds = wildIdsOf(query);
+  const wild = (pos: number) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, dormantAt(query, pos));
+  if (wild(first) || wild(last)) return null;
+  if (!isOrdinaryColor(left.color) || left.color !== right.color) return null;
+  return left.color;
+}
+
+/**
+ * Two lines touch when they share a point. An empty seat is no stone, so two lines that meet only
+ * there do not touch: The Empty Seat. Without it, every shared point is a stone and this is geometry.
+ */
+function touches(query: ScoreQuery, a: number, b: number): boolean {
+  const geometry = geo(query);
+  const seats = query.seats;
+  if (!seats?.length) return millsSharePosition(a, b, geometry);
+  const right = geometry.mills[b];
+  return geometry.mills[a].some((pos) => right.includes(pos)
+    && !(query.board[pos] == null && (seats.includes(a) || seats.includes(b))));
 }
 
 function halve(value: bigint): bigint {
@@ -290,20 +364,31 @@ export function emptyActionScore(): ActionScore {
 }
 
 export function evaluateTransition(raw: ScoreQuery): ActionScore {
-  const query = effectiveQuery(raw);
-  const rules = sup(query);
-  const geometry = geo(query);
-  const trinity = hasRelic(query.relics, 'trinity');
-  const formed = standingLines(query);
+  const plain = effectiveQuery(raw);
+  const rules = sup(plain);
+  const geometry = geo(plain);
+  const formed = standingLines(plain);
+  // The Empty Seat: lines standing with an empty point between their stones.
+  const seatIds = formed.filter((id) => geometry.mills[id].some((pos) => !plain.board[pos]));
+  const query: ScoreQuery = seatIds.length ? { ...plain, seats: seatIds } : plain;
   const previous = new Set(query.previousCompleted);
-  const fresh = formed.filter((id) => !previous.has(id));
+  // An event scores the lines it names again, whether or not they stood before it.
+  const fresh = query.forced ? query.forced.filter((id) => formed.includes(id)) : formed.filter((id) => !previous.has(id));
   const already = new Set(query.scoredLines);
   // Lines allowed to score directly. The Broken Serpent keeps a line from scoring twice; The
   // Division keeps only the strongest of several. The rest still stand on the board.
   let eligible = rules.once ? fresh.filter((id) => !already.has(id)) : fresh;
+  // The Crooked Rule: one new crooked line scores directly in an action, the strongest; the rest stand.
+  let held: number[] = [];
+  const crooked = eligible.filter((id) => isCrooked(geometry, id));
+  if (query.only == null && crooked.length >= 2) {
+    const keep = strongest(query, crooked);
+    held = crooked.filter((id) => id !== keep);
+    eligible = eligible.filter((id) => !held.includes(id));
+  }
   if (query.only != null) eligible = eligible.filter((id) => id === query.only);
   else if (rules.division && eligible.length >= 2) eligible = [strongest(query, eligible)];
-  const suppressed = fresh.filter((id) => !eligible.includes(id));
+  const suppressed = fresh.filter((id) => !eligible.includes(id) && !held.includes(id));
   const double = eligible.length >= 2;
   const occupied = query.board.reduce((count, stone) => count + (stone ? 1 : 0), 0);
   const relics = new Set<RelicId>();
@@ -332,21 +417,30 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const funeral = funeralBoost(query);
   const millExacts: bigint[] = [];
   const shape = shapeOf(query, formed, previous, geometry);
+  const touch = (a: number, b: number) => touches(query, a, b);
   const poised = !hasRelic(query.relics, 'the-tripod') ? 0
-    : disjointTriple(formed, geometry) ? 4
-    : formed.some((id, i) => formed.slice(i + 1).some(other => !millsSharePosition(id, other, geometry))) ? 2 : 0;
+    : disjointTriple(formed, geometry, touch) ? 4
+    : formed.some((id, i) => formed.slice(i + 1).some(other => !touch(id, other))) ? 2 : 0;
   const boons = auspiceBoons(query, eligible, geometry);
+  const testament = testamentRun(query, eligible, geometry);
+  const encore = !!testament?.fires && !rules.retriggers;
+  if (encore) relics.add('the-chromatic-testament');
+  const sandalSpent = new Set<string>();
+  let ashen = query.ashen ?? false;
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
-    const stones = line.map((position) => query.board[position]) as Stone[];
+    const stones = line.map((position) => query.board[position] ?? null);
     const wilds = lineWilds(query, line);
-    const color = winningColor(stones, wilds, trinity, false);
+    const color = lineColor(query, millId, geometry);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
     const { formation, linked, joins, leaves } = classifyMill(millId, eligible, already, shape);
-    const alone = !formed.some((other) => other !== millId && millsSharePosition(millId, other, geometry));
-    const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks);
+    const alone = !formed.some((other) => other !== millId && touch(millId, other));
+    const wed = marriageOf(query, line);
+    const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
+      encore, wed, sandal: sandalSpent,
+    });
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, occupied, formed, millId, collection);
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
@@ -375,6 +469,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         multipliers.push({ label: `${AUSPICE_DEFS[boon.kind].name} ×${boon.factor}`, factor: boon.factor, auspice: boon.kind });
       }
     }
+    if (!ashen && hasRelic(query.relics, 'the-ashen-coin') && afflicted(query, line)) {
+      multipliers.push({ label: 'The Ashen Coin', factor: 2, relic: 'the-ashen-coin' });
+      ashen = true;
+    }
+    const palimpsest = palimpsestFactor(query, millId, color);
+    if (palimpsest > 1) multipliers.push({ label: 'The Palimpsest', factor: palimpsest, relic: 'the-palimpsest' });
     remember(relics, flats, multipliers);
 
     const parts = activated.parts;
@@ -428,6 +528,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       ...(leaves ? { leaves } : {}),
       ...(penalties.length ? { penalties } : {}),
       ...(boost ? { boost: { ...boost } } : {}),
+      ...(isCrooked(geometry, millId) ? { crooked: true } : {}),
+      ...(stones[1] == null ? { seat: line[1] } : {}),
+      ...(wed ? { married: true } : {}),
     };
   });
 
@@ -483,6 +586,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const bonuses: FlatBonus[] = [];
+  const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
   const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks);
   if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
     const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
@@ -512,7 +616,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   };
   if (hasRelic(query.relics, 'crimson-harvest') && !query.colorsScored?.red) {
     const first = mills.find(m => m.color === 'red');
-    if (first) for (const pos of geometry.mills[first.millId]) share(query.board[pos]!, 3, 'crimson-harvest');
+    if (first) for (const pos of geometry.mills[first.millId]) {
+      const stone = query.board[pos];
+      if (stone) share(stone, 3, 'crimson-harvest');
+    }
   }
   if (hasRelic(query.relics, 'royal-blood')) {
     const rubies = collection.filter(stone => intrinsicOf(stone) === 'ruby').sort((a, b) => a.id.localeCompare(b.id));
@@ -527,10 +634,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
       const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
       if (!mill) continue;
-      const peers = geometry.mills[mill.millId].map(pos => query.board[pos]!).filter(stone => stone.id !== id);
+      const peers = geometry.mills[mill.millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
       peers.forEach((stone, i) => share(stone, Math.floor((ember.baseValue + (i === 0 ? 1 : 0)) / 2), 'furnace'));
     }
   }
+  const nailing = copperNail(query, mills, geometry, rubyGains, relics);
   const highlight = highlightLines(query, formed, mills, achievements, resonance, geometry);
   const instrument = instrumentPulse(query, eligible, formed, geometry, astrolabe.discovery);
 
@@ -543,6 +651,35 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
   const packed = pack(exact);
   const aftermath = buildAftermath(query, geometry, mills, achievements, echoSpent, sparks, amberGains, jasperGains, money, minted, pact, split);
+  // What the 180 relics remember after this action. Each is written only while its relic answers.
+  if (nailing) {
+    aftermath.nail = nailing.nail;
+    aftermath.nailed = nailing.nailed;
+  }
+  if (hasRelic(query.relics, 'the-worn-sandal') && sandalSpent.size) {
+    const sandal = { ...(query.sandal ?? {}) };
+    for (const id of sandalSpent) delete sandal[id];
+    aftermath.sandal = sandal;
+  }
+  if (ashen && !query.ashen) aftermath.ashen = true;
+  if (testament) aftermath.testament = testament.run;
+  if (hasRelic(query.relics, 'the-broken-circle')) {
+    if (mills.length) {
+      const last = [...(query.lastDirect ?? [])];
+      for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
+      aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
+    }
+    if (dismantled.length) aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
+  }
+  if (hasRelic(query.relics, 'the-palimpsest') && mills.some((mill) => isOrdinaryColor(mill.color))) {
+    const record = (query.lineColors ?? []).map((colors) => [...(colors ?? [])]);
+    for (const mill of mills) {
+      if (!isOrdinaryColor(mill.color)) continue;
+      while (record.length <= mill.millId) record.push([]);
+      if (!record[mill.millId].includes(mill.color)) record[mill.millId].push(mill.color);
+    }
+    aftermath.lineColors = record;
+  }
 
   return {
     mills,
@@ -567,7 +704,128 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     returning,
     aftermath,
     boons,
+    ...(encore ? { testament: true } : {}),
+    ...(held.length ? { held } : {}),
   };
+}
+
+/**
+ * The Chromatic Testament. A scoring action of one ordinary color extends the run, dropping the part
+ * of it before that color's last appearance; three different colors in a row complete it, and the run
+ * starts again. An action that scores two colors at once, or a Trinity, starts it again with nothing.
+ * An action that scores nothing leaves it as it was.
+ */
+function testamentRun(query: ScoreQuery, eligible: readonly number[], geometry: BoardGeometry): { run: OrdinaryColor[]; fires: boolean } | null {
+  if (!hasRelic(query.relics, 'the-chromatic-testament') || eligible.length === 0) return null;
+  const colors = new Set(eligible.map((id) => lineColor(query, id, geometry)));
+  const [color] = [...colors];
+  if (colors.size !== 1 || !isOrdinaryColor(color)) return { run: [], fires: false };
+  const run = [...(query.testament ?? [])];
+  const next = [...run.slice(run.indexOf(color) + 1), color];
+  return next.length >= 3 ? { run: [], fires: true } : { run: next, fires: false };
+}
+
+/** Inscriptions whose scoring effects The Alchemical Marriage lets the three stones share. */
+const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden'];
+
+/**
+ * The Alchemical Marriage: a line of three stones of three different innate types shares the scoring
+ * effects of every inscription on it. Nothing is copied onto a stone, and whether the line forms is
+ * read before any of this. The Black Sun silences the natures and The Erasure the inscriptions.
+ */
+function marriageOf(query: ScoreQuery, line: readonly number[]): StoneType[] | null {
+  if (!hasRelic(query.relics, 'the-alchemical-marriage')) return null;
+  const rules = sup(query);
+  if (rules.innate || rules.inscriptions) return null;
+  const stones = line.map((pos) => query.board[pos]);
+  if (stones.some((stone) => !stone)) return null;
+  if (new Set(stones.map((stone) => intrinsicOf(stone as Stone))).size !== 3) return null;
+  const shared = [...new Set(peersOf(query, line).flatMap((stone) => enhancementsOf(stone)))].filter((id) => WEDDED.includes(id));
+  return shared.length ? shared : null;
+}
+
+/** A line runs through a point or along a connection an Affliction marks: The Ashen Coin. */
+function afflicted(query: ScoreQuery, line: readonly number[]): boolean {
+  const marked = query.challenge?.marked;
+  if (!marked) return false;
+  if (line.some((pos) => marked.points.includes(pos))) return true;
+  const steps: [number, number][] = [[line[0], line[1]], [line[1], line[2]]];
+  return steps.some(([a, b]) => marked.edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a)));
+}
+
+/** The Palimpsest: ×2 for a line that remembers two ordinary colors, ×4 for three, this one included. */
+export function palimpsestFactor(query: Pick<ScoreQuery, 'relics' | 'lineColors'>, millId: number, color: MillColor | null): number {
+  if (!hasRelic(query.relics, 'the-palimpsest')) return 1;
+  const known = new Set(query.lineColors?.[millId] ?? []);
+  if (color && isOrdinaryColor(color)) known.add(color);
+  return known.size >= 3 ? 4 : known.size === 2 ? 2 : 1;
+}
+
+/**
+ * The Broken Circle: a slide that breaks a standing mill pays half of that mill's last direct score,
+ * the first time each mill is broken this Measure. Its stones are not activated. Returns the lines paid.
+ */
+function brokenCircle(
+  query: ScoreQuery,
+  formed: readonly number[],
+  previous: ReadonlySet<number>,
+  geometry: BoardGeometry,
+  bonuses: FlatBonus[],
+  relics: Set<RelicId>,
+): number[] {
+  if (!hasRelic(query.relics, 'the-broken-circle') || query.action !== 'move') return [];
+  const origins = query.convoy ? query.convoy.map((step) => step.from) : query.movedFrom != null ? [query.movedFrom] : [];
+  // A swap moves the stone it changes places with, so the lines through its point can break too.
+  if (swapPartner(query) && query.movedStoneId) {
+    const at = query.board.findIndex((stone) => stone?.id === query.movedStoneId);
+    if (at >= 0) origins.push(at);
+  }
+  const standing = new Set(formed);
+  const paid = new Set(query.dismantled ?? []);
+  const lines: number[] = [];
+  for (const id of [...previous].sort((a, b) => a - b)) {
+    if (standing.has(id) || paid.has(id)) continue;
+    if (!geometry.mills[id]?.some((pos) => origins.includes(pos))) continue;
+    const last = toBig(query.lastDirect?.[id] || '0');
+    if (last <= 0n) continue;
+    const half = pack(last / 2n);
+    bonuses.push({ label: 'The Broken Circle', amount: half.n, exact: half.exact, relic: 'the-broken-circle' });
+    relics.add('the-broken-circle');
+    lines.push(id);
+  }
+  return lines;
+}
+
+/**
+ * The Copper Nail: a stone that scores in its second different line this Measure gains 20 base value,
+ * once a Measure. Returns the memory to keep, or null when the relic is not answering.
+ */
+function copperNail(
+  query: ScoreQuery,
+  mills: readonly MillBreakdown[],
+  geometry: BoardGeometry,
+  gains: RubyGain[],
+  relics: Set<RelicId>,
+): { nail: Record<string, number[]>; nailed: string[] } | null {
+  if (!hasRelic(query.relics, 'the-copper-nail') || mills.length === 0) return null;
+  const nail: Record<string, number[]> = {};
+  for (const [id, lines] of Object.entries(query.nail ?? {})) nail[id] = [...lines];
+  const nailed = new Set(query.nailed ?? []);
+  for (const mill of mills) {
+    for (const pos of geometry.mills[mill.millId]) {
+      const stone = query.board[pos];
+      if (!stone || stone.spectral || dormantAt(query, pos)) continue;
+      const lines = nail[stone.id] ?? [];
+      if (!lines.includes(mill.millId)) lines.push(mill.millId);
+      nail[stone.id] = lines;
+      if (lines.length >= 2 && !nailed.has(stone.id)) {
+        nailed.add(stone.id);
+        gains.push({ stoneId: stone.id, amount: 20, label: 'The Copper Nail' });
+        relics.add('the-copper-nail');
+      }
+    }
+  }
+  return { nail, nailed: [...nailed] };
 }
 
 /** A swap moves two stones. The ghost left by a Phantom is stationary. */
@@ -578,7 +836,9 @@ function swapPartner(query: ScoreQuery): Stone | null {
 }
 
 function moved(query: ScoreQuery, stone: Stone): boolean {
-  return query.action === 'move' && (stone.id === query.movedStoneId || stone.id === swapPartner(query)?.id);
+  if (query.action !== 'move') return false;
+  if (query.convoy) return query.convoy.some((step) => step.id === stone.id);
+  return stone.id === query.movedStoneId || stone.id === swapPartner(query)?.id;
 }
 
 /**
@@ -588,12 +848,15 @@ function moved(query: ScoreQuery, stone: Stone): boolean {
 function auspiceBoons(query: ScoreQuery, eligible: readonly number[], geometry: BoardGeometry): AuspiceBoon[] {
   const boons: AuspiceBoon[] = [];
   if (eligible.length === 0) return boons;
+  const secondSun = hasRelic(query.relics, 'the-second-sun');
   for (const auspice of query.auspices ?? []) {
-    if (auspice.spent) continue;
-    const mills = eligible.filter((id) => geometry.mills[id].includes(auspice.pos));
+    // The Second Sun wakes a spent Auspice once more, for a line that has not woken it.
+    const again = !!auspice.spent;
+    if (again && (auspice.again || !secondSun)) continue;
+    const mills = eligible.filter((id) => geometry.mills[id].includes(auspice.pos) && !(again && auspice.woken?.includes(id)));
     if (mills.length === 0) continue;
     const stone = query.board[auspice.pos];
-    const boon: AuspiceBoon = { pos: auspice.pos, kind: auspice.kind, mills, actions: 0, money: 0, factor: 1, growth: 0 };
+    const boon: AuspiceBoon = { pos: auspice.pos, kind: auspice.kind, mills, actions: 0, money: 0, factor: 1, growth: 0, ...(again ? { again: true } : {}) };
     switch (auspice.kind) {
       case 'confluence':
         if (mills.length < 2) continue;
@@ -765,12 +1028,19 @@ interface ActionShape {
   departures: ReadonlyMap<number, number[]>;
   /** For each line that stood before the action, the cluster of touching lines it belonged to. */
   cluster: ReadonlyMap<number, number>;
+  /** Whether two lines share a stone. */
+  touch: (a: number, b: number) => boolean;
 }
 
 function shapeOf(query: ScoreQuery, formed: readonly number[], previous: ReadonlySet<number>, geometry: BoardGeometry): ActionShape {
   const standing = new Set(formed);
   const departures = new Map<number, number[]>();
-  if (query.action === 'move' && query.movedStoneId) {
+  const touch = (a: number, b: number) => touches(query, a, b);
+  if (query.action === 'move' && query.convoy) {
+    // The Procession: each stone left the lines through the point it slid from.
+    const broken = [...previous].filter(id => !standing.has(id));
+    for (const step of query.convoy) departures.set(step.to, broken.filter(id => geometry.mills[id].includes(step.from)));
+  } else if (query.action === 'move' && query.movedStoneId) {
     const at = query.board.findIndex(stone => stone?.id === query.movedStoneId);
     const from = query.movedFrom;
     const broken = [...previous].filter(id => !standing.has(id));
@@ -781,7 +1051,7 @@ function shapeOf(query: ScoreQuery, formed: readonly number[], previous: Readonl
       }
     }
   }
-  return { formed, previous, geometry, departures, cluster: clustersOf([...previous], geometry) };
+  return { formed, previous, geometry, departures, cluster: clustersOf([...previous], touch), touch };
 }
 
 /**
@@ -789,7 +1059,7 @@ function shapeOf(query: ScoreQuery, formed: readonly number[], previous: Readonl
  * touches either. Each line maps to the lowest line id in its cluster. Insulation is not read here;
  * it stops resonance, not the shape of the board.
  */
-function clustersOf(lines: readonly number[], geometry: BoardGeometry): Map<number, number> {
+function clustersOf(lines: readonly number[], touch: (a: number, b: number) => boolean): Map<number, number> {
   const sorted = [...lines].sort((a, b) => a - b);
   const root = new Map<number, number>(sorted.map((id) => [id, id]));
   const find = (id: number): number => {
@@ -799,7 +1069,7 @@ function clustersOf(lines: readonly number[], geometry: BoardGeometry): Map<numb
   };
   for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
-      if (!millsSharePosition(sorted[i], sorted[j], geometry)) continue;
+      if (!touch(sorted[i], sorted[j])) continue;
       const a = find(sorted[i]);
       const b = find(sorted[j]);
       if (a !== b) root.set(Math.max(a, b), Math.min(a, b));
@@ -819,9 +1089,9 @@ function classifyMill(
   scored: ReadonlySet<number>,
   shape: ActionShape,
 ): { formation: DirectFormation; linked: boolean; joins?: number[]; leaves?: number[] } {
-  const { formed, previous, geometry } = shape;
+  const { formed, previous } = shape;
   const supports = formed.filter(
-    (other) => other !== millId && previous.has(other) && millsSharePosition(millId, other, geometry),
+    (other) => other !== millId && previous.has(other) && shape.touch(millId, other),
   );
   const linked = supports.length > 0;
   if (fresh.length >= 2) return { formation: 'double', linked };
@@ -854,7 +1124,7 @@ function bridges(supports: readonly number[], shape: ActionShape): number[] | nu
     for (let j = i + 1; j < sorted.length; j++) {
       const a = sorted[i];
       const b = sorted[j];
-      if (millsSharePosition(a, b, shape.geometry)) continue;
+      if (shape.touch(a, b)) continue;
       if (shape.cluster.get(a) !== shape.cluster.get(b)) return [a, b];
     }
   }
@@ -865,13 +1135,17 @@ function bridges(supports: readonly number[], shape: ActionShape): number[] | nu
  * Equilibrium: three standing lines that share no stone, nine points in all. Every set of three is
  * tried, so a valid three is found among any number of other lines; the lowest line ids are returned.
  */
-export function disjointTriple(formed: readonly number[], geometry: BoardGeometry): [number, number, number] | null {
+export function disjointTriple(
+  formed: readonly number[],
+  geometry: BoardGeometry,
+  touch: (a: number, b: number) => boolean = (a, b) => millsSharePosition(a, b, geometry),
+): [number, number, number] | null {
   const lines = [...formed].sort((a, b) => a - b);
   for (let i = 0; i < lines.length; i++) {
     for (let j = i + 1; j < lines.length; j++) {
-      if (millsSharePosition(lines[i], lines[j], geometry)) continue;
+      if (touch(lines[i], lines[j])) continue;
       for (let k = j + 1; k < lines.length; k++) {
-        if (millsSharePosition(lines[i], lines[k], geometry) || millsSharePosition(lines[j], lines[k], geometry)) continue;
+        if (touch(lines[i], lines[k]) || touch(lines[j], lines[k])) continue;
         return [lines[i], lines[j], lines[k]];
       }
     }
@@ -901,7 +1175,7 @@ function boardAchievements(
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push({ id: 'spectrum', points });
   }
-  const balanced = query.equilibriumAwarded ? null : disjointTriple(formed, geometry);
+  const balanced = query.equilibriumAwarded ? null : disjointTriple(formed, geometry, (a, b) => touches(query, a, b));
   if (balanced) {
     const points = bonusOf(query, 'equilibrium', rosetta);
     if (rosetta && points !== bonusOf(query, 'equilibrium')) relics.add('the-rosetta-stone');
@@ -946,6 +1220,7 @@ function formedRings(formed: readonly number[], geometry: BoardGeometry): number
 function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): MillColor | null {
   const line = geometry.mills[millId];
   const stones = line.map((position) => query.board[position]);
+  if (stones.some((stone) => stone == null)) return seatColor(query, line);
   return winningColor(stones, lineWilds(query, line), hasRelic(query.relics, 'trinity'), false);
 }
 
@@ -1003,14 +1278,14 @@ const EMBER_AGAIN = 2;
 interface Activation {
   index: number;
   retrigger: boolean;
-  source: 'direct' | 'eternal' | 'echo';
+  source: 'direct' | 'eternal' | 'echo' | 'testament';
 }
 
 function activateMill(
   query: ScoreQuery,
   millId: number,
   line: readonly number[],
-  stones: readonly Stone[],
+  stones: readonly (Stone | null)[],
   color: MillColor,
   formation: DirectFormation,
   double: boolean,
@@ -1021,14 +1296,18 @@ function activateMill(
   hits: EngravingHit[],
   echoSpent: Set<number>,
   sparks: Spark[],
+  extra: { encore?: boolean; wed?: readonly StoneType[] | null; sandal?: Set<string> } = {},
 ): MillActivation {
   const geometry = geo(query);
   const order = readingOrder(line, geometry.points);
+  // An empty seat holds no stone: nothing activates there, and no Mirror reads across it.
   const ordered = order.map((position) => ({
     position,
-    stone: stones[line.indexOf(position)],
+    stone: stones[line.indexOf(position)] ?? null,
   }));
-  const pending: Activation[] = ordered.map((_, index) => ({ index, retrigger: false, source: 'direct' }));
+  const pending: Activation[] = ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: false, source: 'direct' as const }] : []));
+  // The Chromatic Testament: every stone in the line plays once more, after everything else.
+  if (extra.encore) pending.push(...ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: true, source: 'testament' as const }] : [])));
   const peers = peersOf(query, line);
   const parts: StonePart[] = [];
   const money: MoneyGain[] = [];
@@ -1038,19 +1317,21 @@ function activateMill(
   const removed: string[] = [];
   const crowns: string[] = [];
   const triggered = new Set<RelicId>();
-  const voids = ordered.filter((entry) => intrinsicOf(entry.stone) === 'void').length;
+  const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
   const copies = hasRelic(query.relics, 'the-last-word') ? 2 : 1;
   const hall = hasRelic(query.relics, 'hall-of-mirrors');
   const extinguished = sup(query).retriggers;
   // A Mirror cannot copy a dormant stone: the stone beside it has nothing to offer.
   const readable = (index: number) => {
     const entry = ordered[index];
-    return entry && !dormantAt(query, entry.position) ? entry.stone : null;
+    return entry && entry.stone && !dormantAt(query, entry.position) ? entry.stone : null;
   };
 
   for (let cursor = 0; cursor < pending.length; cursor++) {
     const act = pending[cursor];
-    const current = ordered[act.index];
+    const entry = ordered[act.index];
+    if (!entry.stone) continue;
+    const current = { position: entry.position, stone: entry.stone };
     if (dormantAt(query, current.position)) {
       // Dormancy: the stone completes the line and contributes nothing of its own.
       if (!act.retrigger) {
@@ -1088,6 +1369,8 @@ function activateMill(
       formation,
       alone,
       prodigies,
+      wed: extra.wed ?? null,
+      sandal: extra.sandal,
     }, hits);
     parts.push(direct.part);
     money.push(...direct.money);
@@ -1118,6 +1401,7 @@ function activateMill(
         formation,
         alone,
         prodigies,
+        wed: extra.wed ?? null,
       }, hits);
       again.part.notes.unshift('Ember again');
       parts.push(again.part);
@@ -1138,11 +1422,11 @@ function activateMill(
       if (standing < 2 && beside) triggered.add('kings-decree');
     }
     if (!act.retrigger && !extinguished && resolved.ability === 'eternal') {
-      const extra = ordered
+      const others = ordered
         .map((_, index) => index)
-        .filter((index) => index !== act.index)
+        .filter((index) => index !== act.index && ordered[index].stone)
         .map((index) => ({ index, retrigger: true, source: 'eternal' as const }));
-      for (let copy = 0; copy < copies; copy++) pending.splice(cursor + 1, 0, ...extra);
+      for (let copy = 0; copy < copies; copy++) pending.splice(cursor + 1, 0, ...others);
     }
     if (!act.retrigger && !extinguished && marksAt(query, current.position).includes('echo') && !echoSpent.has(current.position)) {
       echoSpent.add(current.position);
@@ -1200,6 +1484,10 @@ interface Contribution {
   formation: DirectFormation;
   alone: boolean;
   prodigies: ReadonlySet<string>;
+  /** Inscriptions The Alchemical Marriage lets this stone use as its own. */
+  wed?: readonly StoneType[] | null;
+  /** Stones whose Worn Sandal points this action has spent. Absent on activations that cannot spend them. */
+  sandal?: Set<string>;
 }
 
 function contribute(
@@ -1225,7 +1513,15 @@ function contribute(
   const stay = query.tenure?.[position] ?? 0;
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
   if (context.source === 'echo') notes.push('Echo');
-  else if (context.retrigger && context.source !== 'direct') notes.push('Retrigger');
+  else if (context.retrigger && context.source !== 'direct') notes.push(context.source === 'testament' ? 'Retrigger (Testament)' : 'Retrigger');
+  // The Alchemical Marriage: an inscription the stone does not carry, used as its own in this mill.
+  const wed = (type: StoneType) => !rules.inscriptions && !cut(query, stone, type) && !!context.wed?.includes(type);
+  const has = (type: StoneType) => cut(query, stone, type) || wed(type);
+  const named = (type: StoneType, note: string) => {
+    if (!wed(type)) return note;
+    if (!triggered.includes('the-alchemical-marriage')) triggered.push('the-alchemical-marriage');
+    return `${note} (Marriage)`;
+  };
 
   const add = (amount: number, note: string) => {
     if (amount === 0) return;
@@ -1242,12 +1538,12 @@ function contribute(
     notes.push(note);
   };
 
-  if (cut(query, stone, 'mercury') && movedHere) add(40, 'Moved +40');
-  if (cut(query, stone, 'emerald')) {
+  if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
+  if (has('emerald')) {
     const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] == null).length;
-    if (vacant > 0) add(12 * vacant, `Open sides +${12 * vacant}`);
+    if (vacant > 0) add(12 * vacant, named('emerald', `Open sides +${12 * vacant}`));
   }
-  if (cut(query, stone, 'sapphire') && !context.reformed) add(25, 'New line +25');
+  if (has('sapphire') && !context.reformed) add(25, named('sapphire', 'New line +25'));
   if (intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
     add(base, `Unremarkable +${base}`);
@@ -1264,17 +1560,26 @@ function contribute(
       triggered.push('sympathetic-cut');
     }
   }
-  if (cut(query, stone, 'quartz') && rules.formations !== 'forgotten') {
+  if (has('quartz') && rules.formations !== 'forgotten') {
     const quartz = 15 * masteryLevel(query, context.formation);
-    add(quartz, `Quartz +${quartz}`);
+    add(quartz, named('quartz', `Quartz +${quartz}`));
   }
-  if (cut(query, stone, 'opal')) {
+  if (has('opal')) {
     const others = otherCuts(stone, stones);
-    if (others > 0) add(20 * others, `Opal +${20 * others}`);
+    if (others > 0) add(20 * others, named('opal', `Opal +${20 * others}`));
   }
   if (stay > 0 && hasRelic(query.relics, 'ancient-foundation')) {
     add(6 * stay, `Foundation +${6 * stay}`);
     triggered.push('ancient-foundation');
+  }
+  // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill.
+  if (!context.retrigger && context.sandal && !context.sandal.has(stone.id) && hasRelic(query.relics, 'the-worn-sandal')) {
+    const carried = query.sandal?.[stone.id] ?? 0;
+    if (carried > 0) {
+      context.sandal.add(stone.id);
+      add(carried, `Sandal +${carried}`);
+      triggered.push('the-worn-sandal');
+    }
   }
 
   if (context.engravings) {
@@ -1332,9 +1637,9 @@ function contribute(
   }
 
   if (context.ability === 'void' && voidAlone(stone, context.voids)) scale(3, 'Void ×3');
-  if (cut(query, stone, 'crown') && context.double) scale(3, 'Sovereign ×3');
-  if (cut(query, stone, 'onyx') && context.alone) scale(3, 'Onyx ×3');
-  if (cut(query, stone, 'obsidian') && context.reformed) scale(3, 'Obsidian ×3');
+  if (has('crown') && context.double) scale(3, named('crown', 'Sovereign ×3'));
+  if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'));
+  if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'));
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
     scale(3, 'Single Cut ×3');
     triggered.push('the-single-cut');
@@ -1370,7 +1675,7 @@ function contribute(
       triggered.push('gilded-lineage');
     }
   }
-  if (cut(query, stone, 'golden')) purse.push({ source: 'Gilded', amount: struck ? 2 : 1, stoneId: stone.id, position });
+  if (has('golden')) purse.push({ source: named('golden', 'Gilded'), amount: struck ? 2 : 1, stoneId: stone.id, position });
   let infusion = 0;
   if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Gilded', amount: 2, stoneId: stone.id, position });
   if (context.engravings && marks.includes('infusion')) infusion = 5;
@@ -1471,7 +1776,7 @@ function flatBonuses(
     let amount = 0;
     switch (relic) {
       case 'bookends':
-        if (intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
+        if (stones.length === 3 && intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
         break;
       case 'crossroads': amount = 15 * line.filter(pos => geometry.neighbors[pos].length === 4).length; break;
       case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 50; break;
@@ -1535,7 +1840,7 @@ function flatBonuses(
     if (cuts.size > 0) flats.push({ label: "Collector's Eye", amount: 25 * cuts.size, relic: 'the-collectors-eye' });
   }
   if (hasRelic(query.relics, 'the-junction')) {
-    const links = formed.filter((id) => id !== millId && millsSharePosition(millId, id, geometry)).length;
+    const links = formed.filter((id) => id !== millId && touches(query, millId, id)).length;
     if (links > 0) flats.push({ label: 'The Junction', amount: 50 * links, relic: 'the-junction' });
   }
   if (hasRelic(query.relics, 'the-chisel')) {
@@ -1623,7 +1928,7 @@ function multiplierList(
     const factor = wildCount >= 2 ? 4 : 2;
     multipliers.push({ label: 'The Wild Court', factor, relic: 'the-wild-court' });
   }
-  if (query.lastAction && query.lastAction !== query.action && hasRelic(query.relics, 'the-pendulum')) {
+  if (query.lastAction && query.action !== 'event' && query.lastAction !== query.action && hasRelic(query.relics, 'the-pendulum')) {
     multipliers.push({ label: 'The Pendulum', factor: 3, relic: 'the-pendulum' });
   }
   if (collectionSize <= 10 && hasRelic(query.relics, 'small-fortune')) multipliers.push({ label: 'Small Fortune', factor: 2, relic: 'small-fortune' });
@@ -1704,7 +2009,7 @@ function propagate(
   previous: ReadonlySet<number>,
   geometry: BoardGeometry,
 ): ResonanceAward[] {
-  const neighbors = millNeighbors(formed, geometry, query.challenge?.insulated ?? []);
+  const neighbors = millNeighbors(query, formed, geometry);
   const distance = new Map<number, number>([[sourceId, 0]]);
   const queue = [sourceId];
   while (queue.length > 0) {
@@ -1724,6 +2029,7 @@ function propagate(
     conductor: boolean;
     seal: boolean;
     amethyst: boolean;
+    thread: boolean;
   }
   const arrival = new Map<number, Arrival>();
   const nodes = [...distance.keys()]
@@ -1773,20 +2079,39 @@ function propagate(
       amethyst: hop.amethyst,
       road: road ? depth * 60 : 0,
       color,
+      ...(hop.thread ? { thread: true } : {}),
     });
   }
   return awards;
 }
 
-/** Lines that pass resonance to each other: they share a point that is not insulated. */
-function millNeighbors(formed: readonly number[], geometry: BoardGeometry, insulated: readonly number[] = []): Map<number, number[]> {
+/** The points two lines share that hold a stone, or any shared point when no empty seat stands. */
+function sharedPoints(query: ScoreQuery, a: number, b: number, geometry: BoardGeometry): number[] {
+  const seats = query.seats ?? [];
+  const seat = seats.includes(a) || seats.includes(b);
+  return geometry.mills[a].filter((pos) => geometry.mills[b].includes(pos) && !(seat && query.board[pos] == null));
+}
+
+/**
+ * Lines that pass resonance to each other: they share a stone on a point that is not insulated. The
+ * Invisible Thread also joins standing mills of the same ordinary color that share none, unless either
+ * runs through an insulated point. It joins them for resonance only.
+ */
+function millNeighbors(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): Map<number, number[]> {
+  const insulated = query.challenge?.insulated ?? [];
+  const thread = hasRelic(query.relics, 'the-invisible-thread');
+  const colors = new Map(thread ? formed.map((id) => [id, lineColor(query, id, geometry)] as const) : []);
+  const threaded = (id: number) => isOrdinaryColor(colors.get(id) ?? null) && !geometry.mills[id].some((pos) => insulated.includes(pos));
   const neighbors = new Map<number, number[]>();
   for (const id of formed) neighbors.set(id, []);
   for (let i = 0; i < formed.length; i++) {
     for (let j = i + 1; j < formed.length; j++) {
       const a = formed[i];
       const b = formed[j];
-      if (!geometry.mills[a].some((pos) => !insulated.includes(pos) && geometry.mills[b].includes(pos))) continue;
+      const shared = sharedPoints(query, a, b, geometry);
+      const linked = shared.some((pos) => !insulated.includes(pos))
+        || (thread && shared.length === 0 && threaded(a) && threaded(b) && colors.get(a) === colors.get(b));
+      if (!linked) continue;
       neighbors.get(a)?.push(b);
       neighbors.get(b)?.push(a);
     }
@@ -1802,9 +2127,24 @@ function transmit(
   to: number,
   retention: number,
   geometry: BoardGeometry,
-): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean } {
+): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean; thread: boolean } {
   const insulated = query.challenge?.insulated ?? [];
-  const position = geometry.mills[from].find((pos) => !insulated.includes(pos) && geometry.mills[to].includes(pos)) ?? 0;
+  const junction = sharedPoints(query, from, to, geometry).find((pos) => !insulated.includes(pos));
+  // A hop along The Invisible Thread has no junction: no engraving or stone stands between the mills.
+  const thread = junction == null;
+  const position = junction ?? geometry.mills[to].find((pos) => query.board[pos]) ?? geometry.mills[to][0];
+  if (thread) {
+    const waning = sup(query).waning;
+    return {
+      points: (incoming * BigInt(retention)) / (waning ? 200n : 100n),
+      retention: waning ? Math.floor(retention / 2) : retention,
+      position,
+      conductor: false,
+      seal: false,
+      amethyst: false,
+      thread: true,
+    };
+  }
   const marks = marksAt(query, position);
   const conductor = !dormantAt(query, position) && marks.includes('conductor');
   const seal = !dormantAt(query, position) && marks.includes('amplifying-seal');
@@ -1821,6 +2161,7 @@ function transmit(
     conductor,
     seal,
     amethyst,
+    thread: false,
   };
 }
 
@@ -2001,12 +2342,14 @@ function buildAftermath(
   const bell = (query.bell ?? false) || mills.some((mill) => mill.multipliers.some((multiplier) => multiplier.relic === 'the-ninth-bell'));
   const reservoir = (query.reservoir ?? query.board.map(() => 0)).slice();
   for (const mill of mills) {
-    for (const position of geometry.mills[mill.millId]) reservoir[position] = (reservoir[position] ?? 0) + 1;
+    for (const position of geometry.mills[mill.millId]) {
+      if (query.board[position]) reservoir[position] = (reservoir[position] ?? 0) + 1;
+    }
   }
   const seal = (query.seal ?? query.board.map(() => null)).slice();
   for (const mill of [...mills].sort((a, b) => a.millId - b.millId)) {
     if (!isOrdinaryColor(mill.color)) continue;
-    for (const position of geometry.mills[mill.millId]) seal[position] = mill.color;
+    for (const position of geometry.mills[mill.millId]) if (query.board[position]) seal[position] = mill.color;
   }
   const cast = (query.cast ?? geometry.mills.map(() => '')).slice();
   for (const mill of mills) {
@@ -2037,7 +2380,8 @@ function buildAftermath(
     rings,
     seen,
     cast,
-    scoringAction: mills.length > 0 ? query.action : (query.lastAction ?? null),
+    // An event is neither a placement nor a slide: the last kind of scoring action stands.
+    scoringAction: mills.length > 0 && query.action !== 'event' ? query.action : (query.lastAction ?? null),
     reservoir,
     seal,
     sanctuary: split.sanctuary,

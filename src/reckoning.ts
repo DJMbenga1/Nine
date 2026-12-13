@@ -412,6 +412,12 @@ export function reckon(result: ActionResult): Beat[] {
     if (first && rest.length) first.relics = [...first.relics, ...rest];
   }
 
+  // A score with no line of its own (The Broken Circle paying for a mill it breaks) is its bonuses alone.
+  if (score && score.mills.length === 0) {
+    for (const bonus of score.bonuses) {
+      beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });
+    }
+  }
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });

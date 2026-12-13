@@ -936,7 +936,8 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
 /** Fracture points an action's scoring would crack. */
 export function cracksBy(challenge: MeasureChallenge | null | undefined, score: ActionScore, geometry: BoardGeometry): number[] {
   if (!challenge?.fracture.length) return [];
-  const scored = new Set(score.mills.flatMap((mill) => geometry.mills[mill.millId]));
+  // An empty seat is no stone: nothing scored on it (The Empty Seat).
+  const scored = new Set(score.mills.flatMap((mill) => geometry.mills[mill.millId].filter((pos) => pos !== mill.seat)));
   return challenge.fracture.filter((pos) => scored.has(pos) && !challenge.cracked.includes(pos));
 }
 
@@ -950,6 +951,8 @@ export function settleMeasure(
   geometry: BoardGeometry,
   board: readonly (Stone | null)[],
   score: ActionScore | null,
+  /** Whether a player action ends here and the instability clock turns. An event turns nothing. */
+  step = true,
 ): { challenge: MeasureChallenge; opened: SealPoint[]; vanished: number[]; cracked: number[] } {
   let next: MeasureChallenge = { ...challenge };
   let opened: SealPoint[] = [];
@@ -978,7 +981,7 @@ export function settleMeasure(
       next = { ...next, rng, vanished: gone };
     }
   }
-  next = { ...next, steps: challenge.steps + 1 };
+  if (step) next = { ...next, steps: challenge.steps + 1 };
   return { challenge: next, opened, vanished, cracked };
 }
 

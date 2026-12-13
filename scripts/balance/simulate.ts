@@ -86,7 +86,8 @@ export interface MeasureRecord {
  * tally reads any set of formations.
  */
 export interface PlayStats {
-  actions: { place: number; move: number; discard: number };
+  /** Every committed action by kind, the relic abilities (exchange, procession, altar…) included. */
+  actions: Record<string, number>;
   /** Actions that scored at least one line, by how the stone arrived. */
   scoring: { place: number; move: number };
   /**
@@ -116,7 +117,7 @@ function bonusLabel(formation: FormationId, lines: number): string {
 /** Count one committed action into the Attempt's tally and the Measure's. */
 export function tally(stats: PlayStats, measure: Record<string, number>, result: ActionResult): void {
   const motion = result.motion?.kind;
-  if (motion) stats.actions[motion] += 1;
+  if (motion) stats.actions[motion] = (stats.actions[motion] ?? 0) + 1;
   const score = result.score;
   if (!score) return;
   if (score.mills.length > 0 && (motion === 'place' || motion === 'move')) stats.scoring[motion] += 1;

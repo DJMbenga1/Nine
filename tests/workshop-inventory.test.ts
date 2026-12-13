@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bank, behaviour, buildSignals, emptyAffinity, forgetPending, invest, observe } from '../src/game/affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, relicPrice } from '../src/game/defs';
 import {
+  endRound,
   allStones,
   buyMastery,
   buyRelic,
@@ -31,7 +32,9 @@ import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 /** A Workshop visit, opened the plain way: the Measure is kept at once. */
 function visit(seed: number, patch: Partial<GameState> = {}): GameState {
-  const opened = setTarget({ ...createRun(seed), ...patch }, 0);
+  // A keepsake such as The Unclosed Door holds a reached Measure open until it is ended.
+  const reached = setTarget({ ...createRun(seed), ...patch }, 0);
+  const opened = reached.phase === 'playing' ? endRound(reached) : reached;
   expect(opened.phase).toBe('shop');
   return opened;
 }

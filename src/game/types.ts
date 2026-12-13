@@ -219,7 +219,37 @@ export type RelicId =
   | 'the-chromatic-funeral'
   | 'the-changeling'
   | 'the-keystone'
-  | 'the-tripod';
+  | 'the-tripod'
+  | 'the-tallow-candle'
+  | 'the-copper-nail'
+  | 'the-overflowing-chalice'
+  | 'the-ashen-coin'
+  | 'the-worn-sandal'
+  | 'the-wax-seal'
+  | 'the-unfinished-work'
+  | 'the-copper-crucible'
+  | 'the-cartographer'
+  | 'the-open-book'
+  | 'the-silver-purse'
+  | 'the-broken-circle'
+  | 'the-retort'
+  | 'the-wandering-sigil'
+  | 'the-second-sun'
+  | 'the-black-key'
+  | 'the-chromatic-testament'
+  | 'the-self-cutting-burin'
+  | 'the-lodestone'
+  | 'the-palimpsest'
+  | 'the-procession'
+  | 'the-sacrificial-altar'
+  | 'the-unclosed-door'
+  | 'the-invisible-thread'
+  | 'the-living-board'
+  | 'the-empty-seat'
+  | 'the-alchemical-marriage'
+  | 'the-inverted-world'
+  | 'the-crooked-rule'
+  | 'the-great-transmutation';
 
 /** The color a mill is allowed to claim. Trinity is a mill identity, not a stone color. */
 export type MillColor = OrdinaryColor | 'trinity';
@@ -296,6 +326,10 @@ export interface Auspice {
   kind: AuspiceKind;
   /** It has acted this Measure and is quiet now. */
   spent?: boolean;
+  /** The lines that woke it. The Second Sun wakes it once more, for a line not among them. */
+  woken?: number[];
+  /** The Second Sun has woken it a second time. */
+  again?: boolean;
 }
 
 /** What one Auspice gave an action. */
@@ -311,6 +345,8 @@ export interface AuspiceBoon {
   /** Permanent base value given to the stone standing on it. */
   growth: number;
   stoneId?: string;
+  /** It woke a second time: The Second Sun. */
+  again?: boolean;
 }
 
 export type AfflictionKind =
@@ -558,6 +594,63 @@ export interface RoundMemory {
    * apart from the Prism's wilds, so each Omen silences only its own source. Never copied onto a stone.
    */
   brushed?: string[];
+
+  /**
+   * Relics whose once-a-Measure rule has been used this Measure: The Tallow Candle, The Ashen Coin,
+   * The Wax Seal, The Unfinished Work, The Open Book, The Retort, The Black Key, The Lodestone,
+   * The Procession, The Sacrificial Altar, The Inverted World and The Self-Cutting Burin.
+   */
+  used?: RelicId[];
+  /** The Copper Nail: the lines each stone has scored in directly this Measure. */
+  nail?: Record<string, number[]>;
+  /** Stones The Copper Nail has already grown this Measure. */
+  nailed?: string[];
+  /** The Worn Sandal: points each stone carries toward its next direct mill. */
+  sandal?: Record<string, number>;
+  /** The Unfinished Work: lines the last action broke without scoring. */
+  unfinished?: number[];
+  /** Actions The Cartographer has given this Measure. */
+  charted?: number;
+  /** Actions bought with The Silver Purse this Measure. */
+  bought?: number;
+  /** Each line's last direct score this Measure, exact: The Broken Circle reads it. */
+  lastDirect?: string[];
+  /** Lines The Broken Circle has already paid for this Measure. */
+  dismantled?: number[];
+  /** The Chromatic Testament: the colors of the current run of scoring actions. */
+  testament?: OrdinaryColor[];
+  /** The Self-Cutting Burin's offer, open until the next action. */
+  burin?: BurinOffer | null;
+  /** The Great Transmutation's offers, open until the next action. */
+  transmute?: TransmuteOffer[];
+  /** Stones The Great Transmutation changed this Measure, with the color each returns to. */
+  transmuted?: { id: string; color: Color }[];
+}
+
+/** The Self-Cutting Burin: a mill just completed, its engravings and the points that could take one. */
+export interface BurinOffer {
+  millId: number;
+  /** Engraved points of the mill. */
+  from: number[];
+  /** Unengraved points of the mill. */
+  to: number[];
+}
+
+/** The Great Transmutation: one completed mill's color and the stones beside it that may take it. */
+export interface TransmuteOffer {
+  millId: number;
+  color: OrdinaryColor;
+  /** Points holding an ordinary stone beside the mill and outside it. */
+  targets: number[];
+}
+
+/** The Living Board: the standing mills a kept Measure left, and the one chosen to stay. */
+export interface LivingBoard {
+  /** The Measure that left them. */
+  round: number;
+  options: { millId: number; positions: number[]; stoneIds: string[]; last: string }[];
+  /** Index into options, or null to keep none. */
+  chosen: number | null;
 }
 
 /** One discard, as the Measure remembers it. */
@@ -643,6 +736,8 @@ export interface ShopVisit {
   studied: boolean;
   /** Services done this visit, the cull included. Each service is done once a visit. */
   served: ServiceId[];
+  /** The Wandering Sigil has moved an engraving this visit. */
+  sigil?: boolean;
 }
 
 export interface Shop {
@@ -813,6 +908,10 @@ export interface GameState {
    * inscribed or polished there. Cleared when the Measure begins.
    */
   reserved?: string[];
+  /** The Palimpsest: the ordinary colors each line has scored with since it was gained, by line id. */
+  lineColors?: OrdinaryColor[][];
+  /** The Living Board's choice, made when a Measure is kept and read when the next begins. */
+  living?: LivingBoard | null;
 }
 
 /**
@@ -842,6 +941,8 @@ export interface MeasureRecord {
   omenRelics: number;
   /** Merchant's Coin's interest, paid with the reward. */
   interest?: number;
+  /** The Overflowing Chalice's dollars, paid with the reward. */
+  chalice?: number;
   /** The Measure's challenge as it ended: its Omens, Afflictions and opened Seals. */
   measure: MeasureChallenge | null;
 }
@@ -903,6 +1004,12 @@ export interface MillBreakdown {
   joins?: number[];
   /** An Exchange: the standing mills the moved stone left, broken by the move. */
   leaves?: number[];
+  /** A crooked line: The Crooked Rule. */
+  crooked?: boolean;
+  /** The empty point between its two stones: The Empty Seat. */
+  seat?: number;
+  /** Three innate types wed their inscriptions: The Alchemical Marriage. */
+  married?: boolean;
   /** Omen penalties applied after every mill multiplier, such as The Fading's half. */
   penalties?: string[];
   /**
@@ -938,6 +1045,8 @@ export interface ResonanceAward {
   points: number;
   /** Mill ids from the source to this recipient. */
   path: number[];
+  /** The last hop crossed The Invisible Thread, between mills that share no stone. */
+  thread?: boolean;
   /** Retention used on the last hop, in percentage points. */
   retention: number;
   position: number;
@@ -969,6 +1078,16 @@ export interface ScoreAftermath {
   sanctuary: boolean[];
   secondLife: number;
   bell: boolean;
+  /** Round-memory changes for the 180 relics. Omitted fields leave memory as it was. */
+  nail?: Record<string, number[]>;
+  nailed?: string[];
+  sandal?: Record<string, number>;
+  ashen?: boolean;
+  testament?: OrdinaryColor[];
+  lastDirect?: string[];
+  dismantled?: number[];
+  /** The Palimpsest's record after this action, for the whole Attempt. */
+  lineColors?: OrdinaryColor[][];
 }
 
 export interface MoneyGain {
@@ -1024,6 +1143,10 @@ export interface ActionScore {
   suppressed: number[];
   /** Auspices this action woke, in board order. Each is spent once the action resolves. */
   boons: AuspiceBoon[];
+  /** The Chromatic Testament completed its run with this action: every stone in its mills played again. */
+  testament?: boolean;
+  /** Crooked lines completed beside the one The Crooked Rule let score. They stand without scoring. */
+  held?: number[];
 }
 
 export interface Snapshot {
@@ -1037,10 +1160,16 @@ export interface Snapshot {
 }
 
 export interface Motion {
-  kind: 'place' | 'move' | 'discard';
+  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute';
   stoneId: string;
   from?: number;
   to?: number;
+  /** The second stone: the one The Lodestone sends to the hand, or the one following in The Procession. */
+  partnerId?: string;
+  partnerFrom?: number;
+  partnerTo?: number;
+  /** The line The Sacrificial Altar scores again. */
+  line?: number;
 }
 
 export interface ActionResult {

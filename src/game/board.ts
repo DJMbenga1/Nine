@@ -4,7 +4,7 @@ import { wildAtPoint, winningColor } from './color';
 import type { BoardId, EngravingId, Stone } from './types';
 
 export type { BoardGeometry, Point };
-export { BOARDS, BOARD_IDS, boardOf, isBoardAvailable, uncoveredLinks } from './boards';
+export { BOARDS, BOARD_IDS, boardOf, inversionOf, isBoardAvailable, isCrooked, uncoveredLinks, withCrooked } from './boards';
 
 /** The Classic board. Existing callers that read these constants still see the original geometry. */
 export const CLASSIC = BOARDS.classic;

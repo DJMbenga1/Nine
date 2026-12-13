@@ -112,13 +112,28 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
 }
 
 /** Auspices still waiting this Measure. */
-export function awake(auspices: readonly Auspice[] | undefined): Auspice[] {
-  return (auspices ?? []).filter((auspice) => !auspice.spent);
+export function awake(auspices: readonly Auspice[] | undefined, secondSun = false): Auspice[] {
+  // The Second Sun: a spent Auspice may wake once more, so it is still listed until it has.
+  return (auspices ?? []).filter((auspice) => !auspice.spent || (secondSun && !auspice.again));
 }
 
-/** Marks the Auspices an action woke as spent. */
-export function spend(auspices: readonly Auspice[] | undefined, positions: readonly number[]): Auspice[] {
-  return (auspices ?? []).map((auspice) => (positions.includes(auspice.pos) && !auspice.spent ? { ...auspice, spent: true } : auspice));
+/**
+ * Marks the Auspices an action woke as spent, with the lines that woke them. One woken again by The
+ * Second Sun is marked as done for good. Positions alone, from older callers, record no lines.
+ */
+export function spend(
+  auspices: readonly Auspice[] | undefined,
+  woke: readonly (number | { pos: number; mills: readonly number[] })[],
+): Auspice[] {
+  const boons = woke.map((entry) => (typeof entry === 'number' ? { pos: entry, mills: null } : entry));
+  return (auspices ?? []).map((auspice) => {
+    const boon = boons.find((entry) => entry.pos === auspice.pos);
+    if (!boon) return auspice;
+    if (!auspice.spent) return boon.mills ? { ...auspice, spent: true, woken: [...boon.mills] } : { ...auspice, spent: true };
+    if (!boon.mills) return auspice;
+    if (auspice.again) return auspice;
+    return { ...auspice, again: true, woken: [...(auspice.woken ?? []), ...boon.mills] };
+  });
 }
 
 function weighted(rng: Rng, weights: readonly number[]): { rng: Rng; index: number } {

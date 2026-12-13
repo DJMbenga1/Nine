@@ -5,6 +5,7 @@ import { ENGRAVING_IDS, FORMATION_IDS, PRICES, RELIC_DEFS, RELIC_IDS, STONE_DEFS
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import {
+  endRound,
   allStones,
   buyRelic,
   buyService,
@@ -60,7 +61,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(10);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
-    expect(RELIC_IDS).toHaveLength(150);
+    expect(RELIC_IDS).toHaveLength(180);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -68,7 +69,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 45, uncommon: 55, rare: 40, legendary: 10 });
+    expect(rarities).toEqual({ common: 51, uncommon: 63, rare: 49, legendary: 17 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -799,8 +800,10 @@ describe('shop, services, and a played action', () => {
       actions: 3,
     });
     const placed = placeStone(state, 0, 2);
-    expect(placed.state.phase).toBe('shop');
-    return placed.state;
+    // The Unclosed Door holds a reached Measure open until it is ended.
+    const kept = placed.state.phase === 'playing' ? endRound(placed.state) : placed.state;
+    expect(kept.phase).toBe('shop');
+    return kept;
   }
 
   it('weights relic offers and still offers every remaining rarity', () => {

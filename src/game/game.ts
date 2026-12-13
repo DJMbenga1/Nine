@@ -1,5 +1,5 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings, isWildStone, type BoardGeometry } from './board';
-import { entryBlock, type EntryBlock, type EntryContext } from './color';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
+import { entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
@@ -46,7 +46,7 @@ import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } f
 import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
-import { disjointTriple, emptyActionScore, evaluateTransition, standingLines, type ScoreQuery } from './scoring';
+import { disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingLines, type ScoreQuery } from './scoring';
 import { openInventory, restockCost, rollBays, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
@@ -73,6 +73,7 @@ import type {
   Snapshot,
   Stone,
   StoneType,
+  TransmuteOffer,
 } from './types';
 
 const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
@@ -185,6 +186,10 @@ const starters: readonly RelicId[] = [
   'the-accompanist', 'the-colorless-crown', 'the-kaleidoscope', 'the-limners-brush',
   'the-chromatic-funeral', 'haunted-ground', 'ferryman', 'glass-house', 'gambler', 'revolving-door',
   'perpetuity', 'the-last-word', 'the-returning-note', 'trinity', 'last-rites', 'timekeeper', 'colorblind',
+  'the-unfinished-work', 'the-cartographer', 'the-open-book', 'the-broken-circle', 'the-retort',
+  'the-second-sun', 'the-chromatic-testament', 'the-lodestone', 'the-palimpsest', 'the-procession',
+  'the-sacrificial-altar', 'the-unclosed-door', 'the-invisible-thread', 'the-empty-seat',
+  'the-inverted-world', 'the-crooked-rule', 'the-great-transmutation',
 ];
 
 export function drawKeepsake(seed: number): RelicId {
@@ -209,6 +214,25 @@ export function suppressionOfState(state: GameState) {
 /** Relics that answer this Measure. The Hollow silences them all; they are still owned. */
 export function activeRelics(state: GameState): RelicId[] {
   return suppressionOfState(state).relics ? [] : state.relics;
+}
+
+/** The board's lines as this Measure reads them: The Crooked Rule adds its own while it answers. */
+export function playGeometry(state: GameState): BoardGeometry {
+  return scoringGeometry({ geometry: boardOf(state.boardId), relics: activeRelics(state) });
+}
+
+/** A relic that answers this Measure and has not used its once-a-Measure rule yet. */
+export function relicReady(state: GameState, id: RelicId): boolean {
+  return activeRelics(state).includes(id) && !(state.memory.used ?? []).includes(id);
+}
+
+function useRelic(memory: RoundMemory, id: RelicId): RoundMemory {
+  return (memory.used ?? []).includes(id) ? memory : { ...memory, used: [...(memory.used ?? []), id] };
+}
+
+/** Whether a reached target waits for the practitioner: Hold Measure, or The Unclosed Door. */
+export function holdsMeasure(state: GameState): boolean {
+  return state.holdRound || activeRelics(state).includes('the-unclosed-door');
 }
 
 /** The instrument that answers this Measure, or null under The Closed Eye. */
@@ -483,7 +507,9 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const hand = state.hand.slice();
   let bag = state.bag;
-  if (bag.length > 0) {
+  // A hand held past its size by The Retort draws nothing until it is back within it.
+  const overfull = (state.memory.used ?? []).includes('the-retort') && state.hand.length > handSize(state);
+  if (bag.length > 0 && !overfull) {
     hand[handIndex] = bag[0];
     bag = bag.slice(1);
   } else {
@@ -708,7 +734,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   };
   const measure = measureOf(state);
   if (measure) {
-    const settled = settleMeasure(measure, boardOf(state.boardId), next.board, null);
+    const settled = settleMeasure(measure, playGeometry(state), next.board, null);
     next.challenge = { ...state.challenge, measure: settled.challenge };
   }
   if (relics.includes('scavenger')) next = grow(next, 'scavenger', 3);
@@ -1319,7 +1345,10 @@ function weightedIndex(rng: Rng, weights: readonly number[]): { rng: Rng; index:
 
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   const geometry = boardOf(state.boardId);
-  const pool = allStones(state);
+  const everything = allStones(state);
+  const living = livingStart(state, everything);
+  // The Living Board's stones open the Measure on their points, not in the bag.
+  const pool = living ? everything.filter((stone) => !living.ids.includes(stone.id)) : everything;
   const mixed = shuffle(state.rng, pool);
   // A stone set aside in the Workshop opens the Measure in hand.
   const kept = (state.reserved ?? []).filter((id) => pool.some((stone) => stone.id === id));
@@ -1342,7 +1371,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const hold = Math.max(1, BALANCE.handSize + rules.hand + Number(relics.includes('satchel')));
-  const plainActions = relics.includes('common-man') ? Math.floor(pool.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
+  const plainActions = relics.includes('common-man') ? Math.floor(everything.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
   const carry = state.phase === 'shop'
     ? (state.relics.includes('offering') && state.shop?.visit?.served.includes('cull') ? 3 : 0)
       + (state.relics.includes('rain-check') && state.actions >= 3 ? 1 : 0)
@@ -1350,7 +1379,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const extra = (rules.relics ? 0 : carry)
     + (relics.includes('pocket-watch') && state.money <= 5 ? 1 : 0)
     + (relics.includes('borrowed-time') ? (state.round % 2 ? 4 : -2) : 0);
-  const counts = COLORS.map(color => ({ color, n: pool.filter(stone => stone.color === color).length }));
+  const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
   const wildColor = relics.includes('colorblind') ? counts.filter(row => row.n).sort((a,b) => a.n - b.n)[0]?.color : undefined;
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
   // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
@@ -1363,7 +1392,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     engravings: state.engravings,
     fixed: rules.fixed,
   });
-  return {
+  const begun: GameState = {
     ...state,
     challenge,
     auspices,
@@ -1398,6 +1427,65 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     phase: 'playing',
     shop: null,
   };
+  if (!living) return begun;
+  // The kept mill stands from the start and does not score until it is broken and formed again.
+  const board = begun.board.slice();
+  living.option.positions.forEach((pos, index) => { board[pos] = living.stones[index]; });
+  const lastDirect = [...(begun.memory.lastDirect ?? [])];
+  lastDirect[living.option.millId] = living.option.last;
+  const placed: GameState = { ...begun, board, memory: { ...begun.memory, lastDirect: Array.from({ length: lastDirect.length }, (_, id) => lastDirect[id] ?? '') } };
+  return { ...placed, completedMills: standing(placed, board) };
+}
+
+/**
+ * The Living Board's mill for the Measure beginning, if it may stand: chosen when the last Measure was
+ * kept, its three stones still in the collection, its points open and its stones allowed on them under
+ * this Measure's Afflictions. Under The Hollow it answers nothing and the stones stay in the bag.
+ */
+function livingStart(state: GameState, everything: readonly Stone[]): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
+  const plan = state.living;
+  if (!plan || plan.chosen == null || plan.round !== state.round - 1 || !state.relics.includes('the-living-board')) return null;
+  const option = plan.options[plan.chosen];
+  if (!option) return null;
+  const prepared = state.challenge.upcoming?.round === state.round ? state.challenge.upcoming : challengeFor(state, state.round);
+  const rules = suppressionFor(prepared);
+  if (rules.relics) return null;
+  const stones = option.stoneIds.map((id) => everything.find((stone) => stone.id === id));
+  if (stones.some((stone) => !stone)) return null;
+  const present = stones as Stone[];
+  const board: (Stone | null)[] = emptyBoard(boardOf(state.boardId));
+  option.positions.forEach((pos, index) => { board[pos] = present[index]; });
+  const closed = closedPoints(prepared, board);
+  if (option.positions.some((pos) => closed.has(pos))) return null;
+  for (let index = 0; index < present.length; index++) {
+    const pos = option.positions[index];
+    const vacated = board.slice();
+    vacated[pos] = null;
+    const ctx: EntryContext = { measure: prepared, board: vacated, engravings: rules.engravings ? undefined : state.engravings, wildIds: [], inscriptions: !rules.inscriptions };
+    if (entryBlock(ctx, present[index], pos)) return null;
+  }
+  return { option, stones: present, ids: option.stoneIds };
+}
+
+/** Choose which standing mill The Living Board keeps for the next Measure, or none. In the Workshop only. */
+export function chooseLiving(state: GameState, index: number | null): GameState {
+  if (state.phase !== 'shop' || !state.living) return state;
+  if (index != null && !state.living.options[index]) return state;
+  return { ...state, living: { ...state.living, chosen: index } };
+}
+
+/** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
+interface CommitOptions {
+  /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Inverted World, The Great Transmutation. */
+  event?: boolean;
+  /** Lines an event scores again whatever stood before it. */
+  forced?: number[];
+  /** Stones that slid together: The Procession. */
+  convoy?: { id: string; from: number; to: number }[];
+  /** Actions the step spends. Events spend none. */
+  cost?: number;
+  /** The lines standing before the step, when not `state.completedMills`. */
+  previous?: number[];
 }
 
 function commit(
@@ -1408,22 +1496,33 @@ function commit(
   discard: Stone[],
   unplayed: readonly Stone[],
   motion: Motion,
+  options: CommitOptions = {},
 ): ActionResult {
   const arrived = motion.to ?? null;
-  const score = evaluateTransition(
-    scoreQuery(
-      state,
-      board,
-      motion.kind === 'move' ? 'move' : 'place',
-      motion.kind === 'discard' ? null : motion.stoneId,
-      unplayed,
-      arrived,
-      motion.kind === 'move' ? motion.from ?? null : null,
-    ),
+  const placed = motion.kind === 'place' || motion.kind === 'exchange';
+  const slid = motion.kind === 'move' || motion.kind === 'procession';
+  const action: ScoreQuery['action'] = options.event ? 'event' : slid ? 'move' : 'place';
+  const query = scoreQuery(
+    state,
+    board,
+    action === 'event' ? 'place' : action,
+    action === 'event' || motion.kind === 'discard' ? null : motion.stoneId,
+    unplayed,
+    action === 'event' ? null : arrived,
+    motion.kind === 'move' ? motion.from ?? null : null,
   );
+  const score = evaluateTransition({
+    ...query,
+    action,
+    ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
+    ...(options.forced ? { forced: options.forced } : {}),
+    ...(options.convoy ? { convoy: options.convoy, movedFrom: null } : {}),
+    ...(options.previous ? { previousCompleted: options.previous } : {}),
+  });
+  const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
   // A Tide gives its action back once the line through it is complete.
-  let actions = settled.actions + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
+  let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
   const relics = activeRelics(state);
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
@@ -1438,10 +1537,10 @@ function commit(
       if (via === 'springboard') memory = { ...memory, jumped: true };
       if (via === 'revolving-door') memory = { ...memory, rotated: true };
     }
-    if (score.mills.length && relics.includes('backstage') && !memory.backstage) {
-      memory = { ...memory, backstage: true };
-      extraActions.push({ relic: 'backstage', count: 1 });
-    }
+  }
+  if (slid && score.mills.length && relics.includes('backstage') && !memory.backstage) {
+    memory = { ...memory, backstage: true };
+    extraActions.push({ relic: 'backstage', count: 1 });
   }
   const colorsScored = { ...memory.colorsScored };
   for (const mill of score.mills) {
@@ -1457,10 +1556,16 @@ function commit(
     const count = Number(secondColor) + Number(!!score.aftermath.pact);
     if (count) extraActions.push({ relic: 'threefold-pact', count });
   }
+  // The 180 relics that answer the step itself, before its score is kept.
+  const step = stepRelics(state, board, score, motion, action, memory);
+  memory = step.memory;
+  extraActions.push(...step.extra);
   for (const bonus of extraActions) actions += bonus.count;
-  memory = { ...memory, colorsScored, lastSlide: motion.kind === 'move' ? motion.to : undefined,
-    actionNumber: (memory.actionNumber ?? 0) + 1 };
-  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length) memory.shattered = true;
+  memory = { ...memory, colorsScored };
+  if (action !== 'event') {
+    memory = { ...memory, lastSlide: slid ? motion.to : undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
+  }
+  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length && action !== 'event') memory.shattered = true;
   let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
     actions += 3;
@@ -1468,7 +1573,7 @@ function commit(
     accompanied = true;
   }
   // A stone the Brush made wild stays wild for its own placement's scoring, and no longer.
-  if (motion.kind === 'place' && memory.brushed?.includes(motion.stoneId)) {
+  if (placed && memory.brushed?.includes(motion.stoneId)) {
     memory = { ...memory, brushed: memory.brushed.filter((id) => id !== motion.stoneId) };
   }
   let next: GameState = {
@@ -1482,11 +1587,15 @@ function commit(
     instrument: settled.instrument,
     memory,
     completedMills: standing(state, board),
-    auspices: score.boons.length ? spend(state.auspices, score.boons.map((boon) => boon.pos)) : state.auspices,
+    // The lines that woke each Auspice are kept only for The Second Sun, which reads them.
+    auspices: score.boons.length
+      ? spend(state.auspices, relics.includes('the-second-sun') ? score.boons : score.boons.map((boon) => boon.pos))
+      : state.auspices,
   };
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
+  if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   if (relics.includes('pilgrim') && score.mills.length) {
     const lines = new Set(state.pilgrimLines);
@@ -1499,7 +1608,8 @@ function commit(
     next = grow(next, 'bellows', spent.length * 12);
   }
   if (relics.includes('timekeeper')) {
-    const lines = score.mills.filter(m => boardOf(state.boardId).mills[m.millId].some(pos => board[pos]?.intrinsic === 'eternal'));
+    const geometry = playGeometry(state);
+    const lines = score.mills.filter(m => geometry.mills[m.millId].some(pos => board[pos]?.intrinsic === 'eternal'));
     next = grow(next, 'timekeeper', lines.length * 25);
   }
   if (relics.includes('rainbow') && score.achievements.some(a => a.id === 'spectrum')) {
@@ -1515,24 +1625,33 @@ function commit(
   }
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
-  next = fadeGhosts(state, settleEmbers(next, score));
+  next = settleEmbers(next, score);
+  if (action !== 'event') next = fadeGhosts(state, next);
   // The bag is replenished once Embers have gone back: a Second Life return keeps The Phoenix waiting.
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
+  if (action !== 'event') next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
   // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
   let vanished: ActionResult['vanished'];
   let cracked: ActionResult['cracked'];
   const measure = measureOf(next);
   if (measure) {
-    const settledMeasure = settleMeasure(measure, boardOf(next.boardId), next.board, score);
+    // An event turns no clock: it is not one of the Measure's actions.
+    const settledMeasure = settleMeasure(measure, playGeometry(state), next.board, score, action !== 'event');
     next = { ...next, challenge: { ...next.challenge, measure: settledMeasure.challenge } };
     if (settledMeasure.opened.length) opened = settledMeasure.opened;
     if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
     if (settledMeasure.cracked.length) cracked = settledMeasure.cracked;
+    if (opened && relicReady(next, 'the-wax-seal')) {
+      // The Wax Seal: the first Seal opened by play each Measure gives two actions.
+      next = { ...next, actions: next.actions + 2, memory: useRelic(next.memory, 'the-wax-seal') };
+      extraActions.push({ relic: 'the-wax-seal', count: 2 });
+    }
   }
+  if (opened || vanished || cracked) next = { ...next, completedMills: standing(next, next.board) };
+  next = { ...next, memory: offersAfter(next, score, action) };
   const finished = conclude(next);
   return {
     ok: true,
@@ -1552,6 +1671,131 @@ function commit(
   };
 }
 
+/**
+ * The relics that answer a step as it is taken, in this order: The Tallow Candle, The Worn Sandal,
+ * The Unfinished Work and The Cartographer. Each reads the state before the step and the step's score.
+ */
+function stepRelics(
+  state: GameState,
+  board: readonly (Stone | null)[],
+  score: ActionScore,
+  motion: Motion,
+  action: ScoreQuery['action'],
+  start: RoundMemory,
+): { memory: RoundMemory; extra: { relic: RelicId; count: number }[] } {
+  const relics = activeRelics(state);
+  const extra: { relic: RelicId; count: number }[] = [];
+  let memory = start;
+  const scored = score.mills.length > 0;
+  // The Tallow Candle: a placement on an unspent Auspice that scores nothing gives its action back.
+  if (motion.kind === 'place' && !scored && motion.to != null && relicReady(state, 'the-tallow-candle')
+    && (state.auspices ?? []).some((auspice) => auspice.pos === motion.to && !auspice.spent)) {
+    memory = useRelic(memory, 'the-tallow-candle');
+    extra.push({ relic: 'the-tallow-candle', count: 1 });
+  }
+  // The Worn Sandal: a slide that scores nothing lends each sliding stone 40 points, up to 120.
+  if (relics.includes('the-worn-sandal') && action === 'move' && !scored) {
+    const sandal = { ...(memory.sandal ?? {}) };
+    const sliders = motion.kind === 'procession'
+      ? [motion.stoneId, motion.partnerId]
+      : [motion.stoneId, motion.from != null ? state.board[motion.to ?? -1]?.id : undefined];
+    for (const id of sliders) {
+      const stone = id ? board.find((entry) => entry?.id === id) : null;
+      if (!stone || stone.spectral) continue;
+      sandal[stone.id] = Math.min(120, (sandal[stone.id] ?? 0) + 40);
+    }
+    memory = { ...memory, sandal };
+  }
+  // The Unfinished Work: a step that breaks a standing mill without scoring readies it; the next step
+  // that completes a different mill gives two actions. An event is not a step of the practitioner's.
+  if (relics.includes('the-unfinished-work') && action !== 'event' && !(memory.used ?? []).includes('the-unfinished-work')) {
+    const waiting = memory.unfinished ?? [];
+    if (waiting.length && score.mills.some((mill) => !waiting.includes(mill.millId))) {
+      memory = useRelic({ ...memory, unfinished: [] }, 'the-unfinished-work');
+      extra.push({ relic: 'the-unfinished-work', count: 2 });
+    } else {
+      const after = new Set(standing(state, board));
+      const broken = scored ? [] : state.completedMills.filter((id) => !after.has(id));
+      memory = { ...memory, unfinished: broken };
+    }
+  }
+  // The Cartographer: a mill whose two end points have not been part of a scoring mill this Measure.
+  if (relics.includes('the-cartographer') && scored) {
+    const geometry = playGeometry(state);
+    let charted = memory.charted ?? 0;
+    for (const mill of score.mills) {
+      if (charted >= 2) break;
+      const line = geometry.mills[mill.millId];
+      const ends = [line[0], line[2]];
+      if (ends.every((pos) => (state.memory.reservoir[pos] ?? 0) === 0)) {
+        charted += 1;
+        extra.push({ relic: 'the-cartographer', count: 1 });
+      }
+    }
+    memory = { ...memory, charted };
+  }
+  return { memory, extra };
+}
+
+/**
+ * What the Self-Cutting Burin and The Great Transmutation offer after a step. An offer lasts until the
+ * next step; an event's own mills offer nothing, so a transmutation never earns another.
+ */
+function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['action']): RoundMemory {
+  let memory: RoundMemory = { ...state.memory, burin: null, transmute: [] };
+  if (action === 'event' || score.mills.length === 0 || state.phase !== 'playing') return memory;
+  const geometry = playGeometry(state);
+  const rules = suppressionOfState(state);
+  if (relicReady(state, 'the-self-cutting-burin') && !rules.engravings) {
+    for (const mill of score.mills) {
+      const line = geometry.mills[mill.millId];
+      const from = line.filter((pos) => (state.engravings[pos]?.length ?? 0) > 0);
+      const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
+      if (from.length && to.length) {
+        memory = { ...memory, burin: { millId: mill.millId, from, to } };
+        break;
+      }
+    }
+  }
+  if (activeRelics(state).includes('the-great-transmutation')) {
+    const offers: TransmuteOffer[] = [];
+    for (const mill of score.mills) {
+      if (!isOrdinaryColor(mill.color)) continue;
+      const targets = transmuteTargets(state, mill.millId, mill.color);
+      if (targets.length) offers.push({ millId: mill.millId, color: mill.color, targets });
+    }
+    memory = { ...memory, transmute: offers };
+  }
+  return memory;
+}
+
+/**
+ * Stones The Great Transmutation may turn: ordinary stones of another ordinary color, beside the mill
+ * and outside it, not wild, not on Stained Glass, and allowed on their point in the new color.
+ */
+export function transmuteTargets(state: GameState, millId: number, color: OrdinaryColor): number[] {
+  const geometry = playGeometry(state);
+  const line = geometry.mills[millId];
+  if (!line) return [];
+  const measure = measureOf(state);
+  const stained = new Set((measure?.stained ?? []).map((point) => point.pos));
+  const wildIds = temporaryWilds(state);
+  const rules = suppressionOfState(state);
+  const near = new Set(line.flatMap((pos) => geometry.neighbors[pos] ?? []));
+  const targets: number[] = [];
+  for (const pos of [...near].sort((a, b) => a - b)) {
+    if (line.includes(pos) || stained.has(pos)) continue;
+    const stone = state.board[pos];
+    if (!stone || stone.spectral || !isOrdinaryColor(stone.color) || stone.color === color) continue;
+    if (wildAtPoint(stone, rules.engravings ? undefined : state.engravings[pos], wildIds, !rules.inscriptions, measure?.dormant.includes(pos) ?? false)) continue;
+    const vacated = state.board.slice();
+    vacated[pos] = null;
+    if (entryBlock(entryContext(state, vacated), { ...stone, color }, pos)) continue;
+    targets.push(pos);
+  }
+  return targets;
+}
+
 /** Lines standing on a board, read the way this Measure's Omens allow. */
 function standing(state: GameState, board: readonly (Stone | null)[]): number[] {
   return standingLines(scoreQuery(state, board, 'place', null, state.hand, null));
@@ -1559,7 +1803,15 @@ function standing(state: GameState, board: readonly (Stone | null)[]): number[] 
 
 function applyScore(state: GameState, score: ActionScore): GameState {
   const remembered = rememberScore(state.memory, score);
-  if (score.mills.length === 0) return { ...state, memory: remembered };
+  if (score.mills.length === 0) {
+    // Points with no mill scored, such as The Broken Circle's: the score rises and nothing else is counted.
+    const loose = toBig(score.exact || score.points);
+    const purse = score.money.reduce((sum, entry) => sum + entry.amount, 0);
+    if (loose <= 0n && purse === 0) return { ...state, memory: remembered };
+    const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
+    const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
+    return { ...state, memory: remembered, score: scored.n, scoreExact: scored.exact, runScore: run.n, runExact: run.exact, money: state.money + purse };
+  }
   const gains = new Map<string, number>();
   for (const gain of [
     ...score.rubyGains,
@@ -1655,7 +1907,7 @@ function goalOf(state: GameState): string {
 
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose'; replayed?: boolean } {
   const reached = targetReached(state);
-  if (reached && (!state.holdRound || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
+  if (reached && (!holdsMeasure(state) || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
   if (state.actions <= 0 || (!reached && !hasLegalAction(state))) {
     if (!state.ritesSpent && activeRelics(state).includes('last-rites')) {
       const replay = restartRound({ ...state, ritesSpent: true });
@@ -1669,6 +1921,8 @@ function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose
 function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   const reward = clearReward(state.actions);
   const interest = hasRelic(activeRelics(state), 'merchants-coin') ? Math.min(INTEREST.cap, Math.floor(Math.max(0, state.money) / INTEREST.per)) : 0;
+  const chalice = hasRelic(activeRelics(state), 'the-overflowing-chalice') ? overflow(state) : 0;
+  const living = activeRelics(state).includes('the-living-board') ? livingOptions(state) : null;
   const measure = measureOf(state);
   const omen = measure ? omenReward(measure) : { money: 0, relics: 0 };
   const challenge: ChallengeState = {
@@ -1681,11 +1935,12 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   };
   const paid: GameState = {
     ...state,
-    money: state.money + reward + omen.money + interest,
+    money: state.money + reward + omen.money + interest + chalice,
     lastReward: reward,
     challenge,
     affinity: bank(state.affinity),
-    lastMeasure: { ...recordMeasure(state, measure, reward, omen), ...(interest ? { interest } : {}) },
+    lastMeasure: { ...recordMeasure(state, measure, reward, omen), ...(interest ? { interest } : {}), ...(chalice ? { chalice } : {}) },
+    living,
   };
   let banked = bankStones(activeRelics(state).includes('compound-interest')
     ? interestOn(paid, paid.money - state.money) : paid);
@@ -1695,6 +1950,35 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
   return { state: openShop(banked), outcome: 'win' };
+}
+
+/** The Overflowing Chalice: $1 for every 25% by which the Measure's score passes its target, up to $4. */
+export function overflow(state: GameState): number {
+  const target = toBig(goalOf(state));
+  if (target <= 0n) return 0;
+  const excess = toBig(state.scoreExact || state.score) - target;
+  if (excess <= 0n) return 0;
+  const steps = (excess * 4n) / target;
+  return Number(steps > 4n ? 4n : steps);
+}
+
+/**
+ * The Living Board: the mills standing when a Measure is kept, each of three stones of the collection,
+ * the strongest first by its last direct score. The first is chosen until the practitioner chooses.
+ */
+function livingOptions(state: GameState): GameState['living'] {
+  const geometry = playGeometry(state);
+  const options = state.completedMills.flatMap((millId) => {
+    const positions = [...geometry.mills[millId]];
+    const stones = positions.map((pos) => state.board[pos]);
+    if (stones.some((stone) => !stone || stone.spectral)) return [];
+    return [{ millId, positions, stoneIds: stones.map((stone) => (stone as Stone).id), last: state.memory.lastDirect?.[millId] || '0' }];
+  });
+  options.sort((a, b) => {
+    const diff = toBig(b.last) - toBig(a.last);
+    return diff > 0n ? 1 : diff < 0n ? -1 : a.millId - b.millId;
+  });
+  return { round: state.round, options, chosen: options.length ? 0 : null };
 }
 
 /** The Measure as it closes, before its stones go back to the bag: a record for the table and the Workshop. */
@@ -1725,9 +2009,12 @@ function recordMeasure(
 }
 
 function bankStones(state: GameState): GameState {
+  // The Great Transmutation lasts until the Measure ends: each stone it turned returns to its own color.
+  const turned = new Map((state.memory.transmuted ?? []).map((entry) => [entry.id, entry.color]));
+  const stones = allStones(state).map((stone) => (turned.has(stone.id) ? { ...stone, color: turned.get(stone.id) as Color } : stone));
   return {
     ...state,
-    bag: allStones(state),
+    bag: stones,
     hand: [],
     discard: [],
     ashes: [],
@@ -1889,10 +2176,42 @@ function scoreQuery(
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
-      ? { suppression: suppressionFor(measure), dormant: measure.dormant, insulated: measure.insulated, stain: measure.stained ?? [] }
+      ? {
+        suppression: suppressionFor(measure),
+        dormant: measure.dormant,
+        insulated: measure.insulated,
+        stain: measure.stained ?? [],
+        ...(state.relics.includes('the-empty-seat') ? { closed: [...closedPoints(measure, board)] } : {}),
+        ...(state.relics.includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
+      }
       : undefined,
-    auspices: awake(state.auspices),
+    auspices: awake(state.auspices, activeRelics(state).includes('the-second-sun')),
+    nail: memory.nail,
+    nailed: memory.nailed,
+    sandal: memory.sandal,
+    ashen: (memory.used ?? []).includes('the-ashen-coin'),
+    testament: memory.testament,
+    lastDirect: memory.lastDirect,
+    dismantled: memory.dismantled,
+    lineColors: state.lineColors,
   };
+}
+
+/** Points and connections an Affliction marks while it lasts. An opened Seal or The Vanishing marks none. */
+export function markedBy(measure: MeasureChallenge): { points: number[]; edges: [number, number][] } {
+  const points = new Set([
+    ...measure.sealed,
+    ...measure.seals.filter((seal) => !seal.open).map((seal) => seal.pos),
+    ...measure.dormant,
+    ...measure.bound,
+    ...measure.insulated,
+    ...measure.fracture,
+    ...measure.unstable,
+    ...(measure.stained ?? []).map((point) => point.pos),
+    ...(measure.locked ?? []).map((point) => point.pos),
+    ...(measure.alternating ?? []),
+  ]);
+  return { points: [...points].sort((a, b) => a - b), edges: [...measure.severed, ...(measure.discord ?? [])] };
 }
 
 /** The Measure's base actions, with the Hourglass and the Automaton. Omens and The Dividend are added by beginRound. */
@@ -1917,7 +2236,7 @@ function settleInstrument(
   let refunded = false;
   const rules = suppressionOfState(state);
   const mode = rules.instrument;
-  if (motion.kind === 'place' || motion.kind === 'discard') {
+  if (motion.kind === 'place' || motion.kind === 'discard' || motion.kind === 'exchange') {
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
@@ -2091,6 +2410,18 @@ function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arriv
 }
 
 function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
+  const after = score.aftermath;
+  // What the 180 relics remember: each field is written only when its relic answered the action.
+  const kept: Partial<RoundMemory> = {
+    ...(after.nail ? { nail: after.nail } : {}),
+    ...(after.nailed ? { nailed: after.nailed } : {}),
+    ...(after.sandal ? { sandal: after.sandal } : {}),
+    ...(after.testament ? { testament: after.testament } : {}),
+    ...(after.lastDirect ? { lastDirect: after.lastDirect } : {}),
+    ...(after.dismantled ? { dismantled: after.dismantled } : {}),
+    ...(after.ashen ? { used: [...new Set([...(memory.used ?? []), 'the-ashen-coin' as const])] } : {}),
+  };
+  memory = { ...memory, ...kept };
   const echo = memory.echo.slice();
   for (const pos of score.aftermath.echo) echo[pos] = true;
   const amber = [...memory.amber];
