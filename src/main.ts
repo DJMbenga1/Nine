@@ -2428,7 +2428,10 @@ function musicScene(): MusicScene | null {
     case 'defeat':
       return 'defeat';
     case 'play':
-      if (game?.phase === 'shop' && game.shop && !session.record) return 'workshop';
+      // The Workshop's own sound only once the Workshop is on screen, by the view's own test: the game is in
+      // the Workshop as soon as a Measure is kept, but the winning action plays out and its record is read
+      // at the table first, and the table's music stays with them.
+      if (game?.phase === 'shop' && game.shop && !session.animating && !session.record) return 'workshop';
       // A Measure played under an Omen has its own, darker piece, from the Omen's page to the record.
       return game?.challenge?.enabled && game.challenge.measure?.kind === 'omen' ? 'omen' : 'table';
     default:

@@ -4,8 +4,8 @@ import { existingContext } from './audio';
  * The music: a recorded piece for each place, in public/music, made by scripts/music. The study has a nocturne
  * for piano and cello. The table has a minimal, meditative piece for handpan and light hand drums, and a Measure
  * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck, so a
- * scoring action never clashes with them. The Workshop has the Shopkeeper's theme, a minimal bazaar in 9/8 with
- * hypnotic drums; a lost Attempt the waltz as a lament, on a worn music box and a cello.
+ * scoring action never clashes with them. The Workshop is a room more than a piece:
+ * candles and the creak of the shop, with a few notes from the market now and then; a lost Attempt the waltz as a lament, on a worn music box and a cello.
  *
  * Each piece is a loop. Its body (loopStart to loopEnd) repeats, and the file goes on past loopEnd with the
  * body's tail: the last notes' ring and the room. Every pass plays to the end of the file, so that tail sounds
@@ -39,7 +39,8 @@ export const TRACKS: Partial<Record<MusicScene, Track>> = {
   // The table's two sit lower than the rest: the strings and stones play over them all the time.
   table: { src: 'music/table.mp3', loopStart: 0, loopEnd: 126.3158, level: 0.8, resume: true, delay: 0 },
   omen: { src: 'music/omen.mp3', loopStart: 0, loopEnd: 116.3636, level: 0.82, resume: false, delay: 0 },
-  workshop: { src: 'music/workshop.mp3', loopStart: 0, loopEnd: 113.1429, level: 0.9, resume: true, delay: 0 },
+  // A room more than a piece, made 4 dB quieter than the others.
+  workshop: { src: 'music/workshop.mp3', loopStart: 0, loopEnd: 180, level: 1, resume: true, delay: 0 },
   defeat: { src: 'music/defeat.mp3', loopStart: 0, loopEnd: 63.1754, level: 0.95, resume: false, delay: 1.8 },
 };
 
