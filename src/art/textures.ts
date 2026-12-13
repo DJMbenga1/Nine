@@ -8,7 +8,7 @@ import { rand, type Rand } from './rough';
  * time you sit down at it.
  */
 
-export type TextureName = 'bone' | 'lacquer' | 'wood' | 'walnut' | 'felt' | 'grid' | 'brass' | 'gilt' | 'umber';
+export type TextureName = 'bone' | 'lacquer' | 'wood' | 'walnut' | 'felt' | 'velvet' | 'label' | 'grid' | 'brass' | 'gilt' | 'umber';
 
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, r: Rand) => void;
 
@@ -176,6 +176,35 @@ const PAINTERS: Record<TextureName, { w: number; h: number; seed: number; paint:
       fibers(ctx, w, h, r, 2600, INK.bone, 0.07, 4);
       fibers(ctx, w, h, r, 2000, INK.lacquer, 0.22, 4);
       specks(ctx, w, h, r, 300, INK.verdigris, [0.2, 0.4], [0.6, 1.4]);
+    },
+  },
+  // The lining of the Workshop's mounts: only the nap, laid clear over whatever color the lining is, so one
+  // tile serves every rarity. Crushed patches, a fine dark pile and a little light caught on its tips.
+  velvet: {
+    w: 256, h: 256, seed: 43,
+    paint(ctx, w, h, r) {
+      ctx.clearRect(0, 0, w, h);
+      blots(ctx, w, h, r, 22, INK.lacquer, 0.16, [18, 60]);
+      blots(ctx, w, h, r, 10, INK.bone, 0.035, [20, 50]);
+      fibers(ctx, w, h, r, 3200, INK.lacquer, 0.2, 3);
+      fibers(ctx, w, h, r, 1400, INK.bone, 0.05, 3);
+      specks(ctx, w, h, r, 500, INK.lacquer, [0.1, 0.25], [0.5, 1.2]);
+    },
+  },
+  // The Workshop's labels: card toned from long keeping, darker than the bone of the table's papers, foxed
+  // here and there, its fibres showing.
+  label: {
+    w: 384, h: 256, seed: 47,
+    paint(ctx, w, h, r) {
+      ctx.fillStyle = INK.vellum;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = rgba(INK.bone, 0.42);
+      ctx.fillRect(0, 0, w, h);
+      blots(ctx, w, h, r, 30, INK.vellum, 0.22, [24, 80]);
+      blots(ctx, w, h, r, 16, INK.brass, 0.07, [6, 22]);
+      blots(ctx, w, h, r, 10, INK.umber, 0.05, [2, 7]);
+      specks(ctx, w, h, r, 4200, INK.umber, [0.03, 0.08], [0.5, 1.3]);
+      fibers(ctx, w, h, r, 120, INK.umber, 0.14, 10);
     },
   },
   grid: {
