@@ -1442,8 +1442,6 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
 }
 .entry-text p { margin: 2px 0 0; font-family: var(--hand); font-size: 21px; line-height: 1.08; }
 .entry-text .sum { color: var(--oxblood); font-weight: 600; }
-/* The rule itself is printed in the text face; the practitioner's notes around it stay in hand. */
-.entry-text p.rule { font-family: var(--text); font-size: 16.5px; line-height: 1.3; margin-top: 4px; }
 .entry-text .count { display: flex; align-items: center; gap: 6px; min-height: 24px; }
 .entry-text .count em { color: rgba(59, 42, 29, 0.6); font-style: normal; }
 svg.tally { height: 20px; }
@@ -1466,8 +1464,8 @@ svg.tally { height: 20px; }
  */
 .entry { position: relative; outline: none; }
 .entry:focus-visible { outline: 2px dashed var(--lapis); outline-offset: 4px; }
-.entry-text h3 { justify-content: space-between; }
-.entry-name { flex: 1; min-width: 0; }
+.entry-text h3 { justify-content: space-between; align-items: flex-start; }
+.entry-name { flex: 1; min-width: 0; padding-top: 6px; }
 .entry .level-ring { min-width: 50px; height: 40px; font-size: 27px; border-width: 2px; }
 .entry-text p.worth { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
 .worth .bonus { font-family: var(--figure); font-size: 27px; line-height: 1; color: var(--oxblood); }
@@ -1484,13 +1482,15 @@ svg.tally { height: 20px; }
 }
 .worth .owned { font-family: var(--hand); font-size: 18px; color: var(--ash); }
 .entry.suppressed .worth .bonus { color: var(--ash); }
-.entry-text p.practice { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 18px; margin-top: 4px; }
-.pips { display: inline-flex; gap: 3px; }
-.pips i { width: 9px; height: 9px; border: 1.3px solid var(--lacquer); border-radius: 48% 52% 50% 50%; }
-.pips i.on { background: var(--lacquer); }
+/* The level ring, with the practice toward the next level as small red dots beneath it. */
+.level-mark { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 6px; height: 6px; border: 1.2px solid var(--oxblood); border-radius: 48% 52% 50% 50%; opacity: 0.75; }
+.pips i.on { background: var(--oxblood); opacity: 1; }
 .entry-text p.count { font-size: 18px; min-height: 0; }
 .entry-text p.count b { font-family: var(--figure); font-size: 19px; }
-.entry-text p.rule { font-size: 14px; color: var(--umber); margin-top: 6px; }
+/* The rule, written out in the practitioner's own hand like the rest of the entry. */
+.entry-text p.rule { font-family: var(--hand); font-size: 19px; line-height: 1.1; color: var(--umber); margin-top: 6px; }
 .seals { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .seal-slot { display: inline-block; line-height: 0; }
 .seal { width: 27px; height: 27px; }

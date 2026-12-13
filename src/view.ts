@@ -4342,9 +4342,14 @@ function sealRow(id: FormationId, tier: number, seed: number): string {
   return `<span class="seals" aria-label="${tier ? `${BREAKTHROUGHS[tier - 1].name}: ×${breakthroughFactor(tier)}` : 'no breakthrough yet'}">${BREAKTHROUGHS.map((def) => `<span class="seal-slot${def.tier <= tier ? ' held' : ''}" title="${def.name} · ×${def.factor} · Mastery ${roman(def.level)}">${breakthroughSeal(def.tier, def.tier <= tier, seed + def.tier)}</span>`).join('')}</span>`;
 }
 
-/** Practice toward the next level: a pip for each completion it takes, inked as they are earned. */
+/** Practice toward the next level: a red dot for each completion it takes, inked as they are earned. */
 function practicePips(practice: number, need: number): string {
   return `<span class="pips" aria-hidden="true">${Array.from({ length: need }, (_, i) => `<i${i < practice ? ' class="on"' : ''}></i>`).join('')}</span>`;
+}
+
+/** The level in its red ring, with the practice toward the next one dotted beneath it. */
+function levelMark(level: number, practice: number, need: number, seed: number): string {
+  return `<span class="level-mark" title="practice ${practice}/${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
 }
 
 /**
@@ -4362,13 +4367,12 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const owned = bonusText(id, now.level, now.rosetta);
   const factor = now.suppressed ? 1 : now.factor;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${def.name}, mastery ${roman(now.level)}">
+  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${def.name}, mastery ${roman(now.level)}, practice ${now.practice} of ${now.need} toward ${roman(now.level + 1)}">
     <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
     <div class="entry-text">
-      <h3><span class="entry-name">${def.name}</span>${levelRing(now.level, index)}</h3>
+      <h3><span class="entry-name">${def.name}</span>${levelMark(now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
       <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
-      <p class="practice">${practicePips(now.practice, now.need)}<span>practice ${now.practice}/${now.need} toward ${roman(now.level + 1)}</span></p>
       <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
       ${note ? `<p class="omen-note">${note}</p>` : ''}
       <p class="rule">${def.requirement}</p>

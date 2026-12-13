@@ -84,13 +84,16 @@ Restoration is no longer a penalty: Level I pays +15. The Rosetta Stone still do
 
 The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 
-- the formation's sketch;
-- its level as a Roman numeral in a ring;
-- its current bonus, and its breakthrough factor in red;
-- its practice as pips toward the next level;
-- three wax seals for its breakthroughs, filled as they are bought.
+- the formation's sketch, with three wax seals beneath it for its breakthroughs, filled as they are bought;
+- its level as a red Roman numeral in a ring, with its practice toward the next level as small red dots under the ring;
+- its current bonus, and its breakthrough factor on a blue badge;
+- how many times it has scored;
+- its rule, handwritten like the rest of the entry.
 
-The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. A formation's tip gives its full standing: completions, where its levels came from, the next breakthrough and what it needs.
+The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. A formation's tip gives its full standing:
+- the next level's bonus and resonance retention;
+- the practice still needed;
+- the next breakthrough, its price and the mastery it needs.
 
 ## The Workshop
 
