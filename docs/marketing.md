@@ -58,7 +58,7 @@ The long description, for a store page or a press kit:
 - **Six boards and six devices**, chosen together at the start of every Attempt.
 - **A deep engine to build**: 180 relics, 12 natures, 17 inscriptions, 22 engravings and 9 formations to study and master.
 - **A board that resists**: 29 Omens and 12 kinds of Affliction, each with its rule in plain words.
-- **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, with stones, relics, inscriptions, engravings, services and studies on his stand.
+- **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
 - **Made to be read by everyone.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Reduced motion, three tempos, keyboard and touch.
 - **Free in the browser.** No download, no account, no server.
@@ -98,7 +98,7 @@ Each fits in 280 characters with its link. The picture to go with it is named af
 > Mills on consecutive actions build a crescendo: each one plucks a string a step higher, from a low D up three octaves. The music never changes the score. It only tells you when something is working.
 
 **The Shopkeeper** (`screens/06-workshop.jpg`)
-> Up the stair from the board is the Workshop. Its Shopkeeper sells stones, relics and inscriptions cut with his own punch dies, and he seems to have known every practitioner who came before you.
+> Up the stair from the board is the Workshop, a laboratory crowded to the ceiling. Its Shopkeeper sells stones, relics and inscriptions cut with his own punch dies, each mounted like a specimen, and he seems to have known every practitioner who came before you.
 
 **Omens** (`screens/07-omen.jpg`)
 > On the Third, the Sixth and the Ninth, an Omen falls. Its rule is written plainly. The note beneath it, from a practitioner who met it before you, is less certain.
@@ -123,7 +123,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 
 | Time | Picture | Card | Sound |
 |---|---|---|---|
-| 0:00–0:11 | The prelude: a spark, two torches, the Shopkeeper rising behind his counter, his wares in the air, NINEFOLD struck across the counter. | | The prelude's own score. |
+| 0:00–0:11 | The prelude: a spark, his two lamps catching, the Shopkeeper rising behind his counter, his wares in the air, NINEFOLD struck across the counter. | | The prelude's own score. |
 | 0:11–0:16 | The study at night. A star falls past the window; the candle bends. | An ancient practice of stones and lines. | The study's nocturne, piano and cello. |
 | 0:16–0:26 | The table. A stone placed, a mill lit in gilt; a stone slid along a groove into a second mill. | Three of one color on a line is a mill. | The table's handpan; the first plucked strings. |
 | 0:26–0:34 | A long action: Restoration, a linked mill, the crescendo climbing to six. | Mills that follow one another build a crescendo. | Strings up the ladder, ending on a cadence. |
