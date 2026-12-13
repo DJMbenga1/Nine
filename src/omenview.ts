@@ -377,37 +377,65 @@ export function plateTip(measure: MeasureChallenge, ctx: RuleContext | null = nu
 
 /* ───────────── the Workshop ───────────── */
 
-export function noticeMarkup(upcoming: MeasureChallenge | null, later: ChallengeModel['later'], ctx: RuleContext | null = null): string {
+/** What the Workshop's strip needs beyond the Measure itself: its target, the board to draw small, and whether its rules are open. */
+export interface NoticeOptions {
+  target?: string;
+  /** The target written out in full, for its title. */
+  targetFull?: string;
+  geometry?: BoardGeometry;
+  open?: boolean;
+}
+
+/**
+ * The next Measure, across the head of the Workshop: always its number and its target, and in a word the
+ * Omen or the Afflictions recorded for it, with their signs. Its rules in full, a small drawing of the
+ * board with every mark on it and the key to inspect it fold out beneath. An Omen recorded beyond it is
+ * named among the rules, or on the strip itself when the next Measure is an ordinary one.
+ */
+export function noticeMarkup(upcoming: MeasureChallenge | null, later: ChallengeModel['later'], ctx: RuleContext | null = null, options: NoticeOptions = {}): string {
   if (!upcoming) return '';
   const round = roman(upcoming.round);
-  let head: string;
-  let body: string;
+  const ordinary = upcoming.kind === 'clear';
+  const open = !!options.open && !ordinary;
+  let summary: string;
+  let rules = '';
   if (upcoming.kind === 'omen') {
-    head = `<b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}</i>`;
-    body = upcoming.omens.map((id) => `<p>${omenRule(id, upcoming.pale, ctx)}</p>`).join('');
-    body += additionalMarks(upcoming);
+    summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}</i></span>`;
+    rules = upcoming.omens.map((id) => `<p class="notice-rule"><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, upcoming.pale, ctx)}</p>`).join('') + additionalMarks(upcoming);
   } else if (upcoming.kind === 'affliction') {
     const entries = legend(upcoming);
-    head = `<b>${severityWords(upcoming)}</b>`;
-    body = `<ul class="notice-kinds">${entries.map((entry) => `<li>${entry.icon}${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}</li>`).join('')}</ul>`;
+    const names = entries.map((entry) => `${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`).join(' · ');
+    summary = `<span class="notice-icons">${entries.slice(0, 4).map((entry) => entry.icon).join('')}</span><span class="notice-head"><b>${severityWords(upcoming)}</b><i>${names}</i></span>`;
+    rules = `<ul class="notice-kinds">${entries.map((entry) => `<li>${entry.icon}<span><b>${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}.</b> ${entry.text}</span></li>`).join('')}</ul>`;
   } else {
-    head = '<b>An ordinary Measure</b>';
-    body = '<p>Nothing unusual has been recorded for it.</p>';
+    summary = '<span class="notice-head"><b>An ordinary Measure</b><i>nothing unusual recorded</i></span>';
   }
-  const inspect = upcoming.kind !== 'clear'
-    ? `<button type="button" class="notice-key" data-act="inspect" data-round="${upcoming.round}">Inspect the board</button>`
-    : '';
   const after = later && later.round !== upcoming.round
     ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
     : '';
-  return `<div class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}">
-    <p class="notice-eyebrow">Recorded for Measure ${round}</p>
-    ${upcoming.kind === 'omen' ? `<span class="notice-sign">${signs(upcoming.omens)}</span>` : ''}
-    <div class="notice-head">${head}</div>
-    <div class="notice-body">${body}</div>
-    ${inspect}
-    ${after}
-  </div>`;
+  const target = options.target
+    ? `<p class="notice-target"><span>Target</span><b${options.targetFull ? ` title="${options.targetFull}"` : ''}>${options.target}</b></p>`
+    : '';
+  const more = ordinary ? after
+    : `<button type="button" class="notice-more" data-act="den-rules" aria-expanded="${open}" aria-controls="notice-rules"><span>Rules<span class="more-board"> &amp; board</span></span><i aria-hidden="true"></i></button>`;
+  const board = options.geometry ? inspectFace(upcoming, options.geometry) : '';
+  const folded = ordinary ? '' : `<div class="notice-rules" id="notice-rules"${open ? '' : ' hidden'}>
+      <div class="notice-text">
+        <p class="notice-eyebrow">Recorded for Measure ${round}${upcoming.kind === 'omen' ? ` · ${tierLabel(upcoming)}` : ''}</p>
+        ${rules}
+        ${after ? `<p class="notice-beyond">Further ahead</p>${after}` : ''}
+      </div>
+      <div class="notice-board">${board}<button type="button" class="key notice-key" data-act="inspect" data-round="${upcoming.round}"><span>Inspect the board</span></button></div>
+    </div>`;
+  return `<section class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}${open ? ' open' : ''}" aria-label="The next Measure">
+    <div class="notice-line">
+      <p class="notice-measure"><span>Next</span><b>Measure ${round}</b></p>
+      ${target}
+      <div class="notice-summary">${summary}</div>
+      ${more}
+    </div>
+    ${folded}
+  </section>`;
 }
 
 /**

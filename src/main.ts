@@ -8,7 +8,6 @@ import '@fontsource/bodoni-moda/500.css';
 import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
-import '@fontsource/limelight/400.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
@@ -620,6 +619,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const game = session.game;
     const item = game?.phase === 'shop' ? game.shop?.services[offer] : undefined;
     if (!item || item.sold) return;
+    // The cull may be begun from the opened bag: the bag gives way to the tray it is chosen on.
+    session.bagOpen = false;
     session.picking = { kind: 'service', offer, stoneId: null, color: null };
     sound.page();
     paint();
