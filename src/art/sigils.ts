@@ -1,3 +1,4 @@
+import { RELIC_ART } from './relic-art';
 import { RELIC_DEFS, RELIC_IDS } from '../game/defs';
 import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
 import { INK, type InkName } from './palette';
@@ -499,110 +500,60 @@ export function engravingMark(id: EngravingId, seed = 0): string {
   return sigilSvg(ENGRAVING_SIGILS[id], { seed: hash(id) + seed, weight: 2.1, amp: 0.25 }, 'engrave-art');
 }
 
-/**
- * A relic set in a brass medallion. The rim says how rare it is, in the same words a stone's
- * bezel uses: plain brass, then a ring of gilt beads, then a milled edge with a jewel, then gilt
- * with a sunburst behind it.
- */
+/** Enamel colors follow the Workshop labels. The silhouette also identifies each tier. */
+const settings = {
+  common:    { metal: '#d99b61', shine: '#ffdfab', shadow: '#81472c', face: '#533126', glow: '#894e34', ink: '#ffebc7' },
+  uncommon:  { metal: '#91cba4', shine: '#ebffda', shadow: '#347664', face: '#0b423d', glow: '#167263', ink: '#fff2be' },
+  rare:      { metal: '#9cbfe5', shine: '#f1fbff', shadow: '#4567a0', face: '#192e60', glow: '#3059a0', ink: '#fff1be' },
+  legendary: { metal: '#ffc353', shine: '#fff5ac', shadow: '#a95717', face: '#67182c', glow: '#ad3341', ink: '#ffe686' },
+};
+
+function mount(rarity: Rarity): string {
+  const { metal, shine, shadow, face, glow } = settings[rarity];
+  const legendary = rarity === 'legendary';
+  const radius = legendary ? 12.9 : 14.5;
+  const inside = radius - 2.25;
+  const facets = rarity === 'rare' ? 8 : legendary ? 12 : rarity === 'uncommon' ? 6 : 0;
+  const detail = Array.from({ length: facets }, (_, i) => {
+    const rotate = `rotate(${i * 360 / facets} 16 16)`;
+    if (legendary) return `<g transform="${rotate}"><path d="M12.8 4L16 .2 19.2 4Z" fill="${metal}" stroke="#35151a" stroke-width=".5"/><path d="M16 .6L18.6 3.8H16Z" fill="${shadow}"/></g>`;
+    if (rarity === 'rare') return `<path transform="${rotate}" d="M16 .4L18.1 2.5L16 4.6L13.9 2.5Z" fill="${i % 2 ? face : shine}" stroke="${shadow}" stroke-width=".65"/>`;
+    return `<circle transform="${rotate}" cx="16" cy="2.5" r="1.5" fill="${shine}" stroke="${shadow}" stroke-width=".75"/>`;
+  }).join('');
+  const shape = rarity === 'rare'
+    ? '<path d="M10 1H22L31 10V22L22 31H10L1 22V10Z"/>'
+    : `<circle cx="16" cy="16" r="${radius}"/>`;
+  return `<g stroke="#211413" stroke-width=".75">
+    <g fill="${shadow}" transform="translate(0 1.1)">${shape}</g>
+    <g fill="${metal}">${shape}</g>
+    <circle cx="16" cy="16" r="${radius - 1.2}" fill="none" stroke="${shine}" stroke-width=".9" stroke-dasharray="${rarity === 'common' ? '.65 1.55' : '20 8'}"/>
+    <circle cx="16" cy="16" r="${inside}" fill="${face}"/>
+    <circle cx="16" cy="16" r="${inside - 1}" fill="none" stroke="${glow}" stroke-width="1.2"/>
+    <path d="M8 10 Q14 1 24 10 Q16 7 8 10" fill="${shine}" stroke="none" opacity=".13"/>
+    ${detail}
+  </g>`;
+}
+
 export function relicMedallion(id: RelicId, seed = 0): string {
   const rarity = RELIC_DEFS[id].rarity;
-  const r = rand(hash(id) + seed);
-  const legendary = rarity === 'legendary';
-  const rim = roughCircle(16, 16, legendary ? 13.9 : 14.6, r, 0.35, 28);
-  const inner = roughCircle(16, 16, 11.6, r, 0.3, 24);
-  let under = '';
-  let over = '';
-  if (rarity === 'uncommon') {
-    let beads = '';
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) / 12) * Math.PI * 2;
-      beads += roughCircle(16 + Math.cos(a) * 13.1, 16 + Math.sin(a) * 13.1, 0.95, r, 0.06, 6);
-    }
-    over = `<path d="${beads}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.4"/>`;
-  } else if (rarity === 'rare') {
-    let mill = '';
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2 + r() * 0.04;
-      mill += roughLine(16 + Math.cos(a) * 12.4, 16 + Math.sin(a) * 12.4, 16 + Math.cos(a) * 14.2, 16 + Math.sin(a) * 14.2, r, 0.08, 1);
-    }
-    const jewel = roughPoly([{ x: 16, y: 0.4 }, { x: 18, y: 2.4 }, { x: 16, y: 4.4 }, { x: 14, y: 2.4 }], r, 0.08);
-    over = `<path d="${mill}" stroke="${INK.umber}" stroke-width="0.55" fill="none"/><path d="${jewel}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.55"/>`;
-  } else if (legendary) {
-    let rays = '';
-    for (let i = 0; i < 16; i++) {
-      const a = ((i + 0.5) / 16) * Math.PI * 2;
-      const long = i % 2 === 0 ? 16 : 14.9;
-      const w = 0.15;
-      rays += roughPoly([
-        { x: 16 + Math.cos(a - w) * 12.6, y: 16 + Math.sin(a - w) * 12.6 },
-        { x: 16 + Math.cos(a) * long, y: 16 + Math.sin(a) * long },
-        { x: 16 + Math.cos(a + w) * 12.6, y: 16 + Math.sin(a + w) * 12.6 },
-      ], r, 0.06);
-    }
-    under = `<path d="${rays}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.4"/>`;
-  }
-  const glyph = drawSigil(RELIC_SIGILS[id], { seed: hash(id), weight: 1.55, amp: 0.2, ink: INK.lacquer, cut: null });
+  const scale = rarity === 'legendary' ? .81 : .9;
+  const tint = id === 'scarlet-seal' || id === 'crimson-harvest' ? '#ff987e'
+    : id === 'indigo-seal' || id === 'blue-moon' ? '#9edbff'
+    : id === 'jade-seal' || id === 'emerald-ledger' ? '#a0f1a7' : settings[rarity].ink;
+  const illustration = RELIC_ART[id];
+  const offset = (rand(hash(id) + seed)() * .25 + .75).toFixed(2);
   return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true">
-    ${under}
-    <path d="${rim}" transform="translate(0.6 1.6)" fill="${INK.lacquer}" opacity="0.55"/>
-    <path d="${rim}" fill="${legendary ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="0.7"/>
-    <path d="M3 18 A13.2 13.2 0 0 1 19 3" fill="none" stroke="#fff1b9" stroke-width="2" opacity=".58"/>
-    <path d="M13 29 A13.3 13.3 0 0 0 29 13" fill="none" stroke="#603314" stroke-width="2" opacity=".65"/>
-    ${over}
-    <path d="${inner}" fill="${INK.gilt}" stroke="${INK.umber}" stroke-width="0.6"/>
-    <path d="M5 16 A11 11 0 0 1 27 16 Q15 5 5 16" fill="#84441c" opacity=".29"/>
-    <path d="M6 20 Q17 26 26 19 A10.6 10.6 0 0 1 6 20" fill="#fff3ba" opacity=".42"/>
-    <circle cx="16" cy="16" r="10.3" fill="none" stroke="#75431e" opacity=".48" stroke-width=".35" stroke-dasharray=".6 1.1"/>
-    <path d="M9 9.4 Q12 6.8 16 6.6" stroke="${INK.bone}" stroke-width="0.9" fill="none" opacity="0.7" stroke-linecap="round"/>
-    <g transform="translate(6.4 6.4) scale(0.8)">${glyph}</g>
+    ${mount(rarity)}
+    <g transform="translate(16 16) scale(${scale}) translate(-12 -12)" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="translate(0 ${offset})" stroke="#150f13" stroke-width="2.45" fill="none" opacity=".75">${illustration}</g>
+      <g fill="none" stroke="${tint}" stroke-width="1.95">${illustration}</g>
+    </g>
   </svg>`;
 }
 
-/**
- * A rarity, drawn small for a label: the rim a stone's bezel or a relic's medallion would wear,
- * with nothing inside it. Plain brass, gilt beads, a milled edge with a bone jewel, gilt with a sunburst.
- */
-export function rarityMark(rarity: Rarity, seed = 0): string {
-  const r = rand(hash(`rarity${rarity}`) + seed);
-  const legendary = rarity === 'legendary';
-  const rim = roughCircle(10, 10, 6.2, r, 0.25, 18);
-  const hole = roughCircle(10, 10, 3.4, r, 0.18, 12);
-  let under = '';
-  let over = '';
-  if (rarity === 'uncommon') {
-    let beads = '';
-    for (let i = 0; i < 8; i++) {
-      const a = ((i + 0.5) / 8) * Math.PI * 2;
-      beads += roughCircle(10 + Math.cos(a) * 6.3, 10 + Math.sin(a) * 6.3, 1.05, r, 0.05, 6);
-    }
-    over = `<path d="${beads}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.45"/>`;
-  } else if (rarity === 'rare') {
-    let mill = '';
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      mill += roughLine(10 + Math.cos(a) * 4.6, 10 + Math.sin(a) * 4.6, 10 + Math.cos(a) * 6, 10 + Math.sin(a) * 6, r, 0.05, 1);
-    }
-    const jewel = roughPoly([{ x: 10, y: 1.2 }, { x: 11.8, y: 3 }, { x: 10, y: 4.8 }, { x: 8.2, y: 3 }], r, 0.05);
-    over = `<path d="${mill}" stroke="${INK.umber}" stroke-width="0.6" fill="none"/><path d="${jewel}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.55"/>`;
-  } else if (legendary) {
-    let rays = '';
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) / 12) * Math.PI * 2;
-      const long = i % 2 === 0 ? 9.6 : 8.6;
-      rays += roughPoly([
-        { x: 10 + Math.cos(a - 0.2) * 6, y: 10 + Math.sin(a - 0.2) * 6 },
-        { x: 10 + Math.cos(a) * long, y: 10 + Math.sin(a) * long },
-        { x: 10 + Math.cos(a + 0.2) * 6, y: 10 + Math.sin(a + 0.2) * 6 },
-      ], r, 0.04);
-    }
-    under = `<path d="${rays}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.45"/>`;
-  }
-  return `<svg class="rarity-mark" viewBox="0 0 20 20" aria-hidden="true">
-    ${under}
-    <path d="${rim}" fill="${legendary ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8"/>
-    ${over}
-    <path d="${hole}" fill="${INK.bone}" stroke="${INK.umber}" stroke-width="0.6"/>
-  </svg>`;
+/** A miniature of the same setting on Workshop price labels. */
+export function rarityMark(rarity: Rarity, _seed = 0): string {
+  return `<svg class="rarity-mark" viewBox="0 0 32 33.5" aria-hidden="true">${mount(rarity)}<circle cx="16" cy="16" r="5" fill="${settings[rarity].ink}"/></svg>`;
 }
 
 export function relicGlyph(id: RelicId, style: SigilStyle = {}): string {

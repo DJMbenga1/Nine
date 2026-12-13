@@ -789,7 +789,7 @@ describe('economy, color, and movement', () => {
 
 describe('shop, services, and a played action', () => {
   function shopOf(seed: number, relics: RelicId[] = []) {
-    let state = asOrdinary(createRun(seed));
+    let state = asOrdinary(createRun(seed, { challenges: false, keepsakes: false }));
     const ids = colorsBySize(state)[0].ids;
     state = arrange(state, {
       hand: [ids[2]],

@@ -132,7 +132,7 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('resolves the last action before defeat, and a scoring last action can still win', () => {
-    let state = asOrdinary(createRun(11));
+    let state = asOrdinary(createRun(11, { challenges: false, keepsakes: false }));
     const [primary, other] = colorsBySize(state);
     const reds = primary.ids;
     const blue = other.ids[0];
@@ -149,7 +149,7 @@ describe('rounds, economy, and determinism', () => {
     expect(lost.snapshot?.board[2]?.id).toBe(reds[2]);
     expect(lost.state.money).toBe(state.money);
 
-    let winning = arrange(asOrdinary(createRun(11)), {
+    let winning = arrange(asOrdinary(createRun(11, { challenges: false, keepsakes: false })), {
       hand: [reds[2], reds[3], reds[4], blue],
       board: { 0: reds[0], 1: reds[1] },
       actions: 1,
@@ -339,7 +339,7 @@ describe('rounds, economy, and determinism', () => {
 
   it('can keep a Measure by forming and reforming one mill', () => {
     // Plain stones: seed 15's bag holds a Void, whose own ×3 is not what this test is about.
-    let state = asOrdinary(createRun(15));
+    let state = asOrdinary(createRun(15, { challenges: false, keepsakes: false }));
     const reds = colorsBySize(state)[0].ids;
     state = arrange(state, { hand: reds.slice(0, 4), target: 80 });
     state = placeStone(state, 0, 0).state;

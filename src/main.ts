@@ -1064,7 +1064,7 @@ function settleReveal(): void {
   if (!session.reveal || session.reveal.settled) return;
   clearRevealTimers();
   session.reveal = { ...session.reveal, settled: true };
-  const keepsake = session.game?.relics[0];
+  const keepsake = session.game?.startingRelic;
   if (keepsake) sound.reveal(RELIC_DEFS[keepsake].rarity, 1);
   paint();
 }
@@ -1852,6 +1852,7 @@ function present(): Model {
     greeting: game?.phase === 'shop' && !kept ? session.backLine ?? arrive(game) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     freeService: !!game && game.relics.includes('the-bargain') && !game.memory.bargain,
+    startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),

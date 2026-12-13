@@ -288,7 +288,7 @@ describe('intrinsic stones', () => {
   });
 
   it('returns a destroyed ember next round and does not let the preview change the run', () => {
-    const opened = createRun(8);
+    const opened = createRun(8, { challenges: false, keepsakes: false });
     const group = colorsBySize(opened)[0].ids;
     const emberId = group[0];
     const tuned = {

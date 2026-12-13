@@ -86,7 +86,7 @@ function table(
   hand: Color[],
   opts: { seed?: number; boardId?: BoardId; scoredLines?: number[]; actions?: number; patch?: Partial<GameState> } = {},
 ): GameState {
-  const run = createRun(opts.seed ?? 7, { board: opts.boardId ?? 'classic' });
+  const run = createRun(opts.seed ?? 7, { challenges: false, board: opts.boardId ?? 'classic' });
   const geometry = boardOf(run.boardId);
   const cells = emptyBoard(geometry);
   for (const [pos, color] of Object.entries(board)) cells[Number(pos)] = stone({ id: `b${pos}`, color, intrinsic: 'stone', rarity: 'common' });

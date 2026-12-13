@@ -260,3 +260,34 @@ describe('relic audit adjustments', () => {
     expect(third.extraActions).toEqual([{ relic: 'threefold-pact', count: 1 }]);
   });
 });
+
+describe('starting relic fairness', () => {
+  it('leaves Workshop dependencies out and deals any transformed stone immediately', () => {
+    const seen = new Set<RelicId>();
+    let transformed = 0;
+    for (let seed = 1; seed <= 10000; seed++) {
+      const id = drawKeepsake(seed);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const state = createRun(seed);
+      const bare = createRun(seed, { keepsakes: false });
+      expect(state.startingRelic).toBe(id);
+      expect(bare.startingRelic).toBeUndefined();
+      expect(state.challenge.measure).toEqual(bare.challenge.measure);
+      expect(state.auspices).toEqual(bare.auspices);
+      expect(state.rng).toEqual(bare.rng);
+      for (const stone of allStones(state)) {
+        const original = allStones(bare).find(s => s.id === stone.id)!;
+        if (stone.intrinsic === original.intrinsic && stone.color === original.color) continue;
+        transformed++;
+        expect(state.hand).toContainEqual(stone);
+        if (stone.color !== 'prismatic') expect(allStones(state).filter(s => s.color === stone.color).length).toBeGreaterThanOrEqual(3);
+      }
+      expect(leaveShop(setTarget(state, 0)).startingRelic).toBe(id);
+    }
+    expect(transformed).toBeGreaterThan(10);
+    for (const id of ['counterweight', 'vault', 'smuggler', 'appraiser', 'the-lapidary', 'the-single-cut', 'the-inheritance', 'cabinet'] as const) {
+      expect(seen.has(id)).toBe(false);
+    }
+  });
+});

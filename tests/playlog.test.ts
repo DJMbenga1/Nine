@@ -42,7 +42,7 @@ describe('playtest notes', () => {
 
   it('counts the action that the Automaton refunds', () => {
     const log = createPlaylog();
-    let state = createRun(7, { instrument: 'automaton' });
+    let state = createRun(7, { challenges: false, keepsakes: false, instrument: 'automaton' });
     observe(log, state);
     const given = state.actions;
     for (const pos of [0, 2, 4, 6]) state = placeStone(state, 0, pos).state;

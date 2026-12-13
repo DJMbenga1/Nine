@@ -161,7 +161,9 @@ describe('the Omen schedule', () => {
         const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
         const kinds = Array.from({ length: 9 }, (_, index) => prepareMeasure(source, index + 1));
         const where = `${boardId}/${seed}`;
-        expect(kinds[0].kind, where).toBe('clear');
+        expect(kinds[0], where).toMatchObject({ kind: 'affliction', severity: 'minor' });
+        expect(kinds[0].afflictions.some(kind => !['binding', 'fracture', 'severance', 'insulated'].includes(kind))).toBe(true);
+        expect(kinds[0].report.junctions).toBeGreaterThan(0);
         const second = kinds[1];
         expect(second, where).toMatchObject({ kind: 'affliction', severity: 'minor' });
         expect(second.report.budget, where).toBeLessThanOrEqual(most);
@@ -173,7 +175,7 @@ describe('the Omen schedule', () => {
         expect(kinds[7], where).toMatchObject({ kind: 'affliction', severity: 'final' });
         expect(kinds[8], where).toMatchObject({ kind: 'omen', tier: 'final', omens: [source.schedule[2]] });
         // Every Affliction passed the board's validation: enough lines usable, Seals all openable.
-        for (const measure of kinds.slice(1)) {
+        for (const measure of kinds) {
           expect(measure.afflictions.length, where).toBeGreaterThan(0);
           const need = Math.max(2, Math.ceil(measure.report.totalMills * CHALLENGE_CONFIG.minUsable[measure.severity!]));
           expect(measure.report.usableMills, `${where} M${measure.round}`).toBeGreaterThanOrEqual(need);
@@ -267,15 +269,14 @@ describe('the Omen schedule', () => {
     }
   });
 
-  it('continues Beyond the Ninth: ordinary, Affliction, then a Final-tier Omen, never repeated twice running', () => {
+  it('continues Beyond the Ninth: two Afflictions, then a Final-tier Omen, never repeated twice running', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const source = { seed, boardId: 'classic' as BoardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
       let previous = source.schedule[2];
       for (let round = 10; round <= 40; round++) {
         const measure = prepareMeasure(source, round);
         const step = (round - 10) % 3;
-        if (step === 0) expect(measure.kind).toBe('clear');
-        if (step === 1) expect(measure).toMatchObject({ kind: 'affliction', severity: 'endless' });
+        if (step < 2) expect(measure).toMatchObject({ kind: 'affliction', severity: 'endless' });
         if (step === 2) {
           expect(measure.kind).toBe('omen');
           expect(tierAt(round)).toBe('final');
@@ -345,7 +346,7 @@ describe('board-aware generation', () => {
             // Every color keeps the floor, and may enter half the open points at every phase.
             for (const color of ['red', 'blue', 'green'] as const) expect(survey.colorMills![color]).toBeGreaterThanOrEqual(need);
             expect(survey.opening).toBeGreaterThanOrEqual(CHALLENGE_CONFIG.minOpening);
-            if (round <= 9 && measure.unstable.length) {
+            if (measure.unstable.length) {
               const closed = surveyOverlay(geometry, {
                 ...measure, sealed: [...measure.sealed, ...measure.unstable], unstable: [],
               }, sup);
@@ -389,7 +390,6 @@ describe('board-aware generation', () => {
           if (measure.kind === 'omen') {
             const board = measure.omens.map((id) => OMEN_DEFS[id].board?.kind).find(Boolean);
             if (board) expect(measure.afflictions).toEqual(board === 'ninth-seal' ? ['sealed', 'seal'] : [board]);
-            else if (round > 9) expect(points.length + measure.severed.length + measure.discord.length).toBe(0);
             else expect(points.length + measure.severed.length + measure.discord.length).toBeGreaterThan(0);
           }
           if (measure.kind === 'affliction' && !measure.report.reduced && measure.severity && measure.severity !== 'endless') {
@@ -513,7 +513,7 @@ describe('Afflictions', () => {
   });
 
   it('Severance: blocks a slide but not the line through it', () => {
-    let state = plainRun(1);
+    let state = asOrdinary(createRun(1, { challenges: false, keepsakes: false }));
     const ids = colorsBySize(state)[0].ids;
     state = arrange(state, { board: { 0: ids[0], 1: ids[1] }, hand: [ids[2]] });
     state = editMeasure(state, (m) => ({ ...m, severed: [[0, 1], [1, 2]] }));
@@ -1053,4 +1053,18 @@ describe('Ancient Seal', () => {
       ...overlay, locked: [{ pos: 0, color: 'red' }, { pos: 9, color: 'red' }],
     }, suppressionOf([]))).toBe(true);
   });
+});
+
+it('varies opening puzzles across seeds while preserving the same board on replay', () => {
+  for (const boardId of BOARD_IDS) {
+    const pairs = new Set<string>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const source = { seed, boardId, enabled: true, ...drawSchedule(seed), combinedFrom: null };
+      const opening = prepareMeasure(source, 1);
+      expect(opening).toEqual(prepareMeasure(source, 1));
+      pairs.add(opening.afflictions.slice().sort().join('/'));
+      expect(opening.report.junctions).toBeGreaterThan(0);
+    }
+    expect(pairs.size).toBeGreaterThan(15);
+  }
 });

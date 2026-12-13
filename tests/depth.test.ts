@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyBoard } from '../src/game/board';
 import { boardOf } from '../src/game/boards';
 import { AUSPICE_CONFIG, awake, drawAuspices, spend } from '../src/game/auspices';
-import { affectedPoints, closedPoints } from '../src/game/challenge';
+import { affectedPoints, clearMeasure, closedPoints } from '../src/game/challenge';
 import { AUSPICE_VALUES, BALANCE, PRICES } from '../src/game/defs';
 import {
   buyService,
@@ -388,4 +388,17 @@ describe('determinism and termination', () => {
       }
     }
   });
+});
+
+it('puts the opening Lamp on a playable route through a mark when one exists', () => {
+  const geometry = boardOf('classic');
+  const engravings = geometry.points.map(() => []);
+  const measure = { ...clearMeasure(1), dormant: [1], locked: [{ pos: 8, color: 'blue' as const }, { pos: 9, color: 'red' as const }] };
+  for (let seed = 1; seed <= 50; seed++) {
+    const lamp = drawAuspices({ seed, round: 1, geometry, measure, engravings }).find(a => a.kind === 'lamp')!;
+    expect(affectedPoints(measure)).not.toContain(lamp.pos);
+    const routes = geometry.millsAt[lamp.pos].map(id => geometry.mills[id]);
+    expect(routes.some(line => line.some(pos => affectedPoints(measure).includes(pos))
+      && !(line.includes(8) && line.includes(9)))).toBe(true);
+  }
 });

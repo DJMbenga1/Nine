@@ -770,6 +770,7 @@ export interface GameState {
   /** Developer option. A reached target waits for the player to end the round. */
   holdRound: boolean;
   relics: RelicId[];
+  startingRelic?: RelicId;
   relicsAcquired: RelicId[];
   /** Next persistent id number. Starting stones use s01 through s15. */
   nextStoneId: number;

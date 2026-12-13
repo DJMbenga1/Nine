@@ -4079,3 +4079,31 @@ body.debug-on .den-side { right: 276px; }
 }
 .hand:has(> .card:nth-child(5)) .card { width: 64px; }
 .hand:has(> .card:nth-child(5)) .stone-art { width: 60px; height: 60px; }
+
+/* The starting relic stays beside the spill, in sight even on short tables. */
+.reveal { overflow-y: auto; align-items: safe center; }
+.opening-deal { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); align-items: center; gap: 20px; }
+.opening-bag .spilled { width: min(10cqw, 20cqh, 62px); }
+.opening-info .keepsakes { grid-template-columns: 72px 1fr; gap: 5px 14px; padding: 20px; }
+.opening-info .keepsakes b { font-size: 24px; line-height: 1.05; }
+.opening-info .keepsakes > span:last-child { grid-column: 1 / -1; font-size: 16px; margin-top: 8px; }
+.opening-info .keepsake-medal { grid-row: span 2; }
+.opening-puzzle { color: var(--bone); font-size: 16px; margin: 14px 0; }
+.opening-puzzle b, .case-starter { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; }
+.opening-puzzle b { color: var(--gilt); margin-bottom: 5px; }
+#rack-starter {
+  display: block; margin: 2px auto 7px; max-width: 100%; border: 1px solid var(--brass);
+  background: #251912; color: var(--gilt); font: inherit; font-size: 13px;
+  line-height: 1.25; cursor: pointer; padding: 4px 8px; border-radius: 4px;
+}
+#rack-starter[hidden] { display: none; }
+#rack-starter:hover, #rack-starter:focus-visible { color: var(--bone); border-color: var(--bone); }
+.starter-medal { outline: 1px solid var(--gilt); outline-offset: 1px; border-radius: 50%; }
+@media (max-width: 740px) {
+  .reveal { padding: 14px; }
+  .baize { padding: 14px; }
+  .opening-deal { grid-template-columns: 1fr; gap: 0; }
+  .opening-bag .spill { height: clamp(152px, 25vh, 225px); }
+  .opening-info .keepsakes { padding: 12px; grid-template-columns: 52px 1fr; }
+  .opening-info .keepsakes > span:last-child { font-size: 14px; }
+}

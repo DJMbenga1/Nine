@@ -1,5 +1,6 @@
 import type { BoardGeometry } from './boards';
-import { affectedPoints, closedPoints, streamOf } from './challenge';
+import { affectedPoints, closedPoints, lineAccepts, streamOf } from './challenge';
+import { ORDINARY_COLORS } from './color';
 import { nextInt, nextRng, shuffle } from './rng';
 import type { Auspice, AuspiceKind, EngravingId, MeasureChallenge, Rng, Stone } from './types';
 
@@ -45,7 +46,13 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   const closed = closedPoints(measure, empty);
   const affected = new Set(measure ? affectedPoints(measure) : []);
   const severed = new Set((measure?.severed ?? []).map(([a, b]) => edge(a, b)));
-  const usableLines = (pos: number) => (geometry.millsAt[pos] ?? []).filter((id) => geometry.mills[id].every((p) => !closed.has(p))).length;
+  // Favor a reward on a route that asks the player to navigate a mark. Keep at least one
+  // ordinary-color solution to the line, even when Discord or two locks share it.
+  const openLines = geometry.mills.map((line, id) => line.every(pos => !closed.has(pos))
+    && (!measure || ORDINARY_COLORS.some(color => lineAccepts(geometry, id, color, measure))));
+  const usableLines = (pos: number) => geometry.millsAt[pos].filter(id => openLines[id]).length;
+  const nearMark = (pos: number) => geometry.millsAt[pos].some(id =>
+    openLines[id] && geometry.mills[id].some(point => affected.has(point)));
   const slideIn = (pos: number) => (geometry.neighbors[pos] ?? []).some((n) => !closed.has(n) && !severed.has(edge(pos, n)));
   const quiet = (pos: number) => !affected.has(pos) && !closed.has(pos);
   const plain = (pos: number) => (input.engravings[pos]?.length ?? 0) === 0;
@@ -86,7 +93,10 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   const engraved = new Set(input.engravings.flatMap((ids, pos) => (ids.length > 0 ? [pos] : [])));
   const nearWork = (pos: number) => !engraved.has(pos) && (geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => engraved.has(p)));
   for (const [step, { kind }] of sequence.entries()) {
-    const pool = step === 0 && engraved.size > 0 ? [...candidates.filter(nearWork), ...candidates] : candidates;
+    const pool = step === 0 && engraved.size > 0 ? [...candidates.filter(nearWork), ...candidates]
+      : step === (engraved.size ? 1 : 0) && affected.size
+        ? [...candidates.filter(pos => plain(pos) && nearMark(pos)), ...candidates]
+        : candidates;
     let pos = pool.find((candidate) => !taken.has(candidate) && fits(candidate, kind));
     // A Confluence that finds no crossing becomes a Lamp.
     let placed: AuspiceKind = kind;

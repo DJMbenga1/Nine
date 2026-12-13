@@ -1,3 +1,4 @@
+import { RELIC_ART } from '../src/art/relic-art';
 import { describe, expect, it } from 'vitest';
 import { relicMedallion, stoneSvg } from '../src/art';
 import { RELIC_SIGILS } from '../src/art/sigils';
@@ -58,4 +59,13 @@ describe('0.11 inscription overflow', () => {
     expect(count(ember, 'class="hallmark"')).toBe(3);
     expect(ember).toContain('>+2<');
   });
+});
+
+it('renders a distinct illustration inside each of the 150 settings', () => {
+  expect(new Set(Object.values(RELIC_ART)).size).toBe(RELIC_IDS.length);
+  for (const id of RELIC_IDS) {
+    const svg = relicMedallion(id);
+    expect(svg).toContain(RELIC_ART[id]);
+    expect(svg).not.toMatch(/undefined|NaN/);
+  }
 });

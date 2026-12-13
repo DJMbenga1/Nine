@@ -157,21 +157,35 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     challenge,
     affinity: emptyAffinity(),
   };
-  return beginRound(options.keepsakes === false ? state : grantRelic(state, drawKeepsake(normalized)));
+  if (options.keepsakes === false) return beginRound(state);
+  const startingRelic = drawKeepsake(normalized);
+  const granted = grantRelic({ ...state, startingRelic }, startingRelic);
+  // Put the stone transformed by the relic into the first hand. Keep the bag's RNG stream intact.
+  const reserved = granted.bag.filter((stone, i) =>
+    stone.color !== state.bag[i].color || intrinsicOf(stone) !== intrinsicOf(state.bag[i])
+  ).map(stone => stone.id);
+  return beginRound({ ...granted, reserved });
 }
 
 /** Salt for the keepsake award’s own stream: the seed alone decides it. */
 const KEEPSAKE_STREAM = 0x4b33e;
 
-// A fresh bag has no inscriptions, engravings, wilds or Workshop history.
-const buildOnly = new Set<RelicId>([
-  'architect', 'sundial', 'undertome', 'offering', 'devils-contract', 'cabinet', 'double-or-nothing',
-
-  'brotherhood', 'communion', 'the-collectors-eye', 'the-single-cut', 'the-lapidary',
-  'the-chisel', 'small-fortune', 'the-wild-court', 'crown-of-rings', 'the-menagerie',
-  'the-inheritance', 'the-dividend', 'the-bargain', 'ashes-to-ashes', 'butcher', 'miser',
-]);
-const starters = RELIC_IDS.filter(id => !buildOnly.has(id) && RELIC_DEFS[id].rarity !== 'common');
+// Opt in only relics with a first-Measure play, including those that supply their own stone.
+// New Workshop relics must earn a place here independently of their rarity.
+const starters: readonly RelicId[] = [
+  'ouroboros', 'architects-seal', 'isolation', 'threefold-pact', 'the-tripod',
+  'second-life', 'gilded-lineage', 'ancient-foundation', 'the-junction', 'the-collector',
+  'the-hoarder', 'monochrome', 'the-pendulum', 'the-pawnbroker', 'the-curator',
+  'the-undertaker', 'historian', 'scavenger', 'understudy', 'furnace', 'looking-glass',
+  'secret-passage', 'satchel', 'pilgrim', 'painter', 'borrowed-time',
+  'springboard', 'backstage', 'yardstick', 'bellows', 'needle',
+  'twin-crown', 'empty-throne', 'hourglass', 'amplifier', 'aftershock', 'ouroboric-echo',
+  'the-grand-design', 'the-ninth-bell', 'hall-of-mirrors', 'redoubled', 'sleight-of-hand',
+  'spirit-lantern', 'the-prodigy', 'chromatic-bridge', 'harmonic-crown', 'crownless-fortune',
+  'the-accompanist', 'the-colorless-crown', 'the-kaleidoscope', 'the-limners-brush',
+  'the-chromatic-funeral', 'haunted-ground', 'ferryman', 'glass-house', 'gambler', 'revolving-door',
+  'perpetuity', 'the-last-word', 'the-returning-note', 'trinity', 'last-rites', 'timekeeper', 'colorblind',
+];
 
 export function drawKeepsake(seed: number): RelicId {
   const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
@@ -1070,9 +1084,13 @@ function bringNature(state: GameState, id: RelicId): GameState {
   };
   const nature = gifts[id];
   if (!nature) return state;
-  const plain = allStones(state)
+  const collection = allStones(state);
+  // A special stone stranded in a two-stone color cannot make a natural opening mill.
+  const opening = state.startingRelic === id && !state.hand.length && state.round === 1;
+  const shortColor = (stone: Stone) => opening && collection.filter(s => s.color === stone.color).length < 3;
+  const plain = collection
     .filter((stone) => intrinsicOf(stone) === 'stone' && stone.color !== 'prismatic')
-    .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(shortColor(a)) - Number(shortColor(b)) || a.baseValue - b.baseValue || a.id.localeCompare(b.id))
     .slice(0, id === 'royal-blood' ? 2 : 1);
   if (!plain.length) return state;
   return remap(state, (stone) => (plain.includes(stone) ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone));

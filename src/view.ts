@@ -129,6 +129,7 @@ export interface Model {
   money: number;
   /** The Bargain makes the first Workshop service of this visit free. */
   freeService: boolean;
+  startingRelic?: RelicId;
   relics: RelicId[];
   millUpgrade: number;
   engravings: EngravingId[][];
@@ -1107,7 +1108,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key !== revealKey) {
       revealKey = key;
       host.classList.remove('settled');
-      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.relics[0]);
+      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.startingRelic, next.challenge.measure);
     }
     host.classList.toggle('settled', next.reveal.settled);
   }
@@ -2022,12 +2023,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateRelics(next: Model) {
     const host = root.querySelector('#relics') as HTMLElement;
-    const key = next.relics.join(',');
+    const key = [next.startingRelic, ...next.relics].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
+      const starter = root.querySelector<HTMLElement>('#rack-starter')!;
+      const opening = next.startingRelic;
+      starter.hidden = !opening;
+      starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${id === opening ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -2708,7 +2713,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
     const note = held ? relicNote(measure) : null;
     const state = held ? (note ? ' · <span class="quiet-state">quiet this Measure</span>' : ' · in effect') : '';
     const progress = held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> relic${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -3051,7 +3056,7 @@ function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Select a Trickster and click a neighbouring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
-      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your stones and a keepsake, a relic already yours for this Attempt. The chance of an Uncommon keepsake is 65%, a Rare 30% and a Legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your starting relic, already equipped for the Attempt. Any stone it transforms goes straight into your first hand. The chance of an Uncommon keepsake is 65%, a Rare 30% and a Legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation. The last stone you buy, inscribe or have worked on is set aside to open the next Measure in your hand.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('traditions', `
@@ -3231,7 +3236,7 @@ function playMarkup(model: Model): string {
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Set aside <b id="pile-count">0</b></span></button>
           </div>`)}
-          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
+          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
@@ -3334,7 +3339,7 @@ export function revealOrder(stones: Stone[]): Stone[] {
 
 function revealGroups(stones: Stone[]) {
   const colors: Color[] = ['red', 'blue', 'green', 'prismatic'];
-  const anchors = [16, 38, 62, 84];
+  const anchors = stones.some(s => s.color === 'prismatic') ? [15, 41, 67, 89] : [17, 50, 83];
   return colors.map((color, index) => {
     const group = stones.filter((stone) => stone.color === color).sort((a, b) => a.id.localeCompare(b.id));
     const columns = Math.min(3, Math.max(1, group.length));
@@ -3345,8 +3350,8 @@ function revealGroups(stones: Stone[]) {
       const inRow = Math.min(columns, group.length - row * columns);
       return {
         stone,
-        x: anchors[index] + (col - (inRow - 1) / 2) * 7.2,
-        y: 60 + (row - (rows - 1) / 2) * 14,
+        x: anchors[index] + (col - (inRow - 1) / 2) * 8.25,
+        y: 52 + (row - (rows - 1) / 2) * 20,
       };
     });
     return { color, count: group.length, anchor: anchors[index], placed };
@@ -3354,7 +3359,7 @@ function revealGroups(stones: Stone[]) {
 }
 
 /** The pouch is upended over the baize and the run's stones spill out in heaps. */
-function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId, keepsake?: RelicId): string {
+function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId, keepsake?: RelicId, measure?: ChallengeModel['measure']): string {
   const groups = revealGroups(stones);
   const sequence = revealOrder(stones);
   const order = new Map(sequence.map((stone, index) => [stone.id, index]));
@@ -3372,14 +3377,19 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   return `<div class="baize">
     <p class="hand-eyebrow">${boardOf(boardId).name} · ${INSTRUMENT_DEFS[instrumentId].name}</p>
     <h2 class="hand-title">The bag, opened${underline(31)}</h2>
+    <div class="opening-deal"><div class="opening-bag">
     <div class="spill">
       <div class="upended">${pouch(9)}</div>
       ${chips}
       ${counts}
     </div>
     <p class="hand-note">${stones.length} stones. ${notable}</p>
-    ${keepsakeMarkup(keepsake)}
-    <div class="menu">${keyButton('begin-run', 'Return them to the bag and begin', 'gilt')}</div>
+    </div>
+    <div class="opening-info">
+      ${keepsakeMarkup(keepsake)}
+      ${measure?.afflictions.length ? `<p class="opening-puzzle"><b>Measure I · Afflictions</b>${measure.afflictions.map(kind => AFFLICTION_DEFS[kind].name).join(' · ')}</p>` : ''}
+    </div></div>
+    <div class="menu">${keyButton('begin-run', 'Begin Measure I', 'gilt')}</div>
   </div>`;
 }
 
@@ -3388,7 +3398,7 @@ function keepsakeMarkup(id?: RelicId): string {
   const relic = RELIC_DEFS[id];
   return `<div class="keepsakes">
     <span class="keepsake-medal">${relicMedallion(id)}</span>
-    <small>${relic.rarity} keepsake</small>
+    <small>Starting relic · ${relic.rarity}</small>
     <b>${relic.name}</b>
     <span>${relic.effect}</span>
   </div>`;
@@ -3639,7 +3649,7 @@ function caseMarkup(model: Model): string {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div><h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');
   const count = model.relics.length;

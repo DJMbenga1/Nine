@@ -48,6 +48,7 @@ export interface AfflictionStep {
 export const CHALLENGE_CONFIG = {
   // Physical Omens supply their own marks instead of drawing a second overlay.
   afflictions: {
+    1: { severity: 'minor', range: [0.08, 0.13] },
     2: { severity: 'minor', range: [0.12, 0.17] },
     3: { severity: 'minor', range: [0.14, 0.18] },
     4: { severity: 'moderate', range: [0.17, 0.22], tripleChance: 0.15 },
@@ -180,7 +181,7 @@ export const COLOR_KINDS: readonly AfflictionKind[] = ['stained', 'locked', 'dis
 
 /** Whether a kind is eligible in a scheduled draw. */
 export function introducedBy(kind: AfflictionKind, round: number): boolean {
-  return round >= (CHALLENGE_CONFIG.introduced[kind] ?? 2);
+  return round >= (CHALLENGE_CONFIG.introduced[kind] ?? 1);
 }
 
 /** The most marks of one color a Measure with `marks` glass and lock points may carry. */
@@ -300,7 +301,7 @@ export function revealsAfter(round: number): number[] {
 /** The physical severity scheduled for a Measure, or null for an unrestricted one. */
 export function severityAt(seed: number, round: number, enabled = true): Severity | null {
   if (!enabled) return null;
-  if (round > 9) return (round - 9) % 3 === 2 ? 'endless' : null;
+  if (round > 9) return 'endless';
   const step = CHALLENGE_CONFIG.afflictions[round];
   if (!step) return null;
   if (step.chance != null && step.chance < 1) {
@@ -397,9 +398,15 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
   const count = Math.min(budget, roll.value < (step?.tripleChance ?? 0) ? 3 : roll.value < pairChance ? 2 : 1);
   const kinds: AfflictionKind[] = [];
   for (let index = 0; index < count && pool.length > 0; index++) {
-    const chosen = pickWeighted(cursor, pool, weightOf);
+    // Start with a rule that changes where, when or what to play even without a slide or resonance.
+    // The second mark can then ask a movement or scoring question on the same board.
+    const spatial = index === 0 && round !== null
+      ? pool.filter(kind => !['insulated', 'binding', 'fracture', 'severance'].includes(kind))
+      : [];
+    const chosen = pickWeighted(cursor, spatial.length ? spatial : pool, weightOf);
     cursor = chosen.rng;
     kinds.push(chosen.item);
+    if (round !== null && chosen.item === 'discord') pool = pool.filter(kind => kind !== 'severance');
     // Keep one color rule per Measure so the board stays readable.
     pool = COLOR_KINDS.includes(chosen.item)
       ? pool.filter((kind) => !COLOR_KINDS.includes(kind))
@@ -425,6 +432,11 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
     const open = candidates.filter((pos) => !used.has(pos));
     const mixed = shuffle(cursor, open);
     cursor = mixed.rng;
+    // Let the first mark affect a choice between crossing lines. Shuffle the remaining marks freely.
+    if (!used.size && count > 0) {
+      const crossing = mixed.items.findIndex(pos => geometry.millsAt[pos].length >= 2);
+      if (crossing > 0) [mixed.items[0], mixed.items[crossing]] = [mixed.items[crossing], mixed.items[0]];
+    }
     const chosen = mixed.items.slice(0, count).sort((a, b) => a - b);
     for (const pos of chosen) used.add(pos);
     return chosen;
@@ -737,7 +749,7 @@ function generate(
       const survey = surveyOverlay(geometry, drawn.overlay, sup);
       if (!acceptable(survey, severity)) continue;
       // Check the worst phase too, with every unstable point vacant and closed.
-      if (drawn.overlay.unstable.length && severity !== 'endless') {
+      if (drawn.overlay.unstable.length) {
         const closed = { ...drawn.overlay, sealed: [...drawn.overlay.sealed, ...drawn.overlay.unstable], unstable: [] };
         if (!acceptable(surveyOverlay(geometry, closed, sup), severity)) continue;
       }

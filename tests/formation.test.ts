@@ -247,10 +247,10 @@ describe('formations', () => {
   });
 
   it('matches a linked preview to the placement', () => {
-    const [primary, other] = colorsBySize(createRun(3));
+    const [primary, other] = colorsBySize(createRun(3, { challenges: false, keepsakes: false }));
     const reds = primary.ids;
     const blues = other.ids;
-    const state = arrange(createRun(3), {
+    const state = arrange(createRun(3, { challenges: false, keepsakes: false }), {
       hand: [reds[3], blues[0], blues[1], blues[2]],
       board: { 0: reds[0], 1: reds[1], 2: reds[2], 6: reds[4] },
       target: 500,
