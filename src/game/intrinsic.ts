@@ -19,7 +19,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   gold: {
     id: 'gold',
     name: 'Gold',
-    rarity: 'common',
+    rarity: 'uncommon',
     ability: 'Earns $3 when placed from the hand to complete a line, $1 whenever else it scores. Resonance does not pay it.',
   },
   ruby: {
@@ -33,6 +33,12 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     name: 'Ember',
     rarity: 'uncommon',
     ability: 'Scores three times, then leaves the board until the next Measure.',
+  },
+  trickster: {
+    id: 'trickster',
+    name: 'Trickster',
+    rarity: 'uncommon',
+    ability: 'May swap places with an adjacent movable stone for one action. Both can complete lines.',
   },
   mirror: {
     id: 'mirror',
@@ -58,6 +64,12 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     rarity: 'legendary',
     ability: 'Scores every other stone in a newly completed mill one more time. Those scores do not start another retrigger.',
   },
+  phantom: {
+    id: 'phantom',
+    name: 'Phantom',
+    rarity: 'legendary',
+    ability: 'After sliding, leaves a stationary ghost with its color and base value through your next action. The ghost can complete lines and carries no inscriptions.',
+  },
 };
 
 export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
@@ -72,19 +84,20 @@ export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; pri
 /** Weights are relative inside one rarity. */
 export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: number }[]> = {
   common: [
-    { id: 'stone', weight: 80 },
-    { id: 'gold', weight: 20 },
+    { id: 'stone', weight: 1 },
   ],
   uncommon: [
+    { id: 'gold', weight: 1 },
     { id: 'ruby', weight: 1 },
     { id: 'ember', weight: 1 },
+    { id: 'trickster', weight: 1 },
   ],
   rare: [
     { id: 'mirror', weight: 1 },
     { id: 'crown', weight: 1 },
     { id: 'void', weight: 1 },
   ],
-  legendary: [{ id: 'eternal', weight: 1 }],
+  legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }],
 };
 
 /** Shop stones are naturally prismatic this often, out of 100. */

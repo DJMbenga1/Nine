@@ -31,7 +31,6 @@ import {
   challengeFor,
   closedNow,
   continueEndless,
-  chooseKeepsake,
   createRun,
   debugLayout,
   discardStone,
@@ -360,6 +359,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   piece(pos) {
     if (!playing() || swallowed()) return;
+    const game = session.game;
+    if (!game || game.board[pos]?.spectral) return;
+    if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
+      void resolve(moveStone(game, session.selectedPos, pos));
+      return;
+    }
     session.selectedHand = null;
     session.selectedPos = session.selectedPos === pos ? null : pos;
     paint();
@@ -771,15 +776,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.strainOverride = tier;
     paint();
   },
-  chooseKeepsake(index: number) {
-    const game = session.game;
-    if (!game || !(game.keepsakes ?? []).length) return;
-    const taken = chooseKeepsake(game, index);
-    if (!taken.ok) return;
-    session.game = taken.state;
-    sound.reveal(RELIC_DEFS[game.keepsakes![index]].rarity, 1);
-    paint();
-  },
   advanceReveal() {
     advanceReveal();
   },
@@ -1068,6 +1064,8 @@ function settleReveal(): void {
   if (!session.reveal || session.reveal.settled) return;
   clearRevealTimers();
   session.reveal = { ...session.reveal, settled: true };
+  const keepsake = session.game?.relics[0];
+  if (keepsake) sound.reveal(RELIC_DEFS[keepsake].rarity, 1);
   paint();
 }
 
@@ -1079,8 +1077,6 @@ function advanceReveal(): void {
   }
   clearRevealTimers();
   session.reveal = null;
-  // Beginning without a keepsake closes the offer.
-  if (session.game?.keepsakes?.length) session.game = chooseKeepsake(session.game, null).state;
   sound.cloth(true);
   paint();
 }
@@ -1858,7 +1854,6 @@ function present(): Model {
     lit: session.lit,
     auspices: game?.auspices ?? [],
     waking: preview.waking,
-    keepsakes: game?.keepsakes ?? [],
     reserved: game && game.reserved?.length ? allStones(game).filter((stone) => game.reserved!.includes(stone.id)) : [],
     board,
     hand,
@@ -2016,7 +2011,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
     forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? { pos: session.hover, points: score.exact, label } : null,
-    ghost: stone ? { pos: session.hover, stone } : null,
+    ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
   };
 }

@@ -646,6 +646,25 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   /* Slides are played on the compositor with the `translate` property (see updatePieces). */
   transition: transform 140ms ease;
 }
+.piece.spectral {
+  cursor: help;
+  opacity: .66;
+  filter: drop-shadow(0 0 5px #baf8fa);
+}
+.piece.spectral .stone-shadow { opacity: 0; }
+.piece.swap-target::before, .piece.spectral::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--gilt);
+  pointer-events: none;
+}
+.piece.spectral::before { border-color: #dbffff; border-style: dotted; }
+.piece.swap-target:is(:hover, :focus-visible)::before {
+  border-style: solid;
+  box-shadow: 0 0 8px var(--gilt);
+}
 .piece.lift { transform: translate(-50%, -66%) rotate(-3deg); z-index: 4; }
 .piece.lift .stone-shadow { transform: translate(5px, 11px); opacity: 0.35; }
 .piece.hot { transform: translate(-50%, -62%) scale(1.07); z-index: 4; }
@@ -4020,38 +4039,33 @@ body.debug-on .den-side { right: 276px; }
   .auspice.waking { animation: none; }
 }
 
-/* ───────────── keepsakes: one of three, taken with the opened bag ───────────── */
-.keepsakes { margin: 4px auto 10px; max-width: 640px; opacity: 0; transition: opacity 500ms ease; }
-.reveal.settled .keepsakes { opacity: 1; }
-.keepsake-head { margin: 0 0 8px; font-family: var(--hand); font-weight: 600; font-size: 17px; color: var(--bone); text-align: center; }
-.keepsake-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.keepsake {
+/* The keepsake rests on velvet beneath the open bag. */
+.keepsakes {
+  --trim: #99c5a1;
   display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 8px 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--lacquer) 55%, transparent);
-  color: var(--bone);
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 200ms ease, transform 200ms ease, opacity 300ms ease;
+  grid-template-columns: clamp(52px, 9vw, 80px) 1fr;
+  column-gap: 16px;
+  align-items: center;
+  max-width: 420px;
+  margin: 8px auto 14px;
+  padding: 12px 18px;
+  text-align: left;
+  color: var(--vellum);
+  font-size: 14px;
+  line-height: 1.35;
+  background: radial-gradient(ellipse at 12% 30%, #514132, #211914 65%);
+  border: 1px solid var(--trim);
+  box-shadow: inset 0 0 0 3px #211914, inset 0 0 0 4px #dabe8044, 0 5px 12px #12090466;
+  opacity: 0;
+  transition: opacity 500ms ease;
 }
-.keepsake:hover, .keepsake:focus-visible { border-color: var(--gilt); transform: translateY(-2px); }
-.keepsake-medal { width: 40px; height: 40px; display: block; }
-.keepsake-medal svg { width: 100%; height: 100%; }
-.keepsake b { font-family: var(--display); font-weight: 400; font-size: 15px; color: var(--gilt); }
-.keepsake-text { font-size: 12.5px; line-height: 1.3; color: var(--vellum); text-align: center; }
-.keepsakes.closed .keepsake { cursor: default; opacity: 0.35; transform: none; }
-.keepsakes.closed .keepsake.taken { opacity: 1; border-color: var(--gilt); }
-.keepsakes.closed .keepsake-head { visibility: hidden; }
-@media (max-width: 560px) {
-  .keepsake-row { grid-template-columns: 1fr; }
-  .keepsake { grid-template-columns: 34px 1fr; justify-items: start; text-align: left; }
-  .keepsake-medal { width: 30px; height: 30px; grid-row: span 2; }
-  .keepsake-text { text-align: left; }
-}
+.keepsakes:has(.rarity-rare) { --trim: #a4c9ef; }
+.keepsakes:has(.rarity-legendary) { --trim: var(--gilt); }
+.reveal.settled .keepsakes { opacity: 1; }
+.keepsake-medal { grid-row: span 3; filter: drop-shadow(1px 4px 3px #100805aa); }
+.keepsake-medal svg { display: block; width: 100%; height: auto; }
+.keepsakes small { color: var(--trim); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; }
+.keepsakes b { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--gilt); }
 
 /* The stone set aside to open the next Measure, under the purse. */
 .den-reserved { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; font-family: var(--hand); font-weight: 600; font-size: 14px; color: var(--bone); }

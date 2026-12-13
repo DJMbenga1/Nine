@@ -312,7 +312,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const jasperGains: RubyGain[] = [];
   const rosetta = hasRelic(query.relics, 'the-rosetta-stone');
   const prodigies = prodigyIds(query);
-  const collection = query.collection ?? query.board.filter((stone): stone is Stone => stone != null);
+  const collection = query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
 
   const dimmed = rules.instrument === 'dimmed';
   const dim = (amount: number) => (dimmed ? Math.floor(amount / 2) : amount);
@@ -492,6 +492,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   };
 }
 
+/** A swap moves two stones. The ghost left by a Phantom is stationary. */
+function swapPartner(query: ScoreQuery): Stone | null {
+  if (query.action !== 'move' || query.movedFrom == null) return null;
+  const other = query.board[query.movedFrom];
+  return other && !other.spectral ? other : null;
+}
+
+function moved(query: ScoreQuery, stone: Stone): boolean {
+  return query.action === 'move' && (stone.id === query.movedStoneId || stone.id === swapPartner(query)?.id);
+}
+
 /**
  * The Auspices this action wakes: each answers the first action that completes a line through it,
  * with the Confluence waiting for two lines at once and the Current for a stone slid onto it.
@@ -511,7 +522,7 @@ function auspiceBoons(query: ScoreQuery, eligible: readonly number[], geometry: 
         boon.factor = AUSPICE_VALUES.confluence;
         break;
       case 'current':
-        if (query.action !== 'move' || !stone || stone.id !== query.movedStoneId) continue;
+        if (!stone || !moved(query, stone)) continue;
         boon.factor = AUSPICE_VALUES.current;
         break;
       case 'lamp':
@@ -672,25 +683,27 @@ interface ActionShape {
   formed: readonly number[];
   previous: ReadonlySet<number>;
   geometry: BoardGeometry;
-  /** The point a moved stone came to rest on, or null when the action was not a move. */
-  arrival: number | null;
-  /** Standing lines through the point a moved stone left: they broke as it slid away. */
-  broken: readonly number[];
+  /** Lines each moving stone broke, keyed by its destination. */
+  departures: ReadonlyMap<number, number[]>;
   /** For each line that stood before the action, the cluster of touching lines it belonged to. */
   cluster: ReadonlyMap<number, number>;
 }
 
 function shapeOf(query: ScoreQuery, formed: readonly number[], previous: ReadonlySet<number>, geometry: BoardGeometry): ActionShape {
   const standing = new Set(formed);
-  let arrival: number | null = null;
-  let broken: number[] = [];
+  const departures = new Map<number, number[]>();
   if (query.action === 'move' && query.movedStoneId) {
-    const at = query.board.findIndex((stone) => stone?.id === query.movedStoneId);
-    arrival = at >= 0 ? at : null;
+    const at = query.board.findIndex(stone => stone?.id === query.movedStoneId);
     const from = query.movedFrom;
-    broken = [...previous].filter((id) => !standing.has(id) && (from == null || geometry.mills[id].includes(from)));
+    const broken = [...previous].filter(id => !standing.has(id));
+    if (at >= 0) {
+      departures.set(at, broken.filter(id => from == null || geometry.mills[id].includes(from)));
+      if (from != null && swapPartner(query)) {
+        departures.set(from, broken.filter(id => geometry.mills[id].includes(at)));
+      }
+    }
   }
-  return { formed, previous, geometry, arrival, broken, cluster: clustersOf([...previous], geometry) };
+  return { formed, previous, geometry, departures, cluster: clustersOf([...previous], geometry) };
 }
 
 /**
@@ -735,7 +748,8 @@ function classifyMill(
   const linked = supports.length > 0;
   if (fresh.length >= 2) return { formation: 'double', linked };
   if (scored.has(millId)) return { formation: 'restoration', linked };
-  if (exchanges(millId, shape)) return { formation: 'exchange', linked, leaves: [...shape.broken].sort((a, b) => a - b) };
+  const leaves = exchangeLines(millId, shape);
+  if (leaves.length) return { formation: 'exchange', linked, leaves };
   const joins = bridges(supports, shape);
   if (joins) return { formation: 'bridge', linked, joins };
   return { formation: linked ? 'linked' : 'simple', linked };
@@ -745,9 +759,9 @@ function classifyMill(
  * Exchange: a stone slid out of a standing mill, breaking it, and completed this line. The line is
  * new this Measure (Restoration is read first) and is not the one it left, which no longer stands.
  */
-function exchanges(millId: number, shape: ActionShape): boolean {
-  if (shape.arrival == null || shape.broken.length === 0) return false;
-  return shape.geometry.mills[millId].includes(shape.arrival);
+function exchangeLines(millId: number, shape: ActionShape): number[] {
+  const leaves = shape.geometry.mills[millId].flatMap(pos => shape.departures.get(pos) ?? []);
+  return [...new Set(leaves)].sort((a, b) => a - b);
 }
 
 /**
@@ -1108,7 +1122,7 @@ function contribute(
     else if (rules.pale && intrinsicOf(stone) === rules.pale) notes.push('Nature silent (The Pale Stone)');
   }
   const marks = marksAt(query, position);
-  const movedHere = query.action === 'move' && query.movedStoneId === stone.id;
+  const movedHere = moved(query, stone);
   const placedHere = query.action === 'place' && query.placedStoneId === stone.id;
   const stay = query.tenure?.[position] ?? 0;
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
@@ -1298,7 +1312,7 @@ function engravedMultipliers(query: ScoreQuery, line: readonly number[], reforme
     const marks = marksAt(query, position);
     if (marks.length === 0) continue;
     const stone = query.board[position];
-    if (marks.includes('momentum') && query.action === 'move' && stone && stone.id === query.movedStoneId) {
+    if (marks.includes('momentum') && stone && moved(query, stone)) {
       multipliers.push({ label: 'Momentum ×2', factor: 2 });
       hits.push({ position, id: 'momentum' });
     }
@@ -1332,7 +1346,7 @@ function voidAlone(stone: Stone, voids: number): boolean {
 }
 
 function prodigyIds(query: ScoreQuery): Set<string> {
-  const stones = query.collection ?? query.board.filter((stone): stone is Stone => stone != null);
+  const stones = query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
   let max = -1;
   for (const stone of stones) max = Math.max(max, stone.baseValue);
   const ids = new Set<string>();
@@ -1355,6 +1369,12 @@ function flatBonuses(
   const geometry = geo(query);
   if (query.millUpgrade > 0) flats.push({ label: 'Mill cut', amount: query.millUpgrade });
   if (hasRelic(query.relics, 'master-mason')) flats.push({ label: 'Master Mason', amount: 30, relic: 'master-mason' });
+  if (hasRelic(query.relics, 'sleight-of-hand') && swapPartner(query)) {
+    flats.push({ label: 'Sleight of Hand', amount: 60, relic: 'sleight-of-hand' });
+  }
+  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral)) {
+    flats.push({ label: 'Spirit Lantern', amount: 80, relic: 'spirit-lantern' });
+  }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: 'Traveler', amount: 30, relic: 'traveler' });
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
     flats.push({ label: "Architect's Seal", amount: 15 * query.scoredLines.length, relic: 'architects-seal' });

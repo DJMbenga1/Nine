@@ -220,6 +220,18 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: 'An innate Ruby grows three times as much: +15 when it scores, +45 in a Restoration. Other growth is unchanged.',
   },
+  'sleight-of-hand': {
+    id: 'sleight-of-hand',
+    name: 'Sleight of Hand',
+    rarity: 'rare',
+    effect: 'Each direct mill completed by a swap gains 60 points. On arrival, your plainest innate Stone becomes a Trickster.',
+  },
+  'spirit-lantern': {
+    id: 'spirit-lantern',
+    name: 'Spirit Lantern',
+    rarity: 'rare',
+    effect: 'Each direct mill containing a ghost gains 80 points. On arrival, your plainest innate Stone becomes a Phantom.',
+  },
   'the-last-word': {
     id: 'the-last-word',
     name: 'The Last Word',
@@ -466,37 +478,6 @@ export const DISCARD_RELICS: readonly RelicId[] = [
 ];
 
 /** Values the discard relics use, kept together so balance work changes one place. */
-/**
- * Keepsakes: the relics a practitioner may take into an Attempt, one of three offered when the bag
- * is opened. Each points a different way to play; none is only money or only actions.
- */
-export const KEEPSAKES: readonly RelicId[] = [
-  'opening-move',
-  'master-mason',
-  'the-hermit',
-  'first-principles',
-  'traveler',
-  'the-unremarkable',
-  'the-unadorned',
-  'sympathetic-cut',
-  'the-unplayed',
-  'the-wastebasket',
-  'the-inkwell',
-  'ouroboros',
-  'isolation',
-  'the-pendulum',
-  'the-junction',
-  'monochrome',
-  'the-collector',
-  'ancient-foundation',
-  'the-single-cut',
-  'the-curator',
-  'the-undertaker',
-  'merchants-coin',
-  'gilded-lineage',
-  'the-lapidary',
-  'the-hoarder',
-];
 
 /** Merchant's Coin: $1 for every this many dollars held when a Measure is kept, up to the cap. */
 export const INTEREST = { per: 5, cap: 4 } as const;

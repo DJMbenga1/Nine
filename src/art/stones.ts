@@ -195,6 +195,19 @@ function moreMark(x: number, y: number, size: number, more: number, r: Rand, dis
  *   Eternal is bound by a band of loops that interlock and never end.
  */
 function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
+  if (innate === 'phantom') {
+    return `<g clip-path="url(#${clip})" fill="none" stroke="#ccffff" opacity=".55">
+      <circle cx="38" cy="30" r="18" stroke-width="2"/>
+      <circle cx="42" cy="28" r="18" stroke-dasharray="5 3"/>
+      <path d="M15 33Q12 45 26 49Q17 43 15 33" fill="#ccffff"/>
+    </g>`;
+  }
+  if (innate === 'trickster') {
+    return `<g clip-path="url(#${clip})" fill="none" stroke="${INK.gilt}" stroke-width="2">
+      <path d="M12 32A20 20 0 0 1 43 15M52 32A20 20 0 0 1 21 49" stroke-dasharray="4 2"/>
+      <path d="M39 10L45 16L37 17M25 54L19 48L27 47"/>
+    </g>`;
+  }
   if (innate === 'ember') {
     let cracks = '';
     for (let i = 0; i < 4; i++) {

@@ -40,7 +40,7 @@ import {
   targetForRound,
 } from './defs';
 import { awake, drawAuspices, spend } from './auspices';
-import { INTEREST, KEEPSAKES } from './relics';
+import { INTEREST, RELIC_DEFS } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
@@ -80,7 +80,7 @@ const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 export interface RunOptions {
   board?: BoardId;
   instrument?: InstrumentId;
-  /** Offer three keepsakes when the bag is opened. On unless a fixture turns it off. */
+  /** Grant a keepsake when the bag is opened. On unless a fixture turns it off. */
   keepsakes?: boolean;
   /** Omens and Afflictions. On unless a fixture or the debug panel turns them off. */
   challenges?: boolean;
@@ -156,38 +156,17 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     memory: emptyMemory(geometry),
     challenge,
     affinity: emptyAffinity(),
-    keepsakes: options.keepsakes === false ? [] : drawKeepsakes(normalized),
   };
-  return beginRound(state);
+  return beginRound(options.keepsakes === false ? state : grantRelic(state, drawKeepsake(normalized)));
 }
 
-/** Salt for the keepsake offer's own stream: the seed alone decides it. */
+/** Salt for the keepsake award’s own stream: the seed alone decides it. */
 const KEEPSAKE_STREAM = 0x4b33e;
 
-/** Three keepsakes, drawn from the seed. */
-export function drawKeepsakes(seed: number): RelicId[] {
-  return shuffle(streamOf(seed >>> 0, KEEPSAKE_STREAM), KEEPSAKES).items.slice(0, 3);
-}
+const starters = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity !== 'common');
 
-/**
- * Take one of the keepsakes offered, by its place in the offer, or none with null. Either way the
- * offer closes. Only before the First Measure's first action.
- */
-export function chooseKeepsake(state: GameState, index: number | null): ActionResult {
-  const offer = state.keepsakes ?? [];
-  if (offer.length === 0) return fail(state, 'no-keepsake');
-  if (state.round !== 1 || state.phase !== 'playing' || state.actions !== state.openingActions) return fail(state, 'too-late');
-  if (index == null) return { ok: true, state: { ...state, keepsakes: [] } };
-  const id = offer[index];
-  if (!id) return fail(state, 'bad-keepsake');
-  if (state.relics.includes(id)) return fail(state, 'relic-owned');
-  const next = bringNature({
-    ...state,
-    keepsakes: [],
-    relics: [...state.relics, id],
-    relicsAcquired: acquire(state.relicsAcquired, id),
-  }, id);
-  return { ok: true, state: next };
+export function drawKeepsake(seed: number): RelicId {
+  return shuffle(streamOf(seed >>> 0, KEEPSAKE_STREAM), starters).items[0];
 }
 
 /* ───────────── the Measure's challenge ───────────── */
@@ -264,7 +243,13 @@ export function placeBlock(state: GameState, handIndex: number, pos: number): En
 export function moveEntryBlock(state: GameState, from: number, to: number): EntryBlock | null {
   const stone = state.board[from];
   if (!stone) return null;
-  return entryBlock(entryContext(state), stone, to, from);
+  const other = state.board[to];
+  if (!other && !activeNature(state, stone, 'phantom')) return entryBlock(entryContext(state), stone, to, from);
+  // Discord must see both occupants after the move, including a new ghost.
+  const board = movedBoard(state, from, to);
+  const ctx = entryContext(state, board);
+  const left = board[from];
+  return entryBlock(ctx, stone, to) ?? (left ? entryBlock(ctx, left, from) : null);
 }
 
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
@@ -284,7 +269,7 @@ export function allStones(state: GameState): Stone[] {
     ...state.bag,
     ...state.hand,
     ...state.discard,
-    ...state.board.filter((stone): stone is Stone => stone != null),
+    ...state.board.filter((stone): stone is Stone => stone != null && !stone.spectral),
     ...state.ashes,
   ];
 }
@@ -308,6 +293,33 @@ export function placementTargets(state: GameState, handIndex?: number): number[]
   return open;
 }
 
+function activeNature(state: GameState, stone: Stone, nature: 'trickster' | 'phantom'): boolean {
+  if (intrinsicOf(stone) !== nature) return false;
+  const rules = suppressionOfState(state);
+  return !rules.innate && rules.pale !== nature;
+}
+
+function movedBoard(state: GameState, from: number, to: number): GameState['board'] {
+  const board = state.board.slice();
+  const stone = board[from]!;
+  board[from] = board[to];
+  board[to] = stone;
+  if (!board[from] && activeNature(state, stone, 'phantom')) {
+    board[from] = {
+      id: `ghost-${stone.id}-${from}`, spectral: true, type: 'ordinary',
+      color: stone.color, baseValue: stone.baseValue,
+    };
+  }
+  return board;
+}
+
+/** Only ghosts already present before this action fade. A new one gets the next action too. */
+function fadeGhosts(previous: GameState, next: GameState): GameState {
+  if (!previous.board.some(stone => stone?.spectral)) return next;
+  const board = next.board.map((stone, pos) => previous.board[pos]?.spectral ? null : stone);
+  return { ...next, board, completedMills: standing(next, board) };
+}
+
 export function moveTargets(state: GameState, from: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
@@ -315,11 +327,13 @@ export function moveTargets(state: GameState, from: number): number[] {
   if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
   const closed = closedNow(state);
   const stone = state.board[from]!;
-  const ctx = entryContext(state);
+  if (stone.spectral) return [];
+  const swaps = activeNature(state, stone, 'trickster');
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
-    !state.board[pos] && !closed.has(pos) && !isSevered(measure, from, pos) && !entryBlock(ctx, stone, pos, from)
+    (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
+    !closed.has(pos) && !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)
   ));
-  const far = glides(state, from).filter((pos) => !entryBlock(ctx, stone, pos, from));
+  const far = glides(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
   return [...near, ...far.filter((pos) => !near.includes(pos))];
 }
 
@@ -381,9 +395,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   if (!canMove(state, from, to)) return null;
   const stone = state.board[from];
   if (!stone) return null;
-  const board = state.board.slice();
-  board[from] = null;
-  board[to] = stone;
+  const board = movedBoard(state, from, to);
   return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to, from));
 }
 
@@ -423,7 +435,8 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   }
   const stone = state.board[from];
   if (!stone) return fail(state, 'empty-origin');
-  if (state.board[to]) return fail(state, 'occupied');
+  if (stone.spectral) return fail(state, 'bound');
+  if (state.board[to] && !canMove(state, from, to)) return fail(state, 'occupied');
   const gliding = glides(state, from).includes(to);
   if (!gliding && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
@@ -433,9 +446,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   const blocked = moveEntryBlock(state, from, to);
   if (blocked) return fail(state, blocked.kind);
 
-  const board = state.board.slice();
-  board[from] = null;
-  board[to] = stone;
+  const board = movedBoard(state, from, to);
   return commit(state, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'move',
     stoneId: stone.id,
@@ -631,7 +642,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   }
 
   // 12. Kept or lost, after every refund.
-  const finished = conclude(next);
+  const finished = conclude(fadeGhosts(state, next));
   return {
     ok: true,
     state: finished.state,
@@ -941,7 +952,11 @@ function bringNature(state: GameState, id: RelicId): GameState {
     if (!plain) return state;
     return remap(state, (stone) => (stone.id === plain.id ? { ...stone, color: 'prismatic' } : stone));
   }
-  const nature = id === 'the-last-word' ? 'eternal' : id === 'hall-of-mirrors' ? 'mirror' : null;
+  const gifts: Partial<Record<RelicId, Stone['intrinsic']>> = {
+    'the-last-word': 'eternal', 'hall-of-mirrors': 'mirror',
+    'sleight-of-hand': 'trickster', 'spirit-lantern': 'phantom',
+  };
+  const nature = gifts[id];
   if (!nature) return state;
   const plain = allStones(state)
     .filter((stone) => intrinsicOf(stone) === 'stone' && stone.color !== 'prismatic')
@@ -995,7 +1010,7 @@ export function debugLayout(state: GameState, id: FormationId): GameState {
   const geometry = boardOf(state.boardId);
   const layout = layoutFor(id, geometry);
   if (!layout) return state;
-  const pool = [...state.board.filter((stone): stone is Stone => stone != null), ...state.hand, ...state.bag, ...state.discard];
+  const pool = [...state.board.filter((stone): stone is Stone => stone != null && !stone.spectral), ...state.hand, ...state.bag, ...state.discard];
   const needed = Object.keys(layout.board).length + layout.hand.length;
   if (pool.length < needed) return state;
   const borrow = (color: Color): Stone => ({ ...(pool.shift() as Stone), color });
@@ -1297,12 +1312,12 @@ function commit(
   next = applyScore(next, score);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
-  next = settleEmbers(next, score);
+  next = fadeGhosts(state, settleEmbers(next, score));
   // The bag is replenished once Embers have gone back: a Second Life return keeps The Phoenix waiting.
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  next = { ...next, memory: bumpTenure(next.memory, next.board, arrived) };
+  next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
   // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
   let vanished: ActionResult['vanished'];
@@ -1636,7 +1651,7 @@ function scoreQuery(
     money: state.money,
     hand,
     collection: allStones(state),
-    tenure: board.map((stone, index) => (stone && index !== arrived ? memory.tenure[index] ?? 0 : 0)),
+    tenure: board.map((stone, index) => (stone && index !== arrived && index !== from ? memory.tenure[index] ?? 0 : 0)),
     reservoir: memory.reservoir,
     seal: memory.seal,
     cast: memory.cast,
@@ -1809,7 +1824,6 @@ function canMove(state: GameState, from: number, to: number): boolean {
     state.phase === 'playing' &&
     state.actions > 0 &&
     !!state.board[from] &&
-    !state.board[to] &&
     moveTargets(state, from).includes(to)
   );
 }
@@ -1846,12 +1860,12 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
   };
 }
 
-function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null): RoundMemory {
+function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null, from?: number): RoundMemory {
   const tenure = memory.tenure.slice();
   while (tenure.length < board.length) tenure.push(0);
   for (let index = 0; index < board.length; index++) {
     if (!board[index]) tenure[index] = 0;
-    else if (index === arrived) tenure[index] = 1;
+    else if (index === arrived || index === from) tenure[index] = 1;
     else tenure[index] += 1;
   }
   return { ...memory, tenure };

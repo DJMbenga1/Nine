@@ -72,6 +72,8 @@ export const NATURE_FLAVOR: Record<IntrinsicId, string> = {
   mirror: 'Practitioners disagree as to whether it reflects the properties of matter or merely imitates them.',
   crown: 'It sits a little higher on the board than the others, or seems to.',
   void: 'No account of its manufacture has been found.',
+  trickster: 'Two serpents are cut into the enamel. The one on the left was on the right a moment ago.',
+  phantom: 'The felt remembers its weight for one more turn.',
   eternal: 'Several surviving illustrations depict the same stone at different points in history.',
 };
 
@@ -110,6 +112,8 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'hall-of-mirrors': 'Look into it long enough and you will see something that was never in front of it.',
   'gilded-lineage': 'Each generation of gold remembers the one before. The family resemblance is strong.',
   redoubled: 'The ruby inside has grown twice since it was set, and the setting has been let out twice.',
+  'sleight-of-hand': 'A pair of gloves, both left. The dealer insists they were a matched pair.',
+  'spirit-lantern': 'By its pale flame the empty seats are seldom empty.',
   'the-last-word': 'A quill kept for endings. When it writes, the whole page is read aloud again.',
   'the-inheritance': 'A key handed down from the finest stone in the house to the newest one.',
   'the-collectors-eye': 'A glass for counting the marks on a stone. It has never lost count.',

@@ -8,9 +8,8 @@ import {
   buyService,
   buyStock,
   challengeFor,
-  chooseKeepsake,
   createRun,
-  drawKeepsakes,
+  drawKeepsake,
   leaveShop,
   moveStone,
   moveTargets,
@@ -20,7 +19,7 @@ import {
   previewPlace,
   setTarget,
 } from '../src/game/game';
-import { INTEREST, KEEPSAKES } from '../src/game/relics';
+import { INTEREST, RELIC_DEFS } from '../src/game/relics';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Auspice, AuspiceKind, EngravingId, GameState, Stone } from '../src/game/types';
 import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
@@ -219,30 +218,16 @@ describe('auspices: what they give', () => {
 });
 
 describe('keepsakes', () => {
-  it('offers three different relics from the seed', () => {
-    const offer = createRun(99).keepsakes!;
-    expect(offer).toHaveLength(3);
-    expect(new Set(offer).size).toBe(3);
-    for (const id of offer) expect(KEEPSAKES).toContain(id);
-    expect(drawKeepsakes(99)).toEqual(offer);
-    expect(createRun(99, { keepsakes: false }).keepsakes).toEqual([]);
-  });
-
-  it('takes one, or none, before the first action only', () => {
-    const run = createRun(7);
-    const taken = chooseKeepsake(run, 1);
-    expect(taken.ok).toBe(true);
-    expect(taken.state.relics).toContain(run.keepsakes![1]);
-    expect(taken.state.keepsakes).toEqual([]);
-    expect(chooseKeepsake(taken.state, 0).ok).toBe(false);
-
-    const declined = chooseKeepsake(run, null);
-    expect(declined.state.relics).toEqual([]);
-    expect(declined.state.keepsakes).toEqual([]);
-
-    const played = placeStone(run, 0, placementTargets(run, 0)[0]);
-    expect(played.ok).toBe(true);
-    expect(chooseKeepsake(played.state, 0).reason).toBe('too-late');
+  it("grants one seeded Uncommon or better relic at opening", () => {
+    const tiers = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const run = createRun(seed);
+      expect(run.relics).toEqual([drawKeepsake(seed)]);
+      expect(run.relicsAcquired).toEqual(run.relics);
+      tiers.add(RELIC_DEFS[run.relics[0]].rarity);
+    }
+    expect(tiers).toEqual(new Set(["uncommon", "rare", "legendary"]));
+    expect(createRun(99, { keepsakes: false }).relics).toEqual([]);
   });
 });
 
@@ -367,7 +352,6 @@ describe('determinism and termination', () => {
   /** Plays an Attempt by the best previewed placement or slide, the same way every time. */
   function playOut(seed: number, board: 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured') {
     let state = createRun(seed, { board });
-    state = chooseKeepsake(state, seed % 3).state;
     const trail: number[] = [];
     for (let step = 0; step < 400 && state.phase === 'playing'; step++) {
       let best: { kind: 'place' | 'move'; a: number; b: number; points: number } | null = null;

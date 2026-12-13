@@ -409,7 +409,7 @@ describe('intrinsic stones', () => {
     let plainBags = 0;
     let mostLegendary = 0;
     for (let seed = 0; seed < sample; seed += 1) {
-      const run = createRun(seed);
+      const run = createRun(seed, { keepsakes: false });
       const stones = allStones(run);
       expect(stones).toHaveLength(BAG_SIZE);
       expect(stones.every((entry) => entry.type === 'ordinary' && entry.baseValue === 10)).toBe(true);
@@ -421,12 +421,12 @@ describe('intrinsic stones', () => {
         const seen = colors.get(kind) ?? new Set<Color>();
         seen.add(entry.color);
         colors.set(kind, seen);
-        if (kind === 'eternal') legendary += 1;
+        if (entry.rarity === 'legendary') legendary += 1;
       }
       if (legendary === 0) plainBags += 1;
       legendaryBags += legendary > 0 ? 1 : 0;
       mostLegendary = Math.max(mostLegendary, legendary);
-      const again = createRun(seed);
+      const again = createRun(seed, { keepsakes: false });
       expect(again.hand.map((entry) => entry.id)).toEqual(run.hand.map((entry) => entry.id));
       expect(allStones(again).map((entry) => `${entry.id}:${entry.color}:${entry.intrinsic}`)).toEqual(
         stones.map((entry) => `${entry.id}:${entry.color}:${entry.intrinsic}`),
@@ -442,9 +442,8 @@ describe('intrinsic stones', () => {
     expect(share(rarity.rare)).toBeLessThan(0.07);
     expect(share(rarity.legendary)).toBeGreaterThan(0.003);
     expect(share(rarity.legendary)).toBeLessThan(0.008);
-    const commons = (types.get('stone') ?? 0) + (types.get('gold') ?? 0);
-    expect((types.get('stone') ?? 0) / commons).toBeGreaterThan(0.76);
-    expect((types.get('stone') ?? 0) / commons).toBeLessThan(0.84);
+    expect(types.get("stone")).toBe(rarity.common);
+    expect(rarityOf("gold")).toBe("uncommon");
     for (const id of INTRINSIC_IDS) {
       expect(types.get(id) ?? 0).toBeGreaterThan(0);
       expect(colors.get(id)?.has('red')).toBe(true);

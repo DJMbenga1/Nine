@@ -95,7 +95,7 @@ describe('instruments', () => {
 
   it('rings the Carillon on the third scoring action and not on a miss', () => {
     // Plain stones: an Ember would burn off the line this test slides back and forth.
-    const opened = asOrdinary(createRun(6, { instrument: 'carillon' }));
+    const opened = asOrdinary(createRun(6, { keepsakes: false, instrument: 'carillon' }));
     const ids = primary(opened);
     let state = arrange(opened, {
       hand: [ids[2], ids[3], ids[0], ids[1]],

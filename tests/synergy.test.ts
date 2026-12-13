@@ -56,11 +56,11 @@ const reds = (ids: string[], patch: Partial<Stone> = {}): [number, Stone][] =>
   ids.map((id, index) => [index, piece(id, patch)]);
 
 describe('synergy inventory', () => {
-  it('keeps the eight intrinsics and adds the new relics, enhancements, and engravings', () => {
-    expect(INTRINSIC_IDS).toHaveLength(8);
+  it('includes ten intrinsics and adds the new relics, enhancements, and engravings', () => {
+    expect(INTRINSIC_IDS).toHaveLength(10);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(15);
     expect(ENGRAVING_IDS).toHaveLength(20);
-    expect(RELIC_IDS).toHaveLength(72);
+    expect(RELIC_IDS).toHaveLength(74);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -68,7 +68,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 14, uncommon: 25, rare: 28, legendary: 5 });
+    expect(rarities).toEqual({ common: 14, uncommon: 25, rare: 30, legendary: 5 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;

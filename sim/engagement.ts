@@ -44,7 +44,7 @@ import {
   setHoldRound,
   setTarget,
 } from '../src/game/game';
-import { greedyAct, pickKeepsake, planAct, playBeam, playRandom, purchases, setRecorder, shopNaively, shopRandomly } from '../scripts/balance/bots';
+import { greedyAct, planAct, playBeam, playRandom, purchases, setRecorder, shopNaively, shopRandomly } from '../scripts/balance/bots';
 import type { ActionResult, BoardId, GameState, InstrumentId, Stone } from '../src/game/types';
 
 const ALL_BOARDS: BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
@@ -288,7 +288,6 @@ function playMeasure(state: GameState, play: Play, salt: number): { state: GameS
 
 function runAttempt(task: Task): AttemptLog {
   let state = createRun(task.seed, { board: task.board, instrument: task.instrument });
-  state = pickKeepsake(state, task.play === 'matcher' || task.play === 'random' ? 'random' : 'trial');
   const measures: MeasureLog[] = [];
   let firstPurse: number | null = null;
   let bothAffordable: boolean | null = null;
@@ -348,7 +347,7 @@ function newStoneId(before: GameState, after: GameState): string | null {
 }
 
 function runImpact(task: Task): ImpactLog {
-  let state = pickKeepsake(createRun(task.seed, { board: task.board, instrument: task.instrument }), 'trial');
+  let state = createRun(task.seed, { board: task.board, instrument: task.instrument });
   const wares: WareImpact[] = [];
   for (let visit = 0; visit < 3; visit++) {
     let current = state;

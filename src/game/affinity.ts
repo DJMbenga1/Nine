@@ -220,7 +220,7 @@ export function collection(state: GameState): Stone[] {
     ...state.hand,
     ...state.discard,
     ...state.ashes,
-    ...state.board.filter((stone): stone is Stone => !!stone),
+    ...state.board.filter((stone): stone is Stone => !!stone && !stone.spectral),
   ];
 }
 

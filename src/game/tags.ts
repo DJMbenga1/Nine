@@ -55,7 +55,7 @@ export const SYNERGY_TAGS: readonly SynergyTag[] = [
   'resonance', 'high-value', 'growth', 'inscribed', 'uninscribed', 'retrigger', 'engraved', 'mastery',
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
   'economy', 'actions', 'instrument', 'discard',
-  'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal',
+  'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal', 'innate:trickster', 'innate:phantom',
 ];
 
 /** A stone for sale, by its innate type. Its colour is weighed apart, when the stone is drawn. */
@@ -68,6 +68,8 @@ export const STOCK_TAGS: Record<IntrinsicId, TagWeights> = {
   mirror: { 'innate:mirror': 1, variety: 0.4, retrigger: 0.4 },
   crown: { 'innate:crown': 1, shared: 1, double: 0.6, linked: 0.6 },
   void: { 'innate:void': 1, 'high-value': 0.3 },
+  trickster: { 'innate:trickster': 1, move: 1, exchange: 0.5 },
+  phantom: { 'innate:phantom': 1, move: 1, linked: 0.5 },
   eternal: { 'innate:eternal': 1, retrigger: 1, 'high-value': 0.4 },
 };
 
@@ -175,6 +177,8 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'hall-of-mirrors': { 'innate:mirror': 1 },
   'gilded-lineage': { 'innate:gold': 1, economy: 0.6 },
   redoubled: { 'innate:ruby': 1, growth: 0.6 },
+  'sleight-of-hand': { 'innate:trickster': 1, move: 1 },
+  'spirit-lantern': { 'innate:phantom': 1, move: 1 },
   'the-last-word': { 'innate:eternal': 1, retrigger: 1 },
   'the-inheritance': { 'high-value': 1 },
   'the-collectors-eye': { inscribed: 1 },

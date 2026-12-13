@@ -214,6 +214,8 @@ const HAND_RELICS: Record<RelicId, Prim[]> = {
   // A cut gem over two rising chevrons: growth, twice.
   redoubled: [P(9, 2.5, 15, 2.5, 17, 5, 12, 10, 7, 5), L(7, 5, 17, 5), O(4.5, 15.5, 12, 11, 19.5, 15.5), O(4.5, 21, 12, 16.5, 19.5, 21)],
   // A quill, and the full stop it has just made.
+  'sleight-of-hand': [O(3, 9, 16, 9, 16, 5, 21, 9, 16, 13), O(21, 15, 8, 15, 8, 19, 3, 15, 8, 11)],
+  'spirit-lantern': [C(12, 4, 2), P(5, 8, 12, 5, 19, 8, 17, 19, 7, 19), L(5, 8, 19, 8), L(6, 21, 18, 21), F(undefined, 12, 9, 15, 15, 12, 18, 9, 15)],
   'the-last-word': [P(20.5, 1.8, 16, 3.4, 11, 8.6, 8.4, 14.6, 12.2, 11.6, 17, 7.6), L(8.4, 14.6, 5.8, 20), L(16.5, 5, 9.6, 12.6), D(17, 18.6, 2.6)],
   // A key, handed down.
   'the-inheritance': [C(7.5, 7.5, 4.4), D(7.5, 7.5, 1.1), L(10.6, 10.6, 21, 21), L(16, 16, 18.8, 13.2), L(18.6, 18.6, 21.2, 16)],
@@ -313,6 +315,16 @@ export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
   mirror: [L(12, 2.5, 12, 21.5), F(undefined, 10, 6, 10, 18, 3, 12), P(14, 6, 21, 12, 14, 18)],
   crown: [O(3.5, 18, 4.5, 8.5, 9, 13.5, 12, 6, 15, 13.5, 19.5, 8.5, 20.5, 18), L(3.5, 18, 20.5, 18), L(4.5, 21, 19.5, 21), D(4.5, 6.8, 1.5), D(12, 4.2, 1.5), D(19.5, 6.8, 1.5)],
   void: [F('lacquer', 12, 3.5, 17.5, 5.5, 20.5, 12, 17.5, 18.5, 12, 20.5, 6.5, 18.5, 3.5, 12, 6.5, 5.5), A(13.6, 10.6, 9.4, 200, 300)],
+  trickster: [
+    O(6, 18, 4, 14, 5, 11, 8, 9, 16, 15, 19, 13, 20, 10, 18, 6),
+    O(6, 6, 9, 5, 12, 7, 13, 9), O(18, 18, 15, 19, 12, 17, 11, 15),
+    F(undefined, 2, 6, 6, 3, 9, 5, 7, 8), F(undefined, 22, 18, 18, 21, 15, 19, 17, 16),
+    F('lacquer', 5, 5, 6.5, 4.8, 6, 6.4), F('lacquer', 19, 19, 17.5, 19.2, 18, 17.6),
+  ],
+  phantom: [
+    O(5, 18, 5, 9, 7, 5, 11, 3, 15, 5, 17, 9, 17, 19, 13, 16, 10, 20, 8, 16, 5, 18),
+    D(9, 10, 1.25), D(13, 10, 1.25), O(18, 5, 20, 9, 20, 16),
+  ],
   eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
 };
 
@@ -458,8 +470,13 @@ export function relicMedallion(id: RelicId, seed = 0): string {
     ${under}
     <path d="${rim}" transform="translate(0.6 1.6)" fill="${INK.lacquer}" opacity="0.55"/>
     <path d="${rim}" fill="${legendary ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="0.7"/>
+    <path d="M3 18 A13.2 13.2 0 0 1 19 3" fill="none" stroke="#fff1b9" stroke-width="2" opacity=".58"/>
+    <path d="M13 29 A13.3 13.3 0 0 0 29 13" fill="none" stroke="#603314" stroke-width="2" opacity=".65"/>
     ${over}
     <path d="${inner}" fill="${INK.gilt}" stroke="${INK.umber}" stroke-width="0.6"/>
+    <path d="M5 16 A11 11 0 0 1 27 16 Q15 5 5 16" fill="#84441c" opacity=".29"/>
+    <path d="M6 20 Q17 26 26 19 A10.6 10.6 0 0 1 6 20" fill="#fff3ba" opacity=".42"/>
+    <circle cx="16" cy="16" r="10.3" fill="none" stroke="#75431e" opacity=".48" stroke-width=".35" stroke-dasharray=".6 1.1"/>
     <path d="M9 9.4 Q12 6.8 16 6.6" stroke="${INK.bone}" stroke-width="0.9" fill="none" opacity="0.7" stroke-linecap="round"/>
     <g transform="translate(6.4 6.4) scale(0.8)">${glyph}</g>
   </svg>`;

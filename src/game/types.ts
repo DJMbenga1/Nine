@@ -1,7 +1,7 @@
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
-export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal';
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
@@ -101,6 +101,8 @@ export type RelicId =
   | 'hall-of-mirrors'
   | 'gilded-lineage'
   | 'redoubled'
+  | 'sleight-of-hand'
+  | 'spirit-lantern'
   | 'the-last-word'
   | 'the-inheritance'
   | 'the-collectors-eye'
@@ -476,6 +478,8 @@ export interface DiscardRecord {
 }
 
 export interface Stone {
+  /** Temporary board occupant left by a Phantom. */
+  spectral?: boolean;
   id: string;
   color: Color;
   /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
@@ -704,8 +708,6 @@ export interface GameState {
   roundBestExact?: string;
   /** The last Measure kept, as it closed: shown over the table, and again from the Workshop. */
   lastMeasure?: MeasureRecord | null;
-  /** Keepsakes offered when the bag is opened: one may be taken, and the offer then closes. */
-  keepsakes?: RelicId[];
   /** This Measure's Auspices, drawn from the seed when it begins. */
   auspices?: Auspice[];
   /**

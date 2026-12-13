@@ -149,7 +149,7 @@ export interface BalanceConfig {
   startingMoney: number;
   /** The color makeups a starting bag is drawn from. */
   startingBags: readonly StartingBag[];
-  /** How often each rarity of nature rolls on a starting stone, out of 1000. All common Stone and Gold: [{ common: 1000 }]. */
+  /** How often each rarity of nature rolls on a starting stone, out of 1000. All plain Stone: [{ common: 1000 }]. */
   startingNatures: readonly { rarity: Rarity; weight: number }[];
   /** Paid for keeping a Measure: base, plus $1 for every `step` unused actions (two when omitted) up to the cap. */
   clearReward: { base: number; cap: number; step?: number };

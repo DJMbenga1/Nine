@@ -66,7 +66,7 @@ function reach(state: GameState, round: number, inShop: (state: GameState) => Ga
 
 /** Each Measure as it begins, I to IX, with the given Omens and anything granted in the first Workshop. */
 function nine(instrument: InstrumentId, schedule: OmenId[], relics: RelicId[] = []): GameState[] {
-  let state = setSchedule(createRun(5, { instrument }), schedule);
+  let state = setSchedule(createRun(5, { instrument, keepsakes: false }), schedule);
   const seen: GameState[] = [state];
   const grant = (shop: GameState) => relics.reduce((s, id) => grantRelic(s, id), shop);
   for (let round = 2; round <= 9; round++) {

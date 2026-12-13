@@ -6,14 +6,12 @@ import { simultaneousName } from '../../src/game/scoring';
 import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
-import { pickKeepsake, playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
+import { playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
 
 export interface Policy {
   /** Short name used in tables. */
   name: string;
   play: 'greedy' | 'beam' | 'random' | 'planner';
-  /** How the keepsake is chosen: blind, by trying each over the First Measure, or not at all. Default: trial for a searching player, blind otherwise. */
-  keepsake?: 'none' | 'random' | 'trial';
   /** A greedy player who weighs each stone's fit before discarding it, and what the discard relics pay. */
   discards?: boolean;
   /** Lines kept by the beam. */
@@ -197,11 +195,6 @@ function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLo
   return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02, restock: policy.restock });
 }
 
-/** The Attempt as the practitioner opens it: the run, and the keepsake taken with the bag. */
-function open(seed: number, options: RunOptions, policy: Policy): GameState {
-  const how = policy.keepsake ?? (policy.play === 'beam' || policy.play === 'planner' ? 'trial' : 'random');
-  return pickKeepsake(createRun(seed, options), how);
-}
 
 function describe(state: GameState): string {
   const measure = measureOf(state);
@@ -211,7 +204,7 @@ function describe(state: GameState): string {
 }
 
 export function runAttempt(seed: number, options: RunOptions, policy: Policy): AttemptRecord {
-  let state = open(seed, options, policy);
+  let state = createRun(seed, options);
   const measures: MeasureRecord[] = [];
   const stats = emptyStats();
   for (let guard = 0; guard < 12; guard++) {
@@ -284,7 +277,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
  * keeping money alone (no unused actions are left to pay for).
  */
 export function runCeiling(seed: number, options: RunOptions, policy: Policy, setup?: { arm: string; apply: (state: GameState) => GameState }): CeilingRecord {
-  let state = open(seed, options, policy);
+  let state = createRun(seed, options);
   if (setup) state = setup.apply(state);
   const scores: number[] = [];
   const targets: number[] = [];
@@ -320,7 +313,7 @@ export function runChallengeTrial(
   policy: Policy,
   arms: Record<number, { arm: string; force: MeasureForce }[]>,
 ): ChallengeTrialRecord {
-  let state = open(seed, options, policy);
+  let state = createRun(seed, options);
   const results: ChallengeArm[] = [];
   for (let round = 1; round <= 9; round++) {
     for (const { arm, force } of arms[round] ?? []) {
@@ -372,7 +365,7 @@ function usedToKeep(state: GameState, given: number): number | null {
  * how tight the Measure is.
  */
 export function runSkillTrial(seed: number, options: RunOptions, policy: Policy): SkillTrialRecord {
-  let state = open(seed, options, policy);
+  let state = createRun(seed, options);
   const rounds: SkillRound[] = [];
   for (let round = 1; round <= 9; round++) {
     const target = state.target;

@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import {
+  allStones, createRun, discardStone, editMeasure, grantRelic, moveStone, moveTargets,
+  placeStone, previewMove, previewPlace, restartRound, setTarget,
+} from '../src/game/game';
+import { arrange, asOrdinary, stone } from './helpers';
+
+function table() {
+  const run = asOrdinary(createRun(17, { keepsakes: false, challenges: false }));
+  const [a, b] = run.hand;
+  return arrange(run, { hand: [a.id, b.id], target: 10000 });
+}
+
+function swap() {
+  const state = table();
+  state.board[1] = stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon' });
+  for (const pos of [0, 2, 9]) state.board[pos] = stone({ id: 'b' + pos, color: 'blue' });
+  for (const pos of [8, 10]) state.board[pos] = stone({ id: 'r' + pos });
+  return state;
+}
+
+function haunt() {
+  const state = table();
+  state.board[0] = stone({ id: 'a' });
+  state.board[1] = stone({ id: 'p', intrinsic: 'phantom', rarity: 'legendary', baseValue: 24, type: 'ruby' });
+  state.hand[0] = stone({ id: state.hand[0].id });
+  return state;
+}
+
+describe('Trickster', () => {
+  it('swaps in one action and scores both ends in the preview and on the board', () => {
+    const start = swap();
+    start.relics = ['sleight-of-hand'];
+    expect(moveTargets(start, 9)).not.toContain(1);
+    expect(moveTargets(start, 1)).toContain(9);
+    const result = moveStone(start, 1, 9);
+    expect(result.ok).toBe(true);
+    expect(result.state.actions).toBe(start.actions - 1);
+    expect(result.state.board[1]).toEqual(start.board[9]);
+    expect(result.state.board[9]).toEqual(start.board[1]);
+    expect(result.score).toEqual(previewMove(start, 1, 9));
+    expect(result.score?.mills).toHaveLength(2);
+    expect(result.score?.relics).toContain('sleight-of-hand');
+  });
+
+  it('respects bindings and color locks on the returning stone', () => {
+    const start = swap();
+    for (const blocked of [
+      editMeasure(start, m => ({ ...m, bound: [9] })),
+      editMeasure(start, m => ({ ...m, locked: [{ pos: 1, color: 'red' }] })),
+    ]) {
+      expect(previewMove(blocked, 1, 9)).toBeNull();
+      expect(moveStone(blocked, 1, 9).ok).toBe(false);
+    }
+  });
+});
+
+describe('Phantom', () => {
+  it('keeps a stationary ghost through scoring, then removes the line', () => {
+    const start = haunt();
+    start.relics = ['spirit-lantern'];
+    const next = moveStone(start, 1, 9).state;
+    expect(next.board[1]).toMatchObject({ color: 'red', baseValue: 24, spectral: true, type: 'ordinary' });
+    expect(moveTargets(next, 1)).toEqual([]);
+    expect(moveStone(next, 1, 2).ok).toBe(false);
+    expect(allStones(next)).toHaveLength(allStones(start).length);
+    const result = placeStone(next, 0, 2);
+    expect(result.score).toEqual(previewPlace(next, 0, 2));
+    expect(result.score?.points).toBe(124);
+    expect(result.score?.relics).toContain('spirit-lantern');
+    expect(result.state.board[1]).toBeNull();
+    expect(result.state.completedMills).toEqual([]);
+    expect(result.state.scoredLines).toContain(0);
+  });
+
+  it('replaces the ghost on another slide and clears it on discard, restart or payment', () => {
+    const state = moveStone(haunt(), 1, 9).state;
+    const again = moveStone(state, 9, 8).state;
+    expect(again.board[1]).toBeNull();
+    expect(again.board[9]?.spectral).toBe(true);
+    for (const next of [discardStone(state, 0).state, restartRound(state), setTarget(state, 0)]) {
+      expect(next.board.some(s => s?.spectral)).toBe(false);
+      expect(allStones(next)).toHaveLength(allStones(state).length);
+    }
+  });
+});
+
+it('both relics bring their nature to a plain collection', () => {
+  const state = table();
+  expect(allStones(grantRelic(state, 'sleight-of-hand')).filter(s => s.intrinsic === 'trickster')).toHaveLength(1);
+  expect(allStones(grantRelic(state, 'spirit-lantern')).filter(s => s.intrinsic === 'phantom')).toHaveLength(1);
+});
+
+it('The Pale Stone suppresses the matching movement ability', () => {
+  const silenced = editMeasure(swap(), m => ({ ...m, omens: ['pale-stone'], pale: 'trickster' }));
+  expect(moveTargets(silenced, 1)).not.toContain(9);
+  const quiet = editMeasure(haunt(), m => ({ ...m, omens: ['pale-stone'], pale: 'phantom' }));
+  const slide = moveStone(quiet, 1, 9);
+  expect(slide.ok).toBe(true);
+  expect(slide.state.board[1]).toBeNull();
+});
+
+it('awards Exchange and Mercury to the stone moved back by a Trickster', () => {
+  const start = swap();
+  start.board[8] = stone({ id: 'left', color: 'blue' });
+  start.board[10] = stone({ id: 'right', color: 'blue' });
+  start.completedMills = [4];
+  const plain = previewMove(start, 1, 9)!;
+  expect(plain.mills[0].formation).toBe('exchange');
+  start.board[9] = stone({ id: 'b9', color: 'blue', type: 'mercury' });
+  expect(previewMove(start, 1, 9)!.points).toBe(plain.points + 40);
+});

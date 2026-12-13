@@ -15,7 +15,6 @@ import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   allStones,
-  chooseKeepsake,
   buyEngraving,
   buyMastery,
   buyRelic,
@@ -288,18 +287,17 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
       // A discard spends an action to change the hand: worth it when nothing else helps, or a relic pays for it.
       value = discardValue(state, act, here, geometry, discards);
     } else {
-      const preview = act.kind === 'place' ? previewPlace(state, act.hand, act.pos) : previewMove(state, act.from, act.to);
-      if (!preview) continue;
-      const board = state.board.slice();
-      if (act.kind === 'place') board[act.pos] = state.hand[act.hand];
-      else {
-        board[act.to] = board[act.from];
-        board[act.from] = null;
-      }
-      value = preview.points + sideValue(state, preview) + potential(board, geometry, state.auspices);
-      if (act.kind === 'move') {
-        const next = apply(state, act);
-        if (next.ok) value += reformCredit(state, act, next.state, geometry);
+      if (act.kind === 'move' || state.board.some(stone => stone?.spectral)) {
+        // Swaps, appearances and fading ghosts change more than one point.
+        const read = actValue(state, act, geometry);
+        if (!read) continue;
+        value = read.value;
+      } else {
+        const preview = previewPlace(state, act.hand, act.pos);
+        if (!preview) continue;
+        const board = state.board.slice();
+        board[act.pos] = state.hand[act.hand];
+        value = preview.points + sideValue(state, preview) + potential(board, geometry, state.auspices);
       }
     }
     if (!best || value > best.value) best = { act, value };
@@ -372,29 +370,6 @@ export function playPlanner(state: GameState, trail?: number[]): GameState {
     recorder?.(result);
   }
   return current;
-}
-
-/**
- * Take a keepsake. `random` takes one blind (a seeded pick); `trial` plays the First Measure greedily
- * with each and keeps the one that scored most, as a practitioner who reads the three might.
- */
-export function pickKeepsake(state: GameState, how: 'none' | 'random' | 'trial'): GameState {
-  const offer = state.keepsakes ?? [];
-  if (offer.length === 0 || how === 'none') return offer.length ? chooseKeepsake(state, null).state : state;
-  if (how === 'random') {
-    const index = Math.floor(randomSource(state.seed ^ 0x51ed)() * offer.length);
-    const taken = chooseKeepsake(state, index);
-    return taken.ok ? taken.state : state;
-  }
-  let best: { state: GameState; value: number } | null = null;
-  offer.forEach((_, index) => {
-    const taken = chooseKeepsake(state, index);
-    if (!taken.ok) return;
-    const played = playGreedy(setHoldRound(taken.state, true));
-    const value = points(played) + played.money * 5;
-    if (!best || value > best.value) best = { state: taken.state, value };
-  });
-  return (best as { state: GameState } | null)?.state ?? state;
 }
 
 /** A small seeded generator, so random practitioners repeat on the same seed. */

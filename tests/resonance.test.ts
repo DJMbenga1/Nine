@@ -230,7 +230,7 @@ describe('resonance', () => {
   });
 
   it('matches the preview and counts resonance before the round can end', () => {
-    const opened = asOrdinary(createRun(6));
+    const opened = asOrdinary(createRun(6, { keepsakes: false }));
     const [primary, other] = colorsBySize(opened);
     const reds = primary.ids;
     const blues = other.ids;

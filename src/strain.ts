@@ -35,7 +35,7 @@ export const TIER_NOTES: Record<Tier, string> = {
 };
 
 function stonesOf(game: GameState): Stone[] {
-  return [...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone)];
+  return [...game.bag, ...game.hand, ...game.discard, ...game.board.filter((stone): stone is Stone => !!stone && !stone.spectral)];
 }
 
 export function buildPower(game: GameState): number {

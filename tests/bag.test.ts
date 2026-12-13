@@ -27,7 +27,7 @@ describe('starting collections', () => {
     let bottomed = 0;
     const sample = 10000;
     for (let seed = 0; seed < sample; seed += 1) {
-      const run = createRun(seed);
+      const run = createRun(seed, { keepsakes: false });
       const stones = allStones(run);
       expect(stones).toHaveLength(12);
       expect(stones.every((stone) => stone.type === 'ordinary' && stone.baseValue === 10)).toBe(true);
@@ -45,7 +45,7 @@ describe('starting collections', () => {
         bottomed += 1;
         smallest[ranked[2].color] += 1;
       }
-      const again = createRun(seed);
+      const again = createRun(seed, { keepsakes: false });
       expect(again.hand.map((stone) => stone.id)).toEqual(run.hand.map((stone) => stone.id));
       expect(counts(again)).toEqual(tally);
     }

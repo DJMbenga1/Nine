@@ -57,7 +57,7 @@ describe('rounds, economy, and determinism', () => {
     expect(setCombinedFrom(paired, null).challenge.upcoming).toEqual(shop.challenge.upcoming);
   });
 
-  it('deals 12 ordinary stones, a seeded opening hand and a keepsake offer', () => {
+  it('deals 12 ordinary stones, a seeded opening hand and a keepsake', () => {
     const run = createRun(42);
     expect(run.money).toBe(4);
     expect(run.money).toBe(BALANCE.startingMoney);
@@ -72,17 +72,15 @@ describe('rounds, economy, and determinism', () => {
     for (const color of ['red', 'blue', 'green'] as const) {
       expect(colors.filter((entry) => entry === color).length).toBeGreaterThanOrEqual(2);
     }
-    // Three keepsakes are offered, and none is granted until one is chosen.
-    expect(run.keepsakes).toHaveLength(3);
-    expect(run.relics).toEqual([]);
+    expect(run.relics).toHaveLength(1);
 
     const again = createRun(42);
     expect(again.hand.map((stone) => stone.id)).toEqual(run.hand.map((stone) => stone.id));
     expect(again.bag.map((stone) => stone.id)).toEqual(run.bag.map((stone) => stone.id));
-    // The same seed lays the same Auspices and offers the same keepsakes.
+    // The same seed lays the same Auspices and grants the same keepsakes.
     expect(run.auspices?.length).toBeGreaterThan(0);
     expect(again.auspices).toEqual(run.auspices);
-    expect(again.keepsakes).toEqual(run.keepsakes);
+    expect(again.relics).toEqual(run.relics);
   });
 
   it('refuses illegal placements and moves without spending an action', () => {
@@ -167,7 +165,7 @@ describe('rounds, economy, and determinism', () => {
   });
 
   it('pays the round, sells each offer once, and carries upgrades forward', () => {
-    let state = createRun(21, { challenges: false });
+    let state = createRun(21, { keepsakes: false, challenges: false });
     const ordinary = allStones(state).find((stone) => stone.type === 'ordinary');
     expect(ordinary).toBeTruthy();
     state = setTarget(state, 0);
@@ -184,7 +182,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.shop!.engravings.length + state.shop!.mastery.length).toBe(second ? 0 : 1);
     expect(state.bag).toHaveLength(BAG_SIZE);
 
-    const again = setTarget(createRun(21, { challenges: false }), 0);
+    const again = setTarget(createRun(21, { keepsakes: false, challenges: false }), 0);
     expect(again.shop).toEqual(state.shop);
     expect(again.rng).toEqual(state.rng);
 

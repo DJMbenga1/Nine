@@ -137,8 +137,6 @@ export interface Model {
   auspices: Auspice[];
   /** Auspices the action being considered would wake. */
   waking: number[];
-  /** Keepsakes offered with the opened bag. */
-  keepsakes: RelicId[];
   /** Stones set aside in the Workshop to open the next Measure in hand. */
   reserved: Stone[];
   board: (Stone | null)[];
@@ -344,7 +342,6 @@ export interface Hooks {
   debugCrescendo(): void;
   debugStrain(tier: Tier | null): void;
   advanceReveal(): void;
-  chooseKeepsake(index: number): void;
   /** The Omen's page is set aside and the Measure begins. */
   dismissOmen(): void;
   /** Open the inspection sheet for a Measure, or close it. */
@@ -616,7 +613,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
-    else if (act === 'keepsake') hooks.chooseKeepsake(Number(actEl.dataset.index));
     else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
@@ -870,7 +866,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       return;
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
 
@@ -881,10 +877,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const next = event.relatedTarget as Node | null;
       if (!next || !host.contains(next)) hideTip();
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
     if (seat) {
       const next = event.relatedTarget as HTMLElement | null;
-      if (!next?.closest?.('.seat')) hooks.hover(null);
+      if (!next?.closest?.('.seat, .piece.swap-target')) hooks.hover(null);
     }
   });
 
@@ -1111,16 +1107,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key !== revealKey) {
       revealKey = key;
       host.classList.remove('settled');
-      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.keepsakes);
+      host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.relics[0]);
     }
     host.classList.toggle('settled', next.reveal.settled);
-    const offer = host.querySelector('.keepsakes') as HTMLElement | null;
-    if (offer) {
-      offer.classList.toggle('closed', next.keepsakes.length === 0);
-      offer.querySelectorAll<HTMLElement>('.keepsake').forEach((button) => {
-        button.classList.toggle('taken', next.relics.includes(button.dataset.relic as RelicId));
-      });
-    }
   }
 
   /** The instrument fitted to the side of the case, and a little card of what it is doing. */
@@ -2174,14 +2163,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           );
         }
       }
-      if (next.phase === 'playing' && !next.animating) node.dataset.drag = `board:${pos}`;
+      node.classList.toggle('spectral', !!stone.spectral);
+      node.classList.toggle('swap-target', next.legal.includes(pos));
+      if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
       const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}`;
       if (node.dataset.stamp !== stamp) {
         node.innerHTML = stoneSvg(stone);
         node.dataset.stamp = stamp;
-        node.setAttribute('aria-label', `${stoneLabel(stone)}, ${colorName(stone.color)}`);
+        node.setAttribute('aria-label', `${stone.spectral ? 'Ghost, fades after your next action' : stoneLabel(stone)}, ${colorName(stone.color)}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -2776,8 +2767,11 @@ function positionTip(model: Model, pos: number): string {
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
-  const head = stone
+  const head = stone?.spectral
+    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Stays here through your next action, then fades.</p>`
+    : stone
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
+      + (model.legal.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
   const quiet = engravingNote(measure);
   const markBlock = marks.length
@@ -3055,9 +3049,9 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>Each action does one thing: place a stone from your hand on an empty point, slide a stone along a line to a neighbouring point, or set a stone from your hand aside and draw another from the bag. A stone set aside goes back into the bag when the Measure ends, and nothing can be set aside once the bag is empty. An action that cannot be made costs nothing.</p>
       <p>Three stones of one color in a line form a mill, and the mill scores. The stones stay where they are. Break the line and form it again, and it scores again. One action can complete two mills at once; a stone they share counts in both.</p>
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Lift the middle stone and set it back: the line scores again.</figcaption></figure>
-      <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
+      <p>Drag a stone from your hand onto an empty point, or along a line to its neighbour. A click does the same. Select a Trickster and click a neighbouring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can keep two mills turning: four on the ends of two parallel lines, the fifth sliding between their midpoints, so that one mill breaks as the other forms.</p>
       <p>A mill that has not yet scored this Measure can resonate through the mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
-      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. Then the bag is opened, so you can see what you have to work with, and you may take one of three keepsakes with you: a relic to set the Attempt's first direction. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Before the first stone you choose a board and an instrument; both remain for the whole Attempt. The open bag reveals your stones and a keepsake, an Uncommon or better relic already yours for this Attempt. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Between Measures you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics are kept beside your board, engravings are cut into a point of the board, and studies deepen your mastery of a formation. The last stone you buy, inscribe or have worked on is set aside to open the next Measure in your hand.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('traditions', `
@@ -3360,7 +3354,7 @@ function revealGroups(stones: Stone[]) {
 }
 
 /** The pouch is upended over the baize and the run's stones spill out in heaps. */
-function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId, keepsakes: readonly RelicId[] = []): string {
+function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: InstrumentId, keepsake?: RelicId): string {
   const groups = revealGroups(stones);
   const sequence = revealOrder(stones);
   const order = new Map(sequence.map((stone, index) => [stone.id, index]));
@@ -3384,20 +3378,20 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
       ${counts}
     </div>
     <p class="hand-note">${stones.length} stones. ${notable}</p>
-    ${keepsakeMarkup(keepsakes)}
+    ${keepsakeMarkup(keepsake)}
     <div class="menu">${keyButton('begin-run', 'Return them to the bag and begin', 'gilt')}</div>
   </div>`;
 }
 
-/** One keepsake of three, taken into the Attempt: a relic chosen before the first stone is set down. */
-function keepsakeMarkup(keepsakes: readonly RelicId[]): string {
-  if (keepsakes.length === 0) return '';
-  const cards = keepsakes.map((id, index) => `<button type="button" class="keepsake" data-act="keepsake" data-index="${index}" data-relic="${id}" data-tip="relic">
-      <span class="keepsake-medal">${relicMedallion(id)}</span>
-      <b>${RELIC_DEFS[id].name}</b>
-      <span class="keepsake-text">${RELIC_DEFS[id].effect}</span>
-    </button>`).join('');
-  return `<div class="keepsakes"><p class="keepsake-head">Take one keepsake with you</p><div class="keepsake-row">${cards}</div></div>`;
+function keepsakeMarkup(id?: RelicId): string {
+  if (!id) return '';
+  const relic = RELIC_DEFS[id];
+  return `<div class="keepsakes">
+    <span class="keepsake-medal">${relicMedallion(id)}</span>
+    <small>${relic.rarity} keepsake</small>
+    <b>${relic.name}</b>
+    <span>${relic.effect}</span>
+  </div>`;
 }
 
 function bridgeMarkup(): string {
@@ -4251,7 +4245,7 @@ function bagMarkup(model: Model): string {
     ? [
         ['Waiting in the bag', model.bag],
         ['In your hand', model.hand],
-        ['On the board', model.board.filter((stone): stone is Stone => !!stone)],
+        ['On the board', model.board.filter((stone): stone is Stone => !!stone && !stone.spectral)],
         ['Set aside', model.discard],
         ['Spent this Measure', model.ashes],
       ]

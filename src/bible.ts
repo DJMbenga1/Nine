@@ -130,7 +130,7 @@ function stones(): string {
     </div>
     <h3>Natures, inlaid in ivory</h3>
     <div class="felt innate-felt">${innate}</div>
-    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot, a cut gem, a stepped flame, a shape and its reflection, a coronet, an eclipse, two rings that cannot be parted. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
+    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot, a cut gem, a stepped flame, two serpents, a shape and its reflection, a coronet, an eclipse, two rings that cannot be parted, a ghost with a second outline. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
     <div class="pair prism-pair">
       <div class="felt"><div class="stones">${prisms}</div></div>
       <p class="memo dark">A prismatic stone counts as every colour. Its body is a rounded triangle, a shape no single colour uses, so it reads without colour; the enamel is split three ways, oxblood, lapis and verdigris, with gilt in the seams.</p>
