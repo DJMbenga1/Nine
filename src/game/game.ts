@@ -334,9 +334,10 @@ export function canGlide(state: GameState, from: number): boolean {
 
 /**
  * Points a gliding stone reaches beyond its neighbors: straight along a line through it, over empty
- * open points, one connection at a time, never across a severed one.
+ * open points, one connection at a time, never across a severed one. A point's own entry rules
+ * (Color Lock, Discord) are not read here: `moveTargets` reads them, and the board explains them.
  */
-function glides(state: GameState, from: number): number[] {
+export function glides(state: GameState, from: number): number[] {
   if (!canGlide(state, from)) return [];
   const geometry = boardOf(state.boardId);
   const measure = measureOf(state);

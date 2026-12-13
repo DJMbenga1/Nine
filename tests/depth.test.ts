@@ -129,6 +129,16 @@ describe('auspices: where they fall', () => {
     }
   });
 
+  it('lay the first of them on a line through an engraved point, never on the point', () => {
+    const engravings: EngravingId[][] = classic.points.map((_, pos) => (pos === 9 ? ['empowered'] : []));
+    const near = new Set(classic.millsAt[9].flatMap((id) => classic.mills[id]).filter((pos) => pos !== 9));
+    for (let seed = 1; seed <= 60; seed++) {
+      const drawn = drawAuspices({ seed, round: 3, geometry: classic, measure: null, engravings });
+      expect(drawn.some((auspice) => near.has(auspice.pos))).toBe(true);
+      expect(drawn.some((auspice) => auspice.pos === 9)).toBe(false);
+    }
+  });
+
   it('fall on every board', () => {
     for (const id of ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'] as const) {
       const geometry = boardOf(id);

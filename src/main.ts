@@ -46,6 +46,7 @@ import {
   measureOf,
   moveStone,
   moveBlock,
+  glides,
   moveEntryBlock,
   moveTargets,
   placeStone,
@@ -1958,8 +1959,8 @@ function blockedTargets(game: GameState | null, playingNow: boolean): { pos: num
   } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
     const from = session.selectedPos;
     const closed = closedNow(game);
-    for (const pos of boardOf(game.boardId).neighbors[from]) {
-      if (game.board[pos] || closed.has(pos) || isSevered(measureOf(game), from, pos)) continue;
+    const near = boardOf(game.boardId).neighbors[from].filter((pos) => !game.board[pos] && !closed.has(pos) && !isSevered(measureOf(game), from, pos));
+    for (const pos of [...near, ...glides(game, from).filter((pos) => !near.includes(pos))]) {
       const block = moveEntryBlock(game, from, pos);
       if (block) out.push({ pos, text: block.text });
     }

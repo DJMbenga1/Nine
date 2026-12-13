@@ -35,7 +35,8 @@ export interface AuspiceInput {
 /**
  * This Measure's Auspices. They keep off every point an Affliction touches and off engraved points,
  * each needs a line through it that can still be completed (two for a Confluence, an open slide in
- * for a Current), and no two share a line, so a line never answers to two of them at once.
+ * for a Current), and no two share a line, so a line never answers to two of them at once. The
+ * first falls, where it can, on a line through an engraved point.
  */
 export function drawAuspices(input: AuspiceInput): Auspice[] {
   const { geometry, measure, round } = input;
@@ -80,8 +81,13 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   };
   // The rare one first, so it finds a crossing before the plain ones fill the board.
   const sequence = plan.map((kind, index) => ({ kind, index })).sort((a, b) => Number(b.kind === 'confluence') - Number(a.kind === 'confluence'));
-  for (const { kind } of sequence) {
-    let pos = candidates.find((candidate) => !taken.has(candidate) && fits(candidate, kind));
+  // The first answers the practitioner's work: it falls, when it can, on a line through an engraved
+  // point (never on the point itself), so completing that line wakes both.
+  const engraved = new Set(input.engravings.flatMap((ids, pos) => (ids.length > 0 ? [pos] : [])));
+  const nearWork = (pos: number) => !engraved.has(pos) && (geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => engraved.has(p)));
+  for (const [step, { kind }] of sequence.entries()) {
+    const pool = step === 0 && engraved.size > 0 ? [...candidates.filter(nearWork), ...candidates] : candidates;
+    let pos = pool.find((candidate) => !taken.has(candidate) && fits(candidate, kind));
     // A Confluence that finds no crossing becomes a Lamp.
     let placed: AuspiceKind = kind;
     if (pos == null && kind === 'confluence') {

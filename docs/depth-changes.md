@@ -8,7 +8,8 @@ the balance work behind them are in `docs/depth-overhaul.md`.
 Each Measure draws 2 or 3 Auspices (I–IX: 2,2,2,2,3,2,3,2,3; Beyond the Ninth 3) from the seed and
 the Measure alone (`AUSPICE_STREAM`), never on a point an Affliction touches or that is closed, off
 engraved points unless nothing else is left, never two on one line, at most two kinds a Measure (the
-First Measure always shows a Lamp; no Current while stones cannot move). From Measure II, 22% of
+First Measure always shows a Lamp; no Current while stones cannot move). The first of them falls, where
+it can, on a line through an engraved point, so the practitioner's engravings draw play. From Measure II, 22% of
 Measures turn one of them into a Confluence. Each acts once, on the first action whose **eligible
 (scoring) line** runs through it, and is then spent for the Measure (`GameState.auspices[].spent`):
 
@@ -131,7 +132,10 @@ refund every third placement.
   reveal shows them. `RunOptions.keepsakes: false` offers none.
 - **Reserved stone**: the last stone bought, inscribed, carved, dyed, replicated or polished in a
   Workshop visit (`GameState.reserved`) opens the next Measure in the hand.
-- **Default balance `playtest-5`**: twelve-stone bags (`LEAN_BAGS`: 4/4/4, 5/4/3, 6/4/2, 6/3/3,
-  7/3/2), $4 to start, $6 for keeping a Measure plus $1 per unused action (up to $3), eleven actions
-  (ten for the Eighth and Ninth), new targets (see `BALANCE_PRESETS`).
+- **Default balance `playtest-5`** (was `playtest-4`): twelve-stone bags (`LEAN_BAGS`: 4/4/4, 5/4/3,
+  6/4/2, 6/3/3, 7/3/2; were fifteen), $4 to start (was $6), $6 for keeping a Measure plus $1 per unused
+  action, up to $3 (was $7 plus $1 per two), eleven actions I–VII and ten for VIII–IX (were 12, 12,
+  12, 12, 11, 11, 11, 10, 10), targets 100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200 (were 100,
+  160, 240, 390, 610, 900, 1150, 1280, 1550) and The Hollow's Ninth 1700 (was 620). Relic prices and
+  odds are Playtest 4's.
 - **Prices**: an inscription costs $4 (was $3); a dye $5 (was $3).
