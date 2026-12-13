@@ -3529,18 +3529,18 @@ function keyButton(act: string, label: string, extra = '', id = ''): string {
  * end: New Attempt in the astrolabe's night with a sapphire, the Codex in oxblood with a ruby,
  * Settings in verdigris with a jade. The jewel's shape is its stone's, so color is never the only clue.
  */
-const TITLE_PLATES: { act: string; name: string; note: string; color: Color; tone: PlateTone; primary?: boolean }[] = [
-  { act: 'new-run', name: 'New Attempt', note: 'nine Measures, one purse', color: 'blue', tone: 'night', primary: true },
-  { act: 'codex', name: 'Codex', note: 'pages of the practice', color: 'red', tone: 'garnet' },
-  { act: 'settings', name: 'Settings', note: 'sound, tempo, motion', color: 'green', tone: 'forest' },
+const TITLE_PLATES: { act: string; name: string; color: Color; tone: PlateTone; primary?: boolean }[] = [
+  { act: 'new-run', name: 'New Attempt', color: 'blue', tone: 'night', primary: true },
+  { act: 'codex', name: 'Codex', color: 'red', tone: 'garnet' },
+  { act: 'settings', name: 'Settings', color: 'green', tone: 'forest' },
 ];
 
 function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string {
-  const [w, h] = plate.primary ? [360, 76] : [180, 62];
+  const [w, h] = plate.primary ? [360, 66] : [180, 54];
   return `<button type="button" class="plate${plate.primary ? ' primary' : ''}" data-act="${plate.act}" style="--k:${index}">
     ${plateArt(w, h, plate.tone, 300 + index, plate.primary)}
     ${plateJewel(plate.color, 310 + index)}
-    <span class="plate-words"><span class="plate-name">${plate.name}</span><span class="plate-note">${plate.note}</span></span>
+    <span class="plate-name">${plate.name}</span>
   </button>`;
 }
 
