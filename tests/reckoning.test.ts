@@ -179,7 +179,7 @@ describe('the reckoning', () => {
     expect(rung.score?.bonuses.map((bonus) => bonus.label)).toEqual(['The Returning Note']);
     expect(reckon(rung).filter((beat) => beat.kind === 'bonus')).toHaveLength(1);
     check(rung, seen);
-    // The sampled runs cover a mix of beats. The next test exercises Navid's Glass Bell directly.
+    // The sampled runs cover a mix of beats. The next test exercises Mesmer's Harmonica directly.
     for (const kind of ['mill', 'resonance', 'bonus', 'growth', 'money', 'fate', 'action']) {
       expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(0);
     }
@@ -189,7 +189,7 @@ describe('the reckoning', () => {
     expect(cascades.fallback).toBeLessThanOrEqual(Math.ceil(cascades.full * 0.02));
   }, 60_000);
 
-  it('plays out Spectrum, the Pact, the Ninth Bell, The Long Road, Navid\'s Glass Bell, the Returning Note and the Carillon', () => {
+  it('plays out Spectrum, the Pact, the Ninth Bell, The Long Road, Mesmer\'s Harmonica, the Returning Note and the Carillon', () => {
     const piece = (id: string, patch: Partial<Stone> = {}): Stone => ({
       id, color: 'red', type: 'ordinary', baseValue: 10, intrinsic: 'stone', rarity: 'common', ...patch,
     });

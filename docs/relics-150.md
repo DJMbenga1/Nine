@@ -4,7 +4,7 @@ The pool now contains 45 Common, 55 Uncommon, 40 Rare and 10 Legendary relics. O
 
 ## Balance changes after the audit
 
-Five relics gained earlier payoffs and two Common bonuses came down. Rarities, prices and The Tripod stayed the same.
+Five relics gained earlier payoffs and two Common bonuses came down. Rarities, prices and The Delphic Tripod stayed the same.
 
 | Relic | Updated rule | Opening before → after | Upgraded before → after |
 | --- | --- | ---: | ---: |
@@ -12,7 +12,7 @@ Five relics gained earlier payoffs and two Common bonuses came down. Rarities, p
 | Chromatic Bridge | Add 30 points once per scoring action with two or more ordinary mill colors standing. Retention is unchanged. | 17.6 → 72.0 | 30.3 → 83.7 |
 | Threefold Pact | Gain one action on scoring a second ordinary mill color each Measure and one on Spectrum. Keep the four mastery increases. | 0.5 → 26.1 | 0.5 → 67.4 |
 | Hall of Mirrors | Mirror mills gain 20 points. Mirrors read distinct inscriptions from both neighboring non-Mirrors in scoring order, even plain Stones. | 0.8 → 20.0 | 1.5 → 28.3 |
-| Looking Glass | A Mirror uses its base plus 20 or the highest neighboring non-Mirror base in scoring order, whichever is greater. | 0.8 → 30.5 | 4.3 → 34.2 |
+| Dee's Black Mirror | A Mirror uses its base plus 20 or the highest neighboring non-Mirror base in scoring order, whichever is greater. | 0.8 → 30.5 | 4.3 → 34.2 |
 | The Hermit | Each empty point adds 2 per direct mill, down from 3. | 283.1 → 188.6 | 282.9 → 188.7 |
 | The Unadorned | Each uninscribed activation earns 12, down from 15. | 251.5 → 201.4 | 97.5 → 78.6 |
 
@@ -27,8 +27,8 @@ I left the original 100 effects unchanged for this comparison. The strongest can
 - **Sleight of Hand** changed one opening score in 32, averaging +7.5 points across all seeds. Spirit Lantern, another Rare that provides its own stone, averaged +128 across 14 changed openings. Try rewarding a mill on either end of a swap or refunding the first non-scoring swap. Measure how often players actually have a legal scoring swap before raising the payout.
 - **Chromatic Bridge** averaged +17.6 against Amplifier’s +19.4. Both changed 18 scores. Test a two-color build with repeated resonance before buffing it. A small guaranteed bonus on the second color could help it get started.
 - **Threefold Pact** changed one score, averaging +0.5. Its payoff arrives after Spectrum. Count how many actions remain at the first Spectrum and test a one-action refund if players rarely get to use the mastery.
-- **Hall of Mirrors** and **Looking Glass** each averaged +0.8, including the Mirror granted on arrival. Compare them with a developed bag of inscribed and high-value stones before changing their prices. The opening bag gives them little to copy.
-- **The Tripod** changed 25 scores and averaged +136.1. Keep its previous buff. Watch **The Hermit** (+283.1) and **The Unadorned** (+251.5). These Commons benefit from the opening collection. Measure when their value falls away as players buy upgrades.
+- **Hall of Mirrors** and **Dee's Black Mirror** each averaged +0.8, including the Mirror granted on arrival. Compare them with a developed bag of inscribed and high-value stones before changing their prices. The opening bag gives them little to copy.
+- **The Delphic Tripod** changed 25 scores and averaged +136.1. Keep its previous buff. Watch **The Hermit** (+283.1) and **The Unadorned** (+251.5). These Commons benefit from the opening collection. Measure when their value falls away as players buy upgrades.
 
 A zero can mean the benefit comes later or pays in money. For example, The Miser needs a Workshop visit and The Survivor needs a successful last action. Negative scores for Fool’s Gold and The Chromatic Funeral warrant a check of the bot’s discard choices. Neither directly subtracts points. The test cannot rank economy, survival or long-term growth from first-Measure points alone.
 
@@ -71,13 +71,13 @@ On commit 4aaa196, I forced each relic separately before the first deal, includi
 | Gilded Lineage | Uncommon | 1 | -0.3 |
 | Glass House | Rare | 32 | 124.1 |
 | Hall of Mirrors | Rare | 4 | 0.8 |
-| Harmonic Crown | Rare | 18 | 48.6 |
+| The Monochord | Rare | 18 | 48.6 |
 | Haunted Ground | Rare | 12 | 34.5 |
 | Hourglass | Rare | 32 | 69.4 |
 | Isolation | Uncommon | 32 | 179.2 |
 | King’s Decree | Rare | 6 | 38.9 |
 | Last Rites | Legendary | N/A | N/A |
-| Looking Glass | Uncommon | 4 | 0.8 |
+| Dee's Black Mirror | Uncommon | 4 | 0.8 |
 | Master Mason | Common | 32 | 157.5 |
 | Merchant's Coin | Common | 0 | 0.0 |
 | Monochrome | Uncommon | 32 | 134.6 |
@@ -91,7 +91,7 @@ On commit 4aaa196, I forced each relic separately before the first deal, includi
 | Secret Passage | Uncommon | 18 | 106.1 |
 | Shopkeeper’s Favor | Common | 0 | 0.0 |
 | Sleight of Hand | Rare | 1 | 7.5 |
-| Small Fortune | Rare | 0 | 0.0 |
+| The Enneagram | Rare | 0 | 0.0 |
 | Spirit Lantern | Rare | 14 | 128.0 |
 | Sympathetic Cut | Common | 0 | 0.0 |
 | The Accompanist | Rare | 30 | 93.6 |
@@ -137,7 +137,7 @@ On commit 4aaa196, I forced each relic separately before the first deal, includi
 | The Second Draft | Uncommon | 21 | 104.5 |
 | The Single Cut | Uncommon | 0 | 0.0 |
 | The Survivor | Uncommon | 0 | 0.0 |
-| The Tripod | Uncommon | 25 | 136.1 |
+| The Delphic Tripod | Uncommon | 25 | 136.1 |
 | The Unadorned | Common | 32 | 251.5 |
 | The Understudy | Uncommon | 0 | 0.0 |
 | The Undertaker | Uncommon | 0 | 0.0 |
@@ -195,10 +195,10 @@ On commit 4aaa196, I forced each relic separately before the first deal, includi
 | Sundial | Uncommon | Each different point with an engraving in your collection adds 12 points to the first direct mill action each Measure. |
 | Compass Needle | Uncommon | A direct mill that passes through the last slide destination gains 75 points on the following action. |
 | The Vault | Uncommon | Every $15 held when a Measure is kept permanently adds 5 points to future direct mills. |
-| The Gambler | Rare | Every direct mill rolls ×3 one time in three, and ×1 otherwise, determined by the seed, action and line. The preview shows the roll. |
-| The Smuggler | Rare | Every third Measure you keep grants a random unowned Rare relic before the Workshop opens. |
+| Cardano's Dice | Rare | Every direct mill rolls ×3 one time in three, and ×1 otherwise, determined by the seed, action and line. The preview shows the roll. |
+| The Mahatma Letters | Rare | Every third Measure you keep grants a random unowned Rare relic before the Workshop opens. |
 | Revolving Door | Rare | Slide to any open point on the same ring once per Measure. |
-| Double or Nothing | Rare | The first direct mill action each Measure doubles all its mills if you have no money. It also grants $5. |
+| Crowley's Wager | Rare | The first direct mill action each Measure doubles all its mills if you have no money. It also grants $5. |
 | The Architect | Rare | Direct mills on lines with three engraved points score ×4. Two engraved points give ×2. |
 | Collector’s Cabinet | Legendary | Each purchased Common relic also grants a random unowned Common outside the current offers. |
 | Timekeeper | Legendary | Each direct mill containing an Eternal permanently adds 25 points to future direct mills. Turn a plain Stone into an Eternal on arrival. |

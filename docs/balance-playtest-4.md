@@ -43,10 +43,10 @@ The first Playtest 4 curve ran to 2100. It was fitted on the old Workshop counte
   - The Menagerie is ×3 for three different innate types, none of them a plain Stone. It used to be ×2 for any three. A starting bag supplies those untouched, so it rewarded leaving the bag alone, and culling made it worse. Now it pays for stones bought for it.
 - **Rares are strong, and every one can fire.**
   - The Ninth Bell multiplies the mills made while one action remains (×4, once a Measure).
-  - Harmonic Crown also lifts Linked Mills.
+  - The Monochord also lifts Linked Mills.
   - Chromatic Bridge adds 20 points of retention for each color among completed mills.
   - The Colorless Crown turns your plainest stone prismatic when it arrives.
-  - Small Fortune holds to thirteen stones.
+  - The Enneagram holds to thirteen stones.
   - Twin Crown is ×4, The Pendulum and The Prodigy ×3, and so on.
   - The Hourglass gives +2 actions and The Accompanist +2.
 - **Legendaries are the strongest.** Trinity's mills score ×3, and The Returning Note pays five times. The Last Word and Hall of Mirrors bring the stone they need when they arrive.
@@ -201,7 +201,7 @@ Rares sit above commons and uncommons, and legendaries well above the rest. Comm
 The uncommon and rare tiers each hold relics that pay only for a build, which a newcomer never sets up:
 
 - **Uncommon:** The Menagerie, Brotherhood and Second Life.
-- **Rare:** Twin Crown, Crown of Rings, The Wild Court, Small Fortune, The Bargain, Ouroboric Echo, The Inheritance and Hall of Mirrors.
+- **Rare:** Twin Crown, Crown of Rings, The Wild Court, The Enneagram, The Bargain, Ouroboric Echo, The Inheritance and Hall of Mirrors.
 
 That is "pays only for a build", not "useless", and it is the point of a rare in Playtest 4. People should be asked whether they feel worth $10.
 

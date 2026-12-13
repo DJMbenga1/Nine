@@ -430,7 +430,7 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 100 (see the corner above) + The Lamplit Chart 15 for the one line already scored.
+    // Each line: 100 (see the corner above) + The Natal Chart 15 for the one line already scored.
     expect(both.mills.every((mill) => mill.flats.some((flat) => flat.amount === 15))).toBe(true);
     expect(both.points).toBe(230);
 

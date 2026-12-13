@@ -2,10 +2,11 @@
  * The Shopkeeper: what he says, and when.
  *
  * He is warm and sincerely delighted by the practice, and now and then
- * peculiar. He is also the youngest of Roshan's nine students, who carried an
- * ember of the ninth fire down from the High Hearth and has sold the tools of
- * the practice to every school since (docs/lore.md). His everyday lines say
- * nothing of it; his peculiar lines let it slip; from the Ninth on he says so. Every line is cosmetic. Lines are drawn from shuffle bags with a
+ * peculiar. He is also the youngest of the Magi, who came west behind Ostanes
+ * with the case and an ember of the ninth fire, and has sold the tools of the
+ * practice to every school since: Alexandria, Baghdad, Florence, Dr. Dee, the
+ * Theosophists, the Golden Dawn (docs/lore.md). His everyday lines say nothing
+ * of it; his peculiar lines let it slip; from the Ninth on he says so. Every line is cosmetic. Lines are drawn from shuffle bags with a
  * short memory, using a random source of their own (Math.random by default),
  * so nothing he says can touch or advance the game's seeded generator.
  */
@@ -55,7 +56,8 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Oh, how I\'ve been looking forward to this.',
     'Let me see what you\'ve brought.',
     'I\'ve just finished putting everything out.',
-    'I found a drawer I had quite forgotten. The Serpent\'s, I think.',
+    'I found a drawer I had quite forgotten. Alexandrian, I think.',
+    'The board has never invented a single trouble, you know. It only finds the ones we bring.',
     'Come and see. I\'ve been unpacking all morning, and I\'m not nearly at the bottom.',
     'Mind the lamp on the counter. It doesn\'t like to be moved.',
   ],
@@ -76,9 +78,10 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Take your time.',
     'I should think you\'ll find a use for it.',
     'Oh, that one\'s particularly dear to me.',
-    'That one is from the School of the Serpent. They made everything to last.',
-    'The House of Lamps had a dozen of those. That one is the last.',
-    'The Lodge of Wheels gave me that one when they closed. They gave me the whole cupboard.',
+    'That one came from Alexandria. They made everything to last.',
+    'They had a dozen of those in Baghdad. That one is the last.',
+    'The Golden Dawn gave me that one when they broke apart. They gave me the whole cupboard.',
+    'Signor Ficino had one just like it. He read Hermes to it, I think.',
   ],
   bought: [
     'There you are.',
@@ -145,19 +148,21 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'It\'s a lovely thing, the first time it works.',
     'Did you hear the stones?',
     'The first true line. I remember mine.',
+    'It will push back, you know. The board. Don\'t take it personally.',
   ],
   third: [
     'The third! Wonderful!',
     'How did you find it?',
     'I\'d very much like to see your board.',
-    'The Serpent used to drink a toast on the third night. Just a small one.',
+    'Pythagoras liked three: a beginning, a middle and an end.',
   ],
   sixth: [
     'The sixth already?',
     'You\'ve come a long way.',
     'I haven\'t seen many reach the sixth.',
     'Tell me what happened.',
-    'The Order rang a bell on the sixth night. I can hum it, if you like.',
+    'The monks rang a bell on the sixth night. I can hum it, if you like.',
+    'Whatever it sends you now, it found in you first. That\'s the unkind part.',
   ],
   big: [
     'All that came from your board?',
@@ -166,7 +171,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Good heavens!',
     'Oh, listen to it!',
     'I want to see those stones.',
-    'Not since the Lodge of Wheels have I heard a board like that!',
+    'Not since Dr. Dee have I heard a board like that!',
   ],
   legendary: [
     'Oh!',
@@ -176,7 +181,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Look at it. Isn\'t it extraordinary?',
     'I wonder what you\'ll discover.',
     'I haven\'t seen one of those since... oh, a very long time.',
-    'That came down the mountain in my case. I never thought to see it on a board again.',
+    'That came west in my case. I never thought to see it on a board again.',
   ],
   ninth: [
     'Will you come back and tell me what you find?',
@@ -186,18 +191,19 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Listen carefully.',
     'I shall be waiting.',
     'The ninth night is the hard one. It was the hard one for us, too.',
-    'Roshan used to say the ninth line is the one the other eight are waiting for.',
+    'We used to say the ninth line is the one the other eight are waiting for.',
+    'It will try everything on the ninth night. Want nothing, if you can.',
     'I tended a fire once, on a ninth night. I let it go out. Don\'t you let yours.',
   ],
   beyond: [
     'You came back! Tell me everything.',
     'Further than the manuscripts go. Imagine that.',
     'I left the lamp burning for you. Look how bright it is.',
-    'This is the Ninth Gate, you know. The Order would have given anything to see it.',
+    'This is past the Ninth sphere, you know. The Hermeticists would have given anything to see it.',
     'Is it very different, out there?',
     'I didn\'t know anyone could go so far.',
-    'She called me the Ninth, you know. Roshan. I was the youngest, and the ninth fire was mine.',
-    'I carried an ember of it down the mountain, in that lamp. I have waited a long time for someone to finish the rite.',
+    'They called me the Ninth, you know. I was the youngest, and the ninth fire was mine.',
+    'I carried an ember of it west, in that lamp. I have waited a long time for someone to finish the rite.',
     'When all nine are lit again, I think I shall go home.',
   ],
   // Before an ordinary Omen: he recognizes it, and he has something to show.
@@ -243,16 +249,20 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'What a peculiar sound!',
     'I thought the window was closed.',
     'Shh. Just a moment.',
-    'Hesper used to sit just there, by the stove, feeding her rubies.',
-    'Navid still owes me for a lamp. Six hundred years, now.',
+    'Madame Blavatsky smoked in here. I never minded.',
+    'Dr. Dee asked for a mirror. I gave him the black one.',
+    'Mr. Crowley climbed the stair two at a time. He climbed everything that way.',
+    'Pythagoras would not eat beans in here, either.',
+    'Mr. Gurdjieff drew nine points on my counter in chalk. It never quite came off.',
+    'Signor Ficino read to me once, all night. Hermes, in Latin.',
     'Three wheels, and the little one always slips first.',
-    'Agathe? Oh. No, of course not.',
-    'Was it the Serpent who taught you, or the Lamps? No, no. You\'re the new one.',
+    'Maria? No. That was a long time ago.',
+    'Was it the Golden Dawn who taught you, or the Theosophists? No, no. You\'re the new one.',
     'It was all mountains, when I was a boy. Or was it?',
     'Ostanes walked too fast. He always walked too fast.',
     'Which century is it? Never mind. It doesn\'t matter.',
     'Nine fires, and only the one left.',
-    'Joost? Is that you? Oh. I beg your pardon.',
+    'It doesn\'t want to be read, you know. Nothing worth reading does.',
   ],
 };
 
@@ -272,16 +282,20 @@ const PECULIAR_GAZE: Partial<Record<string, Gaze>> = {
   'Shh. Just a moment.': 'ceiling',
   'I must write that down.': 'you',
   'What a peculiar sound!': 'shelf-right',
-  'Hesper used to sit just there, by the stove, feeding her rubies.': 'floor',
-  'Navid still owes me for a lamp. Six hundred years, now.': 'shelf-right',
+  'Madame Blavatsky smoked in here. I never minded.': 'ceiling',
+  'Dr. Dee asked for a mirror. I gave him the black one.': 'shelf-left',
+  'Mr. Crowley climbed the stair two at a time. He climbed everything that way.': 'floor',
+  'Pythagoras would not eat beans in here, either.': 'floor',
+  'Mr. Gurdjieff drew nine points on my counter in chalk. It never quite came off.': 'shelf-right',
+  'Signor Ficino read to me once, all night. Hermes, in Latin.': 'ceiling',
   'Three wheels, and the little one always slips first.': 'ceiling',
-  'Agathe? Oh. No, of course not.': 'floor',
-  'Was it the Serpent who taught you, or the Lamps? No, no. You\'re the new one.': 'you',
+  'Maria? No. That was a long time ago.': 'floor',
+  'Was it the Golden Dawn who taught you, or the Theosophists? No, no. You\'re the new one.': 'you',
   'It was all mountains, when I was a boy. Or was it?': 'ceiling',
   'Ostanes walked too fast. He always walked too fast.': 'shelf-left',
   'Which century is it? Never mind. It doesn\'t matter.': 'ceiling',
   'Nine fires, and only the one left.': 'shelf-right',
-  'Joost? Is that you? Oh. I beg your pardon.': 'you',
+  'It doesn\'t want to be read, you know. Nothing worth reading does.': 'you',
 };
 
 export function gazeFor(line: string): Gaze {

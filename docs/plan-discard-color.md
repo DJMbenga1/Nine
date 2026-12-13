@@ -186,7 +186,7 @@ Prices follow the preset in play (Playtest 4: $5, $7, $10, $15). Rarities are as
   - actions → Hourglass, The Dividend, The Accompanist
   - growth → the Growth inscription, Infusion, Redoubled
   - economy → Gilded and Gold
-  - bag-small → the Cull, Small Fortune
+  - bag-small → the Cull, The Enneagram
 - **Build reading:** owned discard relics count through `RELIC_TAGS`, as relics already do.
 - **Record:** a new `observeDiscard()` adds `discard` evidence (plus the triggering relic's tags at the usual relic weight) **only when a discard relic actually did something**. This follows the existing rule that only play that paid off counts. A plain discard records nothing.
 - **Limits:** the 3.5× cap, relic strength 0.5 and rarity-first rolls are untouched. Discard relics make up 9 of 69 relics (13%), with no guarantees and no new bays.

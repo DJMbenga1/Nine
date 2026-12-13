@@ -1377,7 +1377,7 @@ async function playAction(result: ActionResult) {
   const drawn = drawnRarity(prior, result);
   if (drawn) later(() => sound.draw(drawn), 150);
   if (kind === 'invert') {
-    // The Inverted World: the stones lift, turn half a circle and settle before anything scores.
+    // The Smaragdine Tablet: the stones lift, turn half a circle and settle before anything scores.
     const turning = view.invert();
     paint();
     await turning;
@@ -2709,7 +2709,7 @@ function relicKey(game: GameState, relic: RelicId, arg: string) {
       if (order.length >= count - 1) {
         const rest = Array.from({ length: count }, (_, index) => index).filter((index) => !order.includes(index));
         sound.page();
-        settle(arrangeBag(game, [...order, ...rest]), 'The Open Book · the bag is in your order');
+        settle(arrangeBag(game, [...order, ...rest]), 'The Cipher Manuscript · the bag is in your order');
         return;
       }
       session.relicMode = { kind: 'book', order };
@@ -2746,7 +2746,7 @@ function relicKey(game: GameState, relic: RelicId, arg: string) {
         paint();
         return;
       }
-      settle(invertWorld(game), 'The Inverted World');
+      settle(invertWorld(game), 'The Smaragdine Tablet');
       return;
     case 'the-self-cutting-burin': {
       const [from, to, id] = arg.split(':');

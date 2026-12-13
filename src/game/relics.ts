@@ -30,7 +30,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'architects-seal': {
     id: 'architects-seal',
-    name: "The Lamplit Chart",
+    name: 'The Natal Chart',
     rarity: 'uncommon',
     effect: 'Each different line that has scored this Measure adds +15 points to every later direct mill this Measure.',
   },
@@ -78,7 +78,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   hourglass: {
     id: 'hourglass',
-    name: 'Joost\'s Hourglass',
+    name: 'Flamel\'s Hourglass',
     rarity: 'rare',
     effect: 'Begin each Measure with 2 extra actions.',
   },
@@ -90,13 +90,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   perpetuity: {
     id: 'perpetuity',
-    name: 'The Perpetual Lamp',
+    name: 'Rosenkreutz\'s Lamp',
     rarity: 'legendary',
     effect: 'Retention never falls below 125%.',
   },
   amplifier: {
     id: 'amplifier',
-    name: 'Agathe\'s Ear Horn',
+    name: 'Kircher\'s Trumpet',
     rarity: 'rare',
     effect: 'Retention gains +40%: 50% becomes 90%.',
   },
@@ -108,7 +108,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   aftershock: {
     id: 'aftershock',
-    name: 'Navid\'s Glass Bell',
+    name: 'Mesmer\'s Harmonica',
     rarity: 'rare',
     effect: 'The farthest mill that receives resonance scores its share twice more. Points from The Long Road are not repeated.',
   },
@@ -144,7 +144,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'the-rosetta-stone': {
     id: 'the-rosetta-stone',
-    name: 'The Tablet of Tongues',
+    name: 'The Corpus Hermeticum',
     rarity: 'rare',
     effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Equilibrium and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
   },
@@ -180,7 +180,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'the-tripod': {
     id: 'the-tripod',
-    name: 'The Tripod',
+    name: 'The Delphic Tripod',
     rarity: 'uncommon',
     effect: 'Direct mills score ×2 while two standing mills share no stone, or ×4 while three standing mills share no stone with one another.',
   },
@@ -210,13 +210,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
-    name: 'The Serpent\'s Gold',
+    name: 'The Chrysopoeia',
     rarity: 'uncommon',
     effect: 'A Gold stone earns twice as much from its ability. When you gain this relic, your weakest plain Stone becomes Gold.',
   },
   redoubled: {
     id: 'redoubled',
-    name: 'Hesper\'s Ruby',
+    name: 'The Rubedo',
     rarity: 'rare',
     effect: 'A Ruby gains three times as much from its ability: +15 base value when it scores, +45 in a Restoration. When you gain this relic, your weakest plain Stone becomes a Ruby.',
   },
@@ -312,7 +312,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'harmonic-crown': {
     id: 'harmonic-crown',
-    name: 'Harmonic Crown',
+    name: 'The Monochord',
     rarity: 'rare',
     effect: 'Double Mills, Linked Mills and Bridges send resonance at ×3 strength, and so does an Exchange that joins a standing mill. A mill formed again still sends none without The Second Serpent.',
   },
@@ -342,7 +342,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'small-fortune': {
     id: 'small-fortune',
-    name: 'Small Fortune',
+    name: 'The Enneagram',
     rarity: 'rare',
     effect: 'Direct mills score ×2 while you own 10 or fewer stones.',
   },
@@ -548,7 +548,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'looking-glass': {
     id: 'looking-glass',
-    name: 'Looking Glass',
+    name: 'Dee\'s Black Mirror',
     rarity: 'uncommon',
     effect: 'A Mirror scores as if its base value were its own +20, or the highest base value of the non-Mirror stones beside it in its mill, whichever is greater. When you gain this relic, your weakest plain Stone becomes a Mirror.',
   },
@@ -866,25 +866,25 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'gambler': {
     id: 'gambler',
-    name: 'The Gambler',
+    name: 'Cardano\'s Dice',
     rarity: 'rare',
     effect: 'Each direct mill has a 1 in 3 chance to score ×3. The roll is set by the Attempt\'s seed, the action and the line, and the preview shows it.',
   },
   'smuggler': {
     id: 'smuggler',
-    name: 'The Smuggler',
+    name: 'The Mahatma Letters',
     rarity: 'rare',
     effect: 'Every third Measure you complete gives you a random rare relic you do not own, before the Workshop opens.',
   },
   'revolving-door': {
     id: 'revolving-door',
-    name: 'The Turning Gate',
+    name: 'Llull\'s Wheels',
     rarity: 'rare',
     effect: 'Once a Measure, a stone may slide to any empty point on its own ring.',
   },
   'double-or-nothing': {
     id: 'double-or-nothing',
-    name: 'Double or Nothing',
+    name: 'Crowley\'s Wager',
     rarity: 'rare',
     effect: 'Your first scoring action each Measure, when your purse is empty: its direct mills score ×2, and you earn $5.',
   },
@@ -908,13 +908,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'colorblind': {
     id: 'colorblind',
-    name: 'Roshan\'s Veil',
+    name: 'The Veil of Isis',
     rarity: 'legendary',
     effect: 'At the start of each Measure, every stone of the ordinary color you own fewest of is wild for that Measure. A color you own none of is passed over.',
   },
   'devils-contract': {
     id: 'devils-contract',
-    name: 'The Vow of Nine',
+    name: 'Faust\'s Contract',
     rarity: 'legendary',
     effect: 'Direct mills score ×3 while you own 9 or fewer stones. Every cull is free.',
   },
@@ -974,7 +974,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'the-open-book': {
     id: 'the-open-book',
-    name: 'The Open Book',
+    name: 'The Cipher Manuscript',
     rarity: 'uncommon',
     effect: 'The next 3 stones in your bag are always shown. Once a Measure, put them in any order.',
   },
@@ -1076,13 +1076,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'the-alchemical-marriage': {
     id: 'the-alchemical-marriage',
-    name: 'The Wedding Vessel',
+    name: 'The Chymical Wedding',
     rarity: 'legendary',
     effect: 'In a direct mill of 3 different natures, each stone also uses the scoring effects of every inscription in that mill.',
   },
   'the-inverted-world': {
     id: 'the-inverted-world',
-    name: 'The Inverted World',
+    name: 'The Smaragdine Tablet',
     rarity: 'legendary',
     effect: 'Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores again.',
   },

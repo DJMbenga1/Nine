@@ -64,7 +64,7 @@ export interface RelicTray {
   prompt: string | null;
   /** Choices for the mode or offer in force: the Black Key's marks, the Altar's lines, an offer's stones. */
   choices: TrayKey[];
-  /** The Open Book's pages, top of the bag first, and the order chosen so far. */
+  /** The Cipher Manuscript's pages, top of the bag first, and the order chosen so far. */
   pages: Stone[];
   order: number[];
   /** The pages may be put in a new order now. */
@@ -227,7 +227,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     case 'retort': prompt = 'The Retort: choose a stone to take back into your hand.'; break;
     case 'lodestone': prompt = 'The Lodestone: choose the stone on the board to trade places with.'; break;
     case 'procession': prompt = mode.lead == null ? 'The Procession: choose the stone that leads.' : 'The Procession: choose where it goes; the stone behind it follows.'; break;
-    case 'book': prompt = `The Open Book: choose the stone to draw ${['first', 'second', 'third'][mode.order.length] ?? 'next'}.`; break;
+    case 'book': prompt = `The Cipher Manuscript: choose the stone to draw ${['first', 'second', 'third'][mode.order.length] ?? 'next'}.`; break;
     case 'key':
       prompt = 'The Black Key: choose the Affliction to lift.';
       for (const target of marks) choices.push({ relic: 'the-black-key', arg: keyArg(target), label: keyLabel(target) });
@@ -252,7 +252,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         spent: 'Used this Measure.',
         empty: 'There is no stone to turn.',
       };
-      prompt = preview.reason ? `The Inverted World: ${reasons[preview.reason]}` : 'The Inverted World: the board as it would stand, and what it would score.';
+      prompt = preview.reason ? `The Smaragdine Tablet: ${reasons[preview.reason]}` : 'The Smaragdine Tablet: the board as it would stand, and what it would score.';
       choices.push({ relic: 'the-inverted-world', arg: 'go', label: 'Turn the world', note: preview.score ? `+${formatPoints(preview.score.exact)}` : undefined, disabled: !preview.score });
       choices.push({ relic: 'the-inverted-world', arg: 'cancel', label: 'Leave it' });
       break;

@@ -96,7 +96,7 @@ The five tiers remain. The physical loops (rattling rivets, the score needle's t
 
 Full audit, numbers and limits: [balance-playtest-6.md](balance-playtest-6.md). Playtest 6 is the new default; `?balance=playtest-5` turns off changes 7 and 8.
 
-1. **The Gambler** rolls ×3 one time in three instead of one in two. It was the strongest relic for everyone.
+1. **Cardano's Dice** rolls ×3 one time in three instead of one in two. It was the strongest relic for everyone.
 2. **The Prodigy** triples only a single highest stone. Before, ties all qualified, so every plain stone tripled.
 3. **Crownless Fortune**, **The Hoarder**, **Monochrome** and **The Junction** add up to a threshold. From there each doubles the mill instead, whenever that scores more. Reaching a threshold never scores less. This bounds Crownless Fortune's saving case: before, $95 held won an Attempt with nothing bought. It also gives three fading flat bonuses a late-game goal.
 4. **Fifteen keepsakes** that barely act in Measures I–II stay in the Workshop instead of opening an Attempt.

@@ -245,7 +245,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const stones = [stone('a', 'gold', 'golden'), stone('b', 'eternal'), stone('c', 'ember', 'onyx'), stone('d', 'mirror')];
     const mastery = { ...emptyFormationLevels(1), simple: 3 };
     const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], mastery, 'reckoner');
-    expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Joost\'s Hourglass');
+    expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Flamel\'s Hourglass');
     expect(omenRule('erasure', null, ctx)).toContain('Gilded and Onyx, on two of your stones');
     expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
     expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
@@ -276,7 +276,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const measure = omenMeasure('hollow', 9);
     const geometry = boardOf('classic');
     for (const html of [omenIntroMarkup(measure, '120', false, ctx), inspectMarkup(measure, geometry, [], false, ctx), noticeMarkup(measure, null, ctx)]) {
-      expect(html).toContain('Every relic is inactive: Joost\'s Hourglass.');
+      expect(html).toContain('Every relic is inactive: Flamel\'s Hourglass.');
     }
   });
 

@@ -6,7 +6,7 @@ Playtest 6 is the default balance from 0.11. It keeps Playtest 5's targets, acti
 
 | # | What | Old | New | Gated by preset |
 |---|---|---|---|---|
-| 1 | The Gambler | ×1 or ×3 at even odds | ×3 one time in three, else ×1 | no |
+| 1 | Cardano's Dice | ×1 or ×3 at even odds | ×3 one time in three, else ×1 | no |
 | 2 | The Prodigy | every stone tied for highest triples | only a single highest stone triples; a tie gives none | no |
 | 3 | Crownless Fortune | +5 per dollar, unbounded | +5 per dollar up to $15; from $15, ×2 instead when that is more | no |
 | 4 | The Hoarder | +3 per stone | +3 per stone up to 18; from 18, ×2 instead when that is more | no |
@@ -19,7 +19,7 @@ Playtest 6 is the default balance from 0.11. It keeps Playtest 5's targets, acti
 
 ### Why
 
-- **The Gambler was the strongest relic in the game for anyone.** It added about +100% in Measures I–III and about +95% to +131% late. As a keepsake it doubled Measures I and II. At one in three, a ×3 line becomes an event to play around, not half of all lines. It is still the strongest rare early.
+- **Cardano's Dice was the strongest relic in the game for anyone.** It added about +100% in Measures I–III and about +95% to +131% late. As a keepsake it doubled Measures I and II. At one in three, a ×3 line becomes an event to play around, not half of all lines. It is still the strongest rare early.
 - **The Prodigy contradicted its name.** Every untouched stone is worth 10, so "ties all qualify" tripled every stone (+84% in Measure I). It now asks you to raise one champion (Ruby growth, Gold, polish, replication, The Inheritance) and keep its lead. A tie is visible in the preview.
 - **Crownless Fortune was unbounded.** A practitioner who never shopped got +361% late and won a whole Attempt by holding $95, so every mill gained +475. It now gives a line to save toward and a choice in every Workshop: spend below $15 or not.
 - **The Hoarder and Monochrome fade late, like every flat bonus.** They are strong in Measure I (+54% and +36% for the newcomer) and swamped by multipliers later. A threshold ×2 keeps a big-bag or one-color build worth pursuing in the Seventh. The threshold is out of reach early, so the early game is unchanged.
@@ -91,7 +91,7 @@ A first draft of the threshold relics, "×2 instead" without the "when that is m
 
 | Relic | newcomer before | newcomer after | never-shopper before | never-shopper after |
 |---|---|---|---|---|
-| The Gambler | +100% / +95% | +66% / +41% | +97% / +131% | +85% / +68% |
+| Cardano's Dice | +100% / +95% | +66% / +41% | +97% / +131% | +85% / +68% |
 | The Prodigy | +65% / +27% | +10% / +16% | +76% / +54% | +18% / +16% |
 | Crownless Fortune | +23% / +13% | +22% / +20% | +98% / +361% | +90% / +110% |
 | The Hoarder | +53% / +30% | +54% / +32% | +61% / +42% | +62% / +39% |
@@ -109,7 +109,7 @@ A first draft of the threshold relics, "×2 instead" without the "when that is m
 These come from the same audit. They are recorded for a later pass, because this one was asked to add nothing new.
 
 - **Rarely activated in Measures I–III without shopping:**
-  - cull relics: Ashes to Ashes, Butcher, Undertome, Offering, Small Fortune, Devil's Contract;
+  - cull relics: Ashes to Ashes, Butcher, Undertome, Offering, The Enneagram, Devil's Contract;
   - discard relics;
   - inscription relics: Brotherhood, Communion, Sympathetic Cut, Collector's Eye, Single Cut, Lapidary;
   - the engraving relics The Chisel and Architect;
@@ -117,7 +117,7 @@ These come from the same audit. They are recorded for a later pass, because this
 - **Near-duplicates:**
   - the three colored Seals;
   - Alchemist's Eye (common) and The Wild Court (rare), with one wild stone;
-  - Small Fortune and Devil's Contract;
+  - The Enneagram and Devil's Contract;
   - four kinds of extra slide;
   - nine "permanently add N to direct mills" relics;
   - Opening Move, Sundial and First Light.
