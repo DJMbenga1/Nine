@@ -1168,10 +1168,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   to { clip-path: inset(0 0 0 0); }
 }
 
-/* On the certificate. */
-.cert-resonance { margin: 12px 0 2px; text-align: center; font-family: var(--label); font-size: 16px; letter-spacing: 0.06em; color: var(--umber); }
-.cert-resonance b { margin: 0 10px; font-family: var(--figure); font-weight: 700; font-size: 32px; color: var(--oxblood); }
-.cert-resonance span { font-family: var(--hand); font-size: 23px; letter-spacing: 0; color: var(--lacquer); }
+/* On the certificate: the crescendo's count in the oxblood of the strings. */
+.record-note.cert-resonance b { font-family: var(--figure); font-weight: 700; font-size: 22px; color: var(--oxblood); }
 
 /* ───────────── strain: the instrument loses its composure ───────────── */
 
@@ -2397,46 +2395,68 @@ svg.tally { height: 20px; }
 .example span { font-family: var(--hand); font-size: 22px; color: var(--oxblood); }
 
 .certificate {
-  width: min(720px, 100%);
-  padding: 16px;
+  width: min(960px, 100%);
+  padding: 14px;
   background-color: var(--bone);
   background-image: var(--tex-bone);
   color: var(--lacquer);
   box-shadow: 12px 16px 0 var(--shade);
 }
 .cert-border {
+  position: relative;
   border: 3px double var(--lacquer);
   outline: 1px solid var(--brass);
   outline-offset: -10px;
-  padding: 26px 34px 18px;
+  padding: clamp(16px, 3vh, 26px) clamp(18px, 3vw, 40px) clamp(14px, 2.4vh, 20px);
   text-align: center;
 }
+/* The record stands whole on one screen: the desk's margin closes up on short windows. */
+.screen.end-screen { padding-block: clamp(10px, 3vh, 40px); }
 .cert-eyebrow { margin: 0; font-family: var(--label); letter-spacing: 0.24em; font-size: 15px; color: var(--oxblood); }
 .cert-eyebrow.small { margin-top: 10px; font-size: 13px; }
-.cert-title { margin: 6px 0 10px; font-family: var(--display); font-weight: 400; font-size: 40px; letter-spacing: 0.04em; }
-.cert-line { font-style: italic; font-size: 18px; margin: 0 auto 16px; max-width: 520px; }
+.cert-title { margin: 4px 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vh, 40px); line-height: 1.05; letter-spacing: 0.04em; }
+.cert-line { margin: 0 auto 6px; max-width: 720px; font-style: italic; font-size: 16px; line-height: 1.35; color: var(--umber); }
 /* Why the Attempt ended, in plain words above the consoling line. */
-.cert-why { margin: 0 auto 12px; max-width: 560px; font-family: var(--text); font-size: 18px; line-height: 1.35; color: var(--lacquer); }
-.collection-stats strong { font-size: 24px; }
-.record-stone { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 10px; }
-.record-stone .stone-art { width: 52px; height: 52px; }
-.record-stone p { margin: 0; text-align: left; line-height: 1.15; }
-.record-stone span { display: block; font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
-.record-stone b { font-family: var(--display); font-weight: 400; font-size: 18px; }
-.record-stone i { margin-left: 8px; font-family: var(--hand); font-style: normal; font-size: 18px; color: var(--umber); }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 18px; margin: 10px 0 8px; }
-.stats span { font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
-.stats strong { display: block; font-family: var(--figure); font-weight: 700; font-size: 30px; font-variant-numeric: lining-nums; }
-.relic-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 16px; }
-.certificate .menu { margin-top: 12px; }
-.seal { margin: 14px 0 0; color: var(--umber); }
+.cert-why { margin: 0 auto 4px; max-width: 680px; font-family: var(--text); font-size: 17px; line-height: 1.35; color: var(--lacquer); }
 .certificate.lost .cert-title { color: var(--umber); }
 .certificate .fine { color: var(--umber); font-style: italic; font-size: 14px; }
-.certificate .cert-line + .cert-line { margin-top: -10px; }
-.certificate .cert-line:last-of-type { margin-bottom: 14px; }
-.record-pair { margin: 4px 0 6px; font-family: var(--display); font-size: 18px; letter-spacing: 0.04em; color: var(--lacquer); }
+.record-pair { margin: 6px 0 8px; font-family: var(--display); font-size: 18px; letter-spacing: 0.04em; color: var(--lacquer); }
 .record-pair span { margin: 0 6px; font-family: var(--text); font-style: italic; font-size: 15px; letter-spacing: 0; color: var(--umber); }
+/* Four headline figures between two rules, then a ledger of the smaller counts on one line. */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 18px; margin: 0; padding: 10px 0 8px; border-block: 1px solid rgba(59, 42, 29, 0.35); }
+.stats span { font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
+.stats strong { display: block; font-family: var(--figure); font-weight: 700; font-size: clamp(26px, 4.4vh, 34px); line-height: 1.1; font-variant-numeric: lining-nums; }
 .stats strong small { display: block; margin-top: 2px; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 13px; color: var(--umber); }
+.record-ledger { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 8px 0 0; }
+.record-ledger div { padding: 0 16px; }
+.record-ledger div + div { border-left: 1px solid rgba(59, 42, 29, 0.3); }
+.record-ledger dt { font-family: var(--label); font-size: 12px; letter-spacing: 0.08em; color: var(--umber); }
+.record-ledger dd { margin: 0; font-family: var(--figure); font-weight: 700; font-size: 20px; line-height: 1.2; font-variant-numeric: lining-nums; }
+/* What was notable, side by side: the crescendo, the best stone, the Omen or Affliction it ended under. */
+.record-notes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 32px; margin: 10px 0 0; }
+.record-note { display: flex; align-items: center; gap: 10px; margin: 0; text-align: left; line-height: 1.15; }
+.record-note p { margin: 0; }
+.record-note span { display: block; font-family: var(--label); font-style: normal; font-size: 12px; letter-spacing: 0.08em; color: var(--umber); }
+.record-note b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+.record-note i { font-family: var(--hand); font-style: normal; font-size: 19px; color: var(--umber); }
+.record-stone .stone-art { width: 40px; height: 40px; }
+.record-relics { margin-top: 10px; }
+.record-relics .cert-eyebrow.small { margin: 0 0 4px; }
+.relic-row { --medal: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; }
+.record-relics .fine { margin: 0; }
+.certificate .menu.record-keys { grid-auto-flow: column; justify-content: center; gap: 12px; margin-top: 14px; }
+.record-keys .key { min-width: 210px; }
+.record-seed { position: absolute; top: 18px; right: 24px; margin: 0; }
+
+@media (max-width: 720px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; }
+  .record-ledger div { display: grid; align-content: end; padding: 0; }
+  .record-ledger div + div { border-left: 0; }
+  .record-notes { flex-direction: column; gap: 10px; }
+  .certificate .menu.record-keys { grid-auto-flow: row; }
+  .record-seed { position: static; margin-top: 10px; }
+}
 
 /* Beyond the Ninth: the manuscripts end, and the tenth ink appears at the edges. */
 .beyond-page { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--bone), 0 0 0 6px var(--ash), 10px 14px 0 var(--shade); }
@@ -2750,14 +2770,8 @@ svg.tally { height: 20px; }
 
 /* ───────────── on the record ───────────── */
 
-.omen-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
-.record-omen { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 12px; }
-.record-omen .omen-sign { width: 46px; padding: 5px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--ash); }
-.record-omen p { margin: 0; text-align: left; line-height: 1.15; }
-.record-omen span { color: var(--umber); font-style: italic; }
-.record-omen b { font-family: var(--display); font-weight: 400; font-size: 19px; }
-.record-omen i { display: block; font-size: 13px; color: var(--ash); }
-.record-affliction { margin: 6px 0 12px; font-style: italic; color: var(--umber); }
+.record-omen .omen-sign { width: 40px; padding: 4px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--ash); }
+.record-omen i { display: block; font-family: var(--text); font-style: italic; font-size: 13px; color: var(--ash); }
 .float.ash { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--bone); text-shadow: 1.5px 0 0 var(--ash), -1.5px 0 0 var(--ash), 0 1.5px 0 var(--ash), 0 -1.5px 0 var(--ash), 2px 3px 0 var(--lacquer); }
 
 /* Debug: the challenge controls. */
@@ -3186,23 +3200,19 @@ body.debug-on .den-side { right: 276px; }
 .awake .instrument-art .bead:not(.rest) { transform: translateX(14px); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--row) * 60ms); }
 .instrument-art .bead { transition: transform 600ms ease; }
 
-/* ───────────── the cabinet: choosing a dial and an instrument ───────────── */
+/* ───────────── the cabinet: choosing a board and a device ───────────── */
 
-.cabinet-screen { align-items: start; overflow: auto; max-height: 100vh; }
-@media (max-height: 980px) {
-  .cabinet-screen { padding-top: 12px; padding-bottom: 12px; }
-  .cabinet { padding: 14px 20px 12px; }
-  .cabinet-head { margin-bottom: 8px; }
-  .cabinet-title { font-size: clamp(28px, 3.6vw, 42px); }
-  .slot { padding: 6px 4px 5px; }
-  .slot .slot-art { width: 62px; height: 62px; }
-  .cabinet-card { margin: 10px 0 4px; padding: 10px 16px; grid-template-columns: 110px 1fr 96px; }
-  .card-face { width: 110px; }
-  .card-tool { width: 96px; height: 96px; }
-}
+/*
+ * The cabinet stands whole on one screen: the slots' art follows the window's height, so the
+ * drawers, their lines and the keys are all in view at 1280×720 without scrolling.
+ */
+.cabinet-screen { padding: clamp(10px, 2.4vh, 32px) 16px; }
 .cabinet {
-  width: min(1120px, 100%);
-  padding: 26px 30px 24px;
+  --art: clamp(46px, 12.4vh, 108px);
+  display: grid;
+  gap: clamp(10px, 2vh, 18px);
+  width: min(1080px, 100%);
+  padding: clamp(14px, 2.6vh, 24px) clamp(14px, 2.4vw, 28px);
   background-color: var(--umber);
   background-image: var(--tex-wood);
   border: 1px solid var(--lacquer);
@@ -3210,36 +3220,35 @@ body.debug-on .den-side { right: 276px; }
   animation: cabinet-open 520ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 @keyframes cabinet-open { from { opacity: 0; transform: translateY(18px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
-.cabinet-head { text-align: center; margin-bottom: 14px; }
-.cabinet-head .hand-eyebrow { color: var(--gilt); }
-.cabinet-head .hand-note { color: var(--bone); max-width: 620px; margin: 6px auto 0; }
-.cabinet-title {
-  position: relative;
-  display: inline-block;
+.cabinet-head {
   margin: 0;
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(34px, 4.4vw, 54px);
-  letter-spacing: 0.04em;
-  color: var(--gilt);
-  text-shadow: 3px 4px 0 var(--lacquer);
+  font-size: clamp(20px, 3vh, 28px);
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--bone);
+  text-shadow: 2px 3px 0 var(--lacquer);
 }
-.cabinet-title .underline { position: absolute; left: 4%; width: 92%; bottom: -10px; height: 10px; color: var(--oxblood); }
-.cabinet-bay { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cabinet-head span { color: var(--gilt); }
+.cabinet-bay { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.8vw, 20px); }
 .drawer-col {
-  padding: 12px 14px 14px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  padding: 12px;
   background-color: var(--oxblood);
   background-image: var(--tex-felt);
   box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 3px rgba(236, 208, 138, 0.45), inset 4px 6px 0 3px rgba(23, 18, 13, 0.45);
 }
-.col-label { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.14em; color: var(--gilt); text-align: center; }
-.col-label span { display: inline-block; margin-right: 8px; padding: 0 7px; border: 1px solid var(--gilt); font-family: var(--figure); letter-spacing: 0; }
-.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .slot {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 8px 6px 7px;
+  align-content: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
   border: 0;
   background-color: rgba(23, 18, 13, 0.55);
   color: var(--bone);
@@ -3247,12 +3256,10 @@ body.debug-on .den-side { right: 276px; }
   transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), background-color 160ms ease;
 }
 .slot:hover { transform: translateY(-3px) rotate(calc((var(--i) - 2.5) * 0.6deg)); }
-.slot .slot-art { width: 78px; height: 78px; display: block; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.75)); }
+.slot .slot-art { width: var(--art); height: var(--art); display: block; filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.75)); }
 .slot .slot-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.slot b { font-family: var(--label); font-weight: 400; font-size: 14px; letter-spacing: 0.05em; }
-.slot-meta { font-family: var(--hand); font-size: 16px; color: var(--vellum); line-height: 1; }
+.slot b { font-family: var(--label); font-weight: 400; font-size: clamp(12px, 1.8vh, 15px); letter-spacing: 0.04em; line-height: 1.1; text-align: center; }
 .slot.chosen { background-color: var(--gilt); background-image: var(--tex-gilt); color: var(--lacquer); box-shadow: 0 0 0 2px var(--lacquer), 4px 5px 0 2px var(--shade); }
-.slot.chosen .slot-meta { color: var(--umber); }
 .board-plate { background: none; }
 .board-plate .plate-rule { fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.8; }
 .slot.chosen .board-plate .plate-rule { fill: var(--vellum); }
@@ -3261,39 +3268,28 @@ body.debug-on .den-side { right: 276px; }
 .board-plate .dot { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.8; }
 .board-plate .severed .groove { stroke-width: 1.5; }
 .board-plate .severed .crack { stroke-width: 1; }
-.cabinet-card {
-  display: grid;
-  grid-template-columns: 150px 1fr 130px;
-  gap: 20px;
-  align-items: center;
-  margin: 18px 0 8px;
-  padding: 14px 20px;
-  background-color: var(--bone);
-  background-image: var(--tex-bone);
-  color: var(--lacquer);
-  box-shadow: 6px 8px 0 var(--shade);
-  transform: rotate(-0.4deg);
-  clip-path: polygon(0 2%, 30% 0, 70% 2%, 100% 0, 99% 50%, 100% 100%, 64% 98%, 30% 100%, 0 99%, 1% 50%);
+/* What the chosen (or pointed-at) slot is, in one plain line under its drawer. Every alternative
+   shares one cell, so the longest sets the height and nothing jumps as the pointer moves. */
+.drawer-notes { display: grid; align-content: center; padding: 8px 6px 2px; border-top: 1px solid rgba(236, 208, 138, 0.3); }
+.drawer-note { grid-area: 1 / 1; margin: 0; font-family: var(--text); font-size: clamp(14px, 1.9vh, 16px); line-height: 1.3; text-align: center; text-wrap: pretty; color: var(--bone); }
+.drawer-note[aria-hidden="true"] { visibility: hidden; }
+.drawer-note b { margin-right: 0.3em; font-family: var(--label); font-weight: 400; letter-spacing: 0.04em; color: var(--gilt); }
+.drawer-note.looking { color: var(--vellum); }
+.cabinet .menu { grid-auto-flow: column; justify-content: center; gap: 14px; }
+.cabinet .menu .key { min-width: 220px; }
+/* On a phone the drawers stack, the art shrinks and the keys stand one above the other. */
+@media (max-width: 720px) {
+  .cabinet-screen { padding: 8px; }
+  .cabinet { --art: clamp(38px, 5.6vh, 56px); gap: 10px; padding: 14px 12px; }
+  .cabinet-head { font-size: 19px; }
+  .cabinet-bay { grid-template-columns: 1fr; gap: 10px; }
+  .drawer-col { gap: 6px; padding: 8px; }
+  .slots { gap: 6px; }
+  .slot { padding: 6px 2px 5px; gap: 3px; }
+  .slot b { font-size: 12px; letter-spacing: 0.02em; }
+  .drawer-note { font-size: 14px; line-height: 1.25; }
+  .cabinet .menu { grid-auto-flow: row; gap: 8px; }
 }
-.card-face { position: relative; width: 150px; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
-/* Keep every preview in the sizing calculation, including the hover prompt. */
-.card-text { width: 100%; min-width: 0; }
-.card-options { display: grid; grid-template-columns: minmax(0, 1fr); }
-.card-copy { display: contents; }
-.card-options [aria-hidden="true"] { visibility: hidden; }
-.card-copy > .hand-eyebrow { grid-area: 1 / 1; font-size: 21px; }
-.card-copy > .card-blurb { grid-area: 2 / 1; }
-.card-copy > .card-flavor { grid-area: 3 / 1; }
-.card-copy > .card-rule { grid-area: 4 / 1; }
-.card-text .hand-eyebrow.looking { color: var(--lapis); }
-.card-look { margin-left: 10px; font-family: var(--hand); font-size: 16px; color: var(--umber); }
-.card-stat { font-family: var(--hand); font-size: 17px; color: var(--umber); white-space: nowrap; }
-.cabinet-card.previewing { box-shadow: 6px 8px 0 var(--shade), inset 0 0 0 2px rgba(36, 70, 111, 0.35); }
-.card-blurb { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
-.card-rule { margin: 0; padding-top: 6px; border-top: 1px dashed var(--umber); font-family: var(--hand); font-size: 21px; line-height: 1.1; color: var(--oxblood); }
-.card-tool { width: 130px; height: 130px; filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.6)); }
-.card-tool .instrument-art { width: 100%; height: 100%; display: block; overflow: visible; }
-.cabinet .menu { justify-content: center; }
 
 /* ───────────── the reveal: the bag tipped out on the baize ───────────── */
 
@@ -3472,8 +3468,6 @@ body.debug-on .den-side { right: 276px; }
   .den-side { align-items: center; }
   /* The lever's bezel and shadow stand clear of the floor at the foot of the page. */
   .den-side .key.lever { margin-bottom: 26px; }
-  .cabinet-bay { grid-template-columns: 1fr; }
-  .cabinet-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .notebook, .notebook.gatefold { grid-template-columns: 1fr; }
   .spine, .fold { display: none; }
   .gatefold .entry { grid-template-columns: 132px 1fr; gap: 12px; }
@@ -3701,7 +3695,9 @@ body.debug-on .den-side { right: 276px; }
  * window and stays above the old board on the table. The wordmark and the plates are drawn in the
  * devices' enamels (ENAMEL in palette.ts).
  */
-.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 4vh, 48px) 12px 0; text-align: center; }
+.study-title { position: relative; z-index: 1; display: grid; justify-items: center; padding: clamp(14px, 4vh, 48px) 12px 0; text-align: center; pointer-events: none; }
+/* The title's band is open to the room: a press beside the plaque reaches the window or the shelf behind it. */
+.title-plaque, .study-wordmark, .study-menu, .seed-field { pointer-events: auto; }
 .title-board {
   --step: 3.2cqw;
   --cut: 4.4cqw;
@@ -3732,8 +3728,42 @@ body.debug-on .den-side { right: 276px; }
 .plaque-rays { position: absolute; left: 50%; top: calc(var(--step) * 2 + 4.6cqw + 9.7cqw - 2.4cqw - 1.5px); width: 170cqw; height: 170cqw; transform: translate(-50%, -50%); }
 .plaque-rays path { fill: var(--brass); opacity: 0.16; }
 
-.study-wordmark { position: relative; z-index: 1; margin: calc(var(--step) * 2 + 4.6cqw) 0 0; line-height: 0; font-size: 0; }
+.study-wordmark { position: relative; z-index: 1; margin: calc(var(--step) * 2 + 4.6cqw) 0 0; line-height: 0; font-size: 0; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 .study-wordmark .wordmark { width: 80cqw; height: auto; overflow: visible; }
+
+/*
+ * NINEFOLD lit: pressed, the sign lights letter by letter on the beat the page plays them (80 ms), each
+ * letter's gold turned to the lamp's and its light laid behind it in two thin steps of gilt; then the
+ * rays on the plaque. A second press puts it all out at once, like a switch. Left lit, it is redrawn lit.
+ */
+.study-wordmark .wr-halo { opacity: 0; }
+.study-wordmark .wr-halo, .study-wordmark .wr-body, .study-wordmark .wr-inline, .study-wordmark .wr-glint { transition: opacity 0s, stroke 0s; }
+.title-board.lit .study-wordmark .wr-halo, .title-board.lit .study-wordmark .wr-body,
+.title-board.lit .study-wordmark .wr-inline, .title-board.lit .study-wordmark .wr-glint { transition-delay: calc(var(--i) * 80ms); }
+.title-board.lit .study-wordmark .wr-halo { opacity: 1; }
+.title-board.lit .study-wordmark .wr-body { stroke: #fff2bf; }
+.title-board.lit .study-wordmark .wr-inline { stroke: #ffcf62; }
+.title-board.lit .study-wordmark .wr-glint { stroke: var(--bone); }
+.plaque-rays path { transition: fill 0s, opacity 0s; }
+.title-board.lit .plaque-rays path { fill: var(--gilt); opacity: 0.22; transition-delay: 640ms; }
+.title-board.steady .study-wordmark *, .title-board.steady .plaque-rays path { transition: none; }
+
+/* The study's small things show they can be pressed; a stone shows it can be taken up. */
+.study-scene [data-toy] { cursor: pointer; }
+.study-scene .study-board { cursor: default; }
+.study-scene .study-stone { cursor: grab; touch-action: none; }
+.study-scene .study-stone.in-hand { cursor: grabbing; }
+/* A stone in the hand rides above the board, its printed shadow left on the face below it. */
+.study-scene .study-stone.in-hand, .study-scene .study-stone.held { filter: drop-shadow(-4px 11px 0 rgba(23, 18, 13, 0.42)); }
+.study-mill.fresh { animation: mill-lit 900ms steps(1, end) both; }
+@keyframes mill-lit {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  30% { opacity: 0.35; }
+  45% { opacity: 1; }
+  60% { opacity: 0.55; }
+  75%, 100% { opacity: 1; }
+}
 
 .study-menu { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2.8cqw; width: 88cqw; margin: 5.6cqw 0 6.4cqw; }
 .plate {
@@ -3866,9 +3896,6 @@ body.debug-on .den-side { right: 276px; }
   .setting input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
   .toggle { grid-column: 2; }
 }
-
-/* The preparation card: flavor in its own voice, apart from what the board or instrument does. */
-.card-flavor { margin: -4px 0 9px; font-family: var(--flavor); font-style: italic; font-size: 15px; line-height: 1.3; color: var(--umber); }
 
 /* ───────────── 0.11 feedback: one hierarchy of reward, from a quiet tick to an apparatus in uproar ───────────── */
 

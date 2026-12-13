@@ -27,7 +27,8 @@ const LETTERS: Record<string, Letter> = {
 
 /**
  * `rich` is the title's lettering, set beside the devices: each stroke outlined in lacquer, laid in
- * their gold, lit along its left edge by the lamp, with the inline cut down the heavy stems.
+ * their gold, lit along its left edge by the lamp, with the inline cut down the heavy stems. Behind each
+ * letter waits its light, two steps of gilt laid thinly, shown only when the sign is lit.
  */
 export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark', rich = false): string {
   const r = rand(seed);
@@ -42,6 +43,7 @@ export function wordmark(text = 'NINEFOLD', seed = 9, className = 'wordmark', ri
     const light = strokes.filter((s) => !s.heavy).map((s) => s.d).join('');
     groups.push(rich
       ? `<g class="letter" style="--i:${i}">
+      <g class="wr-halo" stroke="${INK.gilt}" stroke-linecap="round" stroke-linejoin="round"><g opacity="0.12"><path d="${heavy}${light}" stroke-width="16"/></g><g opacity="0.2"><path d="${heavy}${light}" stroke-width="11"/></g></g>
       <g class="wr-shadow" transform="translate(1.6 2.4)" stroke="${INK.lacquer}" opacity="0.6"><path d="${heavy}" stroke-width="8.4"/><path d="${light}" stroke-width="4.2"/></g>
       <g stroke="${INK.lacquer}"><path d="${heavy}" stroke-width="8.4"/><path d="${light}" stroke-width="4.2"/></g>
       <g class="wr-body" stroke="${ENAMEL.gold}"><path d="${heavy}" stroke-width="6.2"/><path d="${light}" stroke-width="2.1"/></g>
