@@ -44,19 +44,22 @@ Ninefold and Wrenhaven are one world. This is the canon every line of Ninefold's
 - Wrenhaven: "What is under the town turns over in its sleep, and each time it turns, a little more of the town goes down." In the house five rules hold wherever they have not slipped: nothing is said that is not so; what arrives comes in by somewhere; the library keeps an order; the night has hours; it is one building.
 - **Ninefold's Omens are those turns, felt a mile away on a tabletop.** An Omen is the board noticing that one of the rules has slipped. The rule on an Omen's page says exactly what changes; the observation beneath it is an earlier practitioner's note of what it felt like, and never explains why.
 - Which rule each Omen echoes (for writers; never stated in play):
-  - *nothing is said that is not so*: The False Geometry, The Erasure, The Pale Stone, The Alchemist's Folly.
-  - *what arrives comes in by somewhere*: The Missing Points, The Severance, The Vanishing, The Ninth Seal.
-  - *the library keeps an order*: The Fixed Form, The Unchanging, The Division, The Great Forgetting, The Broken Circle, The Broken Serpent.
-  - *the night has hours*: The Short Measure, The Fading, The Stillness.
-  - *it is one building*: The Hollow, The Closed Eye, The Dimmed Device, The Empty Hand, The Unwritten.
-  - the song itself failing: The Great Silence, The Waning, The Dissonance, The Unison.
-  - a light seen from the wrong side: The Eclipse, The Black Sun, The Extinguished.
+  - *nothing is said that is not so*: The Slipped Wheels, The Unread Marks, The Pale Stone, The Undone Years.
+  - *what arrives comes in by somewhere*: The Barred Doors, The Closed Lanes, The Lost Street, The Pricked Sealskin.
+  - *the library keeps an order*: The Shelving, The Bound Volume, The Narrow Door, The Great Forgetting, The Unmended Net, The Broken Serpent.
+  - *the night has hours*: The Taken Hour, The Thinning Ink, The Slack Water.
+  - *it is one building*: The Empty House, The Shuttered Study, The Next House, The Numb Hand, The Worn Step.
+  - the song itself failing: The Silent Well, The Ebb, The Wrong Lullaby, The One Bell.
+  - a light seen from the wrong side: The Wrong-Side Light, The Black Sun, The Last Candle.
 - The Lesser Omen falls on the Third, the Greater on the Sixth and the Final Omen on the Ninth: the breath coming in. The Ninth is the last measure of the song, played against the thing at its most restless. Completing it, the thing settles.
 - **Beyond the Ninth** the song is over and the practitioner plays on. The manuscripts end, as the forty-first of Obadiah's volumes is "a space ruled, with no title". The tenth ink, ash, belongs here. Simeon Ash's name is not a coincidence, and Ninefold never says so.
 
 ## 5. Objects
 
 - **Relics** are things from the Shopkeeper's case. Many are of Wrenhaven: from the chapel, the harbor, the library and its Bindery, the cannery, the ropewalk, the ice pond, the granite works, the Marrow house. Some are older and from farther off, as the practice is.
+- **A relic is named for the thing itself**, as the Shopkeeper would write it on the tag: an object someone in Wrenhaven made, used or lost, never an idea or a game term (The Gull Row Basket, not The Wastebasket; Hester Cole's Conch, not Aftershock). The name hints at what the relic does through what the object is: The Schoolhouse Bell rings the first lesson, The Ninth Bell the last; The Tuning Fork sounds two prongs at once. Its name and its flavor describe the same object. A few legendary relics keep the old names the manuscripts give them, which practitioners used long before anyone asked what the things were: The Phoenix, Trinity, Timekeeper.
+- **A relic's name keeps to its rarity's tier** (section 6): a common relic is named for a thing of the town or the harbor (The Cannery Lantern, The Pawn Ticket); an uncommon one may name the keepers, the library or the Marrows (The Marrow Locket, The Library Pendulum); a rare one may name a person or a year (Vane's Ear Trumpet, Wrenn's Long Road); a legendary one the song or the Sleeper (The Endless Lullaby, The Quill of Endings). A name may name the stone a relic favors (Ada Marrow's Ruby), but never an inscription, an engraving or a formation, so that a name never reads as a rule.
+- **An Omen is named for what the town would call it**: a thing noticed in the house or the street when the turn comes (The Taken Hour, The Slack Water, The Empty House, The Lost Street), or an old image the manuscripts use for it (The Black Sun, The Great Forgetting), never a word for the rule.
 - **Natures** are what a stone is. A stone's nature was in it when it came out of the ground or the sea.
 - **Inscriptions** are cut into a stone by a practitioner, in the Shopkeeper's punch dies. **Engravings** are cut into the board's points with his stencils. **Auspices** are small gilt marks that come and go by themselves each Measure, and are welcome. **Services** are jobs he does at the counter while you wait.
 - **The Undertongue.** A few old things carry a word of the grammar from Arkham: VHAS (a stair), TREL (one who keeps), AAZH (to owe), YSEL (to sing to sleep), OTH (a letter; a place on a shelf), SAMMAR (voices), HOLL (an hour taken), KHER (to read aloud), QOR (a light seen from the wrong side), NETH (under), OMMAR (a name taken away), ULU (a shadow owed). Ninefold never translates them. At most a line says the word is cut there, and nobody can read it.

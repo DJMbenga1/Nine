@@ -12,7 +12,7 @@ The rules live in `src/game/mastery.ts`, and the numbers in `src/game/defs.ts` (
 - **Several formations in one action.** Each distinct formation earns 1 practice. A Double Mill earns 1 for the Double, however many lines it closed. Spectrum, Equilibrium and Perfect Ring each earn 1 every time they are awarded. Two Perfect Rings awarded at once earn 2.
 - **What earns nothing.** Resonance and relic retriggers earn no practice: they are not completions. A formation an Omen or Affliction prevents is never completed, so it earns nothing.
 - **Kept apart.** Lifetime completions (`practised` levels × threshold + `practice`) are recorded separately from levels bought (`studied`) and levels granted by relics (`granted`). A study never adds completions.
-- **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost.
+- **Restarting a Measure** (The Da Capo Leaf, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost.
 
 ## Values
 
@@ -30,7 +30,7 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Equilibrium | 2 | +75 | +125 | once a Measure |
 | Perfect Ring | 1 | +300 | +350 | once a Measure |
 
-Restoration is no longer a penalty: Level I pays +15. The Rosetta Stone still doubles a positive bonus at every level.
+Restoration is no longer a penalty: Level I pays +15. The Trilingual Slate still doubles a positive bonus at every level.
 
 ## The study bay
 
@@ -53,20 +53,20 @@ Restoration is no longer a penalty: Level I pays +15. The Rosetta Stone still do
 - **Bought in order.** First, then Second, then Third. Each replaces the one before: a third breakthrough scores ×4, not ×2 × 3 × 4.
 - **On a line** (Simple, Linked, Restoration, Double, Exchange, Bridge), the breakthrough is the mill's first multiplier. It multiplies the whole mill, stones and formation bonus alike, before every other multiplier. A Double Mill applies it once to each of its lines, never twice to one.
 - **On a board formation** (Spectrum, Equilibrium, Perfect Ring), it multiplies the award after every other change to the award.
-- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Rosetta Stone doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
+- **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Trilingual Slate doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
 - Big scores stay exact: the bigint path multiplies in the same order.
 
 ## Relics, Omens and Afflictions
 
 | Thing | What it does now |
 | --- | --- |
-| Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
+| The Poor-Box Triangle | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
 | The Keystone | A Bridge scores ×4 and raises Bridge one level after scoring, keeping practice. A Bridge breakthrough multiplies the line first, then the ×4. |
-| The Rosetta Stone | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
-| Crown of Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
-| False Geometry | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
+| The Trilingual Slate | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
+| The Keepers' Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
+| The Slipped Wheels | Every formation scores as Mastery I, and no breakthrough applies. Mastery and breakthroughs are kept, and practice is still earned. |
 | The Great Forgetting | No formation bonus and no breakthrough this Measure. Practice is still earned. |
-| The Great Silence and other Omens that prevent a formation | Nothing completed, so no practice. Nothing earned is ever taken away. |
+| The Silent Well and other Omens that prevent a formation | Nothing completed, so no practice. Nothing earned is ever taken away. |
 
 `src/omens.ts` writes the table's note for both suppressing Omens: the effective mastery this Measure, then what is owned, then "Practice is still earned."
 
@@ -90,7 +90,7 @@ The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 - how many times it has scored;
 - its rule, handwritten like the rest of the entry.
 
-The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
+The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under The Slipped Wheels or The Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
 
 **The Ledger does not advertise breakthroughs.** Neither the entry, its tip nor its seals say how a breakthrough is bought, what it costs or what mastery it needs. The Ledger shows a breakthrough only once it is held, on the blue badge and the pressed seal. The Codex, the glossary and the Workshop's card explain buying one.
 
@@ -156,13 +156,54 @@ Setup:
 - Without the Workshop, still nobody keeps the Ninth.
 - `newcomer` still never does.
 - The losses still come late, in VI–IX.
-- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned here.
-- The options are:
+- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned at first.
+- The options were:
   - keep it;
   - raise the late targets (VII–IX) by about 10–15%;
   - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
+- After discussing it, the late targets were raised. That made Playtest 7, now the default (see below).
 
 **Caveats:**
 - The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.
 - They also never build toward one formation on purpose.
 - A person chasing a build will buy more breakthroughs than the lab does.
+
+### Playtest 7: the late targets raised
+
+Playtest 7 is Playtest 6 with Measures VI to IX a fifth higher. Everything else is unchanged: actions, bags, purse, prices and odds.
+
+| Measure | VI | VII | VIII | IX | The Hollow's Ninth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Playtest 6 | 1600 | 2600 | 3600 | 4200 | 1700 |
+| Playtest 7 | 1900 | 3100 | 4300 | 5000 | 2050 |
+
+**Candidates.** Each was run on seeds 1–36 with the new mastery rules. The figures are Ninths kept by `casual` / `expert` / `planner` / `builder`:
+
+| Candidate | VI | VII | VIII | IX | Hollow | Won |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Playtest 6 (no raise) | 1600 | 2600 | 3600 | 4200 | 1700 | 19% / 53% / 22% / 53% |
+| VII–IX +10% | 1600 | 2850 | 3950 | 4600 | 1850 | 17% / 53% / 25% / 44% |
+| VII–IX +15% | 1600 | 3000 | 4150 | 4850 | 1950 | 17% / 50% / 22% / 39% |
+| **VI–IX +20% (chosen)** | 1900 | 3100 | 4300 | 5000 | 2050 | 14% / 47% / 19% / 44% |
+| VI +15%, VII–IX +30% | 1850 | 3400 | 4700 | 5450 | 2200 | 17% / 47% / 17% / 44% |
+
+- Raising only VII–IX barely touched the strongest shoppers. Their late scores run far past the targets, so a 10–15% raise is still well within reach.
+- Raising VI as well brings `casual` and `planner` back near their rates before mastery changed. It costs the strong practitioners as much as the steeper late raise does.
+- `expert` and `builder` stay higher than before. Both see the bag and search ahead, so they are upper bounds on skill, not models of people. Raising the targets far enough to pull them back down would have made the game much harder for everyone else.
+
+**Confirmation, seeds 1–72.** The figures are Attempts out of 72 that kept each Measure, the Ninth being a win. "Playtest 6" is the old mastery rules, from `docs/balance-playtest-6.md`.
+
+| Practitioner | Run | V | VI | VII | VIII | IX (won) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| newcomer | Playtest 6 | 18 | 11 | 2 | 0 | 0 |
+| newcomer | Playtest 7 | 27 | 12 | 5 | 1 | 0 |
+| casual | Playtest 6 | 42 | 24 | 17 | 10 | 7 (10%) |
+| casual | Playtest 7 | 52 | 28 | 19 | 11 | 10 (14%) |
+| expert | Playtest 6 | 65 | 48 | 38 | 29 | 21 (29%) |
+| expert | Playtest 7 | 62 | 49 | 41 | 32 | 25 (35%) |
+| planner | Playtest 7 | 59 | 38 | 28 | 21 | 13 (18%) |
+
+- More practitioners now reach the Sixth: mastery pays sooner, and the first five targets are unchanged.
+- From there the climb looks much as it did under Playtest 6. The Sixth is the steepest step, and each later Measure loses a few more.
+- The Ninth is kept a little more often than before mastery changed, not twice as often.
+- Nobody keeps the Ninth without the Workshop, and `newcomer` still never does.

@@ -140,10 +140,10 @@ export interface BalanceConfig {
   targets: readonly number[];
   /**
    * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
-   * Hourglass, the Automaton, The Dividend, The Short Measure, The Hollow). Beyond the Ninth, the last.
+   * The Eleven-Year Glass, the Automaton, The Piece of Eight, The Taken Hour, The Empty House). Beyond the Ninth, the last.
    */
   actions: readonly number[];
-  /** The Ninth's target when The Hollow falls on it, or null for the standard target. Its relics stay silent. */
+  /** The Ninth's target when The Empty House falls on it, or null for the standard target. Its relics stay silent. */
   hollowNinthTarget: number | null;
   handSize: number;
   startingMoney: number;
@@ -255,6 +255,25 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     openingRedraw: true,
     quietKeepsakes: QUIET_KEEPSAKES,
   },
+  'playtest-7': {
+    label: 'Playtest 7',
+    note: 'Playtest 6 with Measures VI to IX a fifth higher, for formation mastery that now grows from practice and pays more a level (docs/formation-mastery.md).',
+    targets: [100, 200, 350, 620, 1000, 1900, 3100, 4300, 5000],
+    actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
+    hollowNinthTarget: 2050,
+    handSize: 4,
+    startingMoney: 4,
+    startingBags: LEAN_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 6, cap: 3, step: 1 },
+    relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
+    relicOdds: {
+      first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
+      ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
+    },
+    openingRedraw: true,
+    quietKeepsakes: QUIET_KEEPSAKES,
+  },
   'playtest-2': {
     label: 'Playtest 2',
     note: 'Each target half again the last, from 100: a practitioner who never shops is out by about the Fifth, one who shops has a real Ninth to face.',
@@ -300,7 +319,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-3': {
     label: 'Playtest 3',
-    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Hollow: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
+    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Empty House: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
     targets: [100, 160, 260, 420, 650, 975, 1440, 2000, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
     hollowNinthTarget: 1000,
@@ -313,7 +332,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-1': {
     label: 'Playtest 1',
-    note: 'The first balance playtest build: lower early action budgets, a steeper climb, The Hollow\'s Ninth at 400.',
+    note: 'The first balance playtest build: lower early action budgets, a steeper climb, The Empty House\'s Ninth at 400.',
     targets: [70, 100, 125, 150, 210, 275, 375, 450, 660],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
     hollowNinthTarget: 400,
@@ -339,7 +358,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-6';
+export const DEFAULT_BALANCE = 'playtest-7';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
@@ -457,7 +476,7 @@ export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 export const HOURGLASS_ACTIONS = 2;
 export const BASE_VALUE = 10;
 
-/** Base value The Lapidary adds to a stone each time you buy it an inscription. */
+/** Base value The Cutter's Loupe adds to a stone each time you buy it an inscription. */
 export const LAPIDARY_GROWTH = 15;
 
 export interface EngravingDef {
@@ -667,7 +686,7 @@ export function hasEnhancement(stone: Pick<Stone, 'type' | 'enhancements'>, type
   return enhancementsOf(stone).includes(type);
 }
 
-/** Brotherhood and Communion compare this signature. An uninscribed stone is its own signature. */
+/** The Chapel Medal and The Quiet Tide Pendant compare this signature. An uninscribed stone is its own signature. */
 export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): string {
   const extras = enhancementsOf(stone);
   return extras.length ? extras.slice().sort().join('+') : 'ordinary';
@@ -706,14 +725,14 @@ export function actionsForRound(round: number): number {
   return actions[Math.min(actions.length, Math.max(1, Math.floor(round))) - 1];
 }
 
-/** Whether a Measure's target is lowered because The Hollow falls on the Ninth. */
+/** Whether a Measure's target is lowered because The Empty House falls on the Ninth. */
 export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
   return round === 9 && BALANCE.hollowNinthTarget != null && omens.includes('hollow');
 }
 
 /**
  * The target a Measure is played to, given the Omens on it: the standard target, except that The
- * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
+ * Empty House on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
  */
 export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
   if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);
@@ -726,7 +745,7 @@ export function clearReward(actionsLeft: number): number {
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
 }
 
-/** The Inheritance's gift to a stone bought or carved: half the highest base value held, rounded down. */
+/** The Heirloom Key's gift to a stone bought or carved: half the highest base value held, rounded down. */
 export function inheritanceBonus(relics: readonly RelicId[], stones: readonly { baseValue: number }[]): number {
   if (!hasRelic(relics, 'the-inheritance')) return 0;
   return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5);
@@ -850,15 +869,15 @@ export const FORMATION_ROWS: readonly (readonly FormationId[])[] = [
 /** The six formations that name a scoring line. Spectrum, Equilibrium and Perfect Ring are awarded beside them. */
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
 
-/** The four formations the Threefold Pact raises, as its text names them. */
+/** The four formations the Poor-Box Triangle raises, as its text names them. */
 export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
-/** Level 1 pays the base. The Rosetta Stone doubles the whole bonus at every level; a penalty stays as it is. */
+/** Level 1 pays the base. The Trilingual Slate doubles the whole bonus at every level; a penalty stays as it is. */
 export function formationBonus(id: FormationId, level: number, rosetta = false): number {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
   const bonus = def.base + steps * def.perLevel;
-  // The Rosetta Stone doubles a formation's bonus at every level. A penalty stays as it is.
+  // The Trilingual Slate doubles a formation's bonus at every level. A penalty stays as it is.
   return rosetta && bonus > 0 ? bonus * 2 : bonus;
 }
 

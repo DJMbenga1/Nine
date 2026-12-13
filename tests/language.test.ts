@@ -111,4 +111,19 @@ describe('the language of the table', () => {
     for (const def of Object.values(SEAL_DEFS)) claim(def.name, 'a Seal');
     for (const def of Object.values(SERVICE_DEFS)) claim(def.name, 'a service');
   });
+
+  it('names each relic and Omen as a thing of the world, never as a rule', () => {
+    const terms = [
+      ...Object.values(STONE_DEFS).map((def) => def.name).filter((name) => name !== 'Uninscribed'),
+      ...Object.values(ENGRAVING_DEFS).map((def) => def.name),
+      ...Object.values(FORMATION_DEFS).map((def) => def.name),
+    ];
+    const names = [...Object.values(RELIC_DEFS).map((def) => def.name), ...OMEN_IDS.map((id) => OMEN_DEFS[id].name)];
+    expect(new Set(names.map((name) => name.replace(/^The /, ''))).size, 'two relics or Omens share a name').toBe(names.length);
+    for (const name of names) {
+      for (const term of terms) expect(new RegExp(`\\b${term}\\b`).test(name), `${name} reads as ${term}`).toBe(false);
+    }
+    // Short enough for a placard, a banner and a line of the reckoning.
+    for (const def of Object.values(RELIC_DEFS)) expect(def.name.length, def.name).toBeLessThanOrEqual(22);
+  });
 });

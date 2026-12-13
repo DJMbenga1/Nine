@@ -6,7 +6,7 @@
  * says which relic did what. The points beats always add up to the action's exact total, so
  * the counter never has to correct itself when the sequence ends (tests/reckoning.test.ts).
  */
-import { FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { suppressionFor } from './game/challenge';
 import { toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
@@ -60,14 +60,14 @@ export interface MillBeat {
   multipliers: Multiplier[];
   factor: number;
   penalties: string[];
-  /** The Chromatic Funeral's percentage, after the multipliers and before penalties. */
+  /** The Mourning Ribbons' percentage, after the multipliers and before penalties. */
   boost: MillBoost | null;
   /**
-   * The formation's mastery as this line was scored: level I under The False Geometry, null when the
+   * The formation's mastery as this line was scored: level I under The Slipped Wheels, null when the
    * action does not say (a reckoning read from a bare score).
    */
   mastery: number | null;
-  /** The formation's bonus on this line, after the Rosetta Stone. 0 when it has none. */
+  /** The formation's bonus on this line, after the Trilingual Slate. 0 when it has none. */
   bonus: number;
   /** The formation's breakthrough multiplier on this line: 1 for none. */
   breakthrough: number;
@@ -110,7 +110,7 @@ export interface ResonanceBeat {
   retention: number;
   position: number;
   points: bigint;
-  /** The Long Road's extra, kept apart because it does not travel on. */
+  /** Wrenn's Long Road's extra, kept apart because it does not travel on. */
   road: bigint;
   rising: boolean;
   relics: RelicId[];
@@ -137,7 +137,7 @@ export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[
 /**
  * What the action taught, said once everything else has resolved: the practice each completed
  * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
- * Threefold Pact). Levels apply from the next action.
+ * The Poor-Box Triangle). Levels apply from the next action.
  */
 export interface MasteryBeat { kind: 'mastery'; practice: PracticeGain[]; granted: MasteryGrant[]; relics: RelicId[] }
 export interface MoneyBeat {
@@ -153,7 +153,7 @@ export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
 export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope' | 'relic'; count: number; relics: RelicId[] }
-/** The Wastebasket paid for a discard. */
+/** The Gull Row Basket paid for a discard. */
 export interface FreeBeat { kind: 'free'; relics: RelicId[] }
 /** The Limner's Brush made the drawn stone wild. */
 export interface BrushBeat { kind: 'brushed'; stoneId: string; slot: number; relics: RelicId[] }
@@ -271,7 +271,7 @@ function formationName(formation: DirectFormation, count: number): { name: strin
 
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
- * Spectrum, Equilibrium and Perfect Ring, resonance (with the Long Road), Aftershock, the independent bonuses
+ * Spectrum, Equilibrium and Perfect Ring, resonance (with Wrenn's Long Road), Hester Cole's Conch, the independent bonuses
  * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
  * spared, the Measure's challenge, and actions given back.
  */
@@ -368,7 +368,7 @@ export function reckon(result: ActionResult): Beat[] {
     }
 
     for (const bonus of score.bonuses) {
-      const returning = bonus.label === 'The Returning Note' ? score.returning : null;
+      const returning = bonus.label === RELIC_DEFS['the-returning-note'].name ? score.returning : null;
       beats.push({
         kind: 'bonus',
         label: bonus.label,
@@ -406,7 +406,7 @@ export function reckon(result: ActionResult): Beat[] {
       if (same) same.amount += gain.amount;
       else entry.sources.push({ label: gain.label, amount: gain.amount });
     }
-    // Royal Blood can reach a Ruby still in the bag. Off-board values are read after growth.
+    // The Ruby Earrings can reach a Ruby still in the bag. Off-board values are read after growth.
     for (const entry of grown.values()) {
       if (entry.position == null) {
         entry.after = entry.before;
@@ -441,7 +441,7 @@ export function reckon(result: ActionResult): Beat[] {
       });
     }
 
-    // A relic that shaped the stones themselves (The Unremarkable, Hall of Mirrors, the Prodigy…)
+    // A relic that shaped the stones themselves (The Pebble in Velvet, The Pier Glass, Clementine's Favorite…)
     // has no beat of its own: it lights with the first line it changed.
     const shown = new Set(beats.flatMap((beat) => beat.relics));
     const rest = score.relics.filter((id) => !shown.has(id));
@@ -449,7 +449,7 @@ export function reckon(result: ActionResult): Beat[] {
     if (first && rest.length) first.relics = [...first.relics, ...rest];
   }
 
-  // A score with no line of its own (The Broken Chain paying for a mill it breaks) is its bonuses alone.
+  // A score with no line of its own (The Broken Circle paying for a mill it breaks) is its bonuses alone.
   if (score && score.mills.length === 0) {
     for (const bonus of score.bonuses) {
       beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });
@@ -513,7 +513,7 @@ function discardBeats(result: ActionResult): Beat[] {
         after,
         sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
       }],
-      relics: outcome.growth.map(gain => gain.label === 'Foundling' ? 'foundling' : 'the-inkwell'),
+      relics: outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'),
     });
   }
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
@@ -544,7 +544,7 @@ export interface Reckoned {
  */
 export interface CascadeStep {
   kind: 'subtotal' | 'factor' | 'percent' | 'penalty';
-  /** "Crown", "Lamp", "The Chromatic Funeral". Empty for the subtotal. */
+  /** "Crown", "Lamp", "The Mourning Ribbons". Empty for the subtotal. */
   label: string;
   /** "×2", "×2 ×2" for two Crowns in a row, "+30%", "×½". */
   mark: string;
@@ -573,7 +573,7 @@ function bareLabel(label: string): string {
 /**
  * The steps of a line's multipliers, in the order the scorer applied them (`evaluateTransition`:
  * stones and flats, then every whole-mill multiplier, then the percentage rounded down, then the
- * Omen's halvings). Factors of one (a Gambler's miss) are left out: they change nothing. Repeats of the
+ * Omen's halvings). Factors of one (a Loaded Die's miss) are left out: they change nothing. Repeats of the
  * same multiplier side by side are one step. The last value is always the line's own total; if it ever
  * were not, the cascade is given up for the plain figure rather than show a sum that did not happen.
  */

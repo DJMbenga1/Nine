@@ -120,7 +120,7 @@ describe('common relics reward a behavior', () => {
     expect(allStones(both.state).find((s) => s.id === both.motion?.stoneId)?.baseValue).toBe(20);
   });
 
-  it('The Overflowing Chalice pays $1 for each 25% past the target, up to $4', () => {
+  it('The Brimming Cup pays $1 for each 25% past the target, up to $4', () => {
     const state = run('the-overflowing-chalice');
     expect(overflow({ ...state, target: 100, targetExact: '100', score: 149, scoreExact: '149' })).toBe(1);
     expect(overflow({ ...state, target: 100, targetExact: '100', score: 150, scoreExact: '150' })).toBe(2);
@@ -179,7 +179,7 @@ describe('uncommon relics encourage a strategy', () => {
     expect(same.extraActions ?? []).not.toContainEqual({ relic: 'the-unfinished-work', count: 2 });
   });
 
-  it('The Copper Crucible saves an inscription from a culled stone', () => {
+  it('The Copper Alembic saves an inscription from a culled stone', () => {
     const base = run('the-copper-crucible');
     const shop = setTarget(base, 0);
     const victim = shop.bag[0];
@@ -234,12 +234,12 @@ describe('uncommon relics encourage a strategy', () => {
     expect(buyAction({ ...run('the-silver-purse'), money: 2 }).ok).toBe(false);
   });
 
-  it('The Broken Chain pays half a mill\'s last score when a slide first breaks it', () => {
+  it('The Broken Circle pays half a mill\'s last score when a slide first breaks it', () => {
     let state = lay(run('the-broken-circle'), { 0: 'red', 1: 'red' }, ['red']);
     state = placeStone(state, 0, 2).state; // 30
     const broken = moveStone(state, 2, 3);
     expect(broken.score?.points).toBe(15);
-    expect(broken.score?.bonuses).toContainEqual(expect.objectContaining({ label: 'The Broken Chain', amount: 15 }));
+    expect(broken.score?.bonuses).toContainEqual(expect.objectContaining({ label: 'The Broken Circle', amount: 15 }));
     expect(broken.state.score).toBe(45);
     // Once for each mill in a Measure.
     const again = moveStone(moveStone(broken.state, 3, 2).state, 2, 3);
@@ -314,7 +314,7 @@ describe('rare relics enable a build', () => {
     expect(keyTargets(omen)).toEqual([]);
   });
 
-  it('The Chromatic Testament scores the third color of a run a second time', () => {
+  it('The Three Accounts scores the third color of a run a second time', () => {
     const board = { 0: 'red', 1: 'red', 4: 'blue', 5: 'blue', 8: 'green', 9: 'green' } as const;
     const play = (relics: RelicId[]) => {
       let state = lay(run(...relics), board, ['red', 'blue', 'green']);
@@ -493,7 +493,7 @@ describe('legendary relics rewrite a rule', () => {
     expect(straight?.mills.map((m) => m.millId)).toEqual([0]);
   });
 
-  it('The Alchemical Marriage shares a line\'s inscriptions among three different natures', () => {
+  it('The Wedding Vessel shares a line\'s inscriptions among three different natures', () => {
     const natures: IntrinsicId[] = ['stone', 'gold', 'trickster'];
     const build = (relics: RelicId[]) => {
       const state = lay(run(...relics), { 0: 'red', 1: 'red' }, ['red']);
@@ -647,7 +647,7 @@ describe('legendary relics rewrite a rule', () => {
     expect(found).toBe(true);
   });
 
-  it('The Great Transmutation turns a neighbor to the mill\'s color; what that forms scores, once', () => {
+  it('The Great Work turns a neighbor to the mill\'s color; what that forms scores, once', () => {
     let state = lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 4: 'red', 9: 'green' }, ['red']);
     state = placeStone(state, 0, 2).state;
     const offers = state.memory.transmute ?? [];
@@ -671,7 +671,7 @@ describe('legendary relics rewrite a rule', () => {
 });
 
 describe('the rewritten rules meet the others', () => {
-  it('The Great Transmutation obeys a Color Lock on the stone it would turn', () => {
+  it('The Great Work obeys a Color Lock on the stone it would turn', () => {
     const state = placeStone(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 9: 'green' }, ['red']), 0, 2).state;
     expect(state.memory.transmute?.[0].targets).toEqual(expect.arrayContaining([3, 9]));
     const locked = placeStone(editMeasure(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 9: 'green' }, ['red']),

@@ -222,7 +222,7 @@ function apply(state: GameState, act: Act): ActionResult {
 /**
  * The relics a practitioner uses between actions, for nothing or for money, by plain habit rather
  * than search: lift an Affliction with The Black Key, take a mill's offers (The Self-Cutting Burin,
- * The Great Transmutation), score again at The Sacrificial Altar, turn The Inverted World when it pays
+ * The Great Work), score again at The Sacrificial Altar, turn The Inverted World when it pays
  * well or time is short, put the bag in a good order with The Open Book, buy an action with The
  * Silver Purse on the last action while short of the target, and close a Measure The Unclosed Door
  * holds open once three actions remain (the most the clear reward pays for). The Retort, The Living

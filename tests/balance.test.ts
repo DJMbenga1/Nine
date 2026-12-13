@@ -88,7 +88,7 @@ function greedy(state: GameState, placeWhenFull: boolean): ActionResult | null {
       if (dest != null) return moveStone(state, from, dest);
     }
     if (state.bag.length > 0 && state.hand.length > 0) return discardStone(state, 0);
-    // Nothing can move (The Fixed Form, a bound board): place after all.
+    // Nothing can move (The Shelving, a bound board): place after all.
   }
   let placement: { score: number; play: () => ActionResult } | null = null;
   for (let index = 0; index < state.hand.length; index++) {

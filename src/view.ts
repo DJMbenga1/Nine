@@ -132,7 +132,7 @@ export interface Model {
   actions: number;
   startActions: number;
   money: number;
-  /** The Bargain makes the first Workshop service of this visit free. */
+  /** Mrs. Toll's Chit makes the first Workshop service of this visit free. */
   freeService: boolean;
   startingRelic?: RelicId;
   relics: RelicId[];
@@ -246,7 +246,7 @@ export interface Model {
   wilds: string[];
   /** What discarding the selected stone would do. */
   discardSlip: DiscardSlip | null;
-  /** The Curator's tray, open for one discard. */
+  /** The Curator's Frame's tray, open for one discard. */
   curating: CuratorOffer | null;
   /** Progress on the held discard relics, hung on their medallions. */
   relicMarks: Partial<Record<RelicId, RelicMark>>;
@@ -331,7 +331,7 @@ export interface Hooks {
   piece(pos: number): void;
   hover(pos: number | null): void;
   discard(): void;
-  /** The Curator's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
+  /** The Curator's Frame's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
   curate(pick: number): void;
   cancelCurate(): void;
   /** Open the bag at this Measure's discards. */
@@ -399,7 +399,7 @@ export interface Hooks {
   debugChallenge(command: DebugChallenge): void;
   /** A relic key: one of the thirty relics that act on request. `arg` says which choice. */
   relic(relic: RelicId, arg: string): void;
-  /** The Copper Crucible's choice at a cull: the inscription kept, or the stone it goes to. */
+  /** The Copper Alembic's choice at a cull: the inscription kept, or the stone it goes to. */
   crucible(kind: 'type' | 'heir', value: string): void;
 }
 
@@ -3663,8 +3663,8 @@ function codexMarkup(met: readonly string[] = []): string {
       <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with The Curator); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. The Phoenix rises last, and only then does the Measure complete or fail.</p>
-      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those the Phoenix has returned: The Kaleidoscope and The Chromatic Funeral read that memory, and The Undertaker reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
+      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
+      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
       <div class="c-entries">${boards}</div>
@@ -3674,7 +3674,7 @@ function codexMarkup(met: readonly string[] = []): string {
     ${page('formations', `
       <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
       <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>
-      <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (Harmonic Crown, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
+      <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
       <div class="c-entries">${formations}</div>`)}
@@ -4207,7 +4207,7 @@ function stoneName(stone: Stone | null | undefined): string {
 }
 
 function lineName(color: MillColor): string {
-  return color === 'trinity' ? 'a Trinity line' : `a ${colorName(color)} line`;
+  return color === 'trinity' ? `a ${RELIC_DEFS.trinity.name} line` : `a ${colorName(color)} line`;
 }
 
 /**
@@ -4279,13 +4279,13 @@ function reckoningMarkup(record: Reckoned): string {
         break;
       case 'resonance':
         rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
-        if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>The Long Road, on that line only</span>${figure(beat.road)}</li>`);
+        if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>${RELIC_DEFS['the-long-road'].name}, on that line only</span>${figure(beat.road)}</li>`);
         break;
       case 'aftershock':
-        rows.push(`<li class="r-plain"><span>Aftershock: the farthest line again</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
       case 'bonus':
-        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === 'The Returning Note' && beat.position != null ? `: ${stoneName(stoneAt(beat.position))} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${stoneName(stoneAt(beat.position))} plays once more` : ''}</span>${figure(beat.points)}</li>`);
         break;
       case 'instrument':
         rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);
@@ -4297,13 +4297,13 @@ function reckoningMarkup(record: Reckoned): string {
         }
         break;
       case 'phoenix':
-        kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>The Phoenix</i></li>`);
+        kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>${RELIC_DEFS['the-phoenix'].name}</i></li>`);
         break;
       case 'brushed':
-        fates.push(`<li>The Limner's Brush made the drawn stone wild until it is played.</li>`);
+        fates.push(`<li>${RELIC_DEFS['the-limners-brush'].name} made the drawn stone wild until it is played.</li>`);
         break;
       case 'free':
-        actions.push(`<li>The Wastebasket: the discard cost no action.</li>`);
+        actions.push(`<li>${RELIC_DEFS['the-wastebasket'].name}: the discard cost no action.</li>`);
         break;
       case 'mastery':
         for (const gain of beat.practice) {
@@ -4322,7 +4322,7 @@ function reckoningMarkup(record: Reckoned): string {
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
-        for (const place of beat.returned) fates.push(`<li>Second Life returned ${stoneName(stoneAt(place.position))}.</li>`);
+        for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
         break;
       case 'silent':
         measure.push(`<li>The Omen stopped ${beat.lines.length === 1 ? 'one mill' : `${beat.lines.length} mills`} from scoring. ${beat.lines.length === 1 ? 'It still stands' : 'They still stand'}.</li>`);
@@ -4334,7 +4334,7 @@ function reckoningMarkup(record: Reckoned): string {
         measure.push(`<li>${beat.positions.length === 1 ? 'A Fracture cracked' : `${beat.positions.length} Fractures cracked`}.</li>`);
         break;
       case 'vanished':
-        measure.push(`<li>The Vanishing sealed ${beat.positions.length === 1 ? 'a point' : `${beat.positions.length} points`}.</li>`);
+        measure.push(`<li>${OMEN_DEFS.vanishing.name} sealed ${beat.positions.length === 1 ? 'a point' : `${beat.positions.length} points`}.</li>`);
         break;
       case 'auspice':
         for (const boon of beat.boons) {
@@ -4343,7 +4343,7 @@ function reckoningMarkup(record: Reckoned): string {
         }
         break;
       case 'action':
-        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `The Kaleidoscope gave ${beat.count} actions: red, blue and green discarded.` : `${RELIC_DEFS[beat.relics[0]].name} gave ${beat.count} more ${beat.count === 1 ? 'action' : 'actions'}.`}</li>`);
+        actions.push(`<li>${beat.source === 'automaton' ? 'The Automaton returned the action.' : beat.source === 'kaleidoscope' ? `${RELIC_DEFS['the-kaleidoscope'].name} gave ${beat.count} actions: red, blue and green discarded.` : `${RELIC_DEFS[beat.relics[0]].name} gave ${beat.count} more ${beat.count === 1 ? 'action' : 'actions'}.`}</li>`);
         break;
     }
   }
@@ -4352,7 +4352,7 @@ function reckoningMarkup(record: Reckoned): string {
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
   const MOTIONS: Record<string, string> = {
     move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
-    altar: 'The Sacrificial Altar', invert: 'The Inverted World', transmute: 'The Great Transmutation', retort: 'The Retort',
+    altar: 'The Sacrificial Altar', invert: 'The Inverted World', transmute: 'The Great Work', retort: 'The Retort',
   };
   const motion = MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
@@ -4451,7 +4451,7 @@ function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { k
 /** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
 interface Standing {
   level: number;
-  /** The level the Measure lets count: I under The False Geometry. */
+  /** The level the Measure lets count: I under The Slipped Wheels. */
   effective: number;
   /** No formation bonus or breakthrough at all: The Great Forgetting. */
   forgotten: boolean;
@@ -4482,7 +4482,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     practice: model.progress.practice[id] ?? 0,
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
-    // The Hollow silences the Rosetta Stone with every other relic.
+    // The Empty House silences the Trilingual Slate with every other relic.
     rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
   };
 }
@@ -4683,7 +4683,7 @@ function kinMarkup(kin: Kin | undefined, seed: number): string {
   return `<span class="bay-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
-/** What The Inheritance adds to a new stone, as the engine reckons it. */
+/** What The Heirloom Key adds to a new stone, as the engine reckons it. */
 function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }
@@ -4702,7 +4702,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from The Inheritance)` : ''}. ${def.ability}`,
+      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from ${RELIC_DEFS['the-inheritance'].name})` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
       kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };
@@ -4814,7 +4814,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind): { art: strin
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
   return {
     art: `<span class="page-scrap">${formationSketch(id, seed)}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? '<span class="study-line quiet">The Rosetta Stone doubles the bonus.</span>' : ''}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,
@@ -5004,7 +5004,7 @@ function stonePickMarkup(model: Model): string {
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
       <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${PRICES.stone}</p>
       <h2 class="hand-title">Which stone takes the cut?</h2>
-      <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` The Lapidary adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
+      <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
     <div class="tray-actions">${keyButton('cancel-pick', 'Put the die back')}</div>
@@ -5127,7 +5127,7 @@ function servicePickMarkup(model: Model): string {
     ? `<div class="dye-pots"><p class="pile-label">${offer.id === 'dye' ? 'Into which pot?' : 'Which color?'}</p>${colors.map((color) => `<button type="button" class="pot${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${offer.id === 'dye' && chosen?.color === color ? 'disabled' : ''}>${sample(color)}<span>${colorName(color)}</span></button>`).join('')}</div>`
     : '';
   const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
-  // The Copper Crucible: an inscribed stone culled passes one inscription to a stone that lacks it.
+  // The Copper Alembic: an inscribed stone culled passes one inscription to a stone that lacks it.
   const kept = offer.id === 'cull' && chosen && model.relics.includes('the-copper-crucible') ? enhancementsOf(chosen) : [];
   const crucible = picking.crucible;
   const heirs = kept.length && crucible?.inscription

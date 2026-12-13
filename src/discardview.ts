@@ -1,11 +1,11 @@
 /**
- * The discard, as the table shows it: the forecast in the Discard key's tooltip, the Curator's tray,
+ * The discard, as the table shows it: the forecast in the Discard key's tooltip, the Curator's Frame's tray,
  * the small marks of progress on the discard relics' medallions, and the strip of this Measure's
  * discards in the opened bag.
  *
  * Nothing here decides a rule. The slip is read from `previewDiscard`, which resolves the real
  * discard on a copy of the state, so what it says is what will happen. It never names the stone that
- * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
+ * will be drawn: only The Curator's Frame shows the bag, and only its two stones, in its own tray.
  */
 import { stoneSvg } from './art';
 import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
@@ -29,7 +29,7 @@ export interface DiscardSlip {
   lines: SlipLine[];
 }
 
-/** The Curator's two stones, offered for the discard of the stone in `slot`. */
+/** The Curator's Frame's two stones, offered for the discard of the stone in `slot`. */
 export interface CuratorOffer {
   slot: number;
   discarding: Stone;
@@ -69,7 +69,7 @@ function colorsOf(records: readonly DiscardRecord[]): OrdinaryColor[] {
 
 /**
  * The forecast for discarding the stone in `slot`, or null when it cannot be discarded. It is read
- * from the real resolution (top of the bag, or the Curator's first stone), so every line is exact,
+ * from the real resolution (top of the bag, or the Curator's Frame's first stone), so every line is exact,
  * but no line may depend on which stone would be drawn: each says only what is true of any stone.
  */
 export function discardSlip(state: GameState | null, slot: number | null): DiscardSlip | null {
@@ -81,59 +81,59 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   const stone = state.hand[slot];
   const curated = peekReplacements(state).length === 2;
 
-  if (outcome.cost === 0) lines.push({ text: 'Costs no action: The Wastebasket', tone: 'free', relic: 'the-wastebasket' });
+  if (outcome.cost === 0) lines.push({ text: `Costs no action: ${RELIC_DEFS['the-wastebasket'].name}`, tone: 'free', relic: 'the-wastebasket' });
   else lines.push({ text: 'Costs one action', tone: 'cost' });
-  if (curated) lines.push({ text: 'The Curator: choose from the next two stones', tone: 'pile', relic: 'the-curator' });
+  if (curated) lines.push({ text: `${RELIC_DEFS['the-curator'].name}: choose from the next two stones`, tone: 'pile', relic: 'the-curator' });
 
   // The discarded stone.
   for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });
   if (held(state, 'the-pawnbroker') && !outcome.money.some(gain => gain.relic === 'the-pawnbroker') && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
-    lines.push({ text: `The Pawnbroker has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
+    lines.push({ text: `${RELIC_DEFS['the-pawnbroker'].name} has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
   }
 
-  if (held(state, 'scavenger')) lines.push({ text: 'The Scavenger +3 permanently per mill', tone: 'growth', relic: 'scavenger' });
+  if (held(state, 'scavenger')) lines.push({ text: `${RELIC_DEFS.scavenger.name} +3 permanently per mill`, tone: 'growth', relic: 'scavenger' });
   if (held(state, 'glass-house') && state.firstMillScored && !state.memory.shattered) {
-    lines.push({ text: 'Breaks Glass House', tone: 'ash', relic: 'glass-house' });
+    lines.push({ text: `Breaks ${RELIC_DEFS['glass-house'].name}`, tone: 'ash', relic: 'glass-house' });
   }
   if (held(state, 'painter') && !history(state).length && stone.color !== 'prismatic') {
-    lines.push({ text: `The Painter dyes the replacement ${stone.color} unless it is prismatic.`, tone: 'color', relic: 'painter' });
+    lines.push({ text: `${RELIC_DEFS.painter.name} dyes the replacement ${stone.color} unless it is prismatic.`, tone: 'color', relic: 'painter' });
   }
   // The drawn stone, unnamed.
-  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === 'Foundling' ? 'foundling' : 'the-inkwell' });
+  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
-  if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: "The Limner's Brush: the drawn stone is wild until played", tone: 'wild', relic: 'the-limners-brush' });
+  if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild until played`, tone: 'wild', relic: 'the-limners-brush' });
 
   // Colors and refunds.
   const before = colorsOf(history(state));
   if (outcome.refund > 0) {
-    lines.push({ text: `The Kaleidoscope: +${outcome.refund} actions`, tone: 'action', relic: 'the-kaleidoscope' });
+    lines.push({ text: `${RELIC_DEFS['the-kaleidoscope'].name}: +${outcome.refund} actions`, tone: 'action', relic: 'the-kaleidoscope' });
   } else if (held(state, 'the-kaleidoscope') && !state.memory.kaleidoscope) {
     const missing = ORDINARY.filter((color) => !outcome.colors.includes(color));
-    lines.push({ text: `The Kaleidoscope: ${names(missing)} still to discard`, tone: 'color', relic: 'the-kaleidoscope' });
+    lines.push({ text: `${RELIC_DEFS['the-kaleidoscope'].name}: ${names(missing)} still to discard`, tone: 'color', relic: 'the-kaleidoscope' });
   }
   if (held(state, 'the-chromatic-funeral')) {
     const was = before.length * DISCARD_VALUES.funeral;
     const now = outcome.colors.length * DISCARD_VALUES.funeral;
-    if (now > was) lines.push({ text: `The Chromatic Funeral: +${was}% → +${now}% on later mills`, tone: 'color', relic: 'the-chromatic-funeral' });
-    else if (stone?.color === 'prismatic') lines.push({ text: 'The Chromatic Funeral: a prismatic stone mourns no color', tone: 'ash', relic: 'the-chromatic-funeral' });
+    if (now > was) lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: +${was}% → +${now}% on later mills`, tone: 'color', relic: 'the-chromatic-funeral' });
+    else if (stone?.color === 'prismatic') lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: a prismatic stone mourns no color`, tone: 'ash', relic: 'the-chromatic-funeral' });
   }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker;
     // After the Phoenix, if it rises: the pile it takes back no longer counts.
-    lines.push({ text: `The Undertaker: +${per * state.discard.length} → +${per * result.state.discard.length} a mill`, tone: 'pile', relic: 'the-undertaker' });
+    lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * result.state.discard.length} a mill`, tone: 'pile', relic: 'the-undertaker' });
   }
 
   // The bag.
   if (result.phoenix) {
     const count = result.phoenix.returned.length;
-    lines.push({ text: `The Phoenix: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
+    lines.push({ text: `${RELIC_DEFS['the-phoenix'].name}: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
   }
   // Only when the actions run out: whether the drawn stone could still be played is not foretold.
   if (state.actions - outcome.cost + outcome.refund <= 0) lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
   return { slot, lines };
 }
 
-/** The Curator's offer for a discard of `slot`, or null when it has nothing to offer. */
+/** The Curator's Frame's offer for a discard of `slot`, or null when it has nothing to offer. */
 export function curatorOffer(state: GameState | null, slot: number | null): CuratorOffer | null {
   if (!state || slot == null || !state.hand[slot]) return null;
   const offer = peekReplacements(state);
@@ -244,14 +244,14 @@ export function markMarkup(mark: RelicMark | undefined): string {
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
 }
 
-/** A stone as the Curator's keys name it aloud: its nature, then whatever is cut into it. */
+/** A stone as the Curator's Frame's keys name it aloud: its nature, then whatever is cut into it. */
 function spoken(stone: Stone): string {
   const kind = intrinsicOf(stone);
   const nature = kind === 'stone' ? 'Stone' : `${INTRINSIC_DEFS[kind].name} stone`;
   return enhancementsOf(stone).length ? `${nature}, ${stoneTitle(stone)}` : nature;
 }
 
-/** The Curator's tray: two stones from the top of the bag, and the way back out. */
+/** The Curator's Frame's tray: two stones from the top of the bag, and the way back out. */
 export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => string): string {
   const choices = offer.offer.map((stone, pick) => `
     <button type="button" class="curate-pick" data-act="curate" data-pick="${pick}" ${pick === 0 ? 'autofocus' : ''}

@@ -57,7 +57,7 @@ Player-facing words only. Code names stay as they are (`round`, `run`, `shop`, `
 | Boss encounter / final boss | an Omen (Lesser, Greater) / the Final Omen | |
 | Board obstacle | an Affliction | |
 | Closed point / cut groove / unlockable barrier | Sealed Point / Severance / Seal (Crimson Seal, Royal Seal) | |
-| A disabled relic or ability | inactive during the Omen ("Inactive during The Hollow."), never broken, lost or destroyed | suppressed, silenced, disabled |
+| A disabled relic or ability | inactive during the Omen ("Inactive during The Empty House."), never broken, lost or destroyed | suppressed, silenced, disabled |
 | Gaining a relic | when you gain this relic | on arrival |
 | The relics' place | the rack beside the board | kept beside your board |
 | The instrument chosen with the board | the device | instrument |
@@ -193,6 +193,6 @@ Omens are unexplained phenomena, not monsters, and the Afflictions are their sma
 - The four color Afflictions are the exception to ash: they are glass and lacquer, because they are about color. Stained Glass is a leaded collar in oxblood, lapis or verdigris; a Color Lock is a small padlock with a dashed ring; Discord is a lozenge of two crescents on the groove; Alternation is a three-part dial whose pointer clicks round after every action (still under reduced motion). Every color is carried by a shape as well as a hue (red a circle, blue a chamfered square, green a hexagon), so no rule depends on telling colors apart. A point that refuses the selected stone is dimmed, and its note says why in the hand face ("Color Lock: blue or wild only").
 - The rule is always written plainly, in the text face. The observation of an earlier practitioner sits apart, in italic, and never states a rule. The mystery is why, never what.
 - In an Attempt the rule speaks only of what is in play: its own instrument ("The Reckoner adds half of what it knows…"), the relics, inscriptions, engravings and natures it owns, the formations it has studied. Where an Omen has nothing of yours to touch, say so ("Every relic is inactive. You have none at present."). The Codex and this bible keep the plain rule for every Attempt.
-- Say what is silenced and that it remains: "Inactive during The Hollow.", "Intrinsic ability suppressed by The Black Sun.", "Effective mastery: Level 1 during The False Geometry." Nothing is lost, broken or destroyed.
+- Say what is silenced and that it remains: "Inactive during The Empty House.", "Intrinsic ability suppressed by The Black Sun.", "Effective mastery: Level 1 during The Slipped Wheels." Nothing is lost, broken or destroyed.
 - Under an Omen the candle burns a little lower, the corners darken and a faint copy of the sign lies on the table. No jumpscares, no flashing, nothing that hides the board.
 - The Shopkeeper recognizes the markings and is sincerely curious about them, never ominous and never sarcastic. Before the Final Omen he is tender; after an Omen is overcome he is delighted.

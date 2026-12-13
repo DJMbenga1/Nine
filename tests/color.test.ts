@@ -134,7 +134,7 @@ describe('the entry rules, one at a time', () => {
     const lock = { locked: [{ pos: 0, color: 'blue' as const }] };
     const prism = s('r', 'red', { type: 'prism' });
     expect(entryBlock(ctxOf(lock), prism, 0)).toBeNull();
-    // The Erasure silences inscriptions, so a Prism is only red.
+    // The Unread Marks silences inscriptions, so a Prism is only red.
     expect(entryBlock(ctxOf(lock, undefined, { inscriptions: false }), prism, 0)?.kind).toBe('locked');
     const engraved = Array.from({ length: 24 }, (_, pos) => (pos === 0 ? ['prismatic' as const] : []));
     expect(entryBlock(ctxOf(lock, undefined, { engravings: engraved }), s('r', 'red'), 0)).toBeNull();

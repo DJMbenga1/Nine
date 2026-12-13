@@ -7,6 +7,7 @@
  * anything or drawing on the Attempt's stream.
  */
 import { AFFLICTION_DEFS } from './game/challenge';
+import { OMEN_DEFS } from './game/omens';
 import { ENGRAVING_DEFS, RELIC_DEFS } from './game/defs';
 import {
   actionPrice,
@@ -244,7 +245,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     case 'invert': {
       const preview = previewInvert(state);
       const reasons: Record<string, string> = {
-        fixed: 'The Fixed Form leaves every stone where it stands.',
+        fixed: `${OMEN_DEFS['fixed-form'].name} leaves every stone where it stands.`,
         bound: 'A bound stone cannot leave its point.',
         closed: 'A stone would land on a closed point.',
         color: 'A stone would break a color rule where it lands.',
@@ -279,7 +280,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
           relic: 'the-great-transmutation', arg: `${index}:${pos}`,
           label: `Turn the ${stoneWord(state.board[pos])} stone at ${pos + 1} ${offer.color}`,
           note: score.mills.length ? `+${formatPoints(score.exact)}` : undefined,
-          title: `The Great Transmutation: the stone at point ${pos + 1} is ${offer.color} until the Measure ends.`,
+          title: `The Great Work: the stone at point ${pos + 1} is ${offer.color} until the Measure ends.`,
         });
       }
     });
