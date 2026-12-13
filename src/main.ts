@@ -15,10 +15,9 @@ import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, typ
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic } from './music';
-import { sceneOf } from './score';
 import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
-import { INSTRUMENT_DEFS, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { intrinsicOf, rarityOf } from './game/intrinsic';
 import { simultaneousName } from './game/scoring';
 import {
@@ -208,6 +207,8 @@ interface Session {
   freshMark: number | null;
   /** The burin is mid-cut; a second press waits for it. */
   cutting: boolean;
+  /** Whether a music track was found for any instrument. */
+  musicSupplied: boolean;
   /** The Omen Measure whose page has been set aside, as seed:round. */
   omenRead: string;
   /** The Measure open on the inspection sheet. */
@@ -294,6 +295,7 @@ const session: Session = {
   lastShort: 0,
   freshMark: null,
   cutting: false,
+  musicSupplied: false,
   omenRead: '',
   inspect: null,
   inspected: new Map(),
@@ -318,8 +320,13 @@ const music = createMusic(() => session.muted);
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
 music.volume(session.settings.music);
-/** The opening film is showing: it has its own sound, and the music waits for it. */
-let preludeShowing = false;
+// Find out, once and quietly, whether any music has been supplied with this copy.
+window.setTimeout(() => {
+  void music.probe(INSTRUMENT_IDS).then((found) => {
+    session.musicSupplied = found;
+    if (found && session.screen === 'settings') paint();
+  });
+}, 1200);
 const view = createView(document.querySelector('#app') as HTMLElement, {
   newRun,
   chooseBoard(id) {
@@ -328,8 +335,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   chooseInstrument(id) {
-    // Chosen, it plays its motto: the opening and the close of a tune, in its own voice.
-    if (session.choice.instrument !== id) music.motto(id);
+    if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
   },
@@ -1006,7 +1012,7 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
-  // A key is a touch as well: the sounds, and the music, may begin.
+  // A key is a touch as well: the sounds may begin.
   if (!session.muted && !event.repeat) unlockAudio();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
   // first. A slider, a box to tick or a list is not typed into, and Escape still leaves the page.
@@ -1123,6 +1129,7 @@ function later(task: () => void, ms: number) {
 function endAttempt() {
   attempt++;
   for (const wake of [...sleepers]) wake();
+  music.stop();
   clearRevealTimers();
   session.menu = null;
   session.game = null;
@@ -1137,7 +1144,6 @@ function endAttempt() {
   session.record = null;
   session.backLine = null;
   session.animating = session.hurry = session.hurryHint = false;
-  music.live({ listening: false });
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.actionCount = session.purchases = 0;
   session.surge = 0;
@@ -1171,7 +1177,6 @@ if (session.debug) {
     shown: () => session.shownScore,
     tempo: (tempo: Tempo) => setTempo(tempo),
     voices: () => liveVoices(),
-    music: () => music.describe(),
     adopt: (edit: (game: GameState) => GameState) => { if (session.game && !session.animating) adopt(edit(session.game)); },
     /** The best scoring placement or move on the table now, by the same preview the table shows. */
     best: () => {
@@ -1204,15 +1209,10 @@ if (session.debug) {
 paint();
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
-  preludeShowing = true;
   playPrelude({
     app: document.querySelector('#app') as HTMLElement,
     muted: session.muted,
     effects: session.settings.effects,
-    onDone: () => {
-      preludeShowing = false;
-      followMusic();
-    },
   });
 }
 
@@ -1263,6 +1263,7 @@ function startRun() {
   session.game = createRun(seed, session.choice);
   playlog = createPlaylog();
   playlogCopied = 'ready';
+  music.start(session.choice.instrument);
   session.remarked = new Set();
   session.visitKey = '';
   session.greeting = null;
@@ -1375,8 +1376,6 @@ async function playAction(result: ActionResult) {
   else sound.discard();
   const drawn = drawnRarity(prior, result);
   if (drawn) later(() => sound.draw(drawn), 150);
-  // While a scoring action is played out, the music steps back and listens: the strings are the melody now.
-  if (score && score.mills.length > 0) music.live({ listening: true });
   if (kind === 'invert') {
     // The Inverted World: the stones lift, turn half a circle and settle before anything scores.
     const turning = view.invert();
@@ -1510,7 +1509,6 @@ async function playAction(result: ActionResult) {
 
 /** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
 function settleAction(result: ActionResult) {
-  music.live({ listening: false });
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   session.hurry = false;
@@ -2372,24 +2370,6 @@ function paint() {
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   view.paint(present());
-  followMusic();
-}
-
-/** The music follows the practitioner: the study, the table, the Workshop, an Omen's page, the closing record. */
-function followMusic() {
-  const game = session.game;
-  music.scene(sceneOf({
-    prelude: preludeShowing,
-    screen: session.screen,
-    phase: game?.phase ?? null,
-    instrument: game?.instrumentId ?? session.choice.instrument,
-    round: game?.round ?? 1,
-    endless: !!game?.endless,
-    omen: !!game && measureOf(game)?.kind === 'omen',
-    omenPage: introShowing(),
-    record: !!recordShowing(),
-  }));
-  if (game) music.live({ tier: strainOf(game, session.strainOverride).tier });
 }
 
 /** At the table, or in the Workshop with nothing else under way: the bag and the ledger may be opened. */
@@ -2546,6 +2526,7 @@ function present(): Model {
     screen: session.screen,
     muted: session.muted,
     settings: session.settings,
+    musicSupplied: session.musicSupplied,
     debug: session.debug,
     playlogShown: balanceChoice !== null || session.debug,
     playlog: playlogCopied,

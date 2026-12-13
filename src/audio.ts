@@ -29,19 +29,6 @@ export function audioContext(): AudioContext | null {
   return audio();
 }
 
-/**
- * The shared context if a touch has already made it, and null otherwise. The music asks with this, so it
- * never makes a context of its own before the page has been touched: a browser would refuse it.
- */
-export function existingContext(): AudioContext | null {
-  return context;
-}
-
-/** The strings' room: where an instrument's motto is played, at the effects volume. */
-export function effectsRoom(ctx: AudioContext): AudioNode {
-  return stringBus(ctx);
-}
-
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -603,6 +590,8 @@ export interface Sounds {
   short(): void;
   /** A board laid on the table at the preparation, each with its own weight. */
   board(index: number): void;
+  /** A device set down at the preparation: its case on the table, the catch, and one note from inside. */
+  device(index: number): void;
   /** Steps on the stair between the study and the Workshop. */
   stair(up: boolean): void;
   /** Leaving the Workshop: the latch, and the bell over the door swinging behind. */
@@ -1167,6 +1156,18 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, 0, 92 * weight, 0.13);
         noise(ctx, 0, 0.07, 0.09, 'lowpass', 520 * weight, 300, 0.8);
         for (let i = 0; i < 3; i++) noise(ctx, 0.05 + i * (0.035 + Math.random() * 0.02), 0.01, 0.035, 'bandpass', 1700 + i * 260, 1500, 3);
+      });
+    },
+    device(index) {
+      play((ctx) => {
+        // A brass case set on the table, its catch snapping shut, and the mechanism inside answering
+        // with a single note: each device its own, lower and softer than any scoring figure.
+        const step = [0, 4, 2, 5, 1, 3][((index % 6) + 6) % 6];
+        thunk(ctx, 0, 150 * vary(0.03), 0.05);
+        noise(ctx, 0, 0.05, 0.05, 'lowpass', 900, 500, 0.8);
+        noise(ctx, 0.07, 0.01, 0.07, 'bandpass', 3200 * vary(0.04), 2800, 4);
+        noise(ctx, 0.085, 0.008, 0.04, 'bandpass', 4200 * vary(0.04), 3600, 4);
+        tine(ctx, pitch(step, -1), 0.12, { gain: 0.04, decay: 1.1 });
       });
     },
     stair(up) {
