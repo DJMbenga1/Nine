@@ -1,5 +1,5 @@
 /*
- * Workshop concepts: four Workshops unlike the one in the game, each its own place, drawn with the
+ * Workshop concepts: eight Workshops unlike the one in the game, each its own place, drawn with the
  * game's inks and art and real rule text, for choosing a direction before one is built. Dev only; not
  * part of the game's build.
  *
@@ -7,8 +7,12 @@
  *   /concepts/workshop.html?c=window     After Hours: outside his pawnshop window, in the rain
  *   /concepts/workshop.html?c=spread     The Reading: a fortune-teller's spread, seen from above
  *   /concepts/workshop.html?c=automaton  The Mechanical Magus: a coin-op cabinet at the fair
+ *   /concepts/workshop.html?c=souk       The Lantern Souk: every ware in a pierced lamp, the price weighed out
+ *   /concepts/workshop.html?c=seance     The Séance: a talking board, the planchette over the ware
+ *   /concepts/workshop.html?c=grimoire   The Grimoire: a catalogue on one leaf, the chosen ware on the other
+ *   /concepts/workshop.html?c=alembic    The Alembic: a still, each ware in its own flask, the keeper in a bell jar
  *
- * One type system for all four: the Fell's small capitals name things, Garamond says what they do,
+ * One type system for all of them: the Fell's small capitals name things, Garamond says what they do,
  * Bodoni counts money, and his hand is kept for what he says.
  */
 import '@fontsource/eb-garamond/400.css';
@@ -503,7 +507,413 @@ function automaton(): string {
     </div>`;
 }
 
-const CONCEPTS: Record<string, () => string> = { orrery, window: shopWindow, spread, automaton };
+/* ───────────── V. The Lantern Souk ───────────── */
+
+function rug(x: number, y: number, w: number, h: number, field: string, band: string): string {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  let teeth = '';
+  for (let t = x + 30; t < x + w - 40; t += 18) teeth += `M${t} ${y + 38} l9 11 l9 -11 M${t} ${y + h - 38} l9 -11 l9 11 `;
+  let fringe = '';
+  for (let t = x + 6; t < x + w - 4; t += 7) fringe += `M${t} ${y + h} l${(t % 3) - 1} 16 `;
+  const dia = (sx: number, sy: number) => `M${pt(cx)} ${pt(cy - sy)} L${pt(cx + sx)} ${pt(cy)} L${pt(cx)} ${pt(cy + sy)} L${pt(cx - sx)} ${pt(cy)} Z`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${field}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <rect x="${x + 11}" y="${y + 11}" width="${w - 22}" height="${h - 22}" fill="none" stroke="${band}" stroke-width="15"/>
+      <rect x="${x + 24}" y="${y + 24}" width="${w - 48}" height="${h - 48}" fill="none" stroke="${INK.vellum}" stroke-width="2"/>
+      <path d="${teeth}" fill="none" stroke="${INK.gilt}" stroke-width="2"/>
+      <path d="${dia(w * 0.32, h * 0.24)}" fill="${band}" stroke="${INK.gilt}" stroke-width="3"/>
+      <path d="${dia(w * 0.2, h * 0.15)}" fill="${field}" stroke="${INK.vellum}" stroke-width="2"/>
+      <path d="${dia(w * 0.07, h * 0.05)}" fill="${INK.gilt}"/>
+      <path d="${fringe}" stroke="${INK.vellum}" stroke-width="2"/>`;
+}
+
+/** A pierced brass lantern hanging from the awning; (x, y) is the middle of its round window. */
+function lantern(x: number, y: number, s: number, lit: boolean, r: Rand): string {
+  const S = (n: number) => pt(n * s);
+  const X = (n: number) => pt(x + n * s);
+  const Y = (n: number) => pt(y + n * s);
+  let holes = '';
+  for (const [dx, dy] of [[-40, -30], [40, -30], [-42, 0], [42, 0], [-40, 30], [40, 30], [-24, 44], [24, 44], [0, 50], [-24, -46], [24, -46]]) holes += `<circle cx="${X(dx)}" cy="${Y(dy)}" r="${S(2.6)}" fill="${INK.lacquer}"/>`;
+  let specks = '';
+  for (let i = 0; i < (lit ? 34 : 18); i++) {
+    const a = r() * Math.PI * 2;
+    const d = (80 + r() * 110) * s;
+    specks += `<path d="M${pt(x + Math.cos(a) * d)} ${pt(y + Math.sin(a) * d - 3)} l2 3 l-2 3 l-2 -3 Z" fill="${INK.gilt}" opacity="${(0.35 + r() * 0.4).toFixed(2)}"/>`;
+  }
+  return `${specks}
+      <path d="M${x} 84 L${x} ${Y(-128)}" stroke="${INK.umber}" stroke-width="2.5"/>
+      <circle cx="${x}" cy="${Y(-122)}" r="${S(7)}" fill="none" stroke="${INK.brass}" stroke-width="${S(3)}"/>
+      <path d="M${X(-5)} ${Y(-114)} Q${X(-46)} ${Y(-90)} ${X(-48)} ${Y(-62)} L${X(48)} ${Y(-62)} Q${X(46)} ${Y(-90)} ${X(5)} ${Y(-114)} Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${X(-30)} ${Y(-70)} Q${x} ${Y(-112)} ${X(30)} ${Y(-70)}" fill="none" stroke="${INK.gilt}" stroke-width="${S(2)}"/>
+      <rect x="${X(-54)}" y="${Y(-64)}" width="${S(108)}" height="${S(11)}" fill="${lit ? INK.gilt : INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${X(-50)} ${Y(-53)} L${X(50)} ${Y(-53)} L${X(44)} ${Y(56)} L${X(-44)} ${Y(56)} Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      ${holes}
+      <circle cx="${x}" cy="${y}" r="${S(38)}" fill="${lit ? INK.gilt : INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <circle cx="${x}" cy="${y}" r="${S(32)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.5"/>
+      <path d="M${X(-44)} ${Y(56)} L${X(44)} ${Y(56)} L${X(14)} ${Y(82)} L${X(-14)} ${Y(82)} Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <circle cx="${x}" cy="${Y(89)}" r="${S(7)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2.5"/>`;
+}
+
+function souk(): string {
+  const r = rand(71);
+  const places = [
+    { ware: PEARL, x: 360, y: 230 },
+    { ware: GOLDEN, x: 478, y: 396 },
+    { ware: PACT, x: 606, y: 258, focus: true },
+    { ware: ROYAL, x: 738, y: 410 },
+    { ware: CROOKED, x: 862, y: 230 },
+    { ware: CULL, x: 980, y: 400 },
+  ];
+  let stripes = '';
+  for (let x = 0; x < W; x += 60) stripes += `<rect x="${x}" y="0" width="30" height="84" fill="${INK.oxblood}"/>`;
+  const scallops = Array.from({ length: 24 }, (_, i) => `<path d="M${i * 60} 82 q30 32 60 0 Z" fill="${i % 2 ? INK.vellum : INK.oxblood}" stroke="${INK.lacquer}" stroke-width="3"/>`).join('');
+  let lattice = '';
+  for (let y = 110; y < 760; y += 34) for (let x = 1066 + ((y / 34) % 2) * 17; x < W; x += 34) lattice += `<path d="M${x} ${y - 13} L${x + 13} ${y} L${x} ${y + 13} L${x - 13} ${y} Z"/>`;
+  const beam = { x: 690, y: 592, tilt: -6 };
+  const arm = 190;
+  const t = (beam.tilt * Math.PI) / 180;
+  const L = { x: beam.x - Math.cos(t) * arm, y: beam.y - Math.sin(t) * arm };
+  const R = { x: beam.x + Math.cos(t) * arm, y: beam.y + Math.sin(t) * arm };
+  const pan = (p: { x: number; y: number }, drop: number) => `<path d="M${pt(p.x)} ${pt(p.y)} L${pt(p.x - 56)} ${pt(p.y + drop)} M${pt(p.x)} ${pt(p.y)} L${pt(p.x + 56)} ${pt(p.y + drop)}" stroke="${INK.brass}" stroke-width="2" stroke-dasharray="5 3"/>
+      <path d="M${pt(p.x - 64)} ${pt(p.y + drop)} Q${pt(p.x)} ${pt(p.y + drop + 44)} ${pt(p.x + 64)} ${pt(p.y + drop)} Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${pt(p.x - 64)} ${pt(p.y + drop)} L${pt(p.x + 64)} ${pt(p.y + drop)}" stroke="${INK.gilt}" stroke-width="3"/>`;
+  const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <rect width="${W}" height="${H}" fill="${INK.lacquer}"/>
+      ${rug(8, 104, 262, 600, INK.oxblood, INK.lapis)}
+      ${rug(282, 92, 268, 640, INK.lapis, INK.oxblood)}
+      ${rug(562, 116, 240, 590, INK.umber, INK.verdigris)}
+      ${rug(814, 96, 236, 630, INK.oxblood, INK.umber)}
+      <rect x="0" y="84" width="1060" height="700" fill="${INK.lacquer}" opacity="0.5"/>
+      <rect x="1060" y="84" width="${W - 1060}" height="700" fill="${INK.umber}"/>
+      <g fill="${INK.lacquer}">${lattice}</g>
+      <rect x="1060" y="84" width="${W - 1060}" height="700" fill="none" stroke="${INK.lacquer}" stroke-width="6"/>
+      <rect x="0" y="0" width="${W}" height="84" fill="${INK.vellum}"/>
+      ${stripes}
+      ${scallops}
+      <path d="M0 84 L${W} 84" stroke="${INK.lacquer}" stroke-width="4"/>
+      ${places.map((p) => lantern(p.x, p.y, p.focus ? 1.16 : 0.86, !!p.focus, r)).join('')}
+      <rect x="0" y="752" width="${W}" height="${H - 752}" fill="${INK.lacquer}"/>
+      <path d="${roughPoly([{ x: -10, y: 760 }, { x: 1450, y: 752 }, { x: 1450, y: 800 }, { x: -10, y: 806 }], r, 1.2)}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="${hatch(0, 760, W, 44, 0, 9, r, 0.6)}" stroke="${INK.gilt}" stroke-width="1" opacity="0.35"/>
+      <path d="${roughPoly([{ x: -10, y: 806 }, { x: 1450, y: 800 }, { x: 1450, y: 852 }, { x: -10, y: 858 }], r, 1.2)}" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${beam.x - 7} ${beam.y} L${beam.x + 7} ${beam.y} L${beam.x + 11} 830 L${beam.x - 11} 830 Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <ellipse cx="${beam.x}" cy="834" rx="64" ry="13" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${pt(L.x)} ${pt(L.y)} L${pt(R.x)} ${pt(R.y)}" stroke="${INK.lacquer}" stroke-width="12" stroke-linecap="round"/>
+      <path d="M${pt(L.x)} ${pt(L.y)} L${pt(R.x)} ${pt(R.y)}" stroke="${INK.brass}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M${beam.x} ${beam.y - 4} L${beam.x} ${beam.y - 46}" stroke="${INK.gilt}" stroke-width="4"/>
+      <circle cx="${beam.x}" cy="${beam.y}" r="10" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/>
+      ${pan(L, 92)}
+      ${pan(R, 92)}
+    </svg>`;
+  const front = `<svg class="scene front" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <path d="M58 760 L92 690 M272 760 L238 690 M70 760 L250 690 M260 760 L80 690" stroke="${INK.umber}" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="165" cy="688" rx="138" ry="22" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <ellipse cx="165" cy="684" rx="118" ry="14" fill="none" stroke="${INK.gilt}" stroke-width="2"/>
+      <path d="M96 682 L100 650 L120 650 L124 682 Z M206 684 L210 652 L230 652 L234 684 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2.5"/>
+      <path d="M98 664 L122 664 M208 666 L232 666" stroke="${INK.gilt}" stroke-width="3"/>
+      <path d="M138 684 Q130 640 165 634 Q200 640 192 684 Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M192 660 Q214 650 222 632" fill="none" stroke="${INK.brass}" stroke-width="5"/>
+      <path d="M156 634 L165 616 L174 634 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>
+    </svg>`;
+  const lanterns = places.map(({ ware, x, y, focus }) => `<div class="lantern${focus ? ' focus' : ''}" style="left:${x}px;top:${y}px;--s:${focus ? 1.16 : 0.86}">
+      <span class="lantern-art">${ware.art}</span>
+      <span class="lantern-tag"><b>${ware.name}</b>${sum(ware.price)}</span>
+    </div>`).join('');
+  return `<div class="mk-stage souk">
+      ${scene}
+      ${lanterns}
+      <aside class="caravan">
+        <p class="eyebrow-s">The caravan leaves for</p>
+        <p class="caravan-measure">Measure ${NEXT.measure}</p>
+        <p class="eph-title">${NEXT.heading}</p>
+        ${marks()}
+        ${key('Inspect', 'small')}
+      </aside>
+      <div class="souk-keeper">${trader()}</div>
+      ${front}
+      <p class="speech-s souk-speech">Every lamp is lit for you. The oil is extra.</p>
+      <div class="pan pan-purse" style="left:${pt(L.x)}px;top:${pt(L.y + 92)}px">${coinStack(PURSE, 11)}<p>${sum(PURSE)}<span>in your purse</span></p></div>
+      <div class="pan pan-price" style="left:${pt(R.x)}px;top:${pt(R.y + 92)}px"><b class="weight">${sum(PACT.price)}</b><p>${sum(PACT.price)}<span>for the Pact</span></p></div>
+      ${reading(PACT, 'silk')}
+      <div class="souk-bar">
+        <nav class="carry">${key('Bag <b>12</b>', 'small')}${key('Relics <b>3</b>', 'small')}${key('Studies', 'small')}</nav>
+        <span class="street-gap"></span>
+        ${key(`Light new lamps ${sum(2)}`)}
+        ${key(`Join the caravan to Measure ${NEXT.measure}`, 'gilt')}
+      </div>
+    </div>`;
+}
+
+/* ───────────── VI. The Séance ───────────── */
+
+function seance(): string {
+  const r = rand(83);
+  const B = { x: 50, y: 34, w: 980, h: 796 };
+  const C = { x: 540, y: 606 };
+  const at = (rx: number, ry: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: C.x + Math.cos(a) * rx, y: C.y + Math.sin(a) * ry };
+  };
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch, i) => {
+    const deg = 198 + (i * 144) / 25;
+    const p = at(472, 408, deg);
+    return `<text x="${pt(p.x)}" y="${pt(p.y)}" transform="rotate(${pt(deg + 90)} ${pt(p.x)} ${pt(p.y)})" text-anchor="middle" dominant-baseline="middle">${ch}</text>`;
+  }).join('');
+  const numbers = '1234567890'.split('').map((n, i) => `<text x="${250 + i * 64}" y="712" text-anchor="middle">${n}</text>`).join('');
+  const sunRays = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return `M${pt(150 + Math.cos(a) * 40)} ${pt(140 + Math.sin(a) * 40)} L${pt(150 + Math.cos(a) * (i % 2 ? 52 : 60))} ${pt(140 + Math.sin(a) * (i % 2 ? 52 : 60))}`; }).join(' ');
+  let grain = '';
+  for (let y = 4; y < H; y += 11) grain += roughLine(0, y + jit(r) * 3, W, y + jit(r) * 3, r, 1.2, 6);
+  const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <rect width="${W}" height="${H}" fill="${INK.umber}"/>
+      <path d="${grain}" stroke="${INK.lacquer}" stroke-width="1.4" opacity="0.4" fill="none"/>
+      <rect x="${B.x + 8}" y="${B.y + 12}" width="${B.w}" height="${B.h}" rx="44" fill="${INK.lacquer}" opacity="0.5"/>
+      <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="44" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="6"/>
+      <path d="${hatch(B.x, B.y, B.w, B.h, 12, 7, r, 0.5)}" stroke="${INK.bone}" stroke-width="1" opacity="0.35" clip-path="url(#board)"/>
+      <clipPath id="board"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="44"/></clipPath>
+      <rect x="${B.x + 18}" y="${B.y + 18}" width="${B.w - 36}" height="${B.h - 36}" rx="30" fill="none" stroke="${INK.umber}" stroke-width="3"/>
+      <rect x="${B.x + 27}" y="${B.y + 27}" width="${B.w - 54}" height="${B.h - 54}" rx="24" fill="none" stroke="${INK.umber}" stroke-width="1.2"/>
+      <circle cx="150" cy="140" r="36" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="${sunRays}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M150 128 m-12 6 a4 4 0 1 0 0.1 0 M150 128 m12 6 a4 4 0 1 0 0.1 0 M138 150 q12 10 24 0" fill="none" stroke="${INK.lacquer}" stroke-width="2.5"/>
+      <path d="M930 104 A40 40 0 1 0 930 176 A30 30 0 1 1 930 104 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <g font-family="IM Fell English SC, serif" fill="${INK.lacquer}">
+        <text x="218" y="158" font-size="50">Yes</text>
+        <text x="866" y="158" font-size="50" text-anchor="end">No</text>
+      </g>
+      <g font-family="IM Fell English SC, serif" font-size="27" fill="${INK.umber}" opacity="0.75">${letters}</g>
+      <g font-family="Bodoni Moda, serif" font-weight="700" font-size="40" fill="${INK.umber}">${numbers}</g>
+      <path d="M220 734 L860 734" stroke="${INK.umber}" stroke-width="2"/>
+      <path d="M300 786 q240 -26 480 0" fill="none" stroke="${INK.umber}" stroke-width="1.5" opacity="0.6"/>
+    </svg>`;
+  const angles = [200, 228, 256, 284, 312, 340];
+  const order = [PEARL, GOLDEN, PACT, ROYAL, CROOKED, CULL];
+  const stations = order.map((ware, i) => {
+    const p = at(384, 292, angles[i]);
+    return `<div class="station${ware === PACT ? ' focus' : ''}" style="left:${pt(p.x)}px;top:${pt(p.y)}px">
+        <span class="station-art">${ware.art}</span>
+        <span class="station-name">${ware.name}</span>
+        ${sum(ware.price)}
+      </div>`;
+  }).join('');
+  const pact = at(384, 292, 256);
+  const planchette = `<svg viewBox="-100 -84 200 250" aria-hidden="true">
+      <path fill-rule="evenodd" d="M0 -82 C70 -40 98 30 92 80 C86 140 -86 140 -92 80 C-98 30 -70 -40 0 -82 Z M48 0 A48 48 0 1 0 -48 0 A48 48 0 1 0 48 0 Z" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <circle cx="0" cy="0" r="48" fill="none" stroke="${INK.brass}" stroke-width="7"/>
+      <circle cx="0" cy="0" r="52" fill="none" stroke="${INK.lacquer}" stroke-width="2"/>
+      <path d="M-70 92 Q0 70 70 92" fill="none" stroke="${INK.gilt}" stroke-width="1.5"/>
+      <circle cx="-60" cy="112" r="7" fill="${INK.lacquer}"/><circle cx="60" cy="112" r="7" fill="${INK.lacquer}"/><circle cx="0" cy="-60" r="6" fill="${INK.lacquer}"/>
+    </svg>`;
+  return `<div class="mk-stage seance">
+      ${scene}
+      ${stations}
+      <div class="planchette" style="left:${pt(pact.x)}px;top:${pt(pact.y)}px">${planchette}<b class="planchette-price">${sum(PACT.price)}</b></div>
+      <div class="board-centre">
+        <p class="eyebrow-s">It is coming</p>
+        <p class="board-measure">Measure ${NEXT.measure}</p>
+        <p class="board-head">${NEXT.heading}</p>
+        ${marks('board-marks')}
+        ${key('Inspect the board', 'small')}
+      </div>
+      <button type="button" class="key gilt goodbye"><span>Good bye, until Measure ${NEXT.measure}</span></button>
+      <figure class="portrait"><div class="portrait-oval">${trader()}</div><figcaption>The proprietor</figcaption></figure>
+      <p class="speech-s seance-speech">Ask, and the board will spell it. Slowly.</p>
+      ${reading(PACT, 'mourning')}
+      <div class="seance-bar">
+        <div class="purse-s">${coinStack(PURSE, 11)}<p>${sum(PURSE, 'big')}<span>in your purse</span></p></div>
+        <nav class="carry">${key('Bag <b>12</b>', 'small')}${key('Relics <b>3</b>', 'small')}${key('Studies', 'small')}</nav>
+        <span class="street-gap"></span>
+        ${key(`Ask again ${sum(2)}`)}
+      </div>
+    </div>`;
+}
+
+/* ───────────── VII. The Grimoire ───────────── */
+
+const MANICULE = `<svg class="manicule" viewBox="0 0 64 30" aria-hidden="true">
+    <path d="M2 6 L13 6 L13 24 L2 24 Z" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="M13 8 Q20 4 27 8 L57 8 Q62 8 62 11.5 Q62 15 57 15 L36 15 Q40 16 40 19 Q40 22 36 22 L31 22 Q34 24 31 27 L18 27 Q13 27 13 23 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="M27 15 L36 15 M29 22 L36 22" stroke="${INK.lacquer}" stroke-width="1.5"/>
+  </svg>`;
+
+function grimoire(): string {
+  const r = rand(97);
+  const L = { x: 64, y: 40, w: 652, h: 778 };
+  const R = { x: 724, y: 40, w: 652, h: 778 };
+  const edges = (x0: number, dir: number) => Array.from({ length: 6 }, (_, i) => `<path d="M${x0 + dir * (i * 3 + 3)} ${48 + i * 2} L${x0 + dir * (i * 3 + 3)} ${812 - i * 2}" stroke="${INK.umber}" stroke-width="1" opacity="0.5"/>`).join('');
+  const vine = (cx: number, cy: number, w: number, h: number) => {
+    let d = '';
+    for (let i = 0; i < 4; i++) {
+      const sx = i % 2 ? 1 : -1;
+      const sy = i < 2 ? -1 : 1;
+      const x = cx + sx * (w / 2 + 6);
+      const y = cy + sy * (h / 2 + 6);
+      if (sy < 0) continue;
+      d += `M${x} ${y} q${sx * 20} ${sy * -4} ${sx * 26} ${sy * 16} q${sx * 3} ${sy * 12} ${sx * -8} ${sy * 14} q${sx * -8} ${sy * 1} ${sx * -8} ${sy * -7} `;
+      d += `M${x} ${y} q${sx * -4} ${sy * 20} ${sx * 16} ${sy * 26} q${sx * 12} ${sy * 3} ${sx * 14} ${sy * -8} `;
+    }
+    return d;
+  };
+  const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <rect width="${W}" height="${H}" fill="${INK.lacquer}"/>
+      <path d="${hatch(0, 0, W, H, 35, 26, r, 1)}" stroke="${INK.umber}" stroke-width="1" opacity="0.5"/>
+      <rect x="34" y="20" width="1372" height="822" rx="16" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="5"/>
+      <rect x="44" y="30" width="1352" height="802" rx="10" fill="none" stroke="${INK.gilt}" stroke-width="1.5" stroke-dasharray="2 5"/>
+      <path d="M${L.x} ${L.y + 10} Q${L.x + L.w / 2} ${L.y - 8} ${L.x + L.w} ${L.y + 4} L${L.x + L.w} ${L.y + L.h + 6} Q${L.x + L.w / 2} ${L.y + L.h - 6} ${L.x} ${L.y + L.h} Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M${R.x} ${R.y + 4} Q${R.x + R.w / 2} ${R.y - 8} ${R.x + R.w} ${R.y + 10} L${R.x + R.w} ${R.y + R.h} Q${R.x + R.w / 2} ${R.y + R.h - 6} ${R.x} ${R.y + L.h + 6} Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+      ${edges(L.x, 1)}${edges(R.x + R.w, -1)}
+      <path d="M720 44 L720 824" stroke="${INK.lacquer}" stroke-width="5"/>
+      <path d="M708 50 L708 818 M732 50 L732 818" stroke="${INK.vellum}" stroke-width="10" opacity="0.6"/>
+      <path d="M690 54 L690 816 M750 54 L750 816" stroke="${INK.vellum}" stroke-width="6" opacity="0.35"/>
+      <path d="M118 118 L662 118 M118 124 L662 124" stroke="${INK.oxblood}" stroke-width="1.5"/>
+      <rect x="784" y="78" width="214" height="214" fill="${INK.lapis}" stroke="${INK.gilt}" stroke-width="6"/>
+      <rect x="772" y="66" width="238" height="238" fill="none" stroke="${INK.oxblood}" stroke-width="2"/>
+      ${[[772, 66], [1010, 66], [772, 304], [1010, 304]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}
+      <path d="${vine(891, 185, 238, 238)}" fill="none" stroke="${INK.verdigris}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M690 840 L690 896 L672 884 L654 896 L654 840 Z" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="2"/>
+      <path d="M748 840 L748 892 L730 880 L712 892 L712 840 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>
+      <path d="M1376 806 L1418 772 L1418 850 L1380 870 Z" fill="${INK.oxblood}" opacity="0"/>
+    </svg>`;
+  const entries = WARES.map((ware) => `<li class="gr-entry${ware === PACT ? ' focus' : ''}">
+      ${ware === PACT ? MANICULE : ''}
+      <span class="gr-art">${ware.art}</span>
+      <span class="gr-text"><b>${ware.name}</b><small>${ware.kind}${ware.rarity ? ` · ${ware.rarity}` : ''} · <i>${ware.where}</i></small></span>
+      <span class="gr-leader" aria-hidden="true"></span>
+      ${sum(ware.price)}
+    </li>`).join('');
+  return `<div class="mk-stage grimoire">
+      ${scene}
+      <nav class="tabs">${['Bag <b>12</b>', 'Relics <b>3</b>', 'Studies'].map((label, i) => `<button type="button" class="tab t${i}"><span>${label}</span></button>`).join('')}</nav>
+      <section class="leaf">
+        <h2 class="leaf-title">Of Curiosities, and what they cost</h2>
+        <ol class="gr-entries">${entries}</ol>
+      </section>
+      <span class="folio-art">${PACT.art}</span>
+      <div class="margin-keeper">${trader()}</div>
+      <p class="banderole">Read it twice. It is only written once.</p>
+      ${reading(PACT, 'folio', false)}
+      <aside class="folio-measure">
+        <p class="eyebrow-s">Of the Measure to come: ${NEXT.measure}</p>
+        <p class="folio-head">${NEXT.heading}</p>
+        ${marks('inline-marks')}
+        ${key('Inspect', 'small')}
+      </aside>
+      <div class="grimoire-bar">
+        <div class="purse-s">${coinStack(PURSE, 11)}<p>${sum(PURSE, 'big')}<span>in your purse</span></p></div>
+        <span class="street-gap"></span>
+        ${key(`Turn the page ${sum(2)}`)}
+        ${key(`Close the book: Measure ${NEXT.measure}`, 'gilt')}
+      </div>
+    </div>`;
+}
+
+/* ───────────── VIII. The Alembic ───────────── */
+
+function alembic(): string {
+  const r = rand(103);
+  const BENCH = 640;
+  let blocks = '';
+  for (let row = 0; row < 12; row++) {
+    const y = row * 56;
+    for (let x = -40 + (row % 2) * 60; x < W; x += 120) blocks += `<path d="${roughPoly([{ x: x + 3, y: y + 3 }, { x: x + 117, y: y + 3 }, { x: x + 117, y: y + 53 }, { x: x + 3, y: y + 53 }], r, 1.4)}"/>`;
+  }
+  let bricks = '';
+  for (let row = 0; row < 10; row++) {
+    const y = 330 + row * 31;
+    for (let x = 30 + (row % 2) * 26; x < 180; x += 52) bricks += `<rect x="${x}" y="${y}" width="${Math.min(50, 186 - x)}" height="29"/>`;
+  }
+  type Flask = { ware: Ware; x: number; shape: 'round' | 'cone' | 'gourd'; size: number; focus?: boolean };
+  const flasks: Flask[] = [
+    { ware: PEARL, x: 260, shape: 'round', size: 50 },
+    { ware: GOLDEN, x: 370, shape: 'cone', size: 52 },
+    { ware: PACT, x: 510, shape: 'round', size: 76, focus: true },
+    { ware: ROYAL, x: 650, shape: 'gourd', size: 48 },
+    { ware: CROOKED, x: 760, shape: 'round', size: 50 },
+    { ware: CULL, x: 870, shape: 'cone', size: 52 },
+  ];
+  const flaskOf = (f: Flask) => {
+    const s = f.size;
+    if (f.shape === 'cone') {
+      const top = BENCH - s * 2.3;
+      return { neck: top - 44, mid: BENCH - s * 0.85, d: `M${f.x - 11} ${top - 44} L${f.x - 11} ${top} L${f.x - s} ${BENCH - 4} Q${f.x - s} ${BENCH} ${f.x - s + 6} ${BENCH} L${f.x + s - 6} ${BENCH} Q${f.x + s} ${BENCH} ${f.x + s} ${BENCH - 4} L${f.x + 11} ${top} L${f.x + 11} ${top - 44} Z` };
+    }
+    if (f.shape === 'gourd') {
+      const cy = BENCH - s;
+      const cy2 = cy - s * 1.25;
+      return { neck: cy2 - s * 0.55 - 40, mid: cy, d: `M${f.x - 10} ${pt(cy2 - s * 0.55 - 40)} L${f.x - 10} ${pt(cy2 - s * 0.5)} A${s * 0.6} ${s * 0.6} 0 0 0 ${f.x - 14} ${pt(cy - s * 0.9)} A${s} ${s} 0 1 0 ${f.x + 14} ${pt(cy - s * 0.9)} A${s * 0.6} ${s * 0.6} 0 0 0 ${f.x + 10} ${pt(cy2 - s * 0.5)} L${f.x + 10} ${pt(cy2 - s * 0.55 - 40)} Z` };
+    }
+    const cy = BENCH - s;
+    const neckW = f.focus ? 16 : 11;
+    const neckTop = cy - s - (f.focus ? 70 : 54);
+    return { neck: neckTop, mid: cy, d: `M${f.x - neckW} ${neckTop} L${f.x - neckW} ${pt(cy - Math.sqrt(s * s - neckW * neckW))} A${s} ${s} 0 1 0 ${f.x + neckW} ${pt(cy - Math.sqrt(s * s - neckW * neckW))} L${f.x + neckW} ${neckTop} Z` };
+  };
+  const shapes = flasks.map((f) => ({ f, ...flaskOf(f) }));
+  const MAIN = 318;
+  const glass = shapes.map(({ f, d, neck }) => `<path d="M${f.x} ${MAIN} L${f.x} ${neck - 6}" stroke="${INK.lacquer}" stroke-width="9"/><path d="M${f.x} ${MAIN} L${f.x} ${neck - 6}" stroke="${INK.bone}" stroke-width="4"/>
+      <path d="M${f.x - 3} ${neck + 8} q3 8 6 0 q-1 -6 -3 -10 q-2 4 -3 10 Z" fill="${INK.lapis}"/>
+      <path d="${d}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3.5"/>
+      <path d="M${f.x - f.size * 0.55} ${BENCH - f.size * (f.shape === 'cone' ? 0.5 : 0.35)} Q${f.x} ${BENCH - f.size * (f.shape === 'cone' ? 0.62 : 0.5)} ${f.x + f.size * 0.55} ${BENCH - f.size * (f.shape === 'cone' ? 0.5 : 0.35)}" fill="none" stroke="${f.focus ? INK.gilt : INK.verdigris}" stroke-width="3" opacity="0.8"/>
+      <rect x="${f.x - (f.focus ? 20 : 15)}" y="${neck - 14}" width="${f.focus ? 40 : 30}" height="16" rx="3" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2.5"/>`).join('');
+  const flames = `<path d="M66 628 Q60 590 82 566 Q80 590 96 600 Q94 560 118 540 Q118 580 134 590 Q140 572 150 566 Q158 600 148 628 Z" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="2.5"/>
+      <path d="M84 628 Q82 604 96 590 Q98 606 108 612 Q110 588 124 576 Q124 604 132 628 Z" fill="${INK.gilt}"/>`;
+  const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <rect width="${W}" height="${H}" fill="${INK.umber}"/>
+      <g fill="none" stroke="${INK.lacquer}" stroke-width="2" opacity="0.45">${blocks}</g>
+      <path d="M280 112 L1080 112" stroke="${INK.lacquer}" stroke-width="12"/>
+      <path d="M280 108 L1080 108" stroke="${INK.brass}" stroke-width="4"/>
+      ${[[620, 66, 30, 40, INK.verdigris], [664, 74, 24, 32, INK.oxblood], [920, 58, 34, 48, INK.lapis], [968, 72, 22, 34, INK.vellum], [1010, 64, 28, 42, INK.verdigris]].map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${c}" stroke="${INK.lacquer}" stroke-width="2.5"/><rect x="${(x as number) + 4}" y="${(y as number) - 8}" width="${(w as number) - 8}" height="9" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}
+      <path d="M744 112 q-6 40 6 70 M760 112 q8 34 -4 66 M776 112 q-2 44 8 60" stroke="${INK.verdigris}" stroke-width="3" fill="none"/>
+      <path d="M742 182 l-6 10 M752 178 l8 8 M784 172 l-8 9" stroke="${INK.verdigris}" stroke-width="3"/>
+      <path d="M22 330 Q108 270 194 330 L194 ${BENCH} L22 ${BENCH} Z" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <g fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="2">${bricks}</g>
+      <path d="M60 ${BENCH} L60 560 Q108 512 156 560 L156 ${BENCH} Z" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="3"/>
+      ${flames}
+      <path d="M108 300 m-46 0 a46 40 0 1 0 92 0 a46 40 0 1 0 -92 0" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <path d="M90 262 L88 214 Q108 190 128 214 L126 262 Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <path d="M118 222 Q200 230 232 ${MAIN}" fill="none" stroke="${INK.lacquer}" stroke-width="12"/>
+      <path d="M118 222 Q200 230 232 ${MAIN}" fill="none" stroke="${INK.brass}" stroke-width="6"/>
+      <path d="M226 ${MAIN} L${flasks[flasks.length - 1].x + 24} ${MAIN}" stroke="${INK.lacquer}" stroke-width="13" stroke-linecap="round"/>
+      <path d="M226 ${MAIN} L${flasks[flasks.length - 1].x + 24} ${MAIN}" stroke="${INK.bone}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M232 ${MAIN} L${flasks[flasks.length - 1].x + 18} ${MAIN}" stroke="${INK.lapis}" stroke-width="2" stroke-dasharray="10 14"/>
+      ${glass}
+      <rect x="0" y="${BENCH}" width="${W}" height="24" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <rect x="0" y="${BENCH + 24}" width="${W}" height="70" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="4"/>
+      <path d="${hatch(0, BENCH + 24, W, 70, 0, 8, r, 0.8)}" stroke="${INK.lacquer}" stroke-width="1" opacity="0.4" clip-path="url(#apron)"/>
+      <clipPath id="apron"><rect x="0" y="${BENCH + 24}" width="${W}" height="70"/></clipPath>
+      <rect x="0" y="${BENCH + 94}" width="${W}" height="${H - BENCH - 94}" fill="${INK.lacquer}"/>
+      <path d="M40 ${BENCH + 94} L40 ${H} M1060 ${BENCH + 94} L1060 ${H} M1400 ${BENCH + 94} L1400 ${H}" stroke="${INK.umber}" stroke-width="22"/>
+      <rect x="926" y="${BENCH - 12}" width="186" height="14" rx="4" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
+    </svg>`;
+  const front = `<svg class="scene front" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <path d="M940 ${BENCH - 12} L940 470 Q940 380 1019 380 Q1098 380 1098 470 L1098 ${BENCH - 12}" fill="none" stroke="${INK.lacquer}" stroke-width="4"/>
+      <path d="M956 ${BENCH - 30} L956 474 Q958 404 1010 396" fill="none" stroke="${INK.bone}" stroke-width="4" opacity="0.6"/>
+      <circle cx="1019" cy="372" r="9" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+    </svg>`;
+  const wares = shapes.map(({ f, mid }) => `<div class="flask${f.focus ? ' focus' : ''}" style="left:${f.x}px;top:${pt(mid)}px"><span class="flask-art">${f.ware.art}</span></div>
+      <p class="flask-label${f.focus ? ' focus' : ''}" style="left:${f.x}px"><b>${f.ware.name}</b>${sum(f.ware.price)}</p>`).join('');
+  return `<div class="mk-stage alembic">
+      ${scene}
+      ${wares}
+      <div class="homunculus">${trader()}</div>
+      ${front}
+      <p class="speech-s alembic-speech">Gently. Everything in here was something else once.</p>
+      <aside class="formula">
+        <p class="eyebrow-s">To prepare Measure ${NEXT.measure}</p>
+        <p class="eph-title">${NEXT.heading}</p>
+        ${marks()}
+        ${key('Inspect', 'small')}
+      </aside>
+      ${reading(PACT, 'recipe')}
+      <div class="alembic-bar">
+        <div class="purse-s">${coinStack(PURSE, 11)}<p>${sum(PURSE, 'big')}<span>in your purse</span></p></div>
+        <nav class="carry">${key('Bag <b>12</b>', 'small')}${key('Relics <b>3</b>', 'small')}${key('Studies', 'small')}</nav>
+        <span class="street-gap"></span>
+        ${key(`Stoke the furnace ${sum(2)}`)}
+        ${key(`Decant, and on to Measure ${NEXT.measure}`, 'gilt')}
+      </div>
+    </div>`;
+}
+
+const CONCEPTS: Record<string, () => string> = { orrery, window: shopWindow, spread, automaton, souk, seance, grimoire, alembic };
 const chosen = new URLSearchParams(location.search).get('c') ?? 'orrery';
 const host = document.querySelector('#concepts') as HTMLElement;
 host.innerHTML = (CONCEPTS[chosen] ?? orrery)();
