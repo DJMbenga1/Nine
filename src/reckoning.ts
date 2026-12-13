@@ -287,7 +287,8 @@ export function reckon(result: ActionResult): Beat[] {
     return from == null ? null : forgotten ? 1 : from;
   };
   if (score && score.mills.length > 0) {
-    const count = score.mills.length;
+    // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
+    const count = score.mills.filter((mill) => mill.formation === 'double').length;
     for (const mill of score.mills) {
       const names = formationName(mill.formation, count);
       const touches = mill.parts.map(touchOf);
@@ -354,7 +355,7 @@ export function reckon(result: ActionResult): Beat[] {
         points: toBig(award.exact ?? award.points),
         road: BigInt(award.road),
         rising: award.retention > 100,
-        relics: award.road > 0 ? [...resonant, 'the-long-road'] : resonant,
+        relics: [...resonant, ...(award.road > 0 ? ['the-long-road' as const] : []), ...(award.half ? [award.half] : [])],
       });
     }
 

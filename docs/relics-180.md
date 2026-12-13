@@ -2,7 +2,9 @@
 
 The pool now holds 51 Common, 63 Uncommon, 49 Rare and 17 Legendary relics. Each of the thirty additions changes a rule rather than adding points to one. Common relics reward a behavior. Uncommon relics encourage a strategy. Rare relics enable a build. Legendary relics rewrite a rule.
 
-Seventeen of them can help in the first Measure, so they joined the keepsake pool. It now holds 36 Uncommon, 33 Rare and 12 Legendary relics; under the default balance (Playtest 6) its fifteen quiet keepsakes stay in the Workshop, which leaves 29, 27 and 10. None of the seventeen is quiet. The keepsake rarity roll (65/30/5) is unchanged. An old seed can draw a different keepsake within the same tier. No relic can be sold: none of these adds a way to.
+Sixteen of them can help in the first Measure, so they joined the keepsake pool. It now holds 36 Uncommon, 33 Rare and 11 Legendary relics. The Crooked Rule would help most of all, and that is why it is not a keepsake (see Tuning).
+
+Under the default balance (Playtest 6), keepsakes that rarely change the first two Measures stay in the Workshop. Seven of the sixteen join the fifteen already left out, for the reasons Playtest 6 gives: The Unfinished Work and The Broken Chain wait on a slide that breaks a mill, The Invisible Thread on resonance, and The Scraped Leaf, The Unclosed Door, The Second Sun and The Chromatic Testament on something that seldom happens so early (a line scored in two colors, a reason to play past the target, an Auspice that can act twice, three colors in a row). Each read +0% to +7% in Measures I to III. That leaves 27 Uncommon, 23 Rare and 8 Legendary keepsakes. The Retort, The Lodestone, The Procession, The Open Book and The Great Transmutation also read +0% there, but they are tools a person can use from the first action and the lab's practitioner does not use them, so they stay in the pool. Under any other balance all sixteen can open an Attempt. The keepsake rarity roll (65/30/5) is unchanged. An old seed can draw a different keepsake within the same tier. No relic can be sold: none of these adds a way to.
 
 ## The thirty
 
@@ -33,17 +35,17 @@ Seventeen of them can help in the first Measure, so they joined the keepsake poo
 | The Unclosed Door | Rare | $10 | Reaching the target completes the Measure but no longer ends it. Play on until you end it or your actions run out. |
 | The Invisible Thread | Legendary | $15 | Standing mills of the same ordinary color carry resonance to one another as if they shared a stone. |
 | The Living Board | Legendary | $15 | When you complete a Measure, choose a standing mill. Its 3 stones begin the next Measure on their points instead of in the bag. |
-| The Empty Seat | Legendary | $15 | Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half. |
+| The Empty Seat | Legendary | $15 | Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half, by resonance too. |
 | The Alchemical Marriage | Legendary | $15 | In a direct mill of 3 different natures, each stone also uses the scoring effects of every inscription in that mill. |
 | The Inverted World | Legendary | $15 | Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores again. |
-| The Crooked Rule | Legendary | $15 | Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action, and it scores half. |
+| The Crooked Rule | Legendary | $15 | Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action. A crooked mill scores half, by resonance too, earns no practice and is never part of a Double Mill. |
 | The Great Transmutation | Legendary | $15 | When you form a mill of an ordinary color, you may turn 1 neighboring stone of another ordinary color to the mill's color until the Measure ends. |
 
-The keepsake starters are The Unfinished Work, The Cartographer, The Open Book, The Broken Chain, The Retort, The Second Sun, The Chromatic Testament, The Lodestone, The Scraped Leaf, The Procession, The Sacrificial Altar, The Unclosed Door, The Invisible Thread, The Empty Seat, The Inverted World, The Crooked Rule and The Great Transmutation.
+The keepsake starters are The Unfinished Work, The Cartographer, The Open Book, The Broken Chain, The Retort, The Second Sun, The Chromatic Testament, The Lodestone, The Scraped Leaf, The Procession, The Sacrificial Altar, The Unclosed Door, The Invisible Thread, The Empty Seat, The Inverted World and The Great Transmutation.
 
 ## How they fit the rules
 
-- **Geometry.** The Crooked Rule adds every bent line (two grooves meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, Isolation, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
+- **Geometry.** The Crooked Rule adds every bent line (two grooves meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring or a Double Mill: a crooked mill formed beside a straight one is named as if it formed alone, and the straight mills count only one another. A crooked mill earns no practice. A crooked or empty-seat mill that receives resonance scores half of it, as it scores half of everything; the pulse it passes on is not halved, and the reckoning shows the relic beside that line. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, Isolation, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
 - **Events.** The Inverted World, The Sacrificial Altar and The Great Transmutation score as events. They spend no action and no tenure, they count as one scoring action, and each line they name scores exactly once. A mill a transmutation forms cannot offer another transmutation, and an event's mills offer no Burin copy. The stones The Chromatic Testament scores again never start a run of their own.
 - **Restrictions.** Every new move obeys the same entry rules as a placement or a slide: Seals, Sealed Points, Binding, Color Lock, Stained Glass, Discord, Severance and the Omens that fix the stones. The Inverted World is refused, with the reason and the offending points shown, if any stone would break a hard restriction on its new point. The Living Board's mill only stands if the next Measure allows all three stones on their points; otherwise they go back to the bag. Under The Hollow none of them answer.
 - **No duplicates, no loops.** Every once-a-Measure use is recorded in the Measure's memory (`RoundMemory.used`). The Living Board takes its stones out of the bag before the bag is drawn. The Retort's stone joins the hand, which may go over its size until a stone is played. A transmuted stone takes its own color back when the Measure ends.
@@ -55,43 +57,69 @@ A tray hangs below the board while a relic can act. It holds The Silver Purse (w
 
 ## Tuning
 
-The balance lab's relic trial grants each relic before Measure I to the newcomer practitioner (one action ahead, naive purchases) and compares the score with and without it on the same seeds, playing every action. Three relics came out far above everything else of their rarity, so their strength was lowered and every mechanic kept:
+The balance lab's relic trial grants each relic before Measure I to the newcomer practitioner, who plays one action ahead and shops naively. It compares the score with and without the relic on the same seeds, playing every action. The figures below are from the default balance, Playtest 6, with 48 seeds; "I–III" and "V–IX" are the score with the relic divided by the score without, in those Measures.
 
-| Relic | Change | I–III before → after | V–IX before → after |
+Run over all 180 relics, most of the thirty sit inside their rarity's range: The Copper Nail is 5th of 51 Common relics, The Cartographer 3rd of 63 Uncommon, The Sacrificial Altar 5th and The Scraped Leaf 10th of 49 Rare. Three came out far above everything of their rarity, so their strength or limits were lowered and every mechanic kept:
+
+| Relic | Change | I–III | V–IX |
 | --- | --- | ---: | ---: |
-| The Crooked Rule | Crooked mills score half (shown as "The Crooked Rule ×½" on the reckoning sheet) | +219% → +146% | +199% → +138% |
-| The Empty Seat | Empty-seat mills score half ("The Empty Seat ×½") | +174% → +83% | +134% → +55% |
-| The Copper Nail | +10 base value instead of +20 | +8% → +7% | +70% → +33% |
+| The Copper Nail | +10 base value instead of +20 | +8% → +11% | +70% → +23% |
+| The Empty Seat | Empty-seat mills score half ("The Empty Seat ×½"), then half of the resonance they receive too | +174% → +53% → +37% | +134% → +104% → +68% |
+| The Crooked Rule | See below | +219% → +111% | +199% → +107% |
 
-"Before" is from 24 seeds and "after" from 48. The audit also found that four corners of one color under The Empty Seat earned a Perfect Ring with four stones; a ring now needs a stone on every point.
+The first figure of each is from the first trial, under Playtest 5 with 24 seeds; the later ones are under Playtest 6 with 48.
 
-For comparison, from the same 48 seeds: Timekeeper +35% / +129%, Colorblind +49% / +51%, Trinity +48% / +46% (Legendary), The Grand Design +70% / +38% (Rare), Master Mason +44% / +20% (Common). The Crooked Rule is now level with Timekeeper late and the strongest legendary early. It is the one to watch in playtests, and its next lever is how often it is offered. The Empty Seat sits with Colorblind and Trinity, The Palimpsest (+0% / +47%) with The Grand Design, and The Copper Nail with Master Mason.
+**The Crooked Rule** took four steps, because halving its mills alone barely moved it (+171% / +210% under Playtest 6). In Measure I the points it added came mostly from elsewhere. A placement that formed a straight mill and a crooked one at once was a Double Mill: 14,109 points over 48 seeds against 320 without the relic. Standing crooked mills multiplied resonance, and every extra mill earned practice, so mastery rose far faster and the late Measures compounded it. So now:
+
+1. A crooked mill scores half ("The Crooked Rule ×½").
+2. A crooked mill that receives resonance scores half of it. The pulse it passes on is not halved, so it still joins resonance as the rule promises.
+3. A crooked mill is never part of a Double Mill: it is named as if it formed alone, and straight mills formed with it count only one another.
+4. A crooked mill earns no practice.
+
+That brings it to +111% / +107%. It is still the strongest legendary in Measures I to III, so it is no longer a keepsake: it can only be bought, never held from the first action. Late it is level with the strongest legendaries. It remains the one to watch in playtests, and its next lever is how often it is offered.
+
+For comparison, from the same 48 seeds:
+
+| Relic | Rarity | I–III | V–IX |
+| --- | --- | ---: | ---: |
+| Colorblind | Legendary | +47% | +77% |
+| Timekeeper | Legendary | +45% | +67% |
+| Trinity | Legendary | +51% | +50% |
+| The Accompanist | Rare | +52% | +71% |
+| Gambler | Rare | +69% | +66% |
+| Isolation | Uncommon | +50% | +52% |
+| The Pendulum | Uncommon | +64% | +45% |
+| Common Man | Common | +32% | +41% |
 
 The rest of the trial, at 48 seeds:
 
 | Relic | I–III | V–IX |
 | --- | ---: | ---: |
-| The Living Board | +17% | +26% |
-| The Cartographer | +23% | +24% |
-| The Tallow Candle | +14% | +19% |
-| The Sacrificial Altar | +9% | +17% |
-| The Worn Sandal | +20% | +14% |
-| The Ashen Coin | +9% | +12% |
-| The Inverted World | +8% | +6% |
-| The Black Key | +0% | +4% |
-| The Wax Seal | +0% | +3% |
-| The Unfinished Work | +0% | +2% |
-| The Broken Circle | +7% | −1% |
-| The Open Book | −6% | −2% |
+| The Sacrificial Altar | +20% | +49% |
+| The Cartographer | +32% | +45% |
+| The Scraped Leaf | +6% | +38% |
+| The Living Board | +20% | +26% |
+| The Broken Chain | +7% | +19% |
+| The Inverted World | +14% | +18% |
+| The Tallow Candle | +19% | +17% |
+| The Ashen Coin | +13% | +11% |
+| The Black Key | +0% | +10% |
+| The Worn Sandal | +19% | +10% |
+| The Wax Seal | +0% | +8% |
+| The Chromatic Testament | +0% | +1% |
+| The Unfinished Work | +0% | +1% |
+| The Second Sun | +0% | +1% |
+| The Procession | +0% | +1% |
+| The Open Book | +0% | −5% |
 
-The other twelve read +0%. A zero here means the trial cannot see the relic, not that it is weak. The trial plays with the target at zero and every Measure held open, so money relics (The Overflowing Chalice, The Silver Purse) and The Unclosed Door never act. It also has no challenges, so The Black Key and The Ashen Coin rarely meet an Affliction, and its practitioner buys no natures, inscriptions or engravings for The Alchemical Marriage, The Copper Crucible, The Self-Cutting Burin or The Wandering Sigil to use. The one-action practitioner does not plan the three-color runs, Auspice lines, exchanges, processions or transmutations the others need. The Open Book's small negative is the practitioner's own ordering. With 48 seeds, differences of about ten points either way are noise.
+The other eleven read +0%. A zero here means the trial cannot see the relic, not that it is weak. The trial plays with the target at zero and every Measure held open, so money relics (The Overflowing Chalice, The Silver Purse) and The Unclosed Door never act. It has no challenges either, so The Black Key and The Ashen Coin rarely meet an Affliction. Its practitioner buys no natures, inscriptions or engravings for The Alchemical Marriage, The Copper Crucible, The Self-Cutting Burin or The Wandering Sigil to use. The one-action practitioner does not plan three-color runs, Auspice lines, processions or transmutations, and it never uses The Retort. It does weigh The Lodestone's exchanges, but in 40 seeds its play left two stones of a color beside an odd one only seven times, so there was almost nothing to exchange. The Open Book's small negative is the practitioner's own ordering. With 48 seeds, differences of about ten points either way are noise, and the late column moves by more than that between runs.
 
 ## The practitioners
 
 The scripted practitioners in `scripts/balance/bots.ts` now use most of the new relics:
 
 - The Lodestone's exchange and The Procession are ordinary candidate actions, weighed like any other.
-- Between actions (`useRelics`), they lift the first Affliction with The Black Key, take a Burin copy, take the transmutation that scores most, and score again at The Sacrificial Altar whenever it pays.
+- Between actions (`useRelics`), they lift the first Affliction with The Black Key, take a Burin copy, take a transmutation when one scores at once (the one that scores most), and score again at The Sacrificial Altar whenever it pays.
 - They turn The Inverted World when it scores at least a third of what is left to the target, or when two actions or fewer remain.
 - They order The Open Book's pages by how well each stone fits the board.
 - They buy an action with The Silver Purse on the last action while short of the target.
@@ -112,4 +140,4 @@ Two relics were renamed so that no name means two things. The Broken Chain (id `
 - Scoring: `src/game/scoring.ts` (crooked and seat lines, the thread, the Nail, the Sandal, the Testament, The Scraped Leaf, the Marriage, The Broken Chain).
 - Abilities, previews and the Workshop relics: `src/game/game.ts`, in the section "relic abilities".
 - The tray, tips and Workshop keys: `src/relictray.ts`, drawn in `src/view.ts` and wired in `src/main.ts`.
-- Tests: `tests/relics-180.test.ts` has one test for every relic, plus tests for the inversion on all six boards, crooked lines on all six boards, how the rewritten rules meet the others, and previews.
+- Tests: `tests/relics-180.test.ts` has one test for every relic, plus tests for the inversion on all six boards, crooked lines on all six boards, the limits on crooked and empty-seat mills (no Double Mill, no practice, half resonance), how the rewritten rules meet the others, and previews.

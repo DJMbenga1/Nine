@@ -1110,6 +1110,8 @@ export interface ResonanceAward {
   path: number[];
   /** The last hop crossed The Invisible Thread, between mills that share no stone. */
   thread?: boolean;
+  /** The recipient is a crooked or empty-seat mill, which scores half: the award is halved. */
+  half?: 'the-crooked-rule' | 'the-empty-seat';
   /** Retention used on the last hop, in percentage points. */
   retention: number;
   position: number;

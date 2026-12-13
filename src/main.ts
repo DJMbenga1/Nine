@@ -2139,7 +2139,7 @@ function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
   const fresh = at.result.score?.mills.map((mill) => mill.millId) ?? [beat.millId];
   switch (beat.formation) {
     case 'double':
-      view.figure('double', fresh);
+      view.figure('double', at.result.score?.mills.filter((mill) => mill.formation === 'double').map((mill) => mill.millId) ?? fresh);
       return;
     case 'linked': {
       const line = at.board.mills[beat.millId];

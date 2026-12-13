@@ -200,7 +200,7 @@ export const KEEPSAKES: readonly RelicId[] = [
   'the-unfinished-work', 'the-cartographer', 'the-open-book', 'the-broken-circle', 'the-retort',
   'the-second-sun', 'the-chromatic-testament', 'the-lodestone', 'the-palimpsest', 'the-procession',
   'the-sacrificial-altar', 'the-unclosed-door', 'the-invisible-thread', 'the-empty-seat',
-  'the-inverted-world', 'the-crooked-rule', 'the-great-transmutation',
+  'the-inverted-world', 'the-great-transmutation',
 ];
 
 export function drawKeepsake(seed: number): RelicId {

@@ -204,12 +204,14 @@ const STANDARD_NATURES: readonly { rarity: Rarity; weight: number }[] = [
  * pool; every one is still offered in the Workshop.
  */
 const QUIET_KEEPSAKES: readonly RelicId[] = [
-  // Uncommon: 7 of 31.
+  // Uncommon: 9 of 36.
   'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'understudy', 'springboard',
-  // Rare: 6 of 26.
+  'the-unfinished-work', 'the-broken-circle',
+  // Rare: 10 of 33.
   'the-kaleidoscope', 'the-limners-brush', 'the-chromatic-funeral', 'ouroboric-echo', 'amplifier', 'revolving-door',
-  // Legendary: 2 of 7.
-  'last-rites', 'perpetuity',
+  'the-palimpsest', 'the-unclosed-door', 'the-second-sun', 'the-chromatic-testament',
+  // Legendary: 3 of 11.
+  'last-rites', 'perpetuity', 'the-invisible-thread',
 ];
 
 /**

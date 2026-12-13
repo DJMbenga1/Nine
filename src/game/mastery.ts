@@ -102,7 +102,8 @@ export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>
 export function completionsOf(score: ActionScore | null | undefined): { id: FormationId; count: number }[] {
   if (!score) return [];
   const counts = new Map<FormationId, number>();
-  for (const mill of score.mills) counts.set(mill.formation, 1);
+  // The Crooked Rule: a crooked mill earns no practice.
+  for (const mill of score.mills) if (!mill.crooked) counts.set(mill.formation, 1);
   for (const award of score.achievements) counts.set(award.id, (counts.get(award.id) ?? 0) + 1);
   return FORMATION_IDS.filter((id) => counts.has(id)).map((id) => ({ id, count: counts.get(id) ?? 0 }));
 }

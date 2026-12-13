@@ -410,7 +410,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (query.only != null) eligible = eligible.filter((id) => id === query.only);
   else if (rules.division && eligible.length >= 2) eligible = [strongest(query, eligible)];
   const suppressed = fresh.filter((id) => !eligible.includes(id) && !held.includes(id));
-  const double = eligible.length >= 2;
+  // A crooked mill never counts toward a Double Mill: it is named as if it formed alone, and the
+  // straight mills beside it count only one another.
+  const together = eligible.filter((id) => !isCrooked(geometry, id));
+  const double = together.length >= 2;
   const occupied = query.board.reduce((count, stone) => count + (stone ? 1 : 0), 0);
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];
@@ -456,10 +459,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
-    const { formation, linked, joins, leaves } = classifyMill(millId, eligible, already, shape);
+    const bent = isCrooked(geometry, millId);
+    const { formation, linked, joins, leaves } = classifyMill(millId, bent ? [millId] : together, already, shape);
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
-    const activated = activateMill(query, millId, line, stones, color, formation, double, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
+    const activated = activateMill(query, millId, line, stones, color, formation, double && !bent, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
       encore, wed, sandal: sandalSpent,
     });
     const peers = peersOf(query, line);
@@ -472,9 +476,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     const bonus = bonusOf(query, formation, rosetta);
-    if (bonus !== 0) flats.push({ label: formationName(formation, eligible.length), amount: bonus });
+    if (bonus !== 0) flats.push({ label: formationName(formation, together.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
-    const multipliers = multiplierList(query, peers, line, occupied, double, reformed, alone, poised, formation, wilds, collection.length, color);
+    const multipliers = multiplierList(query, peers, line, occupied, double && !bent, reformed, alone, poised, formation, wilds, collection.length, color);
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
       const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, GAMBLER_ODDS);
@@ -503,7 +507,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     // The formation's breakthrough multiplies the whole line, stones and bonus alike: once for each
     // line, a Double Mill's included. It is read first, as the formation's own beat.
     const secret = breakthroughOf(query, formation);
-    if (secret > 1) multipliers.unshift({ label: `${breakthroughLabel(formation, eligible.length)} ×${secret}`, factor: secret, breakthrough: formation });
+    if (secret > 1) multipliers.unshift({ label: `${breakthroughLabel(formation, together.length)} ×${secret}`, factor: secret, breakthrough: formation });
     const parts = activated.parts;
     const stoneExact = parts.reduce((sum, part) => sum + toBig(part.exact ?? part.amount), 0n);
     settleThresholds(flats, multipliers, stoneExact);
@@ -2204,7 +2208,10 @@ function propagate(
     }
     path.reverse();
     const color = lineColor(query, millId, geometry) ?? 'red';
-    const packed = pack(hop.points);
+    // A crooked or empty-seat mill scores half, and that includes what it scores by resonance. The pulse
+    // it passes on is not halved: only its own award.
+    const half = isCrooked(geometry, millId) ? 'the-crooked-rule' as const : (query.seats ?? []).includes(millId) ? 'the-empty-seat' as const : null;
+    const packed = pack(half ? halve(hop.points) : hop.points);
     const depth = distance.get(millId) ?? path.length - 1;
     awards.push({
       millId,
@@ -2221,6 +2228,7 @@ function propagate(
       road: road ? depth * 60 : 0,
       color,
       ...(hop.thread ? { thread: true } : {}),
+      ...(half ? { half } : {}),
     });
   }
   return awards;

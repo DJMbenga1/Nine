@@ -579,6 +579,74 @@ describe('legendary relics rewrite a rule', () => {
     expect(previewPlace(lay(run(), { 1: 'red', 7: 'red' }, ['red']), 0, 0)?.mills ?? []).toHaveLength(0);
   });
 
+  it('The Crooked Rule: a crooked mill is never part of a Double Mill and earns no practice', () => {
+    const base = run('the-crooked-rule');
+    const geometry = playGeometry(base);
+    const straight = boardOf(base.boardId).mills.length;
+    // A point where a straight line and a crooked one meet and nothing else: both form at once.
+    let checked = 0;
+    for (let s = 0; s < straight && checked < 3; s++) {
+      for (let k = straight; k < geometry.mills.length && checked < 3; k++) {
+        const shared = geometry.mills[s].filter((pos) => geometry.mills[k].includes(pos));
+        if (shared.length !== 1) continue;
+        const at = shared[0];
+        const board: Record<number, Color> = {};
+        for (const pos of [...geometry.mills[s], ...geometry.mills[k]]) if (pos !== at) board[pos] = 'red';
+        const laid = lay(base, board, ['red']);
+        // Standing lines as The Crooked Rule reads the board, bent ones included.
+        const state = { ...laid, completedMills: completeMillIds(laid.board, laid.engravings, geometry) };
+        if (state.completedMills.length) continue;
+        const result = placeStone(state, 0, at);
+        const mills = result.score?.mills ?? [];
+        if (!mills.some((mill) => mill.millId === s) || !mills.some((mill) => mill.crooked)) continue;
+        checked += 1;
+        expect(mills.every((mill) => mill.formation !== 'double')).toBe(true);
+        expect(result.score?.double).toBe(false);
+        expect(mills.flatMap((mill) => mill.flats).some((flat) => /Double Mill|Triple Mill/.test(flat.label))).toBe(false);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    // A crooked mill alone teaches nothing; a straight one still earns its practice.
+    const bent = placeStone(lay(base, { 1: 'red', 7: 'red' }, ['red']), 0, 0);
+    expect(bent.score?.mills.some((mill) => mill.crooked)).toBe(true);
+    expect(bent.practice ?? []).toEqual([]);
+    const plain = placeStone(lay(base, { 0: 'red', 1: 'red' }, ['red']), 0, 2);
+    expect((plain.practice ?? []).map((gain) => gain.id)).toContain('simple');
+  });
+
+  it('The Crooked Rule and The Empty Seat: a bent or gapped mill scores half of its resonance too', () => {
+    const base = run('the-crooked-rule');
+    const geometry = playGeometry(base);
+    const straight = boardOf(base.boardId).mills.length;
+    let found = false;
+    for (let s = 0; s < straight && !found; s++) {
+      for (let k = straight; k < geometry.mills.length && !found; k++) {
+        const shared = geometry.mills[s].filter((pos) => geometry.mills[k].includes(pos));
+        if (shared.length !== 1) continue;
+        const at = geometry.mills[s].find((pos) => !geometry.mills[k].includes(pos))!;
+        const board: Record<number, Color> = {};
+        for (const pos of [...geometry.mills[s], ...geometry.mills[k]]) if (pos !== at) board[pos] = 'red';
+        const laid = lay(base, board, ['red']);
+        const state = { ...laid, completedMills: completeMillIds(laid.board, laid.engravings, geometry) };
+        if (!state.completedMills.includes(k)) continue;
+        const result = placeStone(state, 0, at);
+        const source = result.score?.mills.find((mill) => mill.millId === s);
+        const award = result.score?.resonance.find((entry) => entry.millId === k && entry.sourceId === s && entry.distance === 1);
+        if (!source || !award || award.conductor || award.amethyst || award.seal) continue;
+        found = true;
+        expect(award.half).toBe('the-crooked-rule');
+        const pulse = BigInt(source.exact ?? source.total);
+        const full = (pulse * BigInt(award.retention)) / 100n;
+        expect(BigInt(award.exact ?? award.points)).toBe(full / 2n);
+        // A straight mill that receives is paid in full.
+        for (const other of result.score?.resonance ?? []) {
+          if (other.millId < straight) expect(other.half).toBeUndefined();
+        }
+      }
+    }
+    expect(found).toBe(true);
+  });
+
   it('The Great Transmutation turns a neighbor to the mill\'s color; what that forms scores, once', () => {
     let state = lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 4: 'red', 9: 'green' }, ['red']);
     state = placeStone(state, 0, 2).state;

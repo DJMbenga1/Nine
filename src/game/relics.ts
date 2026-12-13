@@ -1072,7 +1072,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-empty-seat',
     name: 'The Empty Seat',
     rarity: 'legendary',
-    effect: 'Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half.',
+    effect: 'Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half, by resonance too.',
   },
   'the-alchemical-marriage': {
     id: 'the-alchemical-marriage',
@@ -1090,7 +1090,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-crooked-rule',
     name: 'The Crooked Rule',
     rarity: 'legendary',
-    effect: 'Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action, and it scores half.',
+    effect: 'Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action. A crooked mill scores half, by resonance too, earns no practice and is never part of a Double Mill.',
   },
   'the-great-transmutation': {
     id: 'the-great-transmutation',
