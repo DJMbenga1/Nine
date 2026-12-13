@@ -5,8 +5,8 @@ import type { Tier } from './strain';
  * The score: what the music plays, bar by bar. This file has no page and no sound. It only writes the
  * notes; `src/music.ts` plays them in the game's own voices.
  *
- * Everything grows from one tune: the Hearth Song, one of the songs of the Magi, nine bars long, one to
- * each night of the rite (docs/lore.md). The study hears it whole on the music box. At the table each
+ * Everything grows from one tune: the Hearth Song, which the schools say the Magi sang at the fire
+ * temple, nine bars long, one to each night of the rite (docs/lore.md). The study hears it whole on the music box. At the table each
  * Measure carries its own bar of it as a motif, worked over the chords and now and then quoted with the
  * phrase around it; the Ninth plays the whole song, and the closing record plays it again in the
  * practitioner's own device. Up the stair the Shopkeeper has a tune of his own, in a lilting six-eight.
@@ -253,7 +253,7 @@ interface Manner {
   mirror?: boolean;
   /** The Prism: every note split in two, slightly apart. */
   chorus?: boolean;
-  /** The Carillon: every third note wakes the whole peal. The Order of the Ninth Gate cast its bells. */
+  /** The Carillon: every third note wakes the whole peal. Its bells are tuned to Pythagoras's ratios. */
   peal?: boolean;
   /** The Astrolabe: long notes ring a harmonic far above. */
   sparkle?: boolean;
