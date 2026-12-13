@@ -126,3 +126,17 @@ def gong(f, v, rng, dur=9.0):
 
 def hz(midi):
     return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+def finish_layers(targets, layers, ranges, length, loop_end, tail, ir, preview, game_name):
+    """As finish, but the parts are grouped into layers the game can bring in and out: layers is
+    {layer: [labels]}, ranges {layer: (gain when calm, gain when tense)}."""
+    by_label = {}
+    for label, audio, target, wet in targets:
+        gain = 10 ** ((target - level(audio)) / 20)
+        by_label[label] = (audio, gain, wet)
+        print(f'  {label:10s} gain {gain:.3f}')
+    groups = {layer: [by_label[label] for label in labels] for layer, labels in layers.items()}
+    assert sorted(sum(layers.values(), [])) == sorted(by_label), 'every part belongs to exactly one layer'
+    mk.master_layers(groups, ranges, loop_end, tail, ir, game_name, preview)
+    print(f'loop {loop_end:.3f} s, file {length:.1f} s')

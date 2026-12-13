@@ -1465,6 +1465,8 @@ async function playAction(result: ActionResult) {
     session.hurryHint = !brief() && (lengthOf(beats) >= 10 || level >= STAGED);
   }
 
+  // The music draws back a little while a scoring action is reckoned, further for the very largest.
+  if (score && score.mills.length > 0) music.duck(level >= 5 ? 0.55 : 0.75);
   // What the action taught is said once it has resolved, after the counter (below).
   for (const beat of beats) if (beat.kind !== 'mastery') await playBeat(beat, at);
   // A staged action's last line has been read: its standing figures give way.
@@ -1497,6 +1499,7 @@ async function playAction(result: ActionResult) {
   // The counter has been taking the points in as they arrived; it is let finish, or, played briefly or
   // hurried, rolled once from wherever it stood. Either way it ends on the exact score.
   await settleCounter(at.cursor, !!result.outcome);
+  music.duck(1);
   if (at.cursor !== settled) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
   if (taught) await playMastery(taught);
@@ -1543,6 +1546,7 @@ function settleAction(result: ActionResult, before?: number) {
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   paceLevel = 2;
+  music.duck(1);
   session.hurry = false;
   session.hurryHint = false;
   session.snap = null;
@@ -2483,12 +2487,32 @@ function paint() {
 }
 
 /**
- * The music follows the practitioner: the study's piece in the study and its pages, the Shopkeeper's once the
- * Workshop is in view (not while the record of the Measure just kept still lies over the table), the lament
- * on a lost Attempt. The table, a won Attempt and the prelude have none.
+ * The music follows the practitioner: the study's piece in the study and its pages, the table's at the table
+ * (under an Omen, its darker twin), the Shopkeeper's once the Workshop is in view (not while the record of the
+ * Measure just kept still lies over the table), the lament on a lost Attempt. A won Attempt and the prelude have
+ * none. The table's drums follow how tense the Measure is.
  */
 function followMusic() {
   music.scene(musicScene());
+  music.intensity(tension());
+}
+
+/**
+ * How tense the Measure is, for the table's drums: nothing while it is easy, rising as the actions run out
+ * short of the target, and raised throughout by the strain of a build that has the board stirring. A Measure
+ * kept is at ease again.
+ */
+function tension(): number {
+  const game = session.game;
+  if (!game || session.screen !== 'play' || game.phase !== 'playing') return 0;
+  const target = toBig(game.targetExact || game.target);
+  const score = toBig(game.scoreExact || game.score);
+  if (target <= 0n || score >= target) return 0;
+  const short = 1 - Math.min(1, ratio(score, target));
+  const spent = Math.min(1, Math.max(0, 1 - game.actions / Math.max(1, startingActions(game))));
+  const pressure = Math.min(1, 1.7 * short * spent ** 1.5);
+  const stir = (strainOf(game, session.strainOverride).tier / 4) * 0.5;
+  return 1 - (1 - pressure) * (1 - stir);
 }
 
 function musicScene(): MusicScene | null {

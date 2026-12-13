@@ -302,3 +302,67 @@ class Human:
 
     def pick(self, seq):
         return seq[int(self.rng.integers(len(seq)))]
+
+
+def lufs_of(wav):
+    """Integrated loudness and true peak of a file, as ffmpeg's loudnorm measures them."""
+    import json
+    probe = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', wav, '-af', 'loudnorm=print_format=json', '-f', 'null', '-'],
+                           check=True, capture_output=True, text=True).stderr
+    m = json.loads(probe[probe.rindex('{'):probe.rindex('}') + 1])
+    return float(m['input_i']), float(m['input_tp'])
+
+
+def master_layers(layers, ranges, loop_end, tail, ir, name, preview, lufs=-18.0, quality=5):
+    """A piece for the game as layers that play together and sum to the whole: layers is {layer: [(audio, gain,
+    wet), ...]}. Each layer takes its own share of the room, and all of them the same overall gain, set so the
+    whole, every layer at full, sits at `lufs`. There is no compressor here: it would act on each layer alone
+    differently from the whole. Writes game/<name>-<layer>.mp3 and game/<name>.json, a preview of the whole, and
+    a second preview whose layers follow a made-up Measure (calm, growing tense, easing) by `ranges`, the
+    {layer: (gain when calm, gain when tense)} the game uses."""
+    import json
+    length = loop_end + tail
+    n = int(length * SR)
+    fo = int(min(1.5, tail * 0.4) * SR)
+    stems = {}
+    for layer, parts in layers.items():
+        dry = np.zeros((n, 2))
+        send = np.zeros((n, 2))
+        for audio, gain, wet in parts:
+            m = min(n, len(audio))
+            dry[:m] += audio[:m] * gain
+            send[:m] += audio[:m] * gain * wet
+        mix = filt(dry + reverb(send, ir), 'high', 32)
+        mix[-fo:] *= (np.cos(np.linspace(0, np.pi / 2, fo)) ** 2)[:, None]
+        stems[layer] = mix
+    whole = sum(stems.values())
+    raw = os.path.join(WORK, f'layers-{name}-whole.wav')
+    sf.write(raw, whole.astype(np.float32), SR, subtype='FLOAT')
+    measured, peak = lufs_of(raw)
+    gain_db = min(lufs - measured, -1.5 - peak)
+    gain = 10 ** (gain_db / 20)
+    out_dir = os.path.join(HERE, 'game')
+    os.makedirs(out_dir, exist_ok=True)
+    for layer, mix in stems.items():
+        wav = os.path.join(WORK, f'layers-{name}-{layer}.wav')
+        sf.write(wav, (mix * gain).astype(np.float32), SR, subtype='FLOAT')
+        mp3 = os.path.join(out_dir, f'{name}-{layer}.mp3')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-codec:a', 'libmp3lame', '-q:a', str(quality), mp3], check=True)
+        print(f'  {name}-{layer}.mp3 {os.path.getsize(mp3) / 1e6:.2f} MB')
+    with open(os.path.join(out_dir, f'{name}.json'), 'w') as f:
+        json.dump({'loopStart': 0.0, 'loopEnd': round(loop_end, 4), 'length': round(length, 4), 'layers': list(stems),
+                   'ranges': ranges}, f)
+    previews = os.path.join(HERE, 'out')
+    os.makedirs(previews, exist_ok=True)
+    t = np.arange(n) / SR
+    # A made-up Measure for the second preview: calm for a quarter, growing tense to three fifths, then easing.
+    tension = np.interp(t, [0, loop_end * 0.25, loop_end * 0.6, loop_end * 0.8, length], [0, 0, 1, 1, 0.3])
+    for label, mix in (('', whole), ('-dynamic', sum(stems[k] * (ranges[k][0] + (ranges[k][1] - ranges[k][0]) * tension)[:, None]
+                                                      for k in stems))):
+        wav = os.path.join(previews, f'{preview}{label}.wav')
+        out = mix * gain
+        out[-int(3 * SR):] *= np.linspace(1, 0, int(3 * SR))[:, None] ** 1.5
+        sf.write(wav, out.astype(np.float32), SR, subtype='FLOAT')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', '192k',
+                        wav[:-4] + '.mp3'], check=True)
+    print(name, f'{measured:.1f} LUFS before, gain {gain_db:+.1f} dB')
