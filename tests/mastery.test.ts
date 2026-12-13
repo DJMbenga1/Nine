@@ -51,7 +51,7 @@ import { toBig } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import { inventoryReport, rollBays, studyPrice, warePrice } from '../src/game/workshop';
 import { STUDY_TAGS } from '../src/game/tags';
-import type { ActionResult, ActionScore, BoardId, Color, EngravingId, FormationId, GameState, OmenId, Stone, StudyKind } from '../src/game/types';
+import type { ActionResult, ActionScore, BoardId, Color, EngravingId, FormationId, GameState, OmenId, Stone, StudyKind, SynergyTag } from '../src/game/types';
 import { stone } from './helpers';
 
 /* ───────────── fixtures ───────────── */
@@ -676,7 +676,7 @@ describe('the study bay', () => {
       p.studied.bridge = 2;
       p.breakthroughs.bridge = 1;
     });
-    const tag = Object.keys(STUDY_TAGS.bridge)[0];
+    const tag = Object.keys(STUDY_TAGS.bridge)[0] as SynergyTag;
     expect(buildSignals(developed)[tag] ?? 0).toBeGreaterThan(plain[tag] ?? 0);
   });
 });
