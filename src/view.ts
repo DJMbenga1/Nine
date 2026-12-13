@@ -432,8 +432,8 @@ export interface Forecast {
 export interface Tally {
   /** Roll the figure to a new value over `ms`. */
   roll(from: bigint, to: bigint, ms: number): Promise<void>;
-  /** Stamp a multiplier beside the figure. */
-  stamp(text: string, index: number, size: number): void;
+  /** Stamp a multiplier beside the figure. `life` is how long the stamp stays, in milliseconds. */
+  stamp(text: string, index: number, size: number, life?: number): void;
   /** Let it go: it rises and fades. */
   release(tone: string, life?: number): void;
 }
@@ -445,6 +445,11 @@ export interface View {
   roll(shown: string): void;
   /** A figure or word over the board. `life` is how long it stays, in milliseconds. */
   floatAt(x: number, y: number, text: string, tone: string, life?: number): void;
+  /**
+   * Clear the board's figures for what comes next: each fades out quickly. `only` limits it to figures
+   * that match a selector. Tags, pegs, coins and summaries stay, because they say what was kept.
+   */
+  fade(only?: string): void;
   /** Musical notes escaping the grille. */
   notes(kind: NoteKind, count: number): void;
   /** The board jolts in its brass frame, or with `whole` the entire case. 0 is a nudge, 1 is a slam. */
@@ -1836,7 +1841,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const standing = model ? standingMills(model, geometry) : [];
     hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
     if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
-    if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade);
+    if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
     const bridge = root.querySelector('#bridge') as HTMLElement | null;
     if (bridge && hit.chain >= 2) {
       bridge.hidden = false;
@@ -1999,12 +2004,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** "×5", stamped over the dial, louder as the chain grows. */
-  function callout(chain: number, milestone: string | null, grade: Grade) {
+  /**
+   * The callout stands high on the board, where a line along the top has its figures. When the line
+   * that rang is up there, and none is down where the callout would go instead, it stands low.
+   */
+  function calloutLow(mills: number[]): boolean {
+    const ys = mills.filter((id) => id < geometry.mills.length).map((id) => millCenter(id, geometry).y);
+    return ys.some((y) => y > 12 && y < 40) && !ys.some((y) => y > 62 && y < 88);
+  }
+
+  function callout(chain: number, milestone: string | null, grade: Grade, low: boolean) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
     layer.querySelectorAll('.hit').forEach((old) => old.remove());
     const el = document.createElement('div');
-    el.className = `hit g${grade}${milestone ? ' milestone' : ''}`;
+    el.className = `hit g${grade}${milestone ? ' milestone' : ''}${low ? ' low' : ''}`;
     el.innerHTML = `<span class="hit-word">crescendo</span><b>${chain}</b><span class="hit-unit">notes</span>${milestone ? `<em>${milestone}</em>` : ''}`;
     el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
     layer.appendChild(el);
@@ -2731,6 +2745,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.setTimeout(() => el.remove(), life);
   }
 
+  /** Figures that say what was kept rather than what was scored: they stay until they go of themselves. */
+  const KEPT_FLOATS = '.growth, .action, .mastery, .mastery-up, .practice, .purse, .coin, .summary, .wild, .ash';
+
+  function fade(only?: string) {
+    const layer = root.querySelector('.floats');
+    if (!layer) return;
+    const still = prefersStill();
+    for (const el of layer.querySelectorAll<HTMLElement>('.float')) {
+      if (el.classList.contains('fading') || el.matches(KEPT_FLOATS) || (only && !el.matches(only))) continue;
+      el.classList.add('fading');
+      if (still) {
+        el.remove();
+        continue;
+      }
+      // Over whatever its own animation is doing: from the opacity it has now, to nothing.
+      const out = el.animate([{ opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      out.onfinish = () => el.remove();
+    }
+  }
+
   function notes(kind: NoteKind, count: number) {
     const grille = root.querySelector('#grille');
     if (!grille) return;
@@ -3167,7 +3201,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           frame = requestAnimationFrame(step);
         });
       },
-      stamp(text: string, index: number, size: number) {
+      stamp(text: string, index: number, size: number, life = 1400) {
         if (!layer) return;
         const mark = document.createElement('span');
         mark.className = `float mult stamped s${Math.min(4, Math.max(1, size))}`;
@@ -3176,9 +3210,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const side = index % 2 === 0 ? -1 : 1;
         mark.style.left = `${Math.max(8, Math.min(92, x + side * (6 + Math.min(3, size) * 1.5)))}%`;
         mark.style.top = `${Math.max(6, y - 8 - Math.floor(index / 2) * 5)}%`;
-        mark.style.setProperty('--life', '1400ms');
+        mark.style.setProperty('--life', `${life}ms`);
         layer.appendChild(mark);
-        window.setTimeout(() => mark.remove(), 1400);
+        window.setTimeout(() => mark.remove(), life);
       },
       release(next: string, life = 900) {
         cancelAnimationFrame(frame);
@@ -3286,7 +3320,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
-    cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
