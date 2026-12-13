@@ -1496,7 +1496,7 @@ async function playAction(result: ActionResult) {
       mastery: { ...result.state.mastery },
     };
   }
-  settleAction(result);
+  settleAction(result, prior?.actions);
   // A line now two compatible stones and an open point: traced faintly, with a quiet harmonic.
   if (!score?.mills.length && result.motion.kind !== 'discard' && result.motion.to != null && session.game?.phase === 'playing') {
     const forming = formingLines(session.game, result.motion.to);
@@ -1508,7 +1508,8 @@ async function playAction(result: ActionResult) {
 }
 
 /** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
-function settleAction(result: ActionResult) {
+/** `before` is how many actions the Measure had before this one: the last-action sound plays on the step down to one. */
+function settleAction(result: ActionResult, before?: number) {
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   session.hurry = false;
@@ -1544,6 +1545,10 @@ function settleAction(result: ActionResult) {
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
+  // One action left, as control comes back: the last peg, once. Not when the action ended the Measure,
+  // and not again until the count has risen and come back down.
+  const game = session.game;
+  if (game?.phase === 'playing' && session.screen === 'play' && game.actions === 1 && (before ?? 0) > 1) later(() => { if (!session.animating) sound.lastAction(); }, 120);
   if (result.replayed) {
     sound.reveal('legendary', 2);
     view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);

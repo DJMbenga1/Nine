@@ -592,6 +592,8 @@ export interface Sounds {
   board(index: number): void;
   /** A device set down at the preparation: its case on the table, the catch, and one note from inside. */
   device(index: number): void;
+  /** One action left in the Measure: the last peg, and two low notes settling home. Heard once, never an alarm. */
+  lastAction(): void;
   /** Steps on the stair between the study and the Workshop. */
   stair(up: boolean): void;
   /** Leaving the Workshop: the latch, and the bell over the door swinging behind. */
@@ -1156,6 +1158,17 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, 0, 92 * weight, 0.13);
         noise(ctx, 0, 0.07, 0.09, 'lowpass', 520 * weight, 300, 0.8);
         for (let i = 0; i < 3; i++) noise(ctx, 0.05 + i * (0.035 + Math.random() * 0.02), 0.01, 0.035, 'bandpass', 1700 + i * 260, 1500, 3);
+      });
+    },
+    lastAction() {
+      play((ctx) => {
+        // The last peg drops into its hole, softer and heavier than the rest; then two low tines, a fifth
+        // apart, fall to the home note and are let die. A close, not a warning bell: quiet enough to pass
+        // under the table's own sounds, and played only once as the last action comes round.
+        thunk(ctx, 0, 165 * vary(0.02), 0.05);
+        noise(ctx, 0, 0.03, 0.035, 'bandpass', 900 * vary(0.04), 650, 2);
+        tine(ctx, pitch(4, -1), 0.1, { gain: 0.028, decay: 0.9 });
+        tine(ctx, pitch(0, -1), 0.36, { gain: 0.032, decay: 1.7, sag: -6 });
       });
     },
     device(index) {
