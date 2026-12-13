@@ -239,7 +239,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'black-sun': omen({
     id: 'black-sun',
     tier: 'final',
-    name: 'The Sleeper Turns',
+    name: 'The Black Sun',
     effect: 'Every nature\'s ability is inactive. Every stone still scores its base value, and still has its inscriptions and its nature.',
     affects: ['Every nature\'s ability'],
     observation: 'At first I believed the stones had been exchanged. Their markings were unchanged. Under Wrenhaven the Sleeper turned over, and they were not themselves until it settled.',
@@ -272,7 +272,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'great-forgetting': omen({
     id: 'great-forgetting',
     tier: 'final',
-    name: 'The Lead Box',
+    name: 'The Great Forgetting',
     effect: 'Every formation bonus is inactive, at every level: no Simple, Double, Linked, Restoration, Exchange or Bridge bonus or penalty, no Spectrum, Equilibrium or Perfect Ring points, no breakthrough, and nothing that grows with mastery. Mills still score their stones, and each formation you score still earns practice.',
     affects: ['Formations', 'Mastery'],
     observation: 'I knew the names of the figures. I could no longer remember why they mattered. That is how the song was lost the first time.',

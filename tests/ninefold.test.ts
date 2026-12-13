@@ -227,7 +227,7 @@ describe('Exchange', () => {
     expect(moveStone(severed, 1, 9)).toMatchObject({ ok: false, reason: 'severed' });
   });
 
-  it('respects scoring suppression: The Slack Water halves it, The Lead Box removes its bonus', () => {
+  it('respects scoring suppression: The Slack Water halves it, The Great Forgetting removes its bonus', () => {
     const still = score(slid, move, ['stillness']);
     expect(still.mills[0].formation).toBe('exchange');
     expect(still.mills[0].penalties).toContain('The Slack Water ×½');
@@ -414,7 +414,7 @@ describe('Equilibrium', () => {
   it('keeps its own lifecycle under the Omens', () => {
     // The One Bell and The Unmended Net name other achievements; Equilibrium is untouched.
     expect(score(apart, { previousCompleted: [0, 6] }, ['unison', 'broken-circle']).achievements.map((award) => award.id)).toEqual(['equilibrium']);
-    // The Lead Box: earned, and spent, for nothing.
+    // The Great Forgetting: earned, and spent, for nothing.
     expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
     // The Slipped Wheels reads level I whatever was studied.
     expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(75);

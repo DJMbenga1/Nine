@@ -343,7 +343,7 @@ export type Severity = 'minor' | 'moderate' | 'severe' | 'final' | 'endless';
  * the practitioner's collection, relics, engravings or mastery.
  */
 export interface Suppression {
-  /** The Sleeper Turns: no innate ability fires. Identity is unchanged. */
+  /** The Black Sun: no innate ability fires. Identity is unchanged. */
   innate: boolean;
   /** The Pale Stone: this one innate type is silent. */
   pale: IntrinsicId | null;
@@ -361,7 +361,7 @@ export interface Suppression {
   waning: boolean;
   /** The Last Candle, The Wrong Lullaby: no explicit additional stone activation. */
   retriggers: boolean;
-  /** The Lead Box removes every formation bonus; The Slipped Wheels treats mastery as level 1. */
+  /** The Great Forgetting removes every formation bonus; The Slipped Wheels treats mastery as level 1. */
   formations: 'forgotten' | 'level-one' | null;
   /** The One Bell: Spectrum is not a scoring event. */
   spectrum: boolean;
@@ -541,7 +541,7 @@ export interface RoundMemory {
   bargain: boolean;
   /**
    * This Measure's discards, in order: the stone and its own color when it was discarded. A history,
-   * not the pile: nothing removes an entry, so stones the Drowned Hymnal returned are still remembered.
+   * not the pile: nothing removes an entry, so stones the Phoenix returned are still remembered.
    * Missing on older states: none yet.
    */
   discards?: DiscardRecord[];
@@ -551,7 +551,7 @@ export interface RoundMemory {
   pawned?: number;
   /** Mercy's Kaleidoscope has paid this Measure. */
   kaleidoscope?: boolean;
-  /** The Drowned Hymnal has risen this Measure. */
+  /** The Phoenix has risen this Measure. */
   phoenix?: boolean;
   /**
    * Stones The Limner's Brush made wild, until each is played, discarded or the Measure ends. Kept
@@ -1129,7 +1129,7 @@ export interface ActionResult {
   cracked?: number[];
   /** What a discard did, in the order it resolved. Present on every successful discard. */
   discard?: DiscardOutcome;
-  /** The Drowned Hymnal rose at the end of this action. */
+  /** The Phoenix rose at the end of this action. */
   phoenix?: PhoenixRise;
   /** Practice the action's formations earned, and any level reached. Applies from the next action. */
   practice?: PracticeGain[];
@@ -1164,11 +1164,11 @@ export interface DiscardOutcome {
   relics: RelicId[];
   /** Distinct ordinary colors discarded this Measure, this one included. */
   colors: OrdinaryColor[];
-  /** Stones in the discard pile once the discard resolved, before any Drowned Hymnal. */
+  /** Stones in the discard pile once the discard resolved, before any Phoenix. */
   pile: number;
 }
 
-/** The Drowned Hymnal: the discard pile returned to the bag, shuffled, each stone growing. */
+/** The Phoenix: the discard pile returned to the bag, shuffled, each stone growing. */
 export interface PhoenixRise {
   returned: string[];
   /** Base value each returned stone gained. */

@@ -291,7 +291,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-kaleidoscope': 'Mercy Marrow\'s kaleidoscope. Turned slowly, it shows the same three colors in an order no one has seen before, and she counted every one.',
   'the-curator': 'A cataloguer\'s frame from the library. The curator would look at two pieces against the lamp before choosing either. He has not sent for it in some weeks.',
   'the-limners-brush': 'An illuminator\'s brush from Prudence Marrow\'s bench in the Bindery. The color on its tip has never been named.',
-  'the-phoenix': 'A hymnal that came up in a diver\'s net with every tune still legible. The song went into the sea in a lead box, and it was sung again all the same.',
+  'the-phoenix': 'Cast in a gilt that warms in the hand. Its maker called it "the returning", for the song that went into the sea in a lead box and was sung again all the same.',
   'the-inkwell': 'From a clerk\'s desk at the custom house. It has never been refilled, and it has never run dry.',
   'the-undertaker': 'A stoker\'s shovel with a name punched into the blade, too worn to read. Whatever it moved, it moved gently.',
   'the-chromatic-funeral': 'Three ribbons from a mourning brooch, one color for each thing that had passed. They were put away together in 1840.',

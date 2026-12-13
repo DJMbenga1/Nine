@@ -728,9 +728,9 @@ describe('Greater Omens', () => {
     expect(score(prism, {}, ['erasure']).mills).toHaveLength(0);
   });
 
-  it('The Unread Marks with Ash\'s Three Rings scores a Prism-cut line of three colors as a line of Ash\'s Three Rings (0.11 fix: this threw)', () => {
+  it('The Unread Marks with Trinity scores a Prism-cut line of three colors as a Trinity line (0.11 fix: this threw)', () => {
     // With inscriptions silent the Prism stone keeps its own color, so red, blue and green stand as a
-    // Ash's Three Rings line. The scorer used to read the Prism cut as wild again and find no winning color.
+    // Trinity line. The scorer used to read the Prism cut as wild again and find no winning color.
     const line: [number, Stone][] = [[0, { ...red('a'), type: 'prism' }], [1, blue('b')], [2, { ...red('c'), color: 'green' }]];
     const scored = score(line, { relics: ['trinity'] }, ['erasure']);
     expect(scored.mills).toHaveLength(1);
@@ -810,7 +810,7 @@ describe('Greater Omens', () => {
 describe('Final Omens', () => {
   const voidLine: [number, Stone][] = [[0, red('v', 10, { intrinsic: 'void' })], [1, red('b')], [2, red('c')]];
 
-  it('The Sleeper Turns silences every nature', () => {
+  it('The Black Sun silences every nature', () => {
     expect(score(voidLine).mills[0].total).toBe(50);
     expect(score(voidLine, {}, ['black-sun']).mills[0].total).toBe(30);
   });
@@ -831,7 +831,7 @@ describe('Final Omens', () => {
     expect(score(SIMPLE_LINE, { engravings: marked }, ['unwritten']).mills[0].total).toBe(30);
   });
 
-  it('The Lead Box removes formation bonuses at every level', () => {
+  it('The Great Forgetting removes formation bonuses at every level', () => {
     expect(score(SIMPLE_LINE, { scoredLines: [0] }, ['great-forgetting']).mills[0].total).toBe(30);
     expect(score(SIMPLE_LINE, { mastery: { simple: 4 } }, ['great-forgetting']).mills[0].total).toBe(30);
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);

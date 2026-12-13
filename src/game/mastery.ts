@@ -16,7 +16,7 @@
  * Resonance, the Returning Note, Hester Cole's Conch and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an
  * award an Omen forbids (The One Bell, The Unmended Net), completed nothing either. The Slipped Wheels
- * and The Lead Box change what a formation is worth, not whether it was made: it still earns
+ * and The Great Forgetting change what a formation is worth, not whether it was made: it still earns
  * its practice.
  *
  * Studies add levels (one, or three for an Advanced Study) and relics may grant them; neither touches

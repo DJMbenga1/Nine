@@ -157,7 +157,7 @@ export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist
 export interface FreeBeat { kind: 'free'; relics: RelicId[] }
 /** The Limner's Brush made the drawn stone wild. */
 export interface BrushBeat { kind: 'brushed'; stoneId: string; slot: number; relics: RelicId[] }
-/** The Drowned Hymnal returned the discard pile to the bag. */
+/** The Phoenix returned the discard pile to the bag. */
 /** Auspices the action woke, shown at their points before the lines score. */
 export interface AuspiceBeat { kind: 'auspice'; boons: AuspiceBoon[]; relics: RelicId[] }
 export interface PhoenixBeat { kind: 'phoenix'; returned: string[]; amount: number; relics: RelicId[] }
@@ -476,7 +476,7 @@ export function reckon(result: ActionResult): Beat[] {
 
 /**
  * A discard's beats, in the order it resolved: its cost, the discarded stone's relics, the drawn
- * stone's relics, then actions given back. The Drowned Hymnal follows, from `reckon`. A plain discard has
+ * stone's relics, then actions given back. The Phoenix follows, from `reckon`. A plain discard has
  * none. The drawn stone is named only by its slot: the beats never say what was drawn.
  */
 function discardBeats(result: ActionResult): Beat[] {

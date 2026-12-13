@@ -579,10 +579,10 @@ export function temporaryWilds(state: GameState, board: readonly (Stone | null)[
  *   8. Colors and refunds: Mercy's Kaleidoscope, once.
  *   9. Money is paid.
  *  10. Tenure ticks and the Measure settles (`steps` + 1: Instability turns), free discards included.
- *  11. The bag is replenished: The Drowned Hymnal (`afterDraw`).
+ *  11. The bag is replenished: The Phoenix (`afterDraw`).
  *  12. The Measure is kept or lost (`conclude`), after every refund.
  *
- * Nothing here can loop: The Gull Row Basket, Mercy's Kaleidoscope and The Drowned Hymnal fire once a Measure, The
+ * Nothing here can loop: The Gull Row Basket, Mercy's Kaleidoscope and The Phoenix fire once a Measure, The
  * The Pawn Ticket pays at most $4 a Measure, and every discard still needs an action left.
  */
 export function discardStone(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult {
@@ -763,7 +763,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
 }
 
 /**
- * The end of an action's draw. The Drowned Hymnal rises the first time in a Measure that the bag is empty
+ * The end of an action's draw. The Phoenix rises the first time in a Measure that the bag is empty
  * while the discard pile holds a stone: the pile is shuffled on the Attempt's seeded stream and
  * becomes the bag, each stone keeping its identity and gaining +5 base value for good.
  */
@@ -1560,7 +1560,7 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = fadeGhosts(state, settleEmbers(next, score));
-  // The bag is replenished once Embers have gone back: a Warming Pan return keeps The Drowned Hymnal waiting.
+  // The bag is replenished once Embers have gone back: a Warming Pan return keeps The Phoenix waiting.
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };

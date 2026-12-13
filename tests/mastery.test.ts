@@ -398,7 +398,7 @@ describe('Omens and mastery', () => {
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
   });
 
-  it('removes every bonus and breakthrough under The Lead Box, and still teaches', () => {
+  it('removes every bonus and breakthrough under The Great Forgetting, and still teaches', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['great-forgetting']);
     expect(scored.mills.map((mill) => mill.total)).toEqual([30, 30]);
     const ring = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, ...owned }, ['great-forgetting']);
