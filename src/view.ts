@@ -102,8 +102,6 @@ export interface Model {
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
-  /** Settings offers a music volume only when there is music to hear. */
-  musicSupplied: boolean;
   /** How a scoring action is played out: Measured, Brisk or Immediate. */
   tempo: Tempo;
   /** A long action is playing out: a quiet line says it can be hurried. */
@@ -365,8 +363,8 @@ export interface Hooks {
   idle(): void;
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
-  /** A small sound the scene itself makes: the door bell, the Measure dial, a page of the Codex. */
-  cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware'): void;
+  /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
+  cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -1099,7 +1097,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
         ambience(false);
@@ -1481,6 +1479,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       lastWare = null;
       ambience(inDen);
+      hooks.cue(inDen ? 'climb' : 'descend');
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
       const still = prefersStill();
@@ -2643,7 +2642,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -3740,10 +3739,7 @@ function settingsControls(model: Model): string {
       <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
       <p class="setting-note">${note}</p>
     </div>`;
-  return `${model.musicSupplied ? slider('music', 'Music', 'Background music.') : `<div class="setting">
-      <span class="setting-label">Music</span>
-      <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
-    </div>`}
+  return `${slider('music', 'Music', 'The study, the table and the Workshop each have their own.')}
     ${slider('effects', 'Sound effects', 'Stones, strings, the bag, the Workshop.')}
     ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Silences music and effects together.')}
     <div class="setting">
