@@ -755,8 +755,8 @@ describe('Greater Omens', () => {
 
   it('The False Geometry reads every formation at level I', () => {
     const mastery = { simple: 3 };
-    // Simple at level III: 0 + 2 × 15.
-    expect(score(SIMPLE_LINE, { mastery }).mills[0].total).toBe(60);
+    // Simple at level III: 0 + 2 × 30.
+    expect(score(SIMPLE_LINE, { mastery }).mills[0].total).toBe(90);
     expect(score(SIMPLE_LINE, { mastery }, ['false-geometry']).mills[0].total).toBe(30);
   });
 
@@ -838,8 +838,8 @@ describe('Final Omens', () => {
     const forgotten = score(ring, { previousCompleted: [1, 2, 3] }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     // First Principles grows with Simple mastery, so it is silent too.
-    // Stones 30, Simple III 0 + 2 × 15, First Principles 20 × 3.
-    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 30 + 60);
+    // Stones 30, Simple III 0 + 2 × 30, First Principles 20 × 3.
+    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 60 + 60);
     expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }, ['great-forgetting']).mills[0].total).toBe(30);
   });
 

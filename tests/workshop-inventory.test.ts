@@ -381,7 +381,8 @@ describe('the practitioner’s leanings', () => {
     expect(leaned.double).toBeLessThan(0.45);
     const report = inventoryReport(leaning).pools.mastery;
     const strongest = report.reduce((best, row) => (row.multiplier > best.multiplier ? row : best));
-    expect(strongest.id).toBe('double');
+    // Rows name the study's kind first: "study double", "advanced double", "breakthrough double".
+    expect(strongest.id.split(' ')[1]).toBe('double');
     // Even leaning hard, every study still turns up.
     for (const id of FORMATION_IDS) expect(leaned.studies).toContain(id);
   });
@@ -494,7 +495,10 @@ describe('the developer’s report', () => {
     expect(report.influence).toBeCloseTo(0.6);
     expect(report.nextRestock).toBe(2);
     expect(report.bays).toHaveLength(4);
-    expect(report.pools.mastery.find((row) => row.id === 'double')!.multiplier).toBeGreaterThan(1);
+    expect(report.pools.mastery.find((row) => row.id === 'study double')!.multiplier).toBeGreaterThan(1);
+    // Double Mill IV is ready for its First Breakthrough; Linked Mill I is not.
+    expect(report.pools.mastery.some((row) => row.id === 'breakthrough double')).toBe(true);
+    expect(report.pools.mastery.some((row) => row.id === 'breakthrough linked')).toBe(false);
     expect(report.rejected).toContain('relic twin-crown: owned');
     // The same state still rolls the same case afterwards.
     expect(openInventory(state)).toEqual(openInventory(JSON.parse(frozen) as GameState));

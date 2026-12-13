@@ -137,8 +137,8 @@ describe('nine formations', () => {
     expect(formationBonus('exchange', 1)).toBe(50);
     expect(formationBonus('bridge', 1)).toBe(70);
     expect(formationBonus('equilibrium', 1)).toBe(75);
-    // (50 + 2 × 20), doubled by the Rosetta Stone.
-    expect(formationBonus('exchange', 3, true)).toBe(180);
+    // (50 + 2 × 65), doubled by the Rosetta Stone.
+    expect(formationBonus('exchange', 3, true)).toBe(360);
   });
 });
 
@@ -418,7 +418,8 @@ describe('Equilibrium', () => {
     expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
     // The False Geometry reads level I whatever was studied.
     expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(75);
-    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(125);
+    // 75 + 2 × 125.
+    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(325);
     // The Broken Serpent: a line formed again scores nothing, so nothing is awarded on it.
     expect(score(apart, { previousCompleted: [0, 6], scoredLines: [11] }, ['broken-serpent']).achievements).toEqual([]);
   });

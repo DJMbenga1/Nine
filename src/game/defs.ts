@@ -736,16 +736,18 @@ export interface FormationDef {
   name: string;
   shout: string;
   requirement: string;
-  /** Level 1 bonus. Double Mill is per scoring line. Spectrum, Equilibrium and Perfect Ring are flat awards. */
+  /** Level I bonus. Double Mill is per scoring line. Spectrum, Equilibrium and Perfect Ring are separate awards. */
   base: number;
-  /** Added for each mastery level above 1. */
+  /** Added for each mastery level above I. */
   perLevel: number;
+  /** Completions that raise mastery one level. The same at every level: mastery has no ceiling. */
+  practice: number;
 }
 
 /**
  * The nine formations, in the order the Ledger and the Codex keep them: three rows of three. The
  * first row is a line on its own or beside another, the second the craft of one action, the third the
- * board as a whole.
+ * board as a whole. The values are the first playtest's: they are kept for human playtesting.
  */
 export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
   simple: {
@@ -754,7 +756,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'SIMPLE MILL',
     requirement: 'Complete one new mill that stands alone.',
     base: 0,
-    perLevel: 15,
+    perLevel: 30,
+    practice: 5,
   },
   linked: {
     id: 'linked',
@@ -762,7 +765,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'LINKED MILL',
     requirement: 'Complete a new mill that shares a stone with a mill still standing.',
     base: 30,
-    perLevel: 20,
+    perLevel: 45,
+    practice: 4,
   },
   restoration: {
     id: 'restoration',
@@ -770,7 +774,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'RESTORATION',
     requirement: 'Break a mill that has already scored, then form it again.',
     base: 15,
-    perLevel: 15,
+    perLevel: 40,
+    practice: 4,
   },
   double: {
     id: 'double',
@@ -778,7 +783,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'DOUBLE MILL',
     requirement: 'Complete two mills with one action.',
     base: 50,
-    perLevel: 20,
+    perLevel: 50,
+    practice: 3,
   },
   exchange: {
     id: 'exchange',
@@ -786,7 +792,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'EXCHANGE',
     requirement: 'Move a stone out of a standing mill to complete a new mill elsewhere.',
     base: 50,
-    perLevel: 20,
+    perLevel: 65,
+    practice: 3,
   },
   bridge: {
     id: 'bridge',
@@ -794,7 +801,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'BRIDGE',
     requirement: 'Complete a new mill that joins two separate standing mills, sharing a different stone with each.',
     base: 70,
-    perLevel: 25,
+    perLevel: 80,
+    practice: 2,
   },
   spectrum: {
     id: 'spectrum',
@@ -802,7 +810,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'SPECTRUM',
     requirement: 'Have a red mill, a blue mill, and a green mill standing at once.',
     base: 150,
-    perLevel: 50,
+    perLevel: 200,
+    practice: 2,
   },
   equilibrium: {
     id: 'equilibrium',
@@ -810,7 +819,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'EQUILIBRIUM',
     requirement: 'Have three mills standing at once that share no stone.',
     base: 75,
-    perLevel: 25,
+    perLevel: 125,
+    practice: 2,
   },
   'perfect-ring': {
     id: 'perfect-ring',
@@ -818,7 +828,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'PERFECT RING',
     requirement: 'Complete all four sides of one square.',
     base: 300,
-    perLevel: 100,
+    perLevel: 350,
+    practice: 1,
   },
 };
 
@@ -844,6 +855,59 @@ export function formationBonus(id: FormationId, level: number, rosetta = false):
   const bonus = def.base + steps * def.perLevel;
   // The Rosetta Stone doubles a formation's bonus at every level. A penalty stays as it is.
   return rosetta && bonus > 0 ? bonus * 2 : bonus;
+}
+
+/** The board-wide formations: their bonus is a separate award, never a line's flat. */
+export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'equilibrium', 'perfect-ring'];
+
+/**
+ * Standard resonance retention for a line of this formation's mastery, before relics and engravings:
+ * 50%, and five points more for each level above I, up to 100%.
+ */
+export function standardRetention(level: number): number {
+  return Math.min(100, 50 + Math.max(0, Math.floor(level) - 1) * 5);
+}
+
+/** Levels a study-bay offer teaches. A breakthrough teaches none: it multiplies. */
+export const STUDY_LEVELS: Record<'study' | 'advanced', number> = { study: 1, advanced: 3 };
+
+/** What each kind of study costs. A breakthrough's price is its tier's (`BREAKTHROUGHS`). */
+export const STUDY_PRICES: Record<'study' | 'advanced', number> = { study: 4, advanced: 8 };
+
+/**
+ * How often the study bay holds each kind, relative to one another. A kind with nothing to offer (no
+ * formation ready for a breakthrough) gives its share to the others.
+ */
+export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 10 };
+
+export interface BreakthroughDef {
+  /** 1, 2 or 3. */
+  tier: number;
+  name: string;
+  /** Whole-mill multiplier for the formation, replacing the tier below. */
+  factor: number;
+  price: number;
+  /** Owned mastery the formation must have reached. */
+  level: number;
+}
+
+/** The three breakthroughs every formation can reach, in order. Unstudied, a formation scores ×1. */
+export const BREAKTHROUGHS: readonly BreakthroughDef[] = [
+  { tier: 1, name: 'First Breakthrough', factor: 2, price: 8, level: 3 },
+  { tier: 2, name: 'Second Breakthrough', factor: 3, price: 12, level: 5 },
+  { tier: 3, name: 'Third Breakthrough', factor: 4, price: 16, level: 7 },
+];
+
+/** A breakthrough tier's multiplier: ×1 unstudied, then ×2, ×3, ×4. */
+export function breakthroughFactor(tier: number): number {
+  if (!Number.isFinite(tier) || tier < 1) return 1;
+  return BREAKTHROUGHS[Math.min(BREAKTHROUGHS.length, Math.floor(tier)) - 1].factor;
+}
+
+/** The breakthrough a formation would buy next, or null once it holds the third. Says nothing of whether it is ready. */
+export function nextBreakthrough(tier: number): BreakthroughDef | null {
+  const held = Math.max(0, Math.floor(tier || 0));
+  return BREAKTHROUGHS[held] ?? null;
 }
 
 export function emptyFormationLevels(level: number): FormationLevels {
