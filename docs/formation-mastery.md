@@ -156,11 +156,12 @@ Setup:
 - Without the Workshop, still nobody keeps the Ninth.
 - `newcomer` still never does.
 - The losses still come late, in VI–IX.
-- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned here.
-- The options are:
+- Practitioners who shop well keep the Ninth about twice as often as before. That is a real easing at the top, and the brief asked not to retune difficulty without a discussion, so nothing was tuned at first.
+- The options were:
   - keep it;
   - raise the late targets (VII–IX) by about 10–15%;
   - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
+- After discussing it, the late targets were raised. That made Playtest 7, now the default (see below).
 
 **Caveats:**
 - The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.

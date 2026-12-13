@@ -253,6 +253,25 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     openingRedraw: true,
     quietKeepsakes: QUIET_KEEPSAKES,
   },
+  'playtest-7': {
+    label: 'Playtest 7',
+    note: 'Playtest 6 with Measures VI to IX a fifth higher, for formation mastery that now grows from practice and pays more a level (docs/formation-mastery.md).',
+    targets: [100, 200, 350, 620, 1000, 1900, 3100, 4300, 5000],
+    actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
+    hollowNinthTarget: 2050,
+    handSize: 4,
+    startingMoney: 4,
+    startingBags: LEAN_BAGS,
+    startingNatures: STANDARD_NATURES,
+    clearReward: { base: 6, cap: 3, step: 1 },
+    relicPrices: { common: 5, uncommon: 7, rare: 10, legendary: 15 },
+    relicOdds: {
+      first: { common: 50, uncommon: 30, rare: 15, legendary: 5 },
+      ninth: { common: 35, uncommon: 30, rare: 25, legendary: 10 },
+    },
+    openingRedraw: true,
+    quietKeepsakes: QUIET_KEEPSAKES,
+  },
   'playtest-2': {
     label: 'Playtest 2',
     note: 'Each target half again the last, from 100: a practitioner who never shops is out by about the Fifth, one who shops has a real Ninth to face.',
@@ -337,7 +356,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-6';
+export const DEFAULT_BALANCE = 'playtest-7';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
