@@ -3067,17 +3067,16 @@ body.debug-on .den-side { right: 276px; }
 @keyframes beam-idle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @keyframes beam-swing { 0% { transform: rotate(-12deg); } 40% { transform: rotate(9deg); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
 .instrument-art .gear { animation: turn 12s steps(24) infinite; }
-.instrument-art .gear.right { animation-direction: reverse; }
 .instrument-art .gear.heart { animation-duration: 20s; }
-.instrument-art .key { animation: key-wind 5s steps(5) infinite; }
+.instrument-art .wind-key { animation: key-wind 5s steps(5) infinite; }
 .awake .instrument-art .gear { animation-duration: 1.2s; }
-@keyframes key-wind { to { transform: rotate(360deg); } }
+@keyframes key-wind { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.28); } }
 .instrument-art .ray { animation: ray-idle 3.6s steps(3) infinite; }
 .instrument-art .ray.r2 { animation-delay: -1.2s; }
 .instrument-art .ray.r3 { animation-delay: -2.4s; }
 .awake .instrument-art .ray { animation: none; opacity: 1; }
 @keyframes ray-idle { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
-.awake .instrument-art .bead:not(.rest) { transform: translateX(calc(14px - var(--i) * 2px)); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--row) * 60ms); }
+.awake .instrument-art .bead:not(.rest) { transform: translateX(14px); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--row) * 60ms); }
 .instrument-art .bead { transition: transform 600ms ease; }
 
 /* ───────────── the cabinet: choosing a dial and an instrument ───────────── */

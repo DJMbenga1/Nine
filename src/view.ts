@@ -3267,7 +3267,7 @@ const INSTRUMENT_GIST: Record<InstrumentId, string> = {
   astrolabe: 'new lines, +10 each',
   carillon: 'third scoring action',
   balance: 'even colors pay',
-  automaton: '−2 actions, refunds',
+  automaton: '−1 action, refunds',
   prism: 'mills make wilds',
   reckoner: 'formations add +5',
 };
