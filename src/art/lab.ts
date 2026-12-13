@@ -22,6 +22,11 @@ export const stroke = (d: string, color: string, sw = 1.5, more = '') => `<path 
 /** Glass: barely there, its outline and a catch of light down one side. */
 const glass = (d: string) => `<path d="${d}" fill="${INK.bone}" fill-opacity="0.1" stroke="${INK.lacquer}" stroke-width="2"/>`;
 const glint = (x: number, y: number, h: number) => stroke(`M${n1(x)} ${n1(y)}q-2.5 ${n1(h / 2)} 0 ${n1(h)}`, INK.bone, 2, ' opacity="0.5"');
+/**
+ * A thing in the room that answers a press (lab-toys.ts), named for what it is. It moves about its own
+ * foot, unless a pivot is given: the point it hangs from, in scene units.
+ */
+export const toy = (kind: string, inner: string, pivot?: XY) => `<g data-toy="${kind}"${pivot ? ` style="transform-box:view-box;transform-origin:${n1(pivot[0])}px ${n1(pivot[1])}px"` : ''}>${inner}</g>`;
 
 /** What his shelves are bound in: oxblood and umber most, then lapis and verdigris, a few in black, vellum or brass. */
 const LEATHER = [INK.oxblood, INK.oxblood, INK.oxblood, INK.umber, INK.umber, INK.umber, INK.lapis, INK.lapis, INK.verdigris, INK.verdigris, INK.lacquer, INK.vellum, INK.brass];
@@ -40,7 +45,7 @@ export function book(x: number, base: number, w: number, h: number, tone: string
   if (h > 40 && r() < 0.6) bands += `M${n1(x + 1.5)} ${n1(top + 9)}H${n1(x + w - 1.5)}M${n1(x + 1.5)} ${n1(base - 10)}H${n1(x + w - 1.5)}`;
   const label = h > 44 && w > 11 && r() < 0.3 ? solid(rect(x + 3, top + h * 0.28, w - 6, Math.min(10, h * 0.13), r, 0.3), pale ? INK.umber : INK.vellum, 1) : '';
   const out = solid(rect(x, top, w, h, r, 0.5), tone, 1.6) + stroke(bands, pale ? INK.umber : INK.gilt, 1.2, ' opacity="0.6"') + label;
-  return lean ? `<g transform="rotate(${n1(lean)} ${n1(x)} ${n1(base)})">${out}</g>` : out;
+  return toy('book', lean ? `<g transform="rotate(${n1(lean)} ${n1(x)} ${n1(base)})">${out}</g>` : out);
 }
 
 /**
@@ -87,7 +92,7 @@ export function bookStack(x: number, base: number, count: number, r: Rand, s = 1
       + stroke(`M${n1(x - w / 2 + off + 3)} ${n1(y - h / 2)}H${n1(x + w / 2 + off - 3)}`, tone === INK.vellum || tone === INK.brass ? INK.umber : INK.gilt, 1, ' opacity="0.45"');
     y -= h;
   }
-  return out;
+  return toy('stack', out);
 }
 
 /** An open book on a slanted lectern: two ruled pages, a figure drawn on one, a ribbon. */
@@ -96,11 +101,11 @@ export function lectern(x: number, base: number, r: Rand, s = 1): string {
   const stand = solid(poly([[x - 6 * s, base], [x + 6 * s, base], [x + 4 * s, t + 18 * s], [x - 4 * s, t + 18 * s]], r), INK.umber);
   const desk = solid(poly([[x - 50 * s, t + 22 * s], [x + 50 * s, t + 8 * s], [x + 52 * s, t + 16 * s], [x - 48 * s, t + 30 * s]], r), INK.umber);
   const left = solid(poly([[x - 46 * s, t + 18 * s], [x - 2 * s, t + 8 * s], [x - 1 * s, t - 6 * s], [x - 44 * s, t + 2 * s]], r, 0.5), INK.bone, 1.4);
-  const right = solid(poly([[x + 2 * s, t + 8 * s], [x + 46 * s, t + 2 * s], [x + 44 * s, t - 13 * s], [x + 1 * s, t - 6 * s]], r, 0.5), INK.bone, 1.4);
+  const right = solid(poly([[x + 2 * s, t + 8 * s], [x + 46 * s, t + 2 * s], [x + 44 * s, t - 13 * s], [x + 1 * s, t - 6 * s]], r, 0.5), INK.bone, 1.4, ' class="lectern-leaf"');
   let lines = '';
   for (let i = 0; i < 4; i++) lines += roughLine(x - 40 * s, t + (13 - i * 4) * s, x - 8 * s, t + (6 - i * 4) * s, r, 0.3, 2);
   const figure = `<path d="${roughCircle(x + 22 * s, t - 2 * s, 7 * s, r, 0.4, 10)}${roughLine(x + 14 * s, t + 4 * s, x + 30 * s, t - 8 * s, r, 0.3, 2)}" fill="none" stroke="${INK.oxblood}" stroke-width="1.2"/>`;
-  return stand + desk + left + right + stroke(lines, INK.umber, 1, ' opacity="0.6"') + figure + stroke(`M${n1(x)} ${n1(t + 8 * s)}q3 ${n1(16 * s)} -2 ${n1(30 * s)}`, INK.oxblood, 3);
+  return toy('lectern', stand + desk + left + right + stroke(lines, INK.umber, 1, ' opacity="0.6"') + figure + stroke(`M${n1(x)} ${n1(t + 8 * s)}q3 ${n1(16 * s)} -2 ${n1(30 * s)}`, INK.oxblood, 3));
 }
 
 /* ───────────── glass and jars ───────────── */
@@ -262,7 +267,7 @@ export function candle(x: number, base: number, s: number, r: Rand, lit: number 
   const drip = stroke(`M${n1(x - 6 * s)} ${n1(base - h + 4 * s)}q-2 ${n1(8 * s)} 1 ${n1(12 * s)}`, wax, 3 * s);
   const wick = stroke(`M${n1(x)} ${n1(base - h - 2 * s)}v${n1(-5 * s)}`, INK.lacquer, 1.4);
   const flame = lit == null ? '' : smallFlame(x, base - h - 6 * s, 14 * s, lit);
-  return solid(body, wax, 1.6) + drip + dish + wick + flame;
+  return toy('candle', solid(body, wax, 1.6) + drip + dish + wick + flame);
 }
 
 /** A small flame that licks like the lamps', for candles and the burner under the still. */
@@ -280,10 +285,10 @@ export function globe(x: number, base: number, s: number, r: Rand): string {
   const cy = base - 22 * s - rad;
   let lines = '';
   for (const k of [-0.5, 0, 0.5]) lines += roughLine(x - rad * Math.cos(Math.asin(k)), cy + k * rad, x + rad * Math.cos(Math.asin(k)), cy + k * rad, r, 0.3, 3);
-  lines += `M${n1(x)} ${n1(cy - rad)}C${n1(x + rad * 0.7)} ${n1(cy - rad * 0.5)} ${n1(x + rad * 0.7)} ${n1(cy + rad * 0.5)} ${n1(x)} ${n1(cy + rad)}`;
+  const meridian = `M${n1(x)} ${n1(cy - rad)}C${n1(x + rad * 0.7)} ${n1(cy - rad * 0.5)} ${n1(x + rad * 0.7)} ${n1(cy + rad * 0.5)} ${n1(x)} ${n1(cy + rad)}`;
   return solid(poly([[x - 16 * s, base], [x + 16 * s, base], [x + 4 * s, base - 8 * s], [x + 3 * s, base - 22 * s], [x - 3 * s, base - 22 * s], [x - 4 * s, base - 8 * s]], r, 0.4), INK.umber)
     + solid(roughCircle(x, cy, rad, r, 0.6, 20), INK.lapis, 2) + stroke(lines, INK.gilt, 1.2, ' opacity="0.6"')
-    + stroke(`${roughCircle(x - 10 * s, cy - 8 * s, 2, r, 0.2, 6)}${roughCircle(x + 6 * s, cy + 10 * s, 2, r, 0.2, 6)}${roughCircle(x + 14 * s, cy - 14 * s, 1.5, r, 0.2, 6)}`, INK.gilt, 1.6)
+    + `<g class="globe-turn" style="transform-origin:${n1(x)}px ${n1(cy)}px">${stroke(meridian, INK.gilt, 1.2, ' opacity="0.6"')}${stroke(`${roughCircle(x - 10 * s, cy - 8 * s, 2, r, 0.2, 6)}${roughCircle(x + 6 * s, cy + 10 * s, 2, r, 0.2, 6)}${roughCircle(x + 14 * s, cy - 14 * s, 1.5, r, 0.2, 6)}`, INK.gilt, 1.6)}</g>`
     + `<path d="M${n1(x - rad - 5 * s)} ${n1(cy + 4 * s)}A${n1(rad + 5 * s)} ${n1(rad + 5 * s)} 0 0 1 ${n1(x + rad + 5 * s)} ${n1(cy - 4 * s)}" fill="none" stroke="${INK.brass}" stroke-width="${n1(4 * s)}"/>`;
 }
 
@@ -293,8 +298,8 @@ export function armillary(x: number, base: number, s: number, r: Rand): string {
   const cy = base - 20 * s - rad;
   const ring = (rx: number, ry: number, turn: number) => `<ellipse cx="${n1(x)}" cy="${n1(cy)}" rx="${n1(rx)}" ry="${n1(ry)}" transform="rotate(${turn} ${n1(x)} ${n1(cy)})" fill="none" stroke="${INK.brass}" stroke-width="${n1(3 * s)}"/>`;
   return solid(poly([[x - 14 * s, base], [x + 14 * s, base], [x + 3 * s, base - 20 * s], [x - 3 * s, base - 20 * s]], r, 0.4), INK.umber)
-    + ring(rad, rad, 0) + ring(rad, rad * 0.35, -24) + ring(rad * 0.35, rad, 18) + solid(roughCircle(x, cy, 6 * s, r, 0.3, 10), INK.verdigris, 1.4)
-    + stroke(`M${n1(x - rad * 0.8)} ${n1(cy + rad * 0.8)}L${n1(x + rad * 0.8)} ${n1(cy - rad * 0.8)}`, INK.gilt, 1.6);
+    + `<g class="arm-rings">${ring(rad, rad, 0)}${ring(rad, rad * 0.35, -24)}${ring(rad * 0.35, rad, 18)}${solid(roughCircle(x, cy, 6 * s, r, 0.3, 10), INK.verdigris, 1.4)}`
+    + `${stroke(`M${n1(x - rad * 0.8)} ${n1(cy + rad * 0.8)}L${n1(x + rad * 0.8)} ${n1(cy - rad * 0.8)}`, INK.gilt, 1.6)}</g>`;
 }
 
 /** A brass telescope on a short tripod, aimed at a ceiling. */
@@ -327,11 +332,11 @@ export function alembic(x: number, base: number, s: number, r: Rand, n: number):
   const neckTop = top - potR * 1.05;
   const head = `M${n1(x - 16 * s)} ${n1(neckTop)}C${n1(x - 26 * s)} ${n1(neckTop - 40 * s)} ${n1(x + 26 * s)} ${n1(neckTop - 40 * s)} ${n1(x + 16 * s)} ${n1(neckTop)}Z`;
   const beak = `M${n1(x + 18 * s)} ${n1(neckTop - 18 * s)}C${n1(x + 70 * s)} ${n1(neckTop - 20 * s)} ${n1(x + 110 * s)} ${n1(top - 10 * s)} ${n1(x + 134 * s)} ${n1(base - 66 * s)}`;
-  return furnace + stroke(bricks, INK.lacquer, 1.4, ' opacity="0.55"') + solid(mouth, INK.lacquer, 2) + coals + smallFlame(x, base - 8 * s, 34 * s, n)
-    + solid(pot, INK.brass, 2.4) + stroke(hatch(x - potR, top - potR, potR * 0.9, potR, 70, 5, r, 0.3), INK.umber, 1.2, ' opacity="0.4"')
+  return toy('alembic', furnace + stroke(bricks, INK.lacquer, 1.4, ' opacity="0.55"') + solid(mouth, INK.lacquer, 2) + coals + smallFlame(x, base - 8 * s, 34 * s, n)
+    + solid(pot, INK.brass, 2.4, ' class="still-pot"') + stroke(hatch(x - potR, top - potR, potR * 0.9, potR, 70, 5, r, 0.3), INK.umber, 1.2, ' opacity="0.4"')
     + solid(rect(x - 14 * s, neckTop, 28 * s, top - potR * 0.9 - neckTop + 4, r, 0.4), INK.brass, 2) + solid(head, INK.brass, 2.2)
     + stroke(beak, INK.lacquer, 9 * s) + stroke(beak, INK.brass, 5.5 * s)
-    + flask(x + 138 * s, base, s * 1.1, r, INK.verdigris, 0);
+    + flask(x + 138 * s, base, s * 1.1, r, INK.verdigris, 0));
 }
 
 /** A cabinet of small drawers, every one labelled and every label ruled. */
@@ -346,9 +351,9 @@ export function drawers(x0: number, top: number, x1: number, base: number, r: Ra
     for (let j = 0; j < rows; j++) {
       const dx = x0 + 8 + i * cw;
       const dy = top + 8 + j * rh;
-      out += solid(rect(dx + 2, dy + 2, cw - 4, rh - 4, r, 0.4), INK.umber, 1.6)
+      out += toy('drawer', solid(rect(dx + 2, dy + 2, cw - 4, rh - 4, r, 0.4), INK.umber, 1.6)
         + solid(rect(dx + cw / 2 - 11, dy + 7, 22, 10, r, 0.3), INK.vellum, 1)
-        + solid(roughCircle(dx + cw / 2, dy + rh - 12, 3.5, r, 0.3, 8), INK.brass, 1.2);
+        + solid(roughCircle(dx + cw / 2, dy + rh - 12, 3.5, r, 0.3, 8), INK.brass, 1.2));
     }
   }
   return out;
@@ -383,17 +388,17 @@ export function herbs(x: number, y: number, s: number, r: Rand): string {
       leaves += `<ellipse cx="${n1(lx + side * 3 * s)}" cy="${n1(ly)}" rx="${n1(2.6 * s)}" ry="${n1(6 * s)}" transform="rotate(${n1(-turn)} ${n1(lx + side * 3 * s)} ${n1(ly)})"/>`;
     }
   }
-  return stroke(`M${n1(x)} ${n1(y)}V${n1(tie)}`, INK.vellum, 1.2)
+  return toy('herbs', stroke(`M${n1(x)} ${n1(y)}V${n1(tie)}`, INK.vellum, 1.2)
     + stroke(stems, INK.lacquer, 3.2 * s) + stroke(stems, tone, 1.6 * s)
     + `<g fill="${tone}" stroke="${INK.lacquer}" stroke-width="1">${leaves}</g>`
-    + solid(rect(x - 5 * s, tie - 2 * s, 10 * s, 6 * s, r, 0.3), INK.vellum, 1);
+    + solid(rect(x - 5 * s, tie - 2 * s, 10 * s, 6 * s, r, 0.3), INK.vellum, 1), [x, y]);
 }
 
 /** A dried bat, wings half open, hung by its feet. */
 export function bat(x: number, y: number, s: number, r: Rand): string {
   const wing = (k: 1 | -1) => solid(poly([[x, y + 8 * s], [x + k * 24 * s, y + 2 * s], [x + k * 20 * s, y + 12 * s], [x + k * 26 * s, y + 18 * s], [x + k * 14 * s, y + 20 * s], [x + k * 10 * s, y + 28 * s], [x, y + 22 * s]], r, 0.4), INK.umber, 1.4);
-  return stroke(`M${n1(x)} ${n1(y - 10 * s)}V${n1(y + 4 * s)}`, INK.vellum, 1) + wing(1) + wing(-1) + solid(roughCircle(x, y + 22 * s, 6 * s, r, 0.3, 8), INK.umber, 1.4)
-    + `<path d="M${n1(x - 4 * s)} ${n1(y + 26 * s)}l-2 ${n1(5 * s)}M${n1(x + 4 * s)} ${n1(y + 26 * s)}l2 ${n1(5 * s)}" stroke="${INK.lacquer}" stroke-width="1.6"/>`;
+  return toy('bat', stroke(`M${n1(x)} ${n1(y - 10 * s)}V${n1(y + 4 * s)}`, INK.vellum, 1) + `<g class="bat-wings">${wing(1)}${wing(-1)}</g>` + solid(roughCircle(x, y + 22 * s, 6 * s, r, 0.3, 8), INK.umber, 1.4)
+    + `<path d="M${n1(x - 4 * s)} ${n1(y + 26 * s)}l-2 ${n1(5 * s)}M${n1(x + 4 * s)} ${n1(y + 26 * s)}l2 ${n1(5 * s)}" stroke="${INK.lacquer}" stroke-width="1.6"/>`, [x, y - 10 * s]);
 }
 
 /**
@@ -417,7 +422,7 @@ export function crocodile(x0: number, x1: number, y: number, cordTop: number, r:
   const teeth = stroke(Array.from({ length: 6 }, (_, i) => { const [tx, ty] = p(0.03 + i * 0.025, 3); return `M${n1(tx)} ${n1(ty)}l2 4`; }).join(''), INK.bone, 1.6);
   const cords = stroke(`M${n1(x0 + len * 0.3)} ${n1(cordTop)}L${n1(x0 + len * 0.3)} ${n1(y - 12)}M${n1(x0 + len * 0.7)} ${n1(cordTop)}L${n1(x0 + len * 0.7)} ${n1(y - 14)}`, INK.vellum, 1.4, ' opacity="0.75"');
   const stitches = stroke(Array.from({ length: 9 }, (_, i) => { const [sx, sy] = p(0.3 + i * 0.05, 12 - Math.abs(i - 4)); return `M${n1(sx)} ${n1(sy - 3)}v6`; }).join(''), INK.vellum, 1.2, ' opacity="0.7"');
-  return `<g class="swing">${cords}${legs}${solid(body, INK.verdigris, 2.4)}${stroke(hatch(x0 + len * 0.25, y - 16, len * 0.6, 26, 70, 6, r, 0.4), INK.lacquer, 1.2, ' opacity="0.35"')}${stroke(scutes, INK.lacquer, 1.6)}${stitches}${teeth}<path d="${roughCircle(ex, ey, 3.4, r, 0.2, 8)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1.2"/></g>`;
+  return toy('crocodile', `<g class="swing">${cords}${legs}${solid(body, INK.verdigris, 2.4)}${stroke(hatch(x0 + len * 0.25, y - 16, len * 0.6, 26, 70, 6, r, 0.4), INK.lacquer, 1.2, ' opacity="0.35"')}${stroke(scutes, INK.lacquer, 1.6)}${stitches}${teeth}<path d="${roughCircle(ex, ey, 3.4, r, 0.2, 8)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1.2"/></g>`, [x0 + len / 2, cordTop]);
 }
 
 /**
@@ -430,7 +435,7 @@ export function lamp(x: number, y: number, r: Rand, n: number): string {
   const font = `M${n1(x - 30)} ${n1(y + 10)}H${n1(x + 30)}C${n1(x + 30)} ${n1(y + 34)} ${n1(x + 12)} ${n1(y + 44)} ${n1(x)} ${n1(y + 46)}C${n1(x - 12)} ${n1(y + 44)} ${n1(x - 30)} ${n1(y + 34)} ${n1(x - 30)} ${n1(y + 10)}Z`;
   const cap = poly([[x - 14, y - 52], [x + 14, y - 52], [x + 8, y - 64], [x - 8, y - 64]], r, 0.4);
   const arms = stroke(`M${n1(x - 26)} ${n1(y + 12)}Q${n1(x - 30)} ${n1(y - 40)} ${n1(x)} ${n1(y - 78)}Q${n1(x + 30)} ${n1(y - 40)} ${n1(x + 26)} ${n1(y + 12)}`, INK.brass, 2.4);
-  return `<g class="lamp" style="--n:${n}">
+  return `<g class="lamp" data-toy="lamp" style="--n:${n};transform-box:view-box;transform-origin:${n1(x)}px ${n1(y - 78)}px">
     ${arms}
     <g class="burn" style="transform-origin:${n1(x)}px ${n1(y + 5)}px"><g class="flame" style="transform-origin:${n1(x)}px ${n1(y + 5)}px">
       <path class="f1" d="${flame(40, 12)}" fill="${INK.oxblood}"/>
@@ -451,7 +456,7 @@ export function lamp(x: number, y: number, r: Rand, n: number): string {
 /** The small curios of the old shelves, kept: bottle, eye jar, books, skull, orb, clock, mask, candle stub, hourglass, idol, astrolabe ring, morris board. */
 export function trinket(kind: number, x: number, base: number, s: number, r: Rand, lit: 1 | -1): string {
   const rim = (d: string) => `<path d="${d}" fill="none" stroke="${INK.gilt}" stroke-width="1.6" opacity="0.55" transform="translate(${lit * 1.5} 0)"/>`;
-  const shape = (d: string, fill: string = INK.umber) => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="2"/>`;
+  const shape = (d: string, fill: string = INK.umber, more = '') => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="2"${more}/>`;
   const p = (pts: [number, number][]) => roughPoly(pts.map(([dx, dy]) => ({ x: x + dx * s, y: base - dy * s })), r, 1.2);
   switch (kind % 12) {
     case 0: { // bottle
@@ -479,19 +484,19 @@ export function trinket(kind: number, x: number, base: number, s: number, r: Ran
     case 3: { // skull, grinning back at the trader
       const head = roughCircle(x, base - 30 * s, 20 * s, r, 1, 14);
       const jaw = p([[-12, 0], [12, 0], [13, 14], [-13, 14]]);
-      return shape(jaw, INK.vellum) + shape(head, INK.vellum)
+      return shape(jaw, INK.vellum, ' class="skull-jaw"') + shape(head, INK.vellum)
         + `<path d="${roughCircle(x - 7 * s, base - 30 * s, 5.5 * s, r, 0.4, 8)}" fill="${INK.lacquer}"/><path d="${roughCircle(x + 7 * s, base - 30 * s, 5.5 * s, r, 0.4, 8)}" fill="${INK.lacquer}"/>`
         + `<path d="M${x - 8 * s} ${base - 6 * s} V${base - 1 * s} M${x - 3 * s} ${base - 6 * s} V${base - 1 * s} M${x + 2 * s} ${base - 6 * s} V${base - 1 * s} M${x + 7 * s} ${base - 6 * s} V${base - 1 * s}" stroke="${INK.lacquer}" stroke-width="1.4"/>`;
     }
     case 4: { // crystal orb on a stand
       const orb = roughCircle(x, base - 30 * s, 18 * s, r, 0.6, 16);
-      return shape(p([[-14, 0], [14, 0], [8, 12], [-8, 12]]), INK.brass) + shape(orb, INK.lapis) + `<path d="M${x - 9 * s} ${base - 38 * s} q4 -6 10 -6" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.6"/>`;
+      return shape(p([[-14, 0], [14, 0], [8, 12], [-8, 12]]), INK.brass) + shape(orb, INK.lapis) + `<path class="orb-glow" d="${orb}" fill="${INK.gilt}" opacity="0"/>` + `<path d="M${x - 9 * s} ${base - 38 * s} q4 -6 10 -6" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.6"/>`;
     }
     case 5: { // stopped clock
       const face = roughCircle(x, base - 28 * s, 20 * s, r, 0.6, 16);
       return shape(p([[-20, 0], [20, 0], [18, 10], [-18, 10]]), INK.umber) + shape(face, INK.brass)
         + `<path d="${roughCircle(x, base - 28 * s, 15 * s, r, 0.4, 14)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.2"/>`
-        + `<path d="M${x} ${base - 28 * s} L${x - 2 * s} ${base - 39 * s} M${x} ${base - 28 * s} L${x + 8 * s} ${base - 24 * s}" stroke="${INK.lacquer}" stroke-width="1.6"/>`;
+        + `<path class="clock-hands" style="transform-origin:${n1(x)}px ${n1(base - 28 * s)}px" d="M${x} ${base - 28 * s} L${x - 2 * s} ${base - 39 * s} M${x} ${base - 28 * s} L${x + 8 * s} ${base - 24 * s}" stroke="${INK.lacquer}" stroke-width="1.6"/>`;
     }
     case 6: { // a mask that has seen things
       const m = p([[-18, 6], [18, 6], [20, 34], [12, 50], [-12, 50], [-20, 34]]);
@@ -512,7 +517,7 @@ export function trinket(kind: number, x: number, base: number, s: number, r: Ran
     case 10: { // brass astrolabe ring
       const ring = roughCircle(x, base - 30 * s, 22 * s, r, 0.6, 18);
       const inner = roughCircle(x, base - 30 * s, 14 * s, r, 0.5, 14);
-      return `<path d="${ring}" fill="none" stroke="${INK.brass}" stroke-width="${5 * s}"/><path d="${inner}" fill="none" stroke="${INK.brass}" stroke-width="${2.5 * s}" transform="rotate(30 ${x} ${base - 30 * s})"/>` + shape(p([[-10, 0], [10, 0], [4, 8], [-4, 8]]), INK.umber);
+      return `<g class="astro-rings"><path d="${ring}" fill="none" stroke="${INK.brass}" stroke-width="${5 * s}"/><path d="${inner}" fill="none" stroke="${INK.brass}" stroke-width="${2.5 * s}" transform="rotate(30 ${x} ${base - 30 * s})"/></g>` + shape(p([[-10, 0], [10, 0], [4, 8], [-4, 8]]), INK.umber);
     }
     default: { // a tiny Nine Men's Morris board, abandoned
       const b = p([[-22, 0], [22, 0], [22, 40], [-22, 40]]);
@@ -530,8 +535,13 @@ export const CURIO_HALF = {
 } as const;
 export type Curio = keyof typeof CURIO_HALF;
 
-/** Draws a curio by name. */
+/** Draws a curio by name, as a thing that answers a press. */
 export function curio(kind: Curio, x: number, base: number, s: number, r: Rand): string {
+  const drawn = drawCurio(kind, x, base, s, r);
+  return kind === 'stack' || kind === 'candle' ? drawn : toy(kind, drawn);
+}
+
+function drawCurio(kind: Curio, x: number, base: number, s: number, r: Rand): string {
   switch (kind) {
     case 'bottle': return trinket(0, x, base, s, r, 1);
     case 'eyejar': return trinket(1, x, base, s, r, 1);

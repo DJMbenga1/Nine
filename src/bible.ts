@@ -200,6 +200,7 @@ function den(): string {
       <p>What you carry runs along the top of the room in one bar: the bag, the relics, the studies and the cull. The counter runs along its foot: the purse, the restock and the key to go on.</p>
       <p>Pay him and his arm reaches out for the coins in the purse, he nods, pleased, and the ware is stamped Sold where it stood until the stand is filled again.</p>
       <p>He is warm, curious and delighted by the practice. He speaks only about what has really happened: his greeting looks at the Measure just finished, a remarkable score or a new legendary stone before anything else. He does not remark on every purchase, he drifts into a peculiar thought at most twice a visit, and no line repeats until the others in its pool have been heard. None of it touches the Attempt's seed.</p>
+      <p>The laboratory answers the hand, as the study does: every book, jar, glass and instrument in it, the lamps, the crocodile, the drawers, the herbs and his notes each do something small with a sound of their own when pressed, and the first thing of his you take up in a visit he always remarks on. None of it touches the Attempt.</p>
       <p>Now and then the room does something it should not: an eye in a jar looks round, the idol's eyes kindle, a lamp gutters, the crocodile stirs on its cords, or he looks at the floor for a moment. Nothing startles and nothing makes a sound.</p>
       <ul class="lines">${lines}</ul>
     </div>

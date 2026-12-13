@@ -1,7 +1,7 @@
 import { INK } from './palette';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
 import {
-  LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, type Curio,
+  LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, toy, type Curio,
 } from './lab';
 
 /**
@@ -139,10 +139,10 @@ function wallShelves(r: Rand): string {
 function bench(r: Rand): string {
   const { x0, x1, top, under } = LAB.bench;
   const legs = [x0 + 18, x1 - 34].map((lx) => solid(roughPoly([{ x: lx, y: top + 10 }, { x: lx + 16, y: top + 10 }, { x: lx + 16, y: LAB.floor }, { x: lx, y: LAB.floor }], r, 0.6), INK.umber, 2.2)).join('');
-  const below = plank(x0 + 14, x1 - 14, under, r) + bookStack(90, under, 4, rand(811), 1.1) + curio('chest', 270, under, 1.1, rand(812)) + scrolls(420, under, 1, rand(813));
+  const below = plank(x0 + 14, x1 - 14, under, r) + bookStack(90, under, 4, rand(811), 1.1) + curio('chest', 270, under, 1.1, rand(812)) + curio('scrolls', 420, under, 1, rand(813));
   const slab = solid(roughPoly([{ x: x0, y: top }, { x: x1, y: top }, { x: x1, y: top + 14 }, { x: x0, y: top + 14 }], r, 1), INK.umber, 2.6)
     + `<path d="${roughLine(x0 + 4, top + 3, x1 - 4, top + 3, r, 0.6)}" stroke="${INK.gilt}" stroke-width="1.4" opacity="0.4"/>`;
-  const things = alembic(150, top, 1, rand(820), 2) + retort(372, top, 1, rand(821), INK.oxblood) + curio('mortar', 436, top, 1, rand(822)) + lectern(484, top, rand(823), 0.8);
+  const things = alembic(150, top, 1, rand(820), 2) + toy('retort', retort(372, top, 1, rand(821), INK.oxblood)) + curio('mortar', 436, top, 1, rand(822)) + lectern(484, top, rand(823), 0.8);
   return `<g class="bench">${legs}${below}${slab}${things}</g>`;
 }
 
@@ -192,6 +192,7 @@ export function denScene(seed = 5): string {
     ${veil(rand(seed + 40))}
     ${lamps}
     ${crocodile(650, 950, 150, 38, rand(seed + 50))}
+    <g class="lab-fx"></g>
   </svg>
   <div class="den-lights" aria-hidden="true">${LAB.lamps.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
 }

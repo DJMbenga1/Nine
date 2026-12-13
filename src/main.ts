@@ -204,6 +204,8 @@ interface Session {
   remarked: Set<string>;
   /** When he last remarked on a ware the practitioner was looking at. */
   lastExamined: number;
+  /** His remarks this visit on things of his the practitioner has handled. */
+  fiddles: number;
   /** When he last answered a price the purse could not meet. */
   lastShort: number;
   /** A point engraved this visit: it catches the light when the table comes back into view. */
@@ -295,6 +297,7 @@ const session: Session = {
   peculiar: 0,
   remarked: new Set(),
   lastExamined: 0,
+  fiddles: 0,
   lastShort: 0,
   freshMark: null,
   cutting: false,
@@ -808,6 +811,14 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   toy(kind, step) {
     sound.toy(kind, step);
+  },
+  fiddle(thing) {
+    // The first thing of his you take up, he always has something to say about, if he is not already
+    // talking; after that, now and then, and not more than four times a visit.
+    if (session.game?.phase !== 'shop' || session.record || session.leaving || session.animating) return;
+    if (session.fiddles >= 4 || !quiet(5000) || (session.fiddles > 0 && Math.random() > 0.35)) return;
+    session.fiddles += 1;
+    speak(voice.about(thing), 2800);
   },
   cue(kind) {
     if (kind === 'arrive') sound.bell();
@@ -2653,6 +2664,7 @@ function arrive(game: GameState): string {
   const visit = visitOf(game);
   session.visitKey = key;
   session.peculiar = 0;
+  session.fiddles = 0;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.caseOpen = false;

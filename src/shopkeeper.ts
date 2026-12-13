@@ -266,6 +266,94 @@ export const LINES: Record<Occasion, readonly string[]> = {
   ],
 };
 
+/** What of his he sees you handle, behind him in the laboratory (lab-toys.ts): one kind of remark for each. */
+export type Touch =
+  | 'book' | 'glass' | 'eye' | 'bone' | 'crocodile' | 'flame' | 'time' | 'root' | 'idol' | 'sky' | 'drawer' | 'still' | 'paper' | 'hanging';
+
+/**
+ * What he says when you take up something of his. He minds, a little, and is delighted that you looked.
+ * Every line is cosmetic, like the rest.
+ */
+export const TOUCH_LINES: Record<Touch, readonly string[]> = {
+  book: [
+    'Mind the spine. It was rebound in Florence, and badly.',
+    'They\'re in order. Not an order you would know, but an order.',
+    'I\'ve read that one nine times. It ends differently every time.',
+    'Signor Ficino wrote in the margins of that one. In ink!',
+    'Put it back just so, would you?',
+    'If it hums, put it down.',
+  ],
+  glass: [
+    'Gently! That hasn\'t settled since Alexandria.',
+    'Don\'t shake it. It\'s sleeping.',
+    'That one isn\'t for sale. Nor for shaking.',
+    'I label everything. Everything. Except that one.',
+    'He was like that when I found him.',
+    'Mind the glass. It remembers fingers.',
+  ],
+  eye: [
+    'It\'s looking at you. It does that.',
+    'Don\'t stare back. It always wins.',
+    'It never turns round for me, you know.',
+  ],
+  bone: [
+    'That\'s Brother Anselm. He doesn\'t mind.',
+    'Careful. He still has opinions.',
+    'He was a customer, once. He paid in full.',
+  ],
+  crocodile: [
+    'Every proper laboratory has a crocodile. It\'s in the rules.',
+    'His name is Ptolemy. Don\'t set him swinging; he sulks.',
+    'I didn\'t stuff him. I only sewed him up again, afterwards.',
+  ],
+  flame: [
+    'Mind the lamp! That flame came a very long way.',
+    'Easy, easy. There\'s only the one fire left.',
+    'It burns a little lower every time you come. I\'ve noticed.',
+  ],
+  time: [
+    'It\'s quite wrong. I prefer it that way.',
+    'Turn it as often as you like. It won\'t help.',
+    'It stopped the day I opened. Or started. I forget which.',
+  ],
+  root: [
+    'Don\'t! Oh. Well, now it\'s awake.',
+    'Hush, hush. It\'s only the practitioner.',
+    'Cover your ears next time. Please.',
+  ],
+  idol: [
+    'Don\'t look it in the eye.',
+    'It came with the case. I never asked from where.',
+    'It likes you. That isn\'t always good.',
+  ],
+  sky: [
+    'Round and round. Like everything worth doing.',
+    'There\'s a star on that one nobody has found yet. Keep it to yourself.',
+    'Lovely, isn\'t it? I polish it every century.',
+    'Mind the rings. They are older than the stars they carry.',
+  ],
+  drawer: [
+    'Everything has a drawer. Everything.',
+    'Not that one! Oh. It\'s empty. It\'s always empty.',
+    'That\'s where the little ones go. Gently, now.',
+  ],
+  still: [
+    'Careful, it\'s hot. It\'s always hot.',
+    'Not quite ready. Another century or so.',
+    'Stir it the other way, if you must stir it.',
+  ],
+  paper: [
+    'My notes. Don\'t read them. Well. You can read them.',
+    'I write down every visit. Every one.',
+    'Back where it was, please. I know where everything is.',
+  ],
+  hanging: [
+    'Rue, mostly. And something I don\'t remember picking.',
+    'He flew in one night and never left. I respect that.',
+    'They\'ll be dry by the Ninth.',
+  ],
+};
+
 /** Where his eyes go while he is lost in thought. Some of these the player can follow, some not. */
 export type Gaze = 'shelf-left' | 'shelf-right' | 'floor' | 'ceiling' | 'you';
 
@@ -351,6 +439,8 @@ export function departureOccasion(visit: Pick<Visit, 'measure' | 'beyond' | 'ome
 export interface Voice {
   /** A line for the occasion, avoiding anything said recently. */
   line(occasion: Occasion): string;
+  /** A remark on something of his you have handled, avoiding anything said recently. */
+  about(thing: Touch): string;
 }
 
 function shuffled<T>(items: readonly T[], random: () => number): T[] {
@@ -367,22 +457,23 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * few lines across all occasions so a refilled bag does not open with a repeat.
  */
 export function createVoice(random: () => number = Math.random, memory = 5): Voice {
-  const bags = new Map<Occasion, string[]>();
+  const bags = new Map<string, string[]>();
   const recent: string[] = [];
+  const draw = (key: string, pool: readonly string[]) => {
+    let bag = bags.get(key);
+    if (!bag || bag.length === 0) {
+      bag = shuffled(pool, random);
+      bags.set(key, bag);
+    }
+    let index = bag.length - 1;
+    while (index > 0 && recent.includes(bag[index])) index--;
+    const [chosen] = bag.splice(index, 1);
+    recent.push(chosen);
+    if (recent.length > memory) recent.shift();
+    return chosen;
+  };
   return {
-    line(occasion) {
-      const pool = LINES[occasion];
-      let bag = bags.get(occasion);
-      if (!bag || bag.length === 0) {
-        bag = shuffled(pool, random);
-        bags.set(occasion, bag);
-      }
-      let index = bag.length - 1;
-      while (index > 0 && recent.includes(bag[index])) index--;
-      const [chosen] = bag.splice(index, 1);
-      recent.push(chosen);
-      if (recent.length > memory) recent.shift();
-      return chosen;
-    },
+    line: (occasion) => draw(occasion, LINES[occasion]),
+    about: (thing) => draw(`touch:${thing}`, TOUCH_LINES[thing]),
   };
 }

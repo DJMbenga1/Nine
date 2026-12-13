@@ -267,14 +267,14 @@ function note(seed: number, k: number, at: Pt): string {
   }
   // Now and then a little diagram instead of a line: a ring and a cross, as if working something out.
   const sketch = r() < 0.35 ? `<path d="${roughCircle(x + w * 0.7, y + h * 0.62, 4.5, r, 0.4, 9)}${roughLine(x + w * 0.7 - 6, y + h * 0.62, x + w * 0.7 + 6, y + h * 0.62, r, 0.3, 2)}" fill="none" stroke="${ink}" stroke-width="1" opacity="0.7"/>` : '';
-  return `<g class="den-note" transform="rotate(${f(turn)} ${f(at.x)} ${f(y)})">
+  return `<g data-toy="note" style="transform-box:view-box;transform-origin:${f(at.x)}px ${f(y - 22)}px"><g class="den-note" transform="rotate(${f(turn)} ${f(at.x)} ${f(y)})">
     <path d="M${f(at.x)} ${f(y - 22)}L${f(at.x)} ${f(y + 3)}" stroke="${INK.vellum}" stroke-width="1" opacity="0.7"/>
     <path d="${paper}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.4"/>
     <path d="${fold}" fill="${INK.umber}" opacity="0.45"/>
     <path d="${lines}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
     ${sketch}
     <circle cx="${f(at.x + jit(r) * 3)}" cy="${f(y + 4)}" r="3.2" fill="${k > 9 ? INK.ash : INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1"/>
-  </g>`;
+  </g></g>`;
 }
 
 /** Dust settling on the shelves, a little more each visit. */

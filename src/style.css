@@ -1688,6 +1688,19 @@ svg.tally { height: 20px; }
 .den .swing { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
 
 /*
+ * The laboratory answers the hand (lab-toys.ts), as the study does behind the main menu: only its
+ * things take a press. The dark laid over the room, the lamplight and the walls let it through, and so
+ * does everything about him that is not him.
+ */
+.den-scene * { pointer-events: none; }
+.den-scene [data-toy], .den-scene [data-toy] * { pointer-events: visiblePainted; }
+.den-scene [data-toy] { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
+.den-scene .arm-rings, .den-scene .astro-rings { transform-box: fill-box; transform-origin: center; }
+.den-scene .bat-wings { transform-box: fill-box; transform-origin: 50% 0; }
+.trader, .trader-art { pointer-events: none; }
+.trader-art * { pointer-events: visiblePainted; }
+
+/*
  * Dust in the lamplight. Each mote is its own tiny layer drifting on the compositor, placed in
  * scene units like the breathing cores above.
  */
