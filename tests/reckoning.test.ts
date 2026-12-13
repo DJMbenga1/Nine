@@ -21,7 +21,7 @@ import { emptyBoard } from '../src/game/board';
 import { toBig } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { ActionResult, BoardId, GameState, InstrumentId, RelicId, Stone } from '../src/game/types';
-import { gather, lengthOf, pointsOf, reckon, totalOf, type Beat } from '../src/reckoning';
+import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, totalOf, type Beat } from '../src/reckoning';
 import { arrange, colorsBySize } from './helpers';
 
 /** A small seeded generator for the test's own choices, apart from the game's. */
@@ -104,12 +104,33 @@ function check(result: ActionResult, seen: Map<string, number>) {
     const gathered = gather(beat.touches, 3).reduce((sum, touch) => sum + touch.amount, 0n);
     expect(gathered).toBe(whole);
   }
+  // A line's cascade is the scorer's own arithmetic: it starts from the subtotal and ends on the line's
+  // exact total, every step a true product. A cascade it could not reproduce falls back to the plain figure.
+  for (const beat of beats) {
+    if (beat.kind !== 'mill') continue;
+    const steps = cascadeOf(beat);
+    expect(steps[steps.length - 1].value).toBe(beat.points);
+    if (steps.length > 1) {
+      cascades.full += 1;
+      expect(steps[0].value).toBe(beat.raw);
+      for (let i = 1; i < steps.length; i++) {
+        if (steps[i].kind === 'factor') expect(steps[i].value).toBe(steps[i - 1].value * BigInt(Math.round(steps[i].factor)));
+      }
+    } else if (beat.multipliers.some((mult) => mult.factor !== 1) || beat.boost) cascades.fallback += 1;
+    // The flats shown on the table and the one figure for the rest sum to every flat the line had.
+    const gist = flatsGist(beat.flats);
+    const visible = beat.flats.filter((flat) => flat.label !== 'Movement').reduce((sum, flat) => sum + flat.amount, 0);
+    expect(gist.shown.reduce((sum, flat) => sum + flat.amount, 0) + gist.rest).toBe(visible);
+  }
   // Money beats add up to the purse's change.
   const money = beats.find((beat): beat is Extract<Beat, { kind: 'money' }> => beat.kind === 'money');
   expect(money?.total ?? 0).toBe(score?.money.reduce((sum, gain) => sum + gain.amount, 0) ?? 0);
   if (result.accompanied) expect(beats.some((beat) => beat.kind === 'action' && beat.source === 'accompanist')).toBe(true);
   expect(lengthOf(beats)).toBeGreaterThanOrEqual(beats.length);
 }
+
+/** How many lines played their multipliers step by step, and how many fell back to the plain figure. */
+const cascades = { full: 0, fallback: 0 };
 
 function play(state: GameState, seed: number, actions: number, seen: Map<string, number>) {
   const pick = chooser(seed);
@@ -161,6 +182,10 @@ describe('the reckoning', () => {
     for (const kind of ['mill', 'resonance', 'bonus', 'growth', 'money', 'fate', 'action']) {
       expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(0);
     }
+    // Multiplied lines are common in these collections, and nearly every one can be shown step by step.
+    console.info(`Cascades: ${cascades.full} lines step by step, ${cascades.fallback} shown as the plain figure`);
+    expect(cascades.full).toBeGreaterThan(50);
+    expect(cascades.fallback).toBeLessThanOrEqual(Math.ceil(cascades.full * 0.02));
   }, 60_000);
 
   it('plays out Spectrum, the Pact, the Ninth Bell, the Long Road, Aftershock, the Returning Note and the Carillon', () => {

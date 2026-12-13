@@ -62,6 +62,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } fr
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
+import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 
 export interface RunStats {
@@ -158,13 +159,23 @@ export interface Model {
   scoring: number[];
   preview: { id: number; color: MillColor }[];
   glow: { id: number; color: MillColor }[];
-  /** The points an action would score, exact, and what it would do. */
-  forecast: { pos: number; points: string; label: string } | null;
+  /**
+   * The points an action would score, exact, and what it would do. `level` is the reward it would earn
+   * (src/intensity.ts): an exceptional forecast is drawn larger, with its headline ("Double Mill"), its
+   * multipliers, and whether it would complete the Measure.
+   */
+  forecast: Forecast | null;
+  /** Resonance paths the action being considered would sound, drawn fainter than the lines it scores. */
+  echo: { id: number; color: MillColor }[];
+  /** Relics that would contribute to the action being considered: their medallions catch the light. */
+  foretold: RelicId[];
   ghost: { pos: number; stone: Stone } | null;
   hotStone: string | null;
   liftId: string | null;
   popId: string | null;
   flash: RelicId[];
+  /** Relics whose contribution is large enough to be felt: a multiplier, or most of a line. */
+  flashMajor: RelicId[];
   banner: string | null;
   quip: string | null;
   shake: boolean;
@@ -196,6 +207,14 @@ export interface Model {
   greeting: string | null;
   /** The live crescendo. */
   chain: number;
+  /** The crescendo is held through one action that scored nothing. */
+  chainHeld: boolean;
+  /**
+   * The tier the apparatus briefly answers at while an exceptional action plays out (src/intensity.ts).
+   * It lights the instrument above the build's own tier for a moment, and it alone drives the loops
+   * that shake. 0 when nothing is surging.
+   */
+  surge: Tier;
   reveal: { id: number; settled: boolean } | null;
   boardId: BoardId;
   choice: { board: BoardId; instrument: InstrumentId };
@@ -234,6 +253,8 @@ export interface RecordModel {
   onward: 'workshop' | 'return' | 'victory';
   /** The purse as it stands now. */
   purse: number;
+  /** Its largest action was the largest of the Attempt so far, by a clear stretch. */
+  attemptBest?: boolean;
 }
 
 /** The debug panel's hand on the challenge. Never offered outside debug mode. */
@@ -319,7 +340,7 @@ export interface Hooks {
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, a page of the Codex. */
-  cue(kind: 'arrive' | 'measure' | 'page'): void;
+  cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -352,6 +373,31 @@ export interface Hooks {
   debugChallenge(command: DebugChallenge): void;
 }
 
+/** A forecast of the action being considered. */
+export interface Forecast {
+  pos: number;
+  points: string;
+  label: string;
+  /** The reward level it would earn, 1 to 6. */
+  level: number;
+  /** "Double Mill", "Bridge", "Perfect Ring": named only when the action is notable. */
+  headline: string | null;
+  /** The multipliers it would carry, largest first: "Crown ×2", "Lamp ×2". */
+  mults: string[];
+  /** It would reach the Measure's target. */
+  completes: boolean;
+}
+
+/** A figure that stays on a line while its multipliers are applied, then rises away. */
+export interface Tally {
+  /** Roll the figure to a new value over `ms`. */
+  roll(from: bigint, to: bigint, ms: number): Promise<void>;
+  /** Stamp a multiplier beside the figure. */
+  stamp(text: string, index: number, size: number): void;
+  /** Let it go: it rises and fades. */
+  release(tone: string, life?: number): void;
+}
+
 export interface View {
   cancelDrag(): boolean;
   paint(model: Model): void;
@@ -381,6 +427,26 @@ export interface View {
   crescendo(hit: CrescendoHit): void;
   /** The chain breaks. */
   slack(held: number, line: string): void;
+  /** The chain is held through an action that scored nothing. */
+  hold(held: number, line: string): void;
+  /** The chain's last link of an action resolves. */
+  resolveChain(chain: number): void;
+  /** Points travel from the board to the counter; the counter answers when they arrive. Returns the travel time. */
+  deliver(x: number, y: number, level: number): number;
+  /** The counter takes a delivery: a small knock, or a heavy one. */
+  receive(level: number): void;
+  /** A figure on a line that is multiplied in place. */
+  tally(x: number, y: number, value: string, tone: string): Tally;
+  /** A relic's medallion sends its contribution to a point on the board. */
+  tether(relic: RelicId, x: number, y: number): void;
+  /** The target has just been crossed. */
+  crossTarget(kind: 'narrow' | 'clear' | 'overwhelming'): void;
+  /** The whole apparatus answers an extraordinary action. */
+  culminate(level: number): void;
+  /** The connections through a point catch the light as a stone settles there. */
+  touchLines(ids: number[]): void;
+  /** Lines just brought within one stone of a mill. */
+  forming(ids: number[]): void;
 }
 
 export interface CrescendoHit {
@@ -468,6 +534,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
+  let handIds: string[] = [];
   let relicKey = '';
   let markKey = '';
   /** The discard relics' marks on their medallions, apart from the engravings' `markKey`. */
@@ -1277,6 +1344,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     requestAnimationFrame(() => (host.querySelector(focus) as HTMLElement | null)?.focus({ preventScroll: true }));
   }
 
+  /** The bays of a fresh case come up one after another, quickly; the rarest is heard as it does. */
+  function revealCase(curio: HTMLElement, after: number) {
+    const bays = [...curio.querySelectorAll<HTMLElement>('.bay:not(.sold)')];
+    const rank = (bay: HTMLElement) => (bay.dataset.rarity === 'legendary' ? 2 : bay.dataset.rarity === 'rare' ? 1 : 0);
+    const rarest = bays.reduce<HTMLElement | null>((best, bay) => (rank(bay) > (best ? rank(best) : 0) ? bay : best), null);
+    const still = prefersStill();
+    if (!still) {
+      curio.style.setProperty('--rb', `${after}ms`);
+      curio.classList.add('revealing');
+      window.setTimeout(() => curio.classList.remove('revealing'), after + 70 * bays.length + 600);
+    }
+    if (!rarest) return;
+    const index = Number(rarest.style.getPropertyValue('--i')) || 0;
+    window.setTimeout(() => {
+      if (!curio.isConnected) return;
+      hooks.cue(rank(rarest) === 2 ? 'legendary-ware' : 'rare-ware');
+      if (!still) restart(rarest, 'glint');
+    }, still ? 0 : after + 70 * index + 180);
+  }
+
   function updateDen(next: Model) {
     const world = root.querySelector('.world') as HTMLElement | null;
     if (!world) return;
@@ -1300,13 +1387,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const restocks = next.shop?.visit?.restocks ?? 0;
         let shown = false;
         const curio = host.querySelector('.curio') as HTMLElement | null;
-        if (curio && visit === denVisit && restocks > denRestocks) {
+        const restocked = visit === denVisit && restocks > denRestocks;
+        if (curio && restocked) {
           if (curio.getBoundingClientRect().top < 0) {
             curio.scrollIntoView({ block: 'start', behavior: prefersStill() ? 'auto' : 'smooth' });
             shown = true;
           }
           if (!prefersStill()) curio.classList.add('presenting');
         }
+        // A fresh case, on a new visit or a restock, is uncovered bay by bay in quick order, and the
+        // rarest thing in it is heard as its bay comes into the light. A purchase redraws without it.
+        if (curio && (restocked || visit !== denVisit)) revealCase(curio, restocked ? 260 : DIM_MS + DARK_MS + 60);
         denVisit = visit;
         denRestocks = restocks;
         if (again) ((host.querySelector(again) ?? host.querySelector('.curio-buy:not([aria-disabled])')) as HTMLElement | null)?.focus({ preventScroll: shown });
@@ -1677,19 +1768,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       (bridge.querySelector('#chain') as HTMLElement).textContent = String(hit.chain);
       restart(bridge, 'punch');
     }
+    // From the fifth link the light runs along the groove that rang.
+    if (hit.chain >= 5) markLines(hit.mills, 'current', 520);
     if (still) return;
     if (hit.chain >= 3 && !hushing) hush();
     ripples(hit.mills, grade, hit.milestone != null);
-    if (hit.chain >= 3) flash(grade, hit.milestone != null);
-    if (hit.chain >= 3) jolt(Math.min(1.25, 0.12 + grade * 0.2 + (hit.milestone ? 0.3 : 0)));
-    if (hit.milestone) notes(grade >= 4 ? 'flourish' : grade >= 3 ? 'run' : 'beamed', 4 + grade);
+    // The board flashes and knocks only at a milestone: a long chain must never become constant flashing
+    // or shaking. Between milestones the strings, the rings and the light in the grooves carry it.
+    if (hit.milestone) {
+      flash(grade, true);
+      jolt(Math.min(1.1, 0.2 + grade * 0.18));
+      notes(grade >= 4 ? 'flourish' : grade >= 3 ? 'run' : 'beamed', 4 + grade);
+      // From Sympathetic strings on, the whole board answers as one apparatus.
+      if (grade >= 3) markLines(standing, 'sympathy', 700);
+    }
   }
 
   function slack(held: number, line: string) {
     const bridge = root.querySelector('#bridge') as HTMLElement | null;
     if (!bridge) return;
     bridge.hidden = false;
-    bridge.classList.remove('punch');
+    bridge.classList.remove('punch', 'held', 'resolved');
     restart(bridge, 'slack');
     (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `${held} notes held. ${line}` : line;
     window.clearTimeout(slackTimer);
@@ -1941,7 +2040,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function flash(grade: Grade, milestone: boolean) {
     const el = root.querySelector('#hitflash') as HTMLElement | null;
     const now = performance.now();
-    if (!el || now - lastFlash < 300) return;
+    // Never more than two flashes a second, whatever asks for them.
+    if (!el || now - lastFlash < 500) return;
     lastFlash = now;
     el.style.setProperty('--peak', String(Math.min(0.32, 0.05 + grade * 0.04 + (milestone ? 0.1 : 0))));
     el.classList.toggle('ink', grade >= 4);
@@ -1955,6 +2055,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const live = next.chain >= 2 && next.screen === 'play';
     setHidden(bridge, !live);
     if (!live) return;
+    bridge.classList.toggle('held', next.chainHeld);
     bridge.dataset.grade = String(gradeOf(next.chain));
     const count = bridge.querySelector('#chain') as HTMLElement;
     if (count.textContent !== String(next.chain)) count.textContent = String(next.chain);
@@ -1972,10 +2073,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       strainLevel = level;
       (root.querySelector('.board-svg') as SVGSVGElement | null)?.style.setProperty('--strain', level);
     }
+    // An exceptional action wakes the apparatus for a moment above the build's own tier; the gauge's
+    // word stays the build's, since the surge is the action's and not the build's.
+    const shown = String(Math.max(next.tier, next.surge));
+    if (table.dataset.strain !== shown) table.dataset.strain = shown;
+    // The physical loops (rattling rivets, the trembling score needle, loose letters) follow the surge
+    // alone, so a strong build does not shake the board between actions.
+    const surge = next.surge ? String(next.surge) : '';
+    if ((table.dataset.surge ?? '') !== surge) {
+      if (surge) table.dataset.surge = surge;
+      else delete table.dataset.surge;
+    }
     if (tierKey === next.tier) return;
     const rising = tierKey >= 0 && next.tier > tierKey;
     tierKey = next.tier;
-    table.dataset.strain = String(next.tier);
     const den = root.querySelector('.den') as HTMLElement | null;
     if (den) den.dataset.strain = String(next.tier);
     (root.querySelector('#composure') as HTMLElement).textContent = TIER_NAMES[next.tier];
@@ -2044,7 +2155,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const asleep = !!relicNote(next.challenge.measure);
     host.classList.toggle('inactive', asleep);
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
-      chip.classList.toggle('flash', next.flash.includes(chip.dataset.relic as RelicId));
+      const id = chip.dataset.relic as RelicId;
+      const lit = next.flash.includes(id);
+      const major = lit && next.flashMajor.includes(id);
+      // A relic that carried a line is felt in its hook as well as seen: the medallion swings.
+      if (major && !chip.classList.contains('major')) restart(chip, 'major');
+      else if (!major) chip.classList.remove('major');
+      chip.classList.toggle('flash', lit);
+      chip.classList.toggle('foretold', !next.animating && next.foretold.includes(id));
     });
     // Progress on held relics: small stepped marks at the medallion's foot, never on the board.
     const marks = marksKey(next.relicMarks);
@@ -2093,12 +2211,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   function updateLines(next: Model) {
+    const now = performance.now();
     for (let id = 0; id < millEls.length; id++) {
       const preview = next.preview.find((mill) => mill.id === id);
+      const echo = preview ? null : next.echo.find((mill) => mill.id === id);
       const glow = next.glow.find((mill) => mill.id === id);
       let classes = 'mill';
       if (preview) classes += ` preview ${preview.color}`;
+      else if (echo) classes += ` echo ${echo.color}`;
       if (glow) classes += ` glow ${glow.color}`;
+      const mark = lineMarks.get(id);
+      if (mark && mark.until > now) classes += ` ${mark.cls}`;
       if (classes !== millClass[id]) {
         millClass[id] = classes;
         millEls[id]?.setAttribute('class', classes);
@@ -2219,7 +2342,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(forecast, false);
       forecast.style.left = `${point.x}%`;
       forecast.style.top = `${point.y}%`;
-      forecast.innerHTML = `<b title="+${fullPoints(next.forecast.points)}">+${formatPoints(next.forecast.points)}</b>${next.forecast.label ? `<span>${next.forecast.label.replace(/\n/g, '<br>')}</span>` : ''}`;
+      // The payoff first: a notable action names itself and is drawn larger; its multipliers follow on one
+      // line, and an action that would complete the Measure says so. Ordinary ones stay a small tag.
+      const f = next.forecast;
+      const cls = `forecast lv${Math.min(6, Math.max(1, f.level))}${f.completes ? ' completes' : ''}`;
+      if (forecast.className !== cls) forecast.className = cls;
+      const head = f.headline ? `<em class="fc-head">${f.headline}</em>` : '';
+      const mults = f.mults.length ? `<i class="fc-mults">${f.mults.join(' · ')}</i>` : '';
+      const done = f.completes ? '<i class="fc-done">completes the Measure</i>' : '';
+      const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
+      if (forecast.innerHTML !== html) forecast.innerHTML = html;
     }
   }
 
@@ -2254,9 +2386,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
     if (key !== handKey) {
       handKey = key;
+      // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
+      // light as it comes. A stone already in hand that only changed is redrawn in place.
+      const before = new Set(handIds);
+      const fresh = handIds.length > 0 && !prefersStill();
+      handIds = next.hand.map((stone) => stone.id);
+      let drawn = 0;
+      const order = next.hand.map((stone) => (fresh && !before.has(stone.id) ? drawn++ : -1));
+      const drawnClass = (stone: Stone, index: number) => (order[index] < 0 ? '' : ` drawn ${stone.rarity ?? rarityOf(intrinsicOf(stone))}`);
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => `
-            <button type="button" class="card" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index}">
+            <button type="button" class="card${drawnClass(stone, index)}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index};--d:${Math.max(0, order[index])}">
               ${stoneSvg(stone)}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
@@ -2667,6 +2807,227 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
+  /* ───────────── Delivery, cascades and the apparatus answering ───────────── */
+
+  /**
+   * Classes the board's lines carry for a moment: the connections through a point catching the light as
+   * a stone settles there, a line brought within one stone of a mill, a link of the crescendo travelling
+   * along its groove. Kept apart from the preview and the glow, so a paint never loses them early.
+   */
+  const lineMarks = new Map<number, { cls: string; until: number }>();
+  let lineMarkTimer = 0;
+
+  function markLines(ids: readonly number[], cls: string, ms: number) {
+    if (!ids.length) return;
+    const until = performance.now() + ms;
+    for (const id of ids) if (id >= 0 && id < millEls.length) lineMarks.set(id, { cls, until });
+    if (model) updateLines(model);
+    window.clearTimeout(lineMarkTimer);
+    lineMarkTimer = window.setTimeout(expireLineMarks, ms + 20);
+  }
+
+  function expireLineMarks() {
+    const now = performance.now();
+    let soonest = Infinity;
+    for (const [id, mark] of lineMarks) {
+      if (mark.until <= now) lineMarks.delete(id);
+      else soonest = Math.min(soonest, mark.until);
+    }
+    if (model) updateLines(model);
+    if (soonest < Infinity) lineMarkTimer = window.setTimeout(expireLineMarks, soonest - now + 20);
+  }
+
+  function touchLines(ids: number[]) {
+    markLines(ids, 'touched', 420);
+  }
+
+  function forming(ids: number[]) {
+    markLines(ids, 'forming', 1300);
+  }
+
+  /*
+   * Motes: the points leave the board and are carried to the counter. Each is one small layer that lives
+   * for half a second; never more than a dozen at once, so a long action cannot fill the screen with them.
+   */
+  let moteHost: HTMLElement | null = null;
+  function moteLayer(): HTMLElement {
+    if (!moteHost || !moteHost.isConnected) {
+      moteHost = document.createElement('div');
+      moteHost.className = 'motes';
+      moteHost.setAttribute('aria-hidden', 'true');
+      root.appendChild(moteHost);
+    }
+    return moteHost;
+  }
+
+  function facePoint(x: number, y: number): { x: number; y: number } | null {
+    const face = (root.querySelector('.track > .table .face') ?? root.querySelector('.face')) as HTMLElement | null;
+    if (!face) return null;
+    const r = face.getBoundingClientRect();
+    if (!r.width) return null;
+    return { x: r.left + (x / 100) * r.width, y: r.top + (y / 100) * r.height };
+  }
+
+  function fly(from: { x: number; y: number }, to: { x: number; y: number }, level: number, ms: number, kind: string) {
+    const layer = moteLayer();
+    while (layer.childElementCount > 11) layer.firstElementChild?.remove();
+    const el = document.createElement('i');
+    el.className = `mote ${kind} m${Math.min(6, Math.max(2, Math.round(level)))}`;
+    el.style.left = `${from.x.toFixed(1)}px`;
+    el.style.top = `${from.y.toFixed(1)}px`;
+    layer.appendChild(el);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const lift = -Math.min(90, Math.hypot(dx, dy) * 0.2);
+    const anim = el.animate([
+      { transform: 'translate(0px, 0px) scale(0.5)', opacity: 0 },
+      { transform: `translate(${(dx * 0.42).toFixed(1)}px, ${(dy * 0.42 + lift).toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.42 },
+      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.75)`, opacity: 0.85 },
+    ], { duration: ms, easing: 'cubic-bezier(0.4, 0, 0.65, 1)' });
+    const done = () => el.remove();
+    anim.onfinish = done;
+    anim.oncancel = done;
+  }
+
+  function deliver(x: number, y: number, level: number): number {
+    if (prefersStill()) return 0;
+    const from = facePoint(x, y);
+    const score = root.querySelector('#score') as HTMLElement | null;
+    if (!from || !score) return 0;
+    const r = score.getBoundingClientRect();
+    if (!r.width) return 0;
+    const to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const ms = Math.round(Math.min(480, 220 + Math.hypot(to.x - from.x, to.y - from.y) * 0.22));
+    fly(from, to, level, ms, 'points');
+    // A large gain arrives as a short stream rather than one bead.
+    if (level >= 4) window.setTimeout(() => fly(from, to, level - 1, ms, 'points trail'), 50);
+    if (level >= 5) window.setTimeout(() => fly(from, to, level - 2, ms, 'points trail'), 100);
+    return ms;
+  }
+
+  function receive(level: number) {
+    const odometer = root.querySelector('.pediment .odometer') as HTMLElement | null;
+    if (!odometer) return;
+    odometer.dataset.weight = String(Math.min(6, Math.max(2, Math.round(level))));
+    restart(odometer, 'receive');
+  }
+
+  function tally(x: number, y: number, value: string, tone: string): Tally {
+    const layer = root.querySelector('.floats') as HTMLElement | null;
+    const el = document.createElement('span');
+    el.className = `float cascade ${tone}`;
+    el.textContent = value;
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+    layer?.appendChild(el);
+    const still = prefersStill();
+    let frame = 0;
+    // A cascade that is never released (an Attempt left mid-action) still goes in time.
+    const failsafe = window.setTimeout(() => el.remove(), 9000);
+    return {
+      roll(from: bigint, to: bigint, ms: number) {
+        cancelAnimationFrame(frame);
+        if (still || ms <= 0 || from === to) {
+          el.textContent = formatPoints(to.toString());
+          restart(el, 'struck');
+          return Promise.resolve();
+        }
+        const start = performance.now();
+        const span = to - from;
+        return new Promise<void>((resolve) => {
+          const step = (now: number) => {
+            const t = Math.min(1, (now - start) / ms);
+            const eased = 1 - (1 - t) ** 3;
+            if (t < 1 && el.isConnected) {
+              el.textContent = formatPoints((from + (span * BigInt(Math.round(eased * 1000))) / 1000n).toString());
+              frame = requestAnimationFrame(step);
+            } else {
+              el.textContent = formatPoints(to.toString());
+              restart(el, 'struck');
+              resolve();
+            }
+          };
+          frame = requestAnimationFrame(step);
+        });
+      },
+      stamp(text: string, index: number, size: number) {
+        if (!layer) return;
+        const mark = document.createElement('span');
+        mark.className = `float mult stamped s${Math.min(4, Math.max(1, size))}`;
+        mark.textContent = text;
+        // Factors gather above the figure, alternating sides, so a long line of them stays legible.
+        const side = index % 2 === 0 ? -1 : 1;
+        mark.style.left = `${Math.max(8, Math.min(92, x + side * (6 + Math.min(3, size) * 1.5)))}%`;
+        mark.style.top = `${Math.max(6, y - 8 - Math.floor(index / 2) * 5)}%`;
+        mark.style.setProperty('--life', '1400ms');
+        layer.appendChild(mark);
+        window.setTimeout(() => mark.remove(), 1400);
+      },
+      release(next: string, life = 900) {
+        cancelAnimationFrame(frame);
+        window.clearTimeout(failsafe);
+        el.className = `float cascade released ${next}`;
+        el.style.setProperty('--life', `${life}ms`);
+        window.setTimeout(() => el.remove(), life);
+      },
+    };
+  }
+
+  function tether(relic: RelicId, x: number, y: number) {
+    if (prefersStill()) return;
+    const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
+    const to = facePoint(x, y);
+    if (!medal || !to) return;
+    const r = medal.getBoundingClientRect();
+    if (!r.width) return;
+    fly({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, to, 4, 300, 'relic');
+  }
+
+  function crossTarget(kind: 'narrow' | 'clear' | 'overwhelming') {
+    const gauge = root.querySelector('.pediment .tally') as HTMLElement | null;
+    if (gauge) {
+      gauge.dataset.crossed = kind;
+      restart(gauge, 'crossing');
+    }
+    if (prefersStill()) return;
+    if (kind !== 'narrow') notes(kind === 'overwhelming' ? 'run' : 'beamed', kind === 'overwhelming' ? 6 : 3);
+    if (kind === 'overwhelming') spin(1);
+  }
+
+  let culminateTimer = 0;
+  function culminate(level: number) {
+    const table = root.querySelector('.track > .table') as HTMLElement | null;
+    if (!table) return;
+    table.dataset.culminate = String(level >= 6 ? 6 : 5);
+    restart(table, 'culminating');
+    window.clearTimeout(culminateTimer);
+    culminateTimer = window.setTimeout(() => {
+      table.classList.remove('culminating');
+      delete table.dataset.culminate;
+    }, level >= 6 ? 2300 : 1500);
+    if (prefersStill()) return;
+    // Every standing line rings with it, and the rings reach the edge of the frame.
+    const standing = model ? standingMills(model, geometry) : [];
+    for (const id of standing.slice(0, 10)) vibrate(id, 10, 0.55, true);
+    if (standing.length) ripples(standing.slice(0, 8), (level >= 6 ? 5 : 4) as Grade, level >= 6);
+    if (level >= 6) jolt(0.5, true);
+  }
+
+  function hold(held: number, line: string) {
+    const bridge = root.querySelector('#bridge') as HTMLElement | null;
+    if (!bridge || held < 2) return;
+    bridge.hidden = false;
+    bridge.classList.remove('punch', 'slack', 'resolved');
+    bridge.classList.add('held');
+    (bridge.querySelector('#held') as HTMLElement).textContent = line;
+  }
+
+  function resolveChain(chain: number) {
+    const bridge = root.querySelector('#bridge') as HTMLElement | null;
+    if (!bridge || chain < 3) return;
+    restart(bridge, 'resolved');
+  }
+
   /** One frame of the score rolling up: only the figures and the needle move. */
   function roll(shown: string) {
     if (!model) return;
@@ -2680,7 +3041,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
 
-  return { cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack };
+  return {
+    cancelDrag, paint, roll, floatAt, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming,
+  };
 }
 
 function prefersStill(): boolean {
@@ -3795,6 +4159,8 @@ function reckoningMarkup(record: Reckoned): string {
  * The record of a kept Measure, laid over its board: what it asked and what it scored, its largest action
  * and its formations, and what it paid. Folded, a slip at the foot of the board with the way on.
  */
+const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times', 7: 'seven times', 8: 'eight times', 9: 'nine times' };
+
 function keptMarkup(record: RecordModel, boardName: string): string {
   const kept = record.measure;
   const n = roman(kept.round);
@@ -3811,7 +4177,16 @@ function keptMarkup(record: RecordModel, boardName: string): string {
     </div>`;
   }
   const over = toBig(kept.score) - toBig(kept.target);
-  const margin = over > 0n ? `${figure(over, '')} beyond the target` : 'exactly on the target';
+  // How it was kept, in the measure of the target: scraped past, cleared, or overwhelmed.
+  const crossing = crossingOf(toBig(kept.score), toBig(kept.target));
+  const times = toBig(kept.target) > 0n ? toBig(kept.score) / toBig(kept.target) : 0n;
+  const margin = over <= 0n ? 'exactly on the target'
+    : crossing === 'narrow' ? `${figure(over, '')} beyond the target, narrowly`
+    : crossing === 'overwhelming' ? `${TIMES_WORDS[Number(times)] ?? `${formatPoints(times.toString())} times`} the target`
+    : `${figure(over, '')} beyond the target`;
+  // The largest action leads the figures when it carried the Measure, or was the Attempt's largest yet.
+  const carried = toBig(kept.best) > 0n && toBig(kept.best) * 2n >= toBig(kept.score);
+  const bestNote = record.attemptBest ? '<i class="kept-best">the largest of the Attempt so far</i>' : '';
   const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
     .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
   const earned = kept.reward + kept.omenMoney;
@@ -3823,20 +4198,20 @@ function keptMarkup(record: RecordModel, boardName: string): string {
       <h2 class="hand-title" id="kept-title">Measure ${n}, complete${underline(kept.round + 3)}</h2>
       ${recordChallengeMarkup(kept.measure)}
       <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span></p>
-      <p class="kept-margin">${margin}</p>
+      <p class="kept-margin ${crossing}">${margin}</p>
       <dl class="kept-figures">
         <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
-        <div><dt>Largest action</dt><dd>${figure(kept.best, '')}</dd></div>
+        <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Largest action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
         <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
       </dl>
       <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
       <h4 class="kept-purse-head">To the purse${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
       <ul class="kept-purse">
-        <li><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
-        ${kept.spare > 0 ? `<li><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
-        ${kept.omenMoney > 0 ? `<li><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
-        ${kept.omenRelics > 0 ? `<li class="note"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
-        <li class="now"><span>In the purse now</span><b>$${record.purse}</b></li>
+        <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
+        ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
+        ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
+        ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
+        <li class="now" style="--i:4"><span>In the purse now</span><b>$${record.purse}</b></li>
       </ul>
     </div>
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
@@ -3925,6 +4300,56 @@ interface WareFacts {
   verb: string;
   /** The shelf's few words, for the slip by the purse. */
   placard: string;
+  /** What you already carry that its own words, or theirs, name: never a judgement of worth. */
+  kin?: Kin;
+}
+
+/**
+ * A ware's kin among what you carry, read from the rules' own words: a relic that names this stone's
+ * nature or this study's formation, or, for a relic on offer, the relics that name what it names and the
+ * stones of that nature already in the bag. A shared word is a mechanical tie, not a recommendation;
+ * nothing here weighs one ware above another.
+ */
+export interface Kin {
+  relics: RelicId[];
+  /** Stones in the bag of a nature the ware names. */
+  bag: number;
+  /** The nature or formation shared, for the label read aloud. */
+  terms: string[];
+}
+
+const KIN_TERMS: string[] = [
+  ...INTRINSIC_IDS.map((id) => INTRINSIC_DEFS[id].name).filter((name) => name !== 'Stone'),
+  ...STONE_TYPES.map((type) => STONE_DEFS[type].name).filter((name) => name !== 'Ordinary'),
+  ...FORMATION_IDS.map((id) => FORMATION_DEFS[id].name),
+];
+const kinCache = new Map<string, string[]>();
+/** The natures, inscriptions and formations a rule names, singly or in the plural. */
+function namedIn(text: string): string[] {
+  let found = kinCache.get(text);
+  if (!found) {
+    found = KIN_TERMS.filter((term) => new RegExp(`(^|[^\\w])${term}s?(?![\\w])`).test(text));
+    kinCache.set(text, found);
+  }
+  return found;
+}
+
+export function kinOf(model: Pick<Model, 'relics' | 'stones'>, terms: string[], own?: RelicId): Kin | undefined {
+  if (!terms.length) return undefined;
+  const relics = model.relics.filter((id) => id !== own && namedIn(RELIC_DEFS[id].effect).some((term) => terms.includes(term)));
+  const natures = INTRINSIC_IDS.filter((id) => terms.includes(INTRINSIC_DEFS[id].name));
+  const bag = own ? model.stones.filter((stone) => natures.includes(intrinsicOf(stone))).length : 0;
+  return relics.length || bag ? { relics: relics.slice(0, 3), bag, terms: natures.map((id) => INTRINSIC_DEFS[id].name) } : undefined;
+}
+
+function kinMarkup(kin: Kin | undefined, seed: number): string {
+  if (!kin) return '';
+  const said = [
+    ...kin.relics.map((id) => RELIC_DEFS[id].name),
+    ...(kin.bag ? [`the ${kin.bag === 1 ? 'one' : kin.bag} ${kin.terms.join(' or ')} in your bag`] : []),
+  ].join(', ');
+  const chips = kin.relics.map((id, index) => `<span class="kin-relic">${relicMedallion(id, seed + index)}</span>`).join('');
+  return `<span class="bay-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
 /** What The Inheritance adds to a new stone, as the engine reckons it. */
@@ -3948,6 +4373,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from The Inheritance)` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
+      kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };
   }
   if (kind === 'stone') {
@@ -3960,6 +4386,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: punchDie(item.type, offer),
       rule: def.ability,
       price: PRICES.stone, sold: item.sold, why: noneLeft ? 'all cut' : short(PRICES.stone), verb: 'Choose a stone', placard: 'cut into a stone',
+      kin: kinOf(model, [def.name]),
     };
   }
   if (kind === 'service') {
@@ -3986,6 +4413,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: def.effect,
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'kept beside your board',
+      kin: kinOf(model, namedIn(def.effect), item.id),
     };
   }
   if (kind === 'engraving') {
@@ -4010,6 +4438,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     art: `<span class="page-scrap">${formationSketch(item.id, offer + 10)}</span>`,
     rule: `${def.requirement} Mastery ${roman(level)} to ${roman(level + 1)}: worth ${bonusText(item.id, level + 1, rosetta)} instead of ${bonusText(item.id, level, rosetta)}.${rosetta && level >= 1 ? ' The Rosetta Stone doubles the rise.' : ''}`,
     price: PRICES.mastery, sold: item.sold, why: taken ? 'one a visit' : short(PRICES.mastery), verb: 'Buy', placard: 'one a visit',
+    kin: kinOf(model, [def.name]),
   };
 }
 
@@ -4033,7 +4462,7 @@ const PLATES: Record<WareKind, { title: string; sub: string }> = {
  * the price on his own tag, and its own key. A sold ware leaves its
  * label, stamped, so nothing in the case moves until it is restocked.
  */
-function bayMarkup(facts: WareFacts, seed: number): string {
+function bayMarkup(facts: WareFacts, seed: number, index = 0): string {
   const { kind, offer, name, rarity, price, why } = facts;
   const tilt = ((rand(seed)() - 0.5) * 1.8).toFixed(2);
   const plate = PLATES[kind];
@@ -4047,10 +4476,10 @@ function bayMarkup(facts: WareFacts, seed: number): string {
   }
   const figure = price === 0 ? 'free' : `$${price}`;
   const refused = why ? ` aria-disabled="true" data-why="${why}"` : '';
-  return `<div class="ware bay ${kind}-ware${why ? ' cannot' : ''}" role="listitem" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}" style="--tt:${tilt}deg">
+  return `<div class="ware bay ${kind}-ware${why ? ' cannot' : ''}" role="listitem" data-plate="${plate.title}" data-kind="${kind}" data-offer="${offer}" data-name="${name}" data-price="${figure}" data-where="${facts.placard}"${rarity ? ` data-rarity="${rarity}"` : ''} style="--tt:${tilt}deg;--i:${index}">
       <span class="object" aria-hidden="true">${facts.art}</span>
       <div class="bay-label">
-        ${named}
+        ${named}${kinMarkup(facts.kin, seed)}
         <p class="bay-rule">${facts.rule}</p>
         <div class="bay-foot">
           <span class="bay-price"><b class="price-tag">${figure}</b>${why ? `<em>${why}</em>` : ''}</span>
@@ -4138,7 +4567,7 @@ function denWaresMarkup(model: Model): string {
     const plate = PLATES[facts.kind];
     return `<span class="curio-plate${facts.kind === 'bonus' ? ' omen' : ''}"><b>${plate.title}</b><small>${plate.sub}</small></span>`;
   }).join('');
-  const bays = wares.map((facts, index) => bayMarkup(facts, seed + index * 13 + facts.offer * 7)).join('');
+  const bays = wares.map((facts, index) => bayMarkup(facts, seed + index * 13 + facts.offer * 7, index)).join('');
   return `<div class="curio" style="--bays:${Math.max(1, wares.length)}">
       <div class="curio-rail" aria-hidden="true">${plates}</div>
       <div class="curio-shelf${wares.length > 4 ? ' crowded' : ''}" role="list" aria-label="The case">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LADDER_TOP, MILESTONES, advance, gradeOf, hitStop, ladderStep, milestoneAt } from '../src/crescendo';
+import { LADDER_TOP, MILESTONES, NO_CHAIN, advance, gradeOf, heldLine, hitStop, ladderStep, linkGap, milestoneAt, milestoneIndex, stepChain } from '../src/crescendo';
 
 describe('crescendo chain', () => {
   it('grows by every mill that connects and breaks on an action that scores nothing', () => {
@@ -32,5 +32,47 @@ describe('crescendo chain', () => {
     expect(hitStop(2)).toBe(0);
     expect(hitStop(3)).toBeGreaterThan(0);
     expect(hitStop(50)).toBeLessThanOrEqual(130);
+  });
+
+  it('holds through one quiet action, takes up again on a scoring one, and breaks on a second quiet one', () => {
+    let step = stepChain(NO_CHAIN, 3);
+    expect(step).toEqual({ chain: { length: 3, held: false }, event: 'grow' });
+    step = stepChain(step.chain, 0);
+    expect(step).toEqual({ chain: { length: 3, held: true }, event: 'hold' });
+    step = stepChain(step.chain, 2);
+    expect(step).toEqual({ chain: { length: 5, held: false }, event: 'resume' });
+    step = stepChain(step.chain, 0);
+    expect(step.event).toBe('hold');
+    step = stepChain(step.chain, 0);
+    expect(step).toEqual({ chain: NO_CHAIN, event: 'break' });
+    expect(stepChain(NO_CHAIN, 0).event).toBe('still');
+  });
+
+  it('keeps the earlier rule when holding is turned off', () => {
+    expect(stepChain({ length: 4, held: false }, 0, false)).toEqual({ chain: NO_CHAIN, event: 'break' });
+  });
+
+  it('agrees with the plain count whenever an action scores', () => {
+    let held = NO_CHAIN;
+    let plain = 0;
+    for (const hits of [1, 2, 1, 3, 1, 1]) {
+      held = stepChain(held, hits).chain;
+      plain = advance(plain, hits);
+      expect(held.length).toBe(plain);
+    }
+  });
+
+  it('quickens the gaps between links as a chain runs on, never below a floor', () => {
+    expect(linkGap(1)).toBe(0);
+    for (let chain = 3; chain < 60; chain++) expect(linkGap(chain)).toBeLessThanOrEqual(linkGap(chain - 1));
+    expect(linkGap(60)).toBeGreaterThanOrEqual(10);
+    // A milestone's freeze is longer than the gap it replaces.
+    for (const milestone of MILESTONES) expect(hitStop(milestone.at)).toBeGreaterThan(linkGap(milestone.at));
+  });
+
+  it('differentiates its milestones in order', () => {
+    MILESTONES.forEach((milestone, index) => expect(milestoneIndex(milestone.at)).toBe(index));
+    expect(milestoneIndex(4)).toBe(-1);
+    expect(heldLine(1).length).toBeGreaterThan(0);
   });
 });

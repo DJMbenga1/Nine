@@ -23,12 +23,19 @@ export interface Settings {
 
 const KEY = 'ninefold-settings';
 
-export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'measured' };
+/** A practitioner who has never chosen a tempo plays Brisk. A saved choice is always kept. */
+export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'brisk' };
 
-/** Tempo was once a single on/off flag for Brisk; an old choice carries over. */
+/**
+ * Tempo was once a single on/off flag for Brisk; an old choice carries over, off as well as on. With
+ * no flag at all, nothing was ever chosen, and the default applies.
+ */
 function oldTempo(): Tempo {
-  try { return localStorage.getItem('ninefold-fast') === '1' ? 'brisk' : 'measured'; }
-  catch { return 'measured'; }
+  try {
+    const flag = localStorage.getItem('ninefold-fast');
+    if (flag == null) return DEFAULT_SETTINGS.tempo;
+    return flag === '1' ? 'brisk' : 'measured';
+  } catch { return DEFAULT_SETTINGS.tempo; }
 }
 
 const unit = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);

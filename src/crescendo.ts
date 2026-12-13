@@ -2,9 +2,9 @@
  * Crescendo: the combo.
  *
  * Every mill, every resonance hop and every formation that connects adds one
- * to the chain, and each one plucks a string a step higher than the last. An action that scores nothing
- * lets the strings go slack and the chain starts over. The chain is
- * presentation only: it never changes a score.
+ * to the chain, and each one plucks a string a step higher than the last. One action that scores
+ * nothing holds the strings; a second lets them go slack and the chain starts over (`stepChain`).
+ * The chain is presentation only: it never changes a score.
  */
 
 export interface Milestone {
@@ -35,14 +35,61 @@ export function milestoneAt(chain: number): string | null {
   return MILESTONES.find((milestone) => milestone.at === chain)?.name ?? null;
 }
 
-/** A short freeze before a big hit lands. */
+/** A short freeze before a big hit lands: only at a milestone, where the chain earns a breath. */
 export function hitStop(chain: number): number {
   return chain < 3 ? 0 : Math.min(130, 24 + chain * 7);
+}
+
+/**
+ * The pause after an ordinary link. It shortens as the chain runs on, so a long chain accelerates
+ * towards its end instead of growing tedious; a milestone is given its freeze instead (`hitStop`).
+ */
+export function linkGap(chain: number): number {
+  if (chain < 2) return 0;
+  return Math.max(10, Math.round(46 * 0.84 ** (chain - 2)));
 }
 
 /** The chain after an action that connected `hits` mills and formations. */
 export function advance(chain: number, hits: number): number {
   return hits > 0 ? chain + hits : 0;
+}
+
+/**
+ * The chain with its one held breath. An action that scores nothing no longer lets the strings go slack
+ * at once: it holds them, quieter and less taut, for exactly one action. If the next action scores, the
+ * chain takes up where it was held; if it also scores nothing, the strings go slack. Setting up a larger
+ * combination costs one quiet turn, not the whole chain. Presentation only, like the chain itself.
+ */
+export interface Chain {
+  length: number;
+  /** Held through one action that scored nothing. */
+  held: boolean;
+}
+
+export type ChainEvent = 'grow' | 'resume' | 'hold' | 'break' | 'still';
+
+export const NO_CHAIN: Chain = { length: 0, held: false };
+
+/**
+ * The chain after one action. `hits` is the links the action connected. With `hold` off the old rule
+ * plays: every action that scores nothing breaks the chain (`?crescendo=strict`, for comparison).
+ */
+export function stepChain(chain: Chain, hits: number, hold = true): { chain: Chain; event: ChainEvent } {
+  if (hits > 0) return { chain: { length: chain.length + hits, held: false }, event: chain.held ? 'resume' : 'grow' };
+  if (chain.length === 0) return { chain: NO_CHAIN, event: 'still' };
+  if (hold && !chain.held) return { chain: { length: chain.length, held: true }, event: 'hold' };
+  return { chain: NO_CHAIN, event: 'break' };
+}
+
+/** The index of a milestone (0 for In tune … 5 for Never yet recorded), or -1. */
+export function milestoneIndex(chain: number): number {
+  return MILESTONES.findIndex((milestone) => milestone.at === chain);
+}
+
+const HELD = ['The strings wait.', 'Held.', 'The note hangs.', 'Still ringing, faintly.'];
+
+export function heldLine(salt: number): string {
+  return HELD[((salt * 2654435761) >>> 0) % HELD.length];
 }
 
 const SLACK = ['The strings fall still.', 'Quiet again.', 'The ringing fades.', 'Still.', 'The note dies away.', 'Silence.'];

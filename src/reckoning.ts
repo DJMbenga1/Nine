@@ -484,6 +484,91 @@ export interface Reckoned {
   mastery: FormationLevels;
 }
 
+/**
+ * One step of a line's multipliers as the table plays them: the subtotal, each factor in the order the
+ * rules applied it, the percentage, the Omen's halving. Every value is the exact figure the rules reached
+ * at that point, so 60 → ×2 → 120 → ×3 → 360 is the arithmetic itself, never an illustration of it.
+ */
+export interface CascadeStep {
+  kind: 'subtotal' | 'factor' | 'percent' | 'penalty';
+  /** "Crown", "Lamp", "The Chromatic Funeral". Empty for the subtotal. */
+  label: string;
+  /** "×2", "×2 ×2" for two Crowns in a row, "+30%", "×½". */
+  mark: string;
+  /** The whole factor of this step: 4 for two Crowns, 1.3 for +30%, 0.5 for a halving. */
+  factor: number;
+  value: bigint;
+  relic: RelicId | null;
+}
+
+function floorDiv(value: bigint, by: bigint): bigint {
+  const q = value / by;
+  return value < 0n && q * by !== value ? q - 1n : q;
+}
+
+function halve(value: bigint): bigint {
+  return value >= 0n ? value / 2n : -((-value + 1n) / 2n);
+}
+
+/** A multiplier's name without its factor: "Crown ×2" is "Crown". */
+function bareLabel(label: string): string {
+  return label.replace(/\s*×\s*[\d½]+$/, '').trim();
+}
+
+/**
+ * The steps of a line's multipliers, in the order the scorer applied them (`evaluateTransition`:
+ * stones and flats, then every whole-mill multiplier, then the percentage rounded down, then the
+ * Omen's halvings). Factors of one (a Gambler's miss) are left out: they change nothing. Repeats of the
+ * same multiplier side by side are one step. The last value is always the line's own total; if it ever
+ * were not, the cascade is given up for the plain figure rather than show a sum that did not happen.
+ */
+export function cascadeOf(beat: MillBeat): CascadeStep[] {
+  const steps: CascadeStep[] = [{ kind: 'subtotal', label: '', mark: '', factor: 1, value: beat.raw, relic: null }];
+  let value = beat.raw;
+  for (const mult of beat.multipliers) {
+    if (mult.factor === 1) continue;
+    value *= BigInt(mult.factor);
+    const label = bareLabel(mult.label);
+    const last = steps[steps.length - 1];
+    if (last.kind === 'factor' && last.label === label) {
+      last.mark += ` ×${mult.factor}`;
+      last.factor *= mult.factor;
+      last.value = value;
+      continue;
+    }
+    steps.push({ kind: 'factor', label, mark: `×${mult.factor}`, factor: mult.factor, value, relic: mult.relic ?? null });
+  }
+  if (beat.boost) {
+    value = floorDiv(value * BigInt(100 + beat.boost.percent), 100n);
+    steps.push({ kind: 'percent', label: beat.boost.label.replace(/^The /, ''), mark: `+${beat.boost.percent}%`, factor: (100 + beat.boost.percent) / 100, value, relic: beat.boost.relic });
+  }
+  for (const penalty of beat.penalties) {
+    if (!penalty.includes('½')) return [{ kind: 'subtotal', label: '', mark: '', factor: 1, value: beat.points, relic: null }];
+    value = halve(value);
+    steps.push({ kind: 'penalty', label: bareLabel(penalty), mark: '×½', factor: 0.5, value, relic: null });
+  }
+  if (value !== beat.points) return [{ kind: 'subtotal', label: '', mark: '', factor: 1, value: beat.points, relic: null }];
+  return steps;
+}
+
+/** The whole factor a line's cascade carried: 6 for ×2 then ×3. One when it had none. */
+export function cascadeFactor(steps: readonly CascadeStep[]): number {
+  return steps.reduce((product, step) => product * (step.kind === 'subtotal' ? 1 : step.factor), 1);
+}
+
+/**
+ * A line's flat bonuses, gathered for the table: the largest two by name, the rest as one figure.
+ * The reckoning sheet keeps every one of them.
+ */
+export function flatsGist(flats: readonly FlatBonus[], keep = 2): { shown: FlatBonus[]; rest: number; restCount: number } {
+  const visible = flats.filter((flat) => flat.label !== 'Movement' && flat.amount !== 0);
+  if (visible.length <= keep + 1) return { shown: visible.slice(), rest: 0, restCount: 0 };
+  const ranked = visible.slice().sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  const shown = ranked.slice(0, keep);
+  const others = ranked.slice(keep);
+  return { shown, rest: others.reduce((sum, flat) => sum + flat.amount, 0), restCount: others.length };
+}
+
 /** Activations across the whole action: how long the sequence would be played one by one. */
 export function lengthOf(beats: readonly Beat[]): number {
   let n = 0;

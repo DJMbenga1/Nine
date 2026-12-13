@@ -1119,7 +1119,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .bridge[data-grade="3"] .bridge-count { color: var(--bone); }
 .bridge[data-grade="4"] .bridge-plate, .bridge[data-grade="5"] .bridge-plate { box-shadow: inset 0 0 0 1px var(--gilt), inset 0 0 0 3px var(--oxblood), inset 0 0 0 4px var(--gilt), 4px 5px 0 var(--shade); }
 .bridge[data-grade="4"] .bridge-count { color: var(--gilt); font-size: 30px; }
-.bridge[data-grade="5"] .bridge-count { font-size: 32px; animation: ink-cycle-light 360ms steps(1) infinite; }
+.bridge[data-grade="5"] .bridge-count { font-size: 32px; animation: ink-cycle-light 720ms steps(1) infinite; }
 @keyframes ink-cycle-light {
   0% { color: var(--gilt); }
   50% { color: var(--bone); }
@@ -1188,29 +1188,31 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .table[data-strain="1"] .engrave { animation: shimmer 5s steps(1) infinite calc(var(--i) * -0.7s); }
 
 .table[data-strain="2"] .composure-dial .needle-body { --amp: 4deg; animation-duration: 0.7s; }
-.table[data-strain="2"] .tally-dial .needle-body { animation: tremble 1.8s steps(1) infinite; --amp: 0.8deg; }
-.table[data-strain="2"] .rivet { animation: rattle 2.6s steps(1) infinite var(--d); }
+.table[data-surge="2"] .tally-dial .needle-body { animation: tremble 1.8s steps(1) infinite; --amp: 0.8deg; }
+.table[data-surge="2"] .rivet { animation: rattle 2.6s steps(1) infinite var(--d); }
 .table[data-strain="2"] .engrave { animation: shimmer 3s steps(1) infinite calc(var(--i) * -0.5s); }
 
 .table[data-strain="3"] .composure-dial .needle-body { --amp: 7deg; animation-duration: 0.35s; }
-.table[data-strain="3"] .tally-dial .needle-body { animation: tremble 0.9s steps(1) infinite; --amp: 1.6deg; }
-.table[data-strain="3"] .rivet { animation: rattle 1.4s steps(1) infinite var(--d); }
+.table[data-surge="3"] .tally-dial .needle-body { animation: tremble 0.9s steps(1) infinite; --amp: 1.6deg; }
+.table[data-surge="3"] .rivet { animation: rattle 1.4s steps(1) infinite var(--d); }
 .table[data-strain="3"] .engrave { animation: glowing 2.2s steps(2) infinite calc(var(--i) * -0.4s); }
 .table[data-strain="3"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.18; stroke-dasharray: 0.6 9; animation: march 2.4s steps(12) infinite; opacity: 0.8; }
 .table[data-strain="3"] .heart .gem { animation: pulse-gem 2.4s steps(3) infinite; }
 
-.table[data-strain="4"] .composure-dial .needle-body { --amp: 4deg; animation-duration: 0.12s; }
-.table[data-strain="4"] .tally-dial .needle-body { animation: tremble 0.4s steps(1) infinite; --amp: 2.6deg; }
-.table[data-strain="4"] .rivet { animation: rattle 0.7s steps(1) infinite var(--d); }
-.table[data-strain="4"] .rivet.se { animation: loose 5.5s steps(1) infinite 1s; }
+.table[data-strain="4"] .composure-dial .needle-body { --amp: 3deg; animation-duration: 0.3s; }
+.table[data-surge="4"] .composure-dial .needle-body { --amp: 5deg; animation-duration: 0.12s; }
+.table[data-surge="4"] .tally-dial .needle-body { animation: tremble 0.4s steps(1) infinite; --amp: 2.6deg; }
+.table[data-surge="4"] .rivet { animation: rattle 0.7s steps(1) infinite var(--d); }
+.table[data-surge="4"] .rivet.se { animation: loose 5.5s steps(1) infinite 1s; }
 .table[data-strain="4"] .engrave { animation: glowing 1.2s steps(2) infinite calc(var(--i) * -0.3s); }
 .table[data-strain="4"] .mill .lamp { stroke: var(--gilt); stroke-width: 0.22; stroke-dasharray: 0.8 6; animation: march 1.1s steps(8) infinite; }
 .table[data-strain="4"] .heart .rays { animation: turn 24s steps(48) infinite; }
 .table[data-strain="4"] .heart .gem { animation: pulse-gem 0.9s steps(2) infinite; }
 .table[data-strain="4"] .crack { opacity: 1; }
 /* The letters work loose a quarter-turn apart, so they all knock at once and the crest is redrawn four times a turn. */
-.table[data-strain="4"] .wordmark .letter { animation: loose-letter 1.9s steps(1) infinite calc(var(--i) * -0.475s); }
-.table[data-strain="4"] .maker { color: var(--bone); background-color: var(--oxblood); box-shadow: inset 0 0 0 1px var(--lacquer); animation: flicker 3s steps(1) infinite; }
+.table[data-surge="4"] .wordmark .letter { animation: loose-letter 1.9s steps(1) infinite calc(var(--i) * -0.475s); }
+.table[data-strain="4"] .maker { color: var(--bone); background-color: var(--oxblood); box-shadow: inset 0 0 0 1px var(--lacquer); }
+.table[data-surge="4"] .maker { animation: flicker 3s steps(1) infinite; }
 .table[data-strain="4"] .composure-word { color: var(--oxblood); }
 .table[data-strain="4"] .cog-art { animation: overrun 1.6s steps(16) infinite; }
 /* The lit rays pulse round the sunburst a step apart, so every ray changes on the same beat. */
@@ -3684,6 +3686,208 @@ body.debug-on .den-side { right: 276px; }
 
 /* The preparation card: flavor in its own voice, apart from what the board or instrument does. */
 .card-flavor { margin: -4px 0 9px; font-family: var(--flavor); font-style: italic; font-size: 15px; line-height: 1.3; color: var(--umber); }
+
+/* ───────────── 0.11 feedback: one hierarchy of reward, from a quiet tick to an apparatus in uproar ───────────── */
+
+/*
+ * Points carried to the counter. Small gilt beads with a lacquer rim, one layer each, alive for half a
+ * second along a short arc. The size of the bead is the size of the gain; a relic's bead is bone.
+ */
+.motes { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.mote {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background-color: var(--gilt);
+  box-shadow: 0 0 0 1.5px var(--lacquer);
+  will-change: transform, opacity;
+}
+.mote.m2 { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+.mote.m4 { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.mote.m5 { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 0 1.5px var(--lacquer), 0 0 0 3px var(--oxblood); }
+.mote.m6 { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 3.5px var(--oxblood); }
+.mote.trail { background-color: var(--bone); }
+.mote.relic { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background-color: var(--bone); box-shadow: 0 0 0 1.5px var(--umber); }
+
+/* The counter takes the points in: a nudge for a small gain, a heavy knock for a great one. */
+.odometer.receive b { animation: receive 220ms cubic-bezier(0.3, 1.6, 0.5, 1); --kick: 1.04; --lift: -1px; }
+.odometer.receive[data-weight="3"] b { --kick: 1.07; --lift: -2px; }
+.odometer.receive[data-weight="4"] b { --kick: 1.11; --lift: -3px; animation-duration: 300ms; }
+.odometer.receive[data-weight="5"] b { --kick: 1.17; --lift: -4px; animation-duration: 380ms; }
+.odometer.receive[data-weight="6"] b { --kick: 1.25; --lift: -5px; animation-duration: 480ms; }
+@keyframes receive {
+  35% { transform: translateY(var(--lift)) scale(var(--kick)); color: var(--bone); }
+  60% { transform: translateY(0) scale(calc(1 + (var(--kick) - 1) * 0.3)); }
+}
+
+/*
+ * A multiplied mill, worked out where it stands: its subtotal, each factor stamped above it, and the
+ * figure struck again with the new value. The numbers shown are the rules' own steps, never rounded.
+ */
+.float.cascade:not(.released) { animation: cascade-in 160ms ease-out both; }
+.float.cascade.struck:not(.released) { animation: cascade-strike 220ms cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+.float.cascade.released { animation: rise var(--life, 900ms) cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes cascade-in {
+  from { opacity: 0; transform: translate(-50%, -40%) scale(0.75); }
+  to { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+}
+@keyframes cascade-strike {
+  0% { transform: translate(-50%, -60%) scale(1); }
+  40% { transform: translate(-50%, -64%) scale(1.16); }
+  100% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+}
+.float.mult.stamped { animation: stamp var(--life, 1400ms) cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+.float.mult.stamped.s2 { font-size: 24px; }
+.float.mult.stamped.s3 { font-size: 28px; }
+.float.mult.stamped.s4 { font-size: 34px; }
+@keyframes stamp {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.7) rotate(-8deg); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(0.94) rotate(-3deg); }
+  18%, 78% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+  100% { opacity: 0; transform: translate(-50%, -70%) scale(1) rotate(-3deg); }
+}
+
+/* The score passes its target: the dial knocks once, and the flag is struck in gilt. */
+.tally.crossing .tally-dial { animation: cross-knock 380ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.tally.crossing[data-crossed="clear"] .tally-dial, .tally.crossing[data-crossed="overwhelming"] .tally-dial { animation-duration: 520ms; }
+.tally.crossing .dial-flag { animation: flag-strike 600ms steps(3); }
+@keyframes cross-knock {
+  30% { transform: translateY(-3px) rotate(-2deg); }
+  60% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes flag-strike {
+  0%, 66% { fill: var(--bone); }
+  100% { fill: var(--gilt); }
+}
+
+/*
+ * The grooves carry light. A line touched in the reckoning lights for a beat; deep in a Crescendo the
+ * light runs along the line just scored, and at a milestone every standing line pulses once together.
+ * A line one stone from closing is traced faintly. All one-shots: the grooves never shimmer on their own.
+ */
+.mill.touched .groove { stroke: var(--brass); stroke-width: 1.05; }
+.mill.touched .lamp { stroke: var(--gilt); stroke-width: 0.5; stroke-dasharray: 2 2; animation: march 420ms steps(4) 1; }
+.mill.current .lamp { stroke: var(--gilt); stroke-width: 0.55; stroke-dasharray: 4 3; animation: march 520ms steps(6) 1; }
+.mill.sympathy .lamp { stroke: var(--gilt); stroke-width: 0.3; stroke-dasharray: 0.6 4; animation: march 700ms steps(7) 1; }
+.mill.forming .lamp { stroke: var(--bone); stroke-width: 0.32; stroke-dasharray: 0.8 2.6; opacity: 0.75; animation: march 1300ms steps(6) 1; }
+/* In a forecast, a line reached by resonance rather than closed directly: a dashed groove, never marching. */
+.mill.echo .groove { stroke: var(--brass); stroke-width: 0.78; stroke-dasharray: 1.3 1.3; }
+.mill.echo .lamp { stroke: var(--bone); stroke-width: 0.22; stroke-dasharray: 0.4 2.2; }
+
+/* A relic that answers a great action stands up from the rack; one a forecast would wake wears a gilt ring. */
+.medal.major { animation: medal-major 820ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes medal-major {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.32) rotate(-12deg); box-shadow: 0 0 0 2px var(--gilt), 0 0 0 4px var(--oxblood); }
+  60% { transform: scale(1.12) rotate(4deg); box-shadow: 0 0 0 2px var(--gilt); }
+  100% { transform: scale(1); }
+}
+.medal.foretold { box-shadow: 0 0 0 2px var(--gilt), 0 0 0 3.5px var(--lacquer); transform: translateY(-2px); }
+
+/* The Crescendo, held for one quiet action: the wires slacken halfway and a note says it is waiting. */
+.bridge.held .bridge-held { display: block; animation: scrawl-in 420ms ease-out; color: var(--bone); }
+.bridge.held .bw { animation: wire-hold 520ms ease-out forwards; }
+.bridge.held .bridge-plate { filter: saturate(0.75); }
+@keyframes wire-hold { to { transform: translateY(1.5px) rotate(calc((var(--k) - 2.5) * 0.25deg)); opacity: 0.6; } }
+/* It ends on a cadence, not a snap: the plate bows and the wires ring out once. */
+.bridge.resolved .bridge-plate { animation: bridge-resolve 640ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+.bridge.resolved .bw { animation: wire-ring 900ms ease-out calc(var(--k) * 24ms); }
+@keyframes bridge-resolve {
+  30% { transform: translateY(-3px) scale(1.06); }
+  65% { transform: translateY(1px) scale(0.99); }
+}
+
+/* The apparatus answers the very largest actions: the rivets rattle a few times, the lamps run, then it settles. */
+.table.culminating[data-culminate] .rivet { animation: rattle 0.32s steps(1) 4 var(--d); }
+.table.culminating[data-culminate] .mill .lamp { stroke: var(--gilt); stroke-width: 0.3; stroke-dasharray: 1 3; animation: march 600ms steps(6) 2; }
+.table.culminating[data-culminate] .sun-ray { animation: ray-pulse 700ms steps(4) 2 calc(var(--k) * -0.1s); }
+.table.culminating[data-culminate="6"] .wordmark .letter { animation: loose-letter 1s steps(1) 2 calc(var(--i) * -0.25s); }
+.table.culminating[data-culminate="6"] .heart .rays { animation: turn 2.2s steps(24) 1; }
+.table.culminating[data-culminate="6"] .composure-dial .needle-body { --amp: 9deg; animation: tremble 0.3s steps(1) 5; }
+
+/* A stone drawn into the hand arrives with a little weight; a rare one turns to catch the light. */
+.card.drawn { animation: card-draw 300ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; animation-delay: calc(var(--d, 0) * 70ms); }
+.card.drawn.rare .stone-art, .card.drawn.legendary .stone-art { animation: draw-turn 460ms steps(4) both; animation-delay: calc(var(--d, 0) * 70ms + 220ms); }
+@keyframes card-draw {
+  from { opacity: 0; transform: translateY(16px) rotate(-5deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw-turn {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-8deg) scale(1.08); }
+  50% { transform: rotate(6deg) scale(1.05); }
+}
+
+/*
+ * The forecast's tag, by how much the action would matter. An ordinary one is the small bone tag; a
+ * notable one names itself and grows; an extraordinary one is set in lacquer and gilt. One that would
+ * complete the Measure is ringed in verdigris and says so in words.
+ */
+.forecast .fc-head { display: block; margin-bottom: 1px; font-family: var(--hand); font-weight: 600; font-size: 16px; line-height: 1; color: var(--oxblood); }
+.forecast .fc-mults { display: block; font-family: var(--figure); font-style: italic; font-weight: 700; font-size: 13px; color: var(--oxblood); }
+.forecast .fc-done { display: block; margin-top: 1px; font-family: var(--label); font-style: normal; font-size: 11.5px; letter-spacing: 0.06em; color: var(--verdigris); }
+.forecast.lv4 { border-width: 2px; }
+.forecast.lv4 b { font-size: 25px; }
+.forecast.lv5 { border: 2px solid var(--oxblood); box-shadow: inset 0 0 0 1px var(--gilt), 3px 4px 0 var(--shade); transform: rotate(-3deg) scale(1.06); animation: fc-pop 220ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.forecast.lv5 b { font-size: 28px; }
+.forecast.lv6 { background-color: var(--lacquer); background-image: none; color: var(--gilt); border: 2px solid var(--gilt); box-shadow: inset 0 0 0 2px var(--oxblood), 3px 4px 0 var(--shade); transform: rotate(-3deg) scale(1.12); animation: fc-pop 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.forecast.lv6 b { font-size: 31px; }
+.forecast.lv6 .fc-head, .forecast.lv6 .fc-mults { color: var(--bone); }
+.forecast.lv6 span { color: var(--vellum); }
+.forecast.completes { outline: 2px solid var(--verdigris); outline-offset: 2px; }
+@keyframes fc-pop { from { scale: 0.8; } }
+
+/* A fresh case is uncovered bay by bay, briskly; the rarest ware in it turns once as its bay appears. */
+.curio.revealing .bay { animation: bay-reveal 280ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; animation-delay: calc(var(--rb, 0ms) + var(--i, 0) * 70ms); }
+@keyframes bay-reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.bay.glint .object { animation: ware-glint 560ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.bay.glint[data-rarity="legendary"] .bay-rarity { animation: ribbon-strike 640ms steps(4); }
+@keyframes ware-glint { 40% { transform: translateY(-6px) rotate(-5deg) scale(1.08); } }
+@keyframes ribbon-strike { 25%, 75% { background-color: var(--gilt); color: var(--oxblood); } }
+
+/* What you already carry that a ware's own words name: the relics' faces, small, and the stones in your bag. */
+.bay-kin { display: flex; justify-content: center; align-items: center; gap: 3px; margin: 5px auto 0; min-height: 20px; }
+.kin-relic { display: block; width: 20px; height: 21px; }
+.kin-relic svg { width: 100%; height: 100%; display: block; }
+.kin-bag {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-family: var(--figure);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--lacquer);
+  background-color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset -2px -2px 0 rgba(23, 18, 13, 0.2);
+}
+
+/* The record: how the Measure was kept, and what led it. */
+.kept-margin.narrow { color: var(--umber); }
+.kept-margin.overwhelming { color: var(--oxblood); font-size: 22px; }
+.kept-figures .lead dd { color: var(--oxblood); }
+.kept-purse li.omen b { color: var(--oxblood); }
+.kept-best { display: block; font-family: var(--hand); font-weight: 600; font-style: normal; font-size: 15px; color: var(--verdigris); }
+.kept-sheet .kept-purse li { animation: purse-line 260ms ease-out both; animation-delay: calc(420ms + var(--i, 0) * 110ms); }
+.kept-sheet .kept-purse li.now b { animation: purse-total 360ms cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(420ms + 5 * 110ms); }
+@keyframes purse-line { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes purse-total { from { opacity: 0; transform: scale(1.4); } }
+
+/* Still: the same feedback, held rather than moved. */
+:root[data-motion="still"] .motes { display: none; }
+:root[data-motion="still"] .medal.foretold { transform: none; }
+:root[data-motion="still"] .forecast.lv5, :root[data-motion="still"] .forecast.lv6 { transform: rotate(-2deg); }
+@media (prefers-reduced-motion: reduce) {
+  .motes { display: none; }
+  .medal.foretold { transform: none; }
+}
 
 /* Reduced motion, chosen in Settings: the same stillness the system setting gives. */
 :root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; }
