@@ -3521,7 +3521,8 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
-      <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>
+      <p>A study in the Workshop raises a formation's mastery: a Standard Study by one level, an Advanced Study by three. A study or a relic that raises mastery never takes away the practice you have earned.</p>
+      <p>A formation with a breakthrough is multiplied. On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A later breakthrough replaces the one before it.</p>
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (Harmonic Crown, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
@@ -4339,7 +4340,7 @@ function levelRing(level: number, seed: number): string {
 
 /** The three seals of a formation's breakthroughs, the ones held pressed in wax. */
 function sealRow(id: FormationId, tier: number, seed: number): string {
-  return `<span class="seals" aria-label="${tier ? `${BREAKTHROUGHS[tier - 1].name}: ×${breakthroughFactor(tier)}` : 'no breakthrough yet'}">${BREAKTHROUGHS.map((def) => `<span class="seal-slot${def.tier <= tier ? ' held' : ''}" title="${def.name} · ×${def.factor} · Mastery ${roman(def.level)}">${breakthroughSeal(def.tier, def.tier <= tier, seed + def.tier)}</span>`).join('')}</span>`;
+  return `<span class="seals" aria-label="${tier ? `${BREAKTHROUGHS[tier - 1].name}: ×${breakthroughFactor(tier)}` : 'no breakthrough yet'}">${BREAKTHROUGHS.map((def) => `<span class="seal-slot${def.tier <= tier ? ' held' : ''}">${breakthroughSeal(def.tier, def.tier <= tier, seed + def.tier)}</span>`).join('')}</span>`;
 }
 
 /** Practice toward the next level: a red dot for each completion it takes, inked as they are earned. */
@@ -4384,19 +4385,18 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   </article>`;
 }
 
-/** Resting on a level ring: the next level, and the next breakthrough. Two short lines. */
+/**
+ * Resting on a level ring: what the next level brings, in one short line. Breakthroughs are left for
+ * the Workshop to reveal; the Ledger shows only those already bought.
+ */
 function formationTip(model: Model, id: FormationId): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
   const board = BOARD_FORMATIONS.includes(id);
   const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
-  const lines = [`<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`];
-  const next = nextBreakthrough(now.tier);
-  lines.push(next
-    ? `<p>${next.name} ×${next.factor}: $${next.price} in the Workshop${now.level >= next.level ? ', can be offered now' : ` from mastery ${roman(next.level)}`}.</p>`
-    : `<p>All three breakthroughs bought: ×${now.factor}.</p>`);
+  const line = `<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${lines.join('')}${note ? `<p class="omen-note">${note}</p>` : ''}`;
+  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${note ? `<p class="omen-note">${note}</p>` : ''}`;
 }
 
 /** The formation furthest developed, by levels above I and breakthroughs held; none before any is. */
