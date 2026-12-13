@@ -1160,7 +1160,7 @@ export interface Snapshot {
 }
 
 export interface Motion {
-  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute';
+  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort';
   stoneId: string;
   from?: number;
   to?: number;
@@ -1170,6 +1170,24 @@ export interface Motion {
   partnerTo?: number;
   /** The line The Sacrificial Altar scores again. */
   line?: number;
+}
+
+/** One Affliction The Black Key may lift: a mark on a point, or on a connection. */
+export interface KeyTarget {
+  affliction: AfflictionKind;
+  pos?: number;
+  edge?: [number, number];
+}
+
+/** What The Inverted World would do now: the turned board, its score, and why it may not be done. */
+export interface InversionPreview {
+  /** Each point's opposite: the stone at `pos` goes to `map[pos]`. */
+  map: number[];
+  board: (Stone | null)[];
+  score: ActionScore | null;
+  /** Points a stone could not legally enter, or stones that could not leave theirs. */
+  illegal: number[];
+  reason: 'fixed' | 'bound' | 'closed' | 'color' | 'spent' | 'empty' | null;
 }
 
 export interface ActionResult {

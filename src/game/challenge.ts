@@ -869,6 +869,11 @@ export function clearMeasure(round: number, boardId: BoardId = 'classic'): Measu
   return prepareMeasure({ seed: 0, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, round);
 }
 
+/** Whether the Measure's marks are an Omen's own (Missing Points, Severance, The Ninth Seal): The Black Key cannot lift them. */
+export function omenMarked(challenge: MeasureChallenge | null | undefined): boolean {
+  return !!challenge?.omens.some((id) => !!OMEN_DEFS[id].board);
+}
+
 /* ───────────── the effective board ───────────── */
 
 export function suppressionFor(challenge: MeasureChallenge | null | undefined): Suppression {

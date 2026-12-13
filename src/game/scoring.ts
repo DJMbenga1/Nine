@@ -297,8 +297,22 @@ export function standingLines(raw: ScoreQuery): number[] {
     query.challenge?.dormant,
   );
   if (!hasRelic(query.relics, 'the-empty-seat')) return full;
-  const seats = geometry.mills.flatMap((line, id) => (seatColor(query, line) ? [id] : []));
+  // A seat sits on a straight line: a crooked line's corner is no seat.
+  const seats = geometry.mills.flatMap((line, id) => (!isCrooked(geometry, id) && seatColor(query, line) ? [id] : []));
   return [...full, ...seats].sort((a, b) => a - b);
+}
+
+/** Every standing line with the color it stands in, read as the scorer reads it. */
+export function standingColors(raw: ScoreQuery): { millId: number; color: MillColor }[] {
+  const plain = effectiveQuery(raw);
+  const geometry = geo(plain);
+  const formed = standingLines(raw);
+  const seats = formed.filter((id) => geometry.mills[id].some((pos) => !plain.board[pos]));
+  const query: ScoreQuery = seats.length ? { ...plain, seats } : plain;
+  return formed.flatMap((millId) => {
+    const color = lineColor(query, millId, geometry);
+    return color ? [{ millId, color }] : [];
+  });
 }
 
 /**
