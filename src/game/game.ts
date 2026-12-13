@@ -223,7 +223,7 @@ export function suppressionOfState(state: GameState) {
   return suppressionFor(measureOf(state));
 }
 
-/** Relics that answer this Measure. The Empty House silences them all; they are still owned. */
+/** Relics that answer this Measure. The Hollow silences them all; they are still owned. */
 export function activeRelics(state: GameState): RelicId[] {
   return suppressionOfState(state).relics ? [] : state.relics;
 }
@@ -247,12 +247,12 @@ export function holdsMeasure(state: GameState): boolean {
   return state.holdRound || activeRelics(state).includes('the-unclosed-door');
 }
 
-/** The instrument that answers this Measure, or null under The Shuttered Study. */
+/** The instrument that answers this Measure, or null under The Closed Eye. */
 export function activeInstrument(state: GameState): InstrumentId | null {
   return suppressionOfState(state).instrument === 'closed' ? null : state.instrumentId;
 }
 
-/** Hand size for this Measure. The Numb Hand holds one fewer. */
+/** Hand size for this Measure. The Empty Hand holds one fewer. */
 export function handSize(state: GameState): number {
   return Math.max(1, BALANCE.handSize + suppressionOfState(state).hand + Number(activeRelics(state).includes('satchel')));
 }
@@ -279,7 +279,7 @@ export function challengeFor(state: GameState, round: number): MeasureChallenge 
 }
 
 /**
- * What the color rules need to know of the table, as the Measure's Omens leave it: The Worn Step
+ * What the color rules need to know of the table, as the Measure's Omens leave it: The Unwritten
  * silences engravings (the Prismatic engraving too), The Unread Marks inscriptions.
  */
 export function entryContext(state: GameState, board: readonly (Stone | null)[] = state.board): EntryContext {
@@ -354,7 +354,7 @@ export function placementTargets(state: GameState, handIndex?: number): number[]
   return open;
 }
 
-/** Keep permanent bonuses separate so that The Empty House can silence them without erasing them. */
+/** Keep permanent bonuses separate so that The Hollow can silence them without erasing them. */
 function grow(state: GameState, id: RelicId, amount: number): GameState {
   if (!amount || !state.relics.includes(id)) return state;
   return { ...state, relicGrowth: { ...state.relicGrowth, [id]: (state.relicGrowth?.[id] ?? 0) + amount } };
@@ -442,7 +442,7 @@ export function moveTargets(state: GameState, from: number): number[] {
   return [...near, ...far.filter((pos) => !near.includes(pos))];
 }
 
-/** A Void glides; with The Pedlar's Staff every stone does. Silenced natures and relics do not. */
+/** A Void glides; with The Wanderer's Staff every stone does. Silenced natures and relics do not. */
 export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];
   if (!stone) return false;
@@ -563,13 +563,13 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
 }
 
 export interface DiscardOptions {
-  /** With The Curator's Frame and two or more stones in the bag: which of the top two to take. */
+  /** With The Curator and two or more stones in the bag: which of the top two to take. */
   pick?: number;
 }
 
 /**
- * The stones The Curator's Frame offers for a discard right now, top of the bag first: two when it is active
- * and the bag holds two or more, otherwise none. Reading it changes nothing. Only the Curator's Frame may
+ * The stones The Curator offers for a discard right now, top of the bag first: two when it is active
+ * and the bag holds two or more, otherwise none. Reading it changes nothing. Only the Curator may
  * show what lies in the bag, and only these two stones.
  */
 export function peekReplacements(state: GameState): Stone[] {
@@ -598,22 +598,22 @@ export function temporaryWilds(state: GameState, board: readonly (Stone | null)[
  *
  *   1. Legality: playing, an action left, a stone at `handIndex`, a stone in the bag. A refused
  *      discard returns the state untouched and draws no randomness.
- *   2. The replacement: the top of the bag; with The Curator's Frame and two or more stones, the one picked
+ *   2. The replacement: the top of the bag; with The Curator and two or more stones, the one picked
  *      of the top two, the other going to the bottom of the bag.
- *   3. The cost: one action, or none for The Gull Row Basket's first discard of the Measure.
+ *   3. The cost: one action, or none for The Reed Basket's first discard of the Measure.
  *   4. The stone joins the discard pile and the Measure's discard history. Any temporary wildness on
  *      it ends, the Prism's and the Brush's alike.
  *   5. The replacement takes the same hand slot.
- *   6. The discarded stone's relics: The Pawn Ticket.
- *   7. The replacement's relics: The Clerk's Inkwell (+2 base, permanent), The Limner's Brush (wild for now).
- *   8. Colors and refunds: Mercy's Kaleidoscope, once.
+ *   6. The discarded stone's relics: The Pawnbroker.
+ *   7. The replacement's relics: The Inkwell (+2 base, permanent), The Limner's Brush (wild for now).
+ *   8. Colors and refunds: The Kaleidoscope, once.
  *   9. Money is paid.
  *  10. Tenure ticks and the Measure settles (`steps` + 1: Instability turns), free discards included.
  *  11. The bag is replenished: The Phoenix (`afterDraw`).
  *  12. The Measure is kept or lost (`conclude`), after every refund.
  *
- * Nothing here can loop: The Gull Row Basket, Mercy's Kaleidoscope and The Phoenix fire once a Measure, The
- * The Pawn Ticket pays at most $4 a Measure, and every discard still needs an action left.
+ * Nothing here can loop: The Reed Basket, The Kaleidoscope and The Phoenix fire once a Measure, The
+ * The Pawnbroker pays at most $4 a Measure, and every discard still needs an action left.
  */
 export function discardStone(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult {
   return resolveDiscard(state, handIndex, options);
@@ -621,7 +621,7 @@ export function discardStone(state: GameState, handIndex: number, options: Disca
 
 /**
  * What a discard would do, resolved on a copy: the outcome, the state after it, and the actions left.
- * The interface reads it for the forecast and never shows the replacement unless The Curator's Frame does.
+ * The interface reads it for the forecast and never shows the replacement unless The Curator does.
  */
 export function previewDiscard(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult | null {
   const result = resolveDiscard(state, handIndex, options);
@@ -674,7 +674,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   memory.brushed = (memory.brushed ?? []).filter((id) => id !== discarded.id);
   const instrument = { ...state.instrument, wilds: state.instrument.wilds.filter((id) => id !== discarded.id) };
 
-  // 6. The discarded stone: The Pawn Ticket reads ownership, so silenced inscriptions still count.
+  // 6. The discarded stone: The Pawnbroker reads ownership, so silenced inscriptions still count.
   const money: ActionScore['money'] = [];
   if (relics.includes('fools-gold') && intrinsicOf(discarded) === 'gold') {
     money.push({ source: RELIC_DEFS['fools-gold'].name, amount: 3, relic: 'fools-gold', stoneId: discarded.id });
@@ -699,7 +699,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     triggered.push('the-pawnbroker');
   }
 
-  // 7. The replacement: The Clerk's Inkwell, then The Limner's Brush.
+  // 7. The replacement: The Inkwell, then The Limner's Brush.
   const growth: ActionScore['rubyGains'] = [];
   if (relics.includes('foundling') && history.length === 1) {
     replacement = { ...replacement, baseValue: replacement.baseValue + 12 };
@@ -1036,7 +1036,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
  * earned and everything the visit has already allowed stay as they are. The fee rises with each
- * restock of the visit. It is not a purchase: The Piece of Eight does not count it, Mrs. Toll's Chit does not
+ * restock of the visit. It is not a purchase: The Piece of Eight does not count it, The Bargain does not
  * cover it, and it says nothing about how the practitioner plays.
  */
 export function restockShop(state: GameState): ActionResult {
@@ -1125,7 +1125,7 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
 
 /**
  * Some relics bring the stone they need. On arrival, the lowest-value eligible Stones change nature
- * without changing the bag size. The Cape Light Crystal changes color instead.
+ * without changing the bag size. The Colorless Crown changes color instead.
  */
 function bringNature(state: GameState, id: RelicId): GameState {
   if (id === 'the-colorless-crown') {
@@ -1447,7 +1447,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
   const wildColor = relics.includes('colorblind') ? counts.filter(row => row.n).sort((a,b) => a.n - b.n)[0]?.color : undefined;
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
-  // The target is read with the Measure's Omens: The Empty House on the Ninth asks for less.
+  // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
   const targetExact = measureTargetExact(state.round, prepared.omens);
   const auspices = drawAuspices({
     seed: state.seed,
@@ -1506,7 +1506,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
 /**
  * The Living Board's mill for the Measure beginning, if it may stand: chosen when the last Measure was
  * kept, its three stones still in the collection, its points open and its stones allowed on them under
- * this Measure's Afflictions. Under The Empty House it answers nothing and the stones stay in the bag.
+ * this Measure's Afflictions. Under The Hollow it answers nothing and the stones stay in the bag.
  */
 function livingStart(state: GameState, everything: readonly Stone[]): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
   const plan = state.living;
@@ -1626,7 +1626,7 @@ export function retortStone(state: GameState, pos: number): ActionResult {
 
 /**
  * The Afflictions The Black Key may lift now: each mark on a point or a connection. An Omen's own
- * marks (Missing Points, Severance, The Pricked Sealskin) and the points The Lost Street took are not Afflictions.
+ * marks (Missing Points, Severance, The Ninth Seal) and the points The Vanishing took are not Afflictions.
  */
 export function keyTargets(state: GameState): KeyTarget[] {
   if (state.phase !== 'playing' || !relicReady(state, 'the-black-key')) return [];
@@ -2204,12 +2204,12 @@ function commit(
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
   if (action !== 'event') next = fadeGhosts(state, next);
-  // The bag is replenished once Embers have gone back: a Warming Pan return keeps The Phoenix waiting.
+  // The bag is replenished once Embers have gone back: a Rekindling return keeps The Phoenix waiting.
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
   if (action !== 'event') next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
-  // Seals open, Fractures crack and The Lost Street closes points only after everything else resolved.
+  // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
   let vanished: ActionResult['vanished'];
   let cracked: ActionResult['cracked'];
@@ -2222,7 +2222,7 @@ function commit(
     if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
     if (settledMeasure.cracked.length) cracked = settledMeasure.cracked;
     if (opened && relicReady(next, 'the-wax-seal')) {
-      // The Wax Seal: the first Seal opened by play each Measure gives two actions.
+      // The Letter Opener: the first Seal opened by play each Measure gives two actions.
       next = { ...next, actions: next.actions + 2, memory: useRelic(next.memory, 'the-wax-seal') };
       extraActions.push({ relic: 'the-wax-seal', count: 2 });
     }
@@ -2802,7 +2802,7 @@ function scoreQuery(
   };
 }
 
-/** Points and grooves an Affliction marks while it lasts. An opened Seal or The Lost Street marks none. */
+/** Points and grooves an Affliction marks while it lasts. An opened Seal or The Vanishing marks none. */
 export function markedBy(measure: MeasureChallenge): { points: number[]; edges: [number, number][] } {
   const points = new Set([
     ...measure.sealed,
@@ -2819,7 +2819,7 @@ export function markedBy(measure: MeasureChallenge): { points: number[]; edges: 
   return { points: [...points].sort((a, b) => a - b), edges: [...measure.severed, ...(measure.discord ?? [])] };
 }
 
-/** The Measure's base actions, with the Eleven-Year Glass and the Automaton. Omens and The Piece of Eight are added by beginRound. */
+/** The Measure's base actions, with Joost's Hourglass and the Automaton. Omens and The Piece of Eight are added by beginRound. */
 function allowance(instrumentId: InstrumentId | null, relics: readonly RelicId[], round: number): number {
   const bonus = hasRelic(relics, 'hourglass') ? HOURGLASS_ACTIONS : 0;
   return actionsForRound(round) + bonus - (instrumentId === 'automaton' ? 1 : 0);
@@ -2844,13 +2844,13 @@ function settleInstrument(
   if (motion.kind === 'place' || motion.kind === 'discard' || motion.kind === 'exchange') {
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
-  // The Shuttered Study: the instrument neither helps nor learns. What it already knows is kept.
+  // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
   if (mode === 'closed') return { rng, instrument, actions, refunded };
   if (motion.kind === 'place' && state.instrumentId === 'automaton') {
     instrument.placements += 1;
     if (instrument.placements >= 3) {
       instrument.placements = 0;
-      // The Next House: the single returned action rounds down to none.
+      // The Tarnish: the single returned action rounds down to none.
       if (mode !== 'dimmed') {
         actions += 1;
         refunded = true;
@@ -3078,7 +3078,7 @@ function inherit(state: GameState, stone: Stone): Stone {
   return bonus ? { ...stone, baseValue: stone.baseValue + bonus } : stone;
 }
 
-/** The Cutter's Loupe: base value an inscribed stone gains. */
+/** The Lapidary: base value an inscribed stone gains. */
 
 function cutStone(stone: Stone, type: StoneType, lapidary: boolean): Stone {
   const cut = inscribe(stone, type);

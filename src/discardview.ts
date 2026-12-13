@@ -1,11 +1,11 @@
 /**
- * The discard, as the table shows it: the forecast in the Discard key's tooltip, the Curator's Frame's tray,
+ * The discard, as the table shows it: the forecast in the Discard key's tooltip, the Curator's tray,
  * the small marks of progress on the discard relics' medallions, and the strip of this Measure's
  * discards in the opened bag.
  *
  * Nothing here decides a rule. The slip is read from `previewDiscard`, which resolves the real
  * discard on a copy of the state, so what it says is what will happen. It never names the stone that
- * will be drawn: only The Curator's Frame shows the bag, and only its two stones, in its own tray.
+ * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
 import { stoneSvg } from './art';
 import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
@@ -29,7 +29,7 @@ export interface DiscardSlip {
   lines: SlipLine[];
 }
 
-/** The Curator's Frame's two stones, offered for the discard of the stone in `slot`. */
+/** The Curator's two stones, offered for the discard of the stone in `slot`. */
 export interface CuratorOffer {
   slot: number;
   discarding: Stone;
@@ -69,7 +69,7 @@ function colorsOf(records: readonly DiscardRecord[]): OrdinaryColor[] {
 
 /**
  * The forecast for discarding the stone in `slot`, or null when it cannot be discarded. It is read
- * from the real resolution (top of the bag, or the Curator's Frame's first stone), so every line is exact,
+ * from the real resolution (top of the bag, or the Curator's first stone), so every line is exact,
  * but no line may depend on which stone would be drawn: each says only what is true of any stone.
  */
 export function discardSlip(state: GameState | null, slot: number | null): DiscardSlip | null {
@@ -133,7 +133,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   return { slot, lines };
 }
 
-/** The Curator's Frame's offer for a discard of `slot`, or null when it has nothing to offer. */
+/** The Curator's offer for a discard of `slot`, or null when it has nothing to offer. */
 export function curatorOffer(state: GameState | null, slot: number | null): CuratorOffer | null {
   if (!state || slot == null || !state.hand[slot]) return null;
   const offer = peekReplacements(state);
@@ -244,14 +244,14 @@ export function markMarkup(mark: RelicMark | undefined): string {
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
 }
 
-/** A stone as the Curator's Frame's keys name it aloud: its nature, then whatever is cut into it. */
+/** A stone as the Curator's keys name it aloud: its nature, then whatever is cut into it. */
 function spoken(stone: Stone): string {
   const kind = intrinsicOf(stone);
   const nature = kind === 'stone' ? 'Stone' : `${INTRINSIC_DEFS[kind].name} stone`;
   return enhancementsOf(stone).length ? `${nature}, ${stoneTitle(stone)}` : nature;
 }
 
-/** The Curator's Frame's tray: two stones from the top of the bag, and the way back out. */
+/** The Curator's tray: two stones from the top of the bag, and the way back out. */
 export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => string): string {
   const choices = offer.offer.map((stone, pick) => `
     <button type="button" class="curate-pick" data-act="curate" data-pick="${pick}" ${pick === 0 ? 'autofocus' : ''}

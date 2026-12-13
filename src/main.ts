@@ -139,7 +139,7 @@ interface Session {
   hover: number | null;
   bagOpen: boolean;
   ledgerOpen: boolean;
-  /** The Curator's Frame's tray, open for one discard. Nothing is drawn until a stone is chosen. */
+  /** The Curator's tray, open for one discard. Nothing is drawn until a stone is chosen. */
   curating: CuratorOffer | null;
   picking: Model['picking'];
   /** He has taken the case away to fill it again. */
@@ -454,7 +454,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   discard() {
     const game = session.game;
     if (!playing() || !game || session.selectedHand == null) return;
-    // The Curator's Frame: the choice is made in its tray first, so a cancelled choice never reaches the rules.
+    // The Curator: the choice is made in its tray first, so a cancelled choice never reaches the rules.
     const offer = curatorOffer(game, session.selectedHand);
     if (offer) {
       session.curating = offer;
@@ -973,7 +973,7 @@ window.addEventListener('keydown', (event) => {
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
   const typing = !!field && (field.tagName === 'TEXTAREA' || ['text', 'search', 'number', 'email', 'url', 'tel', 'password'].includes(field.type));
   if (typing && !(event.key === 'Escape' && !field!.value)) return;
-  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's Frame's
+  // A key held down acts once. Its repeats would land on whatever takes focus next: the Curator's
   // first stone, the record's onward key, the Omen's page.
   if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
@@ -1012,7 +1012,7 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) hurry();
     return;
   }
-  // The Curator's Frame's tray: arrows move between its two stones; Escape keeps the hand.
+  // The Curator's tray: arrows move between its two stones; Escape keeps the hand.
   if (session.curating && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
     const picks = [...document.querySelectorAll<HTMLButtonElement>('.curate-pick')];
     const at = picks.indexOf(document.activeElement as HTMLButtonElement);

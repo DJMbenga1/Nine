@@ -82,10 +82,10 @@ describe('synergy inventory', () => {
 });
 
 describe('formation and identity relics', () => {
-  it('adds 20 per level of Simple mastery to a Simple Mill only, for The Copybook', () => {
+  it('adds 20 per level of Simple mastery to a Simple Mill only, for The Compasses', () => {
     const simple = play(reds(['a', 'b', 'c']), { relics: ['first-principles'] });
     expect(simple.mills[0]?.multipliers).toEqual([]);
-    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Copybook', amount: 20, relic: 'first-principles' }]);
+    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Compasses', amount: 20, relic: 'first-principles' }]);
     // 30 from the stones, 20 for Simple mastery I.
     expect(simple.points).toBe(50);
 
@@ -94,7 +94,7 @@ describe('formation and identity relics', () => {
     const studied = play(reds(['a', 'b', 'c']), { relics: ['master-mason', 'first-principles'], mastery: { simple: 3 } });
     expect(studied.mills[0]?.flats.map((flat) => [flat.label, flat.amount])).toEqual([
       ['The Mason\'s Mark', 30],
-      ['The Copybook', 60],
+      ['The Compasses', 60],
       ['Simple Mill', 60],
     ]);
     expect(studied.points).toBe(30 + 30 + 60 + 60);
@@ -110,7 +110,7 @@ describe('formation and identity relics', () => {
     expect(both.mills.every((mill) => mill.total === 80)).toBe(true);
   });
 
-  it('lets The Plate of Figures strengthen only later actions', () => {
+  it('lets The Grand Design strengthen only later actions', () => {
     const first = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: [] });
     expect(first.points).toBe(30);
     const later = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: ['simple', 'linked'] });
@@ -125,7 +125,7 @@ describe('formation and identity relics', () => {
       finalAction: true,
     });
     expect(last.mills[0]?.multipliers).toEqual([{ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' }]);
-    // (30 + The Copybook 20) × 4. The bell is a mill multiplier now, not a separate award.
+    // (30 + The Compasses 20) × 4. The bell is a mill multiplier now, not a separate award.
     expect(last.mills[0]?.total).toBe(200);
     expect(last.points).toBe(200);
     expect(last.bonuses).toHaveLength(0);
@@ -146,25 +146,25 @@ describe('formation and identity relics', () => {
     expect(play(reds(['a', 'b', 'c']), { relics: ['the-ninth-bell'] }).mills[0]?.factor).toBe(1);
   });
 
-  it('grants The Listener\'s Square, like Onyx, to a mill that shares no point with another completed mill', () => {
+  it('grants The Anchorite\'s Cell, like Onyx, to a mill that shares no point with another completed mill', () => {
     const only = play([[0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')]], { relics: ['isolation'] });
-    expect(only.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Listener\'s Square']);
-    // Onyx 10 × 3, plus 10 and 10, then The Listener's Square ×2.
+    expect(only.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Anchorite\'s Cell']);
+    // Onyx 10 × 3, plus 10 and 10, then The Anchorite's Cell ×2.
     expect(only.points).toBe(100);
 
     // Mill 4 stands on the middle square and shares no point with the new mill 0: another completed
-    // mill elsewhere on the board no longer keeps The Listener's Square out.
+    // mill elsewhere on the board no longer keeps The Anchorite's Cell out.
     const apart = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
       [8, piece('d')], [9, piece('e')], [10, piece('f')],
     ], { relics: ['isolation'], previousCompleted: [4] });
     expect(apart.mills.map((mill) => mill.millId)).toEqual([0]);
-    expect(apart.mills[0]?.multipliers).toEqual([{ label: 'The Listener\'s Square', factor: 2, relic: 'isolation' }]);
+    expect(apart.mills[0]?.multipliers).toEqual([{ label: 'The Anchorite\'s Cell', factor: 2, relic: 'isolation' }]);
     expect(apart.relics).toContain('isolation');
     expect(apart.mills[0]?.parts.find((part) => part.stoneId === 'a')?.notes).toContain('Onyx ×3');
     expect(apart.points).toBe(100);
 
-    // Mill 3 stands through point 0 and touches the new mill 0: neither The Listener's Square nor Onyx answers.
+    // Mill 3 stands through point 0 and touches the new mill 0: neither The Anchorite's Cell nor Onyx answers.
     // 30 from the stones and the Linked Mill's 30.
     const touching = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
@@ -228,7 +228,7 @@ describe('formation and identity relics', () => {
     expect(later.achievements.find((award) => award.id === 'perfect-ring')?.points).toBe(900);
   });
 
-  it('gives The Poor-Box Triangle to the earliest lowest direct mastery after Spectrum', () => {
+  it('gives Threefold Pact to the earliest lowest direct mastery after Spectrum', () => {
     const scored = play([
       [0, piece('r1')], [1, piece('r2')], [2, piece('r3')],
       [8, piece('b1', { color: 'blue' })], [9, piece('b2', { color: 'blue' })], [10, piece('b3', { color: 'blue' })],
@@ -245,17 +245,17 @@ describe('formation and identity relics', () => {
 });
 
 describe('intrinsic and enhancement relics', () => {
-  it('lets The Chapel Medal, The Quiet Tide Pendant, and The Menagerie Bill fire together', () => {
+  it('lets Brotherhood, Communion, and The Menagerie fire together', () => {
     const scored = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
       [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'ruby' })],
     ], { relics: ['brotherhood', 'communion', 'the-menagerie'] });
-    // The Chapel Medal ×3 (all three carry Mercury), The Quiet Tide Pendant ×2, The Menagerie Bill ×3.
+    // Brotherhood ×3 (all three carry Mercury), Communion ×2, The Menagerie ×3.
     expect(scored.mills[0]?.factor).toBe(18);
     expect(scored.points).toBe(540);
 
-    // A plain Stone among the three keeps The Menagerie Bill out.
+    // A plain Stone among the three keeps The Menagerie out.
     const plain = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
@@ -264,18 +264,18 @@ describe('intrinsic and enhancement relics', () => {
     expect(plain.relics).not.toContain('the-menagerie');
   });
 
-  it('pays The Pebble in Velvet and The Blank Signboard on ordinary stones, enhanced or not', () => {
+  it('pays The Unremarkable and The Unadorned on ordinary stones, enhanced or not', () => {
     const bare = play([
       [0, piece('a')],
       [1, piece('b')],
       [2, piece('c', { intrinsic: 'eternal', rarity: 'legendary' })],
     ], { relics: ['the-unremarkable', 'the-unadorned'] });
-    // 10 + The Pebble in Velvet 10 + The Blank Signboard 12; the Eternal is no Stone, so only The Blank Signboard.
+    // 10 + The Unremarkable 10 + The Unadorned 12; the Eternal is no Stone, so only The Unadorned.
     expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(32);
     expect(bare.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(22);
     const cut = play(reds(['a', 'b', 'c'], { type: 'ruby' }), { relics: ['the-unremarkable', 'the-unadorned'] });
-    expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('The Pebble in Velvet'))).toBe(true);
-    expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('The Blank Signboard'))).toBe(false);
+    expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('The Unremarkable'))).toBe(true);
+    expect(cut.mills[0]?.parts[0]?.notes.some((note) => note.startsWith('The Unadorned'))).toBe(false);
   });
 
   it('returns the first two real Embers and lets Sanctuary take priority', () => {
@@ -304,7 +304,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(notes[0]).not.toContain('Mirrors');
     expect(notes[1]).toContain('Mirrors Gold');
     expect(hall.money.filter((gain) => gain.source === 'Gold')).toHaveLength(2);
-    expect(hall.money.filter((gain) => gain.source === 'The Marrow Locket')).toHaveLength(1);
+    expect(hall.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
 
     // No Hall is needed to look ahead: a plain Stone before the Mirror has no nature, so it copies the Gold after it.
     const gilded = (relics: RelicId[]) => play([
@@ -315,10 +315,10 @@ describe('intrinsic and enhancement relics', () => {
     const plain = gilded(['gilded-lineage']);
     expect(plain.mills[0]?.parts.find((part) => part.stoneId === 'm')?.notes).toContain('Mirrors Gold');
     expect(plain.money.filter((gain) => gain.source === 'Gold').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
-    expect(plain.money.filter((gain) => gain.source === 'The Marrow Locket')).toHaveLength(1);
+    expect(plain.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
     // Without the Hall the Mirror copies the nature only; the Gilded cut stays with the Gold.
     expect(plain.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['g']);
-    // The Pier Glass lends the copied stone's inscriptions too, so the Mirror is Gilded as well.
+    // Hall of Mirrors lends the copied stone's inscriptions too, so the Mirror is Gilded as well.
     const lent = gilded(['hall-of-mirrors']);
     expect(lent.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
   });
@@ -342,10 +342,10 @@ describe('intrinsic and enhancement relics', () => {
     expect(growth(restored)).toBe(3);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
-    expect(gilded.money.some((gain) => gain.source === 'The Marrow Locket')).toBe(false);
+    expect(gilded.money.some((gain) => gain.source === 'The Serpent\'s Gold')).toBe(false);
   });
 
-  it('gives The Quill of Endings two extra activations per neighbor and stops there', () => {
+  it('gives The Last Word two extra activations per neighbor and stops there', () => {
     const eternals = [0, 1, 2].map((pos) => [pos, piece(String(pos), { intrinsic: 'eternal', rarity: 'legendary' })] as [number, Stone]);
     const plain = play(eternals);
     const last = play(eternals, { relics: ['the-last-word'] });
@@ -425,7 +425,7 @@ describe('acquired enhancements', () => {
     expect(quiet.money.some((gain) => gain.source === 'Topaz')).toBe(false);
   });
 
-  it('raises resonance retention for Amethyst and Conductor on that hop, and for The Painted Footbridge by color', () => {
+  it('raises resonance retention for Amethyst and Conductor on that hop, and for The Painted Span by color', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[2] = ['conductor'];
     const hopped = play([
@@ -435,7 +435,7 @@ describe('acquired enhancements', () => {
       [3, piece('b2', { color: 'blue' })],
       [4, piece('b3', { color: 'blue' })],
     ], { previousCompleted: [0], relics: ['chromatic-bridge'], engravings: marks });
-    // 50 base, Conductor 30, Amethyst 30, The Painted Footbridge 30 for each of red and blue.
+    // 50 base, Conductor 30, Amethyst 30, The Painted Span 30 for each of red and blue.
     expect(hopped.resonance[0]?.retention).toBe(170);
     expect(hopped.resonance[0]?.amethyst).toBe(true);
     expect(hopped.resonance[0]?.conductor).toBe(true);
@@ -491,7 +491,7 @@ describe('engravings and resonance relics', () => {
     expect(plainWeaver.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
   });
 
-  it('keeps Wrenn\'s Long Road and Hester Cole\'s Conch apart and lets The Glass Harmonica triple a legal pulse', () => {
+  it('keeps The Long Road and Navid\'s Glass Bell apart and lets Harmonic Crown triple a legal pulse', () => {
     const entries: [number, Stone][] = [
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
       [3, piece('d')], [4, piece('e')],
@@ -521,7 +521,7 @@ describe('engravings and resonance relics', () => {
     expect(echoed.relics).not.toContain('harmonic-crown');
   });
 
-  it('lets The Glass Harmonica triple a Linked Mill\'s pulse, and lights it only when that pulse lands', () => {
+  it('lets Harmonic Crown triple a Linked Mill\'s pulse, and lights it only when that pulse lands', () => {
     // Mill 0 stands; d and e close mill 1 through point 2, a Linked Mill on its own.
     const linked: [number, Stone][] = [[0, piece('a')], [1, piece('b')], [2, piece('c')], [3, piece('d')], [4, piece('e')]];
     const plain = play(linked, { previousCompleted: [0] });
@@ -548,7 +548,7 @@ describe('engravings and resonance relics', () => {
     expect(insulated.relics).not.toContain('harmonic-crown');
   });
 
-  it('adds 30 retention for each different ordinary color among completed mills, for The Painted Footbridge', () => {
+  it('adds 30 retention for each different ordinary color among completed mills, for The Painted Span', () => {
     // Mill 0 (red) stands; mill 1 (blue) is new and linked to it through the prismatic stone at point 2.
     const linked: [number, Stone][] = [
       [0, piece('r1')], [1, piece('r2')],
@@ -643,7 +643,7 @@ describe('economy, color, and movement', () => {
     ], {
       relics: ['crownless-fortune', 'the-collector', 'the-hoarder', 'small-fortune', 'monochrome', 'the-unplayed', 'the-mint'],
       money: 4,
-      // Blue has already scored this Measure, so red is The Three-Star Die's second color and pays.
+      // Blue has already scored this Measure, so red is The Mint's second color and pays.
       mint: ['blue'],
       hand: [piece('h1'), piece('h2', { color: 'blue' }), piece('wild', { type: 'prism' })],
       collection: [
@@ -657,13 +657,13 @@ describe('economy, color, and movement', () => {
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(30);
     // 3 for each of the 17 stones in the collection.
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
-    // Seventeen red stones: past The Dye Vat's nine, and the mill is heavy enough that doubling beats adding 45.
+    // Seventeen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
     expect(scored.mills[0]?.flats.some((flat) => flat.relic === 'monochrome')).toBe(false);
-    expect(scored.mills[0]?.multipliers).toEqual([{ label: 'The Dye Vat', factor: 2, relic: 'monochrome' }]);
+    expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Monochrome', factor: 2, relic: 'monochrome' }]);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
     expect(scored.mills[0]?.factor).toBe(2);
-    expect(scored.money.filter((gain) => gain.source === 'The Three-Star Die')).toHaveLength(1);
-    // The Founding Shilling doubles at ten stones or fewer.
+    expect(scored.money.filter((gain) => gain.source === 'The Mint')).toHaveLength(1);
+    // Small Fortune doubles at ten stones or fewer.
     const small = play(reds(['a', 'b', 'c']), {
       relics: ['small-fortune'],
       collection: Array.from({ length: 10 }, (_, index) => piece(String(index))),
@@ -676,14 +676,14 @@ describe('economy, color, and movement', () => {
     expect(large.mills[0]?.factor).toBe(1);
   });
 
-  it('adds up to a threshold, and from it doubles instead when that is more: The Crestless Purse, The Beachcomber\'s Sack, The Dye Vat and The Town Pump', () => {
+  it('adds up to a threshold, and from it doubles instead when that is more: Crownless Fortune, The Hoarder, Monochrome and The Meeting Stone', () => {
     const collection = (n: number, color: Stone['color'] = 'blue') => Array.from({ length: n }, (_, index) => piece(`x${index}`, { color }));
     // A plain mill of 30, and a heavy one of 300.
     const small = (patch: Partial<ScoreQuery>) => play(reds(['a', 'b', 'c']), patch).mills[0]!;
     const heavy = (patch: Partial<ScoreQuery>) => play(reds(['a', 'b', 'c'], { baseValue: 100 }), patch).mills[0]!;
     const flat = (mill: ReturnType<typeof small>, relic: string) => mill.flats.find((entry) => entry.relic === relic)?.amount;
     const doubled = (mill: ReturnType<typeof small>, relic: string) => mill.multipliers.some((mult) => mult.relic === relic && mult.factor === 2);
-    // The Crestless Purse: $5 a dollar up to $15.
+    // Crownless Fortune: $5 a dollar up to $15.
     expect(flat(small({ relics: ['crownless-fortune'], money: 14 }), 'crownless-fortune')).toBe(70);
     expect(heavy({ relics: ['crownless-fortune'], money: 14 }).factor).toBe(1);
     // From $15 a small mill keeps adding (30 + 75 beats 60); a heavy one doubles (600 beats 375).
@@ -692,18 +692,18 @@ describe('economy, color, and movement', () => {
     expect(flat(small({ relics: ['crownless-fortune'], money: 95 }), 'crownless-fortune')).toBe(75);
     const rich = heavy({ relics: ['crownless-fortune'], money: 15 });
     expect([flat(rich, 'crownless-fortune'), doubled(rich, 'crownless-fortune'), rich.exact]).toEqual([undefined, true, '600']);
-    // The Beachcomber's Sack: 3 a stone up to 18.
+    // The Hoarder: 3 a stone up to 18.
     expect(flat(small({ relics: ['the-hoarder'], collection: collection(17) }), 'the-hoarder')).toBe(51);
     expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(54);
     const hoard = heavy({ relics: ['the-hoarder'], collection: collection(18) });
     expect([flat(hoard, 'the-hoarder'), hoard.factor]).toEqual([undefined, 2]);
     expect(heavy({ relics: ['the-hoarder'], collection: collection(17) }).factor).toBe(1);
-    // The Dye Vat counts only the mill's own color: eight red stones add 40, nine double a heavy mill.
+    // Monochrome counts only the mill's own color: eight red stones add 40, nine double a heavy mill.
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(8, 'red'), ...collection(6)] }), 'monochrome')).toBe(40);
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] }), 'monochrome')).toBe(45);
     const nine = heavy({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] });
     expect([flat(nine, 'monochrome'), nine.factor]).toEqual([undefined, 2]);
-    // The Town Pump: one standing mill sharing a point adds 50; with two, a plain mill adds 100 and a heavy one doubles.
+    // The Meeting Stone: one standing mill sharing a point adds 50; with two, a plain mill adds 100 and a heavy one doubles.
     const linked = play([...reds(['a', 'b', 'c']), [3, piece('d')], [4, piece('e')]], { relics: ['the-junction'], previousCompleted: [1] });
     const first = linked.mills.find((mill) => mill.millId === 0)!;
     expect([flat(first, 'the-junction'), doubled(first, 'the-junction')]).toEqual([50, false]);
@@ -726,7 +726,7 @@ describe('economy, color, and movement', () => {
     }
   });
 
-  it('accepts a Trinity of three ordinary colors, scores it ×3, and keeps it out of Spectrum and The Three-Star Die', () => {
+  it('accepts a Trinity of three ordinary colors, scores it ×3, and keeps it out of Spectrum and The Mint', () => {
     // Red has already been minted, so any further ordinary color would pay.
     const scored = play([
       [0, piece('r')],
@@ -749,8 +749,8 @@ describe('economy, color, and movement', () => {
     expect(wilds.points).toBe(0);
   });
 
-  it('lets The Three-Star Die pass over the Measure\'s first color and pay $2 for each new color after it', () => {
-    const mint = { source: 'The Three-Star Die', amount: 2, relic: 'the-mint' };
+  it('lets The Mint pass over the Measure\'s first color and pay $2 for each new color after it', () => {
+    const mint = { source: 'The Mint', amount: 2, relic: 'the-mint' };
     const blues = (ids: string[]) => reds(ids, { color: 'blue' });
     const greens = (ids: string[]) => reds(ids, { color: 'green' });
 
@@ -794,7 +794,7 @@ describe('economy, color, and movement', () => {
       [1, piece('b')],
       [2, piece('r')],
     ], { relics: ['the-wild-court'] });
-    expect(single.mills[0]?.multipliers).toEqual([{ label: 'The Two Jesters', factor: 2, relic: 'the-wild-court' }]);
+    expect(single.mills[0]?.multipliers).toEqual([{ label: 'The Wild Court', factor: 2, relic: 'the-wild-court' }]);
     const swung = play(reds(['a', 'b', 'c']), { relics: ['the-pendulum'], action: 'move', lastAction: 'place' });
     const repeated = play(reds(['a', 'b', 'c']), { relics: ['the-pendulum'], action: 'place', lastAction: 'place' });
     expect(swung.mills[0]?.factor).toBe(3);
@@ -811,25 +811,25 @@ describe('economy, color, and movement', () => {
     ], { engravings: marks, relics: ['isolation', 'small-fortune'] });
     // 100 × Void 3 × Onyx 3 × Lens 3 (base 100 is at least 60).
     expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'void')?.amount).toBe(2700);
-    // The Listener's Square ×2 and The Founding Shilling ×2: (2700 + 10 + 10) × 4.
+    // The Anchorite's Cell ×2 and Small Fortune ×2: (2700 + 10 + 10) × 4.
     expect(scored.mills[0]?.factor).toBe(4);
     expect(scored.mills[0]?.exact).toBe('10880');
-    // Clementine's Favorite wants one highest stone: a tie for highest gives none.
+    // The Prodigy wants one highest stone: a tie for highest gives none.
     const tied = play([
       [0, piece('void', { baseValue: 100, intrinsic: 'void', rarity: 'legendary', type: 'onyx' })],
       [1, piece('b', { baseValue: 100 })],
       [2, piece('c')],
     ], { relics: ['the-prodigy'] });
-    expect(tied.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('Clementine\'s Favorite')))).toHaveLength(0);
+    expect(tied.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('The Prodigy')))).toHaveLength(0);
     const prodigy = play([
       [0, piece('void', { baseValue: 100, intrinsic: 'void', rarity: 'legendary', type: 'onyx' })],
       [1, piece('b', { baseValue: 99 })],
       [2, piece('c')],
     ], { relics: ['the-prodigy'] });
-    expect(prodigy.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('Clementine\'s Favorite'))).map((part) => part.stoneId)).toEqual(['void']);
-    // A bag of untouched stones, all at 10, has no Clementine's Favorite.
+    expect(prodigy.mills[0]?.parts.filter((part) => part.notes.some((note) => note.includes('The Prodigy'))).map((part) => part.stoneId)).toEqual(['void']);
+    // A bag of untouched stones, all at 10, has no The Prodigy.
     const plain = play(reds(['a', 'b', 'c']), { relics: ['the-prodigy'] });
-    expect(plain.mills[0]?.parts.some((part) => part.notes.some((note) => note.includes('Clementine\'s Favorite')))).toBe(false);
+    expect(plain.mills[0]?.parts.some((part) => part.notes.some((note) => note.includes('The Prodigy')))).toBe(false);
   });
 
   it('keeps a huge product exact when the published score is capped', () => {
@@ -1011,7 +1011,7 @@ describe('shop, services, and a played action', () => {
     }, 0, run.bag[1].id);
     const inscribed = cut.state.bag.find((entry) => entry.id === run.bag[1].id);
     expect(inscribed?.type).toBe('amber');
-    // The starting 10 and The Cutter's Loupe's 15.
+    // The starting 10 and The Lapidary's 15.
     expect(inscribed?.baseValue).toBe(25);
     expect(cut.state.money).toBe(20 - PRICES.stone);
     const blocked = buyStone({
@@ -1022,7 +1022,7 @@ describe('shop, services, and a played action', () => {
     expect(blocked.state.money).toBe(cut.state.money);
   });
 
-  it('matches the preview and grants The Congregation Lyre once', () => {
+  it('matches the preview and grants The Accompanist once', () => {
     let state = asOrdinary(createRun(8, { instrument: 'reckoner' }));
     const ids = colorsBySize(state)[0].ids;
     state = arrange(state, {
@@ -1038,7 +1038,7 @@ describe('shop, services, and a played action', () => {
     const thirdIndex = second.state.hand.findIndex((entry) => entry.id === ids[2]);
     const before = second.state.actions;
     const third = placeStone(second.state, thirdIndex, 2);
-    // 30 from the stones and The Copybook' 20 at Simple I.
+    // 30 from the stones and The Compasses' 20 at Simple I.
     expect(third.score?.points).toBe(50);
     expect(third.state.actions).toBe(before + 2);
     expect(third.state.memory.accompanist).toBe(true);
@@ -1075,7 +1075,7 @@ describe('shop, services, and a played action', () => {
     expect(again.score?.points).toBe(30);
   });
 
-  it('turns the plainest stone prismatic when The Cape Light Crystal arrives, granted or bought', () => {
+  it('turns the plainest stone prismatic when The Colorless Crown arrives, granted or bought', () => {
     const run = createRun(5);
     const clear = (state: GameState) => allStones(state).filter((entry) => entry.color === 'prismatic').map((entry) => entry.id);
     const reshape = (state: GameState, fn: (entry: Stone) => Stone): GameState => ({
@@ -1155,12 +1155,12 @@ describe('extreme builds', () => {
       relics: ['ouroboros', 'the-second-draft', 'the-pendulum', 'ouroboric-echo'],
       engravings: marks,
     });
-    // The Ledger Serpent ×2, The Corrected Proof ×3, The Library Pendulum ×3, then the engraved point raises the whole line:
+    // Ouroboros ×2, The Second Draft ×3, The Pendulum ×3, then the engraved point raises the whole line:
     // Momentum ×2 for the stone slid onto it and Palimpsest ×2 for the line formed again.
     expect(full.mills[0]?.multipliers.map((mult) => [mult.label, mult.factor])).toEqual([
-      ['The Ledger Serpent', 2],
-      ['The Corrected Proof', 3],
-      ['The Library Pendulum', 3],
+      ['Ouroboros', 2],
+      ['The Second Draft', 3],
+      ['The Pendulum', 3],
       ['Momentum ×2', 2],
       ['Palimpsest ×2', 2],
     ]);
@@ -1212,15 +1212,15 @@ describe('extreme builds', () => {
     expect(loop.resonance.every((award) => award.millId !== 2)).toBe(true);
   });
 
-  it('lets the Purist, the Specimen Drawers, and the Merchant satisfy their own rules', () => {
+  it('lets the Purist, the Collector, and the Merchant satisfy their own rules', () => {
     const purist = play(reds(['a', 'b', 'c']), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
-    // Each plain stone is 10 + The Pebble in Velvet 10 (its base again) + The Blank Signboard 12, plus The Copybook 20. Uncut
-    // stones share no inscription, so The Chapel Medal stays out.
+    // Each plain stone is 10 + The Unremarkable 10 (its base again) + The Unadorned 12, plus The Compasses 20. Uncut
+    // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
     expect(purist.points).toBe(3 * 32 + 20);
-    // One shared cut brings The Chapel Medal ×3 and costs The Blank Signboard: (3 × 20 + 20) × 3.
+    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
@@ -1236,7 +1236,7 @@ describe('extreme builds', () => {
     expect(collector.relics).toEqual(expect.arrayContaining([
       'the-menagerie', 'brotherhood', 'communion', 'the-collector', 'the-collectors-eye', 'sympathetic-cut',
     ]));
-    // The Menagerie Bill ×3, The Chapel Medal ×3 on the shared Mercury, The Quiet Tide Pendant ×2.
+    // The Menagerie ×3, Brotherhood ×3 on the shared Mercury, Communion ×2.
     expect(collector.mills[0]?.factor).toBe(18);
 
     const merchant = play([
@@ -1244,7 +1244,7 @@ describe('extreme builds', () => {
       [1, piece('b')],
       [2, piece('c')],
     ], { relics: ['gilded-lineage', 'crownless-fortune'], money: 7 });
-    expect(merchant.money.filter((gain) => gain.source === 'The Marrow Locket')).toHaveLength(1);
+    expect(merchant.money.filter((gain) => gain.source === 'The Serpent\'s Gold')).toHaveLength(1);
     expect(merchant.money.filter((gain) => gain.source === 'Gilded')).toHaveLength(1);
     expect(merchant.mills[0]?.flats.find((flat) => flat.relic === 'crownless-fortune')?.amount).toBe(35);
   });
@@ -1257,7 +1257,7 @@ describe('extreme builds', () => {
     });
     // Quartz 15 × Simple IV.
     expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
-    // Simple IV is 0 + 3 × 30 = 90, doubled by The Trilingual Slate; The Plate of Figures 40 × two formations seen.
+    // Simple IV is 0 + 3 × 30 = 90, doubled by The Tablet of Tongues; The Grand Design 40 × two formations seen.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);

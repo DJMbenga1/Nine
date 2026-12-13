@@ -1,7 +1,7 @@
 import { BALANCE, targetForRound } from './defs';
 import type { IntrinsicId, OmenId, OmenTier, Suppression } from './types';
 
-/** The Empty House's word on the Ninth's lowered target, or nothing when the Ninth keeps its standard one. */
+/** The Hollow's word on the Ninth's lowered target, or nothing when the Ninth keeps its standard one. */
 export function hollowNinthNote(): string {
   const lowered = BALANCE.hollowNinthTarget;
   return lowered == null ? '' : ` When it falls on the Ninth, that Measure's target is ${lowered} instead of ${targetForRound(9)}.`;
@@ -28,7 +28,7 @@ export interface OmenDef {
   effect: string;
   /** The systems it touches, for the reveal and the introduction. */
   affects: string[];
-  /** A note left by an earlier practitioner of Wrenhaven, sometimes signed. Flavor only. */
+  /** A note left by an earlier practitioner, sometimes signed with a name and a school. Flavor only. */
   observation: string;
   /** What its illustration shows, for screen readers and the art bible. */
   motif: string;
@@ -43,20 +43,20 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'short-measure': omen({
     id: 'short-measure',
     tier: 'lesser',
-    name: 'The Taken Hour',
+    name: 'The Short Night',
     effect: 'Begin the Measure with 3 fewer actions.',
     affects: ['Actions'],
-    observation: 'I turned the glass at the usual hour. It had already run a little way, and the library clock agreed with it.',
+    observation: 'I turned the glass at the usual hour. It had already run a little way, and the dawn came early.',
     motif: 'An almost empty hourglass.',
     rules: { actions: -3 },
   }),
   'missing-points': omen({
     id: 'missing-points',
     tier: 'lesser',
-    name: 'The Barred Doors',
+    name: 'The Unlit Points',
     effect: 'About one point in eight begins the Measure sealed. No stone can be placed or moved onto a sealed point, and its engravings are inactive.',
     affects: ['The board'],
-    observation: 'The diagram was correct, yet some of its intersections would not take a stone. There was no way in to them.',
+    observation: 'The diagram was correct, yet some of its intersections would not take a stone. No light fell on them.',
     motif: 'A geometrical diagram with absent intersections.',
     rules: {},
     board: { kind: 'sealed', fraction: 0.1 },
@@ -64,7 +64,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'empty-hand': omen({
     id: 'empty-hand',
     tier: 'lesser',
-    name: 'The Numb Hand',
+    name: 'The Empty Hand',
     effect: 'Your hand has room for one stone fewer this Measure. The stones you own are unchanged.',
     affects: ['Your hand'],
     observation: 'I reached for the fourth stone and found my hand would not close around it.',
@@ -74,10 +74,10 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   severance: omen({
     id: 'severance',
     tier: 'lesser',
-    name: 'The Closed Lanes',
+    name: 'The Snapped Threads',
     effect: 'About one groove in eight is cut. Stones cannot slide along a cut groove. A mill on a line through it still scores.',
     affects: ['Movement'],
-    observation: 'The groove was there under my finger. The stone would not follow it.',
+    observation: 'The groove was there under my finger. The stone would not follow it, as a bead will not follow a snapped thread.',
     motif: 'A broken engraved line.',
     rules: {},
     board: { kind: 'severance', fraction: 0.1 },
@@ -85,30 +85,30 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   fading: omen({
     id: 'fading',
     tier: 'lesser',
-    name: 'The Thinning Ink',
+    name: 'The Thinning Smoke',
     effect: 'When a mill forms again on a line that has already scored this Measure, it scores half its direct points, after multipliers, rounded down.',
     affects: ['Restoration'],
-    observation: 'Each time I repeated the figure it was a little fainter, as if the ink were running out.',
+    observation: 'Each time I repeated the figure it was a little fainter, like the smoke of a fire that has been lit too often.',
     motif: 'A repeating pattern gradually losing its ink.',
     rules: { fading: true },
   }),
   stillness: omen({
     id: 'stillness',
     tier: 'lesser',
-    name: 'The Slack Water',
+    name: 'The Still Air',
     effect: 'A mill formed by moving a stone scores half its direct points, after multipliers, rounded down. Mills formed by placing are not affected.',
     affects: ['Movement scoring', 'Exchange'],
-    observation: 'Whatever I moved arrived tired. What I set down fresh was as it always is.',
+    observation: 'Whatever I moved arrived tired. What I set down fresh was as it always is. No air moved in the room.',
     motif: 'A suspended, motionless pendulum.',
     rules: { stillness: true },
   }),
   waning: omen({
     id: 'waning',
     tier: 'lesser',
-    name: 'The Ebb',
+    name: 'The Waning Moon',
     effect: 'Resonance passes on only half its usual retention, after every bonus to retention. Flat bonuses to resonance are not affected.',
     affects: ['Resonance'],
-    observation: 'The sound passed between the stones, but it arrived thinner than it left, the way the harbor sounds at the bottom of the ebb.',
+    observation: 'The sound passed between the stones, but it arrived thinner than it left. Outside, the moon was in its last quarter.',
     motif: 'A diminishing harmonic wave.',
     rules: { waning: true },
   }),
@@ -125,10 +125,10 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'dimmed-instrument': omen({
     id: 'dimmed-instrument',
     tier: 'lesser',
-    name: 'The Next House',
+    name: 'The Tarnish',
     effect: 'Every number your device adds is halved, rounded down. The Automaton gives no action back, and still begins each Measure with its penalty. The Prism is not affected. The Reckoner adds half of what it has learned and learns half as much.',
     affects: ['Device'],
-    observation: 'It worked, but as if from the next house. The next house is this one.',
+    observation: 'It worked, but as if from further away. By morning the brass had darkened, and no polish would lift it.',
     motif: 'A device partly obscured by shadow.',
     rules: { instrument: 'dimmed' },
   }),
@@ -140,17 +140,17 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     name: 'The Broken Serpent',
     effect: 'Each line can score as a direct mill only once this Measure. A mill formed again scores nothing, sends no resonance and is no Restoration. The line can still receive resonance.',
     affects: ['Restoration', 'Mills formed again'],
-    observation: 'What had been accomplished once could not be accomplished again. M. Marrow, who counted it twice.',
+    observation: 'What had been accomplished once could not be accomplished again. The serpent around my board had let go of its tail. Hesper, of the Serpent.',
     motif: 'An interrupted Ouroboros.',
     rules: { once: true },
   }),
   'great-silence': omen({
     id: 'great-silence',
     tier: 'greater',
-    name: 'The Silent Well',
+    name: 'The Great Silence',
     effect: 'Resonance is inactive. No mill sends, passes on or receives it, and nothing that needs resonance can happen.',
     affects: ['Resonance'],
-    observation: 'The arrangement was correct. I repeated it three times, but no sound passed between the stones. T. Vane, 1823.',
+    observation: 'The arrangement was correct. I repeated it three times, but no sound passed between the stones. We are sworn to silence at the Ninth Gate, and this was another kind. Sister Agathe.',
     motif: 'A silent bell within a harmonic diagram.',
     rules: { resonance: true },
   }),
@@ -160,44 +160,44 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     name: 'The Unread Marks',
     effect: 'Every inscription is inactive. The inscriptions stay cut into their stones, and the stones still count as inscribed.',
     affects: ['Inscriptions'],
-    observation: 'The marks were still there when I turned the stones to the lamp. They had simply stopped meaning anything, like a word of the Undertongue.',
+    observation: 'The marks were still there when I turned the stones to the lamp. They had simply stopped meaning anything, like a page after the Great Forgetting.',
     motif: 'A stone whose inscriptions are being removed.',
     rules: { inscriptions: true },
   }),
   'closed-eye': omen({
     id: 'closed-eye',
     tier: 'greater',
-    name: 'The Shuttered Study',
+    name: 'The Closed Eye',
     effect: 'Your device is inactive this Measure, for better and for worse. Nothing it has learned is lost.',
     affects: ['Device'],
-    observation: 'I continued without the device. By evening I had discovered another arrangement.',
+    observation: 'I continued without the device. By evening I had discovered another arrangement. Joost, of the Lodge of Wheels.',
     motif: 'A closed eye within an engraved circle.',
     rules: { instrument: 'closed' },
   }),
   'fixed-form': omen({
     id: 'fixed-form',
     tier: 'greater',
-    name: 'The Shelving',
+    name: 'The Fixed Stars',
     effect: 'Stones cannot be moved once placed. Placing and discarding are not affected.',
     affects: ['Movement', 'Exchange'],
-    observation: 'Each stone stayed precisely where I set it, as though it had been shelved. A. Marrow, 1881.',
+    observation: 'Each stone stayed precisely where I set it, like the fixed stars, which the Magi said are nailed to the outermost wheel.',
     motif: 'A rigid geometric lattice.',
     rules: { fixed: true },
   }),
   'false-geometry': omen({
     id: 'false-geometry',
     tier: 'greater',
-    name: 'The Slipped Wheels',
+    name: 'The False Geometry',
     effect: 'Every formation scores at mastery level I this Measure, and no breakthrough multiplies it. Your mastery and breakthroughs are not lost, and each formation you score still earns practice.',
     affects: ['Formation mastery'],
-    observation: 'I checked the figure against my notes, and then against the seven brass wheels of Mr. Marrow\'s twenty-sixth volume. All were correct, and none of them agreed.',
+    observation: 'I checked the figure against my notes, and then against the oldest copy in the House of Lamps. All were correct, and none of them agreed. Samira the Scribe.',
     motif: 'A subtly contradictory mathematical diagram.',
     rules: { formations: 'level-one' },
   }),
   unison: omen({
     id: 'unison',
     tier: 'greater',
-    name: 'The One Bell',
+    name: 'The Unison',
     effect: 'Spectrum cannot score. Mills of every color still score as usual.',
     affects: ['Spectrum'],
     observation: 'Three colors stood on the board, and the board heard only one.',
@@ -207,7 +207,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   'broken-circle': omen({
     id: 'broken-circle',
     tier: 'greater',
-    name: 'The Unmended Net',
+    name: 'The Unclosed Ring',
     effect: 'A Perfect Ring cannot score. Its four mills still score as usual.',
     affects: ['Perfect Ring'],
     observation: 'I closed the square, and it did not close.',
@@ -227,10 +227,10 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   extinguished: omen({
     id: 'extinguished',
     tier: 'greater',
-    name: 'The Last Candle',
+    name: 'The Guttering Fire',
     effect: 'No stone scores more than once in a mill: no Eternal, Ember, Echo, Returning Note or any other second scoring. An Ember still burns out after it scores.',
     affects: ['Scoring again'],
-    observation: 'One flame was left. It did not catch on anything, and from the street it looked lit from the wrong side.',
+    observation: 'One flame was left. It did not catch on anything. The Magi wrote down this sign before any other.',
     motif: 'A single remaining candle flame.',
     rules: { retriggers: true },
   }),
@@ -242,30 +242,30 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     name: 'The Black Sun',
     effect: 'Every nature\'s ability is inactive. Every stone still scores its base value, and still has its inscriptions and its nature.',
     affects: ['Every nature\'s ability'],
-    observation: 'At first I believed the stones had been exchanged. Their markings were unchanged. Under Wrenhaven the Sleeper turned over, and they were not themselves until it settled.',
+    observation: 'At first I believed the stones had been exchanged. Their markings were unchanged. The Magi saw this sun once, on the night the Nine Fires went out.',
     motif: 'A dark solar disk with a faint surrounding corona.',
     rules: { innate: true },
   }),
   hollow: omen({
     id: 'hollow',
     tier: 'final',
-    name: 'The Empty House',
+    name: 'The Hollow',
     // Read when shown, so it follows the balance in play.
     get effect() {
       return `Every relic is inactive: no points, multiplier, retention, money, action or protection. You still own them all, and they work again when the Measure ends.${hollowNinthNote()}`;
     },
     affects: ['Relics'],
-    observation: 'I laid each of my devices and relics upon the table. None answered. It was the same house, and every room of it felt empty.',
+    observation: 'I laid each of my devices and relics upon the table. None answered, as if the hands that made them had never been.',
     motif: 'An empty geometric vessel.',
     rules: { relics: true },
   }),
   unwritten: omen({
     id: 'unwritten',
     tier: 'final',
-    name: 'The Worn Step',
+    name: 'The Unwritten',
     effect: 'Every engraving on the board is inactive. The engravings stay cut into their points.',
     affects: ['Engravings'],
-    observation: 'The surface was smooth wherever I had cut it. By morning the cuts were back.',
+    observation: 'The surface was smooth wherever I had cut it. By morning the cuts were back. Brother Ivo, of the Ninth Gate.',
     motif: 'A blank engraved surface.',
     rules: { engravings: true },
   }),
@@ -275,27 +275,27 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     name: 'The Great Forgetting',
     effect: 'Every formation bonus is inactive, at every level: no Simple, Double, Linked, Restoration, Exchange or Bridge bonus or penalty, no Spectrum, Equilibrium or Perfect Ring points, no breakthrough, and nothing that grows with mastery. Mills still score their stones, and each formation you score still earns practice.',
     affects: ['Formations', 'Mastery'],
-    observation: 'I knew the names of the figures. I could no longer remember why they mattered. That is how the song was lost the first time.',
+    observation: 'I knew the names of the figures. I could no longer remember why they mattered. So it was in the House of Lamps, the winter every lamp went out at once.',
     motif: 'A manuscript whose text has faded.',
     rules: { formations: 'forgotten' },
   }),
   vanishing: omen({
     id: 'vanishing',
     tier: 'final',
-    name: 'The Lost Street',
+    name: 'The Vanishing',
     effect: 'Each direct mill seals one empty point, chosen at random, for the rest of the Measure. No stone is ever removed.',
     affects: ['The board'],
-    observation: 'One by one, the places became inaccessible. I had not anticipated how little of the board would remain. That night Candle Street went quiet, and I could not remember who lived next door.',
+    observation: 'One by one, the places became inaccessible. I had not anticipated how little of the board would remain. The Anchorite.',
     motif: 'A geometric board progressively disappearing.',
     rules: { vanishing: true },
   }),
   'ninth-seal': omen({
     id: 'ninth-seal',
     tier: 'final',
-    name: 'The Pricked Sealskin',
+    name: 'The Ninth Seal',
     effect: 'Nearly a third of the board begins closed: some points are sealed for the Measure, and others carry Seals that open when their conditions are met.',
     affects: ['The board'],
-    observation: 'I have copied the markings as faithfully as I am able. They are the last measure of the song, and Simeon Ash pricked them deepest into the sealskin.',
+    observation: 'I have copied the markings as faithfully as I am able. They are the seals of the ninth night, and Roshan cut them deepest.',
     motif: 'Nine elaborate interlocking seals.',
     rules: {},
     board: { kind: 'ninth-seal', fraction: 0.25 },
@@ -303,7 +303,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   unchanging: omen({
     id: 'unchanging',
     tier: 'final',
-    name: 'The Bound Volume',
+    name: 'The Unchanging',
     effect: 'Stones cannot be moved once placed, and each line can score as a direct mill only once this Measure.',
     affects: ['Movement', 'Exchange', 'Restoration'],
     observation: 'Nothing I had set down could be taken back, and nothing could be done twice.',
@@ -313,7 +313,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   eclipse: omen({
     id: 'eclipse',
     tier: 'final',
-    name: 'The Wrong-Side Light',
+    name: 'The Eclipse',
     effect: 'Every multiplier on a single stone counts as ×1: from natures, inscriptions, engravings and relics alike. Flat bonuses and multipliers on the whole mill are not affected.',
     affects: ['Stone multipliers'],
     observation: 'The light came back slowly. The stones did not.',
@@ -323,20 +323,20 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
   dissonance: omen({
     id: 'dissonance',
     tier: 'final',
-    name: 'The Wrong Lullaby',
+    name: 'The Dissonance',
     effect: 'Resonance, your device and every second scoring of a stone are inactive together. Natures, inscriptions, engravings and relics still work.',
     affects: ['Resonance', 'Device', 'Scoring again'],
-    observation: 'Every note I struck was answered by another, a little wrong, like a lullaby sung by someone who has forgotten the words. The Sleeper did not settle until morning.',
+    observation: 'Every note I struck was answered by another, a little wrong. The Order sang the night office against it until morning.',
     motif: 'An interrupted, irregular musical pattern.',
     rules: { resonance: true, instrument: 'closed', retriggers: true },
   }),
   'alchemists-folly': omen({
     id: 'alchemists-folly',
     tier: 'final',
-    name: 'The Undone Years',
+    name: 'The Alchemist\'s Folly',
     effect: 'Every inscription is inactive, and every stone scores as if its base value were 10. Base values are unchanged and count again when the Measure ends. Base value gained now lasts.',
     affects: ['Inscriptions', 'Base values'],
-    observation: 'Years of preparation had altered the stones considerably. Yet upon the board, they behaved as they had on the day I acquired them.',
+    observation: 'Years of preparation had altered the stones considerably. Yet upon the board, they behaved as they had on the day I acquired them. Every alchemist of the Serpent met this sign once.',
     motif: 'An alchemical vessel with ordinary, untransformed stones inside.',
     rules: { inscriptions: true, base: 10 },
   }),
@@ -361,7 +361,7 @@ export const PALE_TYPES: readonly IntrinsicId[] = ['gold', 'ruby', 'ember', 'mir
 
 /**
  * Pairs that may share a Measure far Beyond the Ninth. Each pair threatens two different systems;
- * none is redundant (The Wrong Lullaby already holds The Silent Well) or contradictory.
+ * none is redundant (The Dissonance already holds The Great Silence) or contradictory.
  */
 export const COMBINED_OMENS: readonly (readonly [OmenId, OmenId])[] = [
   ['hollow', 'fixed-form'],

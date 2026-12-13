@@ -15,7 +15,7 @@ Under the default balance (Playtest 7, and Playtest 6 before it), keepsakes that
 | The Brimming Cup | Common | $5 | When you complete a Measure, earn $1 for every 25% by which its score passes the target, up to $4. |
 | The Ashen Coin | Common | $5 | The first direct mill each Measure that runs through an afflicted point or groove scores ×2. |
 | The Worn Sandal | Common | $5 | When a stone slides and scores nothing, its next direct mill gains +40 points, adding up to +120. The bonus is used when the stone scores and lost when the Measure ends. |
-| The Wax Seal | Common | $5 | Gain 2 actions when you open a Seal by meeting its condition. Once a Measure. |
+| The Letter Opener | Common | $5 | Gain 2 actions when you open a Seal by meeting its condition. Once a Measure. |
 | The Unfinished Work | Uncommon | $7 | Once a Measure, when an action breaks a standing mill and scores nothing, gain 2 actions if your next action forms a different mill. |
 | The Copper Alembic | Uncommon | $7 | When you cull an inscribed stone in the Workshop, move one of its inscriptions to another of your stones that lacks it. |
 | The Cartographer | Uncommon | $7 | Gain 1 action when you form a mill whose two end points have not been in a scoring mill this Measure. Twice a Measure. |
@@ -45,9 +45,9 @@ The keepsake starters are The Unfinished Work, The Cartographer, The Open Book, 
 
 ## How they fit the rules
 
-- **Geometry.** The Crooked Rule adds every bent line (two grooves meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring or a Double Mill: a crooked mill formed beside a straight one is named as if it formed alone, and the straight mills count only one another. A crooked mill earns no practice. A crooked or empty-seat mill that receives resonance scores half of it, as it scores half of everything; the pulse it passes on is not halved, and the reckoning shows the relic beside that line. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, The Listener's Square, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
+- **Geometry.** The Crooked Rule adds every bent line (two grooves meeting at an angle) to the board's lines while it answers, once each, ends in ascending order with the corner in the middle (`withCrooked` in `src/game/boards.ts`). Crooked mills take part in resonance, Restoration and linked formations, but never in a Perfect Ring or a Double Mill: a crooked mill formed beside a straight one is named as if it formed alone, and the straight mills count only one another. A crooked mill earns no practice. A crooked or empty-seat mill that receives resonance scores half of it, as it scores half of everything; the pulse it passes on is not halved, and the reckoning shows the relic beside that line. An empty seat is no stone: it does not join two lines for resonance, it never completes a Perfect Ring, and a crooked line's corner is never a seat. The Invisible Thread joins same-colored mills for resonance only, so adjacency, The Anchorite's Cell, Equilibrium and every geometry condition are unchanged, and Insulation and resonance suppression still cut it.
 - **Events.** The Inverted World, The Sacrificial Altar and The Great Work score as events. They spend no action and no tenure, they count as one scoring action, and each line they name scores exactly once. A mill a transmutation forms cannot offer another transmutation, and an event's mills offer no Burin copy. The stones The Three Accounts scores again never start a run of their own.
-- **Restrictions.** Every new move obeys the same entry rules as a placement or a slide: Seals, Sealed Points, Binding, Color Lock, Stained Glass, Discord, Severance and the Omens that fix the stones. The Inverted World is refused, with the reason and the offending points shown, if any stone would break a hard restriction on its new point. The Living Board's mill only stands if the next Measure allows all three stones on their points; otherwise they go back to the bag. Under The Empty House none of them answer.
+- **Restrictions.** Every new move obeys the same entry rules as a placement or a slide: Seals, Sealed Points, Binding, Color Lock, Stained Glass, Discord, Severance and the Omens that fix the stones. The Inverted World is refused, with the reason and the offending points shown, if any stone would break a hard restriction on its new point. The Living Board's mill only stands if the next Measure allows all three stones on their points; otherwise they go back to the bag. Under The Hollow none of them answer.
 - **No duplicates, no loops.** Every once-a-Measure use is recorded in the Measure's memory (`RoundMemory.used`). The Living Board takes its stones out of the bag before the bag is drawn. The Retort's stone joins the hand, which may go over its size until a stone is played. A transmuted stone takes its own color back when the Measure ends.
 - **Seeds.** Previews (`previewInvert`, `previewAltar`, `previewExchange`, `previewProcession`, `previewTransmute`) never change the state or draw from the generator, and The Open Book's order draws nothing. The same seed and the same choices give the same Attempt.
 
@@ -82,14 +82,14 @@ For comparison, from the same 48 seeds:
 
 | Relic | Rarity | I–III | V–IX |
 | --- | --- | ---: | ---: |
-| The Dreaming Palette (Colorblind) | Legendary | +47% | +77% |
+| Roshan's Veil (Colorblind) | Legendary | +47% | +77% |
 | Timekeeper | Legendary | +45% | +67% |
 | Trinity | Legendary | +51% | +50% |
-| The Congregation Lyre (The Accompanist) | Rare | +52% | +71% |
-| The Loaded Die (Gambler) | Rare | +69% | +66% |
-| The Listener's Square (Isolation) | Uncommon | +50% | +52% |
-| The Library Pendulum (The Pendulum) | Uncommon | +64% | +45% |
-| The Tallow Court Chair (Common Man) | Common | +32% | +41% |
+| The Accompanist (The Accompanist) | Rare | +52% | +71% |
+| The Gambler (Gambler) | Rare | +69% | +66% |
+| The Anchorite's Cell (Isolation) | Uncommon | +50% | +52% |
+| The Pendulum (The Pendulum) | Uncommon | +64% | +45% |
+| The Common Man (Common Man) | Common | +32% | +41% |
 
 The rest of the trial, at 48 seeds:
 
@@ -105,7 +105,7 @@ The rest of the trial, at 48 seeds:
 | The Ashen Coin | +13% | +11% |
 | The Black Key | +0% | +10% |
 | The Worn Sandal | +19% | +10% |
-| The Wax Seal | +0% | +8% |
+| The Letter Opener | +0% | +8% |
 | The Three Accounts | +0% | +1% |
 | The Unfinished Work | +0% | +1% |
 | The Second Sun | +0% | +1% |
@@ -129,7 +129,7 @@ The Retort, The Living Board's choice (which defaults to the first standing mill
 
 ## Names
 
-The table names each relic as a thing of the world, in 22 characters or fewer, never with a word that is also a stone, an engraving or a formation, and never with a name something else already has (`tests/language.test.ts`). Six of the thirty were renamed to fit. Their ids stay as they were, so saved Attempts and seeds read the same.
+The table names each relic as a thing of the world, in 22 characters or fewer, never with a word that is also a stone, an engraving or a formation, and never with a name something else already has (`tests/language.test.ts`). Seven of the thirty were renamed to fit. Their ids stay as they were, so saved Attempts and seeds read the same.
 
 | Id | First name | Now | Why |
 | --- | --- | --- | --- |
@@ -139,8 +139,9 @@ The table names each relic as a thing of the world, in 22 characters or fewer, n
 | `the-chromatic-testament` | The Chromatic Testament | The Three Accounts | 23 characters |
 | `the-alchemical-marriage` | The Alchemical Marriage | The Wedding Vessel | 23 characters |
 | `the-great-transmutation` | The Great Transmutation | The Great Work | 23 characters |
+| `the-wax-seal` | The Wax Seal | The Letter Opener | a Seal is an Affliction: the name read as a rule |
 
-Each new name is the object its flavor line already described: the scraped leaf, the copper vessel, the pewter cup filled to the brim, Ada Marrow's three accounts, the vessel the three metals were wed in, and the practice's oldest aim. The Broken Circle keeps its name: the Omen that shared it is now The Unmended Net.
+Each new name is the object its flavor line describes: the scraped leaf, the copper vessel, the pewter cup filled to the brim, Bahar of the Tongues' three accounts, the vessel the three metals were wed in, and the practice's oldest aim, and the knife the scribes of the House of Lamps opened letters with. The Broken Circle keeps its name: the Omen that shared it is now The Unclosed Ring.
 
 ## Where it lives
 

@@ -44,7 +44,7 @@ import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -132,7 +132,7 @@ export interface Model {
   actions: number;
   startActions: number;
   money: number;
-  /** Mrs. Toll's Chit makes the first Workshop service of this visit free. */
+  /** The Bargain makes the first Workshop service of this visit free. */
   freeService: boolean;
   startingRelic?: RelicId;
   relics: RelicId[];
@@ -246,7 +246,7 @@ export interface Model {
   wilds: string[];
   /** What discarding the selected stone would do. */
   discardSlip: DiscardSlip | null;
-  /** The Curator's Frame's tray, open for one discard. */
+  /** The Curator's tray, open for one discard. */
   curating: CuratorOffer | null;
   /** Progress on the held discard relics, hung on their medallions. */
   relicMarks: Partial<Record<RelicId, RelicMark>>;
@@ -331,7 +331,7 @@ export interface Hooks {
   piece(pos: number): void;
   hover(pos: number | null): void;
   discard(): void;
-  /** The Curator's Frame's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
+  /** The Curator's tray: draw the stone at `pick` (0 the top of the bag, 1 the second), or keep the hand. */
   curate(pick: number): void;
   cancelCurate(): void;
   /** Open the bag at this Measure's discards. */
@@ -3495,6 +3495,7 @@ function openingMarkup(): string {
 /** Codex sections: id, title. The pages themselves follow in codexMarkup. */
 const CODEX_SECTIONS: [string, string][] = [
   ['opening', 'The Opening'],
+  ['lineage', 'The Lineage'],
   ['practice', 'The Practice'],
   ['terms', 'The Language of the Table'],
   ['traditions', 'The Three Traditions'],
@@ -3610,6 +3611,12 @@ function codexMarkup(met: readonly string[] = []): string {
     instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_IDS.map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
+  const lineage = LINEAGE.map((school, i) => `<div class="tradition">
+      <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
+      <h4>${school.name}</h4>
+      <p class="tradition-concern">${school.when[0].toUpperCase()}${school.when.slice(1)}.</p>
+      <p>${school.text}</p>
+    </div>`).join('');
   const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       <h4>${t.name}</h4>
@@ -3627,6 +3634,9 @@ function codexMarkup(met: readonly string[] = []): string {
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
     ${page('opening', OPENING.map((line) => `<p>${line}</p>`).join(''))}
+    ${page('lineage', `
+      <p>${LINEAGE_NOTE}</p>
+      <div class="traditions lineage">${lineage}</div>`)}
     ${page('practice', `
       <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
@@ -4451,7 +4461,7 @@ function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { k
 /** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
 interface Standing {
   level: number;
-  /** The level the Measure lets count: I under The Slipped Wheels. */
+  /** The level the Measure lets count: I under The False Geometry. */
   effective: number;
   /** No formation bonus or breakthrough at all: The Great Forgetting. */
   forgotten: boolean;
@@ -4482,7 +4492,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     practice: model.progress.practice[id] ?? 0,
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
-    // The Empty House silences the Trilingual Slate with every other relic.
+    // The Hollow silences the Tablet of Tongues with every other relic.
     rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
   };
 }
@@ -4683,7 +4693,7 @@ function kinMarkup(kin: Kin | undefined, seed: number): string {
   return `<span class="bay-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
-/** What The Heirloom Key adds to a new stone, as the engine reckons it. */
+/** What The Inheritance adds to a new stone, as the engine reckons it. */
 function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }

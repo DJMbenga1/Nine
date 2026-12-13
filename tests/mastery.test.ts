@@ -390,7 +390,7 @@ describe('Omens and mastery', () => {
     expect(scored.mills.map((mill) => mill.total)).toEqual([840, 840]);
   });
 
-  it('treats every formation as mastery I under The Slipped Wheels, and silences its breakthrough', () => {
+  it('treats every formation as mastery I under The False Geometry, and silences its breakthrough', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['false-geometry']);
     expect(scored.mills.map((mill) => mill.total)).toEqual([80, 80]);
     expect(scored.mills.every((mill) => !mill.multipliers.some((m) => m.breakthrough))).toBe(true);
@@ -464,7 +464,7 @@ describe('breakthroughs', () => {
     });
     const mill = scored.mills[0];
     expect(mill.formation).toBe('restoration');
-    // Restoration IX is 15 + 8 × 40 = 335; the Trilingual Slate doubles it to 670.
+    // Restoration IX is 15 + 8 × 40 = 335; the Tablet of Tongues doubles it to 670.
     expect(mill.flats.find((flat) => flat.label === 'Restoration')?.amount).toBe(670);
     expect(mill.multipliers.map((m) => m.label)).toEqual(['Restoration Breakthrough ×3', 'Palimpsest ×2']);
     // (370 + 670) × 3 × 2.
@@ -498,7 +498,7 @@ describe('breakthroughs', () => {
     expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 225, base: 75, breakthrough: 3 });
   });
 
-  it('multiplies a Keepers\' Rings award after the crown, once', () => {
+  it('multiplies a Crown of Rings award after the crown, once', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, {
       ...FIXTURES['perfect-ring'].patch,
       relics: ['crown-of-rings'],
@@ -543,7 +543,7 @@ describe('breakthroughs', () => {
     expect(toBig(scored.exact)).toBe(expected);
   });
 
-  it('is never silenced by The Empty House, since it is not a relic', () => {
+  it('is never silenced by The Hollow, since it is not a relic', () => {
     const scored = scoreOf(FIXTURES.simple.layout, { breakthroughs: { simple: 1 } }, ['hollow']);
     expect(scored.mills[0].total).toBe(60);
   });
@@ -700,7 +700,7 @@ describe('relic-granted mastery', () => {
     expect(breakthroughReady(result.state, 'bridge')?.tier).toBe(1);
   });
 
-  it('raises the four direct masteries for The Poor-Box Triangle after Spectrum, practice kept', () => {
+  it('raises the four direct masteries for Threefold Pact after Spectrum, practice kept', () => {
     let state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17], 'green') }, ['green'], {
       patch: { relics: ['threefold-pact'], equilibriumAwarded: true },
     });

@@ -312,7 +312,7 @@ describe('gliding', () => {
     return state;
   }
 
-  it('lets The Pedlar\'s Staff slide a stone straight along a line over empty points', () => {
+  it('lets The Wanderer\'s Staff slide a stone straight along a line over empty points', () => {
     const plain = laid([]);
     expect(moveTargets(plain, 0).sort()).toEqual([1, 7]);
     const traveler = laid(['traveler']);
@@ -364,7 +364,7 @@ describe('the Workshop sets the new stone aside', () => {
   });
 });
 
-describe("The Chandler's Token pays interest", () => {
+describe("The Faithful Obol pays interest", () => {
   function kept(money: number, relics: GameState['relics']) {
     const { state } = nearlyMill(31, [], { money, relics, target: 1, actions: 4 });
     return placeStone(state, 0, 2);

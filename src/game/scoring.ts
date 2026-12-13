@@ -121,16 +121,16 @@ export interface ScoreQuery {
   secondLife?: number;
   /** The Ninth Bell has rung this Measure. */
   bell?: boolean;
-  /** Stones The Limner's Brush made wild. A relic's doing: The Empty House silences them, The Shuttered Study does not. */
+  /** Stones The Limner's Brush made wild. A relic's doing: The Hollow silences them, The Closed Eye does not. */
   brushed?: readonly string[];
-  /** Stones in the discard pile when the action begins: The Stoker's Shovel. */
+  /** Stones in the discard pile when the action begins: The Undertaker. */
   discardCount?: number;
-  /** Own colors of this Measure's discards, in order, pile and returned alike: The Mourning Ribbons. */
+  /** Own colors of this Measure's discards, in order, pile and returned alike: The Chromatic Funeral. */
   discarded?: readonly Color[];
   challenge?: ScoreChallenge;
   /**
    * The board as it stands, before Stained Glass tints it. Set by effectiveQuery, which leaves
-   * `board` in effective colors; read it only for a stone's own color (The Cape Light Crystal).
+   * `board` in effective colors; read it only for a stone's own color (The Colorless Crown).
    */
   natural?: readonly (Stone | null)[];
   /** The Narrow Door compares candidate lines by scoring each alone against the same snapshot. */
@@ -165,13 +165,13 @@ export interface ScoreQuery {
  * board after the action, new lines, formation, snapshot, stone contributions,
  * individual flats, individual multipliers, explicit retriggers, mill flats,
  * mill multipliers (the formation's breakthrough first, then the rest),
- * mill percentages (The Mourning Ribbons, rounded down),
+ * mill percentages (The Chromatic Funeral, rounded down),
  * Omen penalties, resonance, independent bonuses, then deferred growth.
  * Retriggers do not enqueue further retriggers. Resonance visits each mill once.
  */
 function geo(query: ScoreQuery): BoardGeometry {
   const base = query.geometry ?? CLASSIC;
-  // The Crooked Rule adds its lines to the board's own; under The Empty House the relics are gone and so are they.
+  // The Crooked Rule adds its lines to the board's own; under The Hollow the relics are gone and so are they.
   return hasRelic(query.relics, 'the-crooked-rule') ? withCrooked(base) : base;
 }
 
@@ -186,8 +186,8 @@ function sup(query: ScoreQuery): Suppression {
 }
 
 /**
- * The query as the Omens leave it. The Empty House silences every relic, The Worn Step every engraving,
- * and The Shuttered Study the instrument. Nothing the practitioner owns is touched; the scorer simply
+ * The query as the Omens leave it. The Hollow silences every relic, The Unwritten every engraving,
+ * and The Closed Eye the instrument. Nothing the practitioner owns is touched; the scorer simply
  * does not see what is silent.
  */
 export function effectiveQuery(query: ScoreQuery): ScoreQuery {
@@ -223,7 +223,7 @@ function wildIdsOf(query: ScoreQuery): readonly string[] {
   return [...prism, ...brushed.filter((id) => !prism.includes(id))];
 }
 
-/** The Mourning Ribbons' boost: +15% for each distinct ordinary color discarded this Measure. */
+/** The Chromatic Funeral's boost: +15% for each distinct ordinary color discarded this Measure. */
 function funeralBoost(query: ScoreQuery): MillBoost | null {
   if (!hasRelic(query.relics, 'the-chromatic-funeral')) return null;
   const colors = new Set((query.discarded ?? []).filter(isOrdinaryColor));
@@ -259,7 +259,7 @@ function peersOf(query: ScoreQuery, line: readonly number[]): Stone[] {
   });
 }
 
-/** The base value a stone scores with. The Undone Years overrides it; the stored value is untouched. */
+/** The base value a stone scores with. The Alchemist's Folly overrides it; the stored value is untouched. */
 function baseOf(query: ScoreQuery, stone: Stone): number {
   return sup(query).base ?? stone.baseValue;
 }
@@ -1027,7 +1027,7 @@ function instrumentPulse(
   return pulse;
 }
 
-/** The mastery level scoring reads. The Slipped Wheels treats every formation as level I. */
+/** The mastery level scoring reads. The False Geometry treats every formation as level I. */
 function masteryLevel(query: ScoreQuery, id: FormationId): number {
   if (sup(query).formations) return 1;
   return query.mastery?.[id] ?? 1;
@@ -1045,7 +1045,7 @@ function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): number {
 }
 
 /**
- * A formation's breakthrough multiplier as scoring reads it: ×1 unstudied. The Slipped Wheels and The
+ * A formation's breakthrough multiplier as scoring reads it: ×1 unstudied. The False Geometry and The
  * Great Forgetting suppress it for the Measure; the breakthrough itself is kept.
  */
 function breakthroughOf(query: ScoreQuery, id: FormationId): number {
@@ -1210,7 +1210,7 @@ export function disjointTriple(
 }
 
 /**
- * A line that joins the standing structure, as The Glass Harmonica, the Harmonic Seal and the old Linked
+ * A line that joins the standing structure, as Harmonic Crown, the Harmonic Seal and the old Linked
  * Mill read it: a Linked Mill, a Bridge, or an Exchange whose new line touches a mill still standing.
  */
 export function linksStanding(mill: Pick<MillBreakdown, 'formation' | 'linked'>): boolean {
@@ -1445,7 +1445,7 @@ function activateMill(
     addGain(infusion, current.stone.id, direct.infusion);
     if (act.retrigger) sparks.push({ stoneId: current.stone.id, position: current.position });
     if (resolved.ability === 'ember' && extinguished) {
-      // The Last Candle: the Ember does not burn twice, but it still leaves the board.
+      // The Guttering Fire: the Ember does not burn twice, but it still leaves the board.
       if (!removed.includes(current.stone.id)) removed.push(current.stone.id);
     } else if (resolved.ability === 'ember') {
       // An Ember burns three times in all: its own score and two more.
@@ -1721,7 +1721,7 @@ function contribute(
     scale(2, 'Royal ×2');
     hits.push({ position, id: 'royal' });
   }
-  // The permanent base value: The Undone Years changes what a stone counts as, not what it is.
+  // The permanent base value: The Alchemist's Folly changes what a stone counts as, not what it is.
   if (context.engravings && marks.includes('lens') && stone.baseValue >= LENS.low) {
     const factor = stone.baseValue >= LENS.high ? 3 : 2;
     scale(factor, `Lens ×${factor}`);
@@ -1758,7 +1758,7 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: cut(query, stone, 'ruby') ? 3 : 0,
-    // A Ruby grows most in a Restoration. Ada Marrow's Ruby triples an innate Ruby's growth; a Mirror copying one grows as it always does.
+    // A Ruby grows most in a Restoration. Hesper's Ruby triples an innate Ruby's growth; a Mirror copying one grows as it always does.
     innate: context.ability === 'ruby'
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
       : 0,
@@ -1769,13 +1769,13 @@ function contribute(
 /** The Lens: ×2 from this base value, ×3 from the higher. */
 const LENS = { low: 30, high: 60 } as const;
 
-/** The Loaded Die rolls ×3 one time in this many. */
+/** The Gambler rolls ×3 one time in this many. */
 export const GAMBLER_ODDS = 3;
 
 /**
- * Where four relics may double a mill instead of adding: dollars held for The Crestless Purse, stones in
- * the collection for The Beachcomber's Sack, stones of the mill's color for The Dye Vat, other completed mills
- * sharing a point for The Town Pump. The first three stop adding more past their thresholds.
+ * Where four relics may double a mill instead of adding: dollars held for Crownless Fortune, stones in
+ * the collection for The Hoarder, stones of the mill's color for Monochrome, other completed mills
+ * sharing a point for The Meeting Stone. The first three stop adding more past their thresholds.
  */
 export const THRESHOLDS = { crownless: 15, hoarder: 18, monochrome: 9, junction: 2 } as const;
 
@@ -1823,7 +1823,7 @@ function popcount(mask: number): number {
   return count;
 }
 
-/** The Town Pump's count: other standing mills that share a stone with this one. An empty seat is no stone (The Empty Seat). */
+/** The Meeting Stone's count: other standing mills that share a stone with this one. An empty seat is no stone (The Empty Seat). */
 function junctionLinks(query: ScoreQuery, millId: number, formed: readonly number[]): number {
   return formed.filter((id) => id !== millId && touches(query, millId, id)).length;
 }
@@ -1877,7 +1877,7 @@ function collectionOf(query: ScoreQuery): readonly Stone[] {
   return query.collection ?? query.board.filter((stone): stone is Stone => stone != null && !stone.spectral);
 }
 
-/** Clementine's Favorite's stone: the one stone with the highest base value. A tie for highest gives none. */
+/** The Prodigy's stone: the one stone with the highest base value. A tie for highest gives none. */
 function prodigyIds(query: ScoreQuery): Set<string> {
   const stones = collectionOf(query);
   let max = -1;
@@ -1983,7 +1983,7 @@ function flatBonuses(
     if (kinds.size > 0) flats.push({ label: RELIC_DEFS['the-collector'].name, amount: 10 * kinds.size, relic: 'the-collector' });
   }
   // These three add points up to their thresholds and stop growing there. From a threshold they double
-  // the mill instead when that scores more (multiplierList, settleThresholds); The Town Pump's ×2 is
+  // the mill instead when that scores more (multiplierList, settleThresholds); The Meeting Stone's ×2 is
   // added in evaluateTransition.
   if (hasRelic(query.relics, 'crownless-fortune') && (query.money ?? 0) > 0) {
     flats.push({ label: RELIC_DEFS['crownless-fortune'].name, amount: 5 * Math.min(query.money ?? 0, THRESHOLDS.crownless), relic: 'crownless-fortune' });
@@ -2096,7 +2096,7 @@ function resolveResonance(
   if (sup(query).resonance) return [];
   const echo = hasRelic(query.relics, 'ouroboric-echo');
   const harmonic = hasRelic(query.relics, 'harmonic-crown');
-  // The Painted Footbridge: retention rises with the ordinary colors among the board's completed mills.
+  // The Painted Span: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size : 0;
   const recipients = new Map<number, ResonanceAward>();
@@ -2299,7 +2299,7 @@ function transmit(
   const stone = query.board[position];
   const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
   let used = retention + (conductor ? 30 : 0) + (amethyst ? 30 : 0);
-  // The Ebb halves retention after every bonus to it, The Endless Lullaby included. Flat additions stay.
+  // The Waning Moon halves retention after every bonus to it, The Perpetual Lamp included. Flat additions stay.
   const waning = sup(query).waning;
   const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
   return {

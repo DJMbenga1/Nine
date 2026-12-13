@@ -145,13 +145,13 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm', relics: ['traveler', 'ouroboros'], scoredLines: [0] },
     );
-    // (10 + 40) + 10 + 10, plus The Pedlar's Staff 30 and the level-1 Restoration 15 = 115, then The Ledger Serpent ×2.
+    // (10 + 40) + 10 + 10, plus The Wanderer's Staff 30 and the level-1 Restoration 15 = 115, then Ouroboros ×2.
     expect(stacked.mills[0]?.raw).toBe(115);
     expect(stacked.mills[0]?.factor).toBe(2);
     expect(stacked.points).toBe(230);
-    expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Ledger Serpent']);
+    expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
-    // The Chapel Medal needs a shared inscription: all three stones carry Ruby, which adds nothing here.
+    // Brotherhood needs a shared inscription: all three stones carry Ruby, which adds nothing here.
     const engine = line(
       [
         [0, stone({ id: 'a', type: 'ruby' })],
@@ -165,7 +165,7 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + mason 30 + restoration 15 = 75, then The Ledger Serpent ×2, The Chapel Medal ×3, and Wrenn's Empty Chair ×3.
+    // 30 + mason 30 + restoration 15 = 75, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
     expect(engine.mills[0]?.raw).toBe(75);
     expect(engine.mills[0]?.factor).toBe(18);
     expect(engine.points).toBe(1350);
@@ -224,7 +224,7 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ];
-    // Each line 100 (see the corner above), The Tuning Fork ×4 and Wrenn's Empty Chair ×3.
+    // Each line 100 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
     expect(stacked.mills.every((mill) => mill.factor === 12)).toBe(true);
     expect(stacked.points).toBe(2400);
@@ -237,7 +237,7 @@ describe('scoring', () => {
       ],
       { relics: ['opening-move', 'twin-crown'] },
     );
-    expect(first.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Schoolhouse Bell']);
+    expect(first.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The First Ember']);
     expect(first.mills[0]?.factor).toBe(3);
     expect(first.points).toBe(90);
     expect(first.relics).toContain('opening-move');
@@ -264,7 +264,7 @@ describe('scoring', () => {
       ],
       { relics: ['brotherhood'] },
     );
-    expect(same.mills[0]?.multipliers).toEqual([{ label: 'The Chapel Medal', factor: 3, relic: 'brotherhood' }]);
+    expect(same.mills[0]?.multipliers).toEqual([{ label: 'Brotherhood', factor: 3, relic: 'brotherhood' }]);
     expect(same.points).toBe(90);
 
     // Three uncut stones share no inscription.
@@ -331,7 +331,7 @@ describe('scoring', () => {
       { relics: ['alchemists-eye'] },
     );
     // A line with a wild stone in it scores ×2 whole.
-    expect(eyed.mills[0]?.multipliers).toEqual([{ label: "The Euchre Joker", factor: 2, relic: 'alchemists-eye' }]);
+    expect(eyed.mills[0]?.multipliers).toEqual([{ label: "Alchemist's Eye", factor: 2, relic: 'alchemists-eye' }]);
     expect(eyed.points).toBe(60);
     const tame = line(
       [
@@ -359,7 +359,7 @@ describe('scoring', () => {
     // Each line 30 + Double Mill 50; the coins stay out of it.
     expect(scored.points).toBe(160);
     expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
-    // The Chandler's Token no longer pays for a line, not even the Measure's first.
+    // The Faithful Obol no longer pays for a line, not even the Measure's first.
     expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([]);
     expect(scored.relics).not.toContain('merchants-coin');
 
@@ -430,7 +430,7 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 100 (see the corner above) + The Library Plan 15 for the one line already scored.
+    // Each line: 100 (see the corner above) + The Lamplit Chart 15 for the one line already scored.
     expect(both.mills.every((mill) => mill.flats.some((flat) => flat.amount === 15))).toBe(true);
     expect(both.points).toBe(230);
 
@@ -457,7 +457,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    // Wrenn's Empty Chair ×3 on each line of 100.
+    // Empty Throne ×3 on each line of 100.
     expect(sparse.points).toBe(600);
   });
 
@@ -493,7 +493,7 @@ describe('scoring', () => {
 
     const backPreview = previewMove(moved.state, 3, 2);
     const back = moveStone(moved.state, 3, 2);
-    // 13 + 10 + 10 + Restoration 15 = 48, then The Ledger Serpent ×2.
+    // 13 + 10 + 10 + Restoration 15 = 48, then Ouroboros ×2.
     expect(backPreview?.points).toBe(96);
     expect(back.score?.points).toBe(96);
     expect(back.state.score).toBe(126);

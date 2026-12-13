@@ -383,41 +383,41 @@ export interface Suppression {
   innate: boolean;
   /** The Pale Stone: this one innate type is silent. */
   pale: IntrinsicId | null;
-  /** The Unread Marks, The Undone Years: acquired inscriptions do nothing. Ownership is unchanged. */
+  /** The Unread Marks, The Alchemist's Folly: acquired inscriptions do nothing. Ownership is unchanged. */
   inscriptions: boolean;
-  /** The Empty House: every relic is silent. */
+  /** The Hollow: every relic is silent. */
   relics: boolean;
-  /** The Worn Step: every engraving is silent. */
+  /** The Unwritten: every engraving is silent. */
   engravings: boolean;
-  /** The Shuttered Study and The Wrong Lullaby close the instrument; The Next House halves it. */
+  /** The Closed Eye and The Dissonance close the instrument; The Tarnish halves it. */
   instrument: 'closed' | 'dimmed' | null;
-  /** The Silent Well, The Wrong Lullaby. */
+  /** The Great Silence, The Dissonance. */
   resonance: boolean;
-  /** The Ebb: resonance retention is halved after every bonus. */
+  /** The Waning Moon: resonance retention is halved after every bonus. */
   waning: boolean;
-  /** The Last Candle, The Wrong Lullaby: no explicit additional stone activation. */
+  /** The Guttering Fire, The Dissonance: no explicit additional stone activation. */
   retriggers: boolean;
-  /** The Great Forgetting removes every formation bonus; The Slipped Wheels treats mastery as level 1. */
+  /** The Great Forgetting removes every formation bonus; The False Geometry treats mastery as level 1. */
   formations: 'forgotten' | 'level-one' | null;
-  /** The One Bell: Spectrum is not a scoring event. */
+  /** The Unison: Spectrum is not a scoring event. */
   spectrum: boolean;
-  /** The Unmended Net: a Perfect Ring is not a scoring event. */
+  /** The Unclosed Ring: a Perfect Ring is not a scoring event. */
   ring: boolean;
-  /** The Broken Serpent, The Bound Volume: each line scores directly once this Measure. */
+  /** The Broken Serpent, The Unchanging: each line scores directly once this Measure. */
   once: boolean;
-  /** The Shelving, The Bound Volume: no voluntary movement. */
+  /** The Fixed Stars, The Unchanging: no voluntary movement. */
   fixed: boolean;
   /** The Narrow Door: only the best newly completed line of an action scores. */
   division: boolean;
-  /** The Wrong-Side Light: individual stone multipliers count as ×1. */
+  /** The Eclipse: individual stone multipliers count as ×1. */
   eclipse: boolean;
-  /** The Undone Years: the base value every stone scores with. Stored values are untouched. */
+  /** The Alchemist's Folly: the base value every stone scores with. Stored values are untouched. */
   base: number | null;
-  /** The Thinning Ink: restored lines score half. */
+  /** The Thinning Smoke: restored lines score half. */
   fading: boolean;
-  /** The Slack Water: lines completed by a move score half. */
+  /** The Still Air: lines completed by a move score half. */
   stillness: boolean;
-  /** The Lost Street: every directly scored line seals a vacant point. */
+  /** The Vanishing: every directly scored line seals a vacant point. */
   vanishing: boolean;
   /** Added to the Measure's starting actions. */
   actions: number;
@@ -494,7 +494,7 @@ export interface MeasureChallenge {
   alternating: number[];
   /** Fracture points a stone has scored on. Each seals once it is vacant. */
   cracked: number[];
-  /** Points The Lost Street has sealed, in order. */
+  /** Points The Vanishing has sealed, in order. */
   vanished: number[];
   /** Completed player actions this Measure. Instability turns on every third. */
   steps: number;
@@ -581,11 +581,11 @@ export interface RoundMemory {
    * Missing on older states: none yet.
    */
   discards?: DiscardRecord[];
-  /** The Gull Row Basket's free discard is spent this Measure. */
+  /** The Reed Basket's free discard is spent this Measure. */
   wastebasket?: boolean;
-  /** Dollars The Pawn Ticket has paid this Measure. */
+  /** Dollars The Pawnbroker has paid this Measure. */
   pawned?: number;
-  /** Mercy's Kaleidoscope has paid this Measure. */
+  /** The Kaleidoscope has paid this Measure. */
   kaleidoscope?: boolean;
   /** The Phoenix has risen this Measure. */
   phoenix?: boolean;
@@ -597,7 +597,7 @@ export interface RoundMemory {
 
   /**
    * Relics whose once-a-Measure rule has been used this Measure: The Tallow Candle, The Ashen Coin,
-   * The Wax Seal, The Unfinished Work, The Open Book, The Retort, The Black Key, The Lodestone,
+   * The Letter Opener, The Unfinished Work, The Open Book, The Retort, The Black Key, The Lodestone,
    * The Procession, The Sacrificial Altar, The Inverted World and The Self-Cutting Burin.
    */
   used?: RelicId[];
@@ -834,7 +834,7 @@ export interface FormationProgress {
   practised: FormationLevels;
   /** Levels bought in the Workshop, Standard and Advanced Studies alike. */
   studied: FormationLevels;
-  /** Levels a relic granted: the Poor-Box Triangle, The Keystone. */
+  /** Levels a relic granted: Threefold Pact, The Keystone. */
   granted: FormationLevels;
   /** Breakthroughs bought, 0 to 3. Each replaces the last: the third scores ×4, not ×24. */
   breakthroughs: FormationLevels;
@@ -863,7 +863,7 @@ export interface MasteryGrant {
 
 export interface GameState {
   pilgrimLines?: number[];
-  /** Permanent direct mill bonuses and the unconverted balance of The Savings Passbook. */
+  /** Permanent direct mill bonuses and the unconverted balance of The Patient Purse. */
   relicGrowth?: Partial<Record<RelicId, number>>;
   interestRemainder?: number;
   ritesSpent?: boolean;
@@ -896,7 +896,7 @@ export interface GameState {
   /** Practice, and where each level came from, and breakthroughs. Missing on older states: none yet. */
   progress?: FormationProgress;
   /**
-   * Progress as the Measure in play began, so a Measure begun again (The Da Capo Leaf) gives back what it
+   * Progress as the Measure in play began, so a Measure begun again (Last Rites) gives back what it
    * taught. Missing on older states: nothing to give back.
    */
   measureStart?: { progress: FormationProgress };
@@ -995,7 +995,7 @@ export interface MeasureRecord {
   /** Paid by an Omen overcome, and the relic offers it added to the case. */
   omenMoney: number;
   omenRelics: number;
-  /** The Chandler's Token's interest, paid with the reward. */
+  /** The Faithful Obol's interest, paid with the reward. */
   interest?: number;
   /** The Brimming Cup's dollars, paid with the reward. */
   chalice?: number;
@@ -1068,11 +1068,11 @@ export interface MillBreakdown {
   seat?: number;
   /** Three innate types wed their inscriptions: The Wedding Vessel. */
   married?: boolean;
-  /** Omen penalties applied after every mill multiplier, such as The Thinning Ink's half. */
+  /** Omen penalties applied after every mill multiplier, such as The Thinning Smoke's half. */
   penalties?: string[];
   /**
    * A percentage added after every whole-mill multiplier and before Omen penalties, rounded down:
-   * The Mourning Ribbons. `total = floor(raw × factor × (100 + percent) / 100)`.
+   * The Chromatic Funeral. `total = floor(raw × factor × (100 + percent) / 100)`.
    */
   boost?: MillBoost;
 }
@@ -1119,7 +1119,7 @@ export interface ResonanceAward {
   seal: boolean;
   /** Amethyst on the junction stone added retention. */
   amethyst: boolean;
-  /** Wrenn's Long Road's extra points. They do not propagate or feed Hester Cole's Conch. */
+  /** The Long Road's extra points. They do not propagate or feed Navid's Glass Bell. */
   road: number;
   color: MillColor;
   exact?: string;
@@ -1183,19 +1183,19 @@ export interface ActionScore {
   double: boolean;
   achievements: BoardAchievement[];
   resonance: ResonanceAward[];
-  /** Extra copy of the farthest recipient's resonance, from Hester Cole's Conch. */
+  /** Extra copy of the farthest recipient's resonance, from Navid's Glass Bell. */
   aftershock: number;
-  /** Hester Cole's Conch in full when it is more than zero, for totals past the safe integer edge. */
+  /** Navid's Glass Bell in full when it is more than zero, for totals past the safe integer edge. */
   aftershockExact?: string;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
   /** Ember, and mirrors that copied Ember, that actually leave the board. */
   removed: string[];
-  /** Destruction prevented by Sanctuary. The stone stays, and The Warming Pan is not spent. */
+  /** Destruction prevented by Sanctuary. The stone stays, and The Rekindling is not spent. */
   spared: string[];
-  /** Intrinsic Embers The Warming Pan returned to the hand or the top of the bag. */
+  /** Intrinsic Embers The Rekindling returned to the hand or the top of the bag. */
   returned: string[];
-  /** Points outside direct mill totals: Ninth Bell, Returning Note, and Wrenn's Long Road. */
+  /** Points outside direct mill totals: Ninth Bell, Returning Note, and The Long Road. */
   bonuses: FlatBonus[];
   /** The Returning Note's single extra stone activation. It is not part of a mill total. */
   returning: StonePart | null;
@@ -1268,11 +1268,11 @@ export interface ActionResult {
   motion?: Motion;
   /** The Automaton gave this action back. */
   refunded?: boolean;
-  /** The Congregation Lyre added three actions after the instrument helped. Shown only; already counted. */
+  /** The Accompanist added three actions after the instrument helped. Shown only; already counted. */
   accompanied?: boolean;
   /** Seals this action opened. */
   opened?: SealPoint[];
-  /** Points The Lost Street sealed after this action. */
+  /** Points The Vanishing sealed after this action. */
   vanished?: number[];
   /** Fracture points this action cracked. */
   cracked?: number[];
@@ -1297,16 +1297,16 @@ export interface DiscardOutcome {
   /** The hand slot the replacement took. */
   slot: number;
   replacementId: string;
-  /** Actions the discard cost: 0 when The Gull Row Basket paid for it. */
+  /** Actions the discard cost: 0 when The Reed Basket paid for it. */
   cost: number;
-  /** Actions given back after the discard: Mercy's Kaleidoscope. */
+  /** Actions given back after the discard: The Kaleidoscope. */
   refund: number;
   money: MoneyGain[];
-  /** Permanent growth on the replacement: The Clerk's Inkwell. */
+  /** Permanent growth on the replacement: The Inkwell. */
   growth: RubyGain[];
   /** The Limner's Brush made the replacement wild. */
   wild: boolean;
-  /** The Curator's Frame's offer, top of the bag first, and the one taken. */
+  /** The Curator's offer, top of the bag first, and the one taken. */
   offer?: string[];
   chosen?: number;
   /** Relics that changed this discard, in resolution order. */

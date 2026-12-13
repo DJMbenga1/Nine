@@ -119,7 +119,7 @@ describe('discarding without discard relics', () => {
   });
 });
 
-describe('The Gull Row Basket', () => {
+describe('The Reed Basket', () => {
   it('makes the first discard of a Measure free, and only the first', () => {
     const state = table({ hand: [s('a'), s('b')], bag: [s('c'), s('d'), s('e')], relics: ['the-wastebasket'], challenges: true });
     const first = ok(discardStone(state, 0));
@@ -148,15 +148,15 @@ describe('The Gull Row Basket', () => {
   });
 });
 
-describe('The Pawn Ticket', () => {
+describe('The Pawnbroker', () => {
   it('pays $2 for an inscribed stone and $1 for a plain one', () => {
     const state = table({ hand: [inscribed('a'), s('b')], bag: [s('c'), s('d')], relics: ['the-pawnbroker'] });
     const paid = ok(discardStone(state, 0));
     expect(paid.state.money).toBe(state.money + 2);
-    expect(paid.discard?.money).toEqual([{ source: 'The Pawn Ticket', amount: 2, relic: 'the-pawnbroker', stoneId: 'a' }]);
+    expect(paid.discard?.money).toEqual([{ source: 'The Pawnbroker', amount: 2, relic: 'the-pawnbroker', stoneId: 'a' }]);
     const plain = ok(discardStone(paid.state, 1));
     expect(plain.state.money).toBe(state.money + 3);
-    expect(plain.discard?.money).toEqual([{ source: 'The Pawn Ticket', amount: 1, relic: 'the-pawnbroker', stoneId: 'b' }]);
+    expect(plain.discard?.money).toEqual([{ source: 'The Pawnbroker', amount: 1, relic: 'the-pawnbroker', stoneId: 'b' }]);
     expect(plain.discard?.relics).toEqual(['the-pawnbroker']);
   });
 
@@ -180,7 +180,7 @@ describe('The Pawn Ticket', () => {
     expect(state.memory.pawned).toBe(4);
   });
 
-  it('reads ownership, so it still pays under The Unread Marks, and is silent under The Empty House', () => {
+  it('reads ownership, so it still pays under The Unread Marks, and is silent under The Hollow', () => {
     // The inscription is silenced but still owned: the inscribed rate, $2, not the plain $1.
     const erased = table({ hand: [inscribed('a')], bag: [s('b')], relics: ['the-pawnbroker'], omens: ['erasure'], challenges: true });
     expect(ok(discardStone(erased, 0)).state.money).toBe(erased.money + 2);
@@ -189,7 +189,7 @@ describe('The Pawn Ticket', () => {
   });
 });
 
-describe('Mercy\'s Kaleidoscope', () => {
+describe('The Kaleidoscope', () => {
   const colors = () => [s('r', 'red'), s('b', 'blue'), s('g', 'green')];
 
   it('gives four actions once a red, a blue and a green stone are discarded, once a Measure', () => {
@@ -227,7 +227,7 @@ describe('Mercy\'s Kaleidoscope', () => {
     expect(fallen.state.phase).toBe('defeat');
   });
 
-  it('with The Gull Row Basket, a free discard that refunds gives four and no more', () => {
+  it('with The Reed Basket, a free discard that refunds gives four and no more', () => {
     let state = table({ hand: colors(), bag: [s('x'), s('y'), s('z')], relics: ['the-kaleidoscope', 'the-wastebasket'] });
     state = ok(discardStone(state, 0)).state; // free
     expect(state.actions).toBe(10);
@@ -247,7 +247,7 @@ describe('Mercy\'s Kaleidoscope', () => {
   });
 });
 
-describe('The Curator\'s Frame', () => {
+describe('The Curator', () => {
   it('offers the top two stones only while it is active and the bag holds two', () => {
     const plain = table({ hand: [s('a')], bag: [s('b'), s('c'), s('d')] });
     expect(peekReplacements(plain)).toEqual([]);
@@ -325,7 +325,7 @@ describe("The Limner's Brush", () => {
     expect(result.state.memory.brushed).toEqual([]);
   });
 
-  it('The Empty House silences the Brush; The Shuttered Study silences only the Prism', () => {
+  it('The Hollow silences the Brush; The Closed Eye silences only the Prism', () => {
     const base = { hand: [s('a')], bag: [s('w'), s('x')], relics: ['the-limners-brush'] as RelicId[], challenges: true };
     const eye = ok(discardStone(table({ ...base, omens: ['closed-eye'] }), 0)).state;
     expect(temporaryWilds(eye)).toEqual(['w']);
@@ -352,12 +352,12 @@ describe("The Limner's Brush", () => {
   });
 });
 
-describe('The Clerk\'s Inkwell', () => {
+describe('The Inkwell', () => {
   it('grows the replacement by five for good', () => {
     const state = table({ hand: [s('a')], bag: [s('b'), s('c')], relics: ['the-inkwell'] });
     const result = ok(discardStone(state, 0));
     expect(result.state.hand[0]).toMatchObject({ id: 'b', baseValue: 15 });
-    expect(result.discard?.growth).toEqual([{ stoneId: 'b', amount: 5, label: 'The Clerk\'s Inkwell' }]);
+    expect(result.discard?.growth).toEqual([{ stoneId: 'b', amount: 5, label: 'The Inkwell' }]);
     expect(restartRound(result.state).bag.concat(restartRound(result.state).hand).find((stone) => stone.id === 'b')?.baseValue).toBe(15);
   });
 });
@@ -408,13 +408,13 @@ describe('The Phoenix', () => {
     expect(one.state.rng).not.toEqual(make().rng);
   });
 
-  it('is silent under The Empty House', () => {
+  it('is silent under The Hollow', () => {
     const state = table({ hand: [s('a')], bag: [s('b')], discard: [s('c')], relics: ['the-phoenix'], omens: ['hollow'], challenges: true });
     expect(ok(discardStone(state, 0)).phoenix).toBeUndefined();
   });
 });
 
-describe('The Stoker\'s Shovel', () => {
+describe('The Undertaker', () => {
   it('adds +15 to each direct mill for every stone in the discard pile', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     const plain = table({ hand: [s('r3')], bag: [s('x')], board, discard: [s('d1'), s('d2'), s('d3')] });
@@ -422,7 +422,7 @@ describe('The Stoker\'s Shovel', () => {
     const before = previewPlace(plain, 0, 2)!;
     const after = previewPlace(buried, 0, 2)!;
     // Three stones in the pile, +15 each.
-    expect(after.mills[0].flats).toContainEqual({ label: 'The Stoker\'s Shovel', amount: 45, relic: 'the-undertaker' });
+    expect(after.mills[0].flats).toContainEqual({ label: 'The Undertaker', amount: 45, relic: 'the-undertaker' });
     expect(after.points - before.points).toBe(45);
     const placed = placeStone(buried, 0, 2);
     expect(placed.score?.points).toBe(after.points);
@@ -433,11 +433,11 @@ describe('The Stoker\'s Shovel', () => {
     const state = table({ hand: [s('a'), s('r3')], bag: [s('x')], board: { 0: s('r1'), 1: s('r2') }, discard: [s('d1')], relics: ['the-undertaker', 'the-phoenix'] });
     const risen = ok(discardStone(state, 0));
     expect(risen.state.discard).toEqual([]);
-    expect(previewPlace(risen.state, 1, 2)?.mills[0].flats.some((flat) => flat.label === 'The Stoker\'s Shovel')).toBe(false);
+    expect(previewPlace(risen.state, 1, 2)?.mills[0].flats.some((flat) => flat.label === 'The Undertaker')).toBe(false);
   });
 });
 
-describe('The Mourning Ribbons', () => {
+describe('The Chromatic Funeral', () => {
   it('adds +15% a color after every multiplier, rounded down, and before Omen penalties', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     const base = table({ hand: [s('r3'), s('b', 'blue'), s('g', 'green')], bag: [s('x'), s('y')], board, relics: ['opening-move', 'the-chromatic-funeral'] });
@@ -446,15 +446,15 @@ describe('The Mourning Ribbons', () => {
     state = ok(discardStone(state, 2)).state;
     const boosted = previewPlace(state, 0, 2)!;
     const mill = boosted.mills[0];
-    expect(mill.boost).toEqual({ label: 'The Mourning Ribbons', percent: 30, relic: 'the-chromatic-funeral' });
+    expect(mill.boost).toEqual({ label: 'The Chromatic Funeral', percent: 30, relic: 'the-chromatic-funeral' });
     expect(mill.total).toBe(Math.floor((plain.mills[0].total * 130) / 100));
-    // The Schoolhouse Bell's ×3 is the only multiplier; the boost comes after it.
+    // The First Ember's ×3 is the only multiplier; the boost comes after it.
     expect(mill.factor).toBe(3);
     const placed = placeStone(state, 0, 2);
     expect(placed.score?.points).toBe(boosted.points);
   });
 
-  it('caps at +45%, ignores prismatic discards, and the Slack Water halves the boosted total', () => {
+  it('caps at +45%, ignores prismatic discards, and the Still Air halves the boosted total', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     let state = table({
       hand: [s('r3'), s('a'), s('b', 'blue'), s('g', 'green')],
@@ -470,7 +470,7 @@ describe('The Mourning Ribbons', () => {
     expect(previewPlace(state, 0, 2)?.mills[0].boost?.percent).toBe(45);
   });
 
-  it('The Slack Water halves the boosted total, never the other way round', () => {
+  it('The Still Air halves the boosted total, never the other way round', () => {
     // r3 slides from point 3 to point 2 and completes the north side.
     const still = table({
       hand: [s('h')],
@@ -484,11 +484,11 @@ describe('The Mourning Ribbons', () => {
     const result = moveStone(mourned, 3, 2);
     expect(result.ok, result.reason).toBe(true);
     const mill = result.score!.mills[0];
-    expect(mill.penalties).toEqual(['The Slack Water ×½']);
+    expect(mill.penalties).toEqual(['The Still Air ×½']);
     expect(mill.total).toBe(Math.floor(Math.floor((mill.raw * mill.factor * 115) / 100) / 2));
   });
 
-  it('is silent under The Empty House and untouched by The Wrong-Side Light', () => {
+  it('is silent under The Hollow and untouched by The Eclipse', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     const hollow = table({ hand: [s('r3')], bag: [s('x')], board, relics: ['the-chromatic-funeral'], omens: ['hollow'], challenges: true });
     const mourned = { ...hollow, memory: { ...hollow.memory, discards: [{ id: 'q', color: 'blue' as Color }] } };
@@ -640,15 +640,15 @@ describe('the discard, as the table plays and shows it', () => {
     });
     const slip = discardSlip({ ...state, memory: { ...state.memory, discards: [{ id: 'r', color: 'red' as Color }] } }, 0)!;
     const text = slip.lines.map((line) => line.text).join(' | ');
-    expect(text).toContain('Costs no action: The Gull Row Basket');
-    expect(text).toContain('The Curator\'s Frame');
+    expect(text).toContain('Costs no action: The Reed Basket');
+    expect(text).toContain('The Curator');
     // An inscribed stone pawns for $2.
-    expect(text).toContain('The Pawn Ticket: +$2');
-    expect(text).toContain('The Clerk\'s Inkwell: the drawn stone +5 base');
+    expect(text).toContain('The Pawnbroker: +$2');
+    expect(text).toContain('The Inkwell: the drawn stone +5 base');
     expect(text).toContain("The Limner's Brush");
-    expect(text).toContain('The Mourning Ribbons: +15% → +30%');
+    expect(text).toContain('The Chromatic Funeral: +15% → +30%');
     // One stone in the pile, two after the discard, +15 each.
-    expect(text).toContain('The Stoker\'s Shovel: +15 → +30 a mill');
+    expect(text).toContain('The Undertaker: +15 → +30 a mill');
     expect(text).toContain('blue still to discard');
     expect(text).not.toMatch(/ruby|33|\bx\b/i);
     expect(discardSlip(table({ hand: [s('a')], bag: [] }), 0)).toBeNull();
@@ -670,12 +670,12 @@ describe('the discard, as the table plays and shows it', () => {
     }
   });
 
-  it('the Stoker\'s Shovel forecast counts the pile the Phoenix leaves', () => {
+  it('the Undertaker forecast counts the pile the Phoenix leaves', () => {
     const state = table({ hand: [s('a'), s('b')], bag: [s('x')], discard: [s('d1'), s('d2'), s('d3')], relics: ['the-undertaker', 'the-phoenix'] });
     const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
     expect(text).toContain('The Phoenix');
     // Three stones at +15, then none once the Phoenix takes the pile back.
-    expect(text).toContain('The Stoker\'s Shovel: +45 → +0 a mill');
+    expect(text).toContain('The Undertaker: +45 → +0 a mill');
     expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
   });
 

@@ -54,7 +54,7 @@ describe('resonance', () => {
     expect(scored.rubyGains).toEqual([]);
   });
 
-  it('does not let a restoration start a pulse unless The Ringing Serpent is owned', () => {
+  it('does not let a restoration start a pulse unless The Second Serpent is owned', () => {
     const board: [number, Stone][] = [
       [0, red('a')],
       [1, red('b')],
@@ -117,7 +117,7 @@ describe('resonance', () => {
     expect(better?.retention).toBe(80);
   });
 
-  it('applies a seal after retention and lets mastery, The Endless Lullaby, and Vane\'s Ear Trumpet stack', () => {
+  it('applies a seal after retention and lets mastery, The Perpetual Lamp, and Agathe\'s Ear Horn stack', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
@@ -149,7 +149,7 @@ describe('resonance', () => {
 
     // A Restoration of three stones worth nothing scores only its level-1 bonus, 15. Halved at each
     // line it crosses, the pulse reaches line 12 with 7, line 4 with 3 and line 5 with 1, and fades
-    // to nothing before line 13, four lines away: that line gets no award, and Hester Cole's Conch pays
+    // to nothing before line 13, four lines away: that line gets no award, and Navid's Glass Bell pays
     // on line 5 (1 × 2) as the farthest line actually reached. Lines 0, 4 and 13 share no stone, so
     // Equilibrium is marked as already earned to keep it out of the total.
     const faint = line(
@@ -188,8 +188,8 @@ describe('resonance', () => {
       ],
       { relics: ['isolation', 'the-hermit'] },
     );
-    expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Listener\'s Square']);
-    // The Sea-Wall Lantern pays 2 for each of the 21 empty points: (30 + 42) × 2.
+    expect(alone.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['The Anchorite\'s Cell']);
+    // The Hermit pays 2 for each of the 21 empty points: (30 + 42) × 2.
     expect(alone.mills[0]?.total).toBe(144);
     expect(alone.resonance).toEqual([]);
 

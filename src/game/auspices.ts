@@ -29,7 +29,7 @@ export interface AuspiceInput {
   geometry: BoardGeometry;
   measure: MeasureChallenge | null | undefined;
   engravings: readonly (readonly EngravingId[])[];
-  /** Stones cannot move this Measure (The Shelving): no Current. */
+  /** Stones cannot move this Measure (The Fixed Stars): no Current. */
   fixed?: boolean;
 }
 

@@ -22,7 +22,7 @@ export const OMEN_MEASURES: readonly number[] = [3, 6, 9];
 
 const NATURE_NAMES = Object.fromEntries(Object.entries(INTRINSIC_DEFS).map(([id, def]) => [id, def.name])) as Record<IntrinsicId, string>;
 
-/** "The Empty House", or "The Empty House and The Shelving". */
+/** "The Hollow", or "The Hollow and The Fixed Stars". */
 export function omenNames(ids: readonly OmenId[]): string {
   return ids.map((id) => OMEN_DEFS[id].name).join(' and ');
 }
@@ -133,7 +133,7 @@ function extraActivations(ctx: RuleContext): string[] {
   return out;
 }
 
-/** Everything in play that multiplies a single stone, which The Wrong-Side Light sets at ×1. */
+/** Everything in play that multiplies a single stone, which The Eclipse sets at ×1. */
 function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   const natures = (['crown', 'void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);

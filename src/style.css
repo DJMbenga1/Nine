@@ -3769,6 +3769,7 @@ body.debug-on .den-side { right: 276px; }
 .page.single .c-rule { margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.4; }
 .page.single .c-entry .flavor { margin: 5px 0 0; font-family: var(--flavor); font-size: 14.5px; font-style: italic; line-height: 1.4; color: var(--umber); }
 .traditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 18px; margin: 14px 0; }
+.traditions.lineage { grid-template-columns: 1fr; gap: 22px; }
 .tradition { position: relative; padding: 14px 14px 12px; border: 1px solid rgba(59, 42, 29, 0.45); box-shadow: 3px 3px 0 var(--shade-soft); background-color: rgba(255, 248, 230, 0.35); }
 .tradition-mark { position: absolute; top: -13px; left: 12px; padding: 0 8px; background-color: var(--bone); font-family: var(--display); font-size: 19px; color: var(--oxblood); }
 .tradition h4 { margin: 4px 0 2px; font-family: var(--display); font-size: 18px; font-weight: 400; color: var(--lacquer); }

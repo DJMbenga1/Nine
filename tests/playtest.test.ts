@@ -37,7 +37,7 @@ import { startingActions } from '../src/strain';
 import { arrange, colorsBySize } from './helpers';
 
 /**
- * The balance playtest build: its targets, its base actions, The Empty House on the Ninth, the presets a
+ * The balance playtest build: its targets, its base actions, The Hollow on the Ninth, the presets a
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
@@ -112,11 +112,11 @@ describe('the playtest targets and base actions', () => {
     expect(allStones(state)).toHaveLength(12);
   });
 
-  it('keep the Eleven-Year Glass and the Automaton on top of each Measure\'s base', () => {
+  it('keep Joost\'s Hourglass and the Automaton on top of each Measure\'s base', () => {
     const hourglass = nine('astrolabe', ['fading', 'unison', 'black-sun'], ['hourglass']);
     const automaton = nine('automaton', ['fading', 'unison', 'black-sun']);
     for (let index = 0; index < 9; index++) {
-      // The Eleven-Year Glass is bought after Measure I, so it adds from Measure II on.
+      // Joost's Hourglass is bought after Measure I, so it adds from Measure II on.
       expect(hourglass[index].actions).toBe(ACTIONS[index] + (index > 0 ? HOURGLASS_ACTIONS : 0));
       expect(startingActions(hourglass[index])).toBe(hourglass[index].actions);
       expect(automaton[index].actions).toBe(ACTIONS[index] - 1);
@@ -124,13 +124,13 @@ describe('the playtest targets and base actions', () => {
     }
   });
 
-  it('keep the Omens\' adjustments: The Taken Hour, The Shuttered Study and The Empty House', () => {
+  it('keep the Omens\' adjustments: The Short Night, The Closed Eye and The Hollow', () => {
     const measures = nine('automaton', ['short-measure', 'closed-eye', 'hollow'], ['hourglass']);
-    // III: the base, the Eleven-Year Glass +2, the Automaton −1, The Taken Hour −3.
+    // III: the base, Joost's Hourglass +2, the Automaton −1, The Short Night −3.
     expect(measures[2].actions).toBe(ACTIONS[2] + 2 - 1 - 3);
-    // VI: The Shuttered Study silences the Automaton's penalty with the rest of it.
+    // VI: The Closed Eye silences the Automaton's penalty with the rest of it.
     expect(measures[5].actions).toBe(ACTIONS[5] + 2);
-    // IX: The Empty House silences the Eleven-Year Glass; the Automaton still costs one.
+    // IX: The Hollow silences Joost's Hourglass; the Automaton still costs one.
     expect(measures[8].actions).toBe(ACTIONS[8] - 1);
     for (const state of measures) expect(startingActions(state)).toBe(state.actions);
   });
@@ -155,7 +155,7 @@ describe('the playtest targets and base actions', () => {
   });
 });
 
-describe('The Empty House on the Ninth', () => {
+describe('The Hollow on the Ninth', () => {
   it('lowers the Ninth\'s target and still silences every relic', () => {
     const relics: RelicId[] = ['hourglass', 'master-mason', 'twin-crown'];
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'], relics)[8];
@@ -163,13 +163,13 @@ describe('The Empty House on the Ninth', () => {
     expect(ninth.challenge.measure.omens).toEqual(['hollow']);
     expect(ninth.target).toBe(HOLLOW);
     expect(ninth.targetExact).toBe(String(HOLLOW));
-    // The relics are all still owned, and none of them answers: not even the Eleven-Year Glass's actions.
+    // The relics are all still owned, and none of them answers: not even Joost's Hourglass's actions.
     expect(ninth.relics).toEqual(relics);
     expect(activeRelics(ninth)).toEqual([]);
     expect(ninth.actions).toBe(ACTIONS[8]);
   });
 
-  it('keeps the Ninth at The Empty House\'s target, not the usual one', () => {
+  it('keeps the Ninth at The Hollow\'s target, not the usual one', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const short = setActions({ ...ninth, score: HOLLOW - 1, scoreExact: String(HOLLOW - 1) }, 5);
     expect(short.phase).toBe('playing');
@@ -184,7 +184,7 @@ describe('The Empty House on the Ninth', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
     const tenth = reach(ninth, 10);
     expect(tenth.target).toBe(TENTH);
-    // The Empty House Beyond the Ninth keeps the usual target.
+    // The Hollow Beyond the Ninth keeps the usual target.
     const twelfth = forceChallenge(reach(ninth, 12), { omens: ['hollow'] });
     expect(twelfth.target).toBe(targetForRound(12));
     expect(measureTargetExact(9, ['hollow'])).toBe(String(HOLLOW));
@@ -216,7 +216,7 @@ describe('balance presets', () => {
     expect(BALANCE_PRESETS['playtest-2-steep'].hollowNinthTarget).toBe(1650);
   });
 
-  it('offers Playtest 3: a harder middle, relics at $6 and The Empty House\'s Ninth at 1000', () => {
+  it('offers Playtest 3: a harder middle, relics at $6 and The Hollow\'s Ninth at 1000', () => {
     expect(BALANCE_PRESETS['playtest-3'].targets).toEqual([100, 160, 260, 420, 650, 975, 1440, 2000, 2500]);
     expect(BALANCE_PRESETS['playtest-3'].hollowNinthTarget).toBe(1000);
     expect(BALANCE_PRESETS['playtest-3'].relicPrices).toEqual({ common: 6, uncommon: 6, rare: 6, legendary: 6 });

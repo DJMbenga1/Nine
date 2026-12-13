@@ -155,7 +155,7 @@ describe('common relics reward a behavior', () => {
     expect(pacing.memory.sandal?.b4).toBe(120);
   });
 
-  it('The Wax Seal gives two actions the first time a Seal opens', () => {
+  it('The Letter Opener gives two actions the first time a Seal opens', () => {
     const base = lay(run('the-wax-seal'), { 0: 'red', 1: 'red', 4: 'red', 5: 'red' }, ['red', 'red']);
     const state = editMeasure(base, (m) => ({ ...m, seals: [{ pos: 20, kind: 'crimson', open: false }, { pos: 21, kind: 'crimson', open: false }] }));
     const result = placeStone(state, 0, 2);
