@@ -92,7 +92,7 @@ The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
 
 The most developed formation is marked in the margin. It is chosen by levels above I, with each breakthrough counting as three. Under False Geometry or the Great Forgetting the entries say what is suppressed. Pointing at or focusing the level ring opens a short tip. The rest of the entry opens nothing, so tips never cover the Ledger while it is being read. The tip gives the next level's bonus, its resonance retention and the practice still needed.
 
-**Breakthroughs are found, not announced.** Nothing at the table says how a breakthrough is bought, what it costs or what mastery it needs: not the Ledger, its tip, the Codex or the glossary. The Ledger shows a breakthrough only once it is held, on the blue badge and the pressed seal. The Codex and glossary say what a breakthrough does. The Workshop's card is where a player first learns its price and the mastery it needs.
+**The Ledger does not advertise breakthroughs.** Neither the entry, its tip nor its seals say how a breakthrough is bought, what it costs or what mastery it needs. The Ledger shows a breakthrough only once it is held, on the blue badge and the pressed seal. The Codex, the glossary and the Workshop's card explain buying one.
 
 ## The Workshop
 

@@ -133,7 +133,8 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Service', means: 'One job on one stone: Carve, Cull, Dye, Replicate or Polish.' },
       { term: 'Cull', means: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.' },
       { term: 'Restock', means: 'Pay to have the case filled with new wares.' },
-      { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. A visit sells one study, even after a restock.' },
+      { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. A visit sells one study or Breakthrough, even after a restock.' },
+      { term: 'Breakthrough', means: 'A ware that multiplies one formation: ×2, then ×3, then ×4, each replacing the last. They come in order, at mastery III, V and VII.' },
     ],
   },
   {
@@ -142,7 +143,6 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Equilibrium, Perfect Ring).' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
       { term: 'Practice', means: 'What scoring a formation earns toward its next mastery level: one each time it scores. Every level of a formation asks the same number.' },
-      { term: 'Breakthrough', means: 'Multiplies one formation: each of its mills, stones and bonus alike, or its award. A later breakthrough replaces the one before it.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
     ],
   },
