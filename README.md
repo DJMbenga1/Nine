@@ -4,6 +4,8 @@ A solitaire of mills. Ninefold is an ancient practice of arranging stones on a b
 
 **Play it in the browser:** https://djmbenga1.github.io/Nine/ (rebuilt from `main` on every push by `.github/workflows/pages.yml`; the art bible is at https://djmbenga1.github.io/Nine/bible.html).
 
+**Press kit:** https://djmbenga1.github.io/Nine/press.html (`press.html`): the key art, screenshots, the prelude, descriptions, features and facts, with every file to download. `docs/marketing.md` holds the same words and the rest of the promotional copy: taglines, social posts, a trailer's shot list, a press release and how to talk about the game. The pictures in `public/press/` are taken from the game, so they can be made again when it changes: with `npm run dev` running, `node scripts/press/screens.cjs` takes the screenshots from seeded Attempts and `node scripts/press/keyart.cjs` frames the prelude's last moment for each size of key art. The game's own page carries the social card, so a shared link shows the Shopkeeper at his counter.
+
 ## Play locally
 
 ```bash

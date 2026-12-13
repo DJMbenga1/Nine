@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         bible: 'bible.html',
+        press: 'press.html',
       },
     },
   },
