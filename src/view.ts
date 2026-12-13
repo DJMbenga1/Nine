@@ -3536,7 +3536,7 @@ const TITLE_PLATES: { act: string; name: string; color: Color; tone: PlateTone; 
 ];
 
 function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string {
-  const [w, h] = plate.primary ? [360, 66] : [180, 54];
+  const [w, h] = plate.primary ? [360, 70] : [180, 58];
   return `<button type="button" class="plate${plate.primary ? ' primary' : ''}" data-act="${plate.act}" style="--k:${index}">
     ${plateArt(w, h, plate.tone, 300 + index, plate.primary)}
     ${plateJewel(plate.color, 310 + index)}
