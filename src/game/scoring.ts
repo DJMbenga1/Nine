@@ -347,6 +347,9 @@ function touches(query: ScoreQuery, a: number, b: number): boolean {
     && !(query.board[pos] == null && (seats.includes(a) || seats.includes(b))));
 }
 
+/** What The Copper Nail drives into a stone, for good. */
+export const NAIL_GAIN = 10;
+
 function halve(value: bigint): bigint {
   return value >= 0n ? value / 2n : -((-value + 1n) / 2n);
 }
@@ -511,6 +514,15 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (rules.stillness && query.action === 'move') {
       totalExact = halve(totalExact);
       penalties.push('The Stillness ×½');
+    }
+    // The rewritten rules pay half for the lines they add: a bent line, a line with a gap in it.
+    if (isCrooked(geometry, millId)) {
+      totalExact = halve(totalExact);
+      penalties.push('The Crooked Rule ×½');
+    }
+    if (stones.some((stone) => stone == null)) {
+      totalExact = halve(totalExact);
+      penalties.push('The Empty Seat ×½');
     }
     millExacts.push(totalExact);
 
@@ -811,7 +823,7 @@ function brokenCircle(
 }
 
 /**
- * The Copper Nail: a stone that scores in its second different line this Measure gains 20 base value,
+ * The Copper Nail: a stone that scores in its second different line this Measure gains NAIL_GAIN base value,
  * once a Measure. Returns the memory to keep, or null when the relic is not answering.
  */
 function copperNail(
@@ -834,7 +846,7 @@ function copperNail(
       nail[stone.id] = lines;
       if (lines.length >= 2 && !nailed.has(stone.id)) {
         nailed.add(stone.id);
-        gains.push({ stoneId: stone.id, amount: 20, label: 'The Copper Nail' });
+        gains.push({ stoneId: stone.id, amount: NAIL_GAIN, label: 'The Copper Nail' });
         relics.add('the-copper-nail');
       }
     }
@@ -1197,7 +1209,9 @@ function boardAchievements(
   }
   if (rules.ring) return awards;
   const order = [...(query.rings ?? [])];
-  const freshRings = formedRings(formed, geometry)
+  // A ring is perfect only with a stone on every point: an empty seat is no stone.
+  const seated = new Set(query.seats ?? []);
+  const freshRings = formedRings(formed.filter((id) => !seated.has(id)), geometry)
     .filter((ring) => !query.ringsAwarded?.[ring])
     .sort((a, b) => a - b);
   const base = bonusOf(query, 'perfect-ring', rosetta);

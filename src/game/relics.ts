@@ -928,7 +928,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-copper-nail',
     name: 'The Copper Nail',
     rarity: 'common',
-    effect: 'A stone that scores in its second different line in a Measure permanently gains 20 base value. Once per stone each Measure.',
+    effect: 'A stone that scores in its second different line in a Measure permanently gains 10 base value. Once per stone each Measure.',
   },
   'the-overflowing-chalice': {
     id: 'the-overflowing-chalice',
@@ -1072,7 +1072,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-empty-seat',
     name: 'The Empty Seat',
     rarity: 'legendary',
-    effect: 'Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open.',
+    effect: 'Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half.',
   },
   'the-alchemical-marriage': {
     id: 'the-alchemical-marriage',
@@ -1090,7 +1090,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-crooked-rule',
     name: 'The Crooked Rule',
     rarity: 'legendary',
-    effect: 'Three matching stones along two connected lines that meet at an angle form a crooked mill. One new crooked mill scores directly per action.',
+    effect: 'Three matching stones along two connected lines that meet at an angle form a crooked mill. One new crooked mill scores directly per action, at half.',
   },
   'the-great-transmutation': {
     id: 'the-great-transmutation',

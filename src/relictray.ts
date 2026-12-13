@@ -26,6 +26,7 @@ import {
   targetReached,
 } from './game/game';
 import { formatPoints } from './game/points';
+import { NAIL_GAIN } from './game/scoring';
 import type { EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
 import type { RelicMark } from './discardview';
 
@@ -111,7 +112,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-copper-nail')) {
     const count = memory.nailed?.length ?? 0;
-    marks['the-copper-nail'] = { ...(count ? { figure: `+${count * 20}` } : {}), note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} nailed this Measure: +20 base value each, for good.` : 'No stone nailed yet this Measure.' };
+    marks['the-copper-nail'] = { ...(count ? { figure: `+${count * NAIL_GAIN}` } : {}), note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} nailed this Measure: +${NAIL_GAIN} base value each, for good.` : 'No stone nailed yet this Measure.' };
   }
   if (has('the-worn-sandal')) {
     const carried = Object.values(memory.sandal ?? {}).filter((amount) => amount > 0);

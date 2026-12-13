@@ -3,7 +3,7 @@
  */
 import { BALANCE, FORMATION_DEFS, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { simultaneousName } from '../../src/game/scoring';
-import { createRun, forceChallenge, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
+import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
 import { playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
@@ -222,6 +222,8 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     } finally {
       setRecorder(null);
     }
+    // The Unclosed Door holds a Measure open past its target: a practitioner who stopped there keeps it.
+    if (state.phase === 'playing' && !state.holdRound && holdsMeasure(state)) state = endRound(state);
     const kept = state.phase === 'shop' || state.phase === 'victory';
     const record: MeasureRecord = {
       round,

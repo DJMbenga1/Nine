@@ -103,7 +103,7 @@ describe('common relics reward a behavior', () => {
     expect(placeStone({ ...state, relics: [] }, 0, 5).state.actions).toBe(state.actions - 1);
   });
 
-  it('The Copper Nail drives +20 into a stone that scores in its second line of the Measure', () => {
+  it('The Copper Nail drives +10 into a stone that scores in its second line of the Measure', () => {
     let state = lay(run('the-copper-nail'), { 0: 'red', 2: 'red', 9: 'red' }, ['red', 'red']);
     const nailId = state.hand[0].id;
     state = placeStone(state, 0, 1).state; // [0,1,2]
@@ -111,13 +111,13 @@ describe('common relics reward a behavior', () => {
     // The stone at 1 is in [1,9,17] too: its second line.
     const second = placeStone(state, state.hand.findIndex((s) => s.color === 'red'), 17);
     expect(second.score?.mills.map((m) => m.millId)).toEqual([12]);
-    expect(allStones(second.state).find((s) => s.id === nailId)?.baseValue).toBe(30);
+    expect(allStones(second.state).find((s) => s.id === nailId)?.baseValue).toBe(20);
     expect(second.score?.relics).toContain('the-copper-nail');
     // Only once a Measure for each stone, and only for the stone in both lines.
     expect(allStones(second.state).find((s) => s.id === 'b9')?.baseValue).toBe(10);
     // Two lines at once count as two.
     const both = placeStone(lay(run('the-copper-nail'), { 0: 'red', 2: 'red', 9: 'red', 17: 'red' }, ['red']), 0, 1);
-    expect(allStones(both.state).find((s) => s.id === both.motion?.stoneId)?.baseValue).toBe(30);
+    expect(allStones(both.state).find((s) => s.id === both.motion?.stoneId)?.baseValue).toBe(20);
   });
 
   it('The Overflowing Chalice pays $1 for each 25% past the target, up to $4', () => {
@@ -462,8 +462,9 @@ describe('legendary relics rewrite a rule', () => {
     const state = lay(run('the-empty-seat'), { 0: 'red' }, ['red']);
     const result = placeStone(state, 0, 2);
     expect(result.score?.mills).toHaveLength(1);
-    expect(result.score?.mills[0]).toMatchObject({ millId: 0, seat: 1 });
-    expect(result.score?.points).toBe(20);
+    expect(result.score?.mills[0]).toMatchObject({ millId: 0, seat: 1, penalties: ['The Empty Seat ×½'] });
+    // Two stones of 10, and the seat's half.
+    expect(result.score?.points).toBe(10);
     expect(result.state.completedMills).toContain(0);
     // A closed middle is no seat.
     const sealed = editMeasure(state, (m) => ({ ...m, sealed: [1] }));
@@ -473,6 +474,23 @@ describe('legendary relics rewrite a rule', () => {
     expect(filled.score?.mills.some((m) => m.millId === 0) ?? false).toBe(false);
     // Without the relic, nothing.
     expect(previewPlace(lay(run(), { 0: 'red' }, ['red']), 0, 2)?.mills ?? []).toHaveLength(0);
+  });
+
+  it('The Empty Seat: an empty point is no stone, for rings, corners and touching lines', () => {
+    // Four red corners stand four seat lines round the outer ring, but no Perfect Ring.
+    const corners = placeStone(lay(run('the-empty-seat'), { 0: 'red', 2: 'red', 4: 'red' }, ['red']), 0, 6);
+    expect(corners.score?.mills.map((m) => m.millId)).toEqual([0, 1, 2, 3]);
+    expect(corners.score?.achievements.some((award) => award.id === 'perfect-ring') ?? false).toBe(false);
+    // Filling the seats one by one completes the ring for real.
+    let ring = lay(run('the-empty-seat'), { 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red' }, ['red']);
+    const filled = placeStone(ring, 0, 7);
+    expect(filled.score?.achievements.some((award) => award.id === 'perfect-ring')).toBe(true);
+    // A crooked line's corner is no seat, and the two rules together still read each line once.
+    ring = lay(run('the-empty-seat', 'the-crooked-rule'), { 1: 'red' }, ['red']);
+    const bent = previewPlace(ring, 0, 3);
+    expect(bent?.mills ?? []).toHaveLength(0);
+    const straight = previewPlace(lay(run('the-empty-seat', 'the-crooked-rule'), { 0: 'red' }, ['red']), 0, 2);
+    expect(straight?.mills.map((m) => m.millId)).toEqual([0]);
   });
 
   it('The Alchemical Marriage shares a line\'s inscriptions among three different natures', () => {
@@ -541,6 +559,12 @@ describe('legendary relics rewrite a rule', () => {
     const crooked = result.score?.mills.filter((m) => m.crooked) ?? [];
     expect(crooked).toHaveLength(1);
     expect([...geometry.mills[crooked[0].millId]].sort((a, b) => a - b)).toEqual([0, 1, 7]);
+    // A bent line scores half: the same three stones in a straight line score twice as much.
+    expect(crooked[0].penalties).toEqual(['The Crooked Rule ×½']);
+    const straight = placeStone(lay(run('the-crooked-rule'), { 0: 'red', 1: 'red' }, ['red']), 0, 2);
+    const line = straight.score?.mills.find((m) => m.millId === 0);
+    expect(line?.penalties).toBeUndefined();
+    expect(BigInt(crooked[0].exact ?? crooked[0].total) * 2n).toBe(BigInt(line?.exact ?? line?.total ?? 0));
     // Each angle appears once, never in reverse.
     for (const id of ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'] as BoardId[]) {
       const lines = withCrooked(boardOf(id)).mills.map((line) => `${Math.min(line[0], line[2])}-${line[1]}-${Math.max(line[0], line[2])}`);
@@ -575,6 +599,36 @@ describe('legendary relics rewrite a rule', () => {
     const kept = endRound({ ...turned.state, target: 1, targetExact: '1' });
     const back = allStones(kept).find((s) => s.id === 'b3');
     expect(back?.color).toBe('blue');
+  });
+});
+
+describe('the rewritten rules meet the others', () => {
+  it('The Great Transmutation obeys a Color Lock on the stone it would turn', () => {
+    const state = placeStone(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 9: 'green' }, ['red']), 0, 2).state;
+    expect(state.memory.transmute?.[0].targets).toEqual(expect.arrayContaining([3, 9]));
+    const locked = placeStone(editMeasure(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue', 9: 'green' }, ['red']),
+      (m) => ({ ...m, kind: 'affliction', afflictions: ['locked'], locked: [{ pos: 3, color: 'blue' }] })), 0, 2).state;
+    const targets = locked.memory.transmute?.[0].targets ?? [];
+    expect(targets).not.toContain(3);
+    expect(targets).toContain(9);
+  });
+
+  it('The Inverted World is refused while an Omen holds the stones where they are', () => {
+    const state = lay(run('the-inverted-world'), { 0: 'red', 1: 'red', 2: 'red' });
+    const fixed = editMeasure(state, (m) => ({ ...m, kind: 'omen', omens: ['fixed-form'] }));
+    expect(previewInvert(fixed).reason).toBe('fixed');
+    expect(invertWorld(fixed).ok).toBe(false);
+    // Nothing to turn, nothing to score.
+    expect(previewInvert(run('the-inverted-world')).reason).toBe('empty');
+  });
+
+  it('A crooked mill broken and formed again is a Restoration', () => {
+    let state = placeStone(lay(run('the-crooked-rule'), { 1: 'red', 7: 'red' }, ['red']), 0, 0).state;
+    state = moveStone(state, 7, 6).state;
+    const back = moveStone(state, 6, 7);
+    const crooked = back.score?.mills.find((m) => m.crooked);
+    expect(crooked?.reformed).toBe(true);
+    expect(crooked?.formation).toBe('restoration');
   });
 });
 

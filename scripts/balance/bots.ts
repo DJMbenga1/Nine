@@ -14,7 +14,31 @@
 import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
+  actionPrice,
+  activeRelics,
   allStones,
+  altarTargets,
+  arrangeBag,
+  buyAction,
+  endRound,
+  engraveCopy,
+  exchangeStone,
+  exchangeTargets,
+  holdsMeasure,
+  invertWorld,
+  keyTargets,
+  openPages,
+  previewAltar,
+  previewInvert,
+  previewTransmute,
+  processionMove,
+  processionSteps,
+  relicReady,
+  sacrificeStone,
+  targetReached,
+  transmuteStone,
+  unlockAffliction,
+  type ProcessionStep,
   buyEngraving,
   buyMastery,
   buyRelic,
@@ -160,7 +184,8 @@ const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}
 
 /* ───────────── playing a Measure ───────────── */
 
-type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number; pick?: number };
+type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number; pick?: number }
+  | { kind: 'exchange'; hand: number; pos: number } | { kind: 'procession'; step: ProcessionStep };
 
 function legal(state: GameState): Act[] {
   const acts: Act[] = [];
@@ -174,18 +199,97 @@ function legal(state: GameState): Act[] {
     // Each stone's own targets: the color rules may take one stone and refuse another.
     for (const pos of placementTargets(state, hand)) acts.push({ kind: 'place', hand, pos });
     if (state.bag.length > 0) for (const pick of picks) acts.push({ kind: 'discard', hand, pick });
+    // The Lodestone: trade this stone for one on the board, for an action.
+    for (const pos of exchangeTargets(state, hand)) acts.push({ kind: 'exchange', hand, pos });
   });
   for (let from = 0; from < state.board.length; from++) {
     if (!state.board[from]) continue;
     for (const to of moveTargets(state, from)) acts.push({ kind: 'move', from, to });
   }
+  // The Procession: two stones slide together along their line.
+  for (const step of processionSteps(state)) acts.push({ kind: 'procession', step });
   return acts;
 }
 
 function apply(state: GameState, act: Act): ActionResult {
   if (act.kind === 'place') return placeStone(state, act.hand, act.pos);
   if (act.kind === 'move') return moveStone(state, act.from, act.to);
+  if (act.kind === 'exchange') return exchangeStone(state, act.hand, act.pos);
+  if (act.kind === 'procession') return processionMove(state, act.step);
   return discardStone(state, act.hand, { pick: act.pick ?? 0 });
+}
+
+/**
+ * The relics a practitioner uses between actions, for nothing or for money, by plain habit rather
+ * than search: lift an Affliction with The Black Key, take a mill's offers (The Self-Cutting Burin,
+ * The Great Transmutation), score again at The Sacrificial Altar, turn The Inverted World when it pays
+ * well or time is short, put the bag in a good order with The Open Book, buy an action with The
+ * Silver Purse on the last action while short of the target, and close a Measure The Unclosed Door
+ * holds open once three actions remain (the most the clear reward pays for). The Retort, The Living
+ * Board's choice and The Wandering Sigil are left to people: the habits here would only guess.
+ * `heard` is told of each use.
+ */
+export function useRelics(state: GameState, heard?: (result: ActionResult) => void): GameState {
+  let current = state;
+  const take = (result: ActionResult | null) => {
+    if (!result?.ok || result.state === current) return false;
+    current = result.state;
+    heard?.(result);
+    return true;
+  };
+  for (let guard = 0; guard < 8 && current.phase === 'playing'; guard++) {
+    const held = activeRelics(current);
+    if (!held.length) break;
+    const keys = keyTargets(current);
+    if (keys.length && take(unlockAffliction(current, keys[0]))) continue;
+    const burin = current.memory.burin;
+    if (burin && relicReady(current, 'the-self-cutting-burin')) {
+      const from = burin.from.find((pos) => (current.engravings[pos]?.length ?? 0) > 0);
+      if (from != null && burin.to.length && take(engraveCopy(current, from, burin.to[0]))) continue;
+    }
+    let turn: { index: number; pos: number; points: number } | null = null;
+    (current.memory.transmute ?? []).forEach((offer, index) => {
+      for (const pos of offer.targets) {
+        const points = previewTransmute(current, index, pos)?.points ?? 0;
+        if (points > 0 && (!turn || points > turn.points)) turn = { index, pos, points };
+      }
+    });
+    const chosen = turn as { index: number; pos: number; points: number } | null;
+    if (chosen && take(transmuteStone(current, chosen.index, chosen.pos))) continue;
+    if (relicReady(current, 'the-sacrificial-altar')) {
+      let altar: { hand: number; mill: number; points: number } | null = null;
+      current.hand.forEach((_, hand) => {
+        for (const mill of altarTargets(current, hand)) {
+          const points = previewAltar(current, hand, mill)?.points ?? 0;
+          if (points > 0 && (!altar || points > altar.points)) altar = { hand, mill, points };
+        }
+      });
+      const best = altar as { hand: number; mill: number; points: number } | null;
+      if (best && take(sacrificeStone(current, best.hand, best.mill))) continue;
+    }
+    const inverted = held.includes('the-inverted-world') ? previewInvert(current) : null;
+    if (inverted?.score && !inverted.reason && inverted.score.points > 0) {
+      const short = Math.max(0, Number(current.target) - points(current));
+      if ((current.actions <= 2 || inverted.score.points * 3 >= short) && take(invertWorld(current))) continue;
+    }
+    const pages = held.includes('the-open-book') && relicReady(current, 'the-open-book') ? openPages(current) : [];
+    if (pages.length > 1) {
+      const geometry = geometryOf(current);
+      const order = pages.map((stone, index) => ({ index, fit: fit(stone, current.board, geometry) })).sort((a, b) => b.fit - a.fit).map((entry) => entry.index);
+      if (order.some((index, at) => index !== at) && take(arrangeBag(current, order))) continue;
+    }
+    const price = actionPrice(current);
+    if (price != null && current.actions === 1 && current.money >= price && !targetReached(current) && take(buyAction(current))) continue;
+    if (holdsMeasure(current) && !current.holdRound && targetReached(current) && current.actions <= 3) {
+      const ended = endRound(current);
+      if (ended !== current) {
+        current = ended;
+        break;
+      }
+    }
+    break;
+  }
+  return current;
 }
 
 /**
@@ -287,7 +391,7 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
       // A discard spends an action to change the hand: worth it when nothing else helps, or a relic pays for it.
       value = discardValue(state, act, here, geometry, discards);
     } else {
-      if (act.kind === 'move' || state.board.some(stone => stone?.spectral)) {
+      if (act.kind !== 'place' || state.board.some(stone => stone?.spectral)) {
         // Swaps, appearances and fading ghosts change more than one point.
         const read = actValue(state, act, geometry);
         if (!read) continue;
@@ -363,6 +467,8 @@ export function planAct(state: GameState, breadth = 8): ActionResult | null {
 export function playPlanner(state: GameState, trail?: number[]): GameState {
   let current = state;
   for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    current = useRelics(current, recorder ?? undefined);
+    if (current.phase !== 'playing') break;
     const result = planAct(current);
     if (!result) break;
     current = result.state;
@@ -386,6 +492,8 @@ export function playRandom(state: GameState, salt = 1, trail?: number[]): GameSt
   const next = randomSource((state.seed * 2654435761) ^ (state.round * 40503) ^ salt);
   let current = state;
   for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    current = useRelics(current, recorder ?? undefined);
+    if (current.phase !== 'playing') break;
     const acts = legal(current);
     if (!acts.length) break;
     let moved = false;
@@ -407,6 +515,8 @@ export function playRandom(state: GameState, salt = 1, trail?: number[]): GameSt
 export function playGreedy(state: GameState, trail?: number[], discards = false): GameState {
   let current = state;
   for (let guard = 0; guard < 80 && current.phase === 'playing'; guard++) {
+    current = useRelics(current, recorder ?? undefined);
+    if (current.phase !== 'playing') break;
     const result = greedyAct(current, discards);
     if (!result) break;
     current = result.state;
@@ -437,7 +547,7 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
   const done = new Map<GameState, ActionResult>();
   const track = !!trail || !!listening;
   const value = (node: GameState) => points(node) + node.actions * 4 + node.money * 3 + potential(node.board, geometry, node.auspices) + (credit.get(node) ?? 0);
-  let frontier: GameState[] = [state];
+  let frontier: GameState[] = [useRelics(state)];
   let kept: GameState | null = null;
   let lost: GameState | null = null;
   for (let depth = 0; depth < 60 && frontier.length && !kept; depth++) {
@@ -447,7 +557,8 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
       for (const act of legal(node)) {
         const result = apply(node, act);
         if (!result.ok) continue;
-        const child = result.state;
+        // The free relic habits ride along with the action that made room for them.
+        const child = useRelics(result.state);
         if (child.phase === 'shop' || child.phase === 'victory') {
           // Kept: the sooner the better (more money), then the higher.
           if (!kept || child.money > kept.money || (child.money === kept.money && points(child) > points(kept))) {
