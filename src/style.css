@@ -1419,18 +1419,6 @@ button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
   border-left: 2px dashed var(--vellum);
   opacity: 0.8;
 }
-.margin-note {
-  position: absolute;
-  right: 22px;
-  top: 16px;
-  margin: 0;
-  font-family: var(--hand);
-  font-size: 20px;
-  line-height: 1;
-  color: var(--lapis);
-  transform: rotate(4deg);
-  text-align: right;
-}
 .entry {
   display: grid;
   grid-template-columns: 152px 1fr;
@@ -1502,8 +1490,6 @@ svg.tally { height: 20px; }
 .pips i.on { background: var(--lacquer); }
 .entry-text p.count { font-size: 18px; min-height: 0; }
 .entry-text p.count b { font-family: var(--figure); font-size: 19px; }
-.entry-text p.aside { font-size: 16.5px; color: var(--umber); }
-.entry-text p.next-seal { color: var(--lapis); }
 .entry-text p.rule { font-size: 14px; color: var(--umber); margin-top: 6px; }
 .seals { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .seal-slot { display: inline-block; line-height: 0; }
@@ -1549,7 +1535,6 @@ svg.tally { height: 20px; }
 .gatefold .page.middle { transform: rotate(0.1deg); }
 .gatefold .entry { grid-template-columns: 118px 1fr; gap: 12px; }
 .gatefold .page.middle .entry:first-of-type, .gatefold .page.right .entry:first-of-type { margin-top: 56px; }
-.gatefold .margin-note { right: 18px; }
 .fold {
   position: relative;
   background-color: var(--vellum);

@@ -4361,13 +4361,6 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
   const owned = bonusText(id, now.level, now.rosetta);
   const factor = now.suppressed ? 1 : now.factor;
-  const next = nextBreakthrough(now.tier);
-  const nextNote = !next
-    ? 'all three breakthroughs bought'
-    : now.level >= next.level
-      ? `${next.name.toLowerCase()} ×${next.factor} ready · $${next.price} in the Workshop`
-      : `${next.name.toLowerCase()} ×${next.factor} at Mastery ${roman(next.level)}`;
-  const retention = board ? '' : `<p class="aside">retention ${standardRetention(now.effective)}%${standardRetention(now.level + 1) > standardRetention(now.level) ? `, ${standardRetention(now.level + 1)}% at ${roman(now.level + 1)}` : ''}</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${def.name}, mastery ${roman(now.level)}">
     <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
@@ -4377,8 +4370,6 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
       <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
       <p class="practice">${practicePips(now.practice, now.need)}<span>practice ${now.practice}/${now.need} toward ${roman(now.level + 1)}</span></p>
       <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
-      ${retention}
-      <p class="aside next-seal">${nextNote}</p>
       ${note ? `<p class="omen-note">${note}</p>` : ''}
       <p class="rule">${def.requirement}</p>
     </div>
@@ -4397,7 +4388,7 @@ function formationTip(model: Model, id: FormationId): string {
   ];
   const next = nextBreakthrough(now.tier);
   lines.push(next
-    ? `<p>${next.name}: ×${next.factor} on ${board ? `every ${def.name} award` : `every ${def.name}, stones and bonus alike${id === 'double' ? ', on each line' : ''}`}. Needs Mastery ${roman(next.level)}; $${next.price}.</p>`
+    ? `<p>${next.name}: ×${next.factor} on ${board ? `every ${def.name} award` : `every ${def.name}, stones and bonus alike${id === 'double' ? ', on each line' : ''}`}. Bought in the Workshop for $${next.price}, once mastery reaches ${roman(next.level)}${now.level >= next.level ? ': it can be offered now' : ''}.</p>`
     : `<p>All three breakthroughs bought: ×${now.factor}.</p>`);
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
   return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)}${now.tier ? ` · ${BREAKTHROUGHS[now.tier - 1].name.toLowerCase()} ×${now.factor}` : ''}</div>${lines.join('')}${note ? `<p class="omen-note">${note}</p>` : ''}`;
@@ -4432,12 +4423,10 @@ function ledgerMarkup(model: Model): string {
     </div>
     <div class="spine" aria-hidden="true"></div>
     <div class="page middle">
-      <p class="margin-note">practice raises mastery;<br>studies hasten it.</p>
       ${craft}
     </div>
     <div class="fold" aria-hidden="true"></div>
     <div class="page right">
-      <p class="margin-note">breakthroughs multiply<br>what it is worth.</p>
       ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
