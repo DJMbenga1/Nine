@@ -61,6 +61,11 @@ import { AFFLICTION_DEFS, SEAL_DEFS, SEAL_KINDS } from './game/challenge';
 import { measureDial } from './art/props';
 import { faceArt, millLines } from './art/face';
 import { boardWear, denWear, frameWear } from './art/wear';
+import { CODEX_ART, CODEX_ART_IDS, codexArt, type CodexArtId } from './art/codex';
+import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
+import type { Manner } from './art/codex/frame';
+import { ODDITIES, oddityArt, type OddityId } from './art/oddities';
+import { CODEX_MARGINS, type MarginNote } from './lore';
 
 installTextures();
 
@@ -68,7 +73,8 @@ const TIERS: Tier[] = [0, 1, 2, 3, 4];
 
 const PRINCIPLES: [string, string][] = [
   ['Whimsy without cynicism. Mystery without pretension. Humor without sarcasm.', 'An illustrated occult storybook laid on an antique workbench. The practice is old and sincere; the world is suggested, never explained. See STYLE.md for the words.'],
-  ['Every line is drawn by a hand that wobbles.', 'All geometry comes from seeded rough strokes: lines bow, circles wander, hatching is uneven. The same seed always draws the same wobble, so a piece looks made, not randomised. Hit areas stay exact.'],
+  ['Engraved, not wobbled.', 'Pictures are cut as an engraver cuts them (src/art/ink.ts): an outline several times the weight of its shading, hatching that follows the form, tone in a handful of fixed depths, bare paper where the light falls. Every choice made at random is seeded by the picture\'s name, so it is drawn the same way every time. No global wobble, no noise, no filter. Points, grooves and hit areas stay exact.'],
+  ['As eccentric as the writing.', 'Every picture has a reason to be there, and most have one peculiar thing in them that nobody mentions: a star bent out past the astrolabe\'s rim, a snail riding the metronome\'s weight, a moth asleep on a candle just put out. It is small, particular and never explained, and it never touches a rule.'],
   ['Nine inks, and a tenth saved for last.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. Ash, the tenth, appears only for what cannot be accounted for: Omens, eerie moments, Beyond the Ninth. No CSS gradients; surfaces are painted texture tiles.'],
   ['Every mark has its own sign.', 'Inscriptions, natures, engravings, services, relics and Omens each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
   ['Type with a job.', 'Small capitals title and label, Garamond states the rules, old italic carries flavor, Bodoni counts, and a hand writes notes. A face never does another face\'s job, and a rule is never set in the hand.'],
@@ -216,6 +222,9 @@ function den(): string {
     <figure class="ticket-card">${stencilPlate('royal', 3)}<figcaption><b>Engraving</b><span>a square brass stencil</span></figcaption></figure>
     <figure class="ticket-card study-card"><span class="page-scrap">${formationSketch('linked', 6)}</span><figcaption><b>Study</b><span>a page from the Ledger</span></figcaption></figure>
   </div>
+  <h3>A case of things he will not explain</h3>
+  <p class="memo dark">Under the counter, eight oddities on velvet, each with a tag in his hand. Each moves a little when pressed, and he has three remarks about it, none of which help. Ash only for the key and the weather.</p>
+  ${oddities()}
   <h3>The other rooms, each earned</h3>
   <p class="memo dark">The laboratory is the first of five rooms. The other four are earned once, in any Attempt, and chosen in Settings; he says so on the visit after. Each sets the Workshop out in its own way, as its own picture: the wares as planets on the rings of an orrery, round a sun that reads the next Measure; behind the numbered glass of the Mechanical Magus's cabinet, with a lever to pull for the Measure, a crank to turn for fresh stock and the purse on drums; as stations on a talking board, the planchette sliding to the one picked out while he watches from his portrait; or listed in his catalogue, the one picked out illuminated on the facing leaf. In every room the same things are there to be found: the next Measure and its target, the purse, a key to restock and a key to leave, each rarity in its own ink, and his hand kept for what he says. On a narrow window each falls back to the laboratory's stand, dressed in the room's colours.</p>
   <div class="omen-signs wear-figs room-figs">${ROOM_IDS.map((id) => `<figure class="omen-card wear-card">${roomBody(id)}<figcaption><b>${THEME_INFO[id].name}</b><span>${THEME_INFO[id].earn}</span></figcaption></figure>`).join('')}</div>
@@ -297,6 +306,55 @@ function wear(): string {
 }
 
 /** The rooms besides the laboratory, each as a wide window shows it: its backdrop, and the room's own picture over it. */
+const MANNERS: [Manner, string, string][] = [
+  ['philosophy', 'Natural philosophy', 'Drawn as a geometer draws: ruled construction, compass arcs with their centers pricked, points lettered in italic, plan and elevation, a dimension where a measure matters. Printed ink, the construction in lapis.'],
+  ['alchemy', 'Alchemy and matter', 'Drawn as emblems: a vessel, a furnace, a serpent, a small figure at work, washed by hand in oxblood and verdigris.'],
+  ['spirit', 'Mysticism and the imperceptible', 'Drawing what cannot be seen as if it could: spheres, rays of sound, a cloud with something in it, a little gold laid where the light is.'],
+];
+const RECORD: [CodexArtId, CodexArtId, string, string][] = [
+  ['closing-bell', 'closing-candle', 'A board fallen quiet', 'The bell by the board, its clapper bound up in red string and tagged; a candle just put out, the ember dying once at its wick, a moth asleep on it and the three stones of the last mill stacked beside it.'],
+  ['closing-fires', 'closing-lamp', 'The Ninth complete', 'Nine little lamps lit on the board and the old fire in the middle standing straight, gold laid round it; up the stair the Shopkeeper\'s lamp turned high and a cup of tea left on the landing. Only the flames move, a few frames at a time.'],
+];
+const ODDITY_NOTES: Record<OddityId, string> = {
+  glove: 'a six-fingered glove pinned out: Pair wanted', egg: 'an egg left by ladder: Vacated', cage: 'a birdcage whose bird was sold and whose moon stayed on',
+  spoon: 'a teaspoon standing on its tip under a bell jar', watch: 'a watch with a thirteenth hour', key: 'a key with a keyhole in its own bow',
+  cloud: 'a jar of local weather', door: 'a door that opens onto nothing in particular',
+};
+
+function marginSample(note: MarginNote): string {
+  const words = (text: string) => text.replace(/~~([^~]+)~~/g, '<s>$1</s>');
+  const reply = note.reply ? `<p class="m-reply hand-${note.reply.hand}">${words(note.reply.text)}</p>` : '';
+  if (note.hand === 'keeper') return `<aside class="margin keeper">${note.at === 'lineage-theosophists' ? scorch() : ''}<p>${words(note.text)}</p>${keeperLamp()}${reply}</aside>`;
+  return `<aside class="margin hand-${note.hand}"><p>${words(note.text)}</p>${reply}</aside>`;
+}
+
+function books(): string {
+  const drawn = (id: CodexArtId) => CODEX_ART[id] !== null;
+  const traditions = MANNERS.map(([manner, name, note]) => {
+    const ids = CODEX_ART_IDS.filter((id) => drawn(id) && CODEX_ART[id]?.manner === manner && !id.startsWith('closing-') && id !== 'head-settings' && id !== 'head-arrival');
+    const small = ids.filter((id) => !id.startsWith('head-')).map((id) => `<figure class="book-small">${codexArt(id)}<figcaption>${CODEX_ART[id]?.label}</figcaption></figure>`).join('');
+    const heads = ids.filter((id) => id.startsWith('head-')).map((id) => `<figure class="book-head">${codexArt(id)}<figcaption>${CODEX_ART[id]?.label}</figcaption></figure>`).join('');
+    return `<h3 class="book-tradition">${traditionMark(manner, 'book-mark')}${name}</h3><p class="memo dark">${note}</p>
+      <div class="book-row">${small}</div>${heads}`;
+  }).join('');
+  const samples = ['practice-resonance', 'stones', 'formations-breakthrough', 'lineage-theosophists']
+    .map((at) => CODEX_MARGINS.find((note) => note.at === at)).filter((note): note is MarginNote => !!note).map(marginSample).join('');
+  const record = RECORD.map(([a, b, title, note]) => `<figure class="book-record"><div class="book-pair">${codexArt(a)}${codexArt(b)}</div><figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`).join('');
+  return `${traditions}
+    <h3>The hands in the margins</h3>
+    <p class="memo dark">Three unsigned hands, one for each tradition, each in its own ink and slant: the philosopher's careful umber, the alchemist's oxblood italic, the mystic's small lapis. They strike out a theory and correct it, and answer one another underneath. The Shopkeeper pins in a card of his own now and then, his lamp in its corner; one page is scorched. On a wide window they stand in a margin ruled off in faint red; on a narrow one, under their passages. Nothing in a margin is a rule.</p>
+    <div class="look-new"><div class="codex book-margins">${samples}</div></div>
+    <h3>The record of an Attempt, pictured</h3>
+    <div class="book-records">${record}</div>
+    <h3>The study's other pages</h3>
+    <figure class="book-head">${codexArt('head-settings')}<figcaption>Over Settings, the room's apparatus, one for each thing the page sets, the candle under its jar burning perfectly still.</figcaption></figure>
+    <figure class="book-head">${codexArt('head-arrival')}<figcaption>In the opening, where the story reaches the new practitioner: the crate, the label, the stair, the tea.</figcaption></figure>`;
+}
+
+function oddities(): string {
+  return `<div class="odd-row">${ODDITIES.map((id) => `<figure class="odd-card"><div class="odd-velvet">${oddityArt(id, 3)}</div><figcaption>${ODDITY_NOTES[id]}</figcaption></figure>`).join('')}</div>`;
+}
+
 const ROOM_IDS = WORKSHOP_THEMES.filter((id): id is Exclude<WorkshopTheme, 'lab'> => id !== 'lab');
 function roomBody(id: Exclude<WorkshopTheme, 'lab'>): string {
   const back = workshopRoom(id).match(/<svg class="theme-back"[\s\S]*?<\/svg>/)?.[0] ?? '';
@@ -312,7 +370,7 @@ root.innerHTML = `
     <nav class="contents">${[
       ['principles', 'Principles'], ['inks', 'The nine inks'], ['type', 'Type'], ['stones', 'Stones'],
       ['marks', 'Engravings & relics'], ['instrument', 'The instrument'], ['den', 'The Shopkeeper'],
-      ['notebook', 'The Formation Ledger'], ['strain', 'Strain'], ['omens', 'Omens'], ['wear', 'Wear'],
+      ['notebook', 'The Formation Ledger'], ['strain', 'Strain'], ['omens', 'Omens'], ['wear', 'Wear'], ['books', 'The practitioner\'s books'],
     ].map(([id, label], i) => `<a href="#${id}"><span>${roman(i + 1)}</span>${label}</a>`).join('')}</nav>
   </header>
   ${section('principles', 'I', 'Principles', 'What makes it look made by a person.', principles())}
@@ -326,5 +384,6 @@ root.innerHTML = `
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
   ${section('omens', 'X', 'Omens', 'Their signs, where they fall, and the marks of the Afflictions.', omens())}
   ${section('wear', 'XI', 'Wear', 'Things grow a little older with every Measure.', wear())}
+  ${section('books', 'XII', 'The practitioner\'s books', 'The Codex in three manners, written in by three hands, and the record of an Attempt.', books())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
 `;
