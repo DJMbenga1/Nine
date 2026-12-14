@@ -1,3 +1,516 @@
-/* The engraved edition: Settings, from the study and from the pause, as plate VII. See ./index.css. */
+/*
+ * The engraved edition: Settings, from the study and from the pause, as plate VII. See ./index.css and
+ * ./table-sheet.css, whose measure it shares.
+ *
+ * The prototype never drew Settings, so its leaf (src/art/engraved/plates/settings.ts) is drawn after the
+ * four plates it did: a running head over a heavy rule and a fine one, the study's apparatus catalogued
+ * as five numbered figures, each in a ruled panel with its specimen form beside it, the two volumes as
+ * engraved scales, a printer's fist at the key and a note in the hand at the foot. The page's own parts
+ * lie over the leaf where `SETTINGS` puts them, in the plate's units (--pu): the running head and the
+ * title, each setting in its panel, the edition in the corner, and the key.
+ *
+ * Opened from the pause, the same five panels are printed on a loose leaf laid over plate II. Both are
+ * set from the form's corner (--ox, --oy), so one set of rules places the form on either.
+ *
+ * A scale is the page's own range input with its track taken away: its pointer rides the scale printed
+ * on the leaf. A choice is a slip ruled once; the one chosen is laid with a clean leaf, ruled twice and
+ * lettered in red, as plate V marks the chosen cell. A room not yet earned is ruled in dashes.
+ *
+ * A window too narrow or too tall for the leaf to be read shows Settings as the page lays it out, with
+ * what is chosen marked the same way.
+ */
 @supports (--engraved: 1) {
+  :root.edition-engraved #app:has(.screen.desk > .settings) { --plate-no: "Pl. VII."; }
+  :root.edition-engraved .settings-leaf { display: none; }
+
+  /* ───────────── off the sheet: what is chosen still reads ───────────── */
+
+  :root.edition-engraved .settings .toggle,
+  :root.edition-engraved .settings .room-choice {
+    color: var(--print);
+    background: none;
+    border: 1px solid var(--print);
+    box-shadow: none;
+  }
+  :root.edition-engraved .settings .toggle.on,
+  :root.edition-engraved .settings .room-choice.on {
+    color: var(--rubric);
+    background: var(--leaf);
+    border-width: 2px;
+    box-shadow: inset 0 0 0 2px var(--leaf), inset 0 0 0 2.75px var(--print);
+  }
+  :root.edition-engraved .settings .room-choice.on b { color: var(--rubric); }
+  :root.edition-engraved .settings .room-choice span { color: var(--print); }
+  :root.edition-engraved .settings .room-choice.closed { border-style: dashed; background: none; }
+  :root.edition-engraved .settings .room-choice.closed b { color: var(--print); }
+  :root.edition-engraved .settings .toggle:hover:not(:disabled):not(.on),
+  :root.edition-engraved .settings .room-choice:hover:not(:disabled):not(.on) {
+    background: none;
+    box-shadow: inset 0 0 0 0.75px var(--print);
+  }
+  :root.edition-engraved .settings .toggle:focus-visible,
+  :root.edition-engraved .settings .room-choice:focus-visible,
+  :root.edition-engraved .settings .edition-link:focus-visible,
+  :root.edition-engraved .settings input:focus-visible {
+    outline: 1.5px dashed var(--print);
+    outline-offset: 3px;
+  }
+  :root.edition-engraved .settings input[type="range"] { background: none; border: 0; accent-color: var(--print); }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.screen.desk > .settings)::before { display: none; }
+    :root.edition-engraved #app:has(.screen.desk > .settings)::after { content: none; }
+
+    /* ───────────── the sheet, and the leaf laid over plate II ───────────── */
+
+    :root.edition-engraved .screen.desk:has(> .settings) { padding: 0; min-height: 100vh; }
+    :root.edition-engraved .screen.desk > .page.single.settings {
+      --ox: 30;
+      --oy: 84;
+      position: fixed;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      height: calc(300 * var(--pu));
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      animation: none;
+      color: var(--print);
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings {
+      --ox: 14;
+      --oy: 46;
+      position: relative;
+      width: calc(448 * var(--pu));
+      height: calc(248 * var(--pu));
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      animation: none;
+      text-align: left;
+      color: var(--print);
+    }
+    /* The leaf draws its own rules and its own shadow. */
+    :root.edition-engraved .overlay .page.single.pause-page.settings::after { content: none; }
+    :root.edition-engraved .page.single.settings .settings-leaf {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings .settings-leaf {
+      width: calc(452 * var(--pu));
+      height: calc(252 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .settings-leaf svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .page.single.settings .settings-head { display: none; }
+
+    /* The running head on the left of the double rule, the title under it, set large. */
+    :root.edition-engraved .page.single.settings > .hand-eyebrow,
+    :root.edition-engraved .page.single.settings > .manuscript-title {
+      position: absolute;
+      z-index: 1;
+      left: calc(30 * var(--pu));
+      margin: 0;
+      white-space: nowrap;
+      text-align: left;
+      color: var(--print);
+      text-shadow: none;
+      transform: none;
+    }
+    :root.edition-engraved .page.single.settings > .hand-eyebrow {
+      top: calc(38.38 * var(--pu));
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings > .manuscript-title {
+      top: calc(66.06 * var(--pu));
+      font: 400 calc(22 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+    }
+    /* On the leaf from the pause, the title sits under the leaf's own running head. */
+    :root.edition-engraved .overlay .page.single.pause-page.settings > .manuscript-title {
+      left: calc(14 * var(--pu));
+      top: calc(33.68 * var(--pu));
+      font-size: calc(16 * var(--pu));
+    }
+
+    /* ───────────── each setting, beside its figure ───────────── */
+
+    :root.edition-engraved .page.single.settings .setting {
+      position: absolute;
+      z-index: 1;
+      display: block;
+      width: calc(152 * var(--pu));
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.settings .setting:has(#set-music),
+    :root.edition-engraved .page.single.settings .setting:not(:has(input, button, a)) { left: calc((var(--ox) + 49) * var(--pu)); top: calc(var(--oy) * var(--pu)); height: calc(40 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has(#set-effects) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 48) * var(--pu)); height: calc(35 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 84) * var(--pu)); height: calc(24 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has(.tempo-choice) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 116) * var(--pu)); height: calc(54 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) { left: calc((var(--ox) + 263) * var(--pu)); top: calc(var(--oy) * var(--pu)); height: calc(38 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting.workshop-setting { left: calc((var(--ox) + 263) * var(--pu)); top: calc((var(--oy) + 46) * var(--pu)); height: calc(124 * var(--pu)); }
+
+    /* A setting's name, on the line at the head of its form. */
+    :root.edition-engraved .page.single.settings .setting > label,
+    :root.edition-engraved .page.single.settings .setting > .setting-label {
+      position: absolute;
+      left: 0;
+      top: calc(8.99 * var(--pu));
+      margin: 0;
+      padding: 0;
+      font: 400 calc(5.6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) > .setting-label { top: calc(5.99 * var(--pu)); }
+
+    /* What a setting does, under its form, in italic. */
+    :root.edition-engraved .page.single.settings .setting > .setting-note {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(25.72 * var(--pu));
+      margin: 0;
+      font: italic 400 calc(4.8 * var(--pu)) / calc(6.2 * var(--pu)) var(--f-gar);
+      text-align: left;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.settings .setting:not(:has(input, button, a)) > .setting-note { top: calc(14.22 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) > .setting-note { top: calc(14.22 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has(.tempo-choice) > .setting-note { top: calc(26.72 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) > .setting-note { top: calc(17.72 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting.workshop-setting > .setting-note { top: calc(109.22 * var(--pu)); }
+
+    /* ───────────── the two scales ───────────── */
+
+    :root.edition-engraved .page.single.settings .setting input[type="range"] {
+      position: absolute;
+      left: 0;
+      top: calc(14 * var(--pu));
+      width: calc(152 * var(--pu));
+      height: calc(9 * var(--pu));
+      margin: 0;
+      padding: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      cursor: pointer;
+    }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]::-webkit-slider-runnable-track {
+      height: calc(9 * var(--pu));
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]::-moz-range-track {
+      height: calc(9 * var(--pu));
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    /* The pointer: a blade cut to a point, its tip on the scale's fine rule. */
+    :root.edition-engraved .page.single.settings .setting input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: calc(5 * var(--pu));
+      height: calc(8.8 * var(--pu));
+      margin: 0;
+      background: var(--print);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
+    }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]::-moz-range-thumb {
+      width: calc(5 * var(--pu));
+      height: calc(8.8 * var(--pu));
+      background: var(--print);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
+    }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]:hover::-webkit-slider-thumb,
+    :root.edition-engraved .page.single.settings .setting input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--rubric); }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]:hover::-moz-range-thumb,
+    :root.edition-engraved .page.single.settings .setting input[type="range"]:focus-visible::-moz-range-thumb { background: var(--rubric); }
+    :root.edition-engraved .page.single.settings .setting input[type="range"]:focus-visible {
+      outline: calc(0.5 * var(--pu)) dashed var(--print);
+      outline-offset: calc(1.2 * var(--pu));
+    }
+    /* What the scale reads, in figures, at the end of its name's line. */
+    :root.edition-engraved .page.single.settings .setting output {
+      position: absolute;
+      right: 0;
+      top: calc(8.34 * var(--pu));
+      font: 500 calc(7.4 * var(--pu)) / 0 var(--f-bod);
+      text-align: right;
+      white-space: nowrap;
+      color: var(--print);
+    }
+
+    /* ───────────── slips: the switches, the tempos, the rooms ───────────── */
+
+    :root.edition-engraved .page.single.settings .setting button.toggle,
+    :root.edition-engraved .page.single.settings .setting .room-choice {
+      position: relative;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: inset 0 0 0 calc(0.4 * var(--pu)) var(--print);
+      transform: none;
+      font: 400 calc(4.8 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+      cursor: pointer;
+    }
+    :root.edition-engraved .page.single.settings .setting button.toggle span { font: inherit; letter-spacing: inherit; color: inherit; }
+    /* Pointed at: the rule cut heavier. */
+    :root.edition-engraved .page.single.settings .setting button.toggle:hover:not(.on),
+    :root.edition-engraved .page.single.settings .setting .room-choice:hover:not(:disabled):not(.on) {
+      background: none;
+      box-shadow: inset 0 0 0 calc(0.85 * var(--pu)) var(--print);
+    }
+    /* Chosen: the slip laid with a clean leaf, ruled twice, lettered in red. */
+    :root.edition-engraved .page.single.settings .setting button.toggle.on,
+    :root.edition-engraved .page.single.settings .setting .room-choice.on {
+      background: var(--leaf);
+      box-shadow:
+        inset 0 0 0 calc(0.9 * var(--pu)) var(--print),
+        inset 0 0 0 calc(1.6 * var(--pu)) var(--leaf),
+        inset 0 0 0 calc(1.9 * var(--pu)) var(--print);
+      color: var(--rubric);
+    }
+    :root.edition-engraved .page.single.settings .setting button.toggle:focus-visible,
+    :root.edition-engraved .page.single.settings .setting .room-choice:focus-visible {
+      outline: calc(0.5 * var(--pu)) dashed var(--print);
+      outline-offset: calc(1 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .setting button.toggle:active,
+    :root.edition-engraved .page.single.settings .setting .room-choice:active:not(:disabled) { translate: calc(0.5 * var(--pu)) calc(0.5 * var(--pu)); }
+
+    /* A switch: one slip at the end of its name's line, reading what it is set to. */
+    :root.edition-engraved .page.single.settings .setting > button.toggle {
+      position: absolute;
+      right: 0;
+      top: calc(2 * var(--pu));
+      width: calc(30 * var(--pu));
+      height: calc(10.5 * var(--pu));
+      line-height: calc(10.8 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) > .toggle { top: calc(0.5 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) > .toggle { top: calc(3 * var(--pu)); }
+
+    /* The three tempos, side by side under the name. */
+    :root.edition-engraved .page.single.settings .tempo-choice {
+      position: absolute;
+      left: 0;
+      top: calc(14 * var(--pu));
+      width: calc(152 * var(--pu));
+      height: calc(11 * var(--pu));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0 calc(3 * var(--pu));
+      margin: 0;
+    }
+    :root.edition-engraved .page.single.settings .tempo-choice button.toggle {
+      grid-column: auto;
+      justify-self: stretch;
+      width: auto;
+      height: 100%;
+      line-height: calc(11.3 * var(--pu));
+    }
+
+    /* The rooms: a row each, beside its key, the room's name and what it is (or what earns it). */
+    :root.edition-engraved .page.single.settings .workshop-setting .room-choices {
+      position: absolute;
+      left: 0;
+      top: calc(14 * var(--pu));
+      width: calc(152 * var(--pu));
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, calc(17 * var(--pu)));
+      gap: calc(2 * var(--pu)) 0;
+      margin: 0;
+    }
+    :root.edition-engraved .page.single.settings .setting .room-choice {
+      display: grid;
+      grid-template-columns: calc(40 * var(--pu)) minmax(0, 1fr);
+      align-items: center;
+      gap: 0 calc(3 * var(--pu));
+      width: 100%;
+      height: 100%;
+      padding: 0 calc(3 * var(--pu)) 0 calc(3.2 * var(--pu));
+      text-align: left;
+      white-space: normal;
+    }
+    :root.edition-engraved .page.single.settings .room-choice b {
+      font: 400 calc(4.6 * var(--pu)) / calc(5.2 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.25 * var(--pu));
+      color: inherit;
+    }
+    :root.edition-engraved .page.single.settings .room-choice span {
+      font: italic 400 calc(4.4 * var(--pu)) / calc(5.3 * var(--pu)) var(--f-gar);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+    /* Not yet earned: ruled in dashes, not to be chosen. */
+    :root.edition-engraved .page.single.settings .setting .room-choice.closed {
+      background: none;
+      box-shadow: none;
+      outline: calc(0.4 * var(--pu)) dashed var(--print);
+      outline-offset: calc(-0.4 * var(--pu));
+      cursor: default;
+    }
+
+    /* ───────────── the edition, in the corner ───────────── */
+
+    :root.edition-engraved .page.single.settings .setting.edition-setting {
+      left: calc(236 * var(--pu));
+      top: calc(51 * var(--pu));
+      width: calc(214 * var(--pu));
+      height: calc(27 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .edition-setting > .setting-label {
+      top: calc(4.65 * var(--pu));
+      font-size: calc(5 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .edition-setting > .setting-note {
+      left: calc(88 * var(--pu));
+      top: calc(1.49 * var(--pu));
+      font: italic 400 calc(4.6 * var(--pu)) / calc(5.8 * var(--pu)) var(--f-gar);
+    }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link {
+      position: absolute;
+      left: 0;
+      top: calc(10 * var(--pu));
+      width: calc(80 * var(--pu));
+      height: calc(13.5 * var(--pu));
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      font: 400 calc(4.6 * var(--pu)) / calc(14 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.2 * var(--pu));
+      text-align: center;
+      text-decoration: none;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link:hover,
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link:focus-visible {
+      outline: calc(0.5 * var(--pu)) dashed var(--print);
+      outline-offset: calc(1.6 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+
+    /* ───────────── the key ───────────── */
+
+    :root.edition-engraved .page.single.settings > .menu {
+      position: absolute;
+      z-index: 1;
+      left: calc(360 * var(--pu));
+      top: calc(259 * var(--pu));
+      width: calc(90 * var(--pu));
+      height: calc(17 * var(--pu));
+      display: flex;
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings > .menu {
+      left: calc(354 * var(--pu));
+      top: calc(223 * var(--pu));
+      width: calc(80 * var(--pu));
+      height: calc(16 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings > .menu .key {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(5.8 * var(--pu)) / calc(17.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings > .menu .key { line-height: calc(16.84 * var(--pu)); }
+    :root.edition-engraved .page.single.settings > .menu .key:hover,
+    :root.edition-engraved .page.single.settings > .menu .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .page.single.settings > .menu .key:focus-visible {
+      outline: calc(0.5 * var(--pu)) dashed var(--print);
+      outline-offset: calc(1.6 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings > .menu .key:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .page.single.settings > .menu .key::before,
+    :root.edition-engraved .page.single.settings > .menu .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .page.single.settings > .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .page.single.settings > .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .page.single.settings > .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+  }
 }

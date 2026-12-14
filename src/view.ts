@@ -74,6 +74,7 @@ import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
+import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
@@ -4526,7 +4527,7 @@ export function codexMarkup(met: readonly string[] = []): string {
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
 function settingsMarkup(model: Model): string {
-  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
+  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied)}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
@@ -4560,7 +4561,7 @@ export function pauseMarkup(model: Model): string {
     ${body}
   </section>`;
   if (model.menu === 'settings') {
-    return page('settings', 'Settings', `${settingsControls(model)}
+    return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${settingsControls(model)}
     <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
   }
   if (model.menu === 'leave') {
