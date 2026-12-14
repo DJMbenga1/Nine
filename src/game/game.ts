@@ -2060,19 +2060,21 @@ export function sacrificeStone(state: GameState, handIndex: number, millId: numb
 /**
  * The Smaragdine Tablet, read without changing anything: every stone turned half a circle about the
  * board's center, what that would score, and why it may not be done. Engravings, Auspices and
- * Afflictions stay where they are.
+ * Afflictions stay where they are, and so does a Phantom's ghost, which cannot move: it fades if a
+ * turned stone takes its point.
  */
 export function previewInvert(state: GameState): InversionPreview {
   const geometry = boardOf(state.boardId);
   const map = inversionOf(geometry);
   const board: (Stone | null)[] = emptyBoard(geometry);
-  state.board.forEach((stone, pos) => { if (stone) board[map[pos]] = stone; });
+  state.board.forEach((stone, pos) => { if (stone && !stone.spectral) board[map[pos]] = stone; });
+  state.board.forEach((stone, pos) => { if (stone?.spectral && !board[pos]) board[pos] = stone; });
   const refuse = (reason: InversionPreview['reason'], illegal: number[] = []): InversionPreview => ({ map, board, score: null, illegal, reason });
   if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'the-inverted-world')) return refuse('spent');
-  if (!state.board.some((stone) => stone)) return refuse('empty');
+  if (!state.board.some((stone) => stone && !stone.spectral)) return refuse('empty');
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed) return refuse('fixed');
-  const moving = state.board.flatMap((stone, pos) => (stone && map[pos] !== pos ? [pos] : []));
+  const moving = state.board.flatMap((stone, pos) => (stone && !stone.spectral && map[pos] !== pos ? [pos] : []));
   const bound = moving.filter((pos) => isBound(measure, pos));
   if (bound.length) return refuse('bound', bound);
   const closed = closedPoints(measure, board);
@@ -2090,10 +2092,11 @@ export function previewInvert(state: GameState): InversionPreview {
   return { map, board, score, illegal: [], reason: null };
 }
 
-/** Tenure after the turn: a stone that moved has just arrived; one on the center stays as it was. */
+/** Tenure after the turn: a stone that moved has just arrived; one on the center, or a ghost, stays as it was. */
 function inverseTenure(state: GameState, map: readonly number[], board: readonly (Stone | null)[]): number[] {
   return board.map((stone, to) => {
     if (!stone) return 0;
+    if (stone.spectral) return state.memory.tenure[to] ?? 0;
     const from = map.indexOf(to);
     return from === to ? state.memory.tenure[to] ?? 0 : 0;
   });
@@ -2115,8 +2118,11 @@ export function invertWorld(state: GameState): ActionResult {
     event: true, forced, cost: 0,
   });
   if (!result.ok || result.state.phase !== 'playing') return result;
-  // The turned stones count as arrived once the event is over.
-  const after = result.state.memory.tenure.map((value, pos) => (result.state.board[pos] && map.indexOf(pos) !== pos ? Math.max(1, value) : value));
+  // The turned stones count as arrived once the event is over. A ghost did not turn.
+  const after = result.state.memory.tenure.map((value, pos) => {
+    const stone = result.state.board[pos];
+    return stone && !stone.spectral && map.indexOf(pos) !== pos ? Math.max(1, value) : value;
+  });
   return { ...result, state: { ...result.state, memory: { ...result.state.memory, tenure: after } } };
 }
 
@@ -2269,7 +2275,10 @@ function commit(
       if (via === 'revolving-door') memory = { ...memory, rotated: true };
     }
   }
-  if (clock && slid && score.mills.length && relics.includes('backstage') && !memory.backstage) {
+  // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
+  // House, which ask whether an action forms a mill, count it.
+  const formed = formedLines(score).length > 0;
+  if (clock && slid && formed && relics.includes('backstage') && !memory.backstage) {
     memory = { ...memory, backstage: true };
     extraActions.push({ relic: 'backstage', count: 1 });
   }
@@ -2296,7 +2305,7 @@ function commit(
   if (clock) {
     memory = { ...memory, lastSlide: slid ? motion.to : undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
   }
-  if (relics.includes('glass-house') && state.firstMillScored && !score.mills.length && clock) memory.shattered = true;
+  if (relics.includes('glass-house') && state.firstMillScored && !formed && clock) memory.shattered = true;
   memory = moonAfter(state, memory, board, score, clock && action === 'move');
   let accompanied = false;
   if (hasRelic(activeRelics(state), 'the-accompanist') && !memory.accompanist && instrumentHelped(state, score, settled)) {
@@ -2427,7 +2436,9 @@ function stepRelics(
   const relics = activeRelics(state);
   const extra: { relic: RelicId; count: number }[] = [];
   let memory = start;
-  const scored = score.mills.length > 0;
+  // A step scores nothing when it scores no mill and no points beside one, such as The Broken Circle's.
+  // A mill The Broken Serpent keeps from scoring scores nothing, though it is formed.
+  const scored = score.mills.length > 0 || toBig(score.exact || score.points) > 0n;
   // The Tallow Candle: a placement on an unspent Auspice that scores nothing gives its action back.
   if (motion.kind === 'place' && !scored && motion.to != null && relicReady(state, 'the-tallow-candle')
     && (state.auspices ?? []).some((auspice) => auspice.pos === motion.to && !auspice.spent)) {
@@ -2448,10 +2459,11 @@ function stepRelics(
     memory = { ...memory, sandal };
   }
   // The Unfinished Work: a step that breaks a standing mill without scoring readies it; the next step
-  // that completes a different mill gives two actions. An event is not a step of the practitioner's.
+  // that forms a different mill, whether or not it scores, gives two actions. An event is not a step
+  // of the practitioner's.
   if (relics.includes('the-unfinished-work') && action !== 'event' && !(memory.used ?? []).includes('the-unfinished-work')) {
     const waiting = memory.unfinished ?? [];
-    if (waiting.length && score.mills.some((mill) => !waiting.includes(mill.millId))) {
+    if (waiting.length && formedLines(score).some((id) => !waiting.includes(id))) {
       memory = useRelic({ ...memory, unfinished: [] }, 'the-unfinished-work');
       extra.push({ relic: 'the-unfinished-work', count: 2 });
     } else {
@@ -2461,7 +2473,8 @@ function stepRelics(
     }
   }
   // The Cartographer: a mill whose two end points have not been part of a scoring mill this Measure.
-  if (relics.includes('the-cartographer') && scored) {
+  // An event's mills, and a pull's, are not the practitioner's to chart.
+  if (relics.includes('the-cartographer') && action !== 'event' && scored) {
     const geometry = playGeometry(state);
     let charted = memory.charted ?? 0;
     for (const mill of score.mills) {
@@ -2476,6 +2489,14 @@ function stepRelics(
     memory = { ...memory, charted };
   }
   return { memory, extra };
+}
+
+/**
+ * The lines a step formed: those it scored, those an Omen kept from scoring (The Broken Serpent and
+ * The Unchanging keep back a line that has scored already), and the crooked ones The Crooked Rule held.
+ */
+function formedLines(score: ActionScore): number[] {
+  return [...score.mills.map((mill) => mill.millId), ...score.suppressed, ...(score.held ?? [])];
 }
 
 /**

@@ -3530,6 +3530,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           { rotate: '10deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.82 },
           { rotate: '0deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
         ], { duration: 1150, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        // A Phantom's ghost does not turn: it is already on its own point, so it keeps out of sight
+        // while the layer turns and shows again as the stones settle.
+        layer.querySelectorAll<HTMLElement>('.piece.spectral').forEach((ghost) => {
+          ghost.animate([{ opacity: 0 }, { opacity: 0, offset: 0.82 }, { opacity: getComputedStyle(ghost).opacity }], { duration: 1150 });
+        });
         turn.finished.then(() => done(), () => done());
       });
     });
