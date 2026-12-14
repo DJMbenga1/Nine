@@ -2,7 +2,7 @@
  * The reckoning as the table plays it: which beat a relic lights with, what a "Mastery increased"
  * float says, and the forecast's level beside the reckoning's. The staging itself (the Ninth Bell's
  * banner, Spectrum's figure, the debug panel's crescendo and challenges) lives in src/main.ts and was
- * checked in the browser.
+ * checked in the browser; guards on its source keep each correction there.
  */
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
@@ -12,7 +12,7 @@ import { emptyProgress, progressOf } from '../src/game/mastery';
 import { toBig } from '../src/game/points';
 import { readAction } from '../src/intensity';
 import { rosettaDoubles } from '../src/omens';
-import { pointsOf, practiceToward, reckon, type Beat, type MasteryBeat } from '../src/reckoning';
+import { cascadeOf, pointsOf, practiceToward, reckon, type Beat, type MasteryBeat } from '../src/reckoning';
 import type { Color, GameState } from '../src/game/types';
 import { stone } from './helpers';
 
@@ -87,6 +87,14 @@ describe('a level a relic grants moves the practice line on with it (K104)', () 
     expect(beat.granted).toEqual([]);
     expect(practiceToward(beat, beat.practice[0])).toBe(beat.practice[0].to + 1);
   });
+
+  it('is the level the table\'s practice float and the reckoning sheet both name', () => {
+    for (const file of ['main.ts', 'view.ts']) {
+      const text = source(file);
+      expect(text).not.toMatch(/toward \$\{roman\(gain\.to \+ 1\)\}/);
+      expect(text).toMatch(/toward \$\{roman\(practiceToward\(beat, gain\)\)\}/);
+    }
+  });
 });
 
 describe('The Hollow silences the Corpus Hermeticum in the mastery float as in the Ledger (K88)', () => {
@@ -114,6 +122,14 @@ describe('The Hollow silences the Corpus Hermeticum in the mastery float as in t
     // The float reads "+0 → +30", as the Ledger does, never the doubled "+60".
     expect(formationBonus('simple', 2, rosetta)).toBe(paid);
     expect(formationBonus('simple', 2, true)).not.toBe(paid);
+  });
+
+  it('is the one reading the Ledger and the "Mastery increased" float take', () => {
+    const playMastery = source('main.ts').match(/async function playMastery[\s\S]*?\n}\n/)?.[0] ?? '';
+    expect(playMastery).toMatch(/rosettaDoubles\(/);
+    expect(playMastery).not.toMatch(/relics\.includes\('the-rosetta-stone'\)/);
+    const standing = source('view.ts').match(/function standingOf[\s\S]*?\n}\n/)?.[0] ?? '';
+    expect(standing).toMatch(/rosetta: rosettaDoubles\(/);
   });
 });
 
@@ -145,8 +161,55 @@ describe('The Ninth Bell is played out on the line it multiplied (K92)', () => {
     const mill = beats.find((beat) => beat.kind === 'mill');
     expect(mill?.kind === 'mill' && mill.multipliers.filter((mult) => mult.relic === 'the-ninth-bell')).toEqual([{ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' }]);
     expect(mill?.relics).toContain('the-ninth-bell');
-    // The table no longer looks for a bonus beat by the Bell's name.
-    expect(source('main.ts')).not.toMatch(/beat\.label === RELIC_DEFS\['the-ninth-bell'\]/);
+    // The line's cascade keeps the Bell's ×4 as a step of its own, carrying the relic the table rings on.
+    const bell = mill?.kind === 'mill' ? cascadeOf(mill).filter((step) => step.relic === 'the-ninth-bell') : [];
+    expect(bell).toHaveLength(1);
+    expect(bell[0]).toMatchObject({ kind: 'factor', factor: 4, mark: '×4' });
+    // The table no longer looks for a bonus beat by the Bell's name; it rings as that step is stamped.
+    const main = source('main.ts');
+    expect(main).not.toMatch(/beat\.label === RELIC_DEFS\['the-ninth-bell'\]/);
+    const cascade = main.match(/async function playCascade[\s\S]*?\n}\n/)?.[0] ?? '';
+    expect(cascade).toMatch(/step\.relic === 'the-ninth-bell'\) ringBell\(\)/);
+    const ring = main.match(/function ringBell\(\)[\s\S]*?\n}\n/)?.[0] ?? '';
+    expect(ring).toMatch(/RELIC_DEFS\['the-ninth-bell'\]\.name\.toUpperCase\(\)/);
+  });
+});
+
+/*
+ * The staging below lives in src/main.ts, which Vitest cannot import; it was checked in the browser.
+ * These guards keep each correction in the source, so a merge that loses one is caught.
+ */
+describe('the table\'s own staging keeps its corrections (K106, K110, K113)', () => {
+  const main = source('main.ts');
+  const body = (head: RegExp): string => main.match(new RegExp(`${head.source}[\\s\\S]*?\\n}\\n`))?.[0] ?? '';
+
+  it('runs Spectrum\'s figure over every line it gathered, worked out before the figure is drawn (K106)', () => {
+    const play = body(/async function playBeat\(/);
+    const formation = play.slice(play.indexOf("case 'formation':"), play.indexOf("case 'resonance':"));
+    const gathered = formation.indexOf("const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];");
+    const figure = formation.indexOf('view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);');
+    expect(gathered).toBeGreaterThan(0);
+    expect(figure).toBeGreaterThan(gathered);
+    expect(formation).not.toMatch(/lines\.splice\(/);
+  });
+
+  it('gives the Attempt its own Crescendo back after the demonstration (K110)', () => {
+    const demo = body(/async function crescendoDemo\(/);
+    expect(demo).toContain('} finally {');
+    const restore = demo.slice(demo.indexOf('} finally {'));
+    for (const line of ['session.chain = kept.chain;', 'session.chainHeld = kept.held;', 'session.bestChain = kept.best;', 'session.hurry = false;', 'session.animating = false;']) {
+      expect(restore).toContain(line);
+    }
+  });
+
+  it('edits only the Measure in play, and a forced Measure has no last action (K113)', () => {
+    const debug = body(/function debugChallenge\(/);
+    expect(debug).toMatch(/const local = command\.kind === 'mark' \|\| command\.kind === 'sever' \|\| command\.kind === 'step' \|\| command\.kind === 'open-seals';\s+if \(local && game\.phase !== 'playing'\) return;/);
+    const head = "if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {";
+    expect(debug).toContain(head);
+    const reset = debug.slice(debug.lastIndexOf(head));
+    expect(reset).toContain('session.reckoning = null;');
+    expect(reset).toContain('session.sheetOpen = false;');
   });
 });
 
