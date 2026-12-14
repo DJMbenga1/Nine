@@ -53,7 +53,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'When it scores in a mill, it uses the ability of the stone before it in that mill, or of the stone after it when the one before is missing, a plain Stone or a Mirror. A line reads left to right, top to bottom, and from the outside in. It borrows the ability for scoring only: never base value, color or inscriptions, and it never glides, swaps or leaves a ghost.',
+    ability: 'When it scores in a mill, it uses the ability of the stone before it in that mill, or of the stone after it when the one before is missing, a plain Stone or a Mirror. A line reads left to right, top to bottom, and from the outside in, and a crooked line from one end round its corner to the other. It borrows the ability for scoring only: never base value, color or inscriptions, and it never glides, swaps or leaves a ghost.',
   },
   crown: {
     id: 'crown',
@@ -182,6 +182,7 @@ function weighted<T extends { weight: number }>(rng: Rng, rows: readonly T[]): {
 /**
  * The order Mirror reads. Horizontal lines run left to right.
  * Vertical lines run top to bottom. Diagonals run from the outside inward.
+ * A crooked line runs from one end round its corner to the other.
  */
 export function readingOrder(mill: readonly number[], points: readonly { x: number; y: number }[]): number[] {
   const placed = mill.map((pos) => ({ pos, x: points[pos].x, y: points[pos].y }));
@@ -198,7 +199,12 @@ export function readingOrder(mill: readonly number[], points: readonly { x: numb
       return db - da || a.y - b.y || a.x - b.x;
     });
   }
-  return placed.map((point) => point.pos);
+  const order = placed.map((point) => point.pos);
+  // A line's middle point is written second; on a crooked line that is its corner. It stays between
+  // the two ends, so the stones read before and after each other are the ones beside each other.
+  if (mill.length !== 3 || order[1] === mill[1]) return order;
+  const ends = order.filter((pos) => pos !== mill[1]);
+  return [ends[0], mill[1], ends[1]];
 }
 
 function copyable(stone: Stone | null): IntrinsicId | null {
