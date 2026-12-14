@@ -1,5 +1,6 @@
 import type { Rarity } from '../../game/types';
 import { unique } from '../ink';
+import { ENGRAVED } from '../../edition';
 import { INK } from '../palette';
 import { hatch, rand, type Rand } from '../rough';
 
@@ -77,14 +78,28 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
   let clips = 0;
   let odd = 0;
   let pinAt: { x: number; y: number } | null = null;
+  // Wash the object's materials before hatching. The drawing seed belongs
+  // to the relic, independent of its position, tilt or rarity setting.
+  const hue = (seed % 360000) / 1000;
+  const wash = (ink: string) => {
+    if (!ENGRAVED) return ink;
+    switch (ink) {
+      case INK.lapis: return `hsl(${205 + hue / 12} 52% 36%)`;
+      case INK.umber: return `hsl(${hue} 34% 27%)`;
+      case INK.brass: return `hsl(${hue} 50% 48%)`;
+      case INK.vellum: return `hsl(${hue} 44% 72%)`;
+      case INK.bone: return `hsl(${hue} 50% 85%)`;
+      default: return ink;
+    }
+  };
   const k: RelicKit = {
     r,
     part(d, fill, w = 1.3) {
       solids.push(d);
-      return `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="${w}" stroke-linejoin="round"/>`;
+      return `<path d="${d}" fill="${wash(fill)}" stroke="${INK.lacquer}" stroke-width="${w}" stroke-linejoin="round"/>`;
     },
     inlay(d, fill, w = 0.9) {
-      return `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="${w}" stroke-linejoin="round"/>`;
+      return `<path d="${d}" fill="${wash(fill)}" stroke="${INK.lacquer}" stroke-width="${w}" stroke-linejoin="round"/>`;
     },
     shade(d, angle = 45, gap = 1.8, opacity = 0.5) {
       const id = `§h${clips++}`;
@@ -94,7 +109,7 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
       return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`;
     },
     tone(d, ink, opacity = 0.35) {
-      return `<path d="${d}" fill="${ink}" opacity="${opacity}"/>`;
+      return `<path d="${d}" fill="${wash(ink)}" opacity="${opacity}"/>`;
     },
     glint(d, w = 1.1) {
       return `<path d="${d}" fill="none" stroke="${INK.bone}" stroke-width="${w}" stroke-linecap="round" opacity="0.85"/>`;
@@ -126,5 +141,5 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
 
 /** A finished relic's markup, with fresh ids for this copy. */
 export function relicMarkup(inner: string, rarity: Rarity, tilt: number, id: string): string {
-  return unique(`<svg class="medallion relic-object rarity-${rarity}" viewBox="0 0 64 64" data-relic-art="${id}" aria-hidden="true"><g transform="rotate(${f(tilt)} 32 32)">${inner}</g></svg>`);
+  return unique(`<svg class="medallion relic-object rarity-${rarity}" viewBox="0 0 64 64" data-relic-art="${id}"${ENGRAVED ? ' data-engraved=""' : ''} aria-hidden="true"><g transform="rotate(${f(tilt)} 32 32)">${inner}</g></svg>`);
 }

@@ -54,7 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
-import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
+import { egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -6297,7 +6297,7 @@ function denMarkup(theme: WorkshopTheme): string {
     <div class="den-stage" id="den-stage">
       ${ENGRAVED && theme === 'lab' ? `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>` : ''}
       <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
-      <div class="trader" id="trader">${ENGRAVED ? egKeeper() : trader()}</div>
+      <div class="trader" id="trader">${trader()}</div>
       <p class="speech" id="speech" hidden></p>
       <div class="den-wares" id="den-wares"></div>
     </div>

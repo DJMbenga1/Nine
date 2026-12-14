@@ -3,7 +3,7 @@
  * ./index.css and ./table-sheet.css, whose measure it shares.
  *
  * The leaf under the workshop is the prototype's plate III (src/art/engraved/plates/workshop.ts): his
- * room, drawn whole and fitted to the window. He stands in it as the prototype drew him, and the page's
+ * room, drawn whole and fitted to the window. The original Shopkeeper stands in it, and the page's
  * parts of him (eyes, lids, brows, mouths, hat, the pointing hand) still move. Everything on his side of
  * the counter lies over the leaf where the prototype set it, in the plate's units (--pu): the tabs of
  * what you carry, the next Measure, the four wares, the ware described, the purse and the keys.
@@ -12,12 +12,27 @@
  * leaf to be read, keep the workshop as the page lays it out.
  */
 @supports (--engraved: 1) {
-  /* He is the prototype's in every room; his pointing hand turns at its own wrist. */
-  :root.edition-engraved .eg-keeper .arm-point { transform-origin: 322px 287px; }
-  :root.edition-engraved .eg-keeper .lid { stroke-linejoin: round; }
+  :root.edition-engraved .den :is(.ware-name, .detail-words, .detail-after) {
+    overflow-wrap: anywhere;
+  }
 
   /* Off the sheet the leaf is not shown. */
   :root.edition-engraved .den-leaf { display: none; }
+
+  @media (max-width: 560px) {
+    :root.edition-engraved .den .till { row-gap: 6px; }
+    :root.edition-engraved .den .till .key { padding-inline: 14px; font-size: 14px; letter-spacing: .025em; }
+    :root.edition-engraved .den .till .restock-key { gap: 6px; }
+  }
+
+  @media (max-width: 879px) {
+    :root.edition-engraved .den .den-back {
+      padding: 4px 8px;
+      background: var(--leaf);
+      color: var(--print);
+    }
+    :root.edition-engraved .den .till-keys { flex-wrap: wrap; }
+  }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved {
@@ -68,11 +83,11 @@
     :root.edition-engraved .den[data-theme="lab"] .trader {
       position: absolute;
       margin: 0;
-      left: calc(38.667 * var(--pu));
-      top: calc(164.667 * var(--pu));
+      left: calc(32 * var(--pu));
+      top: calc(136.5 * var(--pu));
       bottom: auto;
-      width: calc(106.667 * var(--pu));
-      height: calc(126.667 * var(--pu));
+      width: calc(120 * var(--pu));
+      height: calc(142.5 * var(--pu));
       transform: none;
     }
     /* He stands still in his frame, as the plate drew him; his head and face still move. */
@@ -124,7 +139,7 @@
       padding: 0;
       color: var(--print);
     }
-    :root.edition-engraved .den[data-theme="lab"] :is(.den-bar, .stand, .stand-foot, .till, .till-keys, .notice-line, .detail-words, .detail-buy, .ware-label) {
+    :root.edition-engraved .den[data-theme="lab"] :is(.den-bar, .stand, .stand-foot, .till, .till-keys, .notice-line, .detail-words, .detail-buy, :where(.wares) .ware-label) {
       position: static;
       display: block;
       margin: 0;
@@ -148,6 +163,7 @@
       margin: 0;
       padding: 0 calc(8.4 * var(--pu));
       min-width: 0;
+      min-height: 0;
       box-sizing: border-box;
       border: 0;
       border-image-source: var(--eg-slip);
@@ -369,7 +385,7 @@
       padding: 0;
       overflow: visible;
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware {
       position: relative;
       width: auto;
       height: auto;
@@ -386,15 +402,15 @@
       animation: none;
       color: var(--print);
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware::before,
-    :root.edition-engraved .den[data-theme="lab"] .ware::after { content: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware.picked {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware::before,
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware::after { content: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked {
       border-width: calc(1.2 * var(--pu));
       outline: calc(0.3 * var(--pu)) solid var(--print);
       outline-offset: calc(-2.45 * var(--pu));
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware.sold { opacity: 0.55; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-pick {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware.sold { opacity: 0.55; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-pick {
       position: absolute;
       inset: 0;
       display: block;
@@ -409,9 +425,9 @@
       text-align: center;
       cursor: pointer;
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-pick:focus-visible { outline: calc(0.5 * var(--pu)) dashed var(--hand-ink); outline-offset: calc(1 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware.picked .ware-pick { inset: calc(-0.5 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-mount {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-pick:focus-visible { outline: calc(0.5 * var(--pu)) dashed var(--hand-ink); outline-offset: calc(1 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked .ware-pick { inset: calc(-0.5 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount {
       position: absolute;
       left: calc(3.65 * var(--pu));
       top: calc(3.65 * var(--pu));
@@ -425,10 +441,10 @@
       box-shadow: none;
       overflow: visible;
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware.picked .ware-mount { left: calc(3.15 * var(--pu)); top: calc(3.15 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-mount::before,
-    :root.edition-engraved .den[data-theme="lab"] .ware-mount::after { content: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-mount .object {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked .ware-mount { left: calc(3.15 * var(--pu)); top: calc(3.15 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount::before,
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount::after { content: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount .object {
       position: absolute;
       left: calc(3.5 * var(--pu));
       top: calc(14 * var(--pu));
@@ -441,8 +457,8 @@
       transform: none;
       filter: none;
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-mount .object :is(svg, .cushioned) { width: 100%; height: 100%; max-width: none; max-height: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-label :is(.ware-lot, .ware-name, .ware-kind, .ware-price, .ware-sold) {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount .object :is(svg, .cushioned) { width: 100%; height: 100%; max-width: none; max-height: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-label :is(.ware-lot, .ware-name, .ware-kind, .ware-price, .ware-sold) {
       position: absolute;
       left: 0;
       right: 0;
@@ -455,16 +471,29 @@
       white-space: nowrap;
       color: var(--print);
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-lot { top: calc(88.46 * var(--pu)); font: 400 calc(4.4 * var(--pu)) / 0 var(--f-fell); letter-spacing: calc(0.3 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-name { top: calc(98.38 * var(--pu)); font: 400 calc(8.4 * var(--pu)) / 0 var(--f-fell); letter-spacing: 0; text-transform: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware.long-name .ware-name { top: calc(99.03 * var(--pu)); font-size: calc(6 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kind { top: calc(107.52 * var(--pu)); font: 400 calc(4.2 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kind > * { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-transform: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kind > * + *:not(.ware-where)::before { content: " · "; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kind .ware-where { display: none; }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kind svg { display: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-lot { top: calc(88.46 * var(--pu)); font: 400 calc(4.4 * var(--pu)) / 0 var(--f-fell); letter-spacing: calc(0.3 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-label .ware-name {
+      top: calc(91 * var(--pu));
+      height: calc(14 * var(--pu));
+      padding-inline: calc(2 * var(--pu));
+      display: grid;
+      align-content: center;
+      white-space: normal;
+      font: 400 calc(7 * var(--pu)) / 1 var(--f-fell);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware.long-name .ware-name {
+      font-size: calc(5.3 * var(--pu));
+      line-height: 1.1;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-kind { top: calc(107.52 * var(--pu)); font: 400 calc(4.2 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-kind > * { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-transform: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-kind > * + *:not(.ware-where)::before { content: " · "; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-kind .ware-where { display: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-kind svg { display: none; }
     /* A fine rule under the kind, and the price under that. */
-    :root.edition-engraved .den[data-theme="lab"] .ware-label::after {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-label::after {
       content: "";
       position: absolute;
       left: calc(13.65 * var(--pu));
@@ -472,9 +501,9 @@
       top: calc(112.47 * var(--pu));
       border-top: calc(0.35 * var(--pu)) solid var(--print);
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-price { top: calc(121.69 * var(--pu)); font: 500 calc(11 * var(--pu)) / 0 var(--f-bod); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-sold { top: calc(122.4 * var(--pu)); font: 400 calc(6 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-gain {
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-price { top: calc(121.69 * var(--pu)); font: 500 calc(11 * var(--pu)) / 0 var(--f-bod); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-sold { top: calc(122.4 * var(--pu)); font: 400 calc(6 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-gain {
       position: absolute;
       left: calc(5 * var(--pu));
       top: calc(5 * var(--pu));
@@ -485,8 +514,34 @@
       font: 500 calc(4.4 * var(--pu)) / calc(6.6 * var(--pu)) var(--f-bod);
       color: var(--print);
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-gain i { margin-left: calc(1 * var(--pu)); font: italic 400 calc(3.6 * var(--pu)) var(--f-fell); }
-    :root.edition-engraved .den[data-theme="lab"] .ware-kin { position: absolute; right: calc(5 * var(--pu)); top: calc(72 * var(--pu)); margin: 0; transform: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-gain i { margin-left: calc(1 * var(--pu)); font: italic 400 calc(3.6 * var(--pu)) var(--f-fell); }
+
+
+    /* Extra offers and relic choices sit on the shelf above his note.
+       Keep their compact row layout separate from the four tall cards. */
+    :root.edition-engraved .den[data-theme="lab"] :is(.den-bonus, .den-relics) {
+      position: absolute;
+      left: calc(20 * var(--pu));
+      top: calc(20 * var(--pu));
+      width: calc(156 * var(--pu));
+      max-height: calc(68 * var(--pu));
+      box-sizing: border-box;
+      overflow: auto;
+      padding: calc(3 * var(--pu));
+      background: var(--leaf);
+      border: calc(.5 * var(--pu)) solid var(--print);
+      scrollbar-width: thin;
+    }
+    :root.edition-engraved .den[data-theme="lab"]:has(.den-relics) .den-bonus {
+      max-height: calc(33 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .with-bonus ~ .den-relics {
+      top: calc(55 * var(--pu));
+      max-height: calc(33 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .bonus-wares { grid-template-columns: minmax(0, 1fr); }
+    :root.edition-engraved .den[data-theme="lab"] :is(.bonus-head, .bonus-head span, .den-relic h3, .den-relic-rule) { color: var(--print); }
+    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-label { min-width: 0; }
 
     /* ───────────── the ware described ───────────── */
 
@@ -510,34 +565,34 @@
     :root.edition-engraved .den[data-theme="lab"] .ware-detail::after { content: none; }
     :root.edition-engraved .den[data-theme="lab"] .detail-art { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .detail-words > * { margin: 0; padding: 0; border: 0; background: none; color: var(--print); }
-    :root.edition-engraved .den[data-theme="lab"] .detail-kind {
+    /* Keep the rules and matching relics in flow inside the left column. */
+    :root.edition-engraved .den[data-theme="lab"] .detail-words {
       position: absolute;
-      left: calc(7.2 * var(--pu));
-      top: calc(7.36 * var(--pu));
-      font: 400 calc(4.6 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: calc(0.4 * var(--pu));
-      white-space: nowrap;
+      inset: calc(3 * var(--pu)) calc(89 * var(--pu)) calc(3 * var(--pu)) calc(7 * var(--pu));
+      overflow: auto;
+      scrollbar-width: thin;
+      padding-right: calc(2 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .detail-kind {
+      display: block;
+      font: 400 calc(4.6 * var(--pu)) / 1.25 var(--f-sc);
+      letter-spacing: calc(0.35 * var(--pu));
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-kind > * { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-transform: none; }
     :root.edition-engraved .den[data-theme="lab"] .detail-kind > * + *::before { content: " · "; }
     :root.edition-engraved .den[data-theme="lab"] .detail-kind svg { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .detail-name {
-      position: absolute;
-      left: calc(7.2 * var(--pu));
-      top: calc(19.69 * var(--pu));
-      font: 400 calc(13 * var(--pu)) / 0 var(--f-fell);
+      font: 400 calc(10 * var(--pu)) / 1.2 var(--f-fell);
       letter-spacing: 0;
       text-transform: none;
-      white-space: nowrap;
     }
-    /* What it does, and anything more about it, set in a column under its name. */
-    :root.edition-engraved .den[data-theme="lab"] .detail-words > :not(.detail-kind, .detail-name) {
-      position: relative;
-      left: calc(7.2 * var(--pu));
-      width: calc(106 * var(--pu));
-      font: 400 calc(6.2 * var(--pu)) / calc(8.3 * var(--pu)) var(--f-gar);
+    :root.edition-engraved .den[data-theme="lab"] .detail-rule {
+      font: 400 calc(5.8 * var(--pu)) / 1.2 var(--f-gar);
     }
-    :root.edition-engraved .den[data-theme="lab"] .detail-words { padding-top: calc(27.88 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .detail-words .ware-kin {
+      flex-wrap: wrap;
+      margin-top: var(--pu);
+    }
     :root.edition-engraved .den[data-theme="lab"] .detail-words :is(b, strong) { font-weight: 600; }
     :root.edition-engraved .den[data-theme="lab"] .detail-buy::before {
       content: "";
@@ -581,12 +636,12 @@
       transform: rotate(-3deg);
     }
     :root.edition-engraved .den[data-theme="lab"] .ware-detail.sold .detail-after {
-      top: calc(29 * var(--pu));
+      top: calc(25 * var(--pu));
       font: italic 400 calc(5 * var(--pu)) / calc(6 * var(--pu)) var(--f-fell);
       white-space: normal;
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-after.short {
-      top: calc(29 * var(--pu));
+      top: calc(25 * var(--pu));
       font: italic 400 calc(5 * var(--pu)) / calc(6 * var(--pu)) var(--f-fell);
       white-space: normal;
       color: var(--rubric);
@@ -594,10 +649,10 @@
     :root.edition-engraved .den[data-theme="lab"] .detail-after {
       position: absolute;
       left: calc(195.2 * var(--pu));
-      top: calc(32.5 * var(--pu));
+      top: calc(28 * var(--pu));
       width: calc(70 * var(--pu));
       margin: 0;
-      font: 400 calc(6 * var(--pu)) / 0 var(--f-gar);
+      font: 400 calc(5.5 * var(--pu)) / 1.1 var(--f-gar);
       text-align: center;
       white-space: nowrap;
       color: var(--print);
@@ -605,9 +660,9 @@
     :root.edition-engraved .den[data-theme="lab"] .detail-after > * { font: inherit; color: inherit; }
     :root.edition-engraved .den[data-theme="lab"] .detail-quick {
       position: absolute;
-      left: calc(209.6 * var(--pu));
-      top: calc(41.27 * var(--pu));
-      width: calc(42 * var(--pu));
+      left: calc(195.2 * var(--pu));
+      top: calc(40 * var(--pu));
+      width: calc(70 * var(--pu));
       margin: 0;
       font: italic 400 calc(3.8 * var(--pu)) / calc(4.6 * var(--pu)) var(--f-fell);
       text-align: center;

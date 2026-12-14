@@ -143,7 +143,7 @@ So a running head in Fell small capitals at size 6 on the baseline at 40 has `to
 |---|---|---|---|
 | Pl. I. | The study (the title, with New Attempt, the Codex and Settings) | `src/art/engraved/plates/study.ts`, through `src/art/study.ts` | `src/engraved/study.css` (the first sheet: it fits the leaf to the window on every shape and measures in `--u`, a 480th of the leaf) |
 | Pl. II. | The table | `src/art/engraved/plates/table.ts`, with the live parts in `src/art/engraved/table.ts` | `src/engraved/table-sheet.css`, `src/engraved/table.css`, `src/engraved/board.css` |
-| Pl. III. | The Workshop (his own room, the laboratory) | `src/art/engraved/plates/workshop.ts` (`egWorkshopPlate`, and `egKeeper` for the Shopkeeper the page moves) | `src/engraved/workshop-sheet.css`, `src/engraved/workshop.css` |
+| Pl. III. | The Workshop (his own room, the laboratory) | `src/art/engraved/plates/workshop.ts` (`egWorkshopPlate`) and `src/art/shopkeeper.ts` for the animated portrait | `src/engraved/workshop-sheet.css`, `src/engraved/workshop.css` |
 | Pl. IV. | An Omen announced: a book open across the leaf, the Omen's plate under tissue | `src/art/engraved/plates/omen.ts`, through `src/omenview.ts` | `src/engraved/omen-sheet.css` |
 
 These are the prototype's own pictures, drawn by the same code from the same seeds (`src/art/engraved/plates/proto.ts` is the prototype's small hands, copied exactly). The parts the page sets live are still drawn in the prototype's order and set aside, so every hatch the plate shows is cut as the prototype cut it.
