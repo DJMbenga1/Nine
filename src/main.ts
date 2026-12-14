@@ -1194,6 +1194,9 @@ function endAttempt() {
   session.record = null;
   session.backLine = null;
   session.animating = session.hurry = session.hurryHint = false;
+  // An action cut off mid-reckoning never reaches its own settling: the music comes back up here.
+  paceLevel = 2;
+  music.duck(1);
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.actionCount = session.purchases = 0;
   session.surge = 0;
