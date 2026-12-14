@@ -92,8 +92,17 @@ describe('The Pale Stone can name every nature with an ability (K53)', () => {
     const run = asOrdinary(createRun(3, { challenges: false }));
     const [primary, other] = colorsBySize(run);
     const [reds, blues] = [primary.ids, other.ids];
-    let state = arrange(run, { board: { 9: reds[0], 17: reds[1], 0: reds[2], 12: blues[0] }, actions: 12, target: 100000, relics: [] });
-    state = paleMeasure(patchStone(state, reds[0], { intrinsic: 'moonstone', rarity: 'rare' }), 'moonstone');
+    const arranged = patchStone(
+      arrange(run, { board: { 9: reds[0], 17: reds[1], 0: reds[2], 12: blues[0] }, actions: 12, target: 100000, relics: [] }),
+      reds[0],
+      { intrinsic: 'moonstone', rarity: 'rare' },
+    );
+    // While The Pale Stone names another nature, the same two slides charge it twice and the mill scores ×4.
+    let control = paleMeasure(arranged, 'gold');
+    for (const [from, to] of [[12, 13], [13, 14]] as const) control = moveStone(control, from, to).state;
+    expect(moonCharges(control, reds[0])).toBe(2);
+    expect(moveStone(control, 0, 1).score?.mills.find((entry) => entry.millId === 12)?.multipliers.map((entry) => entry.label)).toContain('Moonstone ×4');
+    let state = paleMeasure(arranged, 'moonstone');
     for (const [from, to] of [[12, 13], [13, 14]] as const) {
       const moved = moveStone(state, from, to);
       expect(moved.ok).toBe(true);
@@ -113,12 +122,19 @@ describe('The Pale Stone can name every nature with an ability (K53)', () => {
   it('in play, a silenced Eclipse leaves the stones of its mill on the board, as its preview says', () => {
     const run = asOrdinary(createRun(7, { challenges: false }));
     const reds = colorsBySize(run)[0].ids;
-    let state = arrange(run, { board: { 0: reds[0], 2: reds[1] }, hand: [reds[2]], actions: 5, target: 100000, relics: [] });
-    state = paleMeasure(patchStone(state, reds[2], { intrinsic: 'eclipse', rarity: 'legendary', baseValue: 10 }), 'eclipse');
+    const arranged = patchStone(
+      arrange(run, { board: { 0: reds[0], 2: reds[1] }, hand: [reds[2]], actions: 5, target: 100000, relics: [] }),
+      reds[2],
+      { intrinsic: 'eclipse', rarity: 'legendary', baseValue: 10 },
+    );
+    // While The Pale Stone names another nature, the same placement takes in both stones of its mill.
+    expect(placeStone(paleMeasure(arranged, 'gold'), 0, 1).score?.absorbed).toEqual(expect.arrayContaining([reds[0], reds[1]]));
+    const state = paleMeasure(arranged, 'eclipse');
     const preview = previewPlace(state, 0, 1);
     const placed = placeStone(state, 0, 1);
     expect(placed.ok).toBe(true);
     expect(placed.score).toEqual(preview);
+    expect(placed.score?.mills).toHaveLength(1);
     expect(placed.score?.absorbed ?? []).toEqual([]);
     expect(placed.state.board[0]?.id).toBe(reds[0]);
     expect(placed.state.board[2]?.id).toBe(reds[1]);
