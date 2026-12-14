@@ -77,7 +77,7 @@ const PRINCIPLES: [string, string][] = [
   ['Engraved, not wobbled.', 'Pictures are cut as an engraver cuts them (src/art/ink.ts): an outline several times the weight of its shading, hatching that follows the form, tone in a handful of fixed depths, bare paper where the light falls. Every choice made at random is seeded by the picture\'s name, so it is drawn the same way every time. No global wobble, no noise, no filter. Points, grooves and hit areas stay exact.'],
   ['As eccentric as the writing.', 'Every picture has a reason to be there, and most have one peculiar thing in them that nobody mentions: a star bent out past the astrolabe\'s rim, a snail riding the metronome\'s weight, a moth asleep on a candle just put out. It is small, particular and never explained, and it never touches a rule.'],
   ['Nine inks, and a tenth saved for last.', 'Lacquer, umber, bone, vellum, brass, gilt, oxblood, lapis, verdigris. One ink may be laid thinly over another. Ash, the tenth, appears only for what cannot be accounted for: Omens, eerie moments, Beyond the Ninth. No CSS gradients; surfaces are painted texture tiles.'],
-  ['Every mark has its own sign.', 'Inscriptions, natures, engravings, services, relics and Omens each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. No icon fonts, no emoji, no borrowed symbols.'],
+  ['Every mark has its own sign, and every thing its own drawing.', 'Inscriptions, natures, engravings, services and Omens each get an original geometric sigil, cut like an engraving: a dark cut with a bright lip. Relics and devices are drawn as the objects they are, and each Omen has an engraved plate as well as its sign. No icon fonts, no emoji, no borrowed symbols.'],
   ['Type with a job.', 'Small capitals title and label, Garamond states the rules, old italic carries flavor, Bodoni counts, and a hand writes notes. A face never does another face\'s job, and a rule is never set in the hand.'],
   ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack; the bag is cloth with a cord. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
   ['The board takes the middle of the table.', 'Gauges, the purse, the Measure disc and the drawer are fittings on its case. A candle, a book and a quill sit around it; the candle burns down as the Measures pass.'],
@@ -156,8 +156,8 @@ function engravings(): string {
   const medals = byRarity.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}<i class="rarity ${RELIC_DEFS[id].rarity}">${RELIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
   return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>
-    <h3>Relics, brass medallions hung on the rack</h3>
-    <p class="memo dark">Every relic has its own drawing, in the same grammar as the other signs: dots for stones, straight lines for mills, rays and arcs for sound, steps for growth, coins for the purse. Red, blue and green appear only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so a drawing uses only a few strokes and a silhouette of its own. The rim tells the rarity in the words a stone's bezel uses: plain brass, a ring of gilt beads, a milled edge with a bone jewel, gilt with a sunburst behind. On the rack, a discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
+    <h3>Relics, the objects themselves, pinned in the rack's drawer</h3>
+    <p class="memo dark">Every relic is drawn as the object it is, as a collector would pin it: built like the devices, with a silhouette of its own, a body in one of the inks, hatching on the side away from the candle, a glint where the light lands, and one peculiarity drawn as plainly as the rest. Its color is its material; red, blue and green appear as enamel only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so the silhouette carries it and the fine engraving drops away when the rack packs close. The head of the pin tells the rarity: a plain brass bead, a brass ring round verdigris, a faceted lapis lozenge, a gilt star round an oxblood boss. On the rack each lies in a hollow cut to its shape in the velvet, and the part it acts with stirs when it contributes. A discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
     <div class="medals-grid">${medals}</div>`;
 }
 
@@ -217,7 +217,7 @@ function den(): string {
   <h3>Wares: one shape and one metal for each kind</h3>
   <div class="bench-row wares-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(5)}${stoneSvg({ id: 'kind-stone', color: 'red', type: 'ordinary' })}</div><figcaption><b>Stone</b><span>enamel on a cushion</span></figcaption></figure>
-    <figure class="ticket-card">${relicMedallion('master-mason', 2)}<figcaption><b>Relic</b><span>a round gilt medallion</span></figcaption></figure>
+    <figure class="ticket-card">${relicMedallion('master-mason', 2)}<figcaption><b>Relic</b><span>the object, on a collector's pin</span></figcaption></figure>
     <figure class="ticket-card">${punchDie('jasper', 1)}<figcaption><b>Inscription</b><span>a dark steel die, on its point</span></figcaption></figure>
     <figure class="ticket-card">${serviceTicket('dye', 4)}<figcaption><b>Service</b><span>a pale tag on a string</span></figcaption></figure>
     <figure class="ticket-card">${stencilPlate('royal', 3)}<figcaption><b>Engraving</b><span>a square brass stencil</span></figcaption></figure>
@@ -382,7 +382,7 @@ root.innerHTML = `
   ${section('inks', 'II', 'The nine inks', 'The whole palette. Every pixel is one of these, or one thinly over another.', inks())}
   ${section('type', 'III', 'Type', 'Five faces, five jobs.', typeSpecimens())}
   ${section('stones', 'IV', 'Stones', 'Enamel in brass. Each one tilts a little, as if set by hand.', stones())}
-  ${section('marks', 'V', 'Engravings & relics', 'Original signs, cut rather than printed.', engravings())}
+  ${section('marks', 'V', 'Engravings & relics', 'Signs cut rather than printed, and the relics as the things they are.', engravings())}
   ${section('instrument', 'VI', 'The instrument', 'The board in the middle; everything else is a fitting on its case.', instrument())}
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
