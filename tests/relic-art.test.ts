@@ -1,6 +1,7 @@
 import { RELIC_ART } from '../src/art/relic-art';
 import { describe, expect, it } from 'vitest';
 import { relicMedallion, stoneSvg } from '../src/art';
+import { hasRelicObject } from '../src/art/relics';
 import { RELIC_SIGILS } from '../src/art/sigils';
 import { RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
 import { RELIC_FLAVOR } from '../src/lore';
@@ -65,7 +66,9 @@ it('renders a distinct illustration inside each of the 180 settings', () => {
   expect(new Set(Object.values(RELIC_ART)).size).toBe(RELIC_IDS.length);
   for (const id of RELIC_IDS) {
     const svg = relicMedallion(id);
-    expect(svg).toContain(RELIC_ART[id]);
+    // A relic drawn as an object is that object; one not drawn yet keeps its old setting.
+    if (hasRelicObject(id)) expect(svg).toContain(`data-relic-art="${id}"`);
+    else expect(svg).toContain(RELIC_ART[id]);
     expect(svg).not.toMatch(/undefined|NaN/);
   }
 });

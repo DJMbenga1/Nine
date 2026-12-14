@@ -4804,6 +4804,26 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   outline: 0;
 }
 .look-new .medal.empty::before { display: none; }
+
+/*
+ * Relics drawn as the objects they are. In the drawer each lies in a hollow cut to its own shape,
+ * so the round hollow gives way; when the drawer is crowded the finest detail is left out; and when a
+ * relic acts, the one part of it that would stir does.
+ */
+.relic-object { overflow: visible; }
+.relic-object .hollow { display: none; }
+.look-new .medals .relic-object .hollow { display: inline; }
+.look-new .medal:has(.relic-object) { border-radius: 0; }
+.look-new .medal:has(.relic-object)::before { display: none; }
+.look-new .medals:is([data-density='packed'], [data-density='dense'], [data-density='minute']) .relic-object .fine,
+.kin-relic .relic-object .fine { display: none; }
+.medal.flash .relic-object .moves { animation: relic-stir 700ms ease; }
+.medal.major .relic-object .moves { animation: relic-stir 820ms ease; }
+@keyframes relic-stir {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -10deg; }
+  65% { rotate: 6deg; }
+}
 .look-new #rack-starter {
   padding: 2px 9px 3px;
   border: 0;

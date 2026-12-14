@@ -4,6 +4,7 @@ import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId,
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
+import { hasRelicObject, relicObject } from './relics';
 
 /**
  * Sigils. One geometric grammar, drawn on a 24-unit square:
@@ -641,6 +642,8 @@ function mount(rarity: Rarity): string {
 }
 
 export function relicMedallion(id: RelicId, seed = 0): string {
+  // The new look draws each relic as the object it is; the medallion stays for the old look.
+  if (LOOK_NEW && hasRelicObject(id)) return relicObject(id, seed);
   const rarity = RELIC_DEFS[id].rarity;
   const scale = rarity === 'legendary' ? .81 : .9;
   const tint = id === 'scarlet-seal' || id === 'crimson-harvest' ? '#ff987e'
