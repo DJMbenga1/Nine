@@ -127,15 +127,15 @@ let warmed = false;
 /**
  * The strings' room (a 2.6 s reverb) and the first notes of the Crescendo are rendered sample by
  * sample. Rendered on demand, they landed on the frame of the first Mill of the session. They are
- * made here instead, a piece at a time while the page is idle, after the first touch.
+ * made here instead, a piece at a time while the page is idle, after the first touch, and kept for good.
  */
 function warm(ctx: AudioContext): void {
   const jobs: (() => void)[] = [() => { stringBus(ctx); }];
   for (let link = 1; link <= 4; link++) {
     const voice = ladderVoice(link);
     for (let variant = 0; variant < 3; variant++) {
-      jobs.push(() => { pluckBuffer(ctx, voice.lead, voice.bright, voice.t60, variant); });
-      if (link >= 2) jobs.push(() => { pluckBuffer(ctx, midi(voice.chord.bass), 0.32, 3, variant); });
+      jobs.push(() => { pluckBuffer(ctx, voice.lead, voice.bright, voice.t60, variant, true); });
+      if (link >= 2) jobs.push(() => { pluckBuffer(ctx, midi(voice.chord.bass), 0.32, 3, variant, true); });
     }
   }
   const idle = (fn: () => void) => {
@@ -297,11 +297,14 @@ interface StringBus {
 let strings: StringBus | null = null;
 /*
  * The rendered notes are kept, but not all of them: a long session would hold a hundred megabytes of
- * strings. The notes heard least lately are let go first, so the Crescendo's opening links, played at
- * the start of every chain, stay.
+ * strings. The notes heard least lately are let go first. A long chain hears more notes than are kept,
+ * so the Crescendo's opening links, made ahead by warm(), are never let go: otherwise the next chain
+ * would make them again on the frame of its first Mill.
  */
 const plucks = new Map<string, { buffer: AudioBuffer; actual: number }>();
 const PLUCKS_KEPT = 96;
+/** The notes made ahead by warm(): kept for good, within PLUCKS_KEPT. */
+const pinned = new Set<string>();
 
 /** How many rendered notes are kept, for the checks. */
 export function keptPlucks(): number {
@@ -359,12 +362,13 @@ function stringBus(ctx: AudioContext): AudioNode {
   return input;
 }
 
-/** One plucked string, rendered: `bright` is how hard and near the bridge it was picked. */
-function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: number, variant = Math.floor(Math.random() * 3)): { buffer: AudioBuffer; actual: number } {
+/** One plucked string, rendered: `bright` is how hard and near the bridge it was picked. `keep`: never let go. */
+function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: number, variant = Math.floor(Math.random() * 3), keep = false): { buffer: AudioBuffer; actual: number } {
   const fs = ctx.sampleRate;
   const period = Math.max(2, Math.round(fs / frequency - 0.5));
   const actual = fs / (period + 0.5);
   const key = `${period}|${bright.toFixed(2)}|${t60.toFixed(2)}|${variant}`;
+  if (keep) pinned.add(key);
   const cached = plucks.get(key);
   if (cached) {
     // Heard again: it goes to the back of the queue to be let go.
@@ -407,7 +411,7 @@ function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: 
   plucks.set(key, made);
   for (const old of plucks.keys()) {
     if (plucks.size <= PLUCKS_KEPT) break;
-    plucks.delete(old);
+    if (!pinned.has(old)) plucks.delete(old);
   }
   return made;
 }

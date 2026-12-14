@@ -369,6 +369,45 @@ describe('the rendered strings are kept within bounds (K157)', () => {
     expect(most).toBeGreaterThan(48);
     expect(most).toBeLessThanOrEqual(96);
   });
+
+  it('never lets go of the opening links made ahead, however long the chains heard since', async () => {
+    vi.useFakeTimers();
+    const roll = seeded(157);
+    let forced: number | null = null;
+    vi.spyOn(Math, 'random').mockImplementation(() => forced ?? roll());
+    const { createSounds, keptPlucks, unlockAudio, context } = await fresh();
+    const sound = createSounds(() => false);
+    // The first touch: the opening links are made while the page is idle.
+    unlockAudio();
+    vi.runAllTimers();
+    const ctx = context();
+    expect(keptPlucks()).toBe(4 * 3 + 3 * 3);
+    // Long chains, one after another, and never the first link heard between.
+    let most = 0;
+    for (let round = 0; round < 3; round++) {
+      for (let tier = 0; tier <= 4; tier++) {
+        for (let chain = 5; chain <= 30; chain++) {
+          sound.pluck(chain, tier as 0 | 1 | 2 | 3 | 4);
+          ctx.finish();
+          most = Math.max(most, keptPlucks());
+        }
+        for (const chain of [8, 12, 16, 21]) sound.flourish(chain);
+        sound.resolve(30, 6);
+        ctx.finish();
+      }
+    }
+    expect(most).toBeLessThanOrEqual(96);
+    // The next chain begins: every variant of its first four links is played from what was made ahead.
+    for (const variant of [0.1, 0.5, 0.9]) {
+      forced = variant;
+      for (let link = 1; link <= 4; link++) {
+        const before = ctx.rendered;
+        sound.pluck(link);
+        ctx.finish();
+        expect(ctx.rendered - before, `link ${link}, variant ${Math.floor(variant * 3)}`).toBe(0);
+      }
+    }
+  });
 });
 
 describe('sound off hushes what is already sounding (K158)', () => {
