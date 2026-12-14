@@ -13,6 +13,7 @@ import {
   retortStone,
 } from '../src/game/game';
 import type { ActionResult, Color, GameState, OmenId, RelicId } from '../src/game/types';
+import { relicTray } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
 /** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
@@ -247,5 +248,10 @@ describe('The Smaragdine Tablet does not turn a Phantom\'s ghost', () => {
     expect(taken.ok).toBe(true);
     expect(previewInvert(taken.state).reason).toBe('empty');
     expect(hasLegalAction({ ...taken.state, hand: [], bag: [] })).toBe(false);
+    // The tray offers the Tablet's key only while a stone can turn, as on an empty board.
+    const tablet = (tray: ReturnType<typeof relicTray>) => (tray?.keys ?? []).some((key) => key.relic === 'the-inverted-world');
+    expect(tablet(relicTray(state, null, null))).toBe(true);
+    expect(tablet(relicTray(lone, null, null))).toBe(false);
+    expect(tablet(relicTray(taken.state, null, null))).toBe(false);
   });
 });
