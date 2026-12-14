@@ -37,13 +37,14 @@ type Spec = Color | { color: Color; intrinsic?: IntrinsicId };
 
 /**
  * Lay new stones on the board by point, and make the hand exactly the colors given, dyed from the
- * stones already held and then the bag. The rest stay in the bag, so no stone owned is lost.
+ * stones already held and then the bag. The rest stay in the bag, so no stone owned is lost. The new
+ * stones' ids name the Measure, so a later Measure's stones never share an id with those banked.
  */
 function lay(state: GameState, board: Record<number, Spec>, hand: Spec[] = []): GameState {
   const next = { ...state, board: state.board.slice() };
   for (const [pos, spec] of Object.entries(board)) {
     const { color, intrinsic } = typeof spec === 'string' ? { color: spec, intrinsic: undefined } : spec;
-    next.board[Number(pos)] = stone({ id: `b${pos}`, color, ...(intrinsic ? { intrinsic } : {}) });
+    next.board[Number(pos)] = stone({ id: `m${state.round}b${pos}`, color, ...(intrinsic ? { intrinsic } : {}) });
   }
   const pool = [...state.hand, ...state.bag];
   next.hand = hand.map((spec, index) => {
@@ -235,7 +236,7 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace({ ...state, money: 4 }, 0, 1), 'penny-pincher')).toBe(0);
   });
 
-  it('Sundial: +12 for each engraved point on the board, in the first scoring action only', () => {
+  it('Sundial: +12 for each engraved point on the board, in the first scoring action of each Measure only', () => {
     // Two engraved points away from the mill; two marks on one point count it once.
     let state = lay(run(['sundial']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue' }, ['red', 'blue']);
     state = grantEngraving(grantEngraving(grantEngraving(state, 20, 'empowered'), 22, 'empowered'), 22, 'gilded');
@@ -247,6 +248,10 @@ describe('flat bonuses on a direct mill', () => {
     const second = previewPlace(later, held(later, state.hand[1].id), 5);
     expect(second?.mills).toHaveLength(1);
     expect(flat(second, 'sundial')).toBe(0);
+    // Each Measure: the first scoring action of the next Measure gains it again.
+    const measure2 = lay(leaveShop(workshop(later)), { 0: 'red', 2: 'red' }, ['red']);
+    expect(measure2.round).toBe(2);
+    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(24);
     // No engraving, no bonus.
     expect(flat(previewPlace(lay(run(['sundial']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'sundial')).toBe(0);
   });
@@ -266,7 +271,7 @@ describe('multipliers on a direct mill', () => {
     expect(factor(previewPlace(engraved(base, [0, 3, 4]), 0, 1), 'architect')).toBe(1);
   });
 
-  it('Crowley\'s Wager: with an empty purse, the first scoring action scores ×2 and pays $5', () => {
+  it('Crowley\'s Wager: with an empty purse, the first scoring action of each Measure scores ×2 and pays $5', () => {
     const state = lay(run(['double-or-nothing']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue' }, ['red', 'blue']);
     const blue = state.hand[1].id;
     const first = placeStone({ ...state, money: 0 }, 0, 1);
@@ -284,6 +289,12 @@ describe('multipliers on a direct mill', () => {
     expect(factor(rich.score, 'double-or-nothing')).toBe(1);
     expect(paid(rich.score, 'double-or-nothing')).toBe(0);
     expect(rich.state.money).toBe(1);
+    // Each Measure: with the purse empty again, the next Measure's first scoring action wagers again.
+    const measure2 = lay(leaveShop(workshop(first.state)), { 0: 'red', 2: 'red' }, ['red']);
+    expect(measure2.round).toBe(2);
+    const again = placeStone({ ...measure2, money: 0 }, 0, 1);
+    expect(factor(again.score, 'double-or-nothing')).toBe(2);
+    expect(paid(again.score, 'double-or-nothing')).toBe(5);
   });
 });
 
@@ -386,6 +397,10 @@ describe('the Workshop and the start of a Measure', () => {
     expect(six.memory.spent).toBe(6);
     expect(leaveShop(six).money).toBe(six.money + 2);
     expect(leaveShop(bare(six)).money).toBe(six.money);
+    // One visit: the next visit, which spends nothing, earns nothing.
+    const next = workshop(leaveShop(six));
+    expect(next.memory.spent).toBe(0);
+    expect(leaveShop(next).money).toBe(next.money);
     // A dye alone is $5.
     const five = buyService(shop, 2, shop.bag.find((entry) => entry.color !== 'blue')!.id, 'blue').state;
     expect(five.memory.spent).toBe(5);
