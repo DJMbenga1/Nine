@@ -5,6 +5,7 @@ import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
+import { roman } from './art/notebook';
 import type {
   AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, OrdinaryColor, Phase, RelicId, Stone, StoneType, Suppression,
 } from './game/types';
@@ -136,8 +137,9 @@ function extraActivations(ctx: RuleContext): string[] {
 /** Everything in play that multiplies a single stone, which The Long Shadow sets at ×1. */
 function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
-  const natures = (['crown', 'void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
-  const cuts = (['crown', 'onyx', 'obsidian'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
+  // The Crown nature's ×2 multiplies the whole mill, so The Long Shadow leaves it be.
+  const natures = (['void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
+  const cuts = (['crown', 'onyx', 'obsidian', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
   const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
   const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
   return [
@@ -191,9 +193,10 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `Every inscription is inactive: ${named(names, 'inscriptions')}, on ${counted(ctx.inscribed)} of your stones. The inscriptions stay cut into their stones, and the stones still count as inscribed.`;
     }
     case 'false-geometry': {
-      if (!ctx.studied.length) return 'Every formation scores at mastery level I this Measure.';
-      const names = ctx.studied.map((s) => `${FORMATION_DEFS[s.id].name} (level ${ROMAN[s.level] ?? s.level})`);
-      return `Every formation scores at mastery level I this Measure, ${listed(names)} among them. Your mastery is not lost.`;
+      const lasts = 'Your mastery and breakthroughs are not lost, and each formation you score still earns practice.';
+      if (!ctx.studied.length) return `Every formation scores at mastery level I this Measure, and no breakthrough multiplies it. ${lasts}`;
+      const names = ctx.studied.map((s) => `${FORMATION_DEFS[s.id].name} (level ${roman(s.level)})`);
+      return `Every formation scores at mastery level I this Measure, ${listed(names)} among them, and no breakthrough multiplies any of them. ${lasts}`;
     }
     case 'extinguished': {
       const sources = extraActivations(ctx);
@@ -235,8 +238,6 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return null;
   }
 }
-
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 /**
  * The rule of one Omen. Given what the Attempt has in play, it speaks only of those things: its
@@ -311,7 +312,7 @@ export function engravingNote(measure: MeasureChallenge | null | undefined): str
  * owned. Owned mastery and breakthroughs are never lost, and practice is still earned.
  */
 export function masteryNote(measure: MeasureChallenge | null | undefined, level: number, breakthrough = 1): string | null {
-  const owned = `Your mastery: level ${ROMAN[level] || level}${breakthrough > 1 ? `, breakthrough ×${breakthrough}` : ''}.`;
+  const owned = `Your mastery: level ${roman(level)}${breakthrough > 1 ? `, breakthrough ×${breakthrough}` : ''}.`;
   const forgotten = culprit(measure, (rules) => rules.formations === 'forgotten');
   if (forgotten) return `No formation bonus${breakthrough > 1 ? ' or breakthrough' : ''} during ${during(forgotten)}. ${owned} Practice is still earned.`;
   const false1 = culprit(measure, (rules) => rules.formations === 'level-one');
@@ -436,9 +437,10 @@ function colorNotes(measure: MeasureChallenge, pos: number, context: EntryContex
   const glass = stainAt(stain, pos);
   if (glass) {
     let now = '';
-    if (stone && stone.color === 'prismatic') now = ` The prismatic stone here is tinted ${glass} and stays wild.`;
-    else if (stone && stone.color !== glass) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
-    else if (stone) now = ` The stone here is ${glass} already.`;
+    if (stone && stone.color === glass) now = ` The stone here is ${glass} already.`;
+    // Wild as scoring reads it: by nature, a Prism inscription, the Prismatic engraving or a grant for now.
+    else if (stone && wildAt(stone, pos, context)) now = ` The ${stone.color} stone here is tinted ${glass} and stays wild.`;
+    else if (stone) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
     notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });
   }
   const lock = (measure.locked ?? []).find((point) => point.pos === pos);

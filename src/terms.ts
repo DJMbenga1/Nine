@@ -94,7 +94,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: '×N', means: 'Multiplies the whole mill\'s score, unless the rule says it multiplies one stone\'s points.' },
       { term: 'Score again', means: 'A stone\'s points are counted once more in the same mill. Ember, Eternal, the Echo engraving and The Returning Note make stones score again.' },
       { term: 'Resonance', means: 'When a mill forms on a line that has not yet scored this Measure, it sends resonance along the standing mills that share its stones. Each mill it reaches scores a share of the sender\'s score.' },
-      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first.' },
+      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first, up to 100%. Some relics, engravings and inscriptions raise it further.' },
     ],
   },
   {

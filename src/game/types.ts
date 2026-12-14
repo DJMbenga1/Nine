@@ -717,6 +717,8 @@ export interface ShopStoneOffer {
 export interface ShopRelicOffer {
   id: RelicId;
   sold: boolean;
+  /** An extra relic set apart for The Appraiser, not earned by an Omen. */
+  appraiser?: true;
 }
 
 export interface ShopEngravingOffer {
@@ -798,7 +800,10 @@ export interface Shop {
    * them all again. Shops built before bays existed have none and show every list instead.
    */
   bays?: ShopBay[];
-  /** Relics earned by an Omen overcome. They stay through every restock until bought or the visit ends. */
+  /**
+   * Relics earned by an Omen overcome, then The Appraiser's (marked `appraiser`). They stay through every
+   * restock until bought or the visit ends.
+   */
   bonus?: ShopRelicOffer[];
   /** Missing on shops built before visits were tracked: nothing has been allowed yet. */
   visit?: ShopVisit;

@@ -8,6 +8,7 @@ import { breakthroughTier } from './game/mastery';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
+import { roman } from './art/notebook';
 import type { BoardId, GameState, InstrumentId, Phase, RelicId } from './game/types';
 
 export interface PlaylogMeasure {
@@ -44,9 +45,6 @@ export interface Playlog {
 export function createPlaylog(): Playlog {
   return { seed: null, board: null, instrument: null, measures: [], round: 0, given: 0, phase: null, money: 0, paid: 0 };
 }
-
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-const roman = (round: number) => ROMAN[round - 1] ?? String(round);
 
 function challengeOf(state: GameState): string {
   const measure = measureOf(state);
@@ -105,7 +103,10 @@ export function wareLabel(state: GameState, kind: 'relic' | 'bonus' | 'stone' | 
   const shop = state.shop;
   if (!shop) return kind;
   if (kind === 'relic') return RELIC_DEFS[shop.relics[offer]?.id]?.name ?? 'a relic';
-  if (kind === 'bonus') return `${RELIC_DEFS[shop.bonus?.[offer]?.id as RelicId]?.name ?? 'a relic'} (the Omen's)`;
+  if (kind === 'bonus') {
+    const from = shop.bonus?.[offer]?.appraiser ? `${RELIC_DEFS.appraiser.name}'s` : 'the Omen\'s';
+    return `${RELIC_DEFS[shop.bonus?.[offer]?.id as RelicId]?.name ?? 'a relic'} (${from})`;
+  }
   if (kind === 'stone') return `${STONE_DEFS[shop.stones[offer]?.type]?.name ?? 'an'} inscription`;
   if (kind === 'stock') {
     const stone = shop.stock[offer]?.stone;

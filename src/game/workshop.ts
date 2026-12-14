@@ -16,7 +16,7 @@
  * to the two studies.
  *
  * A bay whose categories have nothing usable left takes a stand-in from its fallback list. Relics
- * an Omen earned are drawn once when the visit opens and kept apart (`shop.bonus`).
+ * an Omen earned, and The Appraiser's, are drawn once when the visit opens and kept apart (`shop.bonus`).
  *
  * Every draw follows the same order: the category; the eligible pool; the rarity, by the game's
  * existing rarity weights, where the ware has one; then whether this draw weighs the practitioner's
@@ -431,8 +431,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 }
 
 /**
- * Relics an Omen earned, drawn once when the visit opens, plainly and by the game's own rarity
- * weights for this Measure, never one already owned or already in the case.
+ * Relics an Omen earned (and The Appraiser's), drawn once when the visit opens, plainly and by the
+ * game's own rarity weights for this Measure, never one already owned or already in the case.
  */
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
@@ -450,11 +450,16 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
   return { rng: cursor, bonus };
 }
 
-/** A new visit's case: the four bays, then whatever an Omen earned. */
+/**
+ * A new visit's case: the four bays, then whatever an Omen earned, then The Appraiser's relic. Every
+ * slot is drawn alike, so marking the Appraiser's (the last) changes no draw.
+ */
 export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
   const rolled = rollBays(state, state.rng, null);
-  const extra = rollBonus(state, rolled.rng, Math.max(0, state.challenge.extraRelics) + Number(state.relics.includes('appraiser')), rolled.shop);
-  return { rng: extra.rng, shop: { ...rolled.shop, bonus: extra.bonus } };
+  const earned = Math.max(0, state.challenge.extraRelics);
+  const extra = rollBonus(state, rolled.rng, earned + Number(state.relics.includes('appraiser')), rolled.shop);
+  const bonus = extra.bonus.map((offer, slot) => (slot < earned ? offer : { ...offer, appraiser: true as const }));
+  return { rng: extra.rng, shop: { ...rolled.shop, bonus } };
 }
 
 /* ───────────── the developer's report ───────────── */

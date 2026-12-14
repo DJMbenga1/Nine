@@ -70,6 +70,7 @@ import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
+import { DISCARD_RELICS } from './game/relics';
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
@@ -374,7 +375,7 @@ export interface Hooks {
   buyStone(offer: number): void;
   buyStock(offer: number): void;
   chooseStone(id: string): void;
-  /** A relic from the case, or with `bonus` one the Omen earned, kept apart from it. */
+  /** A relic from the case, or with `bonus` one the Omen earned (or The Appraiser's), kept apart from it. */
   buyRelic(offer: number, bonus?: boolean): void;
   buyEngraving(offer: number): void;
   buyService(offer: number): void;
@@ -552,7 +553,7 @@ export interface CrescendoHit {
   milestone: string | null;
 }
 
-/** A kind of ware in the case; `bonus` is a relic an Omen earned, which stands apart from it. */
+/** A kind of ware in the case; `bonus` is a relic an Omen earned, or The Appraiser's, which stands apart from it. */
 export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service' | 'bonus';
 
 type Surface = {
@@ -4244,7 +4245,7 @@ function slip(id: CodexArtId): string {
   return art ? `<figure class="margin slip" aria-hidden="true">${art}</figure>` : '';
 }
 
-const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 
 /** A small count in words, as the Codex writes it. */
 function spelled(n: number): string {
@@ -4416,7 +4417,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${margin('services')}
-      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, beside one other service. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>
+      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
       ${margin('relics')}
@@ -4424,7 +4425,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${margin('relics-entries')}
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
+      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
       <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
       ${margin('boards')}
@@ -5630,7 +5631,7 @@ export interface WarePick {
   offer: number;
 }
 
-/** The stand's four bays in order, and apart from them any extra relics an Omen earned. */
+/** The stand's four bays in order, and apart from them any extra relics, an Omen's or The Appraiser's. */
 function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
@@ -5859,9 +5860,24 @@ function nextMeasureMarkup(model: Model, open: boolean): string {
 }
 
 /**
+ * The name and head of the extra relics set apart on the stand. Only what an Omen earned is credited to
+ * it: The Appraiser's relic goes under its own name, and the two together under a plain one.
+ */
+export function bonusHeading(bonus: Shop['bonus']): { label: string; head: string } {
+  const all = bonus ?? [];
+  const appraised = all.filter((offer) => offer.appraiser).length;
+  const appraiser = RELIC_DEFS.appraiser.name;
+  const plural = all.length > 1 ? 's' : '';
+  if (!appraised) return { label: 'Earned by the Omen', head: `Earned <span>· extra relic${plural}</span>` };
+  if (appraised === all.length) return { label: `Offered by ${appraiser}`, head: `${appraiser} <span>· extra relic${plural}</span>` };
+  return { label: `Earned by the Omen, and offered by ${appraiser}`, head: 'Extra <span>· relics</span>' };
+}
+
+/**
  * The Workshop. Along the top, what you carry; under him, his counter, with the purse, the restock key and
  * the key to go on; and the stand: the next Measure across its head, the four wares of the stand large in
- * a row, and the ware picked out in full beneath them, with any extra relics earned set apart beside it.
+ * a row, and the ware picked out in full beneath them, with any extra relics, an Omen's or The Appraiser's,
+ * set apart beside it.
  */
 function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean): string {
   const shop = model.shop;
@@ -5870,9 +5886,10 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
   const { bays, bonus } = standWares(model);
   const picked = [...bays, ...bonus].find((facts) => pickedOut(pick, facts)) ?? null;
   const cards = bays.map((facts, index) => wareCard(facts, index, pickedOut(pick, facts)));
+  const { label, head } = bonusHeading(shop.bonus);
   const extra = bonus.length
-    ? `<aside class="den-bonus" aria-label="Earned by the Omen">
-        <p class="bonus-head">Earned <span>· extra relic${bonus.length > 1 ? 's' : ''}</span></p>
+    ? `<aside class="den-bonus" aria-label="${label}">
+        <p class="bonus-head">${head}</p>
         <div class="bonus-wares" role="list">${bonus.map((facts, index) => wareCard(facts, bays.length + index, pickedOut(pick, facts), true)).join('')}</div>
       </aside>`
     : '';
