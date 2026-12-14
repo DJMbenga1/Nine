@@ -4083,6 +4083,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * Points carried to the counter. Small gilt beads with a lacquer rim, one layer each, alive for half a
  * second along a short arc. The size of the bead is the size of the gain; a relic's bead is bone.
  * Kept to their own layer: the dust drifting in the study's and the Workshop's light is a .mote too.
+ * A bead is seen only in its flight (fly() animates its opacity): at rest, before or after, it is unseen,
+ * so a frame that ends its flight on the compositor before the page removes it never shows it at the start.
  */
 .motes { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
 .motes > .mote {
@@ -4093,6 +4095,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   border-radius: 50%;
   background-color: var(--gilt);
   box-shadow: 0 0 0 1.5px var(--lacquer);
+  opacity: 0;
   will-change: transform, opacity;
 }
 .motes > .mote.m2 { width: 6px; height: 6px; margin: -3px 0 0 -3px; }

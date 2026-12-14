@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { denScene, trader } from '../src/art/den';
+import { denScene } from '../src/art/den';
 import { studyScene } from '../src/art/study';
 
 // The sources as written: Vitest hands a stylesheet import over empty, and the project carries no Node types.
-const { readFileSync } = await import('node:fs' as string);
+const { readFileSync, readdirSync } = await import('node:fs' as string);
 const source = (path: string): string => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 const css = source('style.css');
 
@@ -63,16 +63,26 @@ describe('the dust in the light and the beads carried to the counter', () => {
   it('gives the 8px lacquer-ringed bead only to the beads in the flying layer', () => {
     const beads = moteRules.filter(({ body }) => /width:\s*8px/.test(body)).map(({ selector }) => selector);
     expect(beads).toEqual(['.motes > .mote']);
+    // The dust's opacity: 0 once reached the beads by accident; scoped apart, the bead keeps it itself,
+    // so outside its animated flight a bead is never drawn where it started.
+    expect(moteRules.find(({ selector }) => selector === '.motes > .mote')?.body).toMatch(/opacity:\s*0\s*;/);
   });
 });
 
 describe('the Workshop quickens with the instrument', () => {
   const strained = rules(css).flatMap((rule) => rule.selectors.filter((selector) => selector.startsWith('.den[data-strain=')).map((selector) => ({ selector, body: rule.body })));
 
-  it('keys its strain rules only on things the den and the Shopkeeper actually draw', () => {
-    const drawn = new Set([...classesIn(denScene()), ...classesIn(trader())]);
+  it('keys its strain rules only on things the game draws somewhere', () => {
+    // A class no script names is drawn by nothing, as the lamplight's old `.torchlight` was. The whole of
+    // src/ is searched, not only the laboratory's art, so a strain rule for the Workshop's stand, his speech
+    // or another room is not mistaken for a dead one.
+    const scripts = (readdirSync(new URL('../src/', import.meta.url), { recursive: true }) as string[])
+      .filter((name) => name.endsWith('.ts'))
+      .map((name) => source(name))
+      .join('\n');
     expect(strained.length).toBeGreaterThan(0);
-    const missing = strained.flatMap(({ selector }) => [...selector.replace(/^\.den\[[^\]]*\]/, '').matchAll(/\.([\w-]+)/g)].map((m) => m[1])).filter((name) => !drawn.has(name));
+    const named = (name: string) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(scripts);
+    const missing = strained.flatMap(({ selector }) => [...selector.replace(/^\.den\[[^\]]*\]/, '').matchAll(/\.([\w-]+)/g)].map((m) => m[1])).filter((name) => !named(name));
     expect(missing).toEqual([]);
   });
 
