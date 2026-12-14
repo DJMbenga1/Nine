@@ -96,7 +96,7 @@ import {
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, isSevered, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
@@ -114,6 +114,7 @@ import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './disc
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
+import { drawnRarity, purchaseWork, slides } from './cues';
 
 // A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
 const balanceChoice = new URLSearchParams(location.search).get('balance');
@@ -1227,6 +1228,11 @@ window.addEventListener('pointerdown', (event) => {
   // A press anywhere on the table while an action plays out hurries it; it does not also act.
   if (session.animating && session.screen === 'play' && (event.target as HTMLElement | null)?.closest?.('.table')) hurry();
 });
+// A finger counts as a touch of the page only as it is lifted: a browser lets the sounds begin then, not as it
+// comes down. So they are woken again there, and the music with them (older iPhones know only the touch's end).
+for (const lifted of ['pointerup', 'touchend']) {
+  window.addEventListener(lifted, () => { if (!session.muted) rouse(); }, { passive: true });
+}
 if (session.debug) {
   // Debug only: a handle for automated checks of the table. Nothing here is reachable in play.
   (window as unknown as { __ninefold?: unknown }).__ninefold = {
@@ -1444,7 +1450,7 @@ async function playAction(result: ActionResult) {
   const feel = feelOf(prior, result);
   const kind = result.motion.kind;
   if (kind === 'place' || kind === 'exchange') sound.place(tier, feel);
-  else if (kind === 'move' || kind === 'procession') sound.move(tier, feel);
+  else if (slides(kind)) sound.move(tier, feel);
   else if (kind === 'invert') sound.reveal('legendary', 3);
   else if (kind === 'altar' || kind === 'transmute') sound.reveal('rare', 2);
   else sound.discard();
@@ -1458,7 +1464,7 @@ async function playAction(result: ActionResult) {
     view.jolt(0.6);
   } else {
     paint();
-    await hold(kind === 'move' || kind === 'procession' ? 170 : 140);
+    await hold(slides(kind) ? 170 : 140);
   }
 
   // Everything below is read from the action the rules already resolved; nothing is scored twice.
@@ -1832,7 +1838,7 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
     rarity: stone ? stone.rarity ?? rarityOf(intrinsicOf(stone)) : undefined,
     engraved: motion.to != null && (result.state.engravings?.[motion.to]?.length ?? 0) > 0,
   };
-  if (motion.kind === 'move' && motion.from != null && motion.to != null) {
+  if ((motion.kind === 'move' || motion.kind === 'pull') && motion.from != null && motion.to != null) {
     const board = boardOf(result.state.boardId);
     const near = board.neighbors[motion.from]?.includes(motion.to);
     if (!near) {
@@ -1846,20 +1852,6 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
     feel.ghost = !!result.state.board[motion.from]?.spectral;
   }
   return feel;
-}
-
-/** The rarest stone that came into the hand with this action, if any did. */
-function drawnRarity(prior: GameState | null, result: ActionResult): Rarity | null {
-  if (!prior || !result.snapshot) return null;
-  const held = new Set(prior.hand.map((stone) => stone.id));
-  const order: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
-  let best: Rarity | null = null;
-  for (const stone of result.snapshot.hand) {
-    if (held.has(stone.id) || stone.id === result.motion?.stoneId) continue;
-    const rarity = stone.rarity ?? rarityOf(intrinsicOf(stone));
-    if (!best || order.indexOf(rarity) > order.indexOf(best)) best = rarity;
-  }
-  return best;
 }
 
 /**
@@ -2607,10 +2599,9 @@ function sold(kind: WareKind, offer: number) {
   if (relic) later(() => sound.acquire(RELIC_DEFS[relic].rarity), 140);
   else if (stone) later(() => sound.acquire(stone.rarity ?? rarityOf(intrinsicOf(stone))), 140);
   else {
-    // A breakthrough is answered by its own seal (`announceStudy`), not the page of a study.
-    const breakthrough = kind === 'mastery' && game?.shop?.mastery[offer]?.type === 'breakthrough';
-    const work: ServiceSound | null = breakthrough ? null : kind === 'mastery' ? 'study' : kind === 'engraving' ? 'inscribe' : kind === 'stone' ? 'stone'
-      : kind === 'service' ? (serviceSound(game?.shop?.services[offer]?.id) ?? null) : null;
+    // A breakthrough is answered by its own seal (`announceStudy`), not the page of a study, and an
+    // engraving by the burin as it is cut (`confirmEngraving`), so it is not cut twice (src/cues.ts).
+    const work = purchaseWork(kind, game?.shop, offer);
     if (work) later(() => sound.service(work), 140);
   }
   if (game && stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
@@ -2669,11 +2660,6 @@ function announceStudy(before: GameState, after: GameState, offer: number) {
     });
     if (kind === 'advanced') later(() => sound.mastery(STUDY_LEVELS.advanced), 120);
   }, 220);
-}
-
-/** A Workshop service's own sound. The cull is the snatch alone. */
-function serviceSound(id: string | undefined): ServiceSound | null {
-  return id === 'carve' ? 'carve' : id === 'dye' ? 'dye' : id === 'replicate' ? 'replicate' : id === 'polish' ? 'polish' : null;
 }
 
 /** What has really happened since the Shopkeeper last saw the practitioner. */
