@@ -4091,7 +4091,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-page h3 { margin: 2px 0 10px; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0.03em; color: var(--oxblood); }
 
 /* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
-.codex-page > p { max-width: 38em; line-height: 1.5; }
+/* A passage kept with its margin note is still one of the page's paragraphs. */
+:is(.codex-page, .noted) > p { max-width: 38em; line-height: 1.5; }
 .codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
 .codex-find { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 4px 0 10px; }
 .codex-find label { font-family: var(--label); font-size: 14px; letter-spacing: 0.08em; color: var(--oxblood); }
@@ -5413,11 +5414,15 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 }
 @media (max-width: 1199.98px) {
   /* The note is written before its passage, for the float; here it is laid after it, under the words it answers. */
-  .look-new .codex .noted { display: flex; flex-direction: column; }
-  .look-new .codex .noted > .margin { order: 1; display: block; max-width: 24em; margin: -4px 0 14px 1.4em; }
+  .look-new .codex .noted { display: flex; flex-direction: column; margin-bottom: 14px; }
+  .look-new .codex .noted > .margin { order: 1; display: block; max-width: 24em; margin: -4px 0 0 1.4em; }
   .look-new .codex .noted > .margin.keeper { width: fit-content; max-width: min(22em, 86%); margin-top: 2px; }
   .look-new .codex .noted:has(> .c-entries) > .margin { margin-top: 12px; }
-  /* In a flex box margins add where elsewhere they meet: the Omens' tiers keep the spacing they have everywhere else. */
+  /* In a flex box margins add where elsewhere they meet. The space before the passage and after its note
+   * are the box's own, so they meet the neighbours' as they always have; inside, the Omens' tiers keep the
+   * spacing they have everywhere else. */
+  .look-new .codex .noted > .margin + :not(.margin) { margin-top: 0; }
+  .look-new .codex .noted:has(> .margin + .codex-sub) { margin-top: 22px; }
   .look-new .codex .noted > .codex-sub + .c-entries { margin-top: 2px; }
   .look-new .codex .noted > .c-entries + .codex-sub { margin-top: 18px; }
   .look-new .codex .codex-page > .slip { display: none; }

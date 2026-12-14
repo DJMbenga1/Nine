@@ -96,6 +96,21 @@ describe('K246: on a narrower window each margin note falls in under the passage
     expect(wide.find(([selector]) => selector.includes('.noted) > .margin') && !selector.includes('keeper'))?.[1]).toMatch(/float:\s*right/);
   });
 
+  it('keeps a passage kept with its note to the measure and the spacing of the rest of the page', () => {
+    // The paragraphs' measure reaches a paragraph kept with its note, as it reaches every other.
+    const measure = rules(css).find(([, body]) => /max-width:\s*38em/.test(body));
+    expect(measure?.[0]).toMatch(/\.codex-page\b/);
+    expect(measure?.[0]).toMatch(/\.noted\b/);
+    // In a flex box margins add where elsewhere they meet: the space after the note and before the
+    // passage are the box's own, so they meet the neighbours' (the Discarding heading, the next page).
+    const narrow = rules(atRule(css, '@media (max-width: 1199.98px)'));
+    const body = (selector: RegExp) => narrow.find(([s]) => selector.test(s))?.[1] ?? '';
+    expect(body(/\.noted$/)).toMatch(/margin-bottom:\s*14px/);
+    expect(body(/\.noted > \.margin$/)).toMatch(/margin:\s*-?\d+px 0 0 /);
+    expect(body(/\.noted > \.margin \+ :not\(\.margin\)$/)).toMatch(/margin-top:\s*0\b/);
+    expect(body(/\.noted:has\(> \.margin \+ \.codex-sub\)$/)).toMatch(/margin-top:\s*22px/);
+  });
+
   it('lets the find show a kept passage and step its note back', () => {
     const searching = rules(css).filter(([selector]) => selector.includes('.codex.searching') && selector.includes('.noted'));
     expect(searching.some(([selector, body]) => /\.noted > :not\(\.found\)/.test(selector) && /display:\s*none/.test(body))).toBe(true);
