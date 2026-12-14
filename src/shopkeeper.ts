@@ -509,6 +509,9 @@ export function createVoice(random: () => number = Math.random, memory = 5): Voi
   const recent: string[] = [];
   const draw = (key: string, pool: readonly string[]) => {
     let bag = bags.get(key);
+    // A line two pools share (the ninth's and the Final Omen's), said a moment ago from the other one,
+    // counts as said here too: a bag left holding only that line starts afresh.
+    if (bag?.length === 1 && pool.length > 1 && bag[0] === recent[recent.length - 1]) bag = undefined;
     if (!bag || bag.length === 0) {
       bag = shuffled(pool, random);
       bags.set(key, bag);

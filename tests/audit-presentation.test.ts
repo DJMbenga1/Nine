@@ -78,6 +78,24 @@ describe('the Shopkeeper never says the same line twice running', () => {
     expect(repeats).toEqual([]);
   });
 
+  it('nor when the ninth night and the Final Omen, which share lines, follow one another', () => {
+    // The visit before the Ninth can greet with the ninth's lines and then speak of the Final Omen.
+    expect(LINES['final-omen'].some((line) => LINES.ninth.includes(line))).toBe(true);
+    const repeats: string[] = [];
+    for (let seed = 1; seed <= 300; seed++) {
+      const voice = createVoice(seeded(seed));
+      const pick = seeded(seed + 7919);
+      let last = '';
+      for (let i = 0; i < 40; i++) {
+        const occasion: Occasion = pick() < 0.4 ? 'ninth' : 'final-omen';
+        const line = voice.line(occasion);
+        if (line === last) repeats.push(`${occasion}, seed ${seed}, line ${i}`);
+        last = line;
+      }
+    }
+    expect(repeats).toEqual([]);
+  });
+
   it('still works through a whole pool before a line comes round again', () => {
     const voice = createVoice(seeded(3));
     for (let round = 0; round < 6; round++) {
