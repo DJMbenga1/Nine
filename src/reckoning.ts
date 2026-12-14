@@ -21,6 +21,7 @@ import type {
   FormationId,
   MasteryGrant,
   PracticeGain,
+  RelicGain,
   FormationLevels,
   MillBoost,
   MillColor,
@@ -133,7 +134,11 @@ export interface Growth {
   after: number;
   sources: { label: string; amount: number }[];
 }
-export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[] }
+/**
+ * Permanent growth, pinned as a tag and never counted as points: stones' base values, and the relics
+ * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
+ */
+export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[]; relicGains?: RelicGain[] }
 /**
  * What the action taught, said once everything else has resolved: the practice each completed
  * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
@@ -417,7 +422,8 @@ export function reckon(result: ActionResult): Beat[] {
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }
-    if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
+    const relicGains = result.relicGrowth ?? [];
+    if (grown.size > 0 || relicGains.length > 0) beats.push(growthBeat([...grown.values()], [], relicGains));
 
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
@@ -463,6 +469,8 @@ export function reckon(result: ActionResult): Beat[] {
     for (const bonus of score.bonuses) {
       beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });
     }
+    // What it grew for good (The Survivor, The Patient Purse); a discard says its own, in its order.
+    if (result.relicGrowth?.length && !result.discard) beats.push(growthBeat([], [], result.relicGrowth));
   }
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
@@ -490,6 +498,16 @@ export function reckon(result: ActionResult): Beat[] {
   return beats;
 }
 
+/** One growth beat: the stones that grew, the relics that grew them, and the relics that grew themselves. */
+function growthBeat(stones: Growth[], relics: RelicId[], relicGains: readonly RelicGain[]): GrowthBeat {
+  return {
+    kind: 'growth',
+    stones,
+    relics: [...new Set([...relics, ...relicGains.map((gain) => gain.relic)])],
+    ...(relicGains.length ? { relicGains: relicGains.map((gain) => ({ ...gain })) } : {}),
+  };
+}
+
 /**
  * A discard's beats, in the order it resolved: its cost, the discarded stone's relics, the drawn
  * stone's relics, then actions given back. The Phoenix follows, from `reckon`. A plain discard has
@@ -508,23 +526,21 @@ function discardBeats(result: ActionResult): Beat[] {
       relics: [...new Set(outcome.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))],
     });
   }
+  // The relics the discard grew (The Scavenger, The Patient Purse), with the drawn stone's growth.
+  const relicGains = result.relicGrowth ?? [];
   if (outcome.growth.length) {
     const drawn = findStone(result.state, outcome.replacementId);
     const after = drawn?.baseValue ?? 0;
     const amount = outcome.growth.reduce((sum, gain) => sum + gain.amount, 0);
-    beats.push({
-      kind: 'growth',
-      stones: [{
-        stoneId: outcome.replacementId,
-        position: null,
-        slot: outcome.slot,
-        before: after - amount,
-        after,
-        sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
-      }],
-      relics: outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'),
-    });
-  }
+    beats.push(growthBeat([{
+      stoneId: outcome.replacementId,
+      position: null,
+      slot: outcome.slot,
+      before: after - amount,
+      after,
+      sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
+    }], outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
+  } else if (relicGains.length) beats.push(growthBeat([], [], relicGains));
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;

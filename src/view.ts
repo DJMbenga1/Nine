@@ -500,6 +500,8 @@ export interface View {
   tally(x: number, y: number, value: string, tone: string): Tally;
   /** A relic's medallion sends its contribution to a point on the board. */
   tether(relic: RelicId, x: number, y: number): void;
+  /** A growth tag pinned by a relic's medallion in the rack: what that relic keeps for the rest of the Attempt. */
+  pin(relic: RelicId, text: string, life?: number): void;
   /** The target has just been crossed. */
   crossTarget(kind: 'narrow' | 'clear' | 'overwhelming'): void;
   /** The whole apparatus answers an extraordinary action. */
@@ -3466,6 +3468,45 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     fly({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, to, 4, 300, 'relic');
   }
 
+  let pinHost: HTMLElement | null = null;
+  /**
+   * Just above the medallion, over the rack, and above any tag already pinned there so none covers
+   * another; at the board's foot when the medallion is scrolled out of sight.
+   */
+  function pin(relic: RelicId, text: string, life = 1800) {
+    const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
+    const m = medal?.getBoundingClientRect();
+    const rack = medal?.closest('.medals')?.getBoundingClientRect();
+    if (!m?.width || !rack || m.top < rack.top - 1 || m.bottom > rack.bottom + 1) {
+      floatAt(50, 99, text, 'growth', life);
+      return;
+    }
+    if (!pinHost || !pinHost.isConnected) {
+      pinHost = document.createElement('div');
+      pinHost.className = 'pins';
+      root.appendChild(pinHost);
+    }
+    const el = document.createElement('span');
+    el.className = 'float growth';
+    el.textContent = text;
+    el.style.setProperty('--life', `${life}ms`);
+    pinHost.appendChild(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const x = m.left + m.width / 2;
+    let y = m.top - h / 2 - 2;
+    for (const other of pinHost.querySelectorAll<HTMLElement>('.float')) {
+      if (other === el) continue;
+      const ox = parseFloat(other.style.left);
+      const oy = parseFloat(other.style.top);
+      const gap = (h + other.offsetHeight) / 2;
+      if (Math.abs(ox - x) < (w + other.offsetWidth) / 2 && Math.abs(oy - y) < gap) y = oy - gap - 4;
+    }
+    el.style.left = `${x.toFixed(1)}px`;
+    el.style.top = `${Math.max(h / 2, y).toFixed(1)}px`;
+    window.setTimeout(() => el.remove(), life);
+  }
+
   function crossTarget(kind: 'narrow' | 'clear' | 'overwhelming') {
     const gauge = root.querySelector('.pediment .tally') as HTMLElement | null;
     if (gauge) {
@@ -3553,7 +3594,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   return {
     cancelDrag, paint, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
-    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, invert, figure, learned,
+    hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
 
@@ -4778,6 +4819,9 @@ function reckoningMarkup(record: Reckoned): string {
         for (const grown of beat.stones) {
           const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
           kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+        }
+        for (const gain of beat.relicGains ?? []) {
+          kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
         }
         break;
       case 'phoenix':

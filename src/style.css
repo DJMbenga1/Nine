@@ -4130,6 +4130,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * second along a short arc. The size of the bead is the size of the gain; a relic's bead is bone.
  */
 .motes { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+/* Growth tags pinned by a relic's medallion: over the rack, outside the board's own figures, under every sheet. */
+.pins { position: fixed; inset: 0; pointer-events: none; z-index: 11; overflow: hidden; }
 .mote {
   position: absolute;
   width: 8px;

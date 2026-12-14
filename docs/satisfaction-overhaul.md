@@ -59,7 +59,7 @@ The ordinary and exceptional samples are small (nine or ten actions each). The n
 - A notable action names itself as a heading instead of in the list beneath, so there is no more to read than before. It also lists its largest factors.
 - An action that would complete the Measure is ringed in verdigris and says "completes the Measure".
 - Lines reached only by resonance are drawn dashed and do not march, so they are distinguished from directly closed lines by pattern, not only colour.
-- Relics that would answer are ringed in the rack.
+- Relics that would answer are ringed in the rack: those that change the points, and those that would give actions or grow, read from the action resolved on a copy exactly as it would be played. Only which relics answer is read back, never anything of the draw.
 - A level 5 or higher forecast sparkles once, throttled.
 - The forecast describes the action under the pointer only. It never ranks moves or names a best one. It reads concealed information no more than before. A test previews every move for several seeds and checks that the state, including its seed, is unchanged, and that play with and without previews is identical.
 

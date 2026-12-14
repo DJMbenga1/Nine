@@ -90,6 +90,7 @@ import {
   unlockAffliction,
   chooseLiving,
   activeRelics,
+  answeringRelics,
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
@@ -2116,6 +2117,8 @@ async function playBeat(beat: Beat, at: Playback) {
         // Towards the middle of the board, so it never covers the line's own figure.
         view.floatAt(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
+      // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later direct mill.
+      for (const gain of beat.relicGains ?? []) view.pin(gain.relic, `+${gain.total - gain.amount} → +${gain.total}\n${RELIC_DEFS[gain.relic].name}`, 1800);
       if (!quick) sound.grow();
       paint();
       await pace(240);
@@ -3176,6 +3179,14 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     : session.selectedPos != null
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
+  // The same action resolved on a copy, as the click would resolve it, for the relics that would answer it
+  // beyond its points: with more actions, or by growing.
+  const played = !score ? null
+    : mode?.kind === 'lodestone' && session.selectedHand != null ? exchangeStone(game, session.selectedHand, session.hover)
+    : step ? processionMove(game, step)
+    : session.selectedHand != null ? placeStone(game, session.selectedHand, session.hover)
+    : session.selectedPos != null ? moveStone(game, session.selectedPos, session.hover)
+    : null;
   const stone = step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
@@ -3193,8 +3204,9 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
     echo,
-    // The relics that would answer, ringed in the rack before anything is played.
-    foretold: score ? [...new Set(score.relics)] : [],
+    // The relics that would answer, ringed in the rack before anything is played: those that change the
+    // points, and those that give actions or grow, by the rules' own resolution of the action.
+    foretold: score ? [...new Set([...score.relics, ...(played ? answeringRelics(game, played) : [])])] : [],
   };
 }
 
