@@ -3,10 +3,10 @@ import { existingContext } from './audio';
 /**
  * The music: a recorded piece for each place, in public/music, made by scripts/music. The study has a nocturne
  * for piano and cello. The table has a minimal, meditative piece for handpan and light hand drums, and a Measure
- * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck, so a
- * scoring action never clashes with them. The Workshop is a room more than a piece: candles and the creak of
- * the shop, with a few notes from the market now and then; a lost Attempt the waltz as a lament, on a worn music
- * box and a cello.
+ * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck over their
+ * bass, so a scoring action never clashes with them. The Workshop is a room more than a piece: candles and the
+ * creak of the shop, with a few notes from the market now and then; a lost Attempt the waltz as a lament, on a
+ * worn music box and a cello.
  *
  * Each piece is a loop. Its body (loopStart to loopEnd) repeats, and the file goes on past loopEnd with the
  * body's tail: the last notes' ring and the room. Every pass plays to the end of the file, so that tail sounds

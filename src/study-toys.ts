@@ -141,9 +141,12 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   if (hourglass && kept.turns) hourglass.style.transform = `rotate(${kept.turns * 180}deg)`;
 
   /* ── the sign ── */
+  /** Each press of the sign, so the letters of a lighting already put out never sound in a later one. */
+  let lighting = 0;
   sign?.addEventListener('click', () => {
     if (!titleBoard) return;
     kept.lit = !kept.lit;
+    const serial = ++lighting;
     titleBoard.classList.remove('steady');
     titleBoard.classList.toggle('lit', kept.lit);
     if (!kept.lit) {
@@ -151,7 +154,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       return;
     }
     const letters = sign.querySelectorAll('.letter').length;
-    for (let i = 0; i < letters; i++) later(() => { if (kept.lit) play('letter', i); }, i * LETTER_MS);
+    for (let i = 0; i < letters; i++) later(() => { if (kept.lit && serial === lighting) play('letter', i); }, i * LETTER_MS);
   });
 
   /* ── the stones on the old board ── */
@@ -212,6 +215,13 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   };
 
   const take = (el: SVGGElement, event: PointerEvent) => {
+    // A second finger on a stone while one is in the hand: that one is set back first, never left lifted.
+    if (carry) {
+      const c = carry;
+      carry = null;
+      c.el.classList.remove('in-hand');
+      setBack(c.el, false, c.dx, c.dy);
+    }
     const from = Number(el.dataset.at);
     const color = el.dataset.color as Color;
     const wasHeld = held?.el === el;
@@ -456,6 +466,8 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   };
 
   const turnHourglass = (el: SVGGElement) => {
+    // A press while it is still turning is let go, as a book's is: a new turn would snap it half round.
+    if (!still() && el.getAnimations().some((a) => a.playState === 'running')) return;
     kept.turns += 1;
     play('hourglass');
     const was = (kept.turns - 1) * 180;

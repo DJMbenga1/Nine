@@ -419,7 +419,11 @@ function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: 
   node.connect(stringBus(ctx));
   hold(source);
   source.start(t);
-  source.stop(t + buffer.duration / source.playbackRate.value + 0.05);
+  // A string tuned or bent down plays its buffer slower, so it is stopped no sooner than the buffer's end
+  // at the slowest rate it is played at: a slackened string still reaches its fade. The source ends by
+  // itself when its buffer runs out, so a later stop holds no voice.
+  const slowest = source.playbackRate.value * 2 ** (Math.min(detune, detune + (opts.bend ?? 0)) / 1200);
+  source.stop(t + buffer.duration / slowest + 0.05);
 }
 
 /** A natural harmonic: a finger barely touching the string over the fret. A pure chime. */
@@ -470,13 +474,17 @@ function midi(note: number): number {
   return 440 * 2 ** ((note - 69) / 12);
 }
 
-/** The chord under each step of the pentatonic ladder: D, A, Bm, D, G. */
-const CHORDS: { bass: number; notes: number[] }[] = [
+/**
+ * The chord under each step of the pentatonic ladder: D, A, Bm, D, G. Over its bass each keeps to the
+ * ladder's five notes, D E F# A B, as the table's music voices the same chords: the A without its third,
+ * the G a Gmaj9 with no G above its root. So a strum never clashes with the music.
+ */
+export const CHORDS: { bass: number; notes: number[] }[] = [
   { bass: 38, notes: [50, 57, 62, 66] },
-  { bass: 45, notes: [45, 52, 57, 61, 64] },
+  { bass: 45, notes: [45, 52, 57, 59, 64] },
   { bass: 47, notes: [47, 54, 59, 62, 66] },
   { bass: 38, notes: [50, 57, 62, 66] },
-  { bass: 43, notes: [43, 47, 50, 55, 59, 67] },
+  { bass: 43, notes: [43, 50, 54, 57, 59, 66] },
 ];
 
 const D3 = 50;
