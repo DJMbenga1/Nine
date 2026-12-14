@@ -34,7 +34,8 @@ function isWash(hex: string, accent: string): boolean {
   });
 }
 
-describe('the Omen plates', () => {
+// Engraving every plate, twice in one test, takes seconds: more than vitest's 5 s default on a slow CI runner.
+describe('the Omen plates', { timeout: 60_000 }, () => {
   it('engraves a plate for every Omen, each with a note in its margin', () => {
     expect(drawn).toEqual([...OMEN_IDS]);
     for (const id of OMEN_IDS) expect(PLATE_NOTES[id], id).toBeTruthy();
