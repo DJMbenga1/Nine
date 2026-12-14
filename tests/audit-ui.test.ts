@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { settlePeg, swallowToldPress, trayFit } from '../src/view';
+import { RELIC_DEFS } from '../src/game/defs';
+import { medalLabel, settlePeg, swallowToldPress, trayFit } from '../src/view';
 
 // The sources as written: Vitest hands a stylesheet import over empty, and the project carries no Node types.
 const { readFileSync } = await import('node:fs' as string);
@@ -54,6 +55,23 @@ describe('the Codex search marks what it finds with a class of its own', () => {
     expect(rules.some((selector) => selector.startsWith('.codex.searching'))).toBe(true);
     // ...and nothing outside the Codex does (the crescendo's stamp is `.hit`, absolutely placed and faded out).
     expect(rules.filter((selector) => !selector.includes('.codex'))).toEqual([]);
+  });
+});
+
+describe('the starting relic on a short window', () => {
+  // At 820px high or less the rack's label for the starting relic folds away; its medallion still says what it is.
+  it('is named the starting relic on its medallion, whatever progress the medallion reads out', () => {
+    const id = 'apprentice';
+    expect(medalLabel(id, true)).toBe(`Starting relic, ${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}`);
+    expect(medalLabel(id, true, '+0 per direct mill.')).toBe(`Starting relic, ${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}. +0 per direct mill.`);
+    expect(medalLabel(id, false, '+0 per direct mill.')).toBe(`${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}. +0 per direct mill.`);
+  });
+
+  it('keeps that name when the rack reads out progress', () => {
+    // The marks update relabels every medallion; it used to drop the starting relic's name as it did.
+    const relabels = [...source('view.ts').matchAll(/chip\.setAttribute\('aria-label', ([^;]+)\);/g)].map((match) => match[1]);
+    expect(relabels.length).toBeGreaterThan(0);
+    for (const call of relabels) expect(call).toMatch(/^medalLabel\(id, id === next\.startingRelic\b/);
   });
 });
 

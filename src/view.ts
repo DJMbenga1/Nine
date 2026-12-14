@@ -2341,7 +2341,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       starter.hidden = !opening;
       starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${id === opening ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -2371,7 +2371,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const mark = next.relicMarks[id];
         chip.querySelector('.medal-mark')?.remove();
         if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
-        chip.setAttribute('aria-label', `${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${mark ? `. ${mark.note}` : ''}`);
+        chip.setAttribute('aria-label', medalLabel(id, id === next.startingRelic, mark?.note));
       });
     }
   }
@@ -3468,6 +3468,14 @@ export function trayFit(top: number, bottom: number, floor: number, foot: number
   if (overflow <= 0) return { lift: 0, room: null };
   const lift = Math.ceil(Math.max(0, Math.min(overflow, top - foot)));
   return { lift, room: overflow - lift > 2 ? Math.floor(floor - (top - lift)) : null };
+}
+
+/**
+ * What a medallion on the rack is called. The starting relic says so whatever progress it reads out:
+ * on a short window the rack's label for it folds away, and this is then the rack's only word for it.
+ */
+export function medalLabel(id: RelicId, starting: boolean, note?: string): string {
+  return `${starting ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
 }
 
 /**
