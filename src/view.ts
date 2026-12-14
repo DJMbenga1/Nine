@@ -5047,7 +5047,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const color = item.stone.color;
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
-      art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
+      art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from ${RELIC_DEFS['the-inheritance'].name})` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
       kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),

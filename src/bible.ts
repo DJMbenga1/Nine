@@ -120,7 +120,7 @@ function stones(): string {
     stoneSvg({ id: 'rich-3', color: 'green', type: 'sapphire', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
   ].join('');
   const inks = ['red', 'blue', 'green'] as const;
-  const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id })}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
+  const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id }, 'stone-art', true)}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
   const prisms = [
     stoneSvg({ id: 'prism-1', color: 'prismatic', type: 'ordinary', intrinsic: 'stone' }),
     stoneSvg({ id: 'prism-2', color: 'prismatic', type: 'ordinary', intrinsic: 'mirror' }),

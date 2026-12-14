@@ -5079,6 +5079,8 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 /* Moonstone: its charges, small moons at its foot. */
 .moon-charge { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none; }
 .moon-charge b { width: 6px; height: 6px; border-radius: 50%; background: #eef3ff; box-shadow: inset -2px 0 0 #8ea3c9, 0 0 4px #d5e3ff; }
+/* New look: the charges are small bone moons shaded with lapis, printed, not glowing. */
+.look-new .moon-charge b { background: #e8dbbd; box-shadow: inset -2px 0 0 #24466f, 0 0 0 1px #17120d; }
 .invert-ghosts[hidden] { display: none; }
 .invert-ghost {
   position: absolute;
