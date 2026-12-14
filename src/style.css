@@ -3022,9 +3022,9 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
 .omen-page.with-plate .omen-observation { margin-left: 0; }
 .omen-page.with-plate .omen-board-note { margin-top: 12px; }
-/* The print comes up out of the paper, and the pencil goes in last. */
-.omen-leaf .omen-plate .picture { animation: plate-ink 1500ms ease-out both 300ms; }
-.omen-leaf .omen-plate .plate-note { animation: plate-ink 900ms ease-out both 1500ms; }
+/* The print comes up out of the paper, with what of it runs over the border, and the pencil goes in last. */
+.omen-leaf .omen-plate .picture, .omen-leaf .omen-plate .plate-over { animation: plate-ink 1500ms ease-out both 300ms; }
+.omen-leaf .omen-plate .plate-note, .omen-leaf .omen-plate .plate-pencil { animation: plate-ink 900ms ease-out both 1500ms; }
 @keyframes plate-ink { from { opacity: 0; } }
 @media (max-width: 860px) {
   .omen-page.with-plate { grid-template-columns: 1fr; gap: 16px; padding: 20px 20px 22px; text-align: center; }
@@ -3215,22 +3215,25 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   padding: 16px 26px 16px;
   transform: rotate(-0.4deg);
 }
-/* Only the figures scroll, on a small board: the two keys stay in reach at the foot of the sheet. */
-.kept-body { min-height: 0; overflow-y: auto; }
+/* Only the figures scroll, on a small board: the two keys stay in reach at the foot of the sheet. Never sideways. */
+.kept-body { min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .kept-sheet .hand-eyebrow { font-size: 19px; }
 .kept-sheet .hand-title { margin: 0 0 12px; font-size: clamp(32px, calc(var(--face) * 0.062), 44px); }
 .kept-challenge { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-family: var(--text); font-size: 15px; line-height: 1.2; color: var(--umber); }
 .kept-challenge .omen-sign { flex: none; width: 30px; padding: 3px; background-color: var(--lacquer); }
 .kept-challenge b { font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--lacquer); }
 .kept-challenge i { font-family: var(--hand); font-style: normal; font-size: 16px; color: var(--oxblood); }
-.kept-score { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 0; font-family: var(--figure); color: var(--lacquer); }
-.kept-score > b { font-weight: 700; font-size: clamp(36px, calc(var(--face) * 0.072), 52px); line-height: 1; }
-.kept-score > span { font-weight: 500; font-size: 22px; color: var(--umber); }
+/* The figures are never squeezed or broken: if the two cannot share the line, the target goes down to the next one whole. */
+.kept-score { display: flex; flex-wrap: wrap; align-items: baseline; margin: 2px 0 0; font-family: var(--figure); color: var(--lacquer); }
+.kept-score > b { margin-right: 10px; font-weight: 700; font-size: clamp(36px, calc(var(--face) * 0.072), 52px); line-height: 1; }
+.kept-score > span { font-weight: 500; font-size: 22px; color: var(--umber); white-space: nowrap; }
+.kept-score > b, .kept-score > span { flex: none; }
 .kept-score i { font-family: var(--flavor); font-size: 18px; }
 .kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
-/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller. */
-.kept-score .kept-reading { flex: 0 1 132px; min-width: 64px; height: auto; margin: -8px -12px -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
+/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller.
+   It takes the room the figures leave, up to its own size, so where the line is short it is the sketch that gives way. */
+.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 132px; height: auto; margin: -8px 0 -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
 .kept-figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3292,7 +3295,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .kept-challenge { margin-bottom: 0; }
   .kept-score > b { font-size: 34px; }
   .kept-margin { margin-bottom: 4px; font-size: 17px; }
-  .kept-score .kept-reading { flex-basis: 94px; margin: -5px -8px -28px auto; }
+  .kept-score .kept-reading { max-width: 94px; margin: -5px 0 -28px auto; }
   .kept-figures { padding: 4px 0 3px; }
   .kept-figures dd { font-size: 19px; }
   .kept-forms { margin-top: 6px; }

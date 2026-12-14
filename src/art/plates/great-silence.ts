@@ -369,7 +369,7 @@ export const plate: PlateDef | null = {
   accent: 'oxblood',
   draftNote: 'It was mostly about my own work.',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -0.8 },
-  over() {
+  pencil() {
     // A pencil arrow from the margin note up to what was said, added afterward.
     const a = pt(IMG.x + 92, IMG_B + 10);
     const b = pt(102.6, 188.6);

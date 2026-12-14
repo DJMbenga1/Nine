@@ -498,7 +498,7 @@ export const plate: PlateDef | null = {
     out += slim(rock(80, 204, 4.4, 2.5, sub(r)) + rock(150, 196, 3, 1.7, sub(r)));
     return settle(out);
   },
-  over() {
+  pencil() {
     // Added afterward, in pencil: from the note up the road to the one going through.
     const a = pt(103, IMG_B + 9.4);
     const tip = pt(112.2, 134);

@@ -11,7 +11,7 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
-import { fetchPlates } from './art/plates/shelf';
+import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
@@ -1259,8 +1259,12 @@ if (session.debug) {
   };
 }
 paint();
-// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them.
-if (LOOK_NEW) void fetchPlates().then(() => paint());
+// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
+// whichever fetch brings them (one that fails is tried again while an Omen is near).
+if (LOOK_NEW) {
+  whenPlatesArrive(paint);
+  void fetchPlates();
+}
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;
@@ -1378,6 +1382,7 @@ function noteEarned(game: GameState) {
 }
 
 function adopt(next: GameState) {
+  const was = session.screen;
   session.game = next;
   session.bagOpen = false;
   if (next.phase === 'victory') session.screen = recordShowing() ? 'play' : 'victory';
@@ -1388,6 +1393,7 @@ function adopt(next: GameState) {
     session.shownScore = next.scoreExact || String(next.score);
   }
   paint();
+  if (session.screen !== was && session.screen !== 'play') window.scrollTo(0, 0);
 }
 
 function resolve(result: ActionResult) {
@@ -1611,6 +1617,7 @@ function settleAction(result: ActionResult, before?: number) {
   }
   // A kept Measure: its record lies over the board it was kept on, before the way up to the Workshop.
   if (result.outcome === 'win') openRecord('table');
+  const was = session.screen;
   if (session.game?.phase === 'victory' && !session.record) session.screen = 'victory';
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
@@ -1618,6 +1625,8 @@ function settleAction(result: ActionResult, before?: number) {
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
+  // The record of the Attempt opens at its head, as every screen does, not where the table was scrolled to.
+  if (session.screen !== was && session.screen !== 'play') window.scrollTo(0, 0);
   // One action left, as control comes back: the last peg, once. Not when the action ended the Measure,
   // and not again until the count has risen and come back down.
   const game = session.game;
