@@ -63,6 +63,7 @@ import { measureDial } from './art/props';
 import { faceArt, millLines } from './art/face';
 import { boardWear, denWear, frameWear } from './art/wear';
 import { CODEX_ART, CODEX_ART_IDS, codexArt, type CodexArtId } from './art/codex';
+import { studyScene } from './art/study';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import type { Manner } from './art/codex/frame';
 import { ODDITIES, oddityArt, type OddityId } from './art/oddities';
@@ -351,7 +352,8 @@ function books(): string {
     <div class="look-new"><div class="codex book-margins">${samples}</div></div>
     <h3>The record of an Attempt, pictured</h3>
     <div class="book-records">${record}</div>
-    <h3>The study's other pages</h3>
+    <h3>The study, and its other pages</h3>
+    <figure class="book-study"><div class="book-study-stage">${studyScene('astrolabe', 7)}</div><figcaption>Behind the main menu, the practitioner's room at night by the candle alone: the shelf lived in (the robin in spectacles it does not need, the red stone under a bell jar like a prize), the window with its neighbor watching back through a telescope, and on the desk the mended board, the notebook with its theory struck through and a pressed violet, the device chosen last, and the bag of stones spilling. Every shadow is printed away from the flame.</figcaption></figure>
     <figure class="book-head">${codexArt('head-settings')}<figcaption>Over Settings, the room's apparatus, one for each thing the page sets, the candle under its jar burning perfectly still.</figcaption></figure>
     <figure class="book-head">${codexArt('head-arrival')}<figcaption>In the opening, where the story reaches the new practitioner: the crate, the label, the stair, the tea.</figcaption></figure>`;
 }
