@@ -17,6 +17,10 @@
  *   preparation-sheet  the preparation, as plate V, drawn after the four for the screen they never drew
  *   reveal-sheet  the bag opened, on a leaf of its own laid over plate II
  *   record-sheet  the record of an Attempt, as plate VI
+ *   settings-sheet  Settings, from the study and from the pause, as plate VII
+ *   codex-sheet  the Codex, its contents and its sections, as plate VIII
+ *   ledger-sheet  the formation ledger and the relic case, as leaves laid over plate II
+ *   pages-sheet  the opening, the page after the Ninth and the question before leaving
  *   overlays   what opens over the table: the bag, the ledger, the case, the discard, inspection, notices,
  *              the preparation, the pause
  */
@@ -32,4 +36,8 @@
 @import './preparation-sheet.css';
 @import './reveal-sheet.css';
 @import './record-sheet.css';
+@import './settings-sheet.css';
+@import './codex-sheet.css';
+@import './ledger-sheet.css';
+@import './pages-sheet.css';
 @import './overlays.css';
