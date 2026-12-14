@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { boardOf, completeMillIds } from '../src/game/board';
+import {
+  createRun, discardStone, editMeasure, grantEngraving, measureOf, moveEntryBlock, moveStone, moveTargets,
+  placeStone, previewMove, previewProcession, processionMove, processionSteps,
+} from '../src/game/game';
+import type { GameState, RelicId, Stone } from '../src/game/types';
+import { asOrdinary, stone } from './helpers';
+
+/** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
+function run(relics: RelicId[] = []): GameState {
+  const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false }));
+  return { ...state, instrumentId: null as unknown as GameState['instrumentId'], relics, relicsAcquired: relics, auspices: [], target: 99999, targetExact: '99999', actions: 20 };
+}
+
+/** Lay these stones on an empty board. */
+function lay(state: GameState, stones: Record<number, Stone>): GameState {
+  const board = state.board.map(() => null as Stone | null);
+  for (const [pos, entry] of Object.entries(stones)) board[Number(pos)] = entry;
+  return { ...state, board, completedMills: completeMillIds(board, state.engravings, boardOf(state.boardId)) };
+}
+
+/** Let the stones stand: each discard is an action, and every stone on the board stays one more. */
+function wait(state: GameState, actions: number): GameState {
+  for (let i = 0; i < actions; i++) {
+    const result = discardStone(state, 0);
+    expect(result.ok).toBe(true);
+    state = result.state;
+  }
+  return state;
+}
+
+describe('The Procession and tenure', () => {
+  const step = { lead: 5, follow: 4, to: 6 };
+
+  /** Follower red at 4, leader blue at 5, red at 13 and 21: the follower closes [5, 13, 21]. */
+  function line(relics: RelicId[], follower: Partial<Stone> = {}, leader: Partial<Stone> = { color: 'blue' }): GameState {
+    return wait(lay(run(['the-procession', ...relics]), {
+      4: stone({ id: 'f', ...follower }), 5: stone({ id: 'l', ...leader }),
+      13: stone({ id: 'r13' }), 21: stone({ id: 'r21' }),
+    }), 4);
+  }
+
+  function parts(state: GameState, through = 13) {
+    expect(processionSteps(state)).toContainEqual(step);
+    const preview = previewProcession(state, step);
+    const result = processionMove(state, step);
+    expect(result.ok).toBe(true);
+    expect(result.score).toEqual(preview);
+    expect(result.state.memory.tenure[5]).toBe(1);
+    const mill = result.score!.mills.find((entry) => boardOf('classic').mills[entry.millId].includes(through))!;
+    return { result, part: (id: string) => mill.parts.find((entry) => entry.stoneId === id)! };
+  }
+
+  it('gives the follower no Temple Step for the leader\'s stay on the point it just entered', () => {
+    const state = line(['ancient-foundation']);
+    expect(state.memory.tenure[5]).toBe(4);
+    const { part } = parts(state);
+    expect(part('f').position).toBe(5);
+    expect(part('f').notes.join('|')).not.toContain('Foundation');
+    expect(part('r13').notes).toContain('Foundation +24');
+    expect(part('r21').notes).toContain('Foundation +24');
+  });
+
+  it('gives the follower no Anchor for the leader\'s stay', () => {
+    const state = line([]);
+    const anchored = grantEngraving(state, 5, 'anchor');
+    const { part } = parts(anchored);
+    expect(part('f').notes.join('|')).not.toContain('Anchor');
+  });
+
+  it('grows an Amber follower by nothing for the leader\'s stay', () => {
+    const state = line([], { type: 'amber' });
+    const { result } = parts(state);
+    expect(result.score!.aftermath.amber).toEqual([{ stoneId: 'f', amount: 0, label: 'Amber' }]);
+  });
+
+  it('starts a Phantom follower\'s new ghost on its point as a plain slide would', () => {
+    // A red leader: the ghost at 4, the follower at 5 and the leader at 6 close [4, 5, 6] as well.
+    const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary' }, {});
+    const { result, part } = parts(state, 4);
+    expect(result.state.board[4]?.spectral).toBe(true);
+    expect(part('ghost-f-4').notes.join('|')).not.toContain('Foundation');
+    expect(part('f').notes.join('|')).not.toContain('Foundation');
+    expect(result.state.memory.tenure[4]).toBe(1);
+    const slide = moveStone(state, 4, 3);
+    expect(slide.ok).toBe(true);
+    expect(slide.state.memory.tenure[4]).toBe(1);
+  });
+});
+
+describe('A Trickster beside its Wormhole partner', () => {
+  function table(pair: number, stones: Record<number, Stone>): GameState {
+    const state = lay(run(), stones);
+    return { ...grantEngraving(grantEngraving(state, 1, 'wormhole'), pair, 'wormhole'), wormholes: [[1, pair]] };
+  }
+  const trickster = () => stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon' });
+
+  it('swaps with the stone on the neighboring end, as offered and previewed', () => {
+    const state = table(9, { 1: trickster(), 9: stone({ id: 'b', color: 'blue' }) });
+    expect(moveTargets(state, 1)).toContain(9);
+    const preview = previewMove(state, 1, 9);
+    const result = moveStone(state, 1, 9);
+    expect(result.ok).toBe(true);
+    expect(result.state.board[9]?.id).toBe('t');
+    expect(result.state.board[1]?.id).toBe('b');
+    expect(result.score).toEqual(preview);
+  });
+
+  it('still takes no stone through a Wormhole to a far end, and still slides to an empty one', () => {
+    const far = table(22, { 1: trickster(), 22: stone({ id: 'b', color: 'blue' }) });
+    expect(moveTargets(far, 1)).not.toContain(22);
+    expect(moveStone(far, 1, 22).ok).toBe(false);
+    const open = table(22, { 1: trickster() });
+    expect(moveTargets(open, 1)).toContain(22);
+    const slide = moveStone(open, 1, 22);
+    expect(slide.ok).toBe(true);
+    expect(slide.state.board[22]?.id).toBe('t');
+  });
+});
+
+describe('A Phantom leaving a colored point', () => {
+  const phantom = (color: Stone['color'] = 'red') => stone({ id: 'p', color, intrinsic: 'phantom', rarity: 'legendary' });
+
+  it('may slide off an Alternation point whatever the dial shows', () => {
+    let state = editMeasure(lay(run(), {}), (m) => ({ ...m, alternating: [1], steps: 0 }));
+    state = { ...state, hand: [phantom(), ...state.hand.slice(1)] };
+    const placed = placeStone(state, 0, 1);
+    expect(placed.ok).toBe(true);
+    for (const next of [placed.state, wait(placed.state, 1)]) {
+      expect(measureOf(next)!.steps % 3).not.toBe(0);
+      expect(moveEntryBlock(next, 1, 2)).toBeNull();
+      expect(moveTargets(next, 1)).toEqual(expect.arrayContaining([0, 2, 9]));
+      const slide = moveStone(next, 1, 2);
+      expect(slide.ok).toBe(true);
+      expect(slide.state.board[1]?.spectral).toBe(true);
+    }
+  });
+
+  it('may slide off a Color Lock of another color', () => {
+    const state = editMeasure(lay(run(), { 1: phantom() }), (m) => ({ ...m, locked: [{ pos: 1, color: 'blue' }] }));
+    expect(moveEntryBlock(state, 1, 2)).toBeNull();
+    expect(moveTargets(state, 1)).toEqual(expect.arrayContaining([0, 2, 9]));
+    expect(moveStone(state, 1, 2).ok).toBe(true);
+  });
+
+  it('still cannot slide along a Discord groove onto a point across from its own ghost', () => {
+    const state = editMeasure(lay(run(), { 1: phantom() }), (m) => ({ ...m, discord: [[1, 2]] }));
+    expect(moveEntryBlock(state, 1, 2)?.kind).toBe('discord');
+    expect(moveTargets(state, 1)).toEqual([0, 9]);
+  });
+
+  it('leaves the Trickster bound by the lock on the point its partner returns to', () => {
+    const state = editMeasure(lay(run(), {
+      1: stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon', color: 'blue' }), 9: stone({ id: 'r' }),
+    }), (m) => ({ ...m, locked: [{ pos: 1, color: 'blue' }] }));
+    expect(moveEntryBlock(state, 1, 9)?.kind).toBe('locked');
+    expect(moveTargets(state, 1)).not.toContain(9);
+    expect(moveStone(state, 1, 9).ok).toBe(false);
+  });
+});

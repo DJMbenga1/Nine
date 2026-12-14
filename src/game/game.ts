@@ -308,11 +308,11 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
   if (!stone) return null;
   const other = state.board[to];
   if (!other && !activeNature(state, stone, 'phantom')) return entryBlock(entryContext(state), stone, to, from);
-  // Discord must see both occupants after the move, including a new ghost.
+  // Discord must see both occupants after the move, including a new ghost. A ghost enters nothing:
+  // only the stone a Trickster swaps back must be allowed onto the point it returns to.
   const board = movedBoard(state, from, to);
   const ctx = entryContext(state, board);
-  const left = board[from];
-  return entryBlock(ctx, stone, to) ?? (left ? entryBlock(ctx, left, from) : null);
+  return entryBlock(ctx, stone, to) ?? (other ? entryBlock(ctx, other, from) : null);
 }
 
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
@@ -617,8 +617,8 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (stone.spectral) return fail(state, 'bound');
   if (state.board[to] && !canMove(state, from, to)) return fail(state, 'occupied');
   const gliding = glides(state, from).includes(to);
-  const tunnel = wormholeOf(state, from) === to;
-  if (tunnel && state.board[to]) return fail(state, 'occupied');
+  // A Wormhole takes a stone only to an empty end. A stone on a neighboring end is swapped as any neighbor is.
+  const tunnel = wormholeOf(state, from) === to && !state.board[to];
   if (!gliding && !tunnel && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
@@ -1918,12 +1918,21 @@ function convoyOf(state: GameState, step: ProcessionStep) {
   ];
 }
 
+/**
+ * How stones that slid together read to the scorer. Each has stood no earlier action on the point it
+ * entered, the follower on the leader's old point too, and a Phantom follower's ghost is new on its own.
+ */
+function convoyQuery(query: ScoreQuery, convoy: NonNullable<CommitOptions['convoy']>): Partial<ScoreQuery> {
+  const touched = new Set(convoy.flatMap((step) => [step.from, step.to]));
+  return { convoy, movedFrom: null, tenure: query.tenure?.map((stay, pos) => (touched.has(pos) ? 0 : stay)) };
+}
+
 /** What The Procession would score: both stones have moved before any line is read. */
 export function previewProcession(state: GameState, step: ProcessionStep): ActionScore | null {
   if (!processionSteps(state).some((entry) => entry.lead === step.lead && entry.follow === step.follow && entry.to === step.to)) return null;
   const board = processionBoard(state, step);
   const query = scoreQuery(state, board, 'move', (state.board[step.lead] as Stone).id, state.hand, step.to);
-  return evaluateTransition({ ...query, convoy: convoyOf(state, step), movedFrom: null });
+  return evaluateTransition({ ...query, ...convoyQuery(query, convoyOf(state, step)) });
 }
 
 /**
@@ -2184,7 +2193,7 @@ function commit(
     action,
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
     ...(options.forced ? { forced: options.forced } : {}),
-    ...(options.convoy ? { convoy: options.convoy, movedFrom: null } : {}),
+    ...(options.convoy ? convoyQuery(query, options.convoy) : {}),
     ...(options.previous ? { previousCompleted: options.previous } : {}),
   });
   const cost = options.cost ?? 1;
@@ -2302,7 +2311,7 @@ function commit(
   const risen = afterDraw(next);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
+  if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
   else if (motion.kind === 'pull' && motion.from != null && arrived != null) next = { ...next, memory: pulledTenure(next.memory, motion.from, arrived) };
   // Seals open, Fractures crack and The Vanishing closes points only after everything else resolved.
   let opened: ActionResult['opened'];
@@ -3209,12 +3218,13 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
   };
 }
 
-function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null, from?: number): RoundMemory {
+/** Each stone stays one action more, but one on a point the step entered or left has stood one: an arrival, a stone swapped back, a new ghost. */
+function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null, from?: number, partnerFrom?: number): RoundMemory {
   const tenure = memory.tenure.slice();
   while (tenure.length < board.length) tenure.push(0);
   for (let index = 0; index < board.length; index++) {
     if (!board[index]) tenure[index] = 0;
-    else if (index === arrived || index === from) tenure[index] = 1;
+    else if (index === arrived || index === from || index === partnerFrom) tenure[index] = 1;
     else tenure[index] += 1;
   }
   return { ...memory, tenure };
