@@ -62,7 +62,7 @@ function orrery(): string {
   const sky = back('orrery', `<rect width="${W}" height="${H}" fill="${INK.lapis}"/>
     ${stars(r, 320)}
     ${grid}
-    ${constellation(120, 200, 5, r)}${constellation(1300, 120, 4, r)}${constellation(1180, 620, 6, r)}${constellation(230, 700, 4, r)}
+    ${constellation(120, 200, 5, r)}${constellation(1300, 120, 4, r)}${constellation(1240, 250, 6, r)}${constellation(230, 700, 4, r)}
     <path d="${roughCircle(1380, 150, 200, r, 2, 40)}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.22"/>
     ${ribs}
     <rect x="0" y="${H - 40}" width="${W}" height="40" fill="${INK.lacquer}"/>`);
@@ -401,6 +401,7 @@ function orreryStage(): string {
     <g class="stage-rays">${rays}</g>
     <circle cx="${C.x}" cy="${C.y}" r="86" fill="${INK.lacquer}" stroke="${INK.gilt}" stroke-width="4"/>
     <circle cx="${C.x}" cy="${C.y}" r="77" fill="none" stroke="${INK.brass}" stroke-width="1.5"/>
+    ${skyByNumbers()}
     <rect x="${-FAR}" y="828" width="${SW + FAR * 2}" height="${72 + FAR}" fill="${INK.umber}"/>
     <path d="M${-FAR} 828 L${SW + FAR} 828" stroke="${INK.lacquer}" stroke-width="4"/>
     <path d="M${-FAR} 834 L${SW + FAR} 834" stroke="${INK.gilt}" stroke-width="1.5" opacity="0.5"/>`);
@@ -435,6 +436,7 @@ function automatonStage(): string {
   const crank = { x: right + 62, y: 560 };
   const lever = { x: M.x - 22, y: 650 };
   return stageSvg('automaton', `<defs><clipPath id="st-crest"><path d="${crestPts(6)}"/></clipPath><clipPath id="st-booth"><rect x="${booth.x}" y="${booth.y}" width="${booth.w}" height="${booth.h}"/></clipPath></defs>
+    ${tightrope()}
     <path d="${crestPts(0)}" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="6"/>
     <g clip-path="url(#st-crest)">${sunburst}</g>
     <rect x="${cx - 236}" y="66" width="472" height="56" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="4"/>
@@ -539,7 +541,8 @@ function seanceStage(): string {
     <path d="${hatch(P.x - P.rx, P.y - P.ry, P.rx * 2, P.ry * 2, 40, 9, r, 0.4)}" stroke="${INK.umber}" stroke-width="1" opacity="0.18" clip-path="url(#st-oval)"/>
     ${beads}
     <rect x="${P.x - 66}" y="${P.y + P.ry - 4}" width="132" height="24" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.5"/>
-    <text x="${P.x}" y="${P.y + P.ry + 13}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="13" letter-spacing="1" fill="${INK.lacquer}">The proprietor</text>`);
+    <text x="${P.x}" y="${P.y + P.ry + 13}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="13" letter-spacing="1" fill="${INK.lacquer}">The proprietor</text>
+    ${tambourine({ x: P.x, y: P.y + P.ry + 20 })}`);
 }
 
 /** The planchette, its window over the ware picked out: drawn about its window's middle. */
@@ -580,7 +583,221 @@ function grimoireStage(): string {
     ${[[772, 66], [1010, 66], [772, 304], [1010, 304]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}
     <path d="${vine}" fill="none" stroke="${INK.verdigris}" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M690 840 L690 896 L672 884 L654 896 L654 840 Z" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M748 840 L748 892 L730 880 L712 892 L712 840 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`);
+    <path d="M748 840 L748 892 L730 880 L712 892 L712 840 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>
+    ${drollery()}`);
+}
+
+/* ───────────── the rooms' oddities ───────────── */
+
+/*
+ * Each room keeps one thing it does not explain, drawn into its picture where the stand leaves the
+ * picture empty (a long card may stand in front of it, as cards do). In the orrery someone has been
+ * joining up the sky by its numbers and left the pencil where they stopped; finished, the figure is his
+ * hat. Over the Magus's shoulder a slack rope is strung across the tent, and a pair of buttoned boots
+ * stands on it. In the séance a tambourine hangs in the air on a thread anyone can see, and the thread
+ * runs up behind the card to the proprietor's own portrait. In the book's margin a hare is rolling a coin
+ * off the bottom of the price list, toward the gutter.
+ */
+
+/** A hat, by numbers: the crown and the brim's far side joined in pencil; the rest of the brim and the feather still to do. */
+function skyByNumbers(): string {
+  const r = rand(29);
+  const o = { x: 1062, y: 630 };
+  // Each star, with the way its number stands off it (degrees, 0 to the right, 90 below).
+  const dots: [number, number, number][] = [
+    [76, 120, 180], [84, 14, -135], [140, 32, -90], [198, 18, -60], [204, 120, -150], [272, 128, 45],
+    [206, 154, 90], [70, 154, 90], [6, 132, 180], [64, 100, 160], [14, -10, -135], [60, 62, 180],
+  ];
+  const P = dots.map(([x, y, a]) => ({ x: o.x + x, y: o.y + y, a: (a * Math.PI) / 180 }));
+  const joined = 6;
+  let line = '';
+  for (let i = 1; i < joined; i++) line += roughLine(P[i - 1].x, P[i - 1].y, P[i].x, P[i].y, r, 0.8);
+  const stars = P.map((p) => `<circle cx="${n1(p.x)}" cy="${n1(p.y)}" r="3.1" fill="${INK.gilt}"/>`).join('');
+  const numbers = P.map((p, i) => `<text x="${n1(p.x + Math.cos(p.a) * 13)}" y="${n1(p.y + Math.sin(p.a) * 13 + 4.5)}">${i + 1}</text>`).join('');
+  // The pencil, left lying against the sky where it stopped: its point on the sixth star.
+  const tip = P[joined - 1];
+  const pencil = `<g transform="translate(${n1(tip.x + 2)} ${n1(tip.y - 3)}) rotate(-58)">
+      <path d="M19 -4.6 L96 -4.6 L96 4.6 L19 4.6 Z" fill="${INK.oxblood}"/>
+      <path d="M21 -1.2 L95 -1.2" stroke="${INK.lacquer}" stroke-width="1" opacity="0.45"/>
+      <path d="M21 -3.2 L95 -3.2" stroke="${INK.bone}" stroke-width="1" opacity="0.35"/>
+      <path d="M30 2.4 L52 2.4" stroke="${INK.gilt}" stroke-width="1.1" opacity="0.8"/>
+      <path d="M2.5 -0.7 L19 -4.6 L19 4.6 L2.5 0.7 Z" fill="${INK.bone}"/>
+      <path d="M19 -4.6 q-2 1.5 0 3 q-2 1.5 0 3 q-2 1.6 0 3.2" fill="none" stroke="${INK.vellum}" stroke-width="1"/>
+      <path d="M0 0 L6.5 -1.6 L6.5 1.6 Z" fill="${INK.lacquer}"/>
+      <path d="M96 -4.6 L106 -4.6 L106 4.6 L96 4.6 Z" fill="${INK.brass}"/>
+      <path d="M99 -4.6 L99 4.6 M103 -4.6 L103 4.6" stroke="${INK.lacquer}" stroke-width="0.9" opacity="0.6"/>
+      <path d="M106 -4.6 L111 -4.6 Q114 -4.6 114 0 Q114 4.6 111 4.6 L106 4.6 Z" fill="${INK.vellum}"/>
+      <path d="M0 0 L19 -4.6 L106 -4.6 L111 -4.6 Q114 -4.6 114 0 Q114 4.6 111 4.6 L19 4.6 Z" fill="none" stroke="${INK.lacquer}" stroke-width="1.3" stroke-linejoin="round"/>
+    </g>`;
+  return `<g class="stage-odd">
+    <path d="${line}" fill="none" stroke="${INK.bone}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+    ${stars}
+    <g font-family="Bodoni Moda, serif" font-size="13" text-anchor="middle" fill="${INK.bone}" opacity="0.9">${numbers}</g>
+    ${pencil}</g>`;
+}
+
+/** A length of rope from one point to another, with its lay ticked across it. */
+function rope(x0: number, y0: number, x1: number, y1: number): string {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const ux = (x1 - x0) / len;
+  const uy = (y1 - y0) / len;
+  let lay = '';
+  for (let s = 4; s < len - 2; s += 6.5) {
+    const x = x0 + ux * s;
+    const y = y0 + uy * s;
+    lay += `M${n1(x - ux * 2 - uy * 2.2)} ${n1(y - uy * 2 + ux * 2.2)}L${n1(x + ux * 2 + uy * 2.2)} ${n1(y + uy * 2 - ux * 2.2)}`;
+  }
+  const d = `M${n1(x0)} ${n1(y0)}L${n1(x1)} ${n1(y1)}`;
+  return `<path d="${d}" stroke="${INK.lacquer}" stroke-width="6.5" stroke-linecap="round"/><path d="${d}" stroke="${INK.vellum}" stroke-width="3.6"/><path d="${lay}" stroke="${INK.umber}" stroke-width="1.1"/>`;
+}
+
+/** A performer's buttoned boot in white kid, side on and facing right, its heel at the origin and its sole on y 0. */
+function boot(): string {
+  const upper = 'M0 -5 C-1.5 -16 -2 -30 0 -43 L14 -43 C14 -34 15 -27 17.5 -21 C23 -15.5 30 -12.5 35 -10.5 C39.5 -9 41 -5 38.5 -2.2 L9 -2.2 L9 -5 Z';
+  const buttons = [0, 1, 2, 3, 4].map((i) => `<circle cx="${n1(11.6 + i * 0.9)}" cy="${n1(-38.5 + i * 4.3)}" r="1.3" fill="${INK.lacquer}"/>`).join('');
+  return `<path d="M0 0 L9 0 L9 -5.5 L0 -5.5 Z" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1.2"/>
+    <path d="M9 -0.6 L35 -0.6 Q40 -0.6 40 -3.4 L38.5 -2.4 L9 -2.4 Z" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
+    <path d="${upper}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M2.2 -40 C0.8 -30 1 -17 2.6 -7.5" fill="none" stroke="${INK.vellum}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M19 -18 C24 -13.6 29.5 -11.4 34 -9.2 C36.5 -8 37.5 -5.6 36.5 -3.6" fill="none" stroke="${INK.vellum}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M24 -14.5 C26 -12 26.5 -8 26 -3.5" fill="none" stroke="${INK.umber}" stroke-width="0.9" opacity="0.7"/>
+    <path d="M0.4 -43 Q7 -40.5 13.8 -43 Q7 -45.4 0.4 -43 Z" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
+    <path d="M0.5 -43 q-4 -1 -4 -6 q0.5 -2.5 3 -1.6" fill="none" stroke="${INK.lacquer}" stroke-width="1.6"/>
+    ${buttons}`;
+}
+
+/** The slack rope across the tent's corner, its far end off past the picture, and the boots standing on it. */
+function tightrope(): string {
+  const left = { x: 930, y: 420 };
+  const at = { x: 1186, y: 464 };
+  const right = { x: 1800, y: 412 };
+  const tilt = (a: { x: number; y: number }, b: { x: number; y: number }) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  const back = tilt(left, at);
+  const front = tilt(at, right);
+  const on = (x: number, a: { x: number; y: number }, b: { x: number; y: number }) => a.y + ((x - a.x) * (b.y - a.y)) / (b.x - a.x);
+  const heel1 = 1148;
+  const heel2 = 1184;
+  return `<g class="stage-odd">
+    ${rope(left.x, left.y, at.x, at.y)}${rope(at.x, at.y, right.x, right.y)}
+    <g transform="translate(${heel1} ${n1(on(heel1, left, at) - 2.4)}) rotate(${n1(back)})">${boot()}</g>
+    <g transform="translate(${heel2} ${n1(on(heel2, at, right) - 2.4)}) rotate(${n1(front)})">${boot()}</g></g>`;
+}
+
+/** Monotone-chain hull of a cloud of points, for an outline of a thing seen at a slant. */
+function hull(points: { x: number; y: number }[]): { x: number; y: number }[] {
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: { x: number; y: number }[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: { x: number; y: number }[] = [];
+  for (const p of [...pts].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+const pathOf = (pts: { x: number; y: number }[]) => `M${pts.map((p) => `${n1(p.x)} ${n1(p.y)}`).join('L')}Z`;
+
+/** The tambourine in the air, jingling, and the thread it hangs by, up to the bottom of his portrait. */
+function tambourine(from: { x: number; y: number }): string {
+  const c = { x: from.x, y: 656 };
+  const rx = 44;
+  const ry = 27;
+  const turn = (-18 * Math.PI) / 180;
+  const D = { x: 3.5, y: 11 };
+  const at = (t: number, dx = 0, dy = 0) => {
+    const x = Math.cos(t) * rx;
+    const y = Math.sin(t) * ry;
+    return { x: c.x + x * Math.cos(turn) - y * Math.sin(turn) + dx, y: c.y + x * Math.sin(turn) + y * Math.cos(turn) + dy };
+  };
+  const rim = Array.from({ length: 72 }, (_, i) => at((i / 72) * Math.PI * 2));
+  const shell = hull([...rim, ...rim.map((p) => ({ x: p.x + D.x, y: p.y + D.y }))]);
+  const shadow = shell.map((p) => ({ x: p.x + 15, y: p.y + 17 }));
+  // Where the shell shows below the head, five pairs of jingles in their slots.
+  const jingles = [0.12, 0.3, 0.48, 0.66, 0.84].map((k) => {
+    const t = (k + 0.04) * Math.PI;
+    const p = at(t, D.x * 0.55, D.y * 0.55);
+    const q = at(t + 0.01);
+    const p0 = at(t);
+    const ang = (Math.atan2(q.y - p0.y, q.x - p0.x) * 180) / Math.PI;
+    return `<g transform="translate(${n1(p.x)} ${n1(p.y)}) rotate(${n1(ang)})"><rect x="-6.5" y="-3.4" width="13" height="6.8" rx="1.5" fill="${INK.lacquer}"/><ellipse cx="0" cy="0" rx="5.4" ry="3.6" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.9"/><ellipse cx="-1.2" cy="-1" rx="2" ry="1" fill="${INK.gilt}"/></g>`;
+  }).join('');
+  const top = rim.reduce((a, b) => (b.y < a.y ? b : a));
+  const low = shell.reduce((a, b) => (b.y > a.y ? b : a));
+  const ribbon = (dx: number, tone: string, sway: number) => `<path d="M${n1(low.x + dx - 3)} ${n1(low.y - 3)} c${sway} 14 ${-sway} 28 ${sway * 0.7} 46 l2 6 l3 -5 l3 3 c${-sway * 0.9} -16 ${sway} -32 ${-sway * 0.3} -48 Z" fill="${tone}" stroke="${INK.lacquer}" stroke-width="1.1"/>`;
+  const shake = [-1, 1].map((s) => {
+    const x = c.x + s * 60;
+    return `<path d="M${x} ${c.y - 14} q${s * 6} 8 0 16 M${x + s * 8} ${c.y - 20} q${s * 8} 12 0 26" fill="none" stroke="${INK.bone}" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>`;
+  }).join('');
+  return `<g class="stage-odd">
+    <path d="M${n1(from.x)} ${n1(from.y)} L${n1(top.x)} ${n1(top.y)}" stroke="${INK.bone}" stroke-width="1.2" opacity="0.85"/>
+    <path d="${pathOf(shadow)}" fill="${INK.lacquer}" opacity="0.35"/>
+    ${ribbon(-6, INK.oxblood, 5)}${ribbon(6, INK.lapis, -4)}
+    <path d="${pathOf(shell)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="${pathOf(rim.map((p) => ({ x: p.x + D.x * 0.55, y: p.y + D.y * 0.55 })))}" fill="none" stroke="${INK.gilt}" stroke-width="1.1" opacity="0.75"/>
+    ${jingles}
+    <path d="${pathOf(rim)}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <ellipse cx="${n1(c.x + 2)}" cy="${n1(c.y + 1)}" rx="20" ry="11" transform="rotate(-18 ${n1(c.x + 2)} ${n1(c.y + 1)})" fill="${INK.umber}" opacity="0.16"/>
+    <path d="${pathOf(rim.map((p) => ({ x: c.x + (p.x - c.x) * 0.86, y: c.y + (p.y - c.y) * 0.86 })))}" fill="none" stroke="${INK.umber}" stroke-width="1" opacity="0.4"/>
+    <circle cx="${n1(top.x)}" cy="${n1(top.y)}" r="1.8" fill="${INK.bone}"/>
+    ${shake}</g>`;
+}
+
+/** A drollery at the foot of the price list: a hare on the margin's vine, rolling a coin off like a hoop. */
+function drollery(): string {
+  const r = rand(41);
+  const y = 786;
+  const x0 = 132;
+  const x1 = 652;
+  // The vine: a stem in gentle waves, leaves and gilt bezants along it, a curl at each end.
+  let stem = `M${x0} ${y}`;
+  let leaves = '';
+  for (let x = x0, i = 0; x < x1; x += 40, i++) {
+    const s = i % 2 ? 1 : -1;
+    stem += ` C${x + 13} ${n1(y + s * 4)} ${x + 27} ${n1(y + s * 4)} ${x + 40} ${y}`;
+    if (x + 40 < x1 && (x < 300 || x > 480)) {
+      const lx = x + 20;
+      const ly = y + s * 3;
+      const tone = [INK.verdigris, INK.oxblood, INK.lapis][i % 3];
+      leaves += `<path d="M${lx} ${n1(ly)} q${-6 + jit(r)} ${-s * 9} ${2} ${-s * 15} q${7} ${s * 6} ${-2} ${s * 15} Z" fill="${tone}" stroke="${INK.lacquer}" stroke-width="0.9"/>`;
+      leaves += `<circle cx="${lx + 12}" cy="${n1(ly - s * 9)}" r="2.3" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.8"/>`;
+    }
+  }
+  const curl = (x: number, s: number) => `M${x} ${y} c${s * -8} 0 ${s * -14} -6 ${s * -12} -12 c${s * 2} -5 ${s * 9} -5 ${s * 9} 1 c0 4 ${s * -5} 5 ${s * -6} 2`;
+  // The hare, upright and running, the coin bowling on ahead of its stick.
+  const h = { x: 360, y: y - 1 };
+  const coin = { x: h.x + 74, y: y - 24 };
+  const spin = 24;
+  const sq = (k: number) => `M${-k} ${-k}H${k}V${k}H${-k}Z`;
+  const coinArt = `<g transform="translate(${coin.x} ${coin.y}) rotate(${spin})">
+      <circle r="23" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1.8"/>
+      <circle r="19.5" fill="none" stroke="${INK.brass}" stroke-width="1.2"/>
+      <path d="${sq(11)}${sq(7.3)}${sq(3.6)}M0 -11V-3.6M0 3.6V11M-11 0H-3.6M3.6 0H11" fill="none" stroke="${INK.brass}" stroke-width="1.3"/>
+      <path d="M-14 -11 q6 -6 14 -7" fill="none" stroke="${INK.bone}" stroke-width="1.6" opacity="0.7"/></g>`;
+  const hare = `<g transform="translate(${h.x} ${h.y})">
+      <path d="M-2 -30 C-10 -24 -15 -16 -17 -9 C-23 -6 -33 -3 -40 -2 C-41 0 -34 0.5 -16 -0.5 C-9 -6 -3 -14 6 -22 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M20 -86 C14 -98 5 -112 1 -123 C6 -124.5 13 -114 25 -90 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.5"/>
+      <path d="M16 -95 C11 -104 6 -113 3.5 -119" fill="none" stroke="${INK.oxblood}" stroke-width="2" opacity="0.55"/>
+      <circle cx="-10" cy="-37" r="6.5" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.4"/>
+      <path d="M4 -26 C-8 -26 -14 -36 -12 -48 C-10 -60 0 -69 12 -72 C14 -80 17 -88 26 -90 C32 -91 36 -86 39 -81 C41.5 -79 40.5 -75.5 37 -75 C33 -72 28 -71 24 -70 C26 -62 24 -46 18 -34 C14 -28 10 -26 4 -26 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M22 -66 C22 -56 20 -45 15 -35 C12 -31 8 -29 4 -29" fill="none" stroke="${INK.bone}" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+      <path d="M-9 -44 C-8 -54 -2 -62 8 -66 M-6 -38 C-5 -46 -1 -52 4 -56" fill="none" stroke="${INK.umber}" stroke-width="1" opacity="0.6"/>
+      <path d="M24 -88 C22 -102 17 -118 13 -128 C19.5 -128.5 25 -112 30 -90 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.5"/>
+      <path d="M24 -96 C22 -106 19 -116 16 -123" fill="none" stroke="${INK.oxblood}" stroke-width="2.2" opacity="0.55"/>
+      <circle cx="29" cy="-82" r="2.3" fill="${INK.lacquer}"/><circle cx="29.7" cy="-82.7" r="0.7" fill="${INK.bone}"/>
+      <path d="M37.5 -78 l2.5 -0.5 M36 -75.5 q-2 2 -5 1.5" fill="none" stroke="${INK.lacquer}" stroke-width="1.1"/>
+      <path d="M39 -77 l9 -3 M39 -76 l9 1" fill="none" stroke="${INK.lacquer}" stroke-width="0.6" opacity="0.7"/>
+      <path d="M33 -60 L${coin.x - h.x - 17} ${coin.y - h.y - 14}" stroke="${INK.umber}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M17 -64 C25 -62 33 -59 39 -55 C41.5 -51 38 -49 35.5 -50.5 C29 -53 22 -55 15 -57 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M2 -38 C14 -39 20 -29 17 -19 C15 -13 13 -9 13 -5.5 C19 -4.5 30 -3.5 37 -1.5 C38.5 0.5 34 1 11 1 C7 -2 7 -8 8.5 -14 C2 -18 -4 -26 2 -38 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M6 -33 C11 -30 13 -25 12.5 -20" fill="none" stroke="${INK.umber}" stroke-width="1" opacity="0.6"/></g>`;
+  return `<g class="stage-odd">
+    <path d="${stem}${curl(x0, -1)}${curl(x1, 1)}" fill="none" stroke="${INK.verdigris}" stroke-width="2.2" stroke-linecap="round"/>
+    ${leaves}${hare}${coinArt}</g>`;
 }
 
 /** The picture a room is set out on, on a wide window (nothing for the laboratory, which is drawn about him). */

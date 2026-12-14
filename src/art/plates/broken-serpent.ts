@@ -168,7 +168,7 @@ function serpent(r: Rand, accent: string): { halo: string; body: string } {
   const total = step * (N - 1);
   let out = '';
 
-  // The body's shape, for its paper and its colour.
+  // The body's shape, for its paper and its color.
   const left: Pt[] = [];
   const right: Pt[] = [];
   for (let i = 0; i < N; i += 3) {
@@ -272,7 +272,7 @@ function serpent(r: Rand, accent: string): { halo: string; body: string } {
 
 /**
  * A serpent's head in profile, from the back of the skull to the nose. `proud` has turned away with
- * its nose in the air and its eye half shut; `abashed` hangs, looks at the ground and colours.
+ * its nose in the air and its eye half shut; `abashed` hangs, looks at the ground and colors.
  * `mirror` turns it to face the other way along the same line.
  */
 function head(b: Pt, dirDeg: number, len: number, mood: 'proud' | 'abashed', accent: string, r: Rand, mirror = false): { halo: string; art: string } {
@@ -382,7 +382,7 @@ function head(b: Pt, dirDeg: number, len: number, mood: 'proud' | 'abashed', acc
     const [a0, a1] = sweep(180, 360);
     out += lid(a0, a1, [L(eyeAt.x + 0.11, eyeAt.y + 0.012), L(eyeAt.x - 0.11, eyeAt.y - 0.028)]);
     out += solid(pen([L(0.37, -0.28), L(0.5, -0.31), L(0.63, -0.37)], len * 0.06, { profile: SWELL, min: 0.4, r }));
-    // A little colour in the cheek, cut in three strokes.
+    // A little color in the cheek, cut in three strokes.
     let blush = '';
     for (let k = 0; k < 3; k++) {
       const a = L(0.56 + k * 0.08, 0.0);
@@ -428,7 +428,7 @@ const SIGNS: Glyph[] = [
   { w: 0.7, s: [{ pts: [pt(0.55, 0.04), pt(0.18, 0.18), pt(0.1, 0.5), pt(0.18, 0.82), pt(0.55, 0.96)], w: 0.15 }, { pts: [pt(0.55, 0.04), pt(0.36, 0.26), pt(0.32, 0.5), pt(0.36, 0.74), pt(0.55, 0.96)], w: 0.06 }] },
 ];
 
-/** Lays a glyph on the band, centred on `deg`, `h` tall; `flip` sets it upright for the lower half. */
+/** Lays a glyph on the band, centered on `deg`, `h` tall; `flip` sets it upright for the lower half. */
 function glyph(gl: Glyph, deg: number, h: number, flip: boolean, r: Rand): string {
   const map = (q: Pt): Pt => {
     const along = (((q.x - gl.w / 2) * h) / R_MID) * (180 / Math.PI);

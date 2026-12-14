@@ -19,7 +19,7 @@ const RAD = Math.PI / 180;
 const ITALIC = 'font-family="IM Fell English, serif" font-style="italic"';
 
 /* ───────────── the hand's own frame ─────────────
- * Palm centre at the origin, fingers toward -y, thumb toward -x: a left hand, palm up, seen from above. */
+ * Palm center at the origin, fingers toward -y, thumb toward -x: a left hand, palm up, seen from above. */
 const O = pt(80, 117);
 const TILT = -4;
 const K = 1.16;
@@ -280,7 +280,7 @@ export const plate: PlateDef | null = {
     const sr = STONE_R * K;
     const D = XP(D_AT);
 
-    // D's colour first, under the ink: a thin wash, a little out of register.
+    // D's color first, under the ink: a thin wash, a little out of register.
     out += `<circle cx="${n2(D.x - 0.5)}" cy="${n2(D.y + 0.4)}" r="${n2(sr + 0.5)}" fill="${accent}" opacity="0.55"/>`;
 
     // ── The hand's shape, on the plate.

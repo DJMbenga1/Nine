@@ -7,7 +7,7 @@ import { IMG, IMG_B, IMG_R, PRINT, type PlateDef } from './frame';
 /**
  * The Tarnish. An armillary sphere on its turned stand, polished for company and drawn with love:
  * every ring in its place, the scales cut fine, the hour circle at the pole with its pointer. The left
- * half still shines. Across the right half a dark crosshatch has spread like a mould, its edge ragged
+ * half still shines. Across the right half a dark crosshatch has spread like a mold, its edge ragged
  * and still advancing, and the graduations under it can no longer be read. The polishing cloth has been
  * let fall over the edge of the table, clean: nothing came off on it. The spectacles on the table show
  * the instrument small and far away. And the tarnish has gone off the brass onto the table, where it has
@@ -20,7 +20,7 @@ const EL = 27 * DEG;
 const SE = Math.sin(EL);
 const CE = Math.cos(EL);
 const AZ = 30 * DEG;
-/** Where the centre of the sphere falls on the plate. */
+/** Where the center of the sphere falls on the plate. */
 const CX = 92;
 const CY = 76;
 const PAPER = INK.bone;
@@ -215,7 +215,7 @@ function faceAt(g: Ring, th: number): V3 {
 
 /* ───────────── the stand ───────────── */
 
-const YT = -80; // the table top, below the sphere's centre
+const YT = -80; // the table top, below the sphere's center
 /** The turned stand's radius at height y: socket, collar, knop, bead, vase, collar, stepped foot. */
 function rho(y: number): number {
   if (y > -42.6 || y < YT) return 0;
@@ -300,7 +300,7 @@ function thinPoly(pts: Pt[], tol = 0.07): string {
   return d;
 }
 
-/** The points of a polyline that a straight run between its neighbours would not pass within `tol` of. */
+/** The points of a polyline that a straight run between its neighbors would not pass within `tol` of. */
 function thinPts(pts: Pt[], tol: number): Pt[] {
   if (pts.length < 3) return pts;
   const keep: Pt[] = [pts[0]];
@@ -364,7 +364,7 @@ export const plate: PlateDef | null = {
       }
       return t;
     };
-    // Pits: little places where the mould has not yet closed over the metal.
+    // Pits: little places where the mold has not yet closed over the metal.
     const pit = (x: number, y: number) => nzC(x * 1.7 + 40, y * 1.7) > 0.76;
 
     // ── The wall: upright lines, bare about the instrument, closing toward the corners and darker on
@@ -403,7 +403,7 @@ export const plate: PlateDef | null = {
     }
     out += wall.print();
 
-    // ── The table: its top in level rows opening toward the viewer, a moulded edge, the apron, and the
+    // ── The table: its top in level rows opening toward the viewer, a molded edge, the apron, and the
     // dark under it. The stand's shadow falls back and to the right.
     const tableAt = (sx: number, sy: number): V3 => [sx - CX, YT, (YT * CE - (CY - sy)) / SE];
     const standShadow = (p: V3) => {
@@ -478,7 +478,7 @@ export const plate: PlateDef | null = {
     out += toneRows(rowsBetween(yBack + 0.6, yFront - 0.4, 1.12, 1.95, sub(r)), IMG.x - 1, IMG_R + 1, topTone, { r: sub(r), step: 0.9, wave: 0.12 });
     // The stand's shadow, deepened with a second set of strokes laid along it.
     out += toneLines([CX - 12, yBack, 62, yFront - yBack - 8], -17, 0.92, (x, y) => (y > yBack + 0.8 && !inStand(x, y) && standShadow(tableAt(x, y)) ? 0.62 : 0), { r: sub(r), step: 0.6, max: 0.5, wave: 0.05 });
-    // The back edge where the top meets the wall, and the front edge, moulded.
+    // The back edge where the top meets the wall, and the front edge, molded.
     out += lines(`M${IMG.x - 1} ${n2(yBack)}H${IMG_R + 1}`, 0.5);
     out += lines(`M${IMG.x - 1} ${n2(yFront)}H${IMG_R + 1}`, 1.25, PRINT);
     out += toneRows(rowsBetween(yFront + 1.4, yFront + 5.2, 0.62, 0.62), IMG.x - 1, IMG_R + 1, (x, y) => 0.25 + 0.6 * smooth(yFront + 1.5, yFront + 5, y), { r: sub(r), step: 0.9 });
@@ -665,7 +665,7 @@ export const plate: PlateDef | null = {
       out += `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="0.9" fill="${PRINT}"/>`;
     }
 
-    // The globe at the centre, shaded round, with its own equator.
+    // The globe at the center, shaded round, with its own equator.
     const globe = RINGS[11];
     const gTone = (x: number, y: number) => {
       const dx = (x - CX) / globe.r;
@@ -712,7 +712,7 @@ export const plate: PlateDef | null = {
     out += `<g font-family="IM Fell English, serif" font-size="2.3" fill="${PRINT}">${nums}</g>`;
 
     // ── The tarnish itself, on the brass: the lines along each ring have already darkened with it; a
-    // second set crosses them and a third crosses again where it is worst, mottled like a mould, with
+    // second set crosses them and a third crosses again where it is worst, mottled like a mold, with
     // pits where the metal still shows.
     const tTone = (k: number) => (x: number, y: number) => {
       if (tarn(x, y, -12) < 0.04 || pit(x, y)) return 0;

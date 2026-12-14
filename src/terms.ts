@@ -124,7 +124,7 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Relics and the device',
     terms: [
-      { term: 'Relic', means: 'A medallion that hangs on the rack beside the board. It acts for the rest of the Attempt.' },
+      { term: 'Relic', means: 'An object pinned to the rack beside the board. It acts for the rest of the Attempt.' },
       { term: 'Gain a relic', means: 'Start the Attempt with it, buy it in the Workshop, or be given it by another relic. Some relics change one of your stones when you gain them.' },
       { term: 'Device', means: 'The instrument you choose with your board. It stands beside the board for the whole Attempt.' },
     ],

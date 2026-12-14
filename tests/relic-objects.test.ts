@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { relicMedallion } from '../src/art';
+import { fetchRelicArt } from '../src/art/sigils';
 import { RELIC_DRAWINGS, relicObject } from '../src/art/relics';
 import { INK } from '../src/art/palette';
 import { RELIC_IDS } from '../src/game/defs';
 import type { RelicId } from '../src/game/types';
 
 const drawn = RELIC_IDS.filter((id) => RELIC_DRAWINGS[id]) as RelicId[];
+
+describe('the relics\' drawings, which follow the game', () => {
+  it('keep a relic\'s place until they arrive, and are then drawn in it', async () => {
+    expect(relicMedallion('ouroboros', 4)).toBe('<i data-relic-wait="ouroboros" data-relic-seed="4" hidden></i>');
+    await fetchRelicArt();
+    expect(relicMedallion('ouroboros', 4)).toContain('data-relic-art="ouroboros"');
+  });
+});
 const inks = new Set(Object.values(INK).map((hex) => hex.toLowerCase()));
 
 describe('relics drawn as objects', () => {
@@ -47,7 +56,8 @@ describe('relics drawn as objects', () => {
     }
   });
 
-  it('a seed only tilts it', () => {
+  it('a seed only tilts it', async () => {
+    await fetchRelicArt();
     const [id] = drawn;
     expect(relicMedallion(id, 3)).toMatch(/rotate\(-?\d/);
     expect(relicMedallion(id)).toContain('rotate(0 32 32)');

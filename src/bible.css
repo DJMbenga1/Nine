@@ -264,6 +264,9 @@ div.plate {
 .book-small svg { display: block; width: 100%; height: auto; overflow: visible; }
 .book-small figcaption, .book-head figcaption { margin-top: 4px; font-style: italic; font-size: 14px; line-height: 1.3; color: var(--umber); }
 .book-head { margin: 16px auto 0; max-width: 700px; }
+.book-study { margin: 16px 0 0; }
+.book-study-stage { position: relative; aspect-ratio: 1600 / 900; overflow: hidden; background: var(--lacquer); box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }
+.book-study figcaption { margin-top: 6px; font-style: italic; font-size: 14px; line-height: 1.3; color: var(--umber); }
 .book-head svg { display: block; width: 100%; height: auto; overflow: visible; }
 .book-margins { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 28px; align-items: start; margin: 14px 0 6px; }
 .book-margins .margin.keeper { position: relative; }

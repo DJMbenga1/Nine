@@ -12,6 +12,8 @@ import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { fetchPlates } from './art/plates/shelf';
+import { fetchCodexArt } from './art/codex/shelf';
+import { fetchRelicArt } from './art/sigils';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
@@ -1306,8 +1308,12 @@ if (session.debug) {
   };
 }
 paint();
+// The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
+if (LOOK_NEW) void fetchRelicArt();
 // The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them.
 if (LOOK_NEW) void fetchPlates().then(() => paint());
+// So do the pictures in the books, each filled in where its place was kept.
+if (LOOK_NEW) void fetchCodexArt();
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;

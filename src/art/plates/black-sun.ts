@@ -44,7 +44,7 @@ export const plate: PlateDef | null = {
   draw(r: Rand, accent: string) {
     let out = '';
 
-    // The corona's colour goes on first, laid by hand in strokes outward from the disc.
+    // The corona's color goes on first, laid by hand in strokes outward from the disc.
     let wash = '';
     for (let i = 0; i < 46; i++) {
       const a = (i / 46) * 360 + jit(r) * 3;

@@ -6,7 +6,7 @@ import { IMG, IMG_B, IMG_R, type PlateDef } from './frame';
 
 /**
  * The Unison. A valley drawn from a height, as a demonstration. Three springs rise in three places,
- * each at the foot of a marker stone painted with its colour: one in a wood, one among rocks, one in
+ * each at the foot of a marker stone painted with its color: one in a wood, one among rocks, one in
  * a meadow. Their streams come down by three different ways into a cistern, which is the board built
  * in stone and sunk in three steps, and the water leaves it by the fourth side in a single stream,
  * gray, to a mill. Every other water in the valley wanders. That one runs as if it had been ruled.
@@ -141,7 +141,7 @@ const TREES: readonly (readonly [number, number, number, number?])[] = [
 const BOULDERS: readonly (readonly [number, number, number])[] = [
   [58, 80, 4.2], [70, 84, 3.8], [57, 89, 3.4], [69.5, 93, 4.4], [56, 98.5, 3.8], [69, 103, 3.0], [54.5, 106, 3.4], [67, 108.5, 2.6], [75, 96, 2.6], [51, 94, 2.4], [62.5, 76, 3.2],
 ];
-/** The springs, each at the foot of its stone, and the stone's colour. */
+/** The springs, each at the foot of its stone, and the stone's color. */
 const SPRINGS = [
   { at: WOOD_RUN[0], ink: STONE_INK.red },
   { at: ROCK_RUN[0], ink: STONE_INK.blue },
@@ -186,7 +186,7 @@ class Graver {
   }
 }
 
-/** Drop points lying within `tol` of the line between their neighbours. */
+/** Drop points lying within `tol` of the line between their neighbors. */
 function simplify(pts: Pt[], tol: number): Pt[] {
   if (pts.length <= 2) return pts;
   const out: Pt[] = [pts[0]];
@@ -339,7 +339,7 @@ export const plate: PlateDef | null = {
   draw(r: Rand, accent: string) {
     let out = '';
 
-    // ── The colour first, under the ink: the ruled stream, gray.
+    // ── The color first, under the ink: the ruled stream, gray.
     out += `<path d="${poly([M(-0.8, -DW - 0.3), M(RUN, -DW - 0.3), M(RUN, DW + 0.2), M(-0.8, DW + 0.2)], true)}" fill="${accent}" opacity="0.55"/>`;
 
     // ── The land, in level lines lifted over the hills, the near ground hiding what is behind it, so

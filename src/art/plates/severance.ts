@@ -471,7 +471,7 @@ export const plate: PlateDef | null = {
     const touch = (ps: readonly Pt[]) => ps.map((p) => `M${xy(p)}h0.01`).join('');
     out += dots(touch(runs.map((b) => b.c)), 1.7, PAPER) + dots(touch([...smalls.map((b) => b.c), ...falling]), 3.1, PAPER);
     out += dots(touch(drops.filter((d) => !d.big).map((d) => d.c)), 3.9, PAPER) + dots(touch(drops.filter((d) => d.big).map((d) => d.c)), 7.4, PAPER);
-    // The colour, laid by hand on the drops only.
+    // The color, laid by hand on the drops only.
     let wash = '';
     for (const d of drops) wash += disc(d.c.x + 0.2, d.c.y + 0.15, d.rr * (d.big ? 1.04 : 0.95));
     for (const b of smalls) wash += disc(b.c.x + 0.1, b.c.y + 0.1, b.rr * 0.95);

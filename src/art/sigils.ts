@@ -4,7 +4,7 @@ import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId,
 import { INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
-import { hasRelicObject, relicObject } from './relics';
+import { fetchRelicBook, relicBook, relicBookFailed } from './relics/shelf';
 
 /**
  * Sigils. One geometric grammar, drawn on a 24-unit square:
@@ -345,8 +345,15 @@ function mount(rarity: Rarity): string {
 }
 
 export function relicMedallion(id: RelicId, seed = 0): string {
-  // The new look draws each relic as the object it is; the medallion stays for the old look.
-  if (LOOK_NEW && hasRelicObject(id)) return relicObject(id, seed);
+  // The new look draws each relic as the object it is; the medallion stays for the old look. The
+  // drawings follow the game in a chunk of their own (relics/shelf.ts): until they arrive an empty
+  // mark keeps the relic's place, and fetchRelicArt fills it where it stands. Should they never
+  // arrive, the medallion stands in.
+  if (LOOK_NEW) {
+    const drawings = relicBook();
+    if (drawings?.hasRelicObject(id)) return drawings.relicObject(id, seed);
+    if (!drawings && !relicBookFailed()) return `<i data-relic-wait="${id}" data-relic-seed="${seed}" hidden></i>`;
+  }
   const rarity = RELIC_DEFS[id].rarity;
   const scale = rarity === 'legendary' ? .81 : .9;
   const tint = id === 'scarlet-seal' || id === 'crimson-harvest' ? '#ff987e'
@@ -361,6 +368,16 @@ export function relicMedallion(id: RelicId, seed = 0): string {
       <g fill="none" stroke="${tint}" stroke-width="1.95">${illustration}</g>
     </g>
   </svg>`;
+}
+
+/** Fetches the relics' drawings, and fills in any place kept for one on the page. */
+export function fetchRelicArt(): Promise<void> {
+  return fetchRelicBook().then(() => {
+    if (typeof document === 'undefined') return;
+    for (const mark of document.querySelectorAll<HTMLElement>('[data-relic-wait]')) {
+      mark.outerHTML = relicMedallion(mark.dataset.relicWait as RelicId, Number(mark.dataset.relicSeed) || 0);
+    }
+  });
 }
 
 /** A miniature of the same setting on Workshop price labels. */

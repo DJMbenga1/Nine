@@ -50,11 +50,11 @@ const MAST_H = 30;
 const TIP_Z = 25;
 /** The board's eight points on a ring: corners and middles, clockwise from the upper left. */
 const NODES: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-/** The six stones that were too large, largest first: centre, half-size. */
+/** The six stones that were too large, largest first: center, half-size. */
 const REJECTS: [number, number, number][] = [[164, 35, 8], [166.4, 54, 7.6], [167.6, 72.2, 7.3], [167.4, 89.8, 7.05], [166, 106.8, 6.85], [163.8, 123.4, 6.7]];
 /** The masons' lodge, under its roof: walls, eaves, the ridge's line. */
 const LODGE = { x0: 58, y0: 176, x1: 92, y1: 198, ridge: 187, eave: 9, top: 15.5 };
-/** The trees in the four corners of the garden: centre, crown. */
+/** The trees in the four corners of the garden: center, crown. */
 const TREES: [number, number, number][] = [[C.x - 30, C.y - 30.2, 5.9], [C.x + 30.2, C.y - 29.8, 5.4], [C.x - 29.8, C.y + 30, 5.6], [C.x + 30, C.y + 30.2, 5.8]];
 const TREE_Z = 11;
 const WELL_R = 5.6;
@@ -609,7 +609,7 @@ export const plate: PlateDef | null = {
     let out = '';
     const S = STONE;
 
-    // The stone's colour first, under everything, laid a little off its edges.
+    // The stone's color first, under everything, laid a little off its edges.
     out += `<path d="${rectD(S.x - S.h - 0.5, S.y - S.h + 0.2, S.x + S.h + 0.3, S.y + S.h + 0.6)}" fill="${accent}" opacity="0.56"/>`;
 
     // ── The ground. Level lines for the grass of the garden and the meadow outside; in the garden's

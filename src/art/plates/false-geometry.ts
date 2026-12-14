@@ -224,7 +224,7 @@ export const plate: PlateDef | null = {
       return u > 0 && u < ruleLen && v > RULE_W / 2 + THICK - 0.6 && v < RULE_W / 2 + THICK + throwV * 0.62;
     };
 
-    /* ── The colour, before the ink: a thin red laid over the tribar by hand, a little off its lines,
+    /* ── The color, before the ink: a thin red laid over the tribar by hand, a little off its lines,
      * and then gone over again along each bar with the brush, so it lies unevenly. */
     out += `<path d="${poly(lit, true)}${poly(mid, true)}${poly(dark, true)}" fill="${accent}" opacity="0.3" transform="translate(${n2(0.5 + jit(r) * 0.3)} ${n2(-0.4 + jit(r) * 0.3)})"/>`;
     {
