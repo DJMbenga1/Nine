@@ -423,18 +423,21 @@ function oppositeOf(boardId: BoardId): number[] {
 /**
  * What each Looking Glass shows on this board: on an empty glass point, the stone on the point opposite
  * it, in its color and base value, with no nature and no inscriptions. A ghost or another reflection is
- * no stone to reflect. Under The Unwritten every glass is dark.
+ * no stone to reflect. Under The Unwritten every glass is dark, and so is a glass on a closed point:
+ * its engraving is inactive, and no line forms through it.
  */
 export function reflectionsOn(
   state: Pick<GameState, 'engravings' | 'boardId' | 'challenge'>,
   board: readonly (Stone | null)[],
 ): { pos: number; from: number; stone: Stone }[] {
   if (!state.engravings.some((marks) => marks.includes('looking-glass'))) return [];
-  if (suppressionFor(state.challenge?.measure ?? null).engravings) return [];
+  const measure = state.challenge?.measure ?? null;
+  if (suppressionFor(measure).engravings) return [];
+  const closed = closedPoints(measure, board);
   const opposite = oppositeOf(state.boardId);
   const shown: { pos: number; from: number; stone: Stone }[] = [];
   state.engravings.forEach((marks, pos) => {
-    if (!marks.includes('looking-glass') || board[pos]) return;
+    if (!marks.includes('looking-glass') || board[pos] || closed.has(pos)) return;
     const from = opposite[pos];
     const source = from == null || from === pos ? null : board[from];
     if (!source || source.spectral) return;
@@ -822,6 +825,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   if (measure) {
     const settled = settleMeasure(measure, playGeometry(state), next.board, null);
     next.challenge = { ...state.challenge, measure: settled.challenge };
+    if (closureShifted(measure, settled.challenge, next.board)) next = { ...next, completedMills: standing(next, next.board) };
   }
   if (relics.includes('scavenger')) next = grow(next, 'scavenger', 3);
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
@@ -2074,7 +2078,9 @@ export function engraveCopy(state: GameState, from: number, to: number, engravin
   if (!id || !source.includes(id) || id === 'wormhole') return fail(state, 'bad-target');
   const engravings = state.engravings.map((list, pos) => (pos === to ? [id] : list));
   const memory = { ...useRelic(state.memory, 'the-self-cutting-burin'), burin: null };
-  return { ok: true, state: { ...state, engravings, memory } };
+  // Nothing scores: a line the copy lets stand (a Prismatic making its stone wild) scores when it is next formed.
+  const next: GameState = { ...state, engravings, memory };
+  return { ok: true, state: { ...next, completedMills: standing(next, next.board) } };
 }
 
 /**
@@ -2308,6 +2314,7 @@ function commit(
   let opened: ActionResult['opened'];
   let vanished: ActionResult['vanished'];
   let cracked: ActionResult['cracked'];
+  let shifted = false;
   const measure = measureOf(next);
   if (measure) {
     // An event turns no clock: it is not one of the Measure's actions.
@@ -2316,13 +2323,14 @@ function commit(
     if (settledMeasure.opened.length) opened = settledMeasure.opened;
     if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
     if (settledMeasure.cracked.length) cracked = settledMeasure.cracked;
+    shifted = closureShifted(measure, settledMeasure.challenge, next.board);
     if (opened && relicReady(next, 'the-wax-seal')) {
       // The Letter Opener: the first Seal opened by play each Measure gives two actions.
       next = { ...next, actions: next.actions + 2, memory: useRelic(next.memory, 'the-wax-seal') };
       extraActions.push({ relic: 'the-wax-seal', count: 2 });
     }
   }
-  if (opened || vanished || cracked) next = { ...next, completedMills: standing(next, next.board) };
+  if (opened || vanished || cracked || shifted) next = { ...next, completedMills: standing(next, next.board) };
   next = { ...next, memory: offersAfter(next, score, action, motion, !!options.free) };
   const finished = conclude(next);
   return {
@@ -2583,6 +2591,17 @@ export function transmuteTargets(state: GameState, millId: number, color: Ordina
 /** Lines standing on a board, read the way this Measure's Omens allow. */
 function standing(state: GameState, board: readonly (Stone | null)[]): number[] {
   return standingLines(scoreQuery(state, board, 'place', null, state.hand, null));
+}
+
+/**
+ * Whether settling the Measure opened or closed a point: the instability clock turning, a Seal
+ * opening, a point vanishing or cracking. A line it lets stand stands without scoring, and scores
+ * when it is next formed; a line it closes stands no more.
+ */
+function closureShifted(before: MeasureChallenge, after: MeasureChallenge, board: readonly (Stone | null)[]): boolean {
+  const was = closedPoints(before, board);
+  const now = closedPoints(after, board);
+  return was.size !== now.size || [...now].some((pos) => !was.has(pos));
 }
 
 /**
