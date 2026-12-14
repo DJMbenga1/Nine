@@ -39,6 +39,7 @@ import {
   wordmark,
 } from './art';
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
+import { egBeyondPlate, egLeaveLeaf, egOpeningPlate } from './art/engraved/plates/pages';
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { wireLab, wireOddities } from './lab-toys';
@@ -4295,11 +4296,13 @@ const OPENING_PICTURED = OPENING.findIndex((line) => line.startsWith('The last s
 /** The opening pages, read once before the first Attempt and kept in the Codex after. */
 function openingMarkup(): string {
   const arrival = LOOK_NEW ? codexArt('head-arrival', 'opening-picture') : '';
-  return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">
+  const lines = OPENING.map((line, i) => `${i === OPENING_PICTURED ? arrival : ''}<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('');
+  // The engraved edition opens the book at its frontispiece, the title page facing, and sets the lines as the title page's text.
+  return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">${ENGRAVED ? `<div class="opening-leaf" aria-hidden="true">${egOpeningPlate()}</div>` : ''}
     <p class="hand-eyebrow">For the new practitioner</p>
     <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
     <div class="opening-emblem">${emblem(6)}</div>
-    ${OPENING.map((line, i) => `${i === OPENING_PICTURED ? arrival : ''}<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('')}
+    ${ENGRAVED ? `<div class="opening-text">${lines}</div>` : lines}
     <div class="menu">${keyButton('begin-studies', 'Prepare the board', 'gilt')}</div>
   </section></div>`;
 }
@@ -4637,7 +4640,7 @@ export function pauseMarkup(model: Model): string {
     <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
   }
   if (model.menu === 'leave') {
-    return page('pause-leave', 'Return to the study?', `<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
+    return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
     <div class="menu">${keyButton('menu-main', 'Back', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
   }
   return page('pause-main', 'Paused', `<div class="menu">
@@ -5107,7 +5110,8 @@ function balanceSeal(): string {
 
 /** Said once, between the Ninth and the first Measure after it. */
 function beyondMarkup(): string {
-  return `<div class="screen desk"><section class="page single opening beyond-page" aria-labelledby="beyond-title">
+  // The engraved edition lays the page on its plate IX.
+  return `<div class="screen desk"><section class="page single opening beyond-page" aria-labelledby="beyond-title">${ENGRAVED ? `<div class="beyond-leaf" aria-hidden="true">${egBeyondPlate()}</div>` : ''}
     <p class="hand-eyebrow">After the Ninth</p>
     <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
     <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
