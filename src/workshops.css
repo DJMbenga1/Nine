@@ -1033,9 +1033,10 @@
   .den[data-theme="grimoire"] .trader-art { transition: opacity 300ms ease; }
   .den[data-theme="grimoire"] .trader.rummaging .trader-art { opacity: 0.15; }
   /* What he says, on a banderole across the margin. */
+  /* Hung by its lower edge, so a long line climbs over his coat and never down over the ware's page. */
   .den[data-theme="grimoire"] .speech {
     left: 1036px;
-    top: 248px;
+    bottom: 598px;
     width: 330px;
     padding: 5px 34px 7px;
     border: 0;
