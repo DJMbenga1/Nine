@@ -2,6 +2,7 @@ import { rand, hash, type Rand } from '../../rough';
 import { EVEN, arcPts, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, stipple, toneLines, unique } from '../../ink';
 import { millBoard, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, foxing, stoneFace, txt, type Tint } from '../kit';
+import { hatchShadow, ruled } from './proto';
 
 /**
  * The table, as the prototype's plate II (concepts/plate-world.ts, table()), drawn by the same code from
@@ -35,18 +36,6 @@ export const TABLE_FACE = (() => {
 
 /** The hand's specimen tray, in plate units. */
 export const TABLE_TRAY = { x: 368, y: 78, w: 90, h: 72 } as const;
-
-/** A ruled box exactly as the prototype rules it: the fine inner rule is always 0.3. */
-function ruled(x: number, y: number, w: number, h: number, o: { double?: boolean; fill?: string; width?: number } = {}): string {
-  let out = `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" fill="${o.fill ?? 'none'}" stroke="${PRINT}" stroke-width="${o.width ?? 0.7}"/>`;
-  if (o.double) out += `<rect x="${n2(x + 1.7)}" y="${n2(y + 1.7)}" width="${n2(w - 3.4)}" height="${n2(h - 3.4)}" fill="none" stroke="${PRINT}" stroke-width="0.3"/>`;
-  return out;
-}
-
-function hatchShadow(x: number, y: number, w: number, h: number, r: Rand, off = 1.6): string {
-  const inside = (px: number, py: number) => px > x + off && px < x + w + off && py > y + off && py < y + h + off && !(px < x + w && py < y + h);
-  return lines(fill(inside, [x, y, w + off + 1, h + off + 1], 45, 0.62, { r }), 0.28, PRINT);
-}
 
 const fig = (x: number, y: number, n: string) => txt(x, y, `Fig. ${n}.`, { italic: true, size: 4.6, anchor: 'end' });
 

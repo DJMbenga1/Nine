@@ -1,6 +1,6 @@
 import { rand } from '../rough';
-import { dots, n2, stipple } from '../ink';
-import { MARK, PRINT } from './kit';
+import { dots, n2, smooth, stipple, toneLines } from '../ink';
+import { LEAF, MARK, PRINT } from './kit';
 
 /**
  * The engraved edition's frames, for the stylesheet: each an SVG made to be cut into nine pieces by
@@ -44,6 +44,25 @@ function slipSvg(lit: boolean): string {
     + `<path d="${hatch}" clip-path="url(#s)" stroke="${PRINT}" stroke-width="0.7" fill="none"/>`
     + `<rect x="${outer / 2}" y="${outer / 2}" width="${fw - outer}" height="${fh - outer}" fill="${MARK}" stroke="${PRINT}" stroke-width="${outer}"/>`
     + `<rect x="3" y="3" width="${fw - 6}" height="${fh - 6}" fill="none" stroke="${PRINT}" stroke-width="0.5"/>`
+    + `</svg>`;
+}
+
+/**
+ * A note pinned up, as his words are on plate III: one fine rule round a face of fresh paper, and the
+ * same hatched shadow as a slip's. Cut as a slip is (SLICES.slip).
+ */
+function noteSvg(): string {
+  const W = 46;
+  const H = 40;
+  const fw = 42;
+  const fh = 36;
+  let hatch = '';
+  for (let c = -H; c <= W; c += 3) hatch += `M${c} 0L${c + H} ${H}`;
+  const shadow = `M4 ${fh}H${fw}V4H${W}V${H}H4Z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`
+    + `<defs><clipPath id="s"><path d="${shadow}"/></clipPath></defs>`
+    + `<path d="${hatch}" clip-path="url(#s)" stroke="${PRINT}" stroke-width="0.7" fill="none"/>`
+    + `<rect x="0.5" y="0.5" width="${fw - 1}" height="${fh - 1}" fill="${LEAF}" stroke="${PRINT}" stroke-width="1"/>`
     + `</svg>`;
 }
 
@@ -127,6 +146,18 @@ function hatchSvg(): string {
     + `</svg>`;
 }
 
+/**
+ * The window a ware is shown in on the stand, as the prototype's plate III draws it: 55 × 76, ruled
+ * round, its ground cut in upright lines that darken away from the middle, so the ware stands in a pool
+ * of light. Laid as a picture behind the ware, at the window's size.
+ */
+function wareWindowSvg(): string {
+  const W = 55;
+  const H = 76;
+  const ground = toneLines([0, 0, W, H], 90, 1.2, (x, y) => 0.12 + 0.3 * smooth(20, 46, Math.hypot(x - W / 2, (y - 38) * 1.1)), { r: rand(3309) });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 4}" height="${H * 4}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="none" stroke="${PRINT}">${ground.replace(/stroke="[^"]*"/g, '')}</g><rect x="0.25" y="0.25" width="${n2(W - 0.5)}" height="${n2(H - 0.5)}" fill="none" stroke="${PRINT}" stroke-width="0.5"/></svg>`;
+}
+
 /** The leaf: paper, with a few brown spots of age, on a tile large enough that they do not seem to repeat. */
 function paperSvg(): string {
   const W = 1100;
@@ -148,6 +179,8 @@ export function engravedFrames(): Record<string, string> {
     '--eg-oak': url(oakSvg()),
     '--eg-hatch': url(hatchSvg()),
     '--eg-paper': url(paperSvg()),
+    '--eg-ware-window': url(wareWindowSvg()),
+    '--eg-note': url(noteSvg()),
   };
   return cached;
 }

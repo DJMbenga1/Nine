@@ -1,3 +1,29 @@
-/* The engraved edition: the workshop. See ./index.css. */
+/* The engraved edition: the workshop's other rooms, where they keep their own layout. See ./index.css. */
 @supports (--engraved: 1) {
+  /*
+   * The orrery hangs each ware's name on a dark tag; printed, the tag and its letters would both be ink.
+   * Here the tag is a slip of the leaf, ruled, and the picked one is cut in the plate's deeper shade.
+   */
+  :root.edition-engraved .den[data-theme="orrery"] .wares > .ware .ware-label {
+    border: 1px solid var(--print);
+    background: var(--leaf);
+    color: var(--print);
+  }
+  :root.edition-engraved .den[data-theme="orrery"] .wares > .ware .ware-label::before { border-left-color: var(--print); }
+  :root.edition-engraved .den[data-theme="orrery"] .wares > .ware :is(.ware-name, .ware-price) { color: var(--print); }
+  :root.edition-engraved .den[data-theme="orrery"] .wares > .ware.picked .ware-label {
+    border-width: 2px;
+    background: var(--mark);
+    box-shadow: 0 0 0 1px var(--leaf), 0 0 0 2px var(--print);
+  }
+
+  /* Where the foot of a room is cut dark, the purse is set on a slip so its figure can be read. */
+  :root.edition-engraved .den:is([data-theme="seance"], [data-theme="grimoire"]) .den-purse > p {
+    margin: 0;
+    padding: 2px 10px 3px;
+    border: 1px solid var(--print);
+    background: var(--leaf);
+    color: var(--print);
+  }
+  :root.edition-engraved .den[data-theme="seance"] .den-purse { z-index: 4; }
 }

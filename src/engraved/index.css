@@ -11,6 +11,7 @@
  *   table-sheet  the table laid out on the prototype's plate II, for a window wide enough to read it
  *   board      the board, its points and grooves, the stones on it, Afflictions, scoring
  *   workshop   the Workshop: the Shopkeeper, his room, the wares, the counter
+ *   workshop-sheet  his own room laid out on the prototype's plate III, for a window wide enough to read it
  *   book       pages: the Omens, the Codex, the opening, Settings, the records of a Measure and an Attempt
  *   overlays   what opens over the table: the bag, the ledger, the case, the discard, inspection, notices,
  *              the preparation, the pause
@@ -21,5 +22,6 @@
 @import './table-sheet.css';
 @import './board.css';
 @import './workshop.css';
+@import './workshop-sheet.css';
 @import './book.css';
 @import './overlays.css';

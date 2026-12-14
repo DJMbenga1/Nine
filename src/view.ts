@@ -53,6 +53,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
+import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -2034,7 +2035,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const deg = (angle * 180) / Math.PI;
     // The arm is built once; each frame only bends it (three path data) and moves the hand (one
     // transform). Rebuilt every frame, it added and removed a dozen elements sixty times a second.
-    svg.innerHTML = `
+    // In the engraved edition the sleeve is cut like his coat: an outline on the paper, its folds in
+    // close lines across it (a dash along a wide stroke lies across the stroke), the cuff left white.
+    svg.innerHTML = ENGRAVED ? `
+      <path class="arm" data-eg-keep fill="none" stroke="${PRINT}" stroke-width="${(32 * scale).toFixed(1)}" stroke-linecap="round"/>
+      <path class="arm" data-eg-keep fill="none" stroke="${LEAF}" stroke-width="${(29 * scale).toFixed(1)}" stroke-linecap="round"/>
+      <path class="arm" data-eg-keep fill="none" stroke="${PRINT}" stroke-width="${(24 * scale).toFixed(1)}" stroke-dasharray="${(0.9 * scale).toFixed(2)} ${(2.4 * scale).toFixed(2)}"/>
+      <g class="grab">
+        <path data-eg-keep d="M-14 -19 L6 -21 L8 21 L-12 19 Z" fill="${LEAF}" stroke="${PRINT}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path data-eg-keep d="M-9 -18.6 L-7.6 18.8 M-4 -19.2 L-2.6 19.4" fill="none" stroke="${PRINT}" stroke-width="0.9"/>
+        <g transform="translate(4 0)" class="grab-hand">${grabHand(false)}</g>
+      </g>` : `
       <path class="arm" fill="none" stroke="#17120d" stroke-width="${(34 * scale).toFixed(1)}" stroke-linecap="round"/>
       <path class="arm" fill="none" stroke="#3b2a1d" stroke-width="${(27 * scale).toFixed(1)}" stroke-linecap="round"/>
       <path class="arm" fill="none" stroke="#17120d" stroke-width="${(1.4 * scale).toFixed(1)}" stroke-dasharray="${(6 * scale).toFixed(1)} ${(9 * scale).toFixed(1)}" opacity="0.6"/>
@@ -5753,7 +5764,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   // The slip by the purse reads what was bought off the card itself, so a sold card carries none of it.
   const slip = facts.sold ? '' : ` data-name="${facts.name}" data-price="${figure}" data-where="${facts.placard}"`;
   const label = `${plate.title}: ${facts.name}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
-  const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}`;
+  const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
   return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
         <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span></span>
@@ -5796,7 +5807,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
       : `<p class="detail-after" aria-label="Your purse, $${model.money}, will hold $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
   const key = facts.sold
     ? '<p class="detail-sold">Sold</p>'
-    : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
+    : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}${facts.verb.length > 6 ? ' long' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
       <span class="detail-art" aria-hidden="true">${facts.art}</span>
       <div class="detail-words">
@@ -6029,8 +6040,9 @@ function denMarkup(theme: WorkshopTheme): string {
   return `<section class="den${theme === 'lab' ? '' : ' staged'} offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
     <div class="den-room" id="den-room">${denRoom(theme)}</div>
     <div class="den-stage" id="den-stage">
+      ${ENGRAVED && theme === 'lab' ? `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>` : ''}
       <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
-      <div class="trader" id="trader">${trader()}</div>
+      <div class="trader" id="trader">${ENGRAVED ? egKeeper() : trader()}</div>
       <p class="speech" id="speech" hidden></p>
       <div class="den-wares" id="den-wares"></div>
     </div>
