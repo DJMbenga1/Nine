@@ -617,7 +617,7 @@ export interface RoundMemory {
   charted?: number;
   /** Actions bought with The Silver Purse this Measure. */
   bought?: number;
-  /** Each line's last direct score this Measure, exact: The Broken Circle reads it. */
+  /** Each line's last direct score this Measure, exact: The Broken Circle and The Living Board read it. */
   lastDirect?: string[];
   /** Lines The Broken Circle has already paid for this Measure. */
   dismantled?: number[];

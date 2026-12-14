@@ -2610,14 +2610,32 @@ function learn(state: GameState, score: ActionScore): { state: GameState; practi
 
 function applyScore(state: GameState, score: ActionScore): GameState {
   const remembered = rememberScore(state.memory, score);
+  // The largest single action, of the Attempt and of the Measure, whether or not a mill scored in it.
+  const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
+    ? { n: score.points, exact: score.exact }
+    : { n: state.highestAction, exact: state.highestExact };
+  const roundBest = state.roundBestExact ?? '0';
+  const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   if (score.mills.length === 0) {
-    // Points with no mill scored, such as The Broken Circle's: the score rises and nothing else is counted.
+    // Points with no mill scored, such as The Broken Circle's: the score and the largest action rise,
+    // and nothing else is counted.
     const loose = toBig(score.exact || score.points);
     const purse = score.money.reduce((sum, entry) => sum + entry.amount, 0);
     if (loose <= 0n && purse === 0) return { ...state, memory: remembered };
     const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
     const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
-    return { ...state, memory: remembered, score: scored.n, scoreExact: scored.exact, runScore: run.n, runExact: run.exact, money: state.money + purse };
+    return {
+      ...state,
+      memory: remembered,
+      score: scored.n,
+      scoreExact: scored.exact,
+      runScore: run.n,
+      runExact: run.exact,
+      money: state.money + purse,
+      roundBestExact,
+      highestAction: best.n,
+      highestExact: best.exact,
+    };
   }
   const gains = new Map<string, number>();
   for (const gain of [
@@ -2668,11 +2686,6 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   }
   const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
   const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
-  const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
-    ? { n: score.points, exact: score.exact }
-    : { n: state.highestAction, exact: state.highestExact };
-  const roundBest = state.roundBestExact ?? '0';
-  const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   return {
     ...next,
     memory: remembered,
