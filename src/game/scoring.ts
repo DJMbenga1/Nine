@@ -1681,14 +1681,16 @@ function contribute(
     exact += BigInt(amount);
     notes.push(note);
   };
-  const scale = (factor: number, note: string) => {
-    if (factor === 1) return;
+  // Whether the multiplier applied: under The Long Shadow it counts as ×1, and a relic it came from has done nothing.
+  const scale = (factor: number, note: string): boolean => {
+    if (factor === 1) return false;
     if (rules.eclipse) {
       notes.push(`${note.replace(/×\d+$/, '×1')} (${OMEN_DEFS.eclipse.name})`);
-      return;
+      return false;
     }
     exact *= BigInt(factor);
     notes.push(note);
+    return true;
   };
 
   if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
@@ -1795,16 +1797,13 @@ function contribute(
   if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'));
   if (has('unstable')) scale(UNSTABLE_FACTOR, `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`);
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
-    scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`);
-    triggered.push('the-single-cut');
+    if (scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`)) triggered.push('the-single-cut');
   }
   if (context.prodigies.has(stone.id) && hasRelic(query.relics, 'the-prodigy')) {
-    scale(3, `${RELIC_DEFS['the-prodigy'].name} ×3`);
-    triggered.push('the-prodigy');
+    if (scale(3, `${RELIC_DEFS['the-prodigy'].name} ×3`)) triggered.push('the-prodigy');
   }
   if (ownColor(query, position, stone) === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
-    scale(3, `${RELIC_DEFS['the-colorless-crown'].name} ×3`);
-    triggered.push('the-colorless-crown');
+    if (scale(3, `${RELIC_DEFS['the-colorless-crown'].name} ×3`)) triggered.push('the-colorless-crown');
   }
   if (context.engravings && marks.includes('royal')) {
     scale(2, 'Royal ×2');
