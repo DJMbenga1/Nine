@@ -250,4 +250,7 @@ div.plate {
 .wear-frame .measure-tally { left: 14px; bottom: 1px; }
 .wear-frame .wear-face { position: relative; inset: auto; display: block; width: 100%; height: auto; aspect-ratio: 1; background-color: var(--bone); background-image: var(--tex-bone); box-shadow: inset 0 0 0 1px var(--lacquer); }
 .wear-frame .w-seat { fill: var(--lacquer); stroke: var(--brass); stroke-width: 0.7; }
+.room-figs { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.wear-stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: var(--lacquer); box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }
+.wear-stage svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .wear-wall { display: block; width: 100%; height: auto; box-shadow: inset 0 0 0 1px var(--lacquer), 6px 8px 0 var(--shade-soft); }

@@ -342,3 +342,254 @@ function board(): string {
 export function standDress(theme: WorkshopTheme): string {
   return theme === 'seance' ? `<div class="stand-dress" aria-hidden="true">${board()}</div>` : '';
 }
+
+/* ───────────── the stages ───────────── */
+
+/*
+ * On a wide window each room is a place of its own, laid out as the concept drew it: a picture 1440 by
+ * 900 scaled to fit the room (view.ts sets the scale), with the stand, the purse and the keys set into it
+ * where the picture has room for them. Here is the picture behind them all; the backdrop above runs on
+ * beyond it wherever the window is wider or taller. Bands that meet the edge of the picture (a floor, a
+ * wall) are drawn on past it, so the margins carry them on.
+ */
+const SW = 1440;
+const SH = 900;
+const FAR = 1600;
+const stageSvg = (theme: string, body: string) => `<svg class="stage-back" viewBox="0 0 ${SW} ${SH}" aria-hidden="true" data-room="${theme}">${body}</svg>`;
+
+/** Where the orrery's planets hang, and the sun they turn about (also read by the stylesheet). */
+export const ORRERY = {
+  sun: { x: 560, y: 470 },
+  tilt: -8,
+  rings: [[210, 96], [345, 158], [472, 218]] as const,
+};
+
+function orreryStage(): string {
+  const r = rand(11);
+  const C = ORRERY.sun;
+  const ring = (rx: number, ry: number) => `M${C.x - rx} ${C.y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0`;
+  const rings = ORRERY.rings.map(([rx, ry], i) => {
+    const d = ring(rx, ry);
+    return `<path d="${d}" fill="none" stroke="${INK.lacquer}" stroke-width="9"/><path d="${d}" fill="none" stroke="${INK.brass}" stroke-width="4"/><path d="${d}" fill="none" stroke="${INK.gilt}" stroke-width="1" stroke-dasharray="2 ${10 + i * 4}"/>`;
+  }).join('');
+  // Two small moons ride the inner and the outer ring, slowly; the wares hang still among them.
+  const moons = [[0, 7, INK.oxblood, 70], [2, 10, INK.verdigris, 150]] as const;
+  const riders = moons.map(([i, size, tone, dur]) => {
+    const [rx, ry] = ORRERY.rings[i];
+    return `<g><circle r="${size}" fill="${tone}" stroke="${INK.lacquer}" stroke-width="2.5"/><path d="M${-size * 0.5} ${-size * 0.35}q${size * 0.3} ${-size * 0.3} ${size * 0.7} ${-size * 0.25}" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.6"/>
+      <animateMotion dur="${dur}s" repeatCount="indefinite" begin="${-dur * (0.3 + i * 0.2)}s" path="${ring(rx, ry)}"/></g>`;
+  }).join('');
+  const rays = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    const b = a + Math.PI / 18;
+    const c = a - Math.PI / 18;
+    const out = i % 2 ? 104 : 118;
+    return `<path d="M${n1(C.x + Math.cos(c) * 84)} ${n1(C.y + Math.sin(c) * 84)}L${n1(C.x + Math.cos(a) * out)} ${n1(C.y + Math.sin(a) * out)}L${n1(C.x + Math.cos(b) * 84)} ${n1(C.y + Math.sin(b) * 84)}Z" fill="${i % 2 ? INK.brass : INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`;
+  }).join('');
+  const pedestal = roughPoly([{ x: C.x - 130, y: 842 }, { x: C.x - 20, y: 800 }, { x: C.x + 20, y: 800 }, { x: C.x + 130, y: 842 }, { x: C.x + 110, y: 852 }, { x: C.x, y: 822 }, { x: C.x - 110, y: 852 }], r, 1);
+  return stageSvg('orrery', `
+    <path d="${roughCircle(1290, 150, 210, r, 2, 40)}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.22"/>
+    ${constellation(40, 214, 3, r)}
+    <path d="M${-FAR} -${FAR} L70 -${FAR} L70 0 Q40 450 70 ${SH} L70 ${SH + FAR} L${-FAR} ${SH + FAR} Z" fill="${INK.lacquer}"/>
+    <path d="M70 0 Q40 450 70 ${SH}" fill="none" stroke="${INK.brass}" stroke-width="3"/>
+    <path d="M${SW + FAR} -${FAR} L${SW - 26} -${FAR} L${SW - 26} 0 Q${SW - 12} 450 ${SW - 26} ${SH} L${SW - 26} ${SH + FAR} L${SW + FAR} ${SH + FAR} Z" fill="${INK.lacquer}"/>
+    <path d="M${SW - 26} 0 Q${SW - 12} 450 ${SW - 26} ${SH}" fill="none" stroke="${INK.brass}" stroke-width="3"/>
+    <path d="M${C.x - 9} ${C.y} L${C.x + 9} ${C.y} L${C.x + 13} 812 L${C.x - 13} 812 Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <path d="${pedestal}" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="2.5"/>
+    <path d="${roughCircle(C.x, 806, 20, r, 0.6, 16)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <g transform="rotate(${ORRERY.tilt} ${C.x} ${C.y})">${rings}${riders}</g>
+    <g class="stage-rays">${rays}</g>
+    <circle cx="${C.x}" cy="${C.y}" r="86" fill="${INK.lacquer}" stroke="${INK.gilt}" stroke-width="4"/>
+    <circle cx="${C.x}" cy="${C.y}" r="77" fill="none" stroke="${INK.brass}" stroke-width="1.5"/>
+    <rect x="${-FAR}" y="828" width="${SW + FAR * 2}" height="${72 + FAR}" fill="${INK.umber}"/>
+    <path d="M${-FAR} 828 L${SW + FAR} 828" stroke="${INK.lacquer}" stroke-width="4"/>
+    <path d="M${-FAR} 834 L${SW + FAR} 834" stroke="${INK.gilt}" stroke-width="1.5" opacity="0.5"/>`);
+}
+
+/** The Magus's cabinet: its booth window, where he stands, and where its coin slots are let in. */
+export const MAGUS = { x: 240, w: 700, top: 130, base: 846, booth: { x: 270, y: 150, w: 640, h: 262 } };
+
+function automatonStage(): string {
+  const r = rand(57);
+  const M = MAGUS;
+  const cx = M.x + M.w / 2;
+  const right = M.x + M.w;
+  const booth = M.booth;
+  const crestPts = (inset: number) => `M${M.x + 30 + inset} ${M.top + 2} L${M.x + 30 + inset} ${96 + inset} L${M.x + 120 + inset} ${96 + inset} L${M.x + 120 + inset} ${60 + inset} L${cx - 150} ${60 + inset} Q${cx} ${-4 + inset * 2} ${cx + 150} ${60 + inset} L${right - 120 - inset} ${60 + inset} L${right - 120 - inset} ${96 + inset} L${right - 30 - inset} ${96 + inset} L${right - 30 - inset} ${M.top + 2} Z`;
+  const sunburst = Array.from({ length: 15 }, (_, i) => {
+    const a = Math.PI + (i / 14) * Math.PI;
+    return `<path d="M${cx} ${M.top} L${n1(cx + Math.cos(a - 0.07) * 420)} ${n1(M.top + Math.sin(a - 0.07) * 260)} L${n1(cx + Math.cos(a + 0.07) * 420)} ${n1(M.top + Math.sin(a + 0.07) * 260)} Z" fill="${i % 2 ? INK.brass : INK.gilt}"/>`;
+  }).join('');
+  const bulbs = (x0: number, x1: number, y: number, step: number) => {
+    let out = '';
+    for (let x = x0, i = 0; x <= x1 + 0.1; x += step, i++) out += `<circle class="bulb" style="--k:${i % 4}" cx="${n1(x)}" cy="${y}" r="5.5" fill="${i % 3 ? INK.bone : INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`;
+    return out;
+  };
+  const curtains = `M${booth.x} ${booth.y} L${booth.x + 78} ${booth.y} Q${booth.x + 44} ${booth.y + 140} ${booth.x + 66} ${booth.y + booth.h} L${booth.x} ${booth.y + booth.h} Z M${booth.x + booth.w} ${booth.y} L${booth.x + booth.w - 78} ${booth.y} Q${booth.x + booth.w - 44} ${booth.y + 140} ${booth.x + booth.w - 66} ${booth.y + booth.h} L${booth.x + booth.w} ${booth.y + booth.h} Z`;
+  let folds = '';
+  for (const k of [0, 1]) for (let i = 1; i < 4; i++) {
+    const x = k ? booth.x + booth.w - i * 17 : booth.x + i * 17;
+    folds += roughLine(x, booth.y + 6, x + (k ? 5 : -5), booth.y + booth.h - 4, r, 1.2, 6);
+  }
+  // The crank's axle and the lever's housing: the crank and the lever themselves are the keys (view.ts).
+  const crank = { x: right + 62, y: 560 };
+  const lever = { x: M.x - 22, y: 650 };
+  return stageSvg('automaton', `<defs><clipPath id="st-crest"><path d="${crestPts(6)}"/></clipPath><clipPath id="st-booth"><rect x="${booth.x}" y="${booth.y}" width="${booth.w}" height="${booth.h}"/></clipPath></defs>
+    <path d="${crestPts(0)}" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="6"/>
+    <g clip-path="url(#st-crest)">${sunburst}</g>
+    <rect x="${cx - 236}" y="66" width="472" height="56" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="4"/>
+    <text x="${cx}" y="105" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="31" letter-spacing="3.7" fill="${INK.gilt}">The Mechanical Magus</text>
+    ${bulbs(cx - 224, cx + 224, 60, 28)}
+    <rect x="${M.x}" y="${M.top}" width="${M.w}" height="${M.base - M.top}" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="6"/>
+    <rect x="${M.x + 12}" y="${M.top + 12}" width="${M.w - 24}" height="${M.base - M.top - 24}" fill="none" stroke="${INK.gilt}" stroke-width="1.5"/>
+    <rect x="${booth.x}" y="${booth.y}" width="${booth.w}" height="${booth.h}" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="5"/>
+    <g clip-path="url(#st-booth)">
+      ${stars(r, 50, booth.x, booth.y, booth.x + booth.w, booth.y + booth.h)}
+      <path d="${curtains}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="${folds}" stroke="${INK.lacquer}" stroke-width="1.6" opacity="0.5" fill="none"/>
+    </g>
+    <rect x="${booth.x - 6}" y="${booth.y + booth.h}" width="${booth.w + 12}" height="14" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <rect x="${cx - 112}" y="${booth.y + booth.h + 12}" width="224" height="40" rx="4" fill="${INK.umber}" stroke="${INK.brass}" stroke-width="3"/>
+    <rect x="${M.x - 22}" y="${M.base - 6}" width="${M.w + 44}" height="40" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="4"/>
+    <path d="M${M.x - 22} ${M.base + 6} L${right + 22} ${M.base + 6}" stroke="${INK.gilt}" stroke-width="1.5"/>
+    <path d="M${right} ${crank.y} L${crank.x} ${crank.y}" stroke="${INK.lacquer}" stroke-width="16"/>
+    <path d="M${right} ${crank.y} L${crank.x} ${crank.y}" stroke="${INK.brass}" stroke-width="9"/>
+    <rect x="${lever.x - 18}" y="${lever.y - 44}" width="36" height="88" rx="8" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="4"/>
+    <path d="M${lever.x + 18} ${lever.y} L${M.x} ${lever.y}" stroke="${INK.brass}" stroke-width="6"/>
+    <rect x="1050" y="96" width="376" height="22" fill="${INK.lacquer}" stroke="${INK.brass}" stroke-width="4"/>
+    <rect x="1070" y="104" width="336" height="6" fill="${INK.umber}"/>
+    ${[1090, 1386].map((x) => `<circle cx="${x}" cy="107" r="5" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}`);
+}
+
+/** The crank on the Magus's side: turned, it fills his slots again (the restock key carries it). */
+export function crankArt(): string {
+  const spokes = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2;
+    return `M62 62 L${n1(62 + Math.cos(a) * 48)} ${n1(62 + Math.sin(a) * 48)}`;
+  }).join(' ');
+  return `<svg class="key-art crank-art" viewBox="0 0 124 124" aria-hidden="true"><g class="crank-wheel">
+    <circle cx="62" cy="62" r="50" fill="none" stroke="${INK.lacquer}" stroke-width="12"/>
+    <circle cx="62" cy="62" r="50" fill="none" stroke="${INK.brass}" stroke-width="6"/>
+    <path d="${spokes}" stroke="${INK.brass}" stroke-width="4"/>
+    <path d="M62 62 L106 18" stroke="${INK.lacquer}" stroke-width="12" stroke-linecap="round"/>
+    <path d="M62 62 L106 18" stroke="${INK.brass}" stroke-width="6" stroke-linecap="round"/>
+    <rect x="98" y="-18" width="17" height="42" rx="6" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <circle cx="62" cy="62" r="12" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/></g></svg>`;
+}
+
+/** The lever at the Magus's other side: pulled, it sends you on to the next Measure (the key to go on carries it). */
+export function leverArt(): string {
+  return `<svg class="key-art lever-art" viewBox="0 0 120 230" aria-hidden="true"><g class="lever-arm">
+    <path d="M100 210 L30 34" stroke="${INK.lacquer}" stroke-width="13" stroke-linecap="round"/>
+    <path d="M100 210 L30 34" stroke="${INK.brass}" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="28" cy="26" r="22" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="4"/>
+    <path d="M17 16 q6 -6 14 -4" stroke="${INK.bone}" stroke-width="3" fill="none"/></g>
+    <circle cx="100" cy="210" r="9" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/></svg>`;
+}
+
+/** The talking board's middle, and the ellipse its stations stand on. */
+export const SEANCE = { board: { x: 50, y: 34, w: 980, h: 796 }, centre: { x: 540, y: 606 } };
+
+function seanceStage(): string {
+  const r = rand(83);
+  const B = SEANCE.board;
+  const C = SEANCE.centre;
+  const at = (rx: number, ry: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: C.x + Math.cos(a) * rx, y: C.y + Math.sin(a) * ry };
+  };
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch, i) => {
+    const deg = 198 + (i * 144) / 25;
+    const p = at(472, 408, deg);
+    return `<text x="${n1(p.x)}" y="${n1(p.y)}" transform="rotate(${n1(deg + 90)} ${n1(p.x)} ${n1(p.y)})" text-anchor="middle" dominant-baseline="middle">${ch}</text>`;
+  }).join('');
+  const numbers = '1234567890'.split('').map((n, i) => `<text x="${340 + i * 50}" y="712" text-anchor="middle">${n}</text>`).join('');
+  const sunRays = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    return `M${n1(150 + Math.cos(a) * 40)} ${n1(140 + Math.sin(a) * 40)} L${n1(150 + Math.cos(a) * (i % 2 ? 52 : 60))} ${n1(140 + Math.sin(a) * (i % 2 ? 52 : 60))}`;
+  }).join(' ');
+  // The portrait he sits for, at the board's side: an oval, empty but for him (the stylesheet sets him in it).
+  const P = { x: 1255, y: 125, rx: 86, ry: 107 };
+  let beads = '';
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    beads += `<circle cx="${n1(P.x + Math.cos(a) * (P.rx + 1))}" cy="${n1(P.y + Math.sin(a) * (P.ry + 1))}" r="2.6" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1"/>`;
+  }
+  return stageSvg('seance', `<defs><clipPath id="st-board"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="44"/></clipPath><clipPath id="st-oval"><ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx}" ry="${P.ry}"/></clipPath></defs>
+    <rect x="${B.x + 8}" y="${B.y + 12}" width="${B.w}" height="${B.h}" rx="44" fill="${INK.lacquer}" opacity="0.5"/>
+    <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="44" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="6"/>
+    <path d="${hatch(B.x, B.y, B.w, B.h, 12, 7, r, 0.5)}" stroke="${INK.bone}" stroke-width="1" opacity="0.35" clip-path="url(#st-board)"/>
+    <rect x="${B.x + 18}" y="${B.y + 18}" width="${B.w - 36}" height="${B.h - 36}" rx="30" fill="none" stroke="${INK.umber}" stroke-width="3"/>
+    <rect x="${B.x + 27}" y="${B.y + 27}" width="${B.w - 54}" height="${B.h - 54}" rx="24" fill="none" stroke="${INK.umber}" stroke-width="1.2"/>
+    <circle cx="150" cy="140" r="36" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <path d="${sunRays}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <path d="M150 128 m-12 6 a4 4 0 1 0 0.1 0 M150 128 m12 6 a4 4 0 1 0 0.1 0 M138 150 q12 10 24 0" fill="none" stroke="${INK.lacquer}" stroke-width="2.5"/>
+    <path d="M930 104 A40 40 0 1 0 930 176 A30 30 0 1 1 930 104 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <g font-family="IM Fell English SC, serif" fill="${INK.lacquer}">
+      <text x="218" y="158" font-size="50">Yes</text>
+      <text x="866" y="158" font-size="50" text-anchor="end">No</text>
+    </g>
+    <g font-family="IM Fell English SC, serif" font-size="27" fill="${INK.umber}" opacity="0.75">${letters}</g>
+    <g font-family="Bodoni Moda, serif" font-weight="700" font-size="34" fill="${INK.umber}" opacity="0.85">${numbers}</g>
+    <path d="M316 728 L814 728" stroke="${INK.umber}" stroke-width="2"/>
+    <ellipse cx="${P.x + 6}" cy="${P.y + 9}" rx="${P.rx + 12}" ry="${P.ry + 12}" fill="${INK.lacquer}" opacity="0.5"/>
+    <ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx + 12}" ry="${P.ry + 12}" fill="${INK.lacquer}"/>
+    <ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx + 9}" ry="${P.ry + 9}" fill="${INK.brass}"/>
+    <ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx}" ry="${P.ry}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="${hatch(P.x - P.rx, P.y - P.ry, P.rx * 2, P.ry * 2, 40, 9, r, 0.4)}" stroke="${INK.umber}" stroke-width="1" opacity="0.18" clip-path="url(#st-oval)"/>
+    ${beads}
+    <rect x="${P.x - 66}" y="${P.y + P.ry - 4}" width="132" height="24" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.5"/>
+    <text x="${P.x}" y="${P.y + P.ry + 13}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="13" letter-spacing="1" fill="${INK.lacquer}">The proprietor</text>`);
+}
+
+/** The planchette, its window over the ware picked out: drawn about its window's middle. */
+export function planchetteArt(): string {
+  return `<svg viewBox="-100 -84 200 250" aria-hidden="true">
+    <path fill-rule="evenodd" d="M0 -82 C70 -40 98 30 92 80 C86 140 -86 140 -92 80 C-98 30 -70 -40 0 -82 Z M48 0 A48 48 0 1 0 -48 0 A48 48 0 1 0 48 0 Z" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="4"/>
+    <circle cx="0" cy="0" r="48" fill="none" stroke="${INK.brass}" stroke-width="7"/>
+    <circle cx="0" cy="0" r="52" fill="none" stroke="${INK.lacquer}" stroke-width="2"/>
+    <circle cx="-60" cy="112" r="7" fill="${INK.lacquer}"/><circle cx="60" cy="112" r="7" fill="${INK.lacquer}"/><circle cx="0" cy="-60" r="6" fill="${INK.lacquer}"/>
+  </svg>`;
+}
+
+function grimoireStage(): string {
+  const r = rand(97);
+  const L = { x: 64, y: 40, w: 652, h: 778 };
+  const R = { x: 724, y: 40, w: 652, h: 778 };
+  const edges = (x0: number, dir: number) => Array.from({ length: 6 }, (_, i) => `<path d="M${x0 + dir * (i * 3 + 3)} ${48 + i * 2} L${x0 + dir * (i * 3 + 3)} ${812 - i * 2}" stroke="${INK.umber}" stroke-width="1" opacity="0.5"/>`).join('');
+  let vine = '';
+  for (const sx of [-1, 1]) {
+    const x = 891 + sx * 125;
+    const y = 185 + 125;
+    vine += `M${x} ${y} q${sx * 20} -4 ${sx * 26} -16 q${sx * 3} -12 ${sx * -8} -14 q${sx * -8} -1 ${sx * -8} 7 M${x} ${y} q${sx * 4} -20 ${sx * -4} -40 q${sx * -6} -12 ${sx * 4} -22 `;
+  }
+  return stageSvg('grimoire', `
+    <rect x="34" y="20" width="1372" height="822" rx="16" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="5"/>
+    <path d="${hatch(34, 20, 1372, 822, 62, 14, r, 0.8)}" stroke="${INK.lacquer}" stroke-width="1" opacity="0.18"/>
+    <rect x="44" y="30" width="1352" height="802" rx="10" fill="none" stroke="${INK.gilt}" stroke-width="1.5" stroke-dasharray="2 5"/>
+    <path d="M${L.x} ${L.y + 10} Q${L.x + L.w / 2} ${L.y - 8} ${L.x + L.w} ${L.y + 4} L${L.x + L.w} ${L.y + L.h + 6} Q${L.x + L.w / 2} ${L.y + L.h - 6} ${L.x} ${L.y + L.h} Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+    <path d="M${R.x} ${R.y + 4} Q${R.x + R.w / 2} ${R.y - 8} ${R.x + R.w} ${R.y + 10} L${R.x + R.w} ${R.y + R.h} Q${R.x + R.w / 2} ${R.y + R.h - 6} ${R.x} ${R.y + L.h + 6} Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="3"/>
+    ${edges(L.x, 1)}${edges(R.x + R.w, -1)}
+    <path d="M720 44 L720 824" stroke="${INK.lacquer}" stroke-width="5"/>
+    <path d="M708 50 L708 818 M732 50 L732 818" stroke="${INK.vellum}" stroke-width="10" opacity="0.6"/>
+    <path d="M690 54 L690 816 M750 54 L750 816" stroke="${INK.vellum}" stroke-width="6" opacity="0.35"/>
+    <text x="392" y="98" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="29" fill="${INK.oxblood}">Of Curiosities, and what they cost</text>
+    <path d="M118 118 L662 118 M118 124 L662 124" stroke="${INK.oxblood}" stroke-width="1.5"/>
+    <rect x="784" y="78" width="214" height="214" fill="${INK.lapis}" stroke="${INK.gilt}" stroke-width="6"/>
+    <rect x="772" y="66" width="238" height="238" fill="none" stroke="${INK.oxblood}" stroke-width="2"/>
+    ${[[772, 66], [1010, 66], [772, 304], [1010, 304]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`).join('')}
+    <path d="${vine}" fill="none" stroke="${INK.verdigris}" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M690 840 L690 896 L672 884 L654 896 L654 840 Z" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="M748 840 L748 892 L730 880 L712 892 L712 840 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="2"/>`);
+}
+
+/** The picture a room is set out on, on a wide window (nothing for the laboratory, which is drawn about him). */
+export function stageBack(theme: WorkshopTheme): string {
+  switch (theme) {
+    case 'orrery': return orreryStage();
+    case 'automaton': return automatonStage();
+    case 'seance': return seanceStage();
+    case 'grimoire': return grimoireStage();
+    default: return '';
+  }
+}

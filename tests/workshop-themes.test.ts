@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { standDress, workshopRoom } from '../src/art/workshops';
+import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from '../src/art/workshops';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/settings';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from '../src/themes';
 
@@ -86,6 +86,29 @@ describe('the Workshop’s other rooms', () => {
     }
     // The ash is kept back for what cannot be accounted for; no room is drawn in it.
     for (const id of ROOMS) expect(workshopRoom(id), id).not.toContain('#74677f');
+  });
+
+  it('each draw their own picture for a wide window, 1440 by 900, whole and with no ash', () => {
+    expect(stageBack('lab')).toBe('');
+    for (const id of ROOMS) {
+      const svg = stageBack(id);
+      expect(svg, id).toContain('class="stage-back"');
+      expect(svg, id).toContain(`data-room="${id}"`);
+      expect(svg.match(/viewBox="0 0 1440 900"/g), id).toHaveLength(1);
+      expect(svg, id).toContain('aria-hidden="true"');
+      expect(svg, id).not.toMatch(/NaN|undefined|Infinity/);
+      expect(svg, id).not.toContain('#74677f');
+    }
+    // The pictures share a page in the art bible, so no two rooms name a part alike.
+    const ids = ROOMS.flatMap((id) => [...(workshopRoom(id) + stageBack(id)).matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+    expect(new Set(ids).size).toBe(ids.length);
+    // What the rooms add to their keys and board: the Magus's crank and lever, the séance's planchette.
+    for (const art of [crankArt(), leverArt(), planchetteArt()]) {
+      expect(art).toContain('aria-hidden="true"');
+      expect(art).not.toMatch(/NaN|undefined|Infinity|#74677f/);
+    }
+    expect(crankArt()).toContain('crank-wheel');
+    expect(leverArt()).toContain('lever-arm');
   });
 
   it('dress the stand only for the séance, with the whole alphabet, yes and no, and good bye', () => {

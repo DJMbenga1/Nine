@@ -42,7 +42,7 @@ import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type 
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { wireLab } from './lab-toys';
-import { standDress, workshopRoom } from './art/workshops';
+import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
 import { THEME_INFO, type WorkshopTheme } from './themes';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
@@ -52,7 +52,7 @@ import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
@@ -631,6 +631,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tierKey = -1;
   let spinning = false;
   let denKey = '';
+  /** Watches the den's size, to fit a room's picture to it; and the den it watches. */
+  let stageFit: ResizeObserver | null = null;
+  let stageDen: HTMLElement | null = null;
   /** The visit the case was last drawn for, and how often it had been restocked by then. */
   let denVisit = '';
   let denRestocks = 0;
@@ -2960,15 +2963,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!den) return;
     if (den.dataset.theme !== next.workshop) {
       den.dataset.theme = next.workshop;
+      den.classList.toggle('staged', next.workshop !== 'lab');
       const room = den.querySelector('#den-room');
       if (room) room.innerHTML = denRoom(next.workshop);
+      const stage = den.querySelector('#stage-back');
+      if (stage) stage.innerHTML = stageBack(next.workshop);
       wearStamp = '';
       denKey = '';
       if (next.workshop === 'lab') wireLab(den, hooks.toy, hooks.fiddle);
     }
+    if (stageDen !== den) {
+      stageFit?.disconnect();
+      stageDen = den;
+      fitStage(den);
+      stageFit = new ResizeObserver(() => fitStage(den));
+      stageFit.observe(den);
+    }
     // The orrery's planets ride on SVG's own animation, which the stylesheet's stillness cannot reach.
     const still = prefersStill();
-    for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep')) {
+    for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep, .stage-back')) {
       if (svg.animationsPaused() !== still) {
         if (still) svg.pauseAnimations();
         else svg.unpauseAnimations();
@@ -5192,7 +5205,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
         <span class="ware-label">
           <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
           <span class="ware-name">${facts.name}</span>
-          <span class="ware-kind"><span>${plate.title}</span>${rarity}</span>
+          <span class="ware-kind"><span>${plate.title}</span>${rarity}<span class="ware-where">${plate.sub}</span></span>
           ${gain}
           ${price}
         </span>
@@ -5230,6 +5243,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
     ? '<p class="detail-sold">Sold</p>'
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
+      <span class="detail-art" aria-hidden="true">${facts.art}</span>
       <div class="detail-words">
         <p class="detail-kind"><span>${plate.title}</span>${rarity}<span class="detail-where">${plate.sub}</span></p>
         <h2 class="detail-name">${facts.name}</h2>
@@ -5290,14 +5304,34 @@ function cullOffer(model: Model): { offer: number; price: number; sold: boolean;
   return { offer, price, sold: shop.services[offer].sold, why };
 }
 
-/** The restock key, with the fee for the next one on it. */
+/**
+ * What the two keys on the counter are called in each room: everywhere they restock and go on, and are
+ * named so to a screen reader, but each room says it in its own words.
+ */
+const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
+  lab: { restock: 'Restock', leave: 'Start' },
+  orrery: { restock: 'Turn the heavens', leave: 'Set out for' },
+  automaton: { restock: 'Turn for fresh stock', leave: 'Pull for' },
+  seance: { restock: 'Ask again', leave: 'Good bye, until' },
+  grimoire: { restock: 'Turn the page', leave: 'Close the book:' },
+};
+
+/** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 function restockMarkup(model: Model): string {
   const cost = restockCost(model.shop, model.relics);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
+  const art = model.workshop === 'automaton' ? crankArt() : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, $${cost}${short ? `, ${short}` : ''}">
-      <span>Restock</span><b class="restock-fee">$${cost}</b>
+      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">$${cost}</b>
     </button>`;
+}
+
+/** The gilt key that starts the next Measure. The Magus's is the lever at his other side. */
+function leaveMarkup(model: Model): string {
+  const measure = `Measure ${roman(model.round + 1)}`;
+  const art = model.workshop === 'automaton' ? leverArt() : '';
+  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>${KEY_WORDS[model.workshop].leave} <span class="lever-measure">${measure}</span></span></button>`;
 }
 
 /**
@@ -5305,11 +5339,13 @@ function restockMarkup(model: Model): string {
  * for it), and at the far end the restock key and the gilt key that starts the next Measure.
  */
 function tillMarkup(model: Model): string {
+  // The Magus counts your purse on a row of drums.
+  const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
-      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p></div>
+      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
       <div class="till-keys">
         ${restockMarkup(model)}
-        ${keyButton('leave', `Start <span class="lever-measure">Measure ${roman(model.round + 1)}</span>`, 'gilt lever')}
+        ${leaveMarkup(model)}
       </div>
     </div>`;
 }
@@ -5358,7 +5394,25 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
       </div>
       ${denRelicsMarkup(model)}
     </section>
-    ${tillMarkup(model)}`;
+    ${tillMarkup(model)}
+    ${roomExtras(model)}`;
+}
+
+/**
+ * What a room sets out besides the stand, on a wide window: the orrery's sun, with the coming Measure
+ * written on it, the arm that reaches from it to the planet picked out and the rail he stands behind; the
+ * face of the Magus's cabinet, below the booth he stands in; the séance's planchette, which glides to the
+ * ware picked out. Each is only a picture of what the stand already says.
+ */
+function roomExtras(model: Model): string {
+  if (model.workshop === 'orrery') {
+    const upcoming = model.challenge.upcoming;
+    const face = upcoming ? `<div class="orrery-face"><small>Measure</small><b>${roman(upcoming.round)}</b><span>${measureHeading(upcoming)}</span></div>` : '';
+    return `<div class="room-extra" aria-hidden="true"><div class="orrery-floor"></div><i class="orrery-arm"></i>${face}</div>`;
+  }
+  if (model.workshop === 'automaton') return '<div class="room-extra" aria-hidden="true"><div class="magus-face"></div></div>';
+  if (model.workshop === 'seance') return `<div class="room-extra" aria-hidden="true"><div class="planchette">${planchetteArt()}</div></div>`;
+  return '';
 }
 
 /** The panel under the stand for one pick, drawn again on its own when another ware is picked out. */
@@ -5373,12 +5427,35 @@ function denRoom(theme: WorkshopTheme): string {
   return theme === 'lab' ? denScene() : workshopRoom(theme);
 }
 
+/**
+ * The den. In the laboratory, and on a narrow window, the stage is no box at all and everything in it is
+ * laid out about the room; in the other rooms on a wide window it is the room's picture, scaled to fit
+ * (fitStage), with him, his words and the stand set into it.
+ */
+/** The room's picture is drawn 1440 by 900 and scaled to fit the den, above the joist along its foot. */
+const STAGE_W = 1440;
+const STAGE_H = 900;
+const STAGE_FLOOR = 22;
+
+function fitStage(den: HTMLElement): void {
+  const w = den.clientWidth;
+  const h = den.clientHeight - STAGE_FLOOR;
+  if (w <= 0 || h <= 0) return;
+  const k = Math.min(w / STAGE_W, h / STAGE_H);
+  den.style.setProperty('--zk', k.toFixed(4));
+  den.style.setProperty('--zx', `${((w - STAGE_W * k) / 2).toFixed(1)}px`);
+  den.style.setProperty('--zy', `${((h - STAGE_H * k) / 2).toFixed(1)}px`);
+}
+
 function denMarkup(theme: WorkshopTheme): string {
-  return `<section class="den offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
+  return `<section class="den${theme === 'lab' ? '' : ' staged'} offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
     <div class="den-room" id="den-room">${denRoom(theme)}</div>
-    <div class="trader" id="trader">${trader()}</div>
-    <p class="speech" id="speech" hidden></p>
-    <div class="den-wares" id="den-wares"></div>
+    <div class="den-stage" id="den-stage">
+      <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
+      <div class="trader" id="trader">${trader()}</div>
+      <p class="speech" id="speech" hidden></p>
+      <div class="den-wares" id="den-wares"></div>
+    </div>
     <svg class="snatch" id="snatch" aria-hidden="true"></svg>
     <div class="drops" id="drops" aria-hidden="true"></div>
   </section>`;
