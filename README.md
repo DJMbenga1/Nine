@@ -123,6 +123,10 @@ He is warm, enthusiastic and now and then peculiar. His lines live in `src/shopk
 
 When the game is opened, a short film of the Shopkeeper plays over the study: the torches catch, his hat rises from behind the counter, he springs up into the light, his wares burst from the counter and the name is struck across it. It is a recording, `public/prelude.webm` with `public/prelude.mp4` for browsers without VP9, drawn from `src/art` and scored in the game's own idiom by `scripts/prelude/`, which can make it again. A press or a key skips it. Its sound is mastered quietly and follows the effects volume and the sound key. A browser that will not start sound before the page is touched holds the film in the dark at its first spark with a key to enter; Escape there goes straight to the study. Reduced motion, and `?debug=1`, go straight to the study.
 
+## The engraved edition
+
+`engraved.html` (https://djmbenga1.github.io/Nine/engraved.html, or http://localhost:5173/engraved.html on the dev server) is the same game drawn as an engraved book: every screen one plate on one leaf, printed in one ink, with only the stones' colors laid on by hand. The rules, words, sounds and saves are the painted edition's, and Settings opens either edition from the other. [docs/ENGRAVED.md](docs/ENGRAVED.md) tells how it is made: the edition flag, the press that prints the painted art in ink, the plate-as-screen method, the list of plates, how to draw a new one, and the tour script that photographs it.
+
 ## Art direction
 
 The look is an illustrated occult storybook laid on an antique workbench, drawn by one eccentric engraver: nine inks with a tenth, ash, held back for what cannot be accounted for; painted textures instead of gradients; hard printed shadows; and every line drawn from a seed with a pen that swells and lifts, its shade cut as engraving (`src/art/ink.ts`), while hit areas stay exact. `STYLE.md` holds the house style: the world, the terminology, the writing rules, the palette, the type, the illustration language, motion and sound. [docs/art-overhaul.md](docs/art-overhaul.md) tells what the art overhaul changed, with pictures before and after.

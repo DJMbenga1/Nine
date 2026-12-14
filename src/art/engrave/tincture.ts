@@ -119,6 +119,13 @@ export function toneOf(c: Rgba): number {
   return 0.8 * t ** 1.5;
 }
 
+/**
+ * How dark a painted color must be to be printed as solid ink: as dark as the printing ink itself
+ * (PRINT is 0.090). A part already drawn in ink, or in currentColor on a page whose lettering is set in
+ * ink, prints solid, as the painted lacquer does.
+ */
+const INK_DARK = 0.095;
+
 const step = (t: number) => Math.max(0, Math.min(TONES - 1, Math.round(t * TONES - 0.5)));
 
 /** A painted fill, printed. `alpha` is any opacity laid on it besides its own. */
@@ -135,7 +142,7 @@ export function cutFill(c: Rgba, alpha = 1): Cut {
     return { kind: 'lines', hatch: y < 0.12 ? 'sinister' : tinctureOf(c), tone: step(t), clear: true };
   }
   if (y > 0.73) return { kind: 'solid', color: LEAF, alpha: 1 };
-  if (y < 0.075) return { kind: 'solid', color: PRINT, alpha: 1 };
+  if (y < INK_DARK) return { kind: 'solid', color: PRINT, alpha: 1 };
   return { kind: 'lines', hatch: tinctureOf(c), tone: step(toneOf(c)), clear: false };
 }
 
