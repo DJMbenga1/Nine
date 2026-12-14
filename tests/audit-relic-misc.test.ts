@@ -4,6 +4,7 @@ import { RELIC_DEFS } from '../src/game/defs';
 import { activeRelics, createRun, editMeasure, grantEngraving, moveStone, placeStone } from '../src/game/game';
 import { RELIC_TAGS } from '../src/game/tags';
 import type { Color, GameState, RelicId, Stone } from '../src/game/types';
+import { auspiceStanding } from '../src/view';
 import { asOrdinary, stone } from './helpers';
 
 /** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
@@ -162,5 +163,13 @@ describe('The Tallow Candle reads The Second Sun', () => {
     const placed = placeStone(twice, green(twice), 5);
     expect(placed.extraActions ?? []).not.toContainEqual({ relic: 'the-tallow-candle', count: 1 });
     expect(placed.state.actions).toBe(twice.actions - 1);
+  });
+
+  it('does not call that Auspice used up on the board', () => {
+    const once = woken('the-tallow-candle', 'the-second-sun').auspices![0];
+    expect(auspiceStanding(once, true)).toBe('Auspice, may act once more this Measure');
+    expect(auspiceStanding(once, false)).toBe('Auspice, used up this Measure');
+    expect(auspiceStanding({ ...once, again: true }, true)).toBe('Auspice, used up this Measure');
+    expect(auspiceStanding({ pos: 5, kind: 'lamp' }, true)).toBe('Auspice, this Measure');
   });
 });

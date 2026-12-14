@@ -56,6 +56,7 @@ import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
+import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
@@ -3708,6 +3709,15 @@ function colorName(color: Color): string {
   return color === 'red' ? 'red' : color === 'blue' ? 'blue' : color === 'green' ? 'green' : 'prismatic';
 }
 
+/**
+ * The line over an Auspice's rule in a point's tip. While The Second Sun answers, one that has acted
+ * once is not yet used up: it may act again, as the scorer and The Tallow Candle read it.
+ */
+export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
+  if (!auspice.spent) return 'Auspice, this Measure';
+  return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
+}
+
 function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
@@ -3734,8 +3744,9 @@ function positionTip(model: Model, pos: number): string {
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
+  const secondSun = model.relics.includes('the-second-sun') && !suppressionFor(measure).relics;
   const favor = auspice
-    ? `<p class="meta auspice-meta">${auspice.spent ? 'Auspice, used up this Measure' : 'Auspice, this Measure'}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
+    ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
   return `${head}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
