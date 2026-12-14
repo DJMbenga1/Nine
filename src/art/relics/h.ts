@@ -27,26 +27,35 @@ const sliver = (x: number, y: number, a: number, z = 1) => {
 
 export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // The Chrysopoeia. A bar of the alchemists' gold, poured in a sand mold and never stamped. The best
-  // of them warned their students that gold was not the point; one student had to bite it to be sure.
+  // of them warned their students that gold was not the point, and this bar seems to have listened:
+  // its far end is still lead, with a fleck or two of gold working through.
   'gilded-lineage': (k) => {
-    const bite = 'Q54 38.6 51 37.2Q49.6 40.1 47.8 37.4Q45.1 39.2 44.8 36Q41.6 36.3 42.9 33.3Q40 32 42.6 30.1';
-    const bar = `M6 52H50L57 39.4L53.8 35.4${bite}H17.5L13.5 37.3Z`;
-    const top = 'M13.5 37.3H45.6L44.8 36Q41.6 36.3 42.9 33.3Q40 32 42.6 30.1H17.5Z';
-    const end = 'M45.5 37.3L50 52L57 39.4L53.8 35.4Q54 38.6 51 37.2Q49.6 40.1 47.8 37.4Q46.4 38 45.6 37.3Z';
+    const bar = 'M6 52H50L57 39.4L49.5 30.1H17.5L13.5 37.3Z';
+    const top = 'M13.5 37.3H45.5L49.5 30.1H17.5Z';
+    const end = 'M45.5 37.3L50 52L57 39.4L49.5 30.1Z';
+    // Where the Work gave out: a ragged front back across the top and down the face.
+    const front = 'M41.8 30.1C40.2 31.2 41 32.4 39.8 33.4C38.4 34.6 39.4 36 37.8 37.3C36.6 39.4 38.8 40.6 37.9 42.6C37.2 44.4 39.6 45.4 38.8 47.4C38.2 49 39.8 50.4 39.4 52';
+    const lead = 'M41.8 30.1H49.5L57 39.4L50 52H39.4C39.8 50.4 38.2 49 38.8 47.4C39.6 45.4 37.2 44.4 37.9 42.6C38.8 40.6 36.6 39.4 37.8 37.3C39.4 36 38.4 34.6 39.8 33.4C41 32.4 40.2 31.2 41.8 30.1Z';
     return [
       k.part(bar, INK.brass),
       k.tone(end, INK.umber, 0.35),
-      k.shade(end, 65, 1.2, 0.5),
       k.shade('M6 52H50L48.2 46H8.4Z', 30, 1.5, 0.3),
       k.inlay(top, INK.gilt, 0.8),
       k.tone('M21.4 37.3L29.4 30.1H35.4L27.4 37.3Z', INK.bone, 0.4),
-      k.fine(`<path d="${oval(24, 34.6, 0.8, 0.4)}${oval(37.4, 32.6, 0.6, 0.3)}${oval(31, 31.4, 0.5, 0.3)}" fill="${INK.brass}"/>`),
+      k.fine(`<path d="${oval(24, 34.6, 0.8, 0.4)}${oval(33.4, 32.6, 0.6, 0.3)}${oval(29, 31.4, 0.5, 0.3)}" fill="${INK.brass}"/>`),
       k.glint('M13.8 36.2L17.6 31.2M7.4 50.8L13 38.8', 0.9),
-      k.glint('M15.4 38.7H43.4', 0.7),
+      k.glint('M15.4 38.7H36.4', 0.7),
       k.odd([
-        k.glint('M43.2 31Q41.8 32.6 43.6 33.8Q42.8 35.4 44.8 36.6', 0.6),
-        k.line('M51.4 37.8L52 41.4M48.4 38.2L48.8 41.2M54 36.8L54.8 39.8', 0.5, INK.lacquer, 0.7),
-        `<path d="M56.6 46.8l2-.8 1 1.4-1.8 1.1ZM53.4 54.6l1.6-1 1 1.1-1.4 1.1ZM58.8 52.6l1.2-.3.4 1.1-1.2.4Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.4"/>`,
+        k.tone(lead, INK.lapis, 1),
+        k.tone(lead, INK.bone, 0.42),
+        k.tone(lead, INK.umber, 0.14),
+        k.tone(end, INK.lacquer, 0.3),
+        k.shade(end, 65, 1.2, 0.45),
+        k.line(front, 0.55, INK.lacquer, 0.85),
+        k.line('M37.8 37.3H45.5L49.5 30.1M45.5 37.3L50 52', 0.9),
+        k.line('M39.4 52H50L57 39.4L49.5 30.1H41.8', 1.3),
+        k.line('M40.4 38.7H44.6M43.2 31.4H47.8', 0.7, INK.bone, 0.45),
+        `<path d="M40.2 40.2l1.6-.5.5 1.2-1.5.6ZM40.9 45.3l1.3-.6.6 1.1-1.4.5ZM42.7 33l1.3-.4.4.9-1.3.5Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.35"/>`,
       ].join('')),
       k.pin(22, 33.4),
     ].join('');
