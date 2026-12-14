@@ -4099,9 +4099,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 /* While finding: only what holds the words, and the page titles above them. */
 .codex.searching .codex-page:not(.has-hit) { display: none; }
-.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions) { display: none; }
-.codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found) { display: none; }
-.codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)) { display: none; }
+.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions):not(.resistance) { display: none; }
+.codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found), .codex.searching .resistance > p:not(.found) { display: none; }
+.codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)), .codex.searching .resistance:not(:has(.found)) { display: none; }
 .c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
 .c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
 .c-art { width: 58px; height: 58px; display: grid; place-items: center; }
