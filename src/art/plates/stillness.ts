@@ -7,7 +7,7 @@ import { IMG, IMG_B, type PlateDef } from './frame';
 /**
  * The Still Air. A long study, seen from its door, in the moment after the air in it stopped. The
  * regulator's pendulum stands out at the end of its swing and stays there. The curtain is bellied in
- * from the open window though nothing is blowing; a sparrow that came in with the draught hangs where
+ * from the open window though nothing is blowing; a sparrow that came in with the draft hangs where
  * it was; the candle's flame and its thread of smoke stand dead upright. The practitioner is half a
  * step along the far side of the board inlaid in the floor, carrying a stone from the point it stood
  * on to the next, where it would make a row; the back foot has not come down. A cup the curtain swept
@@ -17,7 +17,7 @@ import { IMG, IMG_B, type PlateDef } from './frame';
 const PAPER = INK.bone;
 const LAC = INK.lacquer;
 
-// The room, in metres: X across, Y up, z away from the eye, which stands EYE high in the doorway.
+// The room, in meters: X across, Y up, z away from the eye, which stands EYE high in the doorway.
 const VX = 98;
 const VY = 100;
 const F = 140;
@@ -68,7 +68,7 @@ function meet(x: number, y: number): { s: Surf; X: number; Y: number; z: number 
 
 const BOARD = { X: 0.2, z: 4.25, half: 1.0 };
 const RING_DIRS: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-/** The point `k` (0 near-left, then round to the right as seen from above) of ring `ring` (0 outermost), in floor metres. */
+/** The point `k` (0 near-left, then round to the right as seen from above) of ring `ring` (0 outermost), in floor meters. */
 const boardPt = (ring: number, k: number): [number, number] => {
   const s = BOARD.half * (1 - ring / 3);
   return [BOARD.X + RING_DIRS[k][0] * s, BOARD.z + RING_DIRS[k][1] * s];
@@ -195,7 +195,7 @@ function dens(pts: readonly Pt[], step: number): Pt[] {
   return out;
 }
 
-/** Drop points that lie on the line between their neighbours. */
+/** Drop points that lie on the line between their neighbors. */
 function thinRun(pts: Pt[]): Pt[] {
   if (pts.length <= 2) return pts;
   const out: Pt[] = [pts[0]];
@@ -245,7 +245,7 @@ function cut(paths: readonly Pt[][], widths: readonly number[][]): string {
   return body ? `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${body}</g>` : '';
 }
 
-/** A soft shadow on the floor: an ellipse in floor metres, darkest at its middle. */
+/** A soft shadow on the floor: an ellipse in floor meters, darkest at its middle. */
 const shade = (X: number, z: number, cx: number, cz: number, rx: number, rz: number, k: number) => {
   const d = Math.hypot((X - cx) / rx, (z - cz) / rz);
   return d >= 1 ? 0 : k * (1 - smooth(0.4, 1, d));
@@ -982,7 +982,7 @@ function regulator(r: Rand, bob: Pt, bobR: number): string {
   const top = C(0, 2.34).y;
   const left = Cs(-0.03, 0, CK.d).x;
   out += toneLines([left - 1, top - 1, C(0.75, 0).x - left + 2, C(0, 0).y - top + 2], 90, 1.0, caseTone, { r: sub(r), wave: 0 });
-  // Mouldings and edges: the outline of every block, heavier on the shadowed right and underneath.
+  // Moldings and edges: the outline of every block, heavier on the shadowed right and underneath.
   const edges = new Rules();
   let fine = '';
   BLOCKS.forEach(([x0, x1, y0, y1]) => {

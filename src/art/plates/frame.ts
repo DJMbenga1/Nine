@@ -8,7 +8,7 @@ import { n2, stipple, dots } from '../ink';
  * shallow mark into it; the picture sits in one ruled border; the plate's number is cut above it;
  * and somebody has written in the margin.
  *
- * Every plate is drawn in ink, with at most one colour laid on afterward by hand (its accent), and
+ * Every plate is drawn in ink, with at most one color laid on afterward by hand (its accent), and
  * one thing in it that ought not to be there.
  */
 
@@ -18,7 +18,7 @@ export const IMG = { x: 14, y: 20, w: 172, h: 200 } as const;
 export const IMG_R = IMG.x + IMG.w;
 export const IMG_B = IMG.y + IMG.h;
 
-/** The colours a hand might have laid on a plate: pigments, each one thin. */
+/** The colors a hand might have laid on a plate: pigments, each one thin. */
 export const PIGMENT = {
   ochre: '#c58f32',
   vermilion: '#c4492d',

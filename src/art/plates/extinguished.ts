@@ -227,7 +227,7 @@ function ruled(at: readonly number[], axis: 'h' | 'v', from: number, to: number,
   at.forEach((c, li) => {
     let cls = -1;
     let start = 0;
-    // Each line cut a hair heavier or lighter than its neighbours, as a hand-turned machine cuts them.
+    // Each line cut a hair heavier or lighter than its neighbors, as a hand-turned machine cuts them.
     const lean = (r() - 0.5) * 0.07;
     const close = (end: number) => {
       if (cls < 0) return;

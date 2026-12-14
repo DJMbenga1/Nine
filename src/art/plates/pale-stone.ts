@@ -41,7 +41,7 @@ type Kind = 'stone' | 'gold' | 'pearl' | 'ember' | 'trickster' | 'mirror' | 'ete
 
 interface Spec {
   kind: Kind;
-  /** Centre, from the middle of its compartment. */
+  /** Center, from the middle of its compartment. */
   at: [number, number];
   /** Radii. */
   size: [number, number];
@@ -50,7 +50,7 @@ interface Spec {
   lump: number;
   /** Corners: 2 is an ellipse, more is squarer. */
   sq?: number;
-  /** The label's centre from the middle of the compartment, and its turn. */
+  /** The label's center from the middle of the compartment, and its turn. */
   label: [number, number, number];
 }
 
@@ -440,7 +440,7 @@ function engraveStone(s: Stone, b: Burin, r: Rand, n: number): string {
   };
   switch (kind) {
     case 'stone': {
-      // A plain grey pebble, speckled, and nothing more to say about it.
+      // A plain gray pebble, speckled, and nothing more to say about it.
       model(bodyTone(s, 0.3, 0.46), 62 + rot, 0.78, 70);
       const sp = stipple(s.c.x, s.c.y, rx * 0.92, ry * 0.92, 60, sub(r), 0.7);
       const kept = sp.split('M').filter((m) => {
@@ -621,7 +621,7 @@ function engraveStone(s: Stone, b: Burin, r: Rand, n: number): string {
       break;
     }
     case 'void': {
-      // A hag stone: grey, flat, worn right through.
+      // A hag stone: gray, flat, worn right through.
       const hole = s.at(0.12, 0.04);
       const hrx = rx * 0.28;
       const hry = ry * 0.3;

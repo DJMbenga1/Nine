@@ -28,7 +28,7 @@ const v3 = (x: number, y: number, z: number): V3 => ({ x, y, z });
 const P = (x: number, y: number, z: number): Pt => pt(VX + (D * x) / z, VY + (D * (E - y)) / z);
 const PV = (v: V3) => P(v.x, v.y, v.z);
 
-/* ───────────── the hall, in metres ───────────── */
+/* ───────────── the hall, in meters ───────────── */
 
 const WALL = 4.0; // the backs of the cases
 const FRONT = 3.6; // the face of the shelves
@@ -287,7 +287,7 @@ function wedge(a: Pt, b: Pt, w0: number, w1: number): string {
   return `M${n2(a.x + (nx * w0) / 2)} ${n2(a.y + (ny * w0) / 2)}L${n2(b.x + (nx * w1) / 2)} ${n2(b.y + (ny * w1) / 2)}L${n2(b.x - (nx * w1) / 2)} ${n2(b.y - (ny * w1) / 2)}L${n2(a.x - (nx * w0) / 2)} ${n2(a.y - (ny * w0) / 2)}Z`;
 }
 
-/** The width of a line `w` wide at five metres, at depth z. */
+/** The width of a line `w` wide at five meters, at depth z. */
 const wAt = (w: number, z: number, min = 0.1) => Math.max(min, Math.min(w * 1.4, (w * 5) / z));
 
 /** A 3D segment drawn as a receding wedge. */
@@ -686,7 +686,7 @@ export const plate: PlateDef | null = {
 
     // ── The candlestick, standing on the floor beside the lectern.
     const sf = P(STICK.x, 0, STICK.z);
-    const sk = D / STICK.z; // page units to the metre, here
+    const sk = D / STICK.z; // page units to the meter, here
     let stick = '';
     stick += pen([pt(sf.x, sf.y - 0.06 * sk), pt(sf.x - 0.2 * sk, sf.y + 0.3)], 0.7, { profile: EVEN, straight: true, r });
     stick += pen([pt(sf.x, sf.y - 0.06 * sk), pt(sf.x + 0.18 * sk, sf.y + 0.2)], 0.7, { profile: EVEN, straight: true, r });
@@ -712,7 +712,7 @@ export const plate: PlateDef | null = {
     const desk = [pt(dc.x - hw, dc.y + 1.6), pt(dc.x + hw, dc.y + 1.6), pt(dc.x + hw - 0.8, dc.y - 2.6), pt(dc.x - hw + 0.8, dc.y - 2.6)];
     out += solid(poly([pt(dc.x - hw, dc.y + 1.6), pt(dc.x + hw, dc.y + 1.6), pt(dc.x + hw, dc.y + 2.6), pt(dc.x - hw, dc.y + 2.6)], true));
     out += `<path d="${poly(desk, true)}" fill="${PAPER}" stroke="${LAC}" stroke-width="0.5"/>`;
-    // The book: its boards first, coloured, then the pages, open and bellied at the spine.
+    // The book: its boards first, colored, then the pages, open and bellied at the spine.
     const bw = 0.4 * lk;
     const bm = pt(dc.x, dc.y - 0.4);
     const boards = [pt(bm.x - bw - 0.5, bm.y + 1.4), pt(bm.x, bm.y + 2.0), pt(bm.x + bw + 0.5, bm.y + 1.4), pt(bm.x + bw + 0.1, bm.y - 2.3), pt(bm.x, bm.y - 1.9), pt(bm.x - bw - 0.1, bm.y - 2.3)];

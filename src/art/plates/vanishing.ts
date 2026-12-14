@@ -10,7 +10,7 @@ import { IMG, IMG_B, IMG_R, type PlateDef } from './frame';
  * of the twenty-four points and the roads along the dikes for its lines. The sea is taking it. A whole
  * corner has gone, and single towers here and there; the chart marks each lost point with a dark dot
  * in a dotted ring, as charts mark a rock, and keeps the drowned coast in dots, as charts keep a coast
- * nobody has seen lately. A traveller in a tall hat hurries along the western causeway toward the
+ * nobody has seen lately. A traveler in a tall hat hurries along the western causeway toward the
  * middle dike. The gatehouse they have just come through is going under behind them, and their
  * footprints go back across the water to it. In the corner the compass rose is coming apart too: its
  * southern points have broken off and are falling down the chart into the sea, where the first of
@@ -60,7 +60,7 @@ for (let k = 0; k < 3; k++) {
 /** Where the sea has come in, in board coordinates: capsules [ax, ay, bx, by, radius]. */
 const BITES: [number, number, number, number, number][] = [
   [-7.5, -54, 54, -54, 7.4], [54, -54, 54, -20, 7.4], [36, -36, 36, -36, 8.2], [0, -54, 0, -44, 2.9], // the north-east, broken open
-  [-54, 0, -54, 0, 6.3], // behind the traveller
+  [-54, 0, -54, 0, 6.3], // behind the traveler
   [-36, 36, -36, 36, 7.2], [0, 18, 0, 18, 5.8], [-18, -18, -18, -18, 5.8], [54, 54, 54, 54, 9],
 ];
 /** Pieces of dike still standing in the water, broken off along their length: [ax, ay, bx, by, radius]. */
@@ -414,7 +414,7 @@ export const plate: PlateDef | null = {
         const [b, e] = land(u, v);
         BASE[k] = b;
         NOW[k] = e;
-        // The colourist's brush ran wider in some places than others; inside the dikes it filled every channel.
+        // The colorist's brush ran wider in some places than others; inside the dikes it filled every channel.
         const out0 = Math.max(Math.abs(u), Math.abs(v)) - HALF;
         WASH[k] = out0 < 0 ? Math.min(e, 5) : e > 2 && e < 16 ? e - (nE(x, y) - 0.5) * 7 - (nD(x * 1.6, y * 1.6) - 0.5) * 1.6 : e;
       }
@@ -454,7 +454,7 @@ export const plate: PlateDef | null = {
     const drowned = march(grid(DROWNED), 0);
     const oldCoast = march(grid(BASE), 0);
 
-    // ── Places the sea's lines keep clear of: the traveller, the sinking gatehouse, the rose and its pieces.
+    // ── Places the sea's lines keep clear of: the traveler, the sinking gatehouse, the rose and its pieces.
     const FOOT = place(-40.9, 0);
     const SINK = place(-54, 0);
     const chunkAt = CHUNKS.map(([ax, ay, bx, by]) => place((ax + bx) / 2, (ay + by) / 2));
@@ -463,7 +463,7 @@ export const plate: PlateDef | null = {
     const nearSink = (x: number, y: number) => ((x - SINK.x) / 6.2) ** 2 + ((y - SINK.y + 3.4) / 6.0) ** 2 < 1;
     const clear = (p: Pt) => !nearFigure(p.x, p.y) && !nearSink(p.x, p.y);
 
-    // ── The colour: a band of lapis laid along every coast, as a colourist laid it, wider here and
+    // ── The color: a band of lapis laid along every coast, as a colorist laid it, wider here and
     // narrower there, and laid again where the land used to be.
     const loops = (chains: Pt[][], tol: number) => chains.filter((c) => c.length > 3).map((c) => `${poly1(simplify(c, tol))}Z`).join('');
     out += `<path d="${loops(washEdge, 0.5)}${loops(coast, 0.5)}" fill="${accent}" fill-rule="evenodd" opacity="0.15"/>`;
@@ -631,7 +631,7 @@ export const plate: PlateDef | null = {
     }
     out += `<path d="${shore}" fill="${LAC}" fill-rule="evenodd"/>`;
 
-    // The causeway at the traveller's heels, cracking.
+    // The causeway at the traveler's heels, cracking.
     let cracks = '';
     for (const cu of [-45.6]) {
       const zig = [pt(cu, -1.8), pt(cu + 0.35, -0.9), pt(cu - 0.2, 0.1), pt(cu + 0.3, 1.0), pt(cu - 0.1, 1.8)].map((q) => place(q.x, q.y));
@@ -647,7 +647,7 @@ export const plate: PlateDef | null = {
       out += building(q.x, q.y, kind, s, sub(r), p.k === 2 || (p.k === 1 && p.i === 0));
     }
 
-    // ── The gatehouse behind the traveller, going under, leaning back as it goes.
+    // ── The gatehouse behind the traveler, going under, leaning back as it goes.
     {
       const wl = SINK.y - 0.3;
       let g = `<clipPath id="§vsink"><rect x="${n2(SINK.x - 10)}" y="${n2(SINK.y - 18)}" width="20" height="${n2(wl - SINK.y + 18)}"/></clipPath>`;
@@ -660,7 +660,7 @@ export const plate: PlateDef | null = {
       out += lines(rip, 0.3);
     }
 
-    // ── The footprints, from the drowned gate across the water to the traveller's heels.
+    // ── The footprints, from the drowned gate across the water to the traveler's heels.
     let prints = '';
     let ripple = '';
     let wetCount = 0;
@@ -675,7 +675,7 @@ export const plate: PlateDef | null = {
     }
     out += prints + lines(ripple, 0.2, LAC, ' opacity="0.6"');
 
-    // ── The traveller, hurrying toward the middle dike, not looking back.
+    // ── The traveler, hurrying toward the middle dike, not looking back.
     {
       let sh = '';
       for (let k = 0; k < 3; k++) sh += `M${n1(FOOT.x + 0.4)} ${n1(FOOT.y + 0.35 + k * 0.45)}L${n1(FOOT.x + 5.6 - k * 0.7)} ${n1(FOOT.y + 0.9 + k * 0.45)}`;

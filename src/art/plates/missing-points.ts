@@ -437,7 +437,7 @@ export const plate: PlateDef | null = {
     const ridgeY = (x: number) => (x < 118 ? HOR - 1.5 - 3 * Math.sin((x - 10) / 34) + Math.sin(x / 7) * 0.4 : HOR - 2 - 7 * Math.sin(((x - 112) / 80) * Math.PI) ** 1.5 + Math.sin(x / 6) * 0.4);
     const onPlate = (p: Pt) => p.x > IMG.x - 2 && p.x < IMG_R + 2 && p.y < IMG_B + 2 && p.y > ridgeY(p.x) + 1.5;
 
-    // ── The colour, first, under everything: the pools of lamplight in the little squares.
+    // ── The color, first, under everything: the pools of lamplight in the little squares.
     let pools = '';
     for (const p of LIT) pools += groundEllipse(p.x, p.y, 6.4);
     out += `<path d="${pools}" fill="${accent}" opacity="0.42"/>`;
@@ -649,7 +649,7 @@ export const plate: PlateDef | null = {
     out += ch.print();
     out += lines(poly([spireBase[0], apex]), 0.3) + lines(`M${c1(apex.x)} ${c1(apex.y)}v-1.8M${c1(apex.x - 0.8)} ${c1(apex.y - 1.2)}h1.6`, 0.3);
 
-    // ── The lamps. A lit lantern takes a disc of paper and a touch of colour, so it shines over the
+    // ── The lamps. A lit lantern takes a disc of paper and a touch of color, so it shines over the
     // roofs behind it.
     const lantern = (p: Pt) => P3(p.x, p.y, LH);
     const cageOf = (c: Pt) => [pt(c.x - 0.6, c.y + 0.6), pt(c.x - 0.95, c.y - 1.7), pt(c.x + 0.95, c.y - 1.7), pt(c.x + 0.6, c.y + 0.6)];

@@ -19,7 +19,7 @@ const PAPER = INK.bone;
 const LAC = INK.lacquer;
 const UMBER = INK.umber;
 
-// The workshop in metres: X across, Y up, z away from the eye, which is EYE high.
+// The workshop in meters: X across, Y up, z away from the eye, which is EYE high.
 const VX = 88;
 const VY = 34;
 const F = 150;

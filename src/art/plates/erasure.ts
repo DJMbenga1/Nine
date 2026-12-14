@@ -411,7 +411,7 @@ export const plate: PlateDef | null = {
     // His shadow is cut finer than the wall, so that its edge is a clean one.
     const shadowTone = (x: number, y: number) => (patchDepth(x, y) > 1.4 && inReader(x - SH.x, y - SH.y) ? 0.42 : 0);
     out += toneLines(box(126, 60, IMG_R + 1, 142), 90, 0.9, shadowTone, { r: sub(r), wave: 0, step: 0.3 });
-    // The panels' mouldings: shadow along the top and the left of each, light along the bottom and right.
+    // The panels' moldings: shadow along the top and the left of each, light along the bottom and right.
     let panelDark = '';
     let panelLit = '';
     for (const [a, b] of panels) {

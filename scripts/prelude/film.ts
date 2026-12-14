@@ -124,9 +124,10 @@ const WARES: Ware[] = [
   { svg: stoneSvg({ color: 'red', type: 'ordinary', intrinsic: 'ruby', id: 'film-red' }), x: 600, y: 512, size: 96, delay: 0.05, dir: -1 },
   { svg: stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'mirror', id: 'film-blue' }), x: 1000, y: 512, size: 96, delay: 0.05, dir: 1 },
   { svg: stoneSvg({ color: 'green', type: 'ordinary', intrinsic: 'ember', id: 'film-green' }), x: 395, y: 462, size: 90, delay: 0.1, dir: -1 },
-  { svg: relicMedallion('the-ninth-bell'), x: 1205, y: 462, size: 92, delay: 0.1, dir: 1 },
-  { svg: relicMedallion('hourglass'), x: 225, y: 300, size: 84, delay: 0.16, dir: -1 },
-  { svg: relicMedallion('twin-crown'), x: 1375, y: 315, size: 84, delay: 0.16, dir: 1 },
+  // The relics are drawn as objects, which fill less of their square than a medallion did, so they hang larger.
+  { svg: relicMedallion('the-ninth-bell'), x: 1215, y: 440, size: 128, delay: 0.1, dir: 1 },
+  { svg: relicMedallion('hourglass'), x: 220, y: 268, size: 118, delay: 0.16, dir: -1 },
+  { svg: relicMedallion('twin-crown'), x: 1380, y: 280, size: 118, delay: 0.16, dir: 1 },
 ];
 
 const SLIP = { x: 1290, y: 160, w: 480, h: 132, rot: -3.5 };

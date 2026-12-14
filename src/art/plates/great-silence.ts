@@ -6,7 +6,7 @@ import { IMG, IMG_B, IMG_R, type PlateDef } from './frame';
 
 /**
  * The Great Silence. A bell tower drawn as an architect draws one, cut down the middle: the masonry
- * in section, the floors on their joists, a stair, a ladder, a parlour at the foot. In the parlour a
+ * in section, the floors on their joists, a stair, a ladder, a parlor at the foot. In the parlor a
  * practitioner in a wing chair has been talking all evening, and what he said has come out of his
  * mouth as a blank scroll. It lies across his two sleeping guests, winds up the ladder, climbs the
  * stair and goes up through the floors into the belfry, where the great bell hangs with its sound
@@ -32,7 +32,7 @@ const HORIZON = 184;
 const DADO = 181;
 
 const mirror = (p: Pt) => pt(2 * CX - p.x, p.y);
-/** The left wall cut through: parapet (through a merlon), belfry, ringing stage, parlour, footing. */
+/** The left wall cut through: parapet (through a merlon), belfry, ringing stage, parlor, footing. */
 const LEFT_WALL: Pt[] = [pt(26, 27.6), pt(32, 27.6), pt(32, 210), pt(35, 210), pt(35, 224), pt(18, 224), pt(18, 210), pt(22, 210), pt(22, 147.6), pt(24, 145), pt(24, 106), pt(26, 103.4), pt(26, 44), pt(24.8, 43.4), pt(24.8, 41.4), pt(26, 40.8)];
 /** The right wall, cut through an embrasure, so it stands lower. */
 const RIGHT_WALL: Pt[] = LEFT_WALL.map((p, i) => mirror(i < 2 ? pt(p.x, 34.4) : p));
@@ -47,7 +47,7 @@ const STAIR = { x0: 120, y0: MID_F, x1: 54, y1: BELFRY_F, n: 9 };
 const RISE = (STAIR.y0 - STAIR.y1) / STAIR.n;
 const TREAD = (STAIR.x0 - STAIR.x1) / STAIR.n;
 const nosing = (x: number) => STAIR.y1 + (x - STAIR.x1) * ((STAIR.y0 - STAIR.y1) / (STAIR.x0 - STAIR.x1));
-/** The well in the belfry floor that the stair comes up through; the hatch in the parlour ceiling. */
+/** The well in the belfry floor that the stair comes up through; the hatch in the parlor ceiling. */
 const WELL: [number, number] = [52, 96];
 const HATCH: [number, number] = [119, 136];
 const LADDER: [number, number] = [125, 132.6];
@@ -113,7 +113,7 @@ function simplify(pts: readonly Pt[], tol: number): Pt[] {
   return pts.filter((_, i) => keep[i]);
 }
 
-/** The accent laid over the paper at strength `k`, as the one colour it makes: a wash that needs no paper under it. */
+/** The accent laid over the paper at strength `k`, as the one color it makes: a wash that needs no paper under it. */
 function washOf(accent: string, k: number): string {
   const a = /^#([0-9a-f]{6})$/i.exec(accent);
   const p = /^#([0-9a-f]{6})$/i.exec(PAPER);
@@ -447,7 +447,7 @@ export const plate: PlateDef | null = {
 
     // ── The back walls of the three stages, beyond the cut: coursed stone above, shaded along its
     // courses as an engraver shades a wall in elevation, the joints left in paper; plaster and
-    // panelling in the parlour, where the lamp is. The belfry is palest behind the bell.
+    // paneling in the parlor, where the lamp is. The belfry is palest behind the bell.
     // Each stone is shaded as one, so its lines run whole from joint to joint. Nothing is cut where
     // the bell, the frame, the lancets, the stair or the books will cover it.
     const bellGlow = (x: number, y: number) => Math.hypot((x - BELL.x) / (BELL.r + 13), (y - (BELL.top + BELL.lip) / 2) / (BH / 2 + 11));
@@ -490,7 +490,7 @@ export const plate: PlateDef | null = {
       return (0.08 + 0.42 * smooth(8, 104, d) + 0.12 * (1 - smooth(MID_B, MID_B + 9, y))) * smooth(6, 12, d);
     };
     out += toneLines([IN_L, MID_B, IN_R - IN_L, DADO - MID_B], 90, 1.4, plaster, { r: sub(r), wave: 0.08, step: 1.1 });
-    // The panelling: oak, ruled level; each panel sunk, cut heavier along its top and its lamp side.
+    // The paneling: oak, ruled level; each panel sunk, cut heavier along its top and its lamp side.
     out += toneRows(rowsBetween(DADO + 2.2, ROOM_F - 0.5, 1.2, 1.2), IN_L, IN_R, () => 0.3, { r: sub(r), step: 4, wave: 0 });
     let panelLines = `M${IN_L} ${DADO + 1.6}H${IN_R}M${IN_L} ${ROOM_F - 3}H${IN_R}`;
     let panelShade = '';
@@ -532,7 +532,7 @@ export const plate: PlateDef | null = {
     out += lines(curve([pt(IN_L, LEAD - 0.2), pt(CX, LEAD - 1.1), pt(IN_R, LEAD - 0.2)]), 0.5);
     out += floor(BELFRY_F, BELFRY_B, WELL);
     out += floor(MID_F, MID_B, HATCH);
-    // The parlour is flagged, on the earth: slabs in section, their joints left open.
+    // The parlor is flagged, on the earth: slabs in section, their joints left open.
     const joints: number[] = [];
     for (let x = IN_L + 3.5; x < IN_R; x += 8.5 + cell(joints.length, 3, 11) * 7) joints.push(x);
     const fy0 = ROOM_F + 1.2;
@@ -621,7 +621,7 @@ export const plate: PlateDef | null = {
     out += solid(pen([pt(BELL.x, BALL.y + 2.6), pt(BELL.x, BELL.lip + 2.6)], 1.7, { profile: (t) => 1 - t * 0.35, min: 0.6, straight: true, r }));
     out += `<circle cx="${BELL.x}" cy="${n2(BELL.lip + 2.9)}" r="1.15" fill="${LAC}"/>`;
 
-    // ── The ringing stage: the stair, his books under it, the hatch from the parlour.
+    // ── The ringing stage: the stair, his books under it, the hatch from the parlor.
     // The books: one book, eighteen times.
     out += books(35.6, MID_F - 0.3, 7.4, 8, sub(r)) + books(44.4, MID_F - 0.3, 7.4, 6, sub(r)) + books(53.2, MID_F - 0.3, 7.4, 4, sub(r));
     // The stair, seen from its open side: treads and risers over a stringer.
@@ -647,7 +647,7 @@ export const plate: PlateDef | null = {
     // The hatch's lid, thrown back against the wall.
     out += rule([pt(HATCH[1] + 0.2, MID_F), pt(HATCH[1] + 1.4, MID_F - 15)], 1.6);
 
-    // ── The parlour. A lantern on a chain over his chair: the one light in the tower.
+    // ── The parlor. A lantern on a chain over his chair: the one light in the tower.
     const L = LAMP.x;
     out += lines(`M${L} ${MID_B}V148.6`, 0.45) + `<circle cx="${L}" cy="149.1" r="0.55" fill="none" stroke="${LAC}" stroke-width="0.35"/>`;
     out += `<path d="M${L - 2} 151.2H${L + 2}V156.8H${L - 2}Z" fill="${PAPER}" stroke="${LAC}" stroke-width="0.55"/>`;

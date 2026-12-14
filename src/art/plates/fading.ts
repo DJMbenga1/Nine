@@ -274,7 +274,7 @@ function orient(u: number, v: number, w: number): V3 {
   const z2 = -x * Math.sin(YAW) + w * Math.cos(YAW);
   return [x2, y * Math.cos(PITCH) - z2 * Math.sin(PITCH), y * Math.sin(PITCH) + z2 * Math.cos(PITCH)];
 }
-/** The centre line, evenly spaced, each point with its outward normal in the ring's plane. */
+/** The center line, evenly spaced, each point with its outward normal in the ring's plane. */
 const RING_LINE: { c: V3; n: V3 }[] = (() => {
   const a = RING.side / 2;
   const rc = RING.corner;
@@ -316,7 +316,7 @@ const ringDist = (x: number, y: number) => {
   return best;
 };
 const inRing = (x: number, y: number) => x > RING_BOX[0] && x < RING_BOX[1] && y > RING_BOX[2] && y < RING_BOX[3] && ringDist(x, y) < RING.tube + 0.4;
-// The ring's outer and inner edges, as seen: the centre line pushed out and in by the tube.
+// The ring's outer and inner edges, as seen: the center line pushed out and in by the tube.
 const [RING_OUT, RING_IN] = (() => {
   const n = RING_PATH.length;
   const outer: Pt[] = [];
@@ -417,7 +417,7 @@ function drawRing(ink: number): string {
   return out + strokes.print();
 }
 
-/** The ring's colour, laid on by hand under the ink, a little off its mark. */
+/** The ring's color, laid on by hand under the ink, a little off its mark. */
 function ringWash(opacity: number, accent: string, slip: Pt): string {
   if (opacity < 0.02) return '';
   return `<path d="${poly(RING_PATH.filter((_, i) => i % 3 === 0), true)}" fill="none" stroke="${accent}" stroke-width="${n2(RING.tube * 2 + 0.7)}" stroke-linejoin="round" opacity="${n2(opacity)}" transform="translate(${n2(slip.x)} ${n2(slip.y)})"/>`;
@@ -543,7 +543,7 @@ export const plate: PlateDef | null = {
       const last = i === INKS.length - 1;
       const turn = jit(r) * 0.3;
       const slip = pt(jit(r) * 0.6, jit(r) * 0.6);
-      // The ring's colour fades with the rest, except in the last, where the ring has not faded at all.
+      // The ring's color fades with the rest, except in the last, where the ring has not faded at all.
       const washOpacity = last ? 0.55 : 0.55 * ink ** 1.4;
       out += `<g transform="translate(${n2(x + jit(r) * 0.2)} ${n2(y + jit(r) * 0.2)}) rotate(${n2(turn)} ${PW / 2} ${PH / 2})">`;
       out += `<g clip-path="url(#§fade-pane)">${ringWash(washOpacity, accent, slip)}${scene(ink, seeds)}${drawRing(last ? 1 : ink)}</g>`;

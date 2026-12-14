@@ -10,6 +10,9 @@
   #stage { display: block; width: 100vw; height: 100vh; }
   #title .wm-inline { stroke: #17120d; }
   #title .wm-shadow path { stroke: #17120d; opacity: 0.85; }
+  /* The relics are drawn as objects; the hollow they lie in belongs to the rack, not to the film. */
+  .relic-object { overflow: visible; }
+  .relic-object .hollow { display: none; }
 </style>
 </head>
 <body>

@@ -8,7 +8,7 @@ import { IMG, IMG_B, IMG_R, type PlateDef } from './frame';
  * The Waning Moon. A calm sea at night, drawn as if for a treatise. The moon crosses the sky seven
  * times, numbered, each time smaller, lower and less of it lit; the swell below beats time with it,
  * every wave half the height of the one before, until the water at the jetty is flat, and a dotted
- * curve shows how it was done. Even the colour on the sea gives out before it gets there. A listener
+ * curve shows how it was done. Even the color on the sea gives out before it gets there. A listener
  * at the end of the jetty has brought an ear trumpet for the sea and is pointing it at the land. The
  * last moon, the smallest, has a face, and it is looking back at the first.
  */
@@ -97,7 +97,7 @@ export const plate: PlateDef | null = {
   draw(r: Rand, accent: string) {
     let out = '';
 
-    // ── The colour first, under the ink, laid from the left in flat washes one over another, each
+    // ── The color first, under the ink, laid from the left in flat washes one over another, each
     // stopping a little sooner than the last where the brush ran dry; none of them reaches the jetty.
     const brush = rand(41_207);
     const dry = (top: readonly Pt[], xEnd: number, alpha: number) => {

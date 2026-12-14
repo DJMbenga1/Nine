@@ -67,7 +67,7 @@ const ring = (c: Pt, rx: number, ry = rx) => `M${pr(c.x - rx, c.y)}a${pr(rx, ry)
 
 /* ───────────── the chart ───────────── */
 
-// A stereographic projection of the northern sky, centred under the Great Bear and set a little off true.
+// A stereographic projection of the northern sky, centered under the Great Bear and set a little off true.
 const RA0 = 160;
 const DEC0 = 36;
 const SCALE = 104;
