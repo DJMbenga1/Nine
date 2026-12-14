@@ -324,7 +324,17 @@ export function hasLegalAction(state: GameState): boolean {
   for (let from = 0; from < state.board.length; from++) {
     if (state.board[from] && moveTargets(state, from).length > 0) return true;
   }
-  return false;
+  // A relic's ability open now is a legal action too, each one reckoned again once it is used: The
+  // Lodestone, The Procession, The Retort, The Black Key, The Sacrificial Altar, the offers of The
+  // Great Work and a Magnetic stone, and The Smaragdine Tablet. The Burin, the Purse and the
+  // Manuscript make no move and close nothing, so they do not keep a quiet board open.
+  if (state.hand.some((_, hand) => exchangeTargets(state, hand).length > 0 || altarTargets(state, hand).length > 0)) return true;
+  if (processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
+  if (pullTargets(state).length > 0) return true;
+  const offers = activeRelics(state).includes('the-great-transmutation') ? state.memory.transmute ?? [] : [];
+  if (offers.some((offer) => offer.targets.some((pos) => transmuteTargets(state, offer.millId, offer.color).includes(pos)))) return true;
+  // The Tablet last: it reads a whole score.
+  return previewInvert(state).score != null;
 }
 
 export function allStones(state: GameState): Stone[] {
@@ -715,7 +725,9 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   const rules = suppressionOfState(state);
   const discarded = state.hand[handIndex];
   const triggered: RelicId[] = [];
-  let memory: RoundMemory = { ...state.memory };
+  // A discard is one of the Measure's actions: the offers the last step made (Magnetic, The
+  // Self-Cutting Burin, The Great Work) end with it, as they do with any other action.
+  let memory: RoundMemory = { ...state.memory, magnet: null, burin: null, transmute: [] };
 
   // 2. The replacement.
   const offer = peekReplacements(state);
@@ -745,6 +757,8 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   memory.discards = history;
   memory.lastSlide = undefined;
   memory.actionNumber = (memory.actionNumber ?? 0) + 1;
+  // The Unfinished Work waits for the next action only: a discard forms no mill, so its chance passes.
+  if (memory.unfinished?.length) memory.unfinished = [];
   memory.brushed = (memory.brushed ?? []).filter((id) => id !== discarded.id);
   const instrument = { ...state.instrument, wilds: state.instrument.wilds.filter((id) => id !== discarded.id) };
 
@@ -1974,7 +1988,7 @@ function sacrificed(state: GameState, handIndex: number): { hand: Stone[]; bag: 
 export function previewAltar(state: GameState, handIndex: number, millId: number): ActionScore | null {
   if (!altarTargets(state, handIndex).includes(millId)) return null;
   const { hand } = sacrificed(state, handIndex);
-  const query = scoreQuery(state, state.board, 'place', null, hand, null);
+  const query = offTheClock(scoreQuery(state, state.board, 'place', null, hand, null));
   return evaluateTransition({ ...query, action: 'event', forced: [millId] });
 }
 
@@ -2023,7 +2037,7 @@ export function previewInvert(state: GameState): InversionPreview {
     return !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
   });
   if (colors.length) return refuse('color', colors);
-  const query = scoreQuery(state, board, 'place', null, state.hand, null);
+  const query = offTheClock(scoreQuery(state, board, 'place', null, state.hand, null));
   const forced = standingLines(query);
   const score = evaluateTransition({ ...query, action: 'event', forced, tenure: inverseTenure(state, map, board) });
   return { map, board, score, illegal: [], reason: null };
@@ -2108,7 +2122,7 @@ export function previewTransmute(state: GameState, offerIndex: number, pos: numb
   if (!offer || !offer.targets.includes(pos) || !transmuteTargets(state, offer.millId, offer.color).includes(pos)) return null;
   const board = state.board.slice();
   board[pos] = { ...(board[pos] as Stone), color: offer.color };
-  const query = scoreQuery(state, board, 'place', null, state.hand, null);
+  const query = offTheClock(scoreQuery(state, board, 'place', null, state.hand, null));
   return evaluateTransition({ ...query, action: 'event' });
 }
 
@@ -2180,7 +2194,7 @@ function commit(
     motion.kind === 'move' || motion.kind === 'pull' ? motion.from ?? null : null,
   );
   const score = evaluateTransition({
-    ...query,
+    ...(clock ? query : offTheClock(query)),
     action,
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
     ...(options.forced ? { forced: options.forced } : {}),
@@ -2206,7 +2220,7 @@ function commit(
       if (via === 'revolving-door') memory = { ...memory, rotated: true };
     }
   }
-  if (slid && score.mills.length && relics.includes('backstage') && !memory.backstage) {
+  if (clock && slid && score.mills.length && relics.includes('backstage') && !memory.backstage) {
     memory = { ...memory, backstage: true };
     extraActions.push({ relic: 'backstage', count: 1 });
   }
@@ -2291,7 +2305,7 @@ function commit(
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
     next = grow(next, 'historian', fresh.size * 5);
   }
-  if (relics.includes('survivor') && state.actions === 1 && !targetReached(state) && targetReached(next)) {
+  if (clock && relics.includes('survivor') && state.actions === 1 && !targetReached(state) && targetReached(next)) {
     next = grow(next, 'survivor', 50);
   }
   const snapshot = capture(next);
@@ -2533,7 +2547,7 @@ export function previewPull(state: GameState, from: number): ActionScore | null 
   const offer = state.memory.magnet;
   if (!offer || !pullTargets(state).includes(from)) return null;
   const stone = state.board[from] as Stone;
-  return evaluateTransition(scoreQuery(state, pulledBoard(state, from, offer.to), 'move', stone.id, state.hand, offer.to, from));
+  return evaluateTransition(offTheClock(scoreQuery(state, pulledBoard(state, from, offer.to), 'move', stone.id, state.hand, offer.to, from)));
 }
 
 /**
@@ -3006,6 +3020,14 @@ function scoreQuery(
     lineColors: state.lineColors,
     moon: memory.moon,
   };
+}
+
+/**
+ * A step that is not one of the Measure's actions (an event, the Magnetic pull) is never one of its
+ * last: The Ninth Bell and The Midnight Oil wait for the action that is.
+ */
+function offTheClock(query: ScoreQuery): ScoreQuery {
+  return { ...query, finalAction: false, actionsLeft: undefined };
 }
 
 /** Points and grooves an Affliction marks while it lasts. An opened Seal or The Vanishing marks none. */
