@@ -1171,8 +1171,8 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
  * earned and everything the visit has already allowed stay as they are. The fee rises with each
- * restock of the visit. It is not a purchase: The Piece of Eight does not count it, The Bargain does not
- * cover it, and it says nothing about how the practitioner plays.
+ * restock of the visit. It is not a purchase: The Piece of Eight and The Returned Tithe do not count it,
+ * The Bargain does not cover it, and it says nothing about how the practitioner plays.
  */
 export function restockShop(state: GameState): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
@@ -1762,8 +1762,9 @@ export function retortStone(state: GameState, pos: number): ActionResult {
 }
 
 /**
- * The Afflictions The Black Key may lift now: each mark on a point or a connection. An Omen's own
- * marks (Missing Points, Severance, The Ninth Seal) and the points The Vanishing took are not Afflictions.
+ * The Afflictions The Black Key may lift now: each mark on a point or a connection. It cannot lift an
+ * Omen's own marks (Missing Points, Severance, The Ninth Seal), as its rule says, though they are still
+ * afflicted points and grooves for The Ashen Coin (markedBy). The points The Vanishing took are not marks.
  */
 export function keyTargets(state: GameState): KeyTarget[] {
   if (state.phase !== 'playing' || !relicReady(state, 'the-black-key')) return [];
@@ -3107,7 +3108,10 @@ function offTheClock(query: ScoreQuery): ScoreQuery {
   return { ...query, finalAction: false, actionsLeft: undefined };
 }
 
-/** Points and grooves an Affliction marks while it lasts. An opened Seal or The Vanishing marks none. */
+/**
+ * Points and grooves an Affliction marks while it lasts. An Omen's own marks count too: the board draws
+ * and names them as Afflictions. An opened Seal or The Vanishing marks none.
+ */
 export function markedBy(measure: MeasureChallenge): { points: number[]; edges: [number, number][] } {
   const points = new Set([
     ...measure.sealed,

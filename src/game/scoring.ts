@@ -692,7 +692,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     });
     for (const id of [entry.stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
   }
-  // Only an Ember that burns out may be rekindled: one taken in or shattered is simply gone.
+  // Only an Ember that would burn out may be rekindled: one taken in or shattered is simply gone.
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt);

@@ -200,7 +200,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'second-life',
     name: 'The Rekindling',
     rarity: 'uncommon',
-    effect: 'The first two times an Ember burns out each Measure, it goes back to your hand instead, or to the top of the bag when your hand is full. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. When you gain this relic, your weakest plain Stone becomes an Ember.',
   },
   'hall-of-mirrors': {
     id: 'hall-of-mirrors',
@@ -356,7 +356,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-dividend',
     name: 'The Piece of Eight',
     rarity: 'rare',
-    effect: 'For every $8 you spend in one Workshop visit, gain 1 action in the next Measure. Free wares do not count.',
+    effect: 'For every $8 you spend in one Workshop visit, gain 1 action in the next Measure. Free wares and restocking do not count.',
   },
   'the-mint': {
     id: 'the-mint',
@@ -580,7 +580,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'last-rites',
     name: 'Last Rites',
     rarity: 'legendary',
-    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Inactive during The Hollow.',
+    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Its score and practice are taken back, but not the money, base value or relic bonuses it brought. Inactive during The Hollow.',
   },
   'glass-house': {
     id: 'glass-house',
@@ -754,7 +754,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'tax-rebate',
     name: 'The Returned Tithe',
     rarity: 'common',
-    effect: 'Earn $2 when you leave a Workshop visit in which you spent $6 or more.',
+    effect: 'Earn $2 when you leave a Workshop visit in which you spent $6 or more on purchases. Restocking does not count.',
   },
   'whetstone': {
     id: 'whetstone',
