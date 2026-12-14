@@ -894,6 +894,7 @@ export interface MasteryGrant {
 }
 
 export interface GameState {
+  /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */
   pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of The Patient Purse. */
   relicGrowth?: Partial<Record<RelicId, number>>;

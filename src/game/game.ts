@@ -2373,11 +2373,14 @@ function commit(
   const learned = learn(next, score);
   next = learned.state;
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
-  if (relics.includes('pilgrim') && score.mills.length) {
+  // Every line that scores is kept in the Attempt's record, whatever is owned or silenced, so The
+  // Pilgrim bought later, or answering again after The Hollow, knows which lines have scored before.
+  if (score.mills.length) {
     const lines = new Set(state.pilgrimLines);
     const prior = lines.size;
     for (const mill of score.mills) lines.add(mill.millId);
-    next = grow({ ...next, pilgrimLines: [...lines] }, 'pilgrim', (lines.size - prior) * 6);
+    if (lines.size > prior) next = { ...next, pilgrimLines: [...lines] };
+    if (relics.includes('pilgrim')) next = grow(next, 'pilgrim', (lines.size - prior) * 6);
   }
   if (relics.includes('bellows')) {
     // Only an Ember that burned out: one taken in or shattered without burning feeds nothing.
@@ -2471,9 +2474,10 @@ function stepRelics(
   // A step scores nothing when it scores no mill and no points beside one, such as The Broken Circle's.
   // A mill The Broken Serpent keeps from scoring scores nothing, though it is formed.
   const scored = score.mills.length > 0 || toBig(score.exact || score.points) > 0n;
-  // The Tallow Candle: a placement on an unspent Auspice that scores nothing gives its action back.
+  // The Tallow Candle: a placement on an Auspice not yet used up that scores nothing gives its action
+  // back. Under The Second Sun, one that has acted once can still act again, as the scorer reads it.
   if (motion.kind === 'place' && !scored && motion.to != null && relicReady(state, 'the-tallow-candle')
-    && (state.auspices ?? []).some((auspice) => auspice.pos === motion.to && !auspice.spent)) {
+    && awake(state.auspices, relics.includes('the-second-sun')).some((auspice) => auspice.pos === motion.to)) {
     memory = useRelic(memory, 'the-tallow-candle');
     extra.push({ relic: 'the-tallow-candle', count: 1 });
   }

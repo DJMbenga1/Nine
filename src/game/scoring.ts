@@ -495,6 +495,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
+    if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = dim(astrolabe.bonus.get(millId) ?? 0);
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
     if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
@@ -1436,6 +1437,8 @@ interface MillActivation {
   eclipses: string[];
   /** Stones carrying Unstable that scored directly in this line, with their points: each shatters. */
   unstable: { stoneId: string; position: number }[];
+  /** The Worn Sandal: the points its stones carried here, added to the line as a flat. */
+  sandal: number;
 }
 
 /** Scores an Ember adds after its own. */
@@ -1485,6 +1488,7 @@ function activateMill(
   const moons: string[] = [];
   const eclipses: string[] = [];
   const unstable: { stoneId: string; position: number }[] = [];
+  let sandal = 0;
   const triggered = new Set<RelicId>();
   const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
   const copies = hasRelic(query.relics, 'the-last-word') ? 2 : 1;
@@ -1546,6 +1550,7 @@ function activateMill(
     }, hits);
     parts.push(direct.part);
     money.push(...direct.money);
+    sandal += direct.sandal;
     for (const id of direct.relics) triggered.add(id);
     addGain(growth, current.stone.id, direct.growth);
     addGain(innate, current.stone.id, direct.innate);
@@ -1615,7 +1620,7 @@ function activateMill(
     }
   }
 
-  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable };
+  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable, sandal };
 }
 
 /**
@@ -1682,7 +1687,7 @@ function contribute(
   stones: readonly Stone[],
   context: Contribution,
   hits: EngravingHit[],
-): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number; relics: RelicId[] } {
+): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number; sandal: number; relics: RelicId[] } {
   const rules = sup(query);
   const base = baseOf(query, stone);
   let exact = BigInt(base);
@@ -1762,13 +1767,14 @@ function contribute(
     add(6 * stay, `Foundation +${6 * stay}`);
     triggered.push('ancient-foundation');
   }
-  // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill.
+  // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill. They
+  // are the mill's to add, beside its other flats, so nothing that multiplies the stone touches them.
+  let sandal = 0;
   if (!context.retrigger && context.sandal && !context.sandal.has(stone.id) && hasRelic(query.relics, 'the-worn-sandal')) {
     const carried = query.sandal?.[stone.id] ?? 0;
     if (carried > 0) {
       context.sandal.add(stone.id);
-      add(carried, `Sandal +${carried}`);
-      triggered.push('the-worn-sandal');
+      sandal = carried;
     }
   }
 
@@ -1889,6 +1895,7 @@ function contribute(
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
       : 0,
     infusion,
+    sandal,
   };
 }
 
