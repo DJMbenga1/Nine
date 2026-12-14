@@ -42,6 +42,8 @@ import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type 
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { wireLab } from './lab-toys';
+import { standDress, workshopRoom } from './art/workshops';
+import { THEME_INFO, type WorkshopTheme } from './themes';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
@@ -107,6 +109,9 @@ export interface Model {
   settings: Settings;
   /** How a scoring action is played out: Measured, Brisk or Immediate. */
   tempo: Tempo;
+  /** The room the Workshop is set out in, and every room with whether it has been earned (themes.ts). */
+  workshop: WorkshopTheme;
+  workshops: { id: WorkshopTheme; earned: boolean }[];
   /** A long action is playing out: a quiet line says it can be hurried. */
   hurryHint: boolean;
   /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
@@ -327,6 +332,8 @@ export interface Hooks {
   toggleMute(): void;
   togglePace(): void;
   setTempo(tempo: Tempo): void;
+  /** Set the Workshop out in another room, one already earned. */
+  setWorkshop(theme: WorkshopTheme): void;
   /** Resolve the rest of the action being played out at once. */
   hurry(): void;
   /** The reckoning sheet: how the last scoring action was reached. */
@@ -720,6 +727,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
+    else if (act === 'set-workshop') hooks.setWorkshop((actEl.dataset.workshop ?? 'lab') as WorkshopTheme);
     else if (act === 'reckoning') hooks.openReckoning();
     else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'case') hooks.openCase();
@@ -1131,7 +1139,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
         ambience(false);
@@ -1187,7 +1195,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
-        wireLab(screen, hooks.toy, hooks.fiddle);
+        if (next.workshop === 'lab') wireLab(screen, hooks.toy, hooks.fiddle);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
         // The Workshop starts out of view, upstairs: its loops wait until you go there.
@@ -1332,6 +1340,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
     updateMeasure(next);
+    updateRoom(next);
     updateWear(next);
     updateOmens(next);
     updateReckoning(next);
@@ -2802,7 +2811,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -2816,7 +2825,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
     const pressed = samePage
-      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : `[data-act="${lastAct}"]`)
+      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : lastAct === 'set-workshop' ? `[data-workshop="${next.workshop}"]` : `[data-act="${lastAct}"]`)
       : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
@@ -2945,7 +2954,28 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key) restart(key, 'flare');
   }
 
-  /** The Measure disc: the numeral, the nine sockets, and the passage beyond them. */
+  /** A room chosen in Settings mid-Attempt: the Workshop is set out in it at once, its stand dressed again. */
+  function updateRoom(next: Model) {
+    const den = root.querySelector<HTMLElement>('.den');
+    if (!den) return;
+    if (den.dataset.theme !== next.workshop) {
+      den.dataset.theme = next.workshop;
+      const room = den.querySelector('#den-room');
+      if (room) room.innerHTML = denRoom(next.workshop);
+      wearStamp = '';
+      denKey = '';
+      if (next.workshop === 'lab') wireLab(den, hooks.toy, hooks.fiddle);
+    }
+    // The orrery's planets ride on SVG's own animation, which the stylesheet's stillness cannot reach.
+    const still = prefersStill();
+    for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep')) {
+      if (svg.animationsPaused() !== still) {
+        if (still) svg.pauseAnimations();
+        else svg.unpauseAnimations();
+      }
+    }
+  }
+
   /** The board, its frame and the Workshop grow a little older with each completed Measure. */
   function updateWear(next: Model) {
     const done = next.phase === 'playing' || next.phase === 'none' ? next.round - 1 : next.round;
@@ -4003,7 +4033,27 @@ function settingsControls(model: Model): string {
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
       <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
     </div>
-    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}`;
+    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
+    ${workshopSetting(model)}`;
+}
+
+/**
+ * Which room the Workshop is set out in: the laboratory, and each room earned since, by what it survived.
+ * A room not yet earned is shown, closed, with what earns it.
+ */
+function workshopSetting(model: Model): string {
+  const rooms = model.workshops.map(({ id, earned }) => {
+    const info = THEME_INFO[id];
+    const on = model.workshop === id;
+    return earned
+      ? `<button type="button" class="room-choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="set-workshop" data-workshop="${id}"><b>${info.name}</b><span>${info.place}</span></button>`
+      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" disabled><b>${info.name}</b><span>${info.earn}</span></button>`;
+  }).join('');
+  return `<div class="setting workshop-setting">
+      <span class="setting-label" id="workshop-label">Workshop</span>
+      <div class="room-choices" role="radiogroup" aria-labelledby="workshop-label">${rooms}</div>
+      <p class="setting-note">The same Shopkeeper and the same wares, set out in another room. Each room is earned once, in any Attempt, and kept.</p>
+    </div>`;
 }
 
 function playMarkup(model: Model): string {
@@ -4013,7 +4063,7 @@ function playMarkup(model: Model): string {
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
   return `<div class="world" id="world" data-at="table"><div class="track">
-  ${denMarkup()}
+  ${denMarkup(model.workshop)}
   <div class="table" data-strain="0">
     ${tableProps(12, LOOK_NEW)}
     ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
@@ -5297,6 +5347,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
     : '';
   return `${toolsMarkup(model, seed)}
     <section class="stand" aria-label="The stand">
+      ${standDress(model.workshop)}
       ${nextMeasureMarkup(model, rulesOpen)}
       <div class="wares cols-${Math.max(1, bays.length)}" role="list" aria-label="For sale">
         ${cards.join('') || '<p class="wares-empty">Nothing today.</p>'}
@@ -5317,9 +5368,14 @@ function detailFor(model: Model, pick: WarePick | null): string {
   return wareDetail(model, facts, model.round * 97 + (shop?.visit?.restocks ?? 0) * 31);
 }
 
-function denMarkup(): string {
-  return `<section class="den offstage" inert data-strain="0" aria-label="The Workshop">
-    ${denScene()}
+/** The room behind him: his laboratory, or another room earned (themes.ts). */
+function denRoom(theme: WorkshopTheme): string {
+  return theme === 'lab' ? denScene() : workshopRoom(theme);
+}
+
+function denMarkup(theme: WorkshopTheme): string {
+  return `<section class="den offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
+    <div class="den-room" id="den-room">${denRoom(theme)}</div>
     <div class="trader" id="trader">${trader()}</div>
     <p class="speech" id="speech" hidden></p>
     <div class="den-wares" id="den-wares"></div>

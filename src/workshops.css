@@ -1,0 +1,524 @@
+/*
+ * The Workshop's other rooms (themes.ts, art/workshops.ts). The room behind him is drawn by the art; here
+ * the same stand, bar, strip and counter are dressed for each, scoped to .den[data-theme]. Every key keeps
+ * its place and its words in every room, and a rarity keeps its ink: what changes is what they are made of.
+ *
+ * The laboratory is the Workshop as style.css draws it and needs nothing here.
+ */
+
+.den-room { position: absolute; inset: 0; }
+.theme-back { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* What stands about him may run on behind the stand, where the room is otherwise dark. */
+.den .theme-keep { overflow: visible; }
+.theme-back *, .theme-keep * { pointer-events: none; }
+
+/* Small lives of the rooms; all stilled with the rest under reduced motion. */
+.den .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3.4s ease-in-out infinite calc(var(--k, 0s) * -1); }
+@keyframes twinkle { 50% { opacity: 0.35; scale: 0.7; } }
+.den .orrery-sun { transform-box: view-box; transform-origin: 800px 236px; animation: sun-turn 90s linear infinite; }
+@keyframes sun-turn { to { rotate: 360deg; } }
+.den .bulb { animation: bulb 1.8s steps(1) infinite calc(var(--k, 0) * -0.45s); }
+@keyframes bulb { 50% { fill: var(--umber); } }
+.den .wisp { animation: wisp 11s ease-in-out infinite calc(var(--k, 0s) * -1); }
+@keyframes wisp { 50% { translate: 0 -36px; opacity: 0.22; } }
+.den .ghost { opacity: 0.12; animation: ghost 13s ease-in-out infinite; }
+@keyframes ghost { 0%, 55%, 100% { opacity: 0.08; translate: 0 6px; } 72% { opacity: 0.34; translate: 0 -4px; } }
+.den .magus-lever { transform-box: view-box; animation: lever-rest 9s ease-in-out infinite; }
+@keyframes lever-rest { 0%, 86%, 100% { rotate: 0deg; } 90% { rotate: 22deg; } 94% { rotate: -3deg; } }
+
+/* Every room's stand-wares sit over their own art; the ones earned apart keep the laboratory's small card. */
+.den[data-theme]:not([data-theme="lab"]) .wares > .ware:hover:not(.picked) { box-shadow: none; }
+
+/* ───────────── I. The Orrery: under the dome, the wares hung as planets ───────────── */
+
+.den[data-theme="orrery"] { background-color: var(--lapis); }
+.den[data-theme="orrery"]::before {
+  background-color: var(--lacquer);
+  background-image: none;
+  border-bottom: 3px solid var(--brass);
+  box-shadow: inset 0 -6px 0 var(--lacquer), inset 0 -7px 0 rgba(236, 208, 138, 0.45);
+}
+.den[data-theme="orrery"] .wares { position: relative; }
+/* The orbit the planets ride, drawn through their middles. */
+.den[data-theme="orrery"] .wares:not(.cols-1)::before {
+  content: "";
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: calc((var(--art) + 30px) / 2 - 14px);
+  height: 70px;
+  border: 1.5px dashed rgba(236, 208, 138, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.den[data-theme="orrery"] .wares > .ware {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.den[data-theme="orrery"] .wares > .ware:nth-child(1), .den[data-theme="orrery"] .wares > .ware:nth-child(4) { --rise: 10px; }
+.den[data-theme="orrery"] .wares > .ware:nth-child(2), .den[data-theme="orrery"] .wares > .ware:nth-child(3) { --rise: -4px; }
+.den[data-theme="orrery"] .wares > .ware .ware-mount {
+  width: calc(var(--art) + 30px);
+  height: calc(var(--art) + 30px);
+  align-self: center;
+  margin: 10px 0 18px;
+  translate: 0 var(--rise, 0px);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 7px var(--brass), 0 0 0 9px var(--lacquer), 5px 6px 0 9px var(--shade), inset 3px 4px 0 rgba(23, 18, 13, 0.42);
+}
+/* The tag each planet hangs, dark, on a brass thread. */
+.den[data-theme="orrery"] .wares > .ware .ware-label {
+  border-top: 0;
+  border-radius: 4px;
+  background-color: var(--lacquer);
+  background-image: none;
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 4px var(--lacquer), inset 0 0 0 5px rgba(179, 138, 62, 0.35), 3px 4px 0 var(--shade);
+}
+.den[data-theme="orrery"] .wares > .ware .ware-label::before { content: ""; position: absolute; left: 50%; top: -18px; height: 18px; border-left: 1.5px solid var(--brass); }
+.den[data-theme="orrery"] .wares > .ware .ware-lot { color: var(--brass); }
+.den[data-theme="orrery"] .wares > .ware .ware-name { color: var(--gilt); }
+.den[data-theme="orrery"] .wares > .ware .ware-kind, .den[data-theme="orrery"] .wares > .ware .ware-gain i { color: var(--vellum); }
+.den[data-theme="orrery"] .wares > .ware .ware-gain b { color: var(--bone); }
+.den[data-theme="orrery"] .wares > .ware .ware-price { color: var(--bone); border-top-color: rgba(179, 138, 62, 0.4); }
+.den[data-theme="orrery"] .wares > .ware.cannot .ware-price { color: var(--vellum); }
+.den[data-theme="orrery"] .wares > .ware .ware-sold { color: var(--bone); border-color: var(--oxblood); background-color: var(--oxblood); }
+.den[data-theme="orrery"] .wares > .ware.picked { outline: none; }
+.den[data-theme="orrery"] .wares > .ware.picked .ware-mount { box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 7px var(--gilt), 0 0 0 9px var(--lacquer), 0 0 0 15px rgba(236, 208, 138, 0.3), 5px 6px 0 9px var(--shade), inset 3px 4px 0 rgba(23, 18, 13, 0.42); }
+.den[data-theme="orrery"] .wares > .ware.picked .ware-label { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 0 0 4px var(--lacquer), 3px 4px 0 var(--shade); }
+.den[data-theme="orrery"] .wares > .ware.picked .ware-label::before { border-left-color: var(--gilt); }
+.den[data-theme="orrery"] .wares > .ware .ware-pick:focus-visible { outline-offset: 2px; }
+.den[data-theme="orrery"] .wares > .ware.picked:has(.ware-pick:focus-visible) { outline: 3px double var(--gilt); outline-offset: 4px; }
+/* Two to a row, the planets hang level and the orbit is not drawn. */
+@media (max-width: 720px) {
+  .den[data-theme="orrery"] .wares > .ware { --rise: 0px; }
+  .den[data-theme="orrery"] .wares::before { display: none; }
+}
+/* The next Measure, as a band of the ephemeris. */
+.den[data-theme="orrery"] .notice-line {
+  border-radius: 999px;
+  padding-left: 30px;
+  background-color: var(--lacquer);
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 4px var(--lacquer), inset 0 0 0 5px rgba(179, 138, 62, 0.45), 4px 5px 0 var(--shade);
+}
+.den[data-theme="orrery"] .notice-more { border-radius: 999px; }
+/* The ware picked out, on a star chart. */
+.den[data-theme="orrery"] .ware-detail {
+  position: relative;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--vellum);
+  background-image: var(--tex-label);
+  box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 6px var(--brass), 0 0 0 8px var(--lacquer), 6px 7px 0 8px var(--shade);
+  overflow: hidden;
+}
+.den[data-theme="orrery"] .ware-detail::before {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 200px;
+  height: 200px;
+  border: 1.5px dashed rgba(36, 70, 111, 0.4);
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px rgba(201, 180, 138, 0), inset 0 0 0 30px rgba(201, 180, 138, 0), 0 0 0 27px rgba(36, 70, 111, 0.18);
+  pointer-events: none;
+}
+.den[data-theme="orrery"] .ware-detail > * { position: relative; }
+.den[data-theme="orrery"] .till {
+  background-color: var(--lacquer);
+  background-image: none;
+  box-shadow: inset 0 3px 0 var(--brass), inset 0 6px 0 var(--lacquer), inset 0 7px 0 rgba(236, 208, 138, 0.35), 0 -3px 0 var(--lacquer);
+}
+.den[data-theme="orrery"] .tool { border-radius: 999px; background-color: rgba(23, 18, 13, 0.88); }
+
+/* ───────────── II. The Mechanical Magus: the wares behind the glass of his booths ───────────── */
+
+.den[data-theme="automaton"] { background-color: var(--oxblood); }
+.den[data-theme="automaton"]::before {
+  background-color: var(--lacquer);
+  background-image: none;
+  border-bottom: 3px solid var(--brass);
+  box-shadow: none;
+}
+/* A string of bulbs under the beam and along the counter. */
+.den[data-theme="automaton"] .till::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 5px;
+  border-top: 6px dotted var(--gilt);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.den[data-theme="automaton"] .till {
+  padding-top: 16px;
+  background-color: var(--lacquer);
+  background-image: var(--tex-lacquer);
+  box-shadow: inset 0 0 0 1px var(--brass), 0 -3px 0 var(--lacquer), 0 -6px 0 var(--brass);
+}
+.den[data-theme="automaton"] .wares { counter-reset: booth; padding-top: 10px; }
+.den[data-theme="automaton"] .wares > .ware {
+  counter-increment: booth;
+  padding: 12px 9px 9px;
+  border-radius: 14px 14px 4px 4px;
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 5px var(--brass), inset 0 0 0 6px var(--lacquer), 5px 6px 0 var(--shade);
+}
+/* Each booth's number, on a plate at its crown. */
+.den[data-theme="automaton"] .wares > .ware::before {
+  content: counter(booth, upper-roman);
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: 50%;
+  translate: -50% 0;
+  min-width: 38px;
+  padding: 3px 9px 2px;
+  border-radius: 3px;
+  background-color: var(--lacquer);
+  color: var(--gilt);
+  font-family: var(--figure);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--brass), 0 0 0 3px var(--lacquer);
+}
+.den[data-theme="automaton"] .wares > .ware .ware-mount {
+  width: calc(var(--art) + 22px);
+  height: calc(var(--art) + 22px);
+  align-self: center;
+  margin: 6px 0 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--lacquer), 0 0 0 8px var(--brass), 0 0 0 10px var(--lacquer), inset 3px 4px 0 rgba(23, 18, 13, 0.42);
+}
+/* The ticket the booth pays out. */
+.den[data-theme="automaton"] .wares > .ware .ware-label {
+  border-top: 0;
+  border-radius: 3px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--bone), inset 0 0 0 5px var(--oxblood);
+}
+.den[data-theme="automaton"] .wares > .ware .ware-lot { color: var(--oxblood); }
+.den[data-theme="automaton"] .wares > .ware .ware-price { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+/* The booth's push-button, beside its price. */
+.den[data-theme="automaton"] .wares > .ware .ware-price::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--oxblood);
+  box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 3.5px var(--brass);
+}
+.den[data-theme="automaton"] .wares > .ware.cannot .ware-price::after { background-color: var(--umber); }
+.den[data-theme="automaton"] .wares > .ware.picked { outline: none; box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 5px var(--gilt), inset 0 0 0 6px var(--lacquer), 0 0 0 3px var(--gilt), 5px 6px 0 3px var(--shade); }
+.den[data-theme="automaton"] .wares > .ware.picked::before { background-color: var(--gilt); color: var(--lacquer); }
+.den[data-theme="automaton"] .wares > .ware.picked .ware-mount { box-shadow: 0 0 0 4px var(--lacquer), 0 0 0 8px var(--gilt), 0 0 0 10px var(--lacquer), 0 0 0 14px rgba(236, 208, 138, 0.3), inset 3px 4px 0 rgba(23, 18, 13, 0.42); }
+.den[data-theme="automaton"] .wares > .ware.picked .ware-price::after { background-color: var(--gilt); }
+.den[data-theme="automaton"] .wares > .ware.picked:has(.ware-pick:focus-visible) { outline: 3px double var(--gilt); outline-offset: 6px; }
+/* The next Measure, on an enamelled sign. */
+.den[data-theme="automaton"] .notice-line {
+  border-radius: 8px;
+  background-color: var(--lapis);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 5px var(--bone), inset 0 0 0 7px var(--lacquer), 4px 5px 0 var(--shade);
+}
+.den[data-theme="automaton"] .notice-summary { border-left-color: var(--gilt); }
+.den[data-theme="automaton"] .notice-target b { color: var(--gilt); }
+/* The ware picked out, on a fortune card. */
+.den[data-theme="automaton"] .ware-detail {
+  position: relative;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 7px var(--bone), inset 0 0 0 9px var(--lapis), inset 0 0 0 10px var(--lacquer), 0 0 0 1px var(--lacquer), 5px 6px 0 var(--shade);
+}
+.den[data-theme="automaton"] .ware-detail::before, .den[data-theme="automaton"] .ware-detail::after {
+  content: "\2726";
+  position: absolute;
+  top: 12px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--lapis);
+}
+.den[data-theme="automaton"] .ware-detail::before { left: 14px; }
+.den[data-theme="automaton"] .ware-detail::after { right: 14px; }
+.den[data-theme="automaton"] .tool { border-radius: 8px; }
+
+/* ───────────── III. The Séance: everything for sale set out on a talking board ───────────── */
+
+.den[data-theme="seance"] { background-color: var(--umber); }
+.den[data-theme="seance"]::before {
+  background-color: var(--oxblood);
+  background-image: var(--tex-velvet);
+  border-bottom: 3px solid var(--gilt);
+  box-shadow: 0 3px 0 var(--lacquer);
+}
+.den[data-theme="seance"] .stand {
+  padding: 66px 22px 18px;
+  border-radius: 26px;
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 0 0 0 8px var(--umber), inset 0 0 0 9px var(--gilt), inset 0 0 0 12px var(--umber), inset 0 0 0 13px rgba(236, 208, 138, 0.5), 0 0 0 2px var(--lacquer), 7px 9px 0 2px var(--shade);
+}
+.den[data-theme="seance"] .stand > :not(.stand-dress) { position: relative; z-index: 1; }
+.den[data-theme="seance"] .stand > .omen-notice { z-index: 4; }
+.stand-dress { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.stand-dress svg { position: absolute; display: block; overflow: visible; }
+.stand-dress text { font-family: var(--ornate); font-weight: var(--ornate-weight); fill: var(--gilt); }
+.stand-dress .board-yes, .stand-dress .board-no { top: 12px; height: 46px; width: auto; aspect-ratio: 170 / 80; }
+.stand-dress .board-yes { left: 22px; }
+.stand-dress .board-no { right: 22px; }
+.stand-dress .board-yes text, .stand-dress .board-no text { font-size: 40px; }
+.stand-dress .board-arc { top: 6px; left: 150px; right: 150px; height: 58px; width: auto; }
+.stand-dress .board-arc text { font-size: 50px; fill: var(--vellum); }
+.stand-dress .board-foot { bottom: 4px; left: 60px; right: 60px; height: 30px; width: auto; display: none; }
+.stand-dress .board-foot text { font-size: 38px; fill: var(--vellum); }
+.stand-dress .board-foot .bye { fill: var(--gilt); letter-spacing: 4px; }
+@media (min-height: 860px) and (min-width: 1061px) {
+  .den[data-theme="seance"] .stand { padding-bottom: 42px; }
+  .stand-dress .board-foot { display: block; }
+}
+/* A short window: the alphabet lower and the wares a little smaller still, so nothing on the board scrolls. */
+@media (max-height: 800px) and (min-width: 1061px) {
+  .den[data-theme="seance"] .stand { gap: 8px; padding: 40px 18px 10px; }
+  .den[data-theme="seance"] .wares > .ware .ware-lot { display: none; }
+  .den[data-theme="seance"] .wares { --art: clamp(72px, calc(100vh - 760px), 184px); }
+  .den[data-theme="seance"] .wares > .ware .ware-mount { margin: 4px 0 10px; }
+  .stand-dress .board-yes, .stand-dress .board-no { top: 7px; height: 30px; }
+  .stand-dress .board-arc { top: 3px; left: 120px; right: 120px; height: 34px; }
+}
+@media (max-width: 1060px) {
+  .den[data-theme="seance"] .stand { padding: 62px 14px 18px; border-radius: 18px; }
+  .stand-dress .board-arc { left: 104px; right: 104px; }
+  .stand-dress .board-yes, .stand-dress .board-no { height: 36px; }
+}
+@media (max-width: 560px) {
+  .stand-dress .board-yes, .stand-dress .board-no { height: 28px; top: 8px; left: 12px; }
+  .stand-dress .board-no { left: auto; right: 12px; }
+  .stand-dress .board-arc { top: 30px; left: 16px; right: 16px; height: 30px; }
+}
+/* Room on the board for its letters: the wares a little smaller than in the other rooms. */
+.den[data-theme="seance"] .wares { --art: clamp(84px, calc(100vh - 760px), 184px); }
+.den[data-theme="seance"] .wares > .ware {
+  z-index: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.den[data-theme="seance"] .wares > .ware .ware-mount {
+  width: calc(var(--art) + 26px);
+  height: calc(var(--art) + 26px);
+  align-self: center;
+  margin: 8px 0 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 6px var(--bone), 0 0 0 8px var(--lacquer), 5px 6px 0 8px var(--shade), inset 3px 4px 0 rgba(23, 18, 13, 0.42);
+}
+.den[data-theme="seance"] .wares > .ware .ware-label {
+  border-top: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--vellum), inset 0 0 0 5px rgba(59, 42, 29, 0.6), inset 0 0 0 7px var(--vellum), inset 0 0 0 8px rgba(59, 42, 29, 0.35), 4px 5px 0 var(--shade);
+}
+/* The planchette comes to rest under the ware picked out. */
+.den[data-theme="seance"] .wares > .ware.picked { outline: none; }
+.den[data-theme="seance"] .wares > .ware.picked::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(8px - (var(--art) + 26px) * 0.15);
+  width: calc((var(--art) + 26px) * 1.3);
+  height: calc((var(--art) + 26px) * 1.5);
+  translate: -50% 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 150'%3E%3Cpath fill-rule='evenodd' d='M65 148C46 132 3 110 3 66C3 28 30 3 65 3C100 3 127 28 127 66C127 110 84 132 65 148ZM65 15a50 50 0 1 0 .1 0Z' fill='%23c9b48a' stroke='%2317120d' stroke-width='2.5'/%3E%3Cpath d='M65 138C49 124 10 105 10 66C10 33 34 9 65 9C96 9 120 33 120 66C120 105 81 124 65 138Z' fill='none' stroke='%238e2c22' stroke-width='1.6'/%3E%3Ccircle cx='65' cy='65' r='52' fill='none' stroke='%2317120d' stroke-width='2'/%3E%3Ccircle cx='20' cy='106' r='4.5' fill='%2317120d'/%3E%3Ccircle cx='110' cy='106' r='4.5' fill='%2317120d'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
+  filter: drop-shadow(5px 6px 0 rgba(23, 18, 13, 0.55));
+  animation: planchette 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes planchette { from { opacity: 0; translate: -50% 10px; rotate: -6deg; } }
+.den[data-theme="seance"] .wares > .ware.picked .ware-mount { box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 6px var(--gilt), 0 0 0 8px var(--lacquer), inset 3px 4px 0 rgba(23, 18, 13, 0.42); }
+.den[data-theme="seance"] .wares > .ware.picked .ware-label { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 0 0 4px var(--vellum), inset 0 0 0 5px rgba(59, 42, 29, 0.6), 0 0 0 1px var(--lacquer), 4px 5px 0 var(--shade); }
+.den[data-theme="seance"] .wares > .ware.picked:has(.ware-pick:focus-visible) { outline: 3px double var(--gilt); outline-offset: 4px; border-radius: 12px; }
+.den[data-theme="seance"] .notice-line {
+  border-radius: 30px;
+  padding-left: 26px;
+  background-color: rgba(23, 18, 13, 0.72);
+  box-shadow: inset 0 0 0 1px var(--gilt), 0 0 0 1px var(--lacquer);
+}
+.den[data-theme="seance"] .notice-more { border-radius: 999px; }
+.den[data-theme="seance"] .ware-detail { border-radius: 16px; }
+.den[data-theme="seance"] .till { background-color: var(--oxblood); background-image: var(--tex-velvet); box-shadow: inset 0 3px 0 var(--gilt), inset 0 5px 0 var(--lacquer), 0 -3px 0 var(--lacquer); }
+.den[data-theme="seance"] .tool { border-radius: 20px; }
+
+/* ───────────── IV. The Grimoire: everything for sale written into his book ───────────── */
+
+.den[data-theme="grimoire"] { background-color: var(--lacquer); }
+.den[data-theme="grimoire"]::before {
+  background-color: var(--umber);
+  background-image: var(--tex-umber);
+  border-bottom: 3px solid var(--lacquer);
+  box-shadow: inset 0 -5px 0 rgba(23, 18, 13, 0.5);
+}
+@media (min-width: 1061px) {
+  /* The open book: the catalogue on the left page, the next Measure and the ware picked out on the right. */
+  .den[data-theme="grimoire"] .stand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 64px;
+    row-gap: 14px;
+    align-content: start;
+    padding: 24px 30px 20px;
+    border: 12px solid var(--oxblood);
+    border-radius: 8px;
+    background-color: var(--vellum);
+    background-image: var(--tex-label);
+    color: var(--lacquer);
+    box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.6), 0 0 0 2px var(--lacquer), 0 0 0 5px var(--brass), 0 0 0 7px var(--lacquer), 8px 10px 0 6px var(--shade);
+  }
+  /* The gutter, where the pages meet. */
+  .den[data-theme="grimoire"] .stand::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    background-color: rgba(59, 42, 29, 0.55);
+    box-shadow: -14px 0 0 rgba(59, 42, 29, 0.1), 14px 0 0 rgba(59, 42, 29, 0.1), -6px 0 0 rgba(59, 42, 29, 0.1), 6px 0 0 rgba(59, 42, 29, 0.1);
+    pointer-events: none;
+  }
+  .den[data-theme="grimoire"] .wares { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+  .den[data-theme="grimoire"] .omen-notice { grid-column: 2; grid-row: 1; }
+  .den[data-theme="grimoire"] .stand-foot { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .den[data-theme="grimoire"] .den-relics { grid-column: 1 / -1; }
+  /* The notice, written across the head of the right page. */
+  .den[data-theme="grimoire"] .notice-line {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    min-height: 0;
+    padding: 0 0 12px;
+    background: none;
+    box-shadow: none;
+    border-bottom: 2px solid var(--oxblood);
+  }
+  .den[data-theme="grimoire"] .notice-summary { order: 3; flex-basis: 100%; padding-left: 12px; border-left-color: var(--oxblood); }
+  .den[data-theme="grimoire"] .omen-notice.clear .notice-summary { border-left-color: rgba(59, 42, 29, 0.35); }
+  .den[data-theme="grimoire"] .notice-more { margin-left: auto; background: none; color: var(--lacquer); border-color: rgba(59, 42, 29, 0.6); }
+  .den[data-theme="grimoire"] .notice-more:hover, .den[data-theme="grimoire"] .notice-more:focus-visible, .den[data-theme="grimoire"] .notice-more[aria-expanded="true"] { color: var(--oxblood); border-color: var(--oxblood); }
+  .den[data-theme="grimoire"] .notice-measure span, .den[data-theme="grimoire"] .notice-target span { color: var(--umber); }
+  .den[data-theme="grimoire"] .notice-measure b { color: var(--lacquer); }
+  .den[data-theme="grimoire"] .notice-target { border-left-color: rgba(59, 42, 29, 0.35); }
+  .den[data-theme="grimoire"] .notice-target b { color: var(--oxblood); }
+  .den[data-theme="grimoire"] .notice-head b { color: var(--oxblood); }
+  .den[data-theme="grimoire"] .notice-head i, .den[data-theme="grimoire"] .notice-later { color: var(--lacquer); }
+  .den[data-theme="grimoire"] .notice-later b { color: var(--lacquer); }
+  .den[data-theme="grimoire"] .notice-rules { grid-template-columns: minmax(0, 1fr); }
+  .den[data-theme="grimoire"] .notice-board { grid-template-columns: minmax(0, 200px); justify-content: center; }
+  /* The ware picked out: its entry on the page, with a drop capital. */
+  .den[data-theme="grimoire"] .ware-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 4px 0 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .den[data-theme="grimoire"] .detail-name { color: var(--oxblood); }
+  .den[data-theme="grimoire"] .detail-rule::first-letter { float: left; margin: 2px 8px 0 0; font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 3.3em; line-height: 0.78; color: var(--oxblood); }
+  .den[data-theme="grimoire"] .detail-buy { min-width: 0; padding: 14px 0 0; border-left: 0; border-top: 1px solid rgba(59, 42, 29, 0.35); }
+}
+/* The catalogue: each ware a line of the left page, its picture small in the margin and its price at the end. */
+.den[data-theme="grimoire"] .wares { --art: clamp(46px, 6.2vh, 64px); grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; }
+.den[data-theme="grimoire"] .wares::before {
+  content: "Of Curiosities, and what they cost";
+  padding: 0 0 8px;
+  border-bottom: 2px solid var(--oxblood);
+  font-family: var(--ornate);
+  font-weight: var(--ornate-weight);
+  font-size: clamp(21px, 2.8vh, 26px);
+  line-height: 1.1;
+  color: var(--oxblood);
+}
+.den[data-theme="grimoire"] .wares::after { content: "\2767"; padding-top: 12px; font-family: var(--text); font-size: 26px; line-height: 1; text-align: center; color: var(--oxblood); }
+.den[data-theme="grimoire"] .wares > .ware {
+  padding: 9px 6px 9px 4px;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid rgba(59, 42, 29, 0.35);
+}
+.den[data-theme="grimoire"] .wares > .ware .ware-pick { flex-direction: row; align-items: center; gap: 14px; text-align: left; }
+.den[data-theme="grimoire"] .wares > .ware .ware-mount {
+  width: calc(var(--art) + 14px);
+  height: calc(var(--art) + 14px);
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 4px var(--brass), 0 0 0 5px var(--lacquer), 3px 4px 0 5px rgba(23, 18, 13, 0.25);
+}
+.den[data-theme="grimoire"] .wares > .ware .ware-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 2px 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.den[data-theme="grimoire"] .wares > .ware .ware-label > * { grid-column: 1; }
+.den[data-theme="grimoire"] .wares > .ware .ware-kind { justify-content: flex-start; }
+.den[data-theme="grimoire"] .wares > .ware .ware-price, .den[data-theme="grimoire"] .wares > .ware .ware-sold { grid-column: 2; grid-row: 1 / span 4; align-self: center; margin: 0; padding: 0; border: 0; }
+.den[data-theme="grimoire"] .wares > .ware .ware-sold { padding: 4px 10px 3px; border: 1.5px solid var(--oxblood); }
+.den[data-theme="grimoire"] .wares > .ware .ware-gain { display: flex; align-items: baseline; gap: 8px; }
+/* A ribbon laid in at the ware picked out. */
+.den[data-theme="grimoire"] .wares > .ware.picked { outline: none; background-color: rgba(236, 208, 138, 0.35); }
+.den[data-theme="grimoire"] .wares > .ware.picked::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: -2px;
+  bottom: -8px;
+  width: 12px;
+  background-color: var(--oxblood);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+.den[data-theme="grimoire"] .wares > .ware .ware-pick:focus-visible { outline-offset: 2px; }
+.den[data-theme="grimoire"] .wares > .ware.picked:has(.ware-pick:focus-visible) { outline: 2px dashed var(--oxblood); outline-offset: 2px; }
+.den[data-theme="grimoire"] .wares > .ware:hover:not(.picked) { background-color: rgba(236, 208, 138, 0.18); }
+.den[data-theme="grimoire"] .till { background-color: var(--umber); background-image: var(--tex-umber); }
+@media (max-width: 1060px) {
+  .den[data-theme="grimoire"] .wares { padding: 14px 16px 6px; background-color: var(--vellum); background-image: var(--tex-label); box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.6), 0 0 0 8px var(--oxblood), 0 0 0 10px var(--lacquer), 6px 8px 0 10px var(--shade); }
+}
+
+/* ───────────── the chooser, in Settings ───────────── */
+
+.workshop-setting { align-items: start; }
+.workshop-setting .setting-label { padding-top: 8px; }
+.workshop-setting .room-choices { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 8px; }
+.room-choice {
+  display: grid;
+  gap: 2px;
+  padding: 7px 12px 8px;
+  border: 1px solid var(--lacquer);
+  background-color: var(--vellum);
+  color: var(--lacquer);
+  text-align: left;
+  box-shadow: 2px 3px 0 var(--shade-soft);
+}
+.room-choice b { font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: 0.04em; }
+.room-choice span { font-family: var(--text); font-size: 14px; line-height: 1.25; font-style: italic; color: var(--umber); }
+.room-choice.on { background-color: var(--gilt); background-image: var(--tex-gilt); }
+.room-choice:hover:not(:disabled):not(.on) { background-color: var(--bone); }
+.room-choice:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
+.room-choice.closed { border-style: dashed; background-color: transparent; box-shadow: none; cursor: default; }
+.room-choice.closed b { color: var(--umber); }
+@media (max-width: 560px) {
+  .workshop-setting .room-choices { grid-column: 1 / -1; }
+}

@@ -16,6 +16,8 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import './style.css';
 import './bible.css';
+import { workshopRoom } from './art/workshops';
+import { THEME_INFO, WORKSHOP_THEMES, type WorkshopTheme } from './themes';
 import {
   INK,
   INK_NOTES,
@@ -214,6 +216,9 @@ function den(): string {
     <figure class="ticket-card">${stencilPlate('royal', 3)}<figcaption><b>Engraving</b><span>a square brass stencil</span></figcaption></figure>
     <figure class="ticket-card study-card"><span class="page-scrap">${formationSketch('linked', 6)}</span><figcaption><b>Study</b><span>a page from the Ledger</span></figcaption></figure>
   </div>
+  <h3>The other rooms, each earned</h3>
+  <p class="memo dark">The laboratory is the first of five rooms. The other four are earned once, in any Attempt, and chosen in Settings; he says so on the visit after. Each is the same Workshop: the same stand, panel, bar, strip and counter, the same keys with the same words in the same places, each rarity in its own ink. Only the room and the way the wares are set out change: as planets on an orbit, behind the glass of numbered booths, on a talking board with the planchette under the one picked out, or listed in his catalogue with the one picked out illuminated on the facing leaf.</p>
+  <div class="omen-signs wear-figs">${ROOM_IDS.map((id) => `<figure class="omen-card wear-card"><svg class="wear-wall" viewBox="440 30 720 620" aria-hidden="true">${roomBody(id)}</svg><figcaption><b>${THEME_INFO[id].name}</b><span>${THEME_INFO[id].earn}</span></figcaption></figure>`).join('')}</div>
   <h3>Services: tickets of pale wood, the tool burnt in</h3>
   <div class="bench-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>
@@ -289,6 +294,12 @@ function wear(): string {
   return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so that each Attempt wears its own way. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop fills up: after each visit two gaps in the shelves are filled, something more is set out along a shelf, a pile of books goes on the floor or a bundle is hung to dry, a note is tied to a shelf, dust settles and webs are spun, and the lamps burn lower. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
     <div class="omen-signs wear-figs">${face(0, 'Measure I', 'As it came from the maker.')}${face(8, 'The Ninth', 'Eight Measures of handling.')}${face(17, 'Measure XVIII', 'Ash, and the tally scratched in it.')}</div>
     <div class="omen-signs wear-figs">${wall(0, 'The bookcase on the first visit')}${wall(8, 'The same before the Ninth')}${wall(16, 'And far beyond it')}</div>`;
+}
+
+/** The rooms besides the laboratory, and each drawn as one picture: its backdrop and what stands behind him. */
+const ROOM_IDS = WORKSHOP_THEMES.filter((id): id is Exclude<WorkshopTheme, 'lab'> => id !== 'lab');
+function roomBody(id: Exclude<WorkshopTheme, 'lab'>): string {
+  return [...workshopRoom(id).matchAll(/<svg[^>]*>([\s\S]*?)<\/svg>/g)].map((m) => m[1]).join('');
 }
 
 const root = document.querySelector('#bible') as HTMLElement;
