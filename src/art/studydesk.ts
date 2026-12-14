@@ -268,7 +268,7 @@ function pageOutline(at: Page, gutter: 'left' | 'right'): Pt[] {
   return [...top, ...bottom.reverse()];
 }
 
-/** The board drawn carefully in the notebook, three stones of one colour on a line ringed. */
+/** The board drawn carefully in the notebook, three stones of one color on a line ringed. */
 function boardSketch(at: Page, r: Rand): string {
   const cu = 0.37;
   const cv = 0.25;
@@ -331,7 +331,7 @@ function movesSketch(at: Page, r: Rand): string {
   const s1 = g(0, 2);
   const s2 = g(2, 0);
   const stones = `<path d="${ell(s1.x, s1.y, 3, 2.6)}" fill="none" stroke="${INK.umber}" stroke-width="0.8"/><path d="${ell(s2.x, s2.y, 3, 2.6)}" fill="${INK.umber}"/>`;
-  // The moves: a long sweep from one stone toward the centre, a second on to the corner, one dashed.
+  // The moves: a long sweep from one stone toward the center, a second on to the corner, one dashed.
   const m1 = [pt(s1.x + 3, s1.y - 4), pt((s1.x + g(1, 1).x) / 2 - 6, (s1.y + g(1, 1).y) / 2 - 4), pt(g(1, 1).x - 3, g(1, 1).y + 2)];
   const m2 = [pt(g(1, 1).x + 3, g(1, 1).y - 3), pt((g(1, 1).x + s2.x) / 2 + 5, (g(1, 1).y + s2.y) / 2 + 3), pt(s2.x - 3.4, s2.y + 2.6)];
   const m3 = [pt(s2.x + 2, s2.y + 4), pt(g(2, 1).x + 10, g(2, 1).y - 2), pt(g(2, 2).x + 3, g(2, 2).y - 3)];
@@ -360,8 +360,8 @@ function threeViews(at: Page, r: Rand): string {
     const yb = sect.y + 2.5 * (1 - dx * dx);
     return y > yt && y < yb;
   }, [sect.x - rad, sect.y - 4, rad * 2, 7], 45, 1.3, { r, jag: 0 });
-  // The centre line through the two side views, and the projection lines from the plan.
-  const centre = `M${n2(elev.x - rad - 5)} ${n2(elev.y)}H${n2(sect.x + rad + 5)}`;
+  // The center line through the two side views, and the projection lines from the plan.
+  const center = `M${n2(elev.x - rad - 5)} ${n2(elev.y)}H${n2(sect.x + rad + 5)}`;
   const proj = `M${n2(plan.x + rad)} ${n2(plan.y - 3.5)}H${n2(elev.x - rad)}M${n2(plan.x + rad)} ${n2(plan.y + 2.6)}H${n2(elev.x - rad)}`;
   // A dimension under the elevation, its two arrows.
   const dimY = elev.y + 10;
@@ -370,7 +370,7 @@ function threeViews(at: Page, r: Rand): string {
   return `<path d="${ell(plan.x, plan.y, rad, rad)}" fill="${INK.oxblood}" opacity="0.28"/>`
     + lines(planD + lens(elev) + lens(sect), 0.75, INK.umber)
     + lines(hatchD, 0.45, INK.umber)
-    + lines(centre, 0.5, INK.umber, ' stroke-dasharray="4 1.4 0.6 1.4"')
+    + lines(center, 0.5, INK.umber, ' stroke-dasharray="4 1.4 0.6 1.4"')
     + lines(proj + dim, 0.4, INK.umber, ' opacity="0.7" stroke-dasharray="1.6 1.4"');
 }
 

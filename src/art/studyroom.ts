@@ -56,11 +56,11 @@ export function printed(d: string, at: Pt, k: number, opacity = 0.42): string {
 /**
  * The fall of the candle's light across the room, laid over everything as a printer would: steps of
  * lacquer, thin, one over another, each step's edge an ellipse round the flame drawn by hand, so the
- * far corners go down into the dark in a few plain tones and the desk by the flame keeps its colour.
+ * far corners go down into the dark in a few plain tones and the desk by the flame keeps its color.
  * Nothing here takes a click: the toys underneath still do.
  */
 export function roomLight(r: Rand): string {
-  // The steps are centred a little below the flame, so the wall goes down into the dark sooner than
+  // The steps are centered a little below the flame, so the wall goes down into the dark sooner than
   // the desk does: the room behind is quieter than what lies on the desk.
   const steps: Array<[number, number, number]> = [[560, 330, 0.07], [800, 470, 0.08], [1040, 610, 0.1], [1300, 760, 0.11], [1560, 900, 0.12]];
   const veils = steps.map(([rx, ry, a]) => {
@@ -144,10 +144,10 @@ export function sheet(tl: Pt, tr: Pt, br: Pt, bl: Pt): (u: number, v: number) =>
 
 export type GemShape = 'round' | 'square' | 'hex' | 'tri';
 
-/** Each colour of stone has its own cut, so a stone is never known by its colour alone. */
+/** Each color of stone has its own cut, so a stone is never known by its color alone. */
 export const GEM_OF: Record<Color, GemShape> = { red: 'round', blue: 'square', green: 'hex', prismatic: 'tri' };
 
-/** A stone's outline at a size, centred: round, chamfered square, hexagon, rounded triangle. */
+/** A stone's outline at a size, centered: round, chamfered square, hexagon, rounded triangle. */
 export function gemPath(shape: GemShape, x: number, y: number, size: number): string {
   if (shape === 'round') return `M${n2(x - size)} ${n2(y)}a${n2(size)} ${n2(size)} 0 1 0 ${n2(size * 2)} 0a${n2(size)} ${n2(size)} 0 1 0 ${n2(-size * 2)} 0Z`;
   if (shape === 'hex') return poly(polygon(x, y, size * 1.05, 6, -90), true);
@@ -158,7 +158,7 @@ export function gemPath(shape: GemShape, x: number, y: number, size: number): st
 }
 
 /**
- * A small stone seen flat-on (in a jar, under glass, spilt from the bag): its colour, cut round in
+ * A small stone seen flat-on (in a jar, under glass, spilt from the bag): its color, cut round in
  * lacquer, a crescent of shade on the side away from the flame and a fleck of light on the side toward it.
  */
 export function gem(color: Color, x: number, y: number, size: number, light = 0.6): string {
@@ -289,7 +289,7 @@ function calendar(r: Rand): string {
 
 /**
  * A nail with nothing on it, and below it the oblong where a picture hung: the paper there kept its
- * colour while the rest of the wall went brown with smoke, so its moths are still plain to see.
+ * color while the rest of the wall went brown with smoke, so its moths are still plain to see.
  */
 function missingPicture(r: Rand, moth: string): string {
   const c = pt(1106, 278);

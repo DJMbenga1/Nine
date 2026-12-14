@@ -5,7 +5,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
 import type { Stone } from '../src/game/types';
-import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
+import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
 import { omenRule, ruleContext } from '../src/omens';
 import { LINES } from '../src/shopkeeper';
 import { TERMS, UNSAID } from '../src/terms';
@@ -54,6 +54,7 @@ function flavor(): [string, string][] {
   for (const id of OMEN_IDS) out.push([`Omen ${id}`, OMEN_DEFS[id].observation]);
   for (const [name, page] of Object.entries({ VICTORY, DEFEAT, BEYOND })) out.push([name, Object.values(page).flat().join(' ')]);
   for (const [occasion, lines] of Object.entries(LINES)) lines.forEach((line, i) => out.push([`Shopkeeper ${occasion} ${i}`, line]));
+  for (const note of CODEX_MARGINS) out.push([`margin ${note.at}`, `${note.text} ${note.reply?.text ?? ''}`]);
   return out;
 }
 

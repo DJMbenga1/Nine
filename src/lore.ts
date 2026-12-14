@@ -499,3 +499,46 @@ export const BEYOND = {
   title: 'Beyond the Ninth',
   line: 'The manuscripts end here. Your studies need not.',
 };
+
+/** Whose hand a note in the Codex's margin is in. Three unsigned copyists, each in an ink of their own, and the Shopkeeper. */
+export type MarginHand = 'a' | 'b' | 'c' | 'keeper';
+
+export interface MarginNote {
+  /** Where in the Codex it is written: a place the Codex names (see `codexMarkup`). */
+  at: string;
+  hand: MarginHand;
+  /** The words. `~~words~~` were struck out afterward. */
+  text: string;
+  /** Written underneath later, in another hand. */
+  reply?: { hand: MarginHand; text: string };
+}
+
+/**
+ * What the copyists wrote in the Codex's margins, and what the Shopkeeper added. Hand a is careful
+ * and brown, a geometer's; hand b is quick and red, an alchemist's; hand c is a later reader in blue
+ * pencil who cannot leave the others alone. The Shopkeeper writes on little cards and pins them in.
+ * None of it is needed to play, and none of it says a rule.
+ */
+export const CODEX_MARGINS: readonly MarginNote[] = [
+  { at: 'opening-6', hand: 'a', text: 'More than this page admits.', reply: { hand: 'c', text: 'Less than it did.' } },
+  { at: 'opening-7', hand: 'keeper', text: 'I was. The kettle had only just boiled.' },
+  { at: 'lineage-pythagoras', hand: 'a', text: 'He heard it ring. Proved is too strong.', reply: { hand: 'b', text: 'Hearing it is proof enough.' } },
+  { at: 'lineage-dee', hand: 'c', text: '~~His board had ten points.~~ Nine. Always nine.' },
+  { at: 'lineage-theosophists', hand: 'keeper', text: 'The scorch on this page is Madame Blavatsky\'s. She read standing up.' },
+  { at: 'practice-mill', hand: 'a', text: 'Two stones only agree. Three make a statement.' },
+  { at: 'practice-resonance', hand: 'c', text: 'It sounds higher because it is pleased.', reply: { hand: 'a', text: 'Strings are not pleased.' } },
+  { at: 'tradition-0', hand: 'a', text: 'Draw it carefully and it will tell you.' },
+  { at: 'tradition-1', hand: 'b', text: 'Live with it and it will tell you.' },
+  { at: 'tradition-2', hand: 'c', text: 'Hush.' },
+  { at: 'stones', hand: 'b', text: '~~A stone can be taught.~~ A stone can be cultivated. It cannot be taught.' },
+  { at: 'stones-natures', hand: 'keeper', text: 'I have a Pearl older than the sea it came out of. I have stopped asking it how.' },
+  { at: 'engravings', hand: 'a', text: 'The first one was cut upside down. It worked anyway.' },
+  { at: 'services', hand: 'keeper', text: 'While you wait, yes. There is tea, if the kettle is in a good mood.' },
+  { at: 'relics', hand: 'keeper', text: 'Most of these have been sold before, some of them twice. They find their way back.' },
+  { at: 'relics-entries', hand: 'b', text: 'Never polish the Hall of Mirrors.', reply: { hand: 'c', text: 'Why not?' } },
+  { at: 'boards', hand: 'a', text: 'Forty years on the Ascetic. Not long enough.' },
+  { at: 'devices', hand: 'b', text: 'The Balance is ~~never~~ seldom wrong.' },
+  { at: 'formations-breakthrough', hand: 'a', text: 'Prop. III is wrong.', reply: { hand: 'c', text: 'It is right. You drew it wrong.' } },
+  { at: 'omens', hand: 'a', text: 'Every one of mine came in through a door I had left open.', reply: { hand: 'b', text: 'Mine too.' } },
+  { at: 'omens-tiers', hand: 'keeper', text: 'It doesn\'t want to be read, you know. Don\'t take it personally.' },
+];

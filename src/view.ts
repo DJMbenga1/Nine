@@ -51,7 +51,10 @@ import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
-import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
+import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
+import { codexArt, type CodexArtId } from './art/codex';
+import type { Manner } from './art/codex/frame';
+import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -3947,6 +3950,42 @@ function codexEntry(art: string, name: string, rule: string, note = '', aside = 
   </div></div>`;
 }
 
+/** Which tradition copied out each section: the one whose square of the board the section is about. */
+const SECTION_MANNER: Partial<Record<string, Manner>> = {
+  practice: 'philosophy', stones: 'alchemy', inscriptions: 'alchemy', relics: 'spirit', boards: 'philosophy', formations: 'philosophy', omens: 'spirit',
+};
+/** The picture printed under each section's title. */
+const SECTION_HEAD: Partial<Record<string, CodexArtId>> = {
+  opening: 'head-opening', lineage: 'head-lineage', practice: 'head-practice', stones: 'head-stones', inscriptions: 'head-inscriptions',
+  relics: 'head-relics', boards: 'head-boards', formations: 'head-formations', omens: 'head-omens',
+};
+const TRADITION_EMBLEM: readonly CodexArtId[] = ['emblem-philosophy', 'emblem-alchemy', 'emblem-spirit'];
+/** The schools beside which somebody wrote in the margin of the Lineage. */
+const LINEAGE_NOTED: Record<string, string> = { 'Pythagoras': 'pythagoras', 'Dr. John Dee': 'dee', 'The Theosophical Society': 'theosophists' };
+
+const marginWords = (text: string) => text.replace(/~~([^~]+)~~/g, '<s>$1</s>');
+
+/** One note in the margin, in the hand that wrote it, with whatever another hand wrote under it. */
+function marginAside(note: MarginNote): string {
+  const reply = note.reply ? `<p class="m-reply hand-${note.reply.hand}">${marginWords(note.reply.text)}</p>` : '';
+  if (note.hand === 'keeper') {
+    const burnt = note.at === 'lineage-theosophists' ? scorch() : '';
+    return `<aside class="margin keeper" aria-label="A card the Shopkeeper pinned in">${burnt}<p>${marginWords(note.text)}</p>${keeperLamp()}${reply}</aside>`;
+  }
+  return `<aside class="margin hand-${note.hand}" aria-label="A note in the margin"><p>${marginWords(note.text)}</p>${reply}</aside>`;
+}
+
+/** Whatever was written in the Codex's margin at one place. */
+function margin(at: string): string {
+  return LOOK_NEW ? CODEX_MARGINS.filter((note) => note.at === at).map(marginAside).join('') : '';
+}
+
+/** A slip of other paper pasted into the margin, with somebody's other idea on it. */
+function slip(id: CodexArtId): string {
+  const art = LOOK_NEW ? codexArt(id) : '';
+  return art ? `<figure class="margin slip" aria-hidden="true">${art}</figure>` : '';
+}
+
 const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** A small count in words, as the Codex writes it. */
@@ -3999,6 +4038,7 @@ function codexOmens(met: readonly string[]): string {
     return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
   }).join('');
   return `
+      ${margin('omens')}
       <div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
       <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
@@ -4011,15 +4051,18 @@ function codexOmens(met: readonly string[]): string {
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
       <div class="c-entries">${seals}</div>
+      ${margin('omens-tiers')}
       ${tiers}`;
 }
 
-function codexMarkup(met: readonly string[] = []): string {
+export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
-    return `<article class="codex-page" id="codex-${id}"><h3>${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${body}</article>`;
+    const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
+    const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
+    return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
   const colors: Color[] = ['red', 'blue', 'green'];
   const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
@@ -4048,12 +4091,15 @@ function codexMarkup(met: readonly string[] = []): string {
       <h4>${school.name}</h4>
       <p class="tradition-concern">${school.when[0].toUpperCase()}${school.when.slice(1)}.</p>
       <p>${school.text}</p>
+      ${LINEAGE_NOTED[school.name] ? margin(`lineage-${LINEAGE_NOTED[school.name]}`) : ''}
     </div>`).join('');
   const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
+      ${LOOK_NEW ? codexArt(TRADITION_EMBLEM[i], 'cx-tradition') : ''}
       <h4>${t.name}</h4>
       <p class="tradition-concern">Concerned with ${t.concern}.</p>
       <p>${t.text}</p>
+      ${margin(`tradition-${i}`)}
     </div>`).join('');
 
   return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
@@ -4065,16 +4111,18 @@ function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${page('opening', OPENING.map((line) => `<p>${line}</p>`).join(''))}
+    ${page('opening', OPENING.map((line, i) => `${margin(`opening-${i}`)}<p>${line}</p>`).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
     ${page('practice', `
       <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
+      ${slip('slip-mill')}${margin('practice-mill')}
       <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. A click does the same. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
+      ${margin('practice-resonance')}
       <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand.</p>
@@ -4087,34 +4135,44 @@ function codexMarkup(met: readonly string[] = []): string {
       <div class="traditions">${traditions}</div>
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
+      ${margin('stones')}
       <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>
+      ${slip('slip-three-views')}${margin('stones-natures')}
       <div class="c-entries">${natures}</div>`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
+      ${margin('engravings')}
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
       <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on an engraved point or on a point an Affliction touches. Each acts once, for the first mill formed through its point, and is then used up. The next Measure brings new ones.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
+      ${margin('services')}
       <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, beside one other service. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
+      ${margin('relics')}
       <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
+      ${margin('relics-entries')}
       <div class="c-entries">${relics}</div>
       <h4 class="codex-sub">Discarding</h4>
       <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
       <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
+      ${margin('boards')}
       <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
+      ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">Devices</h4>
+      ${margin('devices')}
       <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
+      ${margin('formations-breakthrough')}
       <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
@@ -4561,9 +4619,13 @@ function endMarkup(model: Model): string {
   const keys = stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
     : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
-  return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}" aria-labelledby="end-title">
+  // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
+  const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : ['closing-bell', 'closing-candle'];
+  const corners = LOOK_NEW ? `<div class="cert-pictures" aria-hidden="true">${codexArt(pictures[0], 'cert-picture cert-left')}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
+  return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}${corners ? ' pictured' : ''}" aria-labelledby="end-title">
     <div class="cert-border">
       <header class="cert-head">
+        ${corners}
         <p class="cert-eyebrow">A record of the Attempt</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}

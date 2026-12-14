@@ -2710,6 +2710,38 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .record-seed { position: static; margin-top: 10px; }
 }
 
+/*
+ * The record's two pictures, one either side of its title. A board fallen quiet: the bell by the board
+ * with its clapper tied, and a candle just put out with a moth asleep on it. The Ninth complete: nine
+ * fires lit on the board, and the Shopkeeper's lamp at the top of the stair turned up high.
+ */
+.cert-head { position: relative; }
+.cert-picture { position: absolute; top: -10px; width: clamp(124px, 13vw, 172px); height: auto; pointer-events: none; }
+/* The words keep to the column between the two pictures. */
+.certificate.pictured .cert-head { padding-inline: clamp(124px, 13vw, 172px); }
+.cert-left { left: -8px; }
+.cert-right { right: -8px; }
+.certificate.pictured .record-seed { top: auto; bottom: 16px; }
+.certificate.lost .cert-border { outline-color: rgba(59, 42, 29, 0.45); }
+/* The flames of the Ninth move a little, a few frames at a time and each in its own time; the old fire stands straight and moves least. */
+.cert-picture .cx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: cx-flicker 2.4s steps(3) infinite alternate; }
+.cert-picture .cx-flame:nth-of-type(even) { animation-duration: 3.2s; animation-delay: -1.3s; }
+.cert-picture .cx-flame-old { animation: cx-stand 4.8s steps(4) infinite alternate; }
+.cert-picture .cx-glow { animation: cx-glow 3.6s steps(4) infinite alternate; }
+@keyframes cx-flicker { from { transform: scale(1, 0.93) skewX(-3deg); } to { transform: scale(1, 1.05) skewX(3deg); } }
+@keyframes cx-stand { from { transform: scaleY(0.97); } to { transform: scaleY(1.03); } }
+@keyframes cx-glow { from { opacity: 0.28; } to { opacity: 0.5; } }
+/* When the board falls quiet, the last glow at the wick dies away, once, and the smoke thins after it. */
+.cert-picture .cx-ember { animation: cx-ember 9s ease-in 1.2s both; }
+.cert-picture .cx-smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: cx-smoke 14s ease-out 0.6s both; }
+@keyframes cx-ember { to { opacity: 0.12; } }
+@keyframes cx-smoke { to { opacity: 0.18; transform: translateY(-3px) skewX(-5deg); } }
+@media (max-width: 899px) {
+  .certificate.pictured .cert-head { padding-inline: 0; }
+  .cert-pictures { display: flex; justify-content: center; gap: 14px; margin: -6px 0 4px; }
+  .cert-picture { position: static; width: 112px; }
+}
+
 /* Beyond the Ninth: the manuscripts end, and the tenth ink appears at the edges. */
 .beyond-page { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--bone), 0 0 0 6px var(--ash), 10px 14px 0 var(--shade); }
 .beyond-emblem .em-line { stroke: var(--ash); }
@@ -5272,3 +5304,57 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 /* A short case drops his tags first, then itself. */
 @container (max-height: 132px) { .oddity-tag { display: none; } }
 @container (max-height: 54px) { .oddities-case { display: none; } }
+
+/*
+ * The Codex as its copyists left it. Each section's title carries the sign of the tradition that
+ * copied it out, and its picture is printed under the title in that tradition's manner. Three hands
+ * wrote in the margins (a careful brown, a quick red, a later blue pencil that answers the others), and
+ * the Shopkeeper pinned in cards of his own. On a wide screen the notes stand in a margin of their own
+ * beside the rules; on a narrow one they fall in between the paragraphs; while finding, they step back
+ * with everything else.
+ */
+.look-new .codex-page h3 .cx-mark { width: 1.02em; height: 1.02em; margin-right: 0.36em; vertical-align: -0.14em; }
+.look-new .codex .cx-headpiece { display: block; width: min(100%, 560px); height: auto; margin: 0 auto 16px; overflow: visible; }
+.look-new .codex .cx-tradition { display: block; width: min(100%, 150px); height: auto; margin: 2px auto 4px; overflow: visible; }
+.look-new .codex .margin { font-family: var(--hand); font-size: 19px; line-height: 1.12; color: var(--umber); }
+.look-new .codex .margin p { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; font-style: inherit; }
+.look-new .codex .margin .m-reply { margin: 5px 0 0 0.9em; }
+.look-new .codex .hand-a { color: var(--umber); }
+.look-new .codex .hand-b { color: var(--oxblood); font-size: 20px; font-style: italic; }
+.look-new .codex .hand-c { color: var(--lapis); font-size: 18px; letter-spacing: 0.01em; }
+.look-new .codex .margin.hand-a { transform: rotate(-1.2deg); }
+.look-new .codex .margin.hand-b { transform: rotate(1.4deg); }
+.look-new .codex .margin.hand-c { transform: rotate(-0.6deg); }
+.look-new .codex .margin s { text-decoration-line: line-through; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+/* His cards: a scrap of the same parchment, pinned with a brass pin, written in his green ink and signed with his lamp. */
+.look-new .codex .margin.keeper { position: relative; padding: 10px 12px 7px; background-color: var(--bone); background-image: var(--tex-bone); color: var(--verdigris); box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.5), 2px 3px 0 var(--shade-soft); transform: rotate(1.6deg); }
+.look-new .codex .margin.keeper::before { content: ''; position: absolute; top: -4px; left: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background-color: var(--brass); box-shadow: inset 0 0 0 1.5px var(--lacquer), 1px 2px 0 var(--shade); }
+.look-new .codex .keeper-lamp { display: block; width: 22px; height: 14px; margin: 3px 0 0 auto; }
+.look-new .codex .cx-scorch { position: absolute; left: -46px; top: -18px; width: 50px; height: 50px; pointer-events: none; }
+.look-new .codex .slip { margin: 0; }
+.look-new .codex .slip .cx-art { display: block; width: 100%; height: auto; overflow: visible; }
+.look-new .codex .tradition > .margin { margin: 10px 0 0; }
+.look-new .codex .tradition > .margin.keeper { max-width: 320px; margin: 14px 0 0 auto; }
+
+@media (min-width: 1200px) {
+  /* A margin of its own: the parchment widens to the right and the rules keep their column. */
+  .look-new .page.single.codex { width: min(1030px, 100%); padding-right: 306px; }
+  .look-new .codex .codex-page > .margin { float: right; clear: right; width: 204px; margin: 6px -262px 18px 0; }
+  .look-new .codex .codex-page > .margin.keeper { width: 190px; margin-right: -256px; }
+  .look-new .codex .codex-page > .slip { width: 212px; margin-right: -270px; }
+  /* Beside a school of the Lineage, the note stands out in the margin by its box. */
+  .look-new .codex .lineage .tradition > .margin { position: absolute; top: 12px; right: -262px; width: 204px; margin: 0; }
+  .look-new .codex .lineage .tradition > .margin.keeper { width: 190px; right: -256px; }
+  /* The margin's ruled line, faint, as a copyist would rule it before writing. */
+  .look-new .page.single.codex { position: relative; }
+  .look-new .page.single.codex::after { content: ''; position: absolute; top: 30px; bottom: 30px; right: 288px; border-left: 1px solid rgba(142, 44, 34, 0.28); pointer-events: none; }
+}
+@media (max-width: 1199.98px) {
+  .look-new .codex .codex-page > .margin { display: block; max-width: 24em; margin: 2px 0 14px 1.4em; }
+  .look-new .codex .codex-page > .margin.keeper { width: fit-content; max-width: min(22em, 86%); }
+  .look-new .codex .codex-page > .slip { float: right; width: min(40%, 190px); margin: 2px 0 10px 16px; }
+  .look-new .codex .codex-page > :is(.c-entries, .traditions, .resistance, .codex-sub) { clear: both; }
+}
+@media (max-width: 620px) {
+  .look-new .codex .codex-page > .slip { display: none; }
+}

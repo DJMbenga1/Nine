@@ -310,6 +310,23 @@ const SCENES = {
     await shoot(page, '10-closing');
     return page;
   },
+  /** The record of an Attempt that completed the Ninth: the last Measure of nine, won with its last action. */
+  async victory(browser) {
+    const page = await open(browser, { tempo: 'brisk' });
+    await midway(page, { seed: 21, moves: 10 });
+    await grant(page, () => ({ ...window.__ninefold.game(), round: 9, target: 10, targetExact: '10', actions: 1 }));
+    await page.evaluate(() => window.__ninefold.tempo('immediate'));
+    await step(page);
+    await page.waitForTimeout(3000);
+    for (let tries = 0; tries < 6; tries++) {
+      if (await page.evaluate(() => !!document.querySelector('.certificate'))) break;
+      await page.evaluate(() => document.querySelector('[data-act="record-onward"]')?.click());
+      await page.waitForTimeout(1200);
+    }
+    await page.waitForTimeout(1500);
+    await shoot(page, '11-victory');
+    return page;
+  },
 };
 
 (async () => {
