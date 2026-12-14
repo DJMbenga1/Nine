@@ -38,7 +38,7 @@ import { suppressionOf } from '../src/game/omens';
 import { disjointTriple, evaluateTransition, linksStanding, type ScoreQuery } from '../src/game/scoring';
 import { sealsOpenedBy, SEAL_DEFS } from '../src/game/challenge';
 import { RELIC_TAGS, STUDY_TAGS, SYNERGY_TAGS } from '../src/game/tags';
-import { RELIC_SIGILS } from '../src/art/sigils';
+import { RELIC_ART } from '../src/art/relic-art';
 import { relicMedallion } from '../src/art';
 import { RELIC_FLAVOR } from '../src/lore';
 import type { ActionScore, BoardId, Color, GameState, OmenId, Stone } from '../src/game/types';
@@ -455,7 +455,8 @@ describe('a relic for each new formation', () => {
     expect(RELIC_DEFS['the-tripod']).toMatchObject({ name: 'The Delphic Tripod', rarity: 'uncommon' });
     for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
       expect(RELIC_IDS).toContain(id);
-      expect(RELIC_SIGILS[id].length, id).toBeGreaterThan(4);
+      expect(RELIC_ART[id], id).toMatch(/<(path|circle|rect|line) /);
+      expect(relicMedallion(id), id).toContain(RELIC_ART[id]);
       expect(RELIC_FLAVOR[id], id).toBeTruthy();
       expect(relicMedallion(id)).toContain(`rarity-${RELIC_DEFS[id].rarity}`);
     }

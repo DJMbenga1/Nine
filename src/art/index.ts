@@ -4,7 +4,6 @@ export { hash, rand } from './rough';
 export {
   ENGRAVING_SIGILS,
   INTRINSIC_SIGILS,
-  RELIC_SIGILS,
   SERVICE_SIGILS,
   STONE_SIGILS,
   drawSigil,
@@ -12,7 +11,6 @@ export {
   engravingMark,
   intrinsicSigil,
   rarityMark,
-  relicGlyph,
   relicMedallion,
   relicSvg,
   serviceSigil,

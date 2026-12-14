@@ -48,6 +48,21 @@ export function ratioExact(score: number | string, target: number | string): num
   return Number((have * 10000n) / goal) / 10000;
 }
 
+/**
+ * The tally needle's reading, exact for large totals: score over target, not stopped at 1, so a
+ * score past its target carries the needle on into the oxblood overload zone. Held at `cap`, where
+ * the zone ends.
+ */
+export function needleRatio(score: number | string, target: number | string, cap = 2.5): number {
+  const goal = toBig(target);
+  if (goal <= 0n) return 1;
+  const have = toBig(score);
+  if (have <= 0n) return 0;
+  const scaled = (have * 10000n) / goal;
+  const top = BigInt(Math.round(cap * 10000));
+  return Number(scaled < top ? scaled : top) / 10000;
+}
+
 const UNITS = ['', 'K', 'M', 'B', 'T'] as const;
 
 /** Full digits with separators, for a tooltip beside an abbreviation. */

@@ -75,7 +75,7 @@ import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
-import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
+import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
@@ -1370,7 +1370,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updatePurse(next);
     updateTier(next);
     updateBridge(next);
-    const ratio = ratioExact(liveScore, targetExact);
+    const ratio = needleRatio(liveScore, targetExact);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
     root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
@@ -3004,7 +3004,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function spin(turns: number) {
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (!needle || !model || prefersStill() || turns <= 0) return;
-    const ratio = ratioExact(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
+    const ratio = needleRatio(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
     const end = tallyAngle(ratio);
     const start = needle.style.transform || `rotate(${end}deg)`;
     spinning = true;
@@ -3552,7 +3552,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!score) return;
     const text = formatPoints(shown);
     if (score.textContent !== text) score.textContent = text;
-    const ratio = ratioExact(shown, model.targetExact || model.target);
+    const ratio = needleRatio(shown, model.targetExact || model.target);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }
