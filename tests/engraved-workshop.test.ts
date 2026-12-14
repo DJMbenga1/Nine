@@ -10,7 +10,7 @@ describe('the engraved Workshop', () => {
     const portrait = egKeeper();
     expect(portrait).toContain('trader-art eg-keeper');
     expect(portrait).toContain('data-engraved');
-    for (const part of ['iris', 'arm-point', 'keys', 'mien']) {
+    for (const part of ['iris', 'arm-point', 'keys', 'mien', 'pocket-dial']) {
       expect(portrait).toContain(`class="${part}"`);
     }
   });

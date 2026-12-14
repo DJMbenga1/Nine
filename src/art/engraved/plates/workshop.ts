@@ -196,7 +196,8 @@ function draw(): Drawn {
   const H = pt(92, 222);
   const sr = sub(r);
   const coat: Pt[] = [pt(30, SPB + 2), pt(36, 268), pt(48, 256), pt(70, 250), pt(92, 252), pt(114, 250), pt(136, 256), pt(148, 266), pt(154, SPB + 2)];
-  k.body += `<path d="${poly(coat, true)}" fill="${MARK}"/>`;
+  k.body += `<path d="M80 242H104L101 258H83Z" fill="${PRINT}"/>
+    <path d="${poly(coat, true)}" fill="${MARK}"/>`;
   k.body += toneLines([28, 246, 130, 40], 70, 0.95, (x, y) => (inPoly(coat)(x, y) ? 0.5 + 0.3 * smooth(80, 150, x) - 0.2 * smooth(270, 252, y) : 0), { r: sub(r), wave: 0.25 });
   k.body += solid(pen(coat, 1.2, { profile: EVEN, min: 0.8, r }), PRINT);
   const front: Pt[] = [pt(78, 252), pt(92, 254), pt(106, 252), pt(102, SPB + 2), pt(82, SPB + 2)];
@@ -211,64 +212,83 @@ function draw(): Drawn {
   k.body += `<g class="keys"><circle cx="108" cy="263" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width=".9"/>`
     + lines('M107 265l-3 9 2 .6m-1.5-2.5l2 .6M109 266l2 11 3-.6m-3.5-2l2-.4M110 265l6 7 2-2', 1, PIGMENT.gilt) + '</g>';
   k.body += lines('M56 255q-9 11-8 25M58 255q-8 13-8 25M128 255q10 9 10 24M57 266l9 2-2 10-10-2z', .55, PRINT, ' stroke-dasharray="1.4 .9"');
-  // His ears: long, pointed, out to the sides, with a notch in the left one.
-  const earL: Pt[] = [pt(H.x - 20, H.y - 8), pt(H.x - 42, H.y - 22), pt(H.x - 50, H.y - 26), pt(H.x - 44, H.y - 14), pt(H.x - 34, H.y + 2), pt(H.x - 20, H.y + 8)];
-  const earR: Pt[] = earL.map((p) => pt(2 * H.x - p.x, p.y));
-  for (const ear of [earL, earR]) {
-    const sp = spline(ear, 4);
-    k.ears += `<path d="${poly(sp, true)}" fill="${MARK}"/>`;
-    k.ears += toneLines([H.x - 52, H.y - 30, 104, 42], 30, 0.85, (x, y) => (inPoly(sp)(x, y) ? 0.18 + 0.4 * smooth(H.y - 14, H.y + 6, y) : 0), { r: sub(sr) });
-    k.ears += solid(pen([...sp, sp[0]], 0.9, { profile: EVEN, min: 0.7, r }), PRINT);
-  }
-  k.ears += lines(curve([pt(H.x - 24, H.y - 4), pt(H.x - 36, H.y - 14), pt(H.x - 42, H.y - 18)]) + curve([pt(H.x + 24, H.y - 4), pt(H.x + 36, H.y - 14), pt(H.x + 42, H.y - 18)]), 0.4, PRINT);
-  k.ears += `<path d="M${H.x - 46} ${H.y - 21}l3 1.4l-1.6 2.2z" fill="${MARK}"/>`;
-  // The head: long, pale, its far side in shade.
-  const head = spline([pt(H.x - 22, H.y - 18), pt(H.x - 24, H.y + 2), pt(H.x - 18, H.y + 20), pt(H.x - 6, H.y + 30), pt(H.x + 6, H.y + 30), pt(H.x + 18, H.y + 20), pt(H.x + 24, H.y + 2), pt(H.x + 22, H.y - 18)], 4);
-  k.head += `<path d="${poly(head, true)}" fill="${MARK}"/>`;
-  k.head += toneLines([H.x - 26, H.y - 20, 52, 52], 80, 0.8, (x, y) => (inPoly(head)(x, y) ? 0.06 + 0.42 * smooth(H.x + 4, H.x + 24, x) + 0.3 * smooth(H.y + 16, H.y + 30, y) * smooth(H.x - 10, H.x + 16, x) : 0), { r: sub(sr) });
-  k.head += solid(pen(head, 1.1, { profile: EVEN, min: 0.7, r }), PRINT);
-  // One startled moon of an eye, the other peering through a brass glass.
-  k.eyeL = `<ellipse cx="81" cy="222" rx="8.6" ry="8.9" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.1"/>`
-    + lines('M71 221q1-10 12-9M72 227q5 8 14 4M75 232l4 2M70 224l-3 1M71 226l-3 2', .55, PRINT);
-  k.pupilL = `<circle cx="82" cy="222" r="4.6" fill="${PRINT}"/><circle class="iris-rim" cx="82" cy="222" r="4" fill="none" stroke="${PIGMENT.gilt}" stroke-width=".5"/><circle class="glint" cx="80.6" cy="220.2" r="1.3" fill="${LEAF}"/><circle cx="84" cy="224" r=".6" fill="${LEAF}"/>`;
+  // The blue replacement sleeve, waistcoat and open pocket instrument.
+  const blue = '#344964';
+  const { gilt, vermilion } = PIGMENT;
+  k.body += `<path d="M31 282Q31 255 63 252L54 282Z" fill="${blue}" opacity=".8"/>
+    <path d="M83 256L101 256L98 281H86Z" fill="${vermilion}" stroke="${PRINT}"/>
+    <path d="M85 255H99L95 264L97 280H87L90 264Z" fill="${blue}" stroke="${PRINT}"/>
+    <path d="M88 263H96M89 266H95M90 269H94" stroke="${gilt}"/>
+    <g class="pocket-dial" stroke="${PRINT}" stroke-width="1" stroke-linejoin="round">
+      <path d="M41 282Q42 273 56 262L66 274L61 282" fill="${blue}"/>
+      <path d="M51 267L57 261L67 271L60 278Z" fill="${LEAF}"/>
+      <path d="M57 265Q54 254 63 253L73 263Q72 274 64 272Z" fill="${MARK}"/>
+      <circle cx="66" cy="253" r="2.4" fill="none"/>
+      <circle cx="66" cy="262" r="8" fill="${gilt}"/>
+      <circle cx="66" cy="262" r="6.3" fill="${LEAF}"/>
+      <path d="M62 266L65 261L70 257L67 263Z" fill="${vermilion}" stroke-width=".5"/>
+      <path d="M66 256v2M66 266v2M60 262h2M70 262h2"/>
+      <path d="M57 265Q54 260 58 258Q62 257 61 261L60 265M71 265q6-2 5 2l-3 1q4 1 0 3l-6 1" fill="${MARK}"/>
+    </g>`;
+  // Swept bat ears with folded inner rims, a garnet drop and a brass cuff.
+  const ear = 'M68 215Q47 206 35 197Q38 226 51 231L67 235Z';
+  k.ears = `<g stroke="${PRINT}" stroke-linejoin="round">
+    ${['', 'translate(184 0) scale(-1 1)'].map(transform => `<g transform="${transform}">
+      <path d="${ear}" fill="${MARK}" stroke-width="1.3"/>
+      <path d="M63 220L41 205Q43 224 62 228Z" fill="#bd8458" fill-opacity=".48" stroke-width=".65"/>
+      ${lines('M44 211l15 10M45 214l13 9M47 217l11 8M49 221l6 4M45 226l12 5', .5, PRINT)}
+    </g>`).join('')}
+    <circle cx="44" cy="228" r="2.4" fill="${gilt}"/><path d="M44 230l3 5-3 4-3-4Z" fill="${vermilion}"/>
+    <path d="M142 202q0-8 7-6l2 7-5 3Z" fill="${gilt}"/>
+  </g>`;
+  // A broad, round face. The burin turns across the cheek and under the chin.
+  const head = spline([pt(64, 199), pt(60, 218), pt(64, 236), pt(76, 246), pt(92, 251), pt(109, 245), pt(121, 233), pt(124, 214), pt(118, 199)], 5);
+  k.head = solid(poly(head, true), MARK);
+  const inside = inPoly(head);
+  k.head += toneLines([59, 197, 67, 56], 66, .98, (x,y) => inside(x,y) ? .62 * smooth(102,124,x) + .4 * smooth(241,251,y) : 0, { r: sub(sr) });
+  k.head += toneLines([59, 197, 67, 56], -48, 1.25, (x,y) => inside(x,y) ? .48 * smooth(111,124,x) : 0, { r: sub(sr) });
+  k.head += solid(pen(head, 1.5, { profile: EVEN, min: .8, r }), PRINT);
+  k.head += lines('M61 206l-5-4m6 7-6-2m66 0 6-4m-6 7 6-2M65 227l5 2m-4 0 3 2m44-5 6-3m-5 5 4-2M73 231l3 1', .65, PRINT);
+  // Keep both pupils and lids in their own local coordinates for tracking.
+  k.eyeL = `<ellipse cx="81" cy="222" rx="8.6" ry="8.9" fill="${LEAF}" stroke="${PRINT}" stroke-width=".95"/>`
+    + lines('M72 220q2-10 12-8M72 226q5 9 14 5M76 233l4 1', .5, PRINT);
+  k.pupilL = `<circle cx="81" cy="222" r="4.7" fill="${PRINT}"/><circle class="iris-rim" cx="81" cy="222" r="4" fill="none" stroke="${gilt}" stroke-width=".45"/><circle class="glint" cx="79.6" cy="220.2" r="1.3" fill="${LEAF}"/><circle cx="83" cy="224" r=".6" fill="${LEAF}"/>`;
   k.eyeR = `<ellipse cx="${H.x + 10}" cy="${H.y + 1}" rx="6.6" ry="7" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.8"/>`;
   k.pupilR = `<circle cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3.4" fill="${PRINT}"/><circle class="iris-rim" cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.4"/><circle class="glint" cx="${H.x + 10.4}" cy="${H.y + 1}" r="0.9" fill="${LEAF}"/>`;
   k.monocle = `<circle cx="${H.x + 10}" cy="${H.y + 1}" r="9.4" fill="none" stroke="${PRINT}" stroke-width="1.6"/><circle cx="${H.x + 10}" cy="${H.y + 1}" r="8.4" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.6"/>`;
-  k.monocleCord = lines(curve([pt(H.x + 18, H.y + 6), pt(H.x + 26, H.y + 24), pt(H.x + 18, H.y + 36), pt(H.x + 8, 256)]), 0.5, PRINT, ' stroke-dasharray="1 0.6"');
+  k.monocleCord = lines(curve([pt(115, 220), pt(125, 242), pt(H.x + 18, H.y + 36), pt(H.x + 8, 256)]), 0.5, PRINT, ' stroke-dasharray="1 0.6"');
   k.monocle += lines('M93 220q-2-2-4 0M97 216l-2 3M109 226l-3 4M112 221l3-1', .7, PRINT);
-  k.browL = solid(pen([pt(71, 215), pt(78, 210), pt(88, 213)], 2.5, { profile: SWELL, min: .25, r }), PRINT);
-  k.browR = solid(pen([pt(94, 212), pt(102, 209), pt(112, 213)], 2.2, { profile: SWELL, min: .25, r }), PRINT);
-  // A hooked nose with short cuts around the turn, and a crooked flash of gold.
-  k.nose = `<path d="M92 220C92 229 104 237 98 241Q94 244 90 240Q86 238 89 234L91 222" fill="${MARK}" stroke="${PRINT}" stroke-width=".95"/>`
-    + lines('M94 227l-2 5M96 230l-3 5M97 232l-3 5M98 234l-2 4M99 236l-1 3M90 238q2-2 3 1', .5, PRINT);
-  k.grin = `<path d="M75 238Q91 249 109 237Q94 257 75 238Z" fill="${PRINT}"/>
-    <path d="M80 241l4 1.6-.5 3-3-2z" fill="${PIGMENT.gilt}"/>
-    <path d="M99 242l4-1.5-1 3-2 .8z" fill="${LEAF}"/>`
-    + lines('M74 240q0-3 4-3M106 236q4-1 5 3M88 249q4 1 8-1', .65, PRINT);
-  k.head += lines('M73 232l3 2M76 233l2 1M105 233l4-1M106 235l5-2M72 216l-2-5M110 214l3-5', .45, PRINT)
-    + `<circle cx="78" cy="235" r=".7" fill="${PRINT}"/>`;
-  // The hat: tall, battered, a patch, goggles round the band and a feather in it.
-  const hat: Pt[] = [pt(H.x - 20, H.y - 20), pt(H.x - 18, H.y - 62), pt(H.x - 12, H.y - 66), pt(H.x + 16, H.y - 64), pt(H.x + 22, H.y - 58), pt(H.x + 20, H.y - 20)];
-  const brim: Pt[] = spline([pt(H.x - 36, H.y - 18), pt(H.x - 30, H.y - 24), pt(H.x, H.y - 25), pt(H.x + 30, H.y - 24), pt(H.x + 38, H.y - 19), pt(H.x + 28, H.y - 14), pt(H.x, H.y - 14), pt(H.x - 28, H.y - 13)], 4);
-  k.hat += `<path d="${poly(hat, true)}" fill="${MARK}"/>`;
-  k.hat += toneLines([H.x - 22, H.y - 68, 46, 50], 92, 0.85, (x, y) => (inPoly(hat)(x, y) ? 0.84 + 0.16 * smooth(H.x - 4, H.x + 18, x) - (Math.abs(x - (H.x - 10)) < 2.6 ? 0.55 : 0) : 0), { r: sub(sr), wave: 0.1 });
-  k.hat += solid(pen([...hat, hat[0]], 1, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
-  k.hat += `<path d="${poly(brim, true)}" fill="${PRINT}"/>` + lines(curve(brim.slice(0, 18)), 0.4, MARK);
-  k.hat += `<rect x="${H.x - 19}" y="${H.y - 33}" width="39" height="6" fill="${MARK}"/>` + toneLines([H.x - 19, H.y - 33, 39, 6], 0, 0.6, () => 0.45, { r: sub(sr) }) + lines(`M${H.x - 19} ${H.y - 33}h39M${H.x - 19} ${H.y - 27}h39`, 0.6, PRINT);
-  k.hat += `<circle cx="${H.x - 6}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/><circle cx="${H.x + 4}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/>` + lines(`M${H.x - 2} ${H.y - 30}h2`, 0.8, PRINT) + lines(`M${H.x - 8} ${H.y - 31.6}l2 -1M${H.x + 2} ${H.y - 31.6}l2 -1`, 0.4, PRINT);
-  k.hat += `<rect x="${H.x + 6}" y="${H.y - 52}" width="9" height="9" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5" stroke-dasharray="1 0.6" transform="rotate(-8 ${H.x + 10} ${H.y - 48})"/>` + lines(`M${H.x + 7} ${H.y - 46}l7 -1M${H.x + 8} ${H.y - 49}l6 4`, 0.3, PRINT);
-  // A stepped, leaning crown. Leave narrow paper cuts along the dents.
-  k.hat += `<path d="M73 171L68 159Q69 154 76 154L80 144L103 146L108 155L111 170Q93 167 73 171Z" fill="${PRINT}"/>`
-    + lines('M74 168l-2-9 4-2M77 166l-2-6M78 155q17-3 27 1M81 153l2-7 15 2M84 151l1-4M103 159l2 7M80 169q13-4 29-1', .6, MARK);
-  k.hat += `<path d="M68 189Q51 164 39 165Q41 171 48 174L45 175L55 179L52 180Z" fill="${PIGMENT.vermilion}" stroke="${PRINT}" stroke-width=".8"/>`
-    + lines('M43 167Q59 177 74 192M50 172l-2-4M54 175l-1-4M59 179l-1-4M54 175l-6-1M59 179l-5-1', .52, PRINT);
-  k.hat += lines('M73 195h39M75 196h36', .5, PIGMENT.gilt);
-  k.hat = `<g transform="rotate(-6 92 204)">${k.hat}</g>`;
+  k.browL = solid(pen([pt(65, 208), pt(73, 203), pt(87, 206)], 2.8, { profile: SWELL, min: .25, r }), PRINT);
+  k.browR = solid(pen([pt(96, 205), pt(105, 201), pt(116, 205)], 2.5, { profile: SWELL, min: .25, r }), PRINT);
+  // The nose hangs over his smile, with a dark nostril on its turned-up tip.
+  k.nose = `<path d="M88 232Q89 218 92 217Q95 216 99 232C108 236 103 243 97 243Q88 243 88 232Z" fill="${MARK}" stroke="${PRINT}" stroke-width="1.25"/>
+    <path d="M98 237q3-3 4 2q-4 3-4-2" fill="${PRINT}"/>`
+    + lines('M94 222l-2 3m3 0-3 4m4-1-4 5m5-3-4 6m5-4-4 6m5-4-4 6m-5-3 3 4', .55, PRINT);
+  k.grin = `<path d="M69 232Q89 248 115 230Q95 259 69 232Z" fill="${PRINT}"/>
+    <path d="M74 236l5 2-1 3zM105 237l4-2-1 4-3 2z" fill="${LEAF}"/>
+    <path d="M81 239l5 1.5-.6 4-4-2z" fill="${gilt}"/>`
+    + lines('M68 235q2-6 7-4M110 229q6-2 7 4M87 247q6 2 13-1', .75, PRINT);
+  // A crushed stovepipe, flared at its base with a rolled brim and a cobalt repair.
+  k.hat = `<g transform="rotate(-5 92 200)" stroke="${PRINT}" stroke-linejoin="round">
+    <path d="M65 198L64 184Q63 178 70 177L71 167Q72 163 79 164L81 155Q81 152 87 152L108 154Q113 154 112 160L111 169Q118 169 117 179L121 195Z" fill="${PRINT}"/>
+    ${lines('M68 186q0-6 5-6l1-12 6-1 3-11 17 1M71 185l2-3M76 177l2-8M85 162l1-4M112 173l2 9M79 180q16-4 31-1', .65, MARK)}
+    <path d="M97 162l11 1-1 10-12-2Z" fill="${blue}" stroke="${LEAF}" stroke-width=".65" stroke-dasharray="1.4 1"/>
+    <path d="M66 187Q92 184 118 186L119 194H66Z" fill="${gilt}"/>
+    ${lines('M67 190q26-3 51-2M67 192q26-3 51-2',.42,PRINT)}
+    <path d="M50 198Q49 193 59 193L124 192Q139 189 133 197Q129 202 108 201L57 203Q51 203 50 198Z" fill="${PRINT}"/>
+    ${lines('M54 198q0-3 9-3l60-1M62 201l53-2M125 199l6-3',.6,MARK)}
+    <g stroke="${gilt}" stroke-width="1.15" fill="${PRINT}">
+      <circle cx="88" cy="183" r="3.6"/><circle cx="97" cy="183" r="3.6"/><path d="M91 183h3m-10 0-12 3m29-3 12 2"/>
+    </g>
+    ${lines('M86 184l3-3m6 3 3-3',.65,LEAF)}
+    <path d="M117 184Q124 154 150 152L143 161L145 162L134 168L137 169Z" fill="${vermilion}" stroke-width=".85"/>
+    ${lines('M114 187Q130 163 148 153M124 175l2-9m4 2 2-8m4 4 5-1m-12 7 5-1',.65,PRINT)}
+  </g>`;
   // The hand, raised, one finger up.
   const hand = spline([pt(140, 266), pt(144, 246), pt(144, 235), pt(143, 217), pt(146, 216), pt(149, 233), pt(153, 233), pt(156, 236), pt(159, 238), pt(159, 244), pt(156, 250), pt(153, 254), pt(152, 268)], 3);
   k.hand += `<path d="${poly(hand, true)}" fill="${MARK}"/>` + toneLines([138, 218, 24, 52], 80, 0.7, (x, y) => (inPoly(hand)(x, y) ? 0.1 + 0.45 * smooth(150, 160, x) : 0), { r: sub(sr) }) + solid(pen([...hand, hand[0]], 0.8, { profile: EVEN, min: 0.75, r }), PRINT);
   k.hand += lines(`M149 233l-1 8q2 3 4 1l1-7M152 242q3 4 4-1l.5-4M156 243q2 2 3 0M144 235q-5 6 0 12M145 241q8-5 9 1l-6 5M145 224l2-.3M148 251l4-.6`, 0.4, PRINT);
-  k.hand += `<rect x="136" y="262" width="20" height="9" fill="${MARK}" transform="rotate(-10 146 266)"/>` + `<g transform="rotate(-10 146 266)">${toneLines([136, 262, 20, 9], 90, 0.7, () => 0.5, { r: sub(sr) })}${lines('M136 262h20v9h-20z', 0.6, PRINT)}</g>`;
+  k.hand += `<rect x="136" y="262" width="20" height="9" fill="${vermilion}" transform="rotate(-10 146 266)"/>` + `<g transform="rotate(-10 146 266)">${toneLines([136, 262, 20, 9], 90, 0.7, () => 0.5, { r: sub(sr) })}${lines('M136 262h20v9h-20z', 0.6, PRINT)}</g>`;
 
   out += `<defs><clipPath id="§shop"><rect x="${SP.x}" y="${SP.y}" width="${SP.w}" height="${SP.h}"/></clipPath></defs><g clip-path="url(#§shop)">${pic}</g>`;
   out += `<rect x="${SP.x}" y="${SP.y}" width="${SP.w}" height="${SP.h}" fill="none" stroke="${PRINT}" stroke-width="0.9"/>`;
@@ -341,21 +361,25 @@ export function egKeeper(): string {
       <g class="trader-head"><g class="mien">
         ${inFigure(k.ears + k.head)}
         <g class="ancient">${inFigure(ancientLines())}</g>
-        <g class="eye left" data-cx="${fx(81)}" data-cy="${fy(222)}" data-reach="7">
+        <g transform="translate(${fx(78)} ${fy(216)}) scale(1.34) translate(-${fx(81)} -${fy(222)})">
+        <g class="eye left" data-cx="${fx(78)}" data-cy="${fy(216)}" data-reach="7">
           ${inFigure(k.eyeL)}
           <g clip-path="url(#§keyeL)"><g class="pupil"><g class="iris">${inFigure(k.pupilL)}</g></g></g>
           <g class="lid" style="transform-origin:${fx(81)}px ${fy(213)}px">${inFigure(lidL)}</g>
         </g>
-        <g class="eye right" data-cx="${fx(H.x + 10)}" data-cy="${fy(H.y + 1)}" data-reach="5">
+        </g>
+        <g transform="translate(${fx(106)} ${fy(215)}) scale(1.1) translate(-${fx(102)} -${fy(223)})">
+        <g class="eye right" data-cx="${fx(106)}" data-cy="${fy(215)}" data-reach="5">
           ${inFigure(k.eyeR)}
           <g clip-path="url(#§keyeR)"><g class="pupil"><g class="iris">${inFigure(k.pupilR)}</g></g></g>
           <g class="lid" style="transform-origin:${fx(H.x + 10)}px ${fy(H.y - 6)}px">${inFigure(lidR)}</g>
           ${inFigure(k.monocle)}
         </g>
+        </g>
         <g class="chain">${inFigure(k.monocleCord)}</g>
         <g class="brow left">${inFigure(k.browL)}</g><g class="brow right">${inFigure(k.browR)}</g>
-        ${inFigure(k.nose)}
         <g class="mouth"><g class="m-grin">${inFigure(k.grin)}</g><g class="m-smirk">${inFigure(m.smirk)}</g><g class="m-flat">${inFigure(m.flat)}</g><g class="m-o">${inFigure(m.oh)}</g></g>
+        ${inFigure(k.nose)}
         <g class="hat">${inFigure(k.hat)}</g>
       </g></g>
       <g class="arm-point">${inFigure(k.hand)}</g>
