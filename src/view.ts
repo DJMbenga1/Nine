@@ -81,6 +81,7 @@ import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
 import { DISCARD_RELICS } from './game/relics';
 import { practiceNeeded } from './game/mastery';
+import { egCaseLeaf, egLedgerLeaf } from './art/engraved/plates/ledger';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
@@ -5111,12 +5112,13 @@ export function caseMarkup(model: Model): string {
     </li>`;
   }).join('');
   const count = model.relics.length;
-  return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">
+  // The engraved edition lays the case on a catalogue leaf of its own, over plate II.
+  return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">${ENGRAVED ? `<div class="case-leaf" aria-hidden="true">${egCaseLeaf()}</div>` : ''}
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
-    ${count ? `<ol class="case-list">${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    ${count ? `<ol class="case-list"${ENGRAVED ? ' tabindex="0" aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
 }
@@ -5466,7 +5468,11 @@ function foremostOf(model: Model): FormationId | null {
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
   const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
-  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">
+  // The engraved edition lays the Ledger on a folding plate of its own, over plate II, and says an Omen's
+  // word on mastery once for the whole plate: each entry's own note is that word with its level, which the
+  // entry's ring and struck worth already show.
+  const omen = ENGRAVED && model.phase === 'playing' ? masteryNote(model.challenge.measure, 2, 2)?.replace(/ Your mastery: [^.]*\./, '') : null;
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
@@ -5480,7 +5486,7 @@ function ledgerMarkup(model: Model): string {
     <div class="page right">
       ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
-    </div>
+    </div>${omen ? `<p class="ledger-omen">${omen}</p>` : ''}
   </div>`;
 }
 
