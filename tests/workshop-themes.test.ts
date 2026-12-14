@@ -3,6 +3,18 @@ import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom 
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/settings';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from '../src/themes';
 
+/** The whole of the group that opens with this tag, its own groups and all. */
+function group(svg: string, open: string): string {
+  const start = svg.indexOf(open);
+  if (start < 0) return '';
+  let depth = 0;
+  for (const m of svg.slice(start).matchAll(/<g[\s>]|<\/g>/g)) {
+    depth += m[0] === '</g>' ? -1 : 1;
+    if (depth === 0) return svg.slice(start, start + m.index! + 4);
+  }
+  return '';
+}
+
 /** A small stand-in for the browser's storage. */
 function storage(entries: Record<string, string> = {}): Map<string, string> {
   const map = new Map(Object.entries(entries));
@@ -109,6 +121,23 @@ describe('the Workshop’s other rooms', () => {
     }
     expect(crankArt()).toContain('crank-wheel');
     expect(leverArt()).toContain('lever-arm');
+  });
+
+  it('each keep one thing they do not explain, drawn in the nine inks and never in a gradient', () => {
+    const PALETTE = ['#17120d', '#3b2a1d', '#e8dbbd', '#c9b48a', '#b38a3e', '#ecd08a', '#8e2c22', '#24466f', '#2f6b57'];
+    const expected: Record<string, RegExp> = {
+      orrery: />12<\/text>/, // the hat, by numbers, to the twelfth star
+      automaton: /rotate\(/, // the boots, set on the rope's slope
+      seance: /stroke="#e8dbbd" stroke-width="1\.2"/, // the thread anyone can see
+      grimoire: /M-11 -11H11V11H-11Z/, // the board struck on the hare's coin
+    };
+    for (const id of ROOMS) {
+      const odd = group(stageBack(id), '<g class="stage-odd">');
+      expect(stageBack(id).match(/class="stage-odd"/g), id).toHaveLength(1);
+      expect(odd, id).toMatch(expected[id]);
+      expect(odd, id).not.toMatch(/Gradient|url\(#/);
+      for (const ink of odd.match(/#[0-9a-f]{6}/gi) ?? []) expect(PALETTE, `${id} ${ink}`).toContain(ink.toLowerCase());
+    }
   });
 
   it('dress the stand only for the séance, with the whole alphabet, yes and no, and good bye', () => {
