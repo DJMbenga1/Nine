@@ -2,10 +2,13 @@ import { RELIC_ART } from '../src/art/relic-art';
 import { describe, expect, it } from 'vitest';
 import { relicMedallion, stoneSvg } from '../src/art';
 import { hasRelicObject } from '../src/art/relics';
-import { RELIC_SIGILS } from '../src/art/sigils';
+import { RELIC_SIGILS, fetchRelicArt } from '../src/art/sigils';
 import { RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
 import { RELIC_FLAVOR } from '../src/lore';
 import type { StoneType } from '../src/game/types';
+
+// The relics' drawings follow the game in a chunk of their own; the game fetches them as it opens.
+await fetchRelicArt();
 
 const CUTS: StoneType[] = ['golden', 'ruby', 'sapphire', 'emerald', 'quartz', 'opal'];
 

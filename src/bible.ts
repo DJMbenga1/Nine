@@ -63,6 +63,8 @@ import { measureDial } from './art/props';
 import { faceArt, millLines } from './art/face';
 import { boardWear, denWear, frameWear } from './art/wear';
 import { CODEX_ART, CODEX_ART_IDS, codexArt, type CodexArtId } from './art/codex';
+import * as relicDrawings from './art/relics';
+import { layInRelicBook } from './art/relics/shelf';
 import { studyScene } from './art/study';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import type { Manner } from './art/codex/frame';
@@ -70,6 +72,8 @@ import { ODDITIES, oddityArt, type OddityId } from './art/oddities';
 import { CODEX_MARGINS, type MarginNote } from './lore';
 
 installTextures();
+// The game fetches the relics' drawings after it opens; this sheet lays them in before its first line.
+layInRelicBook(relicDrawings);
 
 const TIERS: Tier[] = [0, 1, 2, 3, 4];
 

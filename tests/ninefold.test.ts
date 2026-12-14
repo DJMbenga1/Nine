@@ -40,9 +40,13 @@ import { sealsOpenedBy, SEAL_DEFS } from '../src/game/challenge';
 import { RELIC_TAGS, STUDY_TAGS, SYNERGY_TAGS } from '../src/game/tags';
 import { RELIC_SIGILS } from '../src/art/sigils';
 import { relicMedallion } from '../src/art';
+import { fetchRelicArt } from '../src/art/sigils';
 import { RELIC_FLAVOR } from '../src/lore';
 import type { ActionScore, BoardId, Color, GameState, OmenId, Stone } from '../src/game/types';
 import { stone } from './helpers';
+
+// The relics' drawings follow the game in a chunk of their own; the game fetches them as it opens.
+await fetchRelicArt();
 
 const red = (id: string, extra: Partial<Stone> = {}): Stone => stone({ id, color: 'red', ...extra });
 const blue = (id: string): Stone => stone({ id, color: 'blue' });
