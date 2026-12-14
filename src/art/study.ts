@@ -1,7 +1,10 @@
 import { CLASSIC } from '../game/board';
 import type { Color, InstrumentId } from '../game/types';
+import { LOOK_NEW } from '../look';
 import { instrumentArt } from './instruments';
 import { ENAMEL, INK, STONE_INK } from './palette';
+import { deskBlotter, deskBoard, deskCandle, deskCoins, deskMill, deskPapers, deskPouch, deskStone, deskTop, inkwell, notebook } from './studydesk';
+import { roomLight, roomShelf, roomWall, roomWindow } from './studyroom';
 import { hatch, jit, nextId, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
 /**
@@ -409,7 +412,8 @@ export const STUDY_STONES: readonly StudyStone[] = [[0, 'red'], [1, 'red'], [20,
 /** A stone standing on a point of the old board, nearer stones drawn larger; it can be taken up and moved. */
 export function studyStone(index: number, color: Color): string {
   const p = boardPoint(index);
-  return `<g class="study-stone" data-toy="stone" data-at="${index}" data-color="${color}">${tableStone(color, p.x, p.y, 0.92 + ((p.y - 618) / 244) * 0.46)}<path d="${ellipse(p.x, p.y - 3, 22, 18)}" fill="transparent"/></g>`;
+  const s = 0.92 + ((p.y - 618) / 244) * 0.46;
+  return `<g class="study-stone" data-toy="stone" data-at="${index}" data-color="${color}">${LOOK_NEW ? deskStone(color, p.x, p.y, s) : tableStone(color, p.x, p.y, s)}<path d="${ellipse(p.x, p.y - 3, 22, 18)}" fill="transparent"/></g>`;
 }
 
 /** The stones on the old board, farthest first so the nearer stand in front. */
@@ -428,6 +432,7 @@ export function standingMills(stones: Iterable<StudyStone>): number[] {
 
 /** A standing mill's groove lit gold under its stones, each stone in a ring of light; one just made (`fresh`) flares as it lights. */
 export function studyMills(ids: readonly number[], fresh: readonly number[] = []): string {
+  if (LOOK_NEW) return ids.map((id) => deskMill(CLASSIC.mills[id].map((point) => boardPoint(point)), fresh.includes(id))).join('');
   return ids.map((id) => {
     const mill = CLASSIC.mills[id];
     const p = boardPoint(mill[0]);
@@ -647,15 +652,10 @@ const CANDLE: Pt = { x: 1320, y: 584 };
 const GLOW_REACH = 230;
 
 export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES): string {
+  if (LOOK_NEW) return roomScene(instrument, seed, stones);
   const r = rand(seed);
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
-  const flame = (h: number, w: number) => `M${CANDLE.x} ${CANDLE.y - h} C${CANDLE.x + w * 0.9} ${CANDLE.y - h * 0.55} ${CANDLE.x + w} ${CANDLE.y - 4} ${CANDLE.x} ${CANDLE.y + 8} C${CANDLE.x - w} ${CANDLE.y - 4} ${CANDLE.x - w * 0.8} ${CANDLE.y - h * 0.6} ${CANDLE.x} ${CANDLE.y - h} Z`;
-  const motes = Array.from({ length: 9 }, () => {
-    const a = r() * Math.PI * 2;
-    const d = 30 + r() * 170;
-    const dur = 10 + r() * 8;
-    return `<i class="mote" style="--x:${(CANDLE.x + Math.cos(a) * d).toFixed(0)};--y:${(CANDLE.y + Math.sin(a) * d * 0.7).toFixed(0)};--m:${(2 + r() * 1.5).toFixed(1)}px;--d:${dur.toFixed(1)}s;--k:${(-r() * dur).toFixed(1)}s;--dx:${(jit(r) * 40).toFixed(0)}px;--dy:${(-20 - r() * 40).toFixed(0)}px"></i>`;
-  }).join('');
+  const lights = sceneLights(r);
   return `<svg class="study-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke-linejoin="round">
     ${wall(r)}
     <path d="${ellipse(CANDLE.x, CANDLE.y - 40, 520, 300)}" fill="${INK.gilt}" opacity="0.03"/>
@@ -676,7 +676,62 @@ export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, sto
     ${tableStone('blue', 540, 878, 1.05, false)}
     ${vignette()}
   </svg>
-  <div class="scene-lights" aria-hidden="true">
+  ${lights}`;
+}
+
+/** Every path's numbers to one decimal, a tenth of a unit being past what any screen shows: the room's markup is large. */
+function slim(svg: string): string {
+  return svg.replace(/ d="([^"]*)"/g, (_, d: string) => ` d="${d.replace(/-?\d+\.\d{2,}/g, (v) => String(Math.round(Number(v) * 10) / 10))}"`);
+}
+
+/**
+ * The study in the new look (src/look.ts), drawn in studyroom.ts: the same room and every toy in it,
+ * lived in. The flame, its light and the dust in it are the same small layers as the old look's.
+ */
+function roomScene(instrument: InstrumentId, seed: number, stones: readonly StudyStone[]): string {
+  const r = rand(seed + 5);
+  // A pool of warmth on the desk round the candle; the page's light layer carries the glow itself.
+  const glow = [[260, 70, 0.06], [170, 46, 0.07]].map(([rx, ry, a]) => `<path d="${roughPoly(polygon(0, 0, 1, 36, 0).map((p) => ({ x: CANDLE.x - 10 + p.x * rx, y: 712 + p.y * ry })), rand(41 + rx), 2)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
+  const geometry = {
+    at,
+    points: CLASSIC.points.map((_, i) => boardPoint(i)),
+    lines: CLASSIC.mills.map((mill) => [boardPoint(mill[0]), boardPoint(mill[2])] as const),
+  };
+  const back = slim(`${roomWall(rand(seed + 1))}
+    ${roomWindow(rand(seed + 4))}
+    ${roomShelf(rand(seed + 3))}
+    ${deskTop(r)}
+    ${glow}
+    ${deskBlotter(r)}
+    ${inkwell(r)}
+    ${notebook(r)}
+    ${deskBoard(r, geometry, studyMills(standingMills(stones)), studyStones(stones))}
+    <path d="${ellipse(1116, 772, 82, 14)}" fill="${K}" opacity="0.45"/>`);
+  const front = slim(`${deskCandle(r)}
+    ${deskPapers(r)}
+    ${deskCoins(r)}
+    ${deskPouch(r)}
+    ${deskStone('green', 1050, 866, 1.05, false)}
+    ${deskStone('blue', 540, 878, 1.05, false)}
+    ${roomLight(rand(seed + 6))}`);
+  return `<svg class="study-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke-linejoin="round">
+    ${back}
+    ${nest(instrumentArt(instrument, 2, 'instrument-art study-instrument'), 1060, 620, 150)}
+    ${front}
+  </svg>
+  ${sceneLights(rand(seed + 2))}`;
+}
+
+/** The candle's flame, its glow and the dust turning in it, on their own layers above the scene; the same in both looks. */
+function sceneLights(r: Rand): string {
+  const flame = (h: number, w: number) => `M${CANDLE.x} ${CANDLE.y - h} C${CANDLE.x + w * 0.9} ${CANDLE.y - h * 0.55} ${CANDLE.x + w} ${CANDLE.y - 4} ${CANDLE.x} ${CANDLE.y + 8} C${CANDLE.x - w} ${CANDLE.y - 4} ${CANDLE.x - w * 0.8} ${CANDLE.y - h * 0.6} ${CANDLE.x} ${CANDLE.y - h} Z`;
+  const motes = Array.from({ length: 9 }, () => {
+    const a = r() * Math.PI * 2;
+    const d = 30 + r() * 170;
+    const dur = 10 + r() * 8;
+    return `<i class="mote" style="--x:${(CANDLE.x + Math.cos(a) * d).toFixed(0)};--y:${(CANDLE.y + Math.sin(a) * d * 0.7).toFixed(0)};--m:${(2 + r() * 1.5).toFixed(1)}px;--d:${dur.toFixed(1)}s;--k:${(-r() * dur).toFixed(1)}s;--dx:${(jit(r) * 40).toFixed(0)}px;--dy:${(-20 - r() * 40).toFixed(0)}px"></i>`;
+  }).join('');
+  return `<div class="scene-lights" aria-hidden="true">
     <svg class="scene-light" style="--x:${CANDLE.x};--y:${CANDLE.y};--reach:${GLOW_REACH};--n:0" viewBox="${CANDLE.x - GLOW_REACH} ${CANDLE.y - GLOW_REACH} ${GLOW_REACH * 2} ${GLOW_REACH * 2}">${[[110, 0.05], [60, 0.07]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(90 + rad), 5, 22)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</svg>
     <svg class="scene-piece study-flame" style="--x:${CANDLE.x};--y:${CANDLE.y};--reach:40" viewBox="${CANDLE.x - 40} ${CANDLE.y - 40} 80 80">
       <path class="flame-smoke" d="M${CANDLE.x} ${CANDLE.y + 2}c-5 -8 5 -14 0 -22c-5 -8 5 -14 0 -22" stroke="${INK.vellum}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0"/>
@@ -700,14 +755,15 @@ export const CANDLE_AT: Pt = CANDLE;
 export const SKY = { left: 1180, right: 1420, top: 70, low: 200 } as const;
 
 /**
- * A star falling across the window: a thin line along its path, the tail in sky blue, a brighter core
- * and a bead of bone at its head. Each strand is one dash travelling down the same path (its length
+ * A star falling across the window: a thin line along its path, the tail in sky blue (in the new look,
+ * whose sky is lapis, a thread of bone), a brighter core and a bead of bone at its head. Each strand is one dash travelling down the same path (its length
  * normalized to 100), so the page moves the whole star by moving the dashes; `data-dash` is each one's length.
  */
 export function meteor(from: Pt, to: Pt): string {
   const d = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
   const strand = (dash: number, width: number, color: string, opacity: number) =>
     `<path d="${d}" pathLength="100" data-dash="${dash}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none" opacity="${opacity}" stroke-dasharray="${dash} 400" stroke-dashoffset="${dash}"/>`;
+  if (LOOK_NEW) return `<g class="meteor" opacity="0">${strand(40, 1.4, INK.bone, 0.5)}${strand(22, 2.2, INK.gilt, 0.9)}${strand(0.01, 4.4, INK.bone, 1)}</g>`;
   return `<g class="meteor" opacity="0">${strand(40, 1.4, E.sky, 0.55)}${strand(22, 2.2, E.light, 0.9)}${strand(0.01, 4.4, INK.bone, 1)}</g>`;
 }
 
