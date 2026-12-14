@@ -12,7 +12,7 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   actionPrice,
   activeRelics,
@@ -56,6 +56,7 @@ import {
   previewMove,
   previewPlace,
   restockShop,
+  servicePrice,
   setHoldRound,
   setTarget,
 } from '../../src/game/game';
@@ -676,7 +677,7 @@ export function purchases(state: GameState): Purchase[] {
   }
   shop.services.forEach((offer, index) => {
     if (offer.sold) return;
-    const price = state.relics.includes('the-bargain') && !state.memory.bargain ? 0 : PRICES[offer.id];
+    const price = servicePrice(state, offer.id);
     const weakest = stones.filter((stone) => stone.color === minor).sort((a, b) => a.baseValue - b.baseValue)[0];
     const strongest = best(stones.filter((stone) => stone.color === major));
     if (offer.id === 'cull' && weakest) out.push({ label: `cull a ${minor}`, kind: 'service', id: 'cull', price, buy: (s) => buyService(s, index, weakest.id, null) });

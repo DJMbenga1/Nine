@@ -3371,7 +3371,8 @@ function dividendActions(state: GameState): number {
   return Math.floor((state.memory?.spent ?? 0) / 8);
 }
 
-function servicePrice(state: GameState, id: ServiceId): number {
+/** What a service costs in the Workshop now: every cull is free under Faust's Contract, and the first service of a visit under The Bargain. */
+export function servicePrice(state: GameState, id: ServiceId): number {
   if (id === 'cull' && state.relics.includes('devils-contract')) return 0;
   if (hasRelic(state.relics, 'the-bargain') && !state.memory.bargain) return 0;
   return PRICES[id];

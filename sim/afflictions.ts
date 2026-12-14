@@ -5,11 +5,11 @@
  *                                [--configs old,new] [--arms without,with] [--only generation|play] [--json out.json]
  *                                [--values funeral=10,kaleidoscope=3]
  *
- * Arms: `without` and `with` the nine discard relics in the Workshop pool; `hybrid`, the Wastebasket, the
- * Kaleidoscope and the Chromatic Funeral granted before Measure I; `trio`, a common and two rares from
- * outside the nine, picked by the seed, granted the same way; `strong`, the Hermit, the Hourglass and the
- * Colorless Crown, the strongest common and rares outside the nine in the lab's relic trial. The granted
- * arms play with care (the practitioner also weighs how well each stone fits before discarding it).
+ * Arms: `without` and `with` the discard relics (all of DISCARD_RELICS) in the Workshop pool; `hybrid`, the
+ * Wastebasket, the Kaleidoscope and the Chromatic Funeral granted before Measure I; `trio`, a common and two
+ * rares from outside the discard relics, picked by the seed, granted the same way; `strong`, the Hermit, the
+ * Hourglass and the Colorless Crown, the strongest common and rares outside them in the lab's relic trial.
+ * The granted arms play with care (the practitioner also weighs how well each stone fits before discarding it).
  * `--values` tries other discard relic values in place of the shipped ones, for the play only.
  *
  * Four configurations of the generator, switched in place for each draw:
@@ -24,7 +24,7 @@
  *
  * 2. Play. Ceiling Attempts (every seed reaches every Measure: the Measure is played out with no
  *    target, then the practitioner shops) by a newcomer who plays one action ahead and buys naively,
- *    with the nine discard relics in the Workshop pool and without them. At the start of Measures II to
+ *    with the discard relics in the Workshop pool and without them. At the start of Measures II to
  *    IX the same position, the same build and the same draw, is played once under each configuration's
  *    challenge, and kept or not. Then whole Attempts are played under each configuration, to see how far
  *    they get. Each seed is on one board and one instrument in turn, as the balance lab spreads them.
@@ -162,7 +162,7 @@ interface PlayLog {
 
 const FULL_POOL = [...RELIC_IDS];
 const HYBRID: RelicId[] = ['the-wastebasket', 'the-kaleidoscope', 'the-chromatic-funeral'];
-/** The strongest common and two rares outside the nine, each alone, in the lab's relic trial. */
+/** The strongest common and two rares outside the discard relics, each alone, in the lab's relic trial. */
 const STRONG: RelicId[] = ['the-hermit', 'hourglass', 'the-colorless-crown'];
 
 /**
@@ -329,7 +329,8 @@ function generationReport(cells: Record<string, GenCell>, seeds: number, boards:
 function playReport(logs: PlayLog[], arms: string[], configs: ConfigName[], boards: BoardId[]): string {
   const out: string[] = [];
   const perArm = (arm: string) => logs.filter((log) => log.task.arm === arm);
-  const label: Record<string, string> = { without: 'pool without the nine', with: 'pool with the nine', hybrid: 'hybrid discard build granted', trio: 'three other relics granted (common, rare, rare)', strong: 'Hermit, Hourglass and Colorless Crown granted' };
+  const discards = `the ${DISCARD_RELICS.length} discard relics`;
+  const label: Record<string, string> = { without: `pool without ${discards}`, with: `pool with ${discards}`, hybrid: 'hybrid discard build granted', trio: 'three other relics granted (common, rare, rare)', strong: 'Hermit, Hourglass and Colorless Crown granted' };
   out.push(`## Play\n\nNewcomer practitioners (one action ahead, naive shopping); ${logs.length / Math.max(1, arms.length)} Attempts per arm on ${boards.join(', ')}.`);
 
   out.push('\n### Each Measure from the same position\n\nShare of Measures kept when the same build and draw meet each configuration\'s challenge (ceiling Attempts, so every seed reaches every Measure):\n');
@@ -370,7 +371,7 @@ function playReport(logs: PlayLog[], arms: string[], configs: ConfigName[], boar
     out.push(table(['arm', 'Measure', 'pairs', 'lost', 'gained', 'net'], pairRows));
   }
 
-  out.push('\nBy board, Measures II–IX kept, pool with the nine (the game as it ships):\n');
+  out.push(`\nBy board, Measures II–IX kept, pool with ${discards} (the game as it ships):\n`);
   const shipped = arms.includes('with') ? 'with' : arms[0];
   out.push(table(['board', ...configs], boards.map((board) => [board, ...configs.map((config) => {
     const list = perArm(shipped).filter((log) => log.task.board === board).flatMap((log) => log.branches.filter((b) => b.config === config));
@@ -448,7 +449,7 @@ async function main() {
         worker.on('message', (log: PlayLog) => {
           logs.push(log);
           done += 1;
-          if (done % 100 === 0) process.stderr.write(`  ${done}/${tasks.length} · ${((Date.now() - started) / 1000).toFixed(0)}s`);
+          if (done % 100 === 0) process.stderr.write(`\r  ${done}/${tasks.length} · ${((Date.now() - started) / 1000).toFixed(0)}s`);
           if (done === tasks.length) {
             for (const w of pool) void w.terminate();
             resolve();

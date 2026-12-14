@@ -30,7 +30,7 @@ describe('balance lab practitioners', () => {
     const timed = runCeiling(5, options, POLICIES['casual-hoarder'], { arm: 'hourglass', apply: (state) => restartRound(grantRelic(state, 'hourglass')) });
     expect(timed.arm).toBe('hourglass');
     expect(plain.scores).toHaveLength(9);
-    // Three more actions from the first Measure on.
+    // Two more actions (HOURGLASS_ACTIONS) from the first Measure on.
     expect(timed.scores[0]).toBeGreaterThan(plain.scores[0]);
   });
 

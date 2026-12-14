@@ -3,7 +3,7 @@ import { emptyBoard } from '../src/game/board';
 import { boardOf } from '../src/game/boards';
 import { AUSPICE_CONFIG, awake, drawAuspices, spend } from '../src/game/auspices';
 import { affectedPoints, clearMeasure, closedPoints } from '../src/game/challenge';
-import { AUSPICE_VALUES, BALANCE, BALANCE_PRESETS, PRICES, useBalance } from '../src/game/defs';
+import { AUSPICE_VALUES, BALANCE, BALANCE_PRESETS, DEFAULT_BALANCE, PRICES, balanceId, useBalance } from '../src/game/defs';
 import {
   buyService,
   buyStock,
@@ -233,7 +233,7 @@ describe('keepsakes', () => {
     expect(createRun(99, { keepsakes: false }).relics).toEqual([]);
   });
 
-  it('leaves the quiet keepsakes out of the pool under Playtest 6, and keeps every tier varied', () => {
+  it('leaves the quiet keepsakes out of the pool since Playtest 6, and keeps every tier varied', () => {
     const quiet = BALANCE_PRESETS['playtest-6'].quietKeepsakes ?? [];
     expect(quiet.length).toBeGreaterThan(0);
     for (const id of quiet) expect(KEEPSAKES).toContain(id);
@@ -251,7 +251,7 @@ describe('keepsakes', () => {
       for (let seed = 1; seed <= 600; seed++) old.add(drawKeepsake(seed));
       expect(quiet.some((id) => old.has(id))).toBe(true);
     } finally {
-      useBalance('playtest-6');
+      useBalance(DEFAULT_BALANCE);
     }
   });
 });
@@ -273,7 +273,7 @@ describe('the opening redraw', () => {
     expect(meagreHand(hand('red', 'blue', 'green', 'red'), bag(4, 4, 4))).toBe(false);
   });
 
-  it('deals a meagre first hand once more, from the seed alone, under Playtest 6', () => {
+  it('deals a meagre first hand once more, from the seed alone, since Playtest 6', () => {
     let redrawn = 0;
     for (let seed = 1; seed <= 400; seed++) {
       const run = createRun(seed, { keepsakes: false });
@@ -284,7 +284,7 @@ describe('the opening redraw', () => {
       try {
         first = createRun(seed, { keepsakes: false });
       } finally {
-        useBalance('playtest-6');
+        useBalance(DEFAULT_BALANCE);
       }
       const pool = allStones(first);
       if (meagreHand(first.hand, pool)) {
@@ -400,6 +400,12 @@ describe('the Automaton', () => {
 });
 
 describe('the default balance', () => {
+  it('is the one in play once the tests above have tried others', () => {
+    expect(balanceId).toBe(DEFAULT_BALANCE);
+    expect(BALANCE.targets).toEqual(BALANCE_PRESETS[DEFAULT_BALANCE].targets);
+    expect(BALANCE.hollowNinthTarget).toBe(BALANCE_PRESETS[DEFAULT_BALANCE].hollowNinthTarget);
+  });
+
   it('opens with a twelve-stone bag and a small purse', () => {
     const run = createRun(1);
     const stones = run.bag.length + run.hand.length;
