@@ -155,7 +155,14 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-second-sun')) {
     const again = (state.auspices ?? []).filter((auspice) => auspice.spent && !auspice.again).length;
-    marks['the-second-sun'] = { ...(again ? { figure: String(again) } : {}), note: again ? `${again} used ${again === 1 ? 'Auspice' : 'Auspices'} may act once more, through a different line.` : 'No Auspice has acted yet this Measure.' };
+    // None waiting for a second act is not the same as none having acted: those that did may have acted twice.
+    const twice = (state.auspices ?? []).filter((auspice) => auspice.spent && auspice.again).length;
+    marks['the-second-sun'] = {
+      ...(again ? { figure: String(again) } : {}),
+      note: again ? `${again} used ${again === 1 ? 'Auspice' : 'Auspices'} may act once more, through a different line.`
+        : twice ? `${twice === 1 ? 'The Auspice that acted has' : `The ${twice} Auspices that acted have`} acted twice this Measure.`
+        : 'No Auspice has acted yet this Measure.',
+    };
   }
   if (has('the-great-transmutation')) {
     const turned = memory.transmuted?.length ?? 0;

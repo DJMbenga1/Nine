@@ -297,7 +297,7 @@ describe('the opening redraw', () => {
       // The deal never touches the Attempt's own stream: every later shuffle is as it was.
       expect(run.rng).toEqual(first.rng);
     }
-    // Rare by design: about one Attempt in forty.
+    // Rare by design: about one Attempt in fifty-four with no keepsake, one in sixty with one.
     expect(redrawn).toBeGreaterThan(0);
     expect(redrawn).toBeLessThan(40);
   });

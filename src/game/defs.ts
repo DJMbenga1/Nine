@@ -343,7 +343,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-3': {
     label: 'Playtest 3',
-    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Empty House: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
+    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Hollow: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
     targets: [100, 160, 260, 420, 650, 975, 1440, 2000, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
     hollowNinthTarget: 1000,
@@ -771,7 +771,7 @@ export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
 
 /**
  * The target a Measure is played to, given the Omens on it: the standard target, except that The
- * Empty House on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
+ * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
  */
 export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
   if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);
