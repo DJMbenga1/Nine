@@ -951,6 +951,41 @@ export function cracksBy(challenge: MeasureChallenge | null | undefined, score: 
   return challenge.fracture.filter((pos) => scored.has(pos) && !challenge.cracked.includes(pos));
 }
 
+/** The Measure once an action's scoring has opened its Seals and cracked its Fractures. */
+function scoredMarks(challenge: MeasureChallenge, geometry: BoardGeometry, score: ActionScore): { challenge: MeasureChallenge; opened: SealPoint[]; cracked: number[] } {
+  let next = challenge;
+  const opened = sealsOpenedBy(challenge, score);
+  if (opened.length) {
+    const keys = new Set(opened.map((seal) => seal.pos));
+    next = { ...next, seals: next.seals.map((seal) => (keys.has(seal.pos) ? { ...seal, open: true } : seal)) };
+  }
+  const cracked = cracksBy(challenge, score, geometry);
+  if (cracked.length) next = { ...next, cracked: [...next.cracked, ...cracked].sort((a, b) => a - b) };
+  return { challenge: next, opened, cracked };
+}
+
+/** Empty points nothing closes: the points The Vanishing may seal. */
+function vacantPoints(challenge: MeasureChallenge, geometry: BoardGeometry, board: readonly (Stone | null)[]): number[] {
+  const closed = closedPoints(challenge, board);
+  return geometry.points.map((point) => point.id).filter((pos) => !board[pos] && !closed.has(pos));
+}
+
+/**
+ * How many points The Vanishing will seal after an action: one for each mill it scores, while a vacant
+ * point remains once the Seals it opens and the Fractures it cracks are read. Each seal takes only the
+ * point it seals, so that is the fewer of the two. `board` is the board after any stone has left it, as
+ * `settleMeasure` is given. Pure, and nothing is drawn: which points go is drawn when the action is made.
+ */
+export function vanishingSeals(
+  challenge: MeasureChallenge | null | undefined,
+  geometry: BoardGeometry,
+  board: readonly (Stone | null)[],
+  score: ActionScore | null,
+): number {
+  if (!challenge || !score || score.mills.length === 0 || !suppressionFor(challenge).vanishing) return 0;
+  return Math.min(score.mills.length, vacantPoints(scoredMarks(challenge, geometry, score).challenge, geometry, board).length);
+}
+
 /**
  * Everything that changes on the board once an action's scoring, income, growth and destruction
  * have all resolved: Seals open, Fractures crack, The Vanishing seals vacant points, and the
@@ -969,19 +1004,12 @@ export function settleMeasure(
   let cracked: number[] = [];
   const vanished: number[] = [];
   if (score && score.mills.length > 0) {
-    opened = sealsOpenedBy(challenge, score);
-    if (opened.length) {
-      const keys = new Set(opened.map((seal) => seal.pos));
-      next = { ...next, seals: next.seals.map((seal) => (keys.has(seal.pos) ? { ...seal, open: true } : seal)) };
-    }
-    cracked = cracksBy(challenge, score, geometry);
-    if (cracked.length) next = { ...next, cracked: [...next.cracked, ...cracked].sort((a, b) => a - b) };
+    ({ challenge: next, opened, cracked } = scoredMarks(next, geometry, score));
     if (suppressionFor(challenge).vanishing) {
       let rng = next.rng;
       const gone = [...next.vanished];
       for (let i = 0; i < score.mills.length; i++) {
-        const closed = closedPoints({ ...next, vanished: gone }, board);
-        const vacant = geometry.points.map((point) => point.id).filter((pos) => !board[pos] && !closed.has(pos));
+        const vacant = vacantPoints({ ...next, vanished: gone }, geometry, board);
         if (vacant.length === 0) break;
         const drawn = nextInt(rng, vacant.length);
         rng = drawn.rng;

@@ -13,6 +13,7 @@ import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
   ActionResult,
+  ActionScore,
   Color,
   BoardAchievementId,
   DirectFormation,
@@ -214,6 +215,19 @@ export function totalOf(beats: readonly Beat[]): bigint {
 
 export function scoresPoints(beat: Beat): beat is ScoreBeat {
   return pointsOf(beat) !== 0n;
+}
+
+/**
+ * Whether an action would score: a mill, or points with no line of their own (The Broken Circle paying
+ * for a mill a slide breaks). A mill an Omen silences, scoring nothing, is not counted.
+ */
+export function paysPoints(score: ActionScore | null | undefined): score is ActionScore {
+  return !!score && (score.mills.length > 0 || toBig(score.exact || score.points) > 0n);
+}
+
+/** Whether an action is kept for the reckoning sheet: it scored, an Omen silenced it, or it was a discard or woke The Phoenix. */
+export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): boolean {
+  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix);
 }
 
 function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {

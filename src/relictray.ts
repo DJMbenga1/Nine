@@ -33,6 +33,7 @@ import { formatPoints } from './game/points';
 import { NAIL_GAIN } from './game/scoring';
 import type { EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
 import type { RelicMark } from './discardview';
+import { paysPoints } from './reckoning';
 
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
@@ -291,7 +292,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         choices.push({
           relic: 'the-great-transmutation', arg: `${index}:${pos}`,
           label: `Turn the ${stoneWord(state.board[pos])} stone at ${pos + 1} ${offer.color}`,
-          note: score.mills.length ? `+${formatPoints(score.exact)}` : undefined,
+          note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
           title: `The Great Work: the stone at point ${pos + 1} is ${offer.color} until the Measure ends.`,
         });
       }
@@ -307,7 +308,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       choices.push({
         relic: 'magnetic', arg: String(from),
         label: `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
-        note: score?.mills.length ? `+${formatPoints(score.exact)}` : undefined,
+        // A pull scores as a slide: a mill it forms, or one it breaks that The Broken Circle pays for.
+        note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
         title: `${magnetic}: pull the stone at point ${from + 1} into point ${magnet.to + 1}, for no action.`,
       });
     }

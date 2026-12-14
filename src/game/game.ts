@@ -13,6 +13,7 @@ import {
   settleMeasure,
   streamOf,
   suppressionFor,
+  vanishingSeals,
   type MeasureForce,
 } from './challenge';
 import {
@@ -503,6 +504,33 @@ function fadeGhosts(previous: GameState, next: GameState): GameState {
     return remaining > 0 ? { ...stone, ghostActions: remaining } : null;
   });
   return { ...next, board, completedMills: standing(next, board) };
+}
+
+/** A step the table forecasts before it is made: a placement, a slide, The Lodestone's exchange or a step of The Procession. */
+export type ForecastStep =
+  | { kind: 'place'; hand: number; to: number }
+  | { kind: 'exchange'; hand: number; to: number }
+  | { kind: 'move'; from: number; to: number }
+  | { kind: 'procession'; step: ProcessionStep };
+
+/**
+ * How many points The Vanishing would seal after a step whose preview scored `score`, read on the board
+ * the Measure will be handed: the step's own board once Embers and returning stones have left it and the
+ * older ghosts have faded, as `commit` leaves it. Read only, and nothing is drawn.
+ */
+export function previewVanishing(state: GameState, step: ForecastStep, score: ActionScore): number {
+  const measure = measureOf(state);
+  if (!suppressionFor(measure).vanishing || score.mills.length === 0) return 0;
+  let board: (Stone | null)[];
+  if (step.kind === 'place') {
+    board = state.board.slice();
+    board[step.to] = state.hand[step.hand] ?? null;
+  } else if (step.kind === 'exchange') board = exchanged(state, step.hand, step.to).board;
+  else if (step.kind === 'move') board = movedBoard(state, step.from, step.to);
+  else board = processionBoard(state, step.step);
+  const leaving = new Set([...score.removed, ...score.returned]);
+  const left = board.map((stone) => (stone && leaving.has(stone.id) ? null : stone));
+  return vanishingSeals(measure, playGeometry(state), fadeGhosts(state, { ...state, board: left }).board, score);
 }
 
 export function moveTargets(state: GameState, from: number): number[] {

@@ -55,6 +55,7 @@ import {
   placementTargets,
   previewMove,
   previewPlace,
+  previewVanishing,
   restartRound,
   restockShop,
   setActions,
@@ -90,6 +91,7 @@ import {
   unlockAffliction,
   chooseLiving,
   activeRelics,
+  type ForecastStep,
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
@@ -106,7 +108,7 @@ import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarn
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
-import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
@@ -1554,7 +1556,7 @@ async function playAction(result: ActionResult) {
     await holdVerdict(level);
   }
 
-  if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix)) {
+  if (score && recordsReckoning(result, beats)) {
     session.reckoning = {
       beats,
       board: result.snapshot.board,
@@ -3082,19 +3084,20 @@ function scoringTargets(game: GameState | null, playingNow: boolean, legal: numb
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return [];
   if (mode?.kind === 'lodestone' && session.selectedHand != null) {
     const index = session.selectedHand;
-    return legal.filter((pos) => (previewExchange(game, index, pos)?.mills.length ?? 0) > 0);
+    return legal.filter((pos) => paysPoints(previewExchange(game, index, pos)));
   }
   if (mode?.kind === 'procession') {
     const steps = processionSteps(game).filter((entry) => entry.lead === mode.lead);
-    return legal.filter((pos) => steps.some((entry) => entry.to === pos && (previewProcession(game, entry)?.mills.length ?? 0) > 0));
+    return legal.filter((pos) => steps.some((entry) => entry.to === pos && paysPoints(previewProcession(game, entry))));
   }
   if (session.selectedHand != null) {
     const index = session.selectedHand;
-    return legal.filter((pos) => (previewPlace(game, index, pos)?.mills.length ?? 0) > 0);
+    return legal.filter((pos) => paysPoints(previewPlace(game, index, pos)));
   }
   if (session.selectedPos == null) return [];
   const from = session.selectedPos;
-  return legal.filter((pos) => (previewMove(game, from, pos)?.mills.length ?? 0) > 0);
+  // A slide scores whether it forms a mill or breaks one The Broken Circle pays for.
+  return legal.filter((pos) => paysPoints(previewMove(game, from, pos)));
 }
 
 /**
@@ -3179,6 +3182,15 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     : session.selectedPos != null
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
+  // The same step, for what the forecast says follows it on the board (The Vanishing).
+  const forecastStep: ForecastStep | null = mode?.kind === 'lodestone' && session.selectedHand != null
+    ? { kind: 'exchange', hand: session.selectedHand, to: session.hover }
+    : step ? { kind: 'procession', step }
+    : session.selectedHand != null
+    ? { kind: 'place', hand: session.selectedHand, to: session.hover }
+    : session.selectedPos != null
+      ? { kind: 'move', from: session.selectedPos, to: session.hover }
+      : null;
   const stone = step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
@@ -3192,7 +3204,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   }
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover) : null,
+    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep) : null,
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
     echo,
@@ -3206,10 +3218,10 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
  * reckoning will read it, with the history of past actions only looked at, never changed. It describes
  * this one action: it never ranks it against the other moves on the board.
  */
-function forecastOf(score: ActionScore, game: GameState, pos: number): NonNullable<Model['forecast']> {
+function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep): NonNullable<Model['forecast']> {
   const target = toBig(game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
-  const names = forecastLabel(score, game).split('\n').filter(Boolean);
+  const names = forecastLabel(score, game, step).split('\n').filter(Boolean);
   // A notable action names itself first, drawn as a heading, instead of in the list below it; the
   // mastery, bonus and breakthrough it is played at stay in the list.
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
@@ -3234,7 +3246,7 @@ function attemptBest(kept: MeasureRecord, game: GameState): boolean {
   return kept.round > 1 && before > 0n && best * 5n >= before * 6n;
 }
 
-function forecastLabel(score: ActionScore, game: GameState): string {
+function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep): string {
   // Each formation with the mastery it would be played at, its bonus and its breakthrough, as the rules
   // read them now: "Restoration · Mastery III +95 ×2".
   const measure = measureOf(game);
@@ -3291,7 +3303,9 @@ function forecastLabel(score: ActionScore, game: GameState): string {
     for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
     const cracks = cracksBy(measure, score, geometry()).length;
     if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);
-    if (suppressionFor(measure).vanishing && score.mills.length) names.push(score.mills.length === 1 ? `${OMEN_DEFS.vanishing.name} seals a point` : `${OMEN_DEFS.vanishing.name} seals ${score.mills.length} points`);
+    // One point a mill, while an empty point is left to seal once the step has resolved.
+    const sealed = previewVanishing(game, step, score);
+    if (sealed) names.push(sealed === 1 ? `${OMEN_DEFS.vanishing.name} seals a point` : `${OMEN_DEFS.vanishing.name} seals ${sealed} points`);
   }
   return names.join('\n');
 }
