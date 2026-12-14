@@ -553,6 +553,10 @@
       height: calc(14 * var(--pu));
       min-height: 0;
     }
+    /* The heading beside the slip stops short of it; a long one (a relic's name) turns its line before the slip. */
+    :root.edition-engraved .overlay .reckon-sheet:not(.case-sheet) > .hand-eyebrow {
+      padding-right: calc(82 * 3px);
+    }
     :root.edition-engraved .overlay .case-sheet .ribbon {
       left: calc(348 * var(--pu));
       top: calc(48 * var(--pu));

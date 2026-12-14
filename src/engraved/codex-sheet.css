@@ -313,17 +313,6 @@
       color: var(--print);
     }
     :root.edition-engraved .codex .codex-reading:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(1.2 * var(--pu)); }
-    /* A find that turns up nothing leaves the page bare, and the printer says so, as printers do. */
-    :root.edition-engraved .codex.searching .codex-reading:not(:has(.has-hit))::before {
-      content: "This page is left blank." / "";
-      position: absolute;
-      left: 0;
-      width: calc(135 * var(--pu));
-      top: calc(108 * var(--pu));
-      font: italic 400 calc(6 * var(--pu)) / calc(8 * var(--pu)) var(--f-fell);
-      text-align: center;
-      color: var(--print);
-    }
     :root.edition-engraved .codex .codex-page {
       width: calc(135 * var(--pu));
       margin: 0;

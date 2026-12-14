@@ -583,7 +583,7 @@ export function egLeaveLeaf(): string {
   // A fine rule over the keys; the fist at the one that stays.
   out += lines(`M14 ${k.y - 9.5}H${f.x - 10}`, 0.3, PRINT);
   out += manicule(k.first.x - 4, k.y + k.h / 2, 10, sub(r));
-  out += marginNote('The snuffer is ~~brass~~ mostly brass.', 14, H - 12, rand(hash('pw-leave-note')), { size: 6.6, rotate: -1 });
+  out += marginNote('Snuffed at ~~ten~~ a quarter to three.', 14, H - 12, rand(hash('pw-leave-note')), { size: 6.6, rotate: -1 });
   leaveDrawn = plate(W + 4, H + 4, out, { className: 'leave-plate', preserve: 'none' });
   return leaveDrawn;
 }
