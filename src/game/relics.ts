@@ -50,7 +50,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'brotherhood',
     name: 'Brotherhood',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×3 when its three stones share an inscription, or when none of the three is inscribed.',
+    effect: 'A direct mill scores ×3 when its three stones share an inscription.',
   },
   communion: {
     id: 'communion',

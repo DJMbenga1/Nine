@@ -731,7 +731,7 @@ export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): str
   return extras.length ? extras.slice().sort().join('+') : 'ordinary';
 }
 
-/** Shared inscription, or three stones with none. Order does not matter. */
+/** Shared inscription, or three stones with none. Order does not matter. Brotherhood counts only the first. */
 export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhancements'>[]): boolean {
   const profiles = stones.map((stone) => enhancementsOf(stone));
   if (profiles.every((list) => list.length === 0)) return true;
