@@ -179,9 +179,10 @@ function plates(omens: readonly OmenId[], className = 'omen-plate'): string | nu
   return art.every((one) => one !== null) ? art.join('') : null;
 }
 
-function tierLabel(measure: MeasureChallenge): string {
+/** "Greater Omen", or with `plural` "Final Omens, beyond the Ninth": the tier takes the plural, never the Ninth. */
+function tierLabel(measure: MeasureChallenge, plural = false): string {
   if (measure.kind !== 'omen') return measure.kind === 'affliction' ? 'Affliction' : '';
-  const tier = measure.tier ? TIER_NAMES[measure.tier] : 'Omen';
+  const tier = `${measure.tier ? TIER_NAMES[measure.tier] : 'Omen'}${plural ? 's' : ''}`;
   return measure.round > 9 ? `${tier}, beyond the Ninth` : tier;
 }
 
@@ -306,14 +307,14 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
 /* ───────────── the Omen's page ───────────── */
 
 export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null = null): string {
-  const tier = tierLabel(measure);
   const together = measure.omens.length > 1;
+  const tier = tierLabel(measure, together);
   // The Omen's plate faces its page, like a plate tipped into a book; an Omen not yet engraved shows its sign.
   const engraved = LOOK_NEW ? plates(measure.omens) : null;
   return `<section class="omen-page tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
     ${engraved ? `<div class="omen-leaf">${engraved}</div>` : ''}
     <div class="omen-text">
-      <p class="omen-eyebrow">Measure ${roman(measure.round)} · ${tier}${together ? 's, together' : ''}</p>
+      <p class="omen-eyebrow">Measure ${roman(measure.round)} · ${tier}${together ? ', together' : ''}</p>
       <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
       ${engraved ? '' : `<div class="omen-figure">${signs(measure.omens)}</div>`}
       ${omenBlocks(measure, ctx)}
