@@ -2843,6 +2843,44 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .omen-page .fine { margin: 10px 0 0; color: var(--umber); font-style: italic; }
 .omen-board-note { margin-top: 10px; text-align: left; }
 
+/* An engraved Omen opens as a spread: its plate tipped in on the left leaf, the page of rules on the right.
+   The plate is sized to the window's height so the whole spread is seen at once. */
+.omen-page.with-plate {
+  width: auto;
+  max-width: min(1060px, 100%);
+  display: grid;
+  grid-template-columns: auto minmax(280px, 420px);
+  gap: 34px;
+  align-items: center;
+  padding: 26px 34px 24px 26px;
+  text-align: left;
+}
+.omen-leaf { display: flex; gap: 14px; justify-content: center; }
+.omen-leaf .omen-plate {
+  display: block;
+  height: min(calc(100vh - 120px), 600px);
+  width: auto;
+  aspect-ratio: 200 / 262;
+  rotate: -0.7deg;
+  box-shadow: 3px 4px 0 var(--shade-soft);
+}
+.omen-page.with-plate.together .omen-plate { height: min(calc(100vh - 160px), 440px); }
+.omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
+.omen-page.with-plate .omen-observation { margin-left: 0; }
+.omen-page.with-plate .omen-board-note { margin-top: 12px; }
+/* The print comes up out of the paper, and the pencil goes in last. */
+.omen-leaf .omen-plate .picture { animation: plate-ink 1500ms ease-out both 300ms; }
+.omen-leaf .omen-plate .plate-note { animation: plate-ink 900ms ease-out both 1500ms; }
+@keyframes plate-ink { from { opacity: 0; } }
+@media (max-width: 860px) {
+  .omen-page.with-plate { grid-template-columns: 1fr; gap: 16px; padding: 20px 20px 22px; text-align: center; }
+  .omen-leaf .omen-plate { height: auto; width: min(100%, 340px); }
+  .omen-page.with-plate.together .omen-plate { height: auto; width: min(48%, 240px); }
+  .omen-page.with-plate .omen-observation { margin-left: auto; }
+}
+.inspect-plates { display: flex; gap: 10px; margin: 10px 0; }
+.inspect-plates .omen-plate { display: block; width: 132px; height: auto; rotate: -0.6deg; box-shadow: 2px 3px 0 var(--shade-soft); }
+
 /* ───────────── the inspection sheet ───────────── */
 
 .overlay.sheet-mode { z-index: 22; }
@@ -4428,6 +4466,199 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 @media (min-width: 1061px) and (max-height: 760px) {
   .look-new .hand { grid-auto-rows: 90px; }
 }
+
+/*
+ * The case as a working instrument (the art direction of December 2026). Gilt is kept for what matters
+ * now; the rest of the case is the materials it is made of. The lid loses its brass rings; the marquee
+ * becomes the maker's plaque, old ivory screwed to the walnut; the board's bezel is brass that has gone
+ * brown with keeping except where hands rub it; the hand lies in a felt tray with walnut walls; the
+ * relics sit in fitted hollows in a dark velvet drawer; the quiet keys are walnut, and only the key
+ * that ends a Measure is gilt.
+ */
+.look-new .instrument {
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 3px 3px 0 2px rgba(236, 208, 138, 0.07);
+}
+
+/* The maker's plaque. Drawn in its own units (src/art/case.ts), so it keeps its shape at every size. */
+.plaque-art { display: none; }
+.look-new .crest {
+  display: block;
+  align-self: center;
+  width: 316px;
+  height: auto;
+  aspect-ratio: 316 / 98;
+  margin-top: 0;
+  padding: 0;
+  clip-path: none;
+  background: none;
+}
+.look-new .crest::before { display: none; }
+.look-new .crest .plaque-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.look-new .crest .wordmark { position: absolute; left: 16.5%; top: 24%; width: 67%; }
+/* The face of the board in finer ivory than the papers. */
+.look-new .face { background-image: var(--tex-ivory); }
+/* Cut into the ivory and filled with black wax; the far wall of each cut catches the candle. */
+.look-new .crest .wordmark .wm-heavy, .look-new .crest .wordmark .wm-light { stroke: var(--lacquer); }
+.look-new .crest .wordmark .wm-inline { stroke: var(--bone); opacity: 0.7; }
+.look-new .crest .wordmark .wm-shadow path { stroke: var(--vellum); opacity: 0.9; }
+.look-new .sun-ray { fill: var(--umber); opacity: 0.16; }
+.look-new .sun-ray.lit { fill: var(--brass); opacity: 0.8; }
+.look-new .crest .maker {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--umber);
+  background: none;
+  box-shadow: none;
+}
+.look-new .crest .maker::before, .look-new .crest .maker::after { content: ""; width: 20px; height: 1px; background: var(--umber); opacity: 0.55; }
+.look-new .table[data-strain="4"] .crest .maker { color: var(--bone); background-color: var(--oxblood); }
+/* The grille is a row of slots pierced through the ivory over the name: the notes still rise from it. */
+.look-new .grille { top: 6%; width: 13%; margin-left: -6.5%; height: 9%; }
+.look-new .grille::before { display: none; }
+.look-new .grille-art path { stroke: var(--lacquer); stroke-width: 3.6; }
+@media (max-height: 760px) and (min-width: 1061px) {
+  .look-new .crest { width: 286px; }
+}
+@media (max-width: 560px) {
+  .look-new .crest { width: min(316px, calc(100vw - 56px)); height: auto; margin-top: 0; padding: 0; }
+  .look-new .crest .wordmark { width: 67%; }
+}
+
+/* The score in an ivory window, black figures on bone, as a counting machine shows them. */
+.look-new .odometer #score {
+  justify-self: start;
+  min-width: 2.4em;
+  padding: 1px 8px 0;
+  font-size: 36px;
+  line-height: 40px;
+  text-align: right;
+  color: var(--lacquer);
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: inset 2px 3px 0 rgba(23, 18, 13, 0.3), 0 0 0 1px var(--lacquer), 1px 2px 0 1px rgba(236, 208, 138, 0.12);
+}
+.look-new .odometer #score.bump { animation-name: bump-ink; }
+@keyframes bump-ink {
+  40% { transform: translateY(-2px) scale(1.04); color: var(--oxblood); }
+}
+
+/* The bezel: tarnished brass in one bevel, worn bright where hands rest; no second rule inside it. */
+.look-new .frame {
+  padding: 16px;
+  background-color: var(--brass);
+  background-image: var(--tex-tarnish);
+  outline: 0;
+  box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.3), inset 0 -2px 0 rgba(23, 18, 13, 0.5);
+}
+.bezel-rub { display: none; }
+.look-new .bezel-rub { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.look-new .rivet.nw, .look-new .rivet.n, .look-new .rivet.ne { top: 2.5px; }
+.look-new .rivet.sw, .look-new .rivet.s, .look-new .rivet.se { bottom: 2.5px; }
+.look-new .rivet.nw, .look-new .rivet.w, .look-new .rivet.sw { left: 2.5px; }
+.look-new .rivet.ne, .look-new .rivet.e, .look-new .rivet.se { right: 2.5px; }
+
+/* The board's history (boardHistory in src/art/face.ts): faint, small, never near a groove. */
+.history path { stroke-linecap: round; stroke-linejoin: round; }
+.history .h-wax { fill: var(--bone); stroke: var(--vellum); stroke-width: 0.14; }
+.history .h-wax-shade { fill: var(--umber); opacity: 0.28; }
+.history .h-wax-gleam { fill: none; stroke: var(--gilt); stroke-width: 0.2; opacity: 0.9; }
+.history .h-ink { fill: var(--umber); opacity: 0.72; }
+.history .h-wine { fill: var(--oxblood); fill-opacity: 0.1; stroke: var(--oxblood); stroke-width: 0.2; stroke-opacity: 0.22; }
+.history .h-scorch { fill: var(--umber); opacity: 0.14; }
+.history .h-scorch-core { fill: var(--umber); opacity: 0.26; }
+.history .h-stain { fill: var(--vellum); fill-opacity: 0.32; stroke: var(--umber); stroke-width: 0.14; stroke-opacity: 0.32; }
+.history .h-thread { fill: none; stroke: var(--oxblood); stroke-width: 0.26; opacity: 0.85; }
+.history .h-staple-crack { fill: none; stroke: var(--umber); stroke-width: 0.13; opacity: 0.6; }
+.history .h-staple { fill: none; stroke: var(--brass); stroke-width: 0.5; stroke-linecap: square; }
+.history .h-staple-end { fill: var(--lacquer); opacity: 0.75; }
+.board-plate .history { display: none; }
+
+/* The purse: leather, by how full it is (purseArt in src/art/case.ts). */
+.look-new .coin-pile { width: 76px; height: 76px; }
+.look-new .coin-pile .purse-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.purse-moth { transform-box: fill-box; transform-origin: 50% 90%; animation: moth-flit 2.4s steps(2) infinite; }
+@keyframes moth-flit {
+  50% { transform: translate(1.5px, -2px) rotate(-8deg); }
+}
+@media (min-width: 1061px) and (max-height: 820px) {
+  .look-new .well-means .coin-pile { width: 48px; height: 48px; }
+}
+/* On a tall window the purse and the bag fill more of their compartment. */
+@media (min-width: 1061px) and (min-height: 1000px) {
+  .look-new .coin-pile { width: 96px; height: 96px; }
+  .look-new .bag-key .pouch { width: 46px; height: 61px; }
+}
+
+/* The hand lies in a felt tray with walnut walls; each stone's name is lettered on the felt beneath it. */
+.look-new .trough {
+  box-shadow: inset 4px 6px 0 rgba(23, 18, 13, 0.55), 0 0 0 5px var(--umber), 0 0 0 6px var(--lacquer);
+  --cast-inset: -6px;
+}
+.look-new .card .name {
+  padding: 0 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--vellum);
+  background: none;
+  border: 0;
+}
+
+/* The relics sit in a drawer lined with dark velvet, each in a hollow fitted to it; an empty hollow waits. */
+@media (min-width: 1061px) {
+  .look-new .well-relics { background-color: var(--lacquer); background-image: var(--tex-velvet); }
+}
+.look-new .medal { isolation: isolate; }
+.look-new .medal::before {
+  inset: -3px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  z-index: -1;
+  background: rgba(23, 18, 13, 0.6);
+  box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(236, 208, 138, 0.1);
+}
+.look-new .medal.empty {
+  background: rgba(23, 18, 13, 0.6);
+  box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(236, 208, 138, 0.1);
+  outline: 0;
+}
+.look-new .medal.empty::before { display: none; }
+.look-new #rack-starter {
+  padding: 2px 9px 3px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--text);
+  color: var(--lacquer);
+  background-color: var(--bone);
+  background-image: var(--tex-label);
+  box-shadow: 1px 2px 0 var(--shade);
+  rotate: -1deg;
+}
+.look-new #rack-starter:hover, .look-new #rack-starter:focus-visible { color: var(--oxblood); }
+/* On a short window the relics need the room more than the label: the starting relic keeps its gilt ring. */
+@media (min-width: 1061px) and (max-height: 780px) {
+  .look-new #rack-starter { display: none; }
+}
+
+/* The quiet keys are walnut with brass pins; gilt is left to the key that ends a Measure. */
+.look-new .flank-keys .key:not(.gilt), .look-new .drawer > .key {
+  color: var(--vellum);
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.16), inset 0 -2px 0 rgba(23, 18, 13, 0.5), 0 3px 0 var(--lacquer), 3px 6px 0 var(--shade);
+}
+.look-new .flank-keys .key:not(.gilt):hover:not(:disabled), .look-new .drawer > .key:hover:not(:disabled) { color: var(--bone); background-color: var(--umber); background-image: var(--tex-walnut); }
+.look-new .flank-keys .key:not(.gilt)::before, .look-new .flank-keys .key:not(.gilt)::after,
+.look-new .drawer > .key::before, .look-new .drawer > .key::after { background: var(--brass); box-shadow: inset 1px 1px 0 var(--umber); }
 
 /* Keep the preview cut visible beside the wax on the Workshop board. */
 .engrave-tray .install-face { margin-bottom: 18px; }

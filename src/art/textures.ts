@@ -8,7 +8,7 @@ import { rand, type Rand } from './rough';
  * time you sit down at it.
  */
 
-export type TextureName = 'bone' | 'lacquer' | 'wood' | 'walnut' | 'felt' | 'velvet' | 'label' | 'grid' | 'brass' | 'gilt' | 'umber';
+export type TextureName = 'bone' | 'lacquer' | 'wood' | 'walnut' | 'felt' | 'velvet' | 'label' | 'grid' | 'brass' | 'gilt' | 'umber' | 'tarnish' | 'ivory';
 
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, r: Rand) => void;
 
@@ -245,6 +245,38 @@ const PAINTERS: Record<TextureName, { w: number; h: number; seed: number; paint:
       streaks(ctx, w, h, r, 100, INK.umber, [0.05, 0.14], [0.3, 1], 0.6);
       blots(ctx, w, h, r, 8, INK.umber, 0.08, [20, 50]);
       specks(ctx, w, h, r, 300, INK.lacquer, [0.08, 0.2], [0.5, 1]);
+    },
+  },
+  // Brass that has been on the table a long while: browned and clouded unevenly, its old polishing
+  // lines still faintly there, and a pit of verdigris here and there. The bezel of the board, in the new look.
+  tarnish: {
+    w: 320, h: 200, seed: 71,
+    paint(ctx, w, h, r) {
+      ctx.fillStyle = INK.brass;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = rgba(INK.umber, 0.3);
+      ctx.fillRect(0, 0, w, h);
+      blots(ctx, w, h, r, 26, INK.umber, 0.24, [12, 46]);
+      blots(ctx, w, h, r, 14, INK.lacquer, 0.1, [8, 30]);
+      blots(ctx, w, h, r, 10, INK.gilt, 0.07, [10, 34]);
+      streaks(ctx, w, h, r, 70, INK.gilt, [0.03, 0.08], [0.3, 0.8], 0.5);
+      streaks(ctx, w, h, r, 60, INK.lacquer, [0.04, 0.1], [0.3, 0.9], 0.5);
+      specks(ctx, w, h, r, 90, INK.verdigris, [0.12, 0.3], [0.6, 1.6]);
+      specks(ctx, w, h, r, 500, INK.lacquer, [0.06, 0.18], [0.5, 1.1]);
+    },
+  },
+  // The board's face in the new look: ivory, finer than the bone of the papers, with a long grain and
+  // only a soft clouding, so the grooves and the board's own history are what the eye finds on it.
+  ivory: {
+    w: 512, h: 512, seed: 79,
+    paint(ctx, w, h, r) {
+      ctx.fillStyle = INK.bone;
+      ctx.fillRect(0, 0, w, h);
+      blots(ctx, w, h, r, 16, INK.vellum, 0.06, [60, 150]);
+      streaks(ctx, w, h, r, 150, INK.vellum, [0.05, 0.13], [0.4, 1.3], 4);
+      streaks(ctx, w, h, r, 40, INK.umber, [0.015, 0.04], [0.3, 0.8], 4);
+      specks(ctx, w, h, r, 2600, INK.umber, [0.02, 0.06], [0.5, 1.2]);
+      specks(ctx, w, h, r, 110, INK.lacquer, [0.05, 0.12], [0.5, 1.1]);
     },
   },
   gilt: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardDecor } from '../src/art/face';
+import { boardDecor, boardHistory } from '../src/art/face';
 import { BOARD_IDS, boardOf } from '../src/game/board';
 
 /** The points of every M/L command in the decor paths of one class. */
@@ -42,5 +42,33 @@ describe('board ornament never reads as a rule', () => {
   it('gives the Fractured board crazing and the Ascetic board nothing', () => {
     expect(strokePoints(boardDecor(boardOf('fractured')), 'decor-crack').length).toBeGreaterThan(10);
     expect(boardDecor(boardOf('ascetic'))).toBe('');
+  });
+
+  for (const id of BOARD_IDS) {
+    it(`keeps the ${id}'s history (wax, ink, spills, stains, staples) clear of every line and point`, () => {
+      const geometry = boardOf(id);
+      const lines = [
+        ...geometry.mills.map((mill) => [geometry.points[mill[0]], geometry.points[mill[2]]] as const),
+        ...geometry.connections.map(([a, b]) => [geometry.points[a], geometry.points[b]] as const),
+        ...geometry.severed.map(([a, b]) => [geometry.points[a], geometry.points[b]] as const),
+      ];
+      for (const seed of [1, 3, 5, 9]) {
+        const svg = boardHistory(geometry, seed);
+        const marks: { x: number; y: number }[] = [];
+        for (const match of svg.matchAll(/class="h-[a-z-]+[^"]*" d="([^"]*)"/g)) {
+          for (const pair of match[1].matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)) marks.push({ x: Number(pair[1]), y: Number(pair[2]) });
+        }
+        if (id !== 'ascetic') expect(marks.length, `${id} seed ${seed}`).toBeGreaterThan(10);
+        for (const p of marks) {
+          for (const [a, b] of lines) expect(distanceToSegment(p, a, b), `${id} seed ${seed}`).toBeGreaterThan(1.1);
+          for (const q of geometry.points) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(3);
+        }
+      }
+    });
+  }
+
+  it('leaves the Ascetic board as it was made, and gives the Fractured board its staples', () => {
+    expect(boardHistory(boardOf('ascetic'))).toBe('');
+    expect(boardHistory(boardOf('fractured'))).toMatch(/class="h-staple"/);
   });
 });

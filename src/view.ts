@@ -47,6 +47,7 @@ import { THEME_INFO, type WorkshopTheme } from './themes';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
+import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
@@ -2337,10 +2338,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       money.textContent = purse;
       restart(money, 'bump');
     }
-    const key = String(Math.min(14, next.money));
+    // The new look's purse swells by steps; the old stack gains a coin a dollar, up to fourteen.
+    const key = LOOK_NEW ? `purse${purseFill(next.money)}` : String(Math.min(14, next.money));
     if (key !== purseKey) {
       purseKey = key;
-      (root.querySelector('#coins') as HTMLElement).innerHTML = coinStack(next.money, 3);
+      (root.querySelector('#coins') as HTMLElement).innerHTML = LOOK_NEW ? purseArt(next.money) : coinStack(next.money, 3);
     }
   }
 
@@ -4076,7 +4078,7 @@ function playMarkup(model: Model): string {
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
-          ${sunburst()}
+          ${LOOK_NEW ? plaqueArt() : sunburst()}
           ${wordmark()}
           <p class="maker" id="maker">${geometry.name}</p>
           <div class="grille" id="grille">${grilleArt()}</div>
@@ -4093,13 +4095,14 @@ function playMarkup(model: Model): string {
           <button type="button" class="challenge-plate" id="challenge-plate" data-act="inspect" data-tip="challenge" hidden></button>
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>`)}
           ${well('means', `<div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
-          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
+          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${LOOK_NEW ? stoneBag() : pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
           ${well('tool', `<div class="fitting-mount" id="fitting" data-tip="instrument"></div>
           <div class="cog" id="cog">${cog()}</div>`)}
         </aside>
         <div class="stage">
           <div class="frame">
             <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
+            ${LOOK_NEW ? bezelRub() : ''}
             ${crackArt()}
             ${rivets}
             ${bridgeMarkup()}
@@ -4256,7 +4259,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
     <h2 class="hand-title">The bag, opened${underline(31)}</h2>
     <div class="opening-deal"><div class="opening-bag">
     <div class="spill">
-      <div class="upended">${pouch(9)}</div>
+      <div class="upended">${LOOK_NEW ? stoneBag(9) : pouch(9)}</div>
       ${chips}
       ${counts}
     </div>
@@ -5501,7 +5504,7 @@ function bagMarkup(model: Model): string {
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet">
     <header class="tray-head">
-      <div class="tray-die">${pouch(4)}</div>
+      <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
       <h2 class="hand-title">${model.stones.length} stones</h2>
       <p class="hand-note">${tally}</p></div>
