@@ -321,6 +321,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   place-content: center;
   justify-items: center;
   text-align: center;
+  container-type: inline-size;
 }
 .measure-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 4px 0 var(--shade)); }
 .measure-dial path { stroke-linejoin: round; }
@@ -344,8 +345,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: var(--gilt);
   letter-spacing: 0.02em;
 }
-/* Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. */
-.measure-disc.beyond b { color: var(--ash); font-size: 22px; }
+/*
+ * Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. A long numeral is set smaller,
+ * by its width in Xs (--len, from the view), so it stays within the inner ring at any size of the disc.
+ */
+.measure-disc.beyond b { color: var(--ash); font-size: min(22px, 58cqi / var(--len, 1)); }
 .measure-disc.beyond .m-ring { stroke: var(--ash); }
 
 .pegboard { text-align: center; }

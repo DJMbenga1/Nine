@@ -64,6 +64,7 @@ import type {
   GameState,
   InversionPreview,
   KeyTarget,
+  LivingBoard,
   MagnetOffer,
   MeasureChallenge,
   MeasureRecord,
@@ -1106,6 +1107,8 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     next = { ...minted.state, bag: [...minted.state.bag, inherit(state, ordinaryStone(minted.id, color))], reserved: [minted.id] };
   } else if (offer.id === 'cull' && target) {
     next = dropStone(next, target.id);
+    // The Living Board offers no mill the culled stone belonged to.
+    if (next.living?.options.some((option) => option.stoneIds.includes(target.id))) next = { ...next, living: livingWithout(next.living, target.id) };
     // The Copper Alembic: one inscription of the culled stone passes to a stone that lacks it.
     if (crucible) {
       const heir = allStones(next).find((stone) => stone.id === crucible.to);
@@ -1672,6 +1675,17 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
     if (entryBlock(ctx, present[index], pos)) return null;
   }
   return { option, stones: present, ids: option.stoneIds };
+}
+
+/**
+ * The Living Board's plan once a stone is culled: a mill that needs it can no longer be kept, so it is
+ * offered no more. A choice that goes with it falls to the strongest mill still whole, as at the start.
+ */
+function livingWithout(plan: LivingBoard, id: string): LivingBoard {
+  const options = plan.options.filter((option) => !option.stoneIds.includes(id));
+  const kept = plan.chosen == null ? -1 : options.indexOf(plan.options[plan.chosen]);
+  const chosen = plan.chosen == null ? null : kept >= 0 ? kept : options.length ? 0 : null;
+  return { ...plan, options, chosen };
 }
 
 /** Choose which standing mill The Living Board keeps for the next Measure, or none. In the Workshop only. */
@@ -2887,6 +2901,8 @@ export function overflow(state: GameState): number {
  */
 function livingOptions(state: GameState): GameState['living'] {
   const geometry = playGeometry(state);
+  // The Workshop names each mill by the color it stands in, which a wild stone of the three need not share.
+  const colors = new Map(standingLineColors(state).map((line) => [line.millId, line.color]));
   const options = state.completedMills.flatMap((millId) => {
     const positions = [...geometry.mills[millId]];
     const stones = positions.map((pos) => state.board[pos]);
@@ -2895,7 +2911,8 @@ function livingOptions(state: GameState): GameState['living'] {
     if (stones.some((stone) => !stone || stone.spectral || turned.has(stone.id))) return [];
     // An empty seat is no stone to keep.
     if (positions.some((pos) => !state.board[pos])) return [];
-    return [{ millId, positions, stoneIds: stones.map((stone) => (stone as Stone).id), last: state.memory.lastDirect?.[millId] || '0' }];
+    const color = colors.get(millId);
+    return [{ millId, positions, stoneIds: stones.map((stone) => (stone as Stone).id), last: state.memory.lastDirect?.[millId] || '0', ...(color ? { color } : {}) }];
   });
   options.sort((a, b) => {
     const diff = toBig(b.last) - toBig(a.last);

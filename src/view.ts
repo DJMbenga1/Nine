@@ -3141,9 +3141,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
       }, DIM_MS + DARK_MS + 120);
     }
-    (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
+    const numeral = roman(next.round);
+    (disc.querySelector('#round') as HTMLElement).textContent = numeral;
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
+    // Beyond the Ninth the numeral grows without end, so it is set smaller as it grows and stays within
+    // the inner ring. Its width is reckoned in Xs: an I is about half as wide.
+    const narrow = numeral.split('I').length - 1;
+    disc.style.setProperty('--len', String(numeral.length - narrow + narrow * 0.55));
     // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
     // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
     // every frame of it redraws the candle, which the passage should not have to wait on.
@@ -5842,7 +5847,7 @@ function stoneChip(stone: Stone): string {
 }
 
 /** The whole collection, tipped out and sorted into piles by where each stone is now. */
-function bagMarkup(model: Model): string {
+export function bagMarkup(model: Model): string {
   const counts: Record<Color, number> = { red: 0, blue: 0, green: 0, prismatic: 0 };
   for (const stone of model.stones) counts[stone.color] += 1;
   const tally = (['red', 'blue', 'green', 'prismatic'] as Color[])
@@ -5854,7 +5859,8 @@ function bagMarkup(model: Model): string {
         ['In your hand', model.hand],
         ['On the board', model.board.filter((stone): stone is Stone => !!stone && !stone.spectral)],
         ['Discard pile', model.discard],
-        ['Burnt out', model.ashes],
+        // Burnt-out Embers, and stones absorbed or shattered: all of them back in the bag when the Measure ends.
+        ['Out of play', model.ashes],
       ]
     : [['Your stones', model.stones]];
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
