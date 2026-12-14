@@ -4160,6 +4160,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * so a frame that ends its flight on the compositor before the page removes it never shows it at the start.
  */
 .motes { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+/* Growth tags pinned by a relic's medallion: over the rack, outside the board's own figures, under every sheet. */
+.pins { position: fixed; inset: 0; pointer-events: none; z-index: 11; overflow: hidden; }
 .motes > .mote {
   position: absolute;
   width: 8px;

@@ -79,6 +79,7 @@ import type {
   MasteryGrant,
   Motion,
   PracticeGain,
+  RelicGain,
   RelicId,
   ServiceId,
   Rng,
@@ -375,6 +376,15 @@ function grow(state: GameState, id: RelicId, amount: number): GameState {
   return { ...state, relicGrowth: { ...state.relicGrowth, [id]: (state.relicGrowth?.[id] ?? 0) + amount } };
 }
 
+/** What an action grew for good, relic by relic in the order they are held: for the reckoning to show. */
+function relicsGrown(before: GameState, after: GameState): RelicGain[] {
+  return after.relics.flatMap((relic) => {
+    const total = after.relicGrowth?.[relic] ?? 0;
+    const amount = total - (before.relicGrowth?.[relic] ?? 0);
+    return amount ? [{ relic, amount, total }] : [];
+  });
+}
+
 function interestOn(state: GameState, earned: number): GameState {
   if (!earned || !state.relics.includes('compound-interest')) return state;
   const balance = (state.interestRemainder ?? 0) + earned;
@@ -619,6 +629,25 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   if (!stone) return null;
   const board = movedBoard(state, from, to);
   return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to, from));
+}
+
+/**
+ * The relics that would answer an action beyond its points: with more actions (Understudy, Backstage,
+ * Blue Moon, the Threefold Pact, the relics that answer a step, The Wax Seal, The Accompanist), or by
+ * growing for the rest of the Attempt. Read from `result`, the same action resolved on a copy exactly
+ * as it would be played, so the rack never foretells an answer the rules will not give. The draw stays
+ * concealed: under the Prism a placement's grant can fall on the stone drawn, so The Accompanist is
+ * foretold only when a stone kept in hand could take it.
+ */
+export function answeringRelics(state: GameState, result: ActionResult): RelicId[] {
+  if (!result.ok || !result.score || !result.motion) return [];
+  const ids = [...(result.extraActions ?? []).map((bonus) => bonus.relic), ...(result.relicGrowth ?? []).map((gain) => gain.relic)];
+  if (result.accompanied) {
+    const motion = result.motion;
+    const kept = motion.kind === 'place' ? state.hand.filter((stone) => stone.id !== motion.stoneId) : null;
+    if (!kept || instrumentHelped(state, result.score, settleInstrument(state, result.score, motion, kept))) ids.push('the-accompanist');
+  }
+  return [...new Set(ids)];
 }
 
 export function placeStone(state: GameState, handIndex: number, pos: number): ActionResult {
@@ -882,6 +911,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   }
   if (relics.includes('scavenger')) next = grow(next, 'scavenger', 3);
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
+  const relicGrowth = relicsGrown(state, next);
   if (triggered.length) next = { ...next, affinity: observeDiscard(next.affinity, triggered) };
   const outcome: DiscardOutcome = {
     stoneId: discarded.id,
@@ -920,6 +950,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     score: emptyScore(),
     discard: outcome,
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
+    ...(relicGrowth.length ? { relicGrowth } : {}),
   };
 }
 
@@ -2432,6 +2463,7 @@ function commit(
   if (clock && relics.includes('survivor') && state.actions === 1 && !targetReached(state) && targetReached(next)) {
     next = grow(next, 'survivor', 50);
   }
+  const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
@@ -2482,6 +2514,7 @@ function commit(
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
     ...(learned.practice.length ? { practice: learned.practice } : {}),
     ...(learned.granted.length ? { granted: learned.granted } : {}),
+    ...(relicGrowth.length ? { relicGrowth } : {}),
   };
 }
 

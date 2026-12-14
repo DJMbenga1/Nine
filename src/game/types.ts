@@ -1333,6 +1333,15 @@ export interface ActionResult {
   practice?: PracticeGain[];
   /** Levels a relic granted after the action. */
   granted?: MasteryGrant[];
+  /** Relics the action grew for the rest of the Attempt, in the order they are held. Shown only; already applied. */
+  relicGrowth?: RelicGain[];
+}
+
+/** A relic's bonus to every later direct mill, grown by one action: by how much, and what it is now. */
+export interface RelicGain {
+  relic: RelicId;
+  amount: number;
+  total: number;
 }
 
 /**
