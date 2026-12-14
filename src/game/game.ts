@@ -536,6 +536,14 @@ export function moveReach(state: GameState, from: number): number[] {
   return [...near, ...far.filter((pos) => !near.includes(pos))];
 }
 
+/** The points of the stone at `from`'s reach that a color rule refuses, each with the rule's reason: what the board explains. */
+export function moveRefusals(state: GameState, from: number): { pos: number; text: string }[] {
+  return moveReach(state, from).flatMap((pos) => {
+    const block = moveEntryBlock(state, from, pos);
+    return block ? [{ pos, text: block.text }] : [];
+  });
+}
+
 /** A Void glides; with The Wanderer's Staff every stone does. Silenced natures and relics do not. */
 export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];

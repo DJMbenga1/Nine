@@ -1047,7 +1047,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       return;
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
 
@@ -1058,10 +1058,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const next = event.relatedTarget as Node | null;
       if (!next || !host.contains(next)) hideTip();
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat) {
       const next = event.relatedTarget as HTMLElement | null;
-      if (!next?.closest?.('.seat, .piece.swap-target')) hooks.hover(null);
+      if (!next?.closest?.('.seat, .piece.swap-target, .piece.swap-refused')) hooks.hover(null);
     }
   });
 
@@ -2682,6 +2682,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
       node.classList.toggle('swap-target', next.legal.includes(pos));
+      // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
+      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';

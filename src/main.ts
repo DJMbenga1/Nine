@@ -49,7 +49,7 @@ import {
   moveBlock,
   moveEntryBlock,
   moveTargets,
-  moveReach,
+  moveRefusals,
   placeStone,
   placeBlock,
   placementTargets,
@@ -474,6 +474,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (relicPiece(game, pos)) return;
     if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
       void resolve(moveStone(game, session.selectedPos, pos));
+      return;
+    }
+    // A Trickster's swap a color rule refuses: the press says why, as it does on a refused empty point.
+    if (session.selectedPos != null && blockedTargets(game, true).some((entry) => entry.pos === pos)) {
+      noteRefusal(game, pos);
       return;
     }
     session.selectedHand = null;
@@ -3137,12 +3142,8 @@ function blockedTargets(game: GameState | null, playingNow: boolean): { pos: num
       if (block) out.push({ pos, text: block.text });
     }
   } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
-    const from = session.selectedPos;
     // The stone's whole reach, as the rules read it: neighbors, a Trickster's swaps, glides, a Wormhole, a passage.
-    for (const pos of moveReach(game, from)) {
-      const block = moveEntryBlock(game, from, pos);
-      if (block) out.push({ pos, text: block.text });
-    }
+    out.push(...moveRefusals(game, session.selectedPos));
   }
   return out;
 }
