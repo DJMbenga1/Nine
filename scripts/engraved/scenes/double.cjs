@@ -36,8 +36,10 @@ module.exports = {
     await page.evaluate(() => {
       const log = [];
       const observer = new MutationObserver(() => {
-        const active = document.querySelectorAll('.banner:not([hidden]), .floats .float, .floats .hit, .quip:not([hidden]), [data-act="record-onward"]');
-        const text = [...active].filter(el => el.getClientRects().length).map(el => el.innerText);
+        const active = document.querySelectorAll('.banner:not([hidden]), .mill-seal, .floats .float, .floats .hit, .quip:not([hidden]), [data-act="record-onward"]');
+        const text = [...active].filter(el => el.getClientRects().length).map(el =>
+          el.matches('.mill-seal') ? el.querySelector('span').innerText + ' ' + el.querySelector('em').innerText : el.innerText,
+        );
         if (text.length && text.join() !== log.at(-1)?.join()) log.push(text);
       });
       observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
@@ -53,7 +55,7 @@ module.exports = {
     const log = await page.evaluate(() => window.readScoreLog());
     console.log(log);
     assert.ok(log.every(entry => entry.length === 1), 'Scoring notices must never overlap');
-    assert.match(log.flat().join(' '), /DOUBLE MILL.*Twin Crown.*DOUBLE MILL.*Twin Crown.*Mastery increased.*Target reached.*Workshop/is);
+    assert.match(log.flat().join(' '), /DOUBLE MILL.*Twin Crown.*DOUBLE MILL.*Twin Crown.*Mastery increased.*Target reached.*4080.*Workshop/is);
     await kit.shoot(page, 'double-record');
     return page;
   },

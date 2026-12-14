@@ -52,6 +52,7 @@ import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
+import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
@@ -238,6 +239,7 @@ export interface Model {
   banner: string | null;
   /** Beneath the banner: the formation's mastery, bonus and breakthrough as the line scored. */
   bannerNote: string | null;
+  celebrating: boolean;
   /** The Ledger's key glows: the action just played taught something. */
   ledgerGlow: boolean;
   quip: string | null;
@@ -490,6 +492,7 @@ export interface Tally {
 }
 
 export interface View {
+  millSeal(title: string): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
   /**
@@ -1639,6 +1642,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const frame = root.querySelector('.frame') as HTMLElement;
     frame.classList.toggle('shake', next.shake);
     const banner = root.querySelector('.banner') as HTMLElement;
+    banner.classList.toggle('celebrating', next.celebrating);
     setHidden(banner, !next.banner);
     const shout = banner.querySelector('.shout') as HTMLElement;
     if (shout.textContent !== (next.banner ?? '')) {
@@ -3969,6 +3973,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
+    millSeal: (title) => millSeal(root.querySelector('.floats')!, title, prefersStill()),
     cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
