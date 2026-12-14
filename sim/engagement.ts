@@ -31,7 +31,8 @@
  */
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { boardOf } from '../src/game/board';
 import { enhancementsOf } from '../src/game/defs';
 import {
@@ -496,7 +497,7 @@ function report(attempts: AttemptLog[], impacts: ImpactLog[], seconds: number, l
   return out.join('\n');
 }
 
-function parse(argv: string[]) {
+export function parse(argv: string[]) {
   const options = {
     seeds: 200,
     firstSeed: 1,
@@ -513,9 +514,13 @@ function parse(argv: string[]) {
     const value = () => argv[++i];
     if (flag === '--seeds') options.seeds = Number(value());
     else if (flag === '--first-seed') options.firstSeed = Number(value());
-    else if (flag === '--boards') options.boards = value() === 'all' ? ALL_BOARDS : value().split(',') as BoardId[];
-    else if (flag === '--instruments') options.instruments = value() === 'all' ? ALL_INSTRUMENTS : value().split(',') as InstrumentId[];
-    else if (flag === '--players') options.players = value().split(',');
+    else if (flag === '--boards') {
+      const boards = value();
+      options.boards = boards === 'all' ? ALL_BOARDS : boards.split(',') as BoardId[];
+    } else if (flag === '--instruments') {
+      const instruments = value();
+      options.instruments = instruments === 'all' ? ALL_INSTRUMENTS : instruments.split(',') as InstrumentId[];
+    } else if (flag === '--players') options.players = value().split(',');
     else if (flag === '--impact') options.impact = Number(value());
     else if (flag === '--workers') options.workers = Number(value());
     else if (flag === '--json') options.json = value();
@@ -575,7 +580,8 @@ async function main() {
   console.log(report(attempts, impacts, Math.round((Date.now() - started) / 1000), `${options.label} (${where})`));
 }
 
-if (isMainThread) {
+// Run only as the program itself (sim/run.mjs runs the bundle), not when a test imports parse.
+if (isMainThread && process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.stack : error);
     process.exit(1);

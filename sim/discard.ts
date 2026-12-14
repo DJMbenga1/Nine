@@ -13,13 +13,13 @@
  *      scoring       — the Undertaker, the Chromatic Funeral, the Inkwell
  *      manipulation  — the Curator, the Limner's Brush, the Phoenix
  *      hybrid        — the Wastebasket, the Kaleidoscope, the Chromatic Funeral
- *      and each of the nine alone.
+ *      and each discard relic (DISCARD_RELICS) alone.
  *    Practitioners: greedy (one action ahead; values a discard by what the relics pay), careful (the
  *    same, and weighs how well each stone fits before setting it aside), and beam (a search that sees
  *    the bag: an upper bound on skill).
  *
- * 2. The Workshop pool. Whole Attempts with shopping, with the nine in the relic pool and without
- *    them (removed from the draw for this run only), to see what they change for a shopper:
+ * 2. The Workshop pool. Whole Attempts with shopping, with every discard relic in the relic pool and
+ *    without them (removed from the draw for this run only), to see what they change for a shopper:
  *      newcomer   — greedy, buys the first relic on the counter, then inscriptions and stones
  *      careful    — careful, buys any discard relic offered first, then shops as the newcomer
  *      tactician  — beam, shops as the newcomer
@@ -364,7 +364,7 @@ async function main() {
       const arms = ['with', 'without'].filter((arm) => grouped('pool', practitioner, arm).length);
       if (!arms.length) continue;
       out.push(`## The Workshop pool, ${practitioner}`, '');
-      out.push(table(arms.map((arm) => summarize(arm === 'with' ? 'with the nine' : 'without them', grouped('pool', practitioner, arm))), true), '');
+      out.push(table(arms.map((arm) => summarize(arm === 'with' ? `with the ${DISCARD_RELICS.length} discard relics` : 'without them', grouped('pool', practitioner, arm))), true), '');
       out.push(byMeasure(arms.map((arm) => [arm, grouped('pool', practitioner, arm)])), '');
     }
   }

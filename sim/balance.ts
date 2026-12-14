@@ -13,8 +13,9 @@
  */
 import * as G from '../src/game/game';
 import { boardOf, type BoardGeometry } from '../src/game/board';
+import * as D from '../src/game/defs';
 import { ENGRAVING_DEFS, PRICES, hasEnhancement } from '../src/game/defs';
-import type { ActionResult, BoardId, GameState, Stone } from '../src/game/types';
+import type { ActionResult, BoardId, GameState, RelicId, Stone } from '../src/game/types';
 
 const SEEDS = Number(process.env.SEEDS ?? 60);
 const BOARDS = (process.env.BOARDS ?? 'classic').split(',') as BoardId[];
@@ -22,6 +23,9 @@ const POLICY = (process.env.POLICY ?? 'plain') as 'plain' | 'restock';
 const RESERVE = Number(process.env.RESERVE ?? 10);
 const MAX_RESTOCKS = Number(process.env.MAXR ?? 2);
 const restockShop = (G as unknown as { restockShop?: (state: GameState) => ActionResult }).restockShop;
+// Relics are priced by rarity; an older engine asks one price for every relic.
+const relicPrice = (D as unknown as { relicPrice?: (id: RelicId) => number }).relicPrice
+  ?? (() => (PRICES as unknown as { relic: number }).relic);
 
 function millsAt(geometry: BoardGeometry): number[][] {
   const at: number[][] = geometry.points.map(() => []);
@@ -102,11 +106,11 @@ function shopOnce(state: GameState, at: number[][], tally: Tally): GameState {
     return true;
   };
   for (let index = 0; index < state.shop!.relics.length; index++) {
-    if (state.shop!.relics[index].sold || state.money < PRICES.relic) continue;
+    if (state.shop!.relics[index].sold || state.money < relicPrice(state.shop!.relics[index].id)) continue;
     take(G.buyRelic(state, index), 'relics');
   }
   for (let index = 0; index < (state.shop!.bonus?.length ?? 0); index++) {
-    if (state.shop!.bonus![index].sold || state.money < PRICES.relic) continue;
+    if (state.shop!.bonus![index].sold || state.money < relicPrice(state.shop!.bonus![index].id)) continue;
     take((G.buyRelic as (s: GameState, i: number, b?: boolean) => ActionResult)(state, index, true), 'relics');
   }
   const study = state.shop!.mastery.findIndex((offer) => !offer.sold);
