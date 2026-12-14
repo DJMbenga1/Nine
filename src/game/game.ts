@@ -2607,8 +2607,12 @@ function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['a
   let memory: RoundMemory = { ...state.memory, burin: null, transmute: [], magnet: null };
   if (state.phase !== 'playing') return memory;
   // Magnetic: a slide that forms no mill leaves its point open to a neighbor. A pull offers no pull.
-  if (!free && motion.kind === 'move' && score.mills.length === 0 && !score.suppressed.length && !score.held?.length) {
-    const offer = magnetOffer(state, motion);
+  // In The Procession the follower is the one that leaves its point open: the leader's is filled.
+  const slider = motion.kind === 'procession'
+    ? { ...motion, stoneId: motion.partnerId ?? '', from: motion.partnerFrom, to: motion.partnerTo }
+    : motion.kind === 'move' ? motion : null;
+  if (!free && slider && score.mills.length === 0 && !score.suppressed.length && !score.held?.length) {
+    const offer = magnetOffer(state, slider);
     if (offer) memory = { ...memory, magnet: offer };
   }
   if (score.mills.length === 0) return memory;
@@ -2640,7 +2644,8 @@ function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['a
 
 /**
  * Moonstone. A slide that forms no mill gives every Moonstone on the board a charge, up to two; a direct
- * mill through a Moonstone uses all of its charges. A silent nature gathers nothing.
+ * mill through a Moonstone uses all of its charges. A silent nature gathers nothing, and neither does
+ * one on a Dormant point: the charges it already has stay with it.
  */
 function moonAfter(state: GameState, memory: RoundMemory, board: readonly (Stone | null)[], score: ActionScore, slid: boolean): RoundMemory {
   const spent = score.aftermath.moonSpent ?? [];
@@ -2651,10 +2656,11 @@ function moonAfter(state: GameState, memory: RoundMemory, board: readonly (Stone
   const moon: Record<string, number> = { ...(memory.moon ?? {}) };
   for (const id of spent) delete moon[id];
   if (charging) {
-    for (const stone of board) {
-      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone') continue;
+    const dormant = measureOf(state)?.dormant ?? [];
+    board.forEach((stone, pos) => {
+      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone' || dormant.includes(pos)) return;
       moon[stone.id] = Math.min(MOON_CHARGES, (moon[stone.id] ?? 0) + 1);
-    }
+    });
   }
   return { ...memory, moon };
 }
@@ -2696,7 +2702,8 @@ function pullSources(state: GameState, to: number, magnetId: string): number[] {
     const stone = state.board[pos];
     if (!stone || stone.spectral || stone.id === magnetId) return false;
     if (isBound(measure, pos) || isSevered(measure, pos, to)) return false;
-    return !moveEntryBlock(state, pos, to);
+    // A pull leaves no ghost, so a Phantom is judged as it is pulled: by the point it enters alone.
+    return !entryBlock(entryContext(state), stone, to, pos);
   }).sort((a, b) => a - b);
 }
 
