@@ -1,9 +1,9 @@
 /**
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
-import { BALANCE, FORMATION_DEFS, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { BALANCE, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { progressOf } from '../../src/game/mastery';
-import { simultaneousName } from '../../src/game/scoring';
+import { actionFormationName } from '../../src/game/scoring';
 import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
 import type { MeasureForce } from '../../src/game/challenge';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
@@ -140,11 +140,6 @@ export function emptyStats(): PlayStats {
   };
 }
 
-/** The formation bonus carried by a line: the flat named for its formation. */
-function bonusLabel(formation: FormationId, lines: number): string {
-  return formation === 'double' ? simultaneousName(lines) : FORMATION_DEFS[formation]?.name ?? formation;
-}
-
 /** Count one committed action into the Attempt's tally and the Measure's. */
 export function tally(stats: PlayStats, measure: Record<string, number>, result: ActionResult): void {
   const motion = result.motion?.kind;
@@ -167,7 +162,8 @@ export function tally(stats: PlayStats, measure: Record<string, number>, result:
     stats.peak[key] = Math.max(stats.peak[key] ?? 0, measure[key]);
   };
   for (const mill of score.mills) {
-    const label = bonusLabel(mill.formation, score.mills.length);
+    // The flat named for its formation: a crooked mill beside a Double is not one of its lines.
+    const label = actionFormationName(score.mills, mill.formation);
     const bonus = mill.flats.filter((flat) => flat.label === label && !flat.relic).reduce((sum, flat) => sum + flat.amount, 0);
     const total = Number(mill.exact ?? mill.total);
     // The breakthrough is the line's first multiplier: what it added is the line less the line without it.

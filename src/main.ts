@@ -18,7 +18,7 @@ import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type Boar
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
-import { simultaneousName } from './game/scoring';
+import { actionFormationName } from './game/scoring';
 import {
   targetReached,
   allStones,
@@ -3207,7 +3207,7 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   const named = new Set<string>();
   const names: string[] = [];
   for (const mill of score.mills) {
-    const name = mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name;
+    const name = actionFormationName(score.mills, mill.formation);
     if (named.has(name)) continue;
     named.add(name);
     const bonus = mill.flats.find((flat) => flat.label === name)?.amount ?? 0;

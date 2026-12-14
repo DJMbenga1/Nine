@@ -614,7 +614,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (query.relics.includes('corner-shop')) {
     for (const mill of mills) {
       const points = geometry.mills[mill.millId].map(pos => geometry.points[pos]);
-      if (!mill.reformed && points.every(p => p.ring === points[0].ring && p.ring >= 0)) {
+      // A crooked line bent round a corner lies on one ring, but along no side of it.
+      if (!mill.reformed && !mill.crooked && points.every(p => p.ring === points[0].ring && p.ring >= 0)) {
         pay('corner-shop', points.filter(p => p.slot % 2 === 0).length);
       }
     }
@@ -761,13 +762,15 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (ashen && !query.ashen) aftermath.ashen = true;
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
-  if (hasRelic(query.relics, 'the-broken-circle')) {
-    if (mills.length) {
-      const last = [...(query.lastDirect ?? [])];
-      for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
-      aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
-    }
-    if (dismantled.length) aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
+  // Each line's last direct score: The Broken Circle pays half of it, and The Living Board offers the
+  // strongest standing mill first by it.
+  if ((hasRelic(query.relics, 'the-broken-circle') || hasRelic(query.relics, 'the-living-board')) && mills.length) {
+    const last = [...(query.lastDirect ?? [])];
+    for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
+    aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
+  }
+  if (hasRelic(query.relics, 'the-broken-circle') && dismantled.length) {
+    aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
   }
   if (hasRelic(query.relics, 'the-palimpsest') && mills.some((mill) => isOrdinaryColor(mill.color))) {
     const record = (query.lineColors ?? []).map((colors) => [...(colors ?? [])]);
@@ -1131,6 +1134,14 @@ function formationName(id: DirectFormation, count = 2): string {
 }
 
 /**
+ * A mill's formation as its action names it, and as its bonus is labelled: a Double or Triple Mill is
+ * named for the straight mills formed together, and a crooked one beside them is not one of them.
+ */
+export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation'>[], id: DirectFormation): string {
+  return formationName(id, mills.filter((mill) => mill.formation === 'double').length);
+}
+
+/**
  * What the board looked like around an action, as the formations of the lines it completes read it:
  * the standing lines before and after, which of the earlier ones the action broke, the point a moved
  * stone arrived on, and the clusters the earlier lines made.
@@ -1317,7 +1328,8 @@ function boardAchievements(
     const place = order.length + 2;
     order.push(ring);
     const points = crowned ? base * place : base;
-    if (crowned) relics.add('crown-of-rings');
+    // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
+    if (crowned && points !== base) relics.add('crown-of-rings');
     awards.push(award('perfect-ring', points, { ring }));
   }
   return awards;
@@ -2005,7 +2017,8 @@ function flatBonuses(
       case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => query.board[pos]).length; break;
       case 'low-tide': if (formed.length === 2) amount = 35; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
-      case 'yardstick': amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
+      // It grows with mastery, so The Great Forgetting silences it.
+      case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
       case 'counterweight': {
         const values = collection.map(stone => stone.baseValue);
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
