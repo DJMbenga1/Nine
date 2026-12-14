@@ -2700,6 +2700,16 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .record-keys .key { min-width: 210px; }
 .record-seed { position: absolute; top: 18px; right: 24px; margin: 0; }
 
+/* A large window gets a larger record, its pictures and figures grown with it. */
+@media (min-width: 1600px) and (min-height: 960px) {
+  .certificate { width: min(1120px, 100%); }
+  .cert-title { font-size: 46px; }
+  .cert-line { max-width: 800px; font-size: 17.5px; }
+  .cert-why { max-width: 760px; font-size: 18.5px; }
+  .stats strong { font-size: 38px; }
+  .record-ledger dd { font-size: 22px; }
+  .relic-row { --medal: 40px; }
+}
 @media (max-width: 720px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .record-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; }
@@ -2722,6 +2732,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .cert-left { left: -8px; }
 .cert-right { right: -8px; }
 .certificate.pictured .record-seed { top: auto; bottom: 16px; }
+@media (min-width: 1600px) and (min-height: 960px) {
+  .cert-picture { width: 200px; }
+  .certificate.pictured .cert-head { padding-inline: 200px; }
+}
 .certificate.lost .cert-border { outline-color: rgba(59, 42, 29, 0.45); }
 /* The flames of the Ninth move a little, a few frames at a time and each in its own time; the old fire stands straight and moves least. */
 .cert-picture .cx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: cx-flicker 2.4s steps(3) infinite alternate; }
@@ -3575,6 +3589,13 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .drawer-note.looking { color: var(--vellum); }
 .cabinet .menu { grid-auto-flow: column; justify-content: center; gap: 14px; }
 .cabinet .menu .key { min-width: 220px; }
+/* A large window gets a larger cabinet, so the engraved boards and devices are not lost on a field of bare wood. */
+@media (min-width: 1600px) and (min-height: 960px) {
+  .cabinet { width: min(1240px, 100%); --art: clamp(46px, 12.4vh, 128px); }
+  .cabinet-head { font-size: clamp(20px, 3vh, 32px); }
+  .slot b { font-size: clamp(12px, 1.8vh, 17px); }
+  .drawer-note { font-size: clamp(14px, 1.9vh, 18px); }
+}
 /* On a phone the drawers stack, the art shrinks and the keys stand one above the other. */
 @media (max-width: 720px) {
   .cabinet-screen { padding: 8px; }
@@ -5310,9 +5331,9 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .oddity-words { font-family: var(--hand); font-size: 9.6px; fill: var(--lacquer); }
 .oddity-dial { font-family: var(--figure); font-weight: 700; font-size: 5.4px; fill: var(--oxblood); }
 .oddities-glass { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none; }
-/* A short case drops his tags first, then itself. */
+/* A short case drops his tags first, then itself, before its things are too small to make out. */
 @container (max-height: 132px) { .oddity-tag { display: none; } }
-@container (max-height: 54px) { .oddities-case { display: none; } }
+@container (max-height: 96px) { .oddities-case { display: none; } }
 
 /*
  * The Codex as its copyists left it. Each section's title carries the sign of the tradition that
