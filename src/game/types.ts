@@ -733,6 +733,11 @@ export interface ShopMasteryOffer {
   id: FormationId;
   sold: boolean;
   type?: StudyKind;
+  /**
+   * Once sold, the formation's mastery and breakthroughs as they stood when it was bought, so the card
+   * left on the stand still shows what was bought rather than the level the purchase raised it to.
+   */
+  at?: { level: number; tier: number };
 }
 
 export interface ShopServiceOffer {

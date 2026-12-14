@@ -1293,6 +1293,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   background: rgba(23, 18, 13, 0.82);
 }
 .overlay[hidden] { display: none; }
+/* A sheet takes the focus itself as it opens (view.ts, updateOverlay); its keys show the ring, not the page. */
+.overlay > [tabindex="-1"]:focus { outline: none; }
 /* The menu raised with Escape: over every sheet and tray, and over the veil between storeys. */
 .overlay.pause-mode { z-index: 35; }
 .page.single.pause-page { width: min(420px, 100%); text-align: center; }

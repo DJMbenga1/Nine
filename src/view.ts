@@ -647,6 +647,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let rulesOpen = false;
   /** The ware just bought, so its card is stamped as it is drawn again. */
   let justSold: string | null = null;
+  /** The key on the stand that had the focus as a restock began, for the focus to come back to after. */
+  let heldFocus: string | null = null;
+  /** What had the focus as a sheet or a tray opened over the floors, to be given it again as it closes. */
+  let opener: { el: HTMLElement; selector: string | null; stand: boolean } | null = null;
+  /** Set as the sheet closes; the focus goes back once the floors are no longer inert. */
+  let reopen = false;
   let atDen = false;
   let panUntil = 0;
   /** Bumped by every pan, so a pan overtaken by another does not finish. */
@@ -1414,6 +1420,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const world = root.querySelector<HTMLElement>('#world')!;
     const overlay = root.querySelector<HTMLElement>('#overlay')!;
     world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
+    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
+    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
+    if (reopen) {
+      const from = opener;
+      reopen = false;
+      opener = null;
+      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
+        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+        const stand = root.querySelector<HTMLElement>('#den-wares');
+        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
+      }
+    }
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -1571,6 +1590,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // While the record of the Measure just kept lies over its board, the table stays in view.
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
+    // Restocking puts the stand out of reach while he fills it, and the focus falls from the key that was
+    // pressed: it is kept as the stand goes, to come back to once the stand is drawn again.
+    if (!inDen) heldFocus = null;
+    else if (next.restocking && !host.inert) heldFocus = keySelector(host.contains(document.activeElement) ? document.activeElement : null);
     host.inert = next.leaving || next.restocking;
     if (inDen) {
       const key = shopKey(next);
@@ -1588,9 +1611,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         denKey = key;
         // The focus comes back to the same key once the stand is drawn again, or else to the key that
         // buys: a purchase or a restock never drops it at the top of the page.
-        const had = document.activeElement instanceof HTMLElement && host.contains(document.activeElement) ? document.activeElement : null;
-        const again = had?.dataset.act && had.dataset.kind ? `[data-act="${had.dataset.act}"][data-kind="${had.dataset.kind}"][data-offer="${had.dataset.offer}"]`
-          : had?.dataset.act ? `[data-act="${had.dataset.act}"]` : null;
+        const had = host.contains(document.activeElement) ? document.activeElement : null;
+        const again = keySelector(had) ?? (host.inert ? null : heldFocus);
+        if (!host.inert) heldFocus = null;
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
         if (justSold) {
           const [kind, offer] = justSold.split(':');
@@ -1614,7 +1637,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (wares && (restocked || visit !== denVisit)) revealStand(host, restocked ? 260 : DIM_MS + DARK_MS + 60);
         denVisit = visit;
         denRestocks = restocks;
-        if (again) ((host.querySelector(again) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null)?.focus({ preventScroll: shown });
+        if (again) standKey(host, again)?.focus({ preventScroll: shown });
       }
       // While he fills it again, the cards are taken off the stand and he bends to the shelves behind.
       host.querySelector('.wares')?.classList.toggle('stowing', next.restocking);
@@ -2842,26 +2865,45 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (press && overlay.contains(press.host)) cancelGesture(press.id);
     }
     const show = (kind: string, html: string) => {
-      if (overlay.hidden) hideTip();
+      if (overlay.hidden) {
+        hideTip();
+        const from = document.activeElement;
+        opener = from instanceof HTMLElement && from !== document.body && !overlay.contains(from)
+          ? { el: from, selector: keySelector(from), stand: !!from.closest('#den-wares') }
+          : null;
+      }
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;
     };
-    if (next.sheetOpen && next.reckoning) return show('book-mode reckon-mode', reckoningMarkup(next.reckoning));
-    if (next.caseOpen) return show('book-mode reckon-mode case-mode', caseMarkup(next));
+    // A sheet that is read rather than chosen from takes the focus on the sheet itself, not on its first
+    // key or stone, so nothing is pressed or tipped by opening it; Tab goes on into it from there.
+    const page = (kind: string, html: string) => {
+      show(kind, html);
+      const sheet = overlay.firstElementChild as HTMLElement | null;
+      if (!sheet) return;
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+    };
+    if (next.sheetOpen && next.reckoning) return page('book-mode reckon-mode', reckoningMarkup(next.reckoning));
+    if (next.caseOpen) return page('book-mode reckon-mode case-mode', caseMarkup(next));
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
-      return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
+      return page('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
     }
     if (next.curating) {
       show('tray-mode', curatorMarkup(next.curating, stoneChip));
       overlay.querySelector<HTMLButtonElement>('.curate-pick')?.focus({ preventScroll: true });
       return;
     }
-    if (next.bagOpen) return show('tray-mode', bagMarkup(next));
-    if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
-    if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
+    if (next.bagOpen) return page('tray-mode', bagMarkup(next));
+    if (next.ledgerOpen && !next.picking) return page('book-mode', ledgerMarkup(next));
+    if (next.picking?.kind === 'stone') {
+      show('tray-mode', stonePickMarkup(next));
+      overlay.querySelector<HTMLButtonElement>('.pick')?.focus({ preventScroll: true });
+      return;
+    }
     if (next.picking?.kind === 'engraving') {
       show('tray-mode', engravingPickMarkup(next));
       // Replacing the tray removes the focused button after a selection.
@@ -2878,6 +2920,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
       return;
     }
+    if (!overlay.hidden) reopen = true;
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -3801,6 +3844,27 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
 
 function stoneAttrs(stone: Stone): string {
   return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
+}
+
+/**
+ * A key that chooses a stone, named as the Curator's are: its whole name, its color and its base value.
+ * The color is otherwise only in the drawing and the tip, which a screen reader does not have.
+ */
+function pickName(stone: Stone): string {
+  return `${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}`;
+}
+
+/** A selector that finds a key again once it is drawn afresh: by its id, or else by what it does. */
+function keySelector(el: Element | null): string | null {
+  if (!(el instanceof HTMLElement)) return null;
+  if (el.id) return `#${el.id}`;
+  const { act, kind, offer } = el.dataset;
+  return act && kind ? `[data-act="${act}"][data-kind="${kind}"][data-offer="${offer}"]` : act ? `[data-act="${act}"]` : null;
+}
+
+/** The key on the stand for the focus: the one asked for if it is there, or else the key that buys, or else the ware picked out. */
+function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
+  return ((selector ? host.querySelector(selector) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
@@ -5006,7 +5070,7 @@ function foremostOf(model: Model): FormationId | null {
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
   const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
-  return `<div class="notebook gatefold" data-act="sheet">
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
@@ -5195,7 +5259,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   }
   const item = shop.mastery[offer];
   if (!item) return null;
-  const card = studyCard(model, item.id, item.type ?? 'study');
+  const card = studyCard(model, item.id, item.type ?? 'study', item.sold ? item.at : undefined);
   const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
   const price = card.price ?? 0;
   return {
@@ -5214,14 +5278,15 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
 /**
  * A study-bay card, kept compact: the change in mastery and in bonus, what each completion is now worth
  * more, and any rise in resonance retention. A breakthrough's card names the multiplier it brings, what
- * it multiplies and the mastery it asks.
+ * it multiplies and the mastery it asks. A sold card is drawn from the level it was bought at (`at`), not
+ * from the level the purchase has raised it to.
  */
-function studyCard(model: Model, id: FormationId, kind: StudyKind): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
+function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
   const def = FORMATION_DEFS[id];
-  const level = model.mastery[id];
+  const level = at?.level ?? model.mastery[id];
   const rosetta = model.relics.includes('the-rosetta-stone');
   const board = BOARD_FORMATIONS.includes(id);
-  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, model.progress.breakthroughs[id] ?? 0));
+  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, at?.tier ?? model.progress.breakthroughs[id] ?? 0));
   const seed = hash(id) % 97;
   if (kind === 'breakthrough') {
     const next = nextBreakthrough(tier);
@@ -5608,7 +5673,7 @@ function denMarkup(theme: WorkshopTheme): string {
 
 export function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
-  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
+  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
     ${stoneSvg(stone)}
     <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
@@ -5721,7 +5786,7 @@ function bagMarkup(model: Model): string {
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
     `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map(stoneChip).join('')}</div></section>`).join('')
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
-  return `<div class="tray collection" data-act="sheet">
+  return `<div class="tray collection" data-act="sheet" role="dialog" aria-modal="true" aria-label="The bag">
     <header class="tray-head">
       <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
@@ -5753,7 +5818,7 @@ export function servicePickMarkup(model: Model): string {
   const needsStone = offer.id !== 'carve';
   const needsColor = offer.id === 'carve' || offer.id === 'dye';
   const cards = needsStone
-    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
+    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
         ${stoneSvg(stone)}
         <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
       </button>`).join('')
@@ -5775,7 +5840,7 @@ export function servicePickMarkup(model: Model): string {
     ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
         <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
         <p class="pile-label">to <small>· or choose none, and it goes with the stone</small></p>
-        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)}>${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
+        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
       </section>`
     : '';
   return `<div class="tray service-tray" data-act="sheet">
