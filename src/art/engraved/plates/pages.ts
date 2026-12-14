@@ -1,5 +1,5 @@
 import { hash, rand, type Pt, type Rand } from '../../rough';
-import { EVEN, TAPER, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, rowsBetween, smooth, solid, spline, stipple, dots, toneLines, toneRows, unique } from '../../ink';
+import { EVEN, TAPER, arcPts, curve, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, rowsBetween, smooth, solid, stipple, toneLines, toneRows, unique } from '../../ink';
 import { book, candle, millBoard, posed, smoke, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, diamond, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, txt } from '../kit';
 
@@ -207,27 +207,31 @@ function arrival(r: Rand): string {
   out += `<path d="M${n2(lampAt.x)} ${n2(lampAt.y - 2.4)}q-1 -1.2 0 -2.6q1 1.4 0 2.6z" fill="${PIGMENT.gilt}" opacity="0.7"/>`;
 
   // ── The stair, its ends to the viewer: nine steps against the wall, dark beneath.
-  const under2 = [...profile, pt(topX, landingY), pt(IMG.x + IMG.w + 2, landingY), pt(IMG.x + IMG.w + 2, FLOOR)];
-  out += `<path d="${poly(under2, true)}" fill="${MARK}"/>`;
+  out += `<path d="${poly(under, true)}" fill="${MARK}"/>`;
   const stringer = (x: number, y: number) => y < stairTop(x) + 5 && y > stairTop(x) - STAIR.rise;
   out += toneLines([STAIR.x - 1, landingY - 1, IMG.x + IMG.w - STAIR.x + 3, FLOOR - landingY + 2], 45, 0.85, (x, y) => {
-    if (!inPoly(under2)(x, y)) return 0;
+    if (!inStair(x, y)) return 0;
     if (stringer(x, y)) return 0.18;
     return 0.66 + 0.2 * smooth(STAIR.x, IMG.x + IMG.w, x);
   }, { r: sub(r) });
   // The landing's edge, the stringer's lower line, and the steps' profile.
   out += lines(`M${STAIR.x} ${STAIR.y + 5}L${topX} ${landingY + 5}H${IMG.x + IMG.w + 2}`, 0.5, PRINT);
   out += solid(pen([...profile, pt(IMG.x + IMG.w + 2, landingY)], 0.9, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
-  // The rail, its balusters and the newel at the foot.
+  // The rail, its balusters up to it from every tread, and the newel at the foot.
   const railLift = 17;
+  const r0 = pt(STAIR.x + 2, STAIR.y - railLift - 3);
+  const r1 = pt(topX - 1, landingY - railLift - 1.6);
+  const railAt = (x: number) => r0.y + ((x - r0.x) * (r1.y - r0.y)) / (r1.x - r0.x);
   let balusters = '';
+  let bare = '';
   for (let i = 0; i < STAIR.steps; i++) {
     const x = STAIR.x + i * STAIR.run + STAIR.run * 0.5;
     const y = STAIR.y - (i + 1) * STAIR.rise;
-    balusters += `M${n2(x)} ${n2(y)}V${n2(stairTop(x) - railLift + 1.4)}`;
+    balusters += `M${n2(x)} ${n2(y)}V${n2(railAt(x))}`;
+    bare += `M${n2(x)} ${n2(y - 1.2)}V${n2(railAt(x) + 1.2)}`;
   }
-  out += lines(balusters, 0.45, PRINT);
-  out += solid(pen([pt(STAIR.x + 2, STAIR.y - railLift - 3), pt(topX - 1, landingY - railLift - 1.6)], 1.3, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
+  out += lines(bare, 1.5, MARK) + lines(balusters, 0.45, PRINT);
+  out += solid(pen([r0, r1], 1.3, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
   out += solid(pen([pt(topX - 1, landingY), pt(topX - 1, landingY - railLift - 3)], 1.6, { profile: EVEN, straight: true, r }), PRINT);
   out += solid(pen([pt(STAIR.x + 2, FLOOR), pt(STAIR.x + 2, STAIR.y - railLift - 3)], 2.2, { profile: EVEN, straight: true, r }), PRINT);
   out += `<circle cx="${STAIR.x + 2}" cy="${STAIR.y - railLift - 5}" r="2.1" fill="${PRINT}"/>`;
@@ -235,7 +239,10 @@ function arrival(r: Rand): string {
   // ── The crate: rough boards, battens at the corners, the lid gone, the papers standing up out of it.
   out += lines(fill((x, y) => inEllipse(C.x + C.w + 16, C.y + C.h + 2, 22, 3.6)(x, y) && !inCrate(x, y) && !inBoard(x, y), [C.x + 20, C.y + C.h - 3, 60, 10], 0, 0.6, { r }), 0.3, PRINT);
   out += `<path d="${poly(front, true)}" fill="${MARK}"/><path d="${poly(side, true)}" fill="${MARK}"/>`;
-  out += toneLines([C.x, C.y, C.w, C.h], 0, 1.05, (x, y) => (inPoly(front)(x, y) ? 0.12 + 0.18 * smooth(C.x, C.x + C.w, x) + 0.2 * smooth(C.y, C.y + C.h, y) : 0), { r: sub(r), wave: 0.15 });
+  // The front's grain, left bare across the plank the stencil is painted on.
+  const inFront = inPoly(front);
+  const stencil = (x: number, y: number) => y > C.y + 15.4 && y < C.y + 22.8 && x > C.x + 4.4 && x < C.x + C.w - 4.4;
+  out += toneLines([C.x, C.y, C.w, C.h], 0, 1.05, (x, y) => (inFront(x, y) && !stencil(x, y) ? 0.12 + 0.18 * smooth(C.x, C.x + C.w, x) + 0.2 * smooth(C.y, C.y + C.h, y) : 0), { r: sub(r), wave: 0.15 });
   out += toneLines([C.x + C.w - 1, C.y + C.dy - 1, C.dx + 2, C.h + 2], 90, 0.7, (x, y) => (inPoly(side)(x, y) ? 0.72 : 0), { r: sub(r) });
   let planks = '';
   for (const py of [C.y + 12.5, C.y + 25, C.y + 37.5]) planks += `M${C.x} ${py}H${C.x + C.w}M${C.x + C.w} ${py}l${C.dx} ${C.dy}`;
@@ -402,8 +409,11 @@ function beyondStair(r: Rand, W: number, H: number): string {
   const inUnder = inPoly(under);
   const nosing = (x: number) => foot.y - ((x - foot.x) / run) * rise;
   let out = '';
-  // The wall of the stairwell: upright lines, dark below, opening into the light toward the top.
-  out += toneLines([-1, -1, W + 2, H + 2], 90, 1.3, (x, y) => (inUnder(x, y) ? 0 : 0.86 * (1 - lit(x, y)) * (0.75 + 0.25 * smooth(0, H, y))), { r: sub(r), wave: 0.12 });
+  // How far up the stair a place is, along its slope: the underside pales the higher it goes.
+  const along = (x: number, y: number) => ((x - foot.x) * run + (foot.y - y) * rise) / Math.hypot(run, rise);
+  const litUnder = (x: number, y: number) => smooth(110, 260, along(x, y));
+  // The wall of the stairwell: upright lines, dark away from the lamp, opening into its light toward the top.
+  out += toneLines([-1, -1, W + 2, H + 2], 90, 1.3, (x, y) => (inUnder(x, y) ? 0 : 0.8 * (1 - lit(x, y))), { r: sub(r), wave: 0.12 });
   // The lamp's rays, fanned down the stair from the top corner.
   let rays = '';
   for (let i = 0; i < 30; i++) {
@@ -420,12 +430,13 @@ function beyondStair(r: Rand, W: number, H: number): string {
     if (run2.length > 1) rays += pen(run2, i % 2 ? 0.5 : 0.8, { profile: TAPER, min: 0.05, straight: true, r });
   }
   out += solid(rays, PRINT, ' opacity="0.45"');
-  // The underside: a close slanting hatch, heavy at the foot, thinning to nothing up in the light.
+  // The underside: a close slanting hatch, heavy at the foot, thinning to nothing up in the light. Each
+  // line runs across the slope, so it is cut the one weight along its length and the next a little finer.
   out += `<path d="${poly(under, true)}" fill="${MARK}"/>`;
   out += toneLines([-1, -1, W + 6, H + 4], 45, 0.85, (x, y) => {
     if (!inUnder(x, y)) return 0;
-    if (y < nosing(x) + 6 && y > nosing(x) - rise) return 0.14 * (1 - lit(x, y));
-    return (0.78 - 0.1 * smooth(0, W, x)) * (1 - lit(x, y) * 0.95);
+    if (y < nosing(x) + 6 && y > nosing(x) - rise) return 0.14 * (1 - litUnder(x, y));
+    return 0.74 * (1 - litUnder(x, y) * 0.95);
   }, { r: sub(r), floor: 0.06 });
   // The steps' profile, cut heavy at the nine and lighter above, until the lines give out in the light.
   for (let i = 0; i < 14; i++) {
@@ -436,17 +447,26 @@ function beyondStair(r: Rand, W: number, H: number): string {
     out += solid(pen(seg, 0.95 * weight + 0.1, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
   }
   out += lines(`M${foot.x} ${foot.y + 6}L${n2(foot.x + 9 * run)} ${n2(foot.y - 9 * rise + 6)}`, 0.5, PRINT);
-  // The rail, its balusters to the ninth step, and the newel at the foot.
+  // The rail, the same height over every nosing: its balusters to the ninth step, the newel standing on the
+  // floor before the first, and past the ninth the rail only marked, as far as the picture goes.
+  const railLift = 18;
+  const rail = (x: number) => pt(x, nosing(x) - railLift);
+  const newel = foot.x - 3.4;
   let balusters = '';
+  let bare = '';
   for (let i = 0; i < 9; i++) {
     const x = foot.x + i * run + run * 0.5;
-    balusters += `M${n2(x)} ${n2(foot.y - (i + 1) * rise)}V${n2(nosing(x) - 22)}`;
+    const tread = foot.y - (i + 1) * rise;
+    balusters += `M${n2(x)} ${n2(tread)}V${n2(rail(x).y)}`;
+    bare += `M${n2(x)} ${n2(tread - 1.4)}V${n2(rail(x).y + 1.4)}`;
   }
-  out += lines(balusters, 0.5, PRINT);
-  out += solid(pen([pt(foot.x + 2, foot.y - 26), pt(foot.x + 9 * run + run * 0.5, foot.y - 9 * rise - 26 + rise * 0.5)], 1.4, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
-  out += lines(`M${n2(foot.x + 9 * run + run * 0.5)} ${n2(foot.y - 9.5 * rise - 26)}L${n2(foot.x + 11 * run)} ${n2(foot.y - 11 * rise - 26)}`, 0.5, PRINT, ' stroke-dasharray="2 1.6"');
-  out += solid(pen([pt(foot.x + 2, H + 2), pt(foot.x + 2, foot.y - 26)], 2.4, { profile: EVEN, straight: true, r }), PRINT);
-  out += `<circle cx="${foot.x + 2}" cy="${foot.y - 28.4}" r="2.4" fill="${PRINT}"/>`;
+  // Each baluster cut with the paper left bare either side of it, so it stands clear of the wall's lines.
+  out += lines(bare, 1.7, MARK) + lines(balusters, 0.5, PRINT);
+  const ninth = foot.x + 9 * run;
+  out += solid(pen([rail(newel), rail(ninth)], 1.4, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
+  out += lines(`M${n2(ninth)} ${n2(rail(ninth).y)}L${n2(ninth + 2 * run)} ${n2(rail(ninth + 2 * run).y)}`, 0.5, PRINT, ' stroke-dasharray="2 1.6"');
+  out += solid(pen([pt(newel, H + 2), rail(newel)], 2.4, { profile: EVEN, straight: true, r }), PRINT);
+  out += `<circle cx="${n2(newel)}" cy="${n2(rail(newel).y - 2.4)}" r="2.4" fill="${PRINT}"/>`;
   // Each of the nine risers numbered, as the Measures are.
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
   ROMAN.forEach((n, i) => {
