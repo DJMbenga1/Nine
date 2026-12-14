@@ -311,7 +311,6 @@ const WHO = lifted(36, 207);
 export const plate: PlateDef | null = {
   accent: 'ash',
   note: { x: IMG_R - 3, y: IMG_B + 14, anchor: 'end', rotate: 1.2 },
-  draftNote: 'They agree now. On gray.',
   over(_r: Rand, accent: string) {
     // The stream goes on past the edge of the picture, as a ruled line goes on, and gives out.
     const y0 = IMG_B;

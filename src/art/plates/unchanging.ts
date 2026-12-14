@@ -648,7 +648,6 @@ function column(cx: number, top: number, bottom: number, w: number, r: Rand): st
 export const plate: PlateDef | null = {
   accent: 'verdigris',
   note: { x: IMG_R - 2, y: IMG_B + 14, anchor: 'end', rotate: 1.2 },
-  draftNote: '~~Change~~ Set fair, indefinitely.',
   draw(r: Rand, accent: string) {
     let out = '';
     const washOf = (d: string, op = 0.5) => (d ? `<path d="${d}" fill="${accent}" opacity="${op}"/>` : '');

@@ -256,7 +256,6 @@ function tube(center: readonly Pt[], w0: number, w1: number): { a: Pt[]; b: Pt[]
 
 export const plate: PlateDef | null = {
   accent: 'lapis',
-  draftNote: 'The shadow has not been told.',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -1.1 },
   draw(r: Rand, accent: string) {
     let out = '';

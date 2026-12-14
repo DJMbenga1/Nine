@@ -102,7 +102,6 @@ const HEEL = { X: 0.2, Y: 1.0, z: 1.39 };
 
 export const plate: PlateDef | null = {
   accent: 'copper',
-  draftNote: 'Fourth state. Same as the first.',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.1 },
   draw(r: Rand, accent: string) {
     let out = '';

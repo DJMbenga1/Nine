@@ -93,7 +93,6 @@ function limb(cx: number, cy: number, radius: number, width: number, r: Rand, fr
 export const plate: PlateDef | null = {
   accent: 'lapis',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1 },
-  draftNote: '~~More.~~ Half, and half of that.',
   draw(r: Rand, accent: string) {
     let out = '';
 

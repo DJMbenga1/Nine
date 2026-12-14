@@ -501,8 +501,8 @@ export const BEYOND = {
 };
 
 /**
- * What somebody wrote in the margin of an Omen's plate, in a brown hand. `~~words~~` were struck out
- * afterward; `|` starts a new line. Not every plate has a note: most people do not write in books.
+ * What somebody wrote in the margin of each Omen's plate, in a brown hand. `~~words~~` were struck
+ * out afterward; `|` starts a new line.
  */
 export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
   'short-measure': 'It struck eight, and then twelve.',
@@ -533,6 +533,7 @@ export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
   'unchanging': '~~Change~~ Set fair, indefinitely.',
   'eclipse': '~~Of the first water.~~ Of the garden path.',
   'dissonance': '~~An echo.~~ It started it.',
+  'alchemists-folly': '~~Gold by morning.~~ Very hot pebbles.',
 };
 
 /** Whose hand a note in the Codex's margin is in. Three unsigned copyists, each in an ink of their own, and the Shopkeeper. */

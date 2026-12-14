@@ -80,7 +80,7 @@ export function omenPlate(id: OmenId, className = 'omen-plate'): string | null {
   if (!def) return null;
   let raw = cache.get(id);
   if (raw === undefined) {
-    raw = leaf(def, OMEN_IDS.indexOf(id) + 1, PLATE_NOTES[id] ?? def.draftNote, `Plate: ${OMEN_DEFS[id].motif}`);
+    raw = leaf(def, OMEN_IDS.indexOf(id) + 1, PLATE_NOTES[id], `Plate: ${OMEN_DEFS[id].motif}`);
     cache.set(id, raw);
   }
   return unique(className === 'omen-plate' ? raw : raw.replace('<svg class="omen-plate"', `<svg class="${className}"`));

@@ -285,7 +285,6 @@ function plank(a: Pt, b: Pt, w: number, shade: number, r: Rand): string {
 export const plate: PlateDef | null = {
   accent: 'gilt',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.1 },
-  draftNote: '~~Unreadable.~~ Perfectly legible. Means nothing.',
   draw(r: Rand, accent: string) {
     let out = '';
 

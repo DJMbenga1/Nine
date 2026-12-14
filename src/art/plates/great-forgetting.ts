@@ -345,7 +345,6 @@ function letter(text: string, x: number, y: number, z0: number, z1: number, size
 
 export const plate: PlateDef | null = {
   accent: 'oxblood',
-  draftNote: 'All out on loan. Due back 1463.',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -0.8 },
   draw(r: Rand, accent: string) {
     let out = '';

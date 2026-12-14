@@ -221,7 +221,6 @@ function sitter(x: number, y: number, h: number, face: 1 | -1, r: Rand, o: Parti
 export const plate: PlateDef | null = {
   accent: 'gilt',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.1 },
-  draftNote: 'Two arrived together. One went in.',
   draw(r: Rand, accent: string) {
     bundleCount = 0;
     let out = `<defs>${bundleDefs(sub(r))}</defs>`;

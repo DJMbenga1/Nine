@@ -327,7 +327,6 @@ const ring1 = (pts: Pt[]) => `M${pts.map((p) => `${n1(p.x)} ${n1(p.y)}`).join('L
 
 export const plate: PlateDef | null = {
   accent: 'gilt',
-  draftNote: 'Not my hand. I compared.',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.2 },
   pencil() {
     // A pencil arrow from the margin note up across the table's edge to the print, added afterward.

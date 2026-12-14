@@ -533,7 +533,6 @@ function scene(ink: number, seeds: readonly number[]): string {
 
 export const plate: PlateDef | null = {
   accent: 'ash',
-  draftNote: 'Fig. 6 not found.',
   note: { x: IMG_R - 4, y: IMG_B + 14, anchor: 'end', rotate: -1.2 },
   draw(r: Rand, accent: string) {
     const seeds = Array.from({ length: 40 }, () => Math.floor(r() * 1e9));

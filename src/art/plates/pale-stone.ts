@@ -863,7 +863,6 @@ function loupe(c: Pt, radius: number, r: Rand): string {
 export const plate: PlateDef | null = {
   accent: 'verdigris',
   note: { x: IMG.x + 2, y: IMG_B + 14.5, rotate: -1.2 },
-  draftNote: 'Not mine. I only looked.',
   draw(r: Rand, accent: string) {
     let out = '';
     const knobFoot = D.y1 + KNOB.neck + KNOB.head;

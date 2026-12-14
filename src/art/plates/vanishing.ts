@@ -345,7 +345,6 @@ function building(x: number, y: number, kind: number, s: number, r: Rand, flag: 
 
 export const plate: PlateDef | null = {
   accent: 'lapis',
-  draftNote: '~~Not to scale.~~ Not for long.',
   note: { x: IMG_R - 3, y: IMG_B + 14, anchor: 'end', rotate: 1.3 },
   draw(r: Rand, accent: string) {
     let out = '';
