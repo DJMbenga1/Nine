@@ -763,6 +763,8 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   }
   if (relics.includes('painter') && history.length === 1 && discarded.color !== 'prismatic' && replacement.color !== 'prismatic') {
     replacement = { ...replacement, color: discarded.color };
+    // A dye is for good: a stone The Great Work turned this Measure no longer goes back to its own color.
+    if (memory.transmuted) memory.transmuted = memory.transmuted.filter((entry) => entry.id !== replacement.id);
     triggered.push('painter');
   }
   const pawned = memory.pawned ?? 0;

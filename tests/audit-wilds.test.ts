@@ -225,3 +225,28 @@ describe('The Rainbow beside The Great Work', () => {
     expect(color('Y')).toBe('red');
   });
 });
+
+describe('The Painter beside The Great Work', () => {
+  it('keeps the dye on a stone The Great Work had turned', () => {
+    let state = table({
+      relics: ['the-great-transmutation', 'second-life', 'painter'],
+      // E, an Ember, is turned red beside the red mill and completes a second one at once.
+      board: { 0: s('r1'), 1: s('r2'), 9: s('E', 'green', { intrinsic: 'ember' }), 17: s('r4') },
+      hand: [s('r3'), s('d', 'blue'), s('h', 'blue'), s('j', 'blue')],
+      bag: [s('k1', 'blue'), s('k2', 'red'), s('k3', 'green')],
+    });
+    state = ok(placeStone(state, 0, 2)).state;
+    const offer = (state.memory.transmute ?? []).findIndex((entry) => entry.targets.includes(9));
+    state = ok(transmuteStone(state, offer, 9)).state;
+    // E burned out, and The Rekindling put it on top of the bag, the hand being full.
+    expect(state.memory.transmuted).toEqual([{ id: 'E', color: 'green' }]);
+    expect(state.bag[0]).toMatchObject({ id: 'E', color: 'red' });
+    // The first discard of the Measure draws E, and The Painter dyes it blue. The Measure is kept.
+    state = { ...state, target: state.score, targetExact: String(state.score) };
+    const dyed = ok(discardStone(state, state.hand.findIndex((stone) => stone.id === 'd')));
+    expect(dyed.discard?.replacementId).toBe('E');
+    expect(dyed.discard?.relics).toContain('painter');
+    expect(dyed.state.phase).toBe('shop');
+    expect(allStones(dyed.state).find((stone) => stone.id === 'E')?.color).toBe('blue');
+  });
+});
