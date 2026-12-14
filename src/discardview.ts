@@ -44,7 +44,7 @@ export interface RelicMark {
   figure?: string;
   /** Coins paid out of a cap. */
   coins?: { paid: number; cap: number };
-  /** Ready, or spent for this Measure. */
+  /** Ready, or spent for this Measure (Last Rites: for the Attempt). */
   state?: 'ready' | 'spent';
   /** Why the mark reads as it does, for the medallion's tip. */
   note: string;
@@ -158,7 +158,20 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     const spent = id === 'springboard' ? !!memory.jumped : id === 'revolving-door' ? !!memory.rotated
       : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
       : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
-    if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? 'Used this Measure.' : 'Ready.' };
+    // Last Rites is spent for the rest of the Attempt; Glass House is broken, not used.
+    const used = id === 'last-rites' ? 'Used this Attempt.' : id === 'glass-house' ? 'Broken this Measure.' : 'Used this Measure.';
+    if (spent != null) marks[id] = { state: spent ? 'spent' : 'ready', note: spent ? used : 'Ready.' };
+    if (id === 'the-ninth-bell') {
+      marks[id] = memory.bell
+        ? { state: 'spent', note: 'Rung this Measure.' }
+        : { state: 'ready', note: 'Ready: the direct mills of your last action this Measure score ×4.' };
+    }
+    if (id === 'second-life') {
+      const left = Math.max(0, 2 - (memory.secondLife ?? 0));
+      marks[id] = left
+        ? { figure: String(left), note: `${left} of 2 rekindlings left this Measure.` }
+        : { state: 'spent', note: 'Both rekindlings used this Measure.' };
+    }
     if (id === 'blue-moon') {
       const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;
       marks[id] = { figure: String(left), note: `${left} more blue ${left === 1 ? 'mill' : 'mills'} until you gain an action.` };

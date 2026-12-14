@@ -100,7 +100,7 @@ Full audit, numbers and limits: [balance-playtest-6.md](balance-playtest-6.md). 
 2. **The Prodigy** triples only a single highest stone. Before, ties all qualified, so every plain stone tripled.
 3. **Crownless Fortune**, **The Hoarder**, **Monochrome** and **The Junction** add up to a threshold. From there each doubles the mill instead, whenever that scores more. Reaching a threshold never scores less. This bounds Crownless Fortune's saving case: before, $95 held won an Attempt with nothing bought. It also gives three fading flat bonuses a late-game goal.
 4. **Fifteen keepsakes** that barely act in Measures I–II stay in the Workshop instead of opening an Attempt.
-5. **A Measure I hand with no possible pair** is dealt once more, from a separate seeded stream. It applies to about one Attempt in forty, the Attempt's own random stream is untouched, and it never guarantees a mill.
+5. **A Measure I hand with no possible pair** is dealt once more, from a separate seeded stream. It applies to about one Attempt in sixty, the Attempt's own random stream is untouched, and it never guarantees a mill.
 
 The lab shows no practitioner becoming clearly easier or harder. Measure I losses for the greedy practitioner fell from 1.8% to 1.1% over 2000 seeds.
 
