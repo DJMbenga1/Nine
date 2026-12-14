@@ -16,6 +16,21 @@ function ruleFor(css: string, selector: string): string | null {
   return null;
 }
 
+/** The declarations of every rule that names this selector among its own, in the stylesheet's order, media blocks included. */
+function rulesFor(css: string, selector: string): string[] {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: string[] = [];
+  for (const match of plain.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+    if (match[1].split(',').map((part) => part.trim().replace(/\s+/g, ' ')).includes(selector)) out.push(match[2]);
+  }
+  return out;
+}
+
+/** A property's value in a run of declarations, or null. */
+function valueOf(rule: string | null, property: string): string | null {
+  return new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`).exec(rule ?? '')?.[1].trim() ?? null;
+}
+
 /** An animation's delay, in ms: the second time in the shorthand. */
 function delayOf(rule: string | null): number {
   const animation = /animation:\s*([^;]+)/.exec(rule ?? '')?.[1] ?? '';
@@ -79,6 +94,36 @@ describe('K241: the marks over a plate come up with what they belong to', () => 
   });
 });
 
+describe('K243: the reading sketched beside the record\'s figures gives way to them', () => {
+  // The layout itself is measured in a browser; these are the guards on what made it overflow.
+  const css = source('style.css');
+
+  it('never lets the record\'s figures scroll sideways', () => {
+    // overflow-y: auto alone makes overflow-x auto too, and the sketch's turn then scrolls the record sideways.
+    expect(['hidden', 'clip']).toContain(valueOf(ruleFor(css, '.kept-body'), 'overflow-x'));
+  });
+
+  it('keeps the sketch inside the line, where it can shrink to nothing, at every size of board', () => {
+    const rules = rulesFor(css, '.kept-score .kept-reading');
+    expect(rules.length).toBeGreaterThanOrEqual(2);
+    for (const rule of rules) {
+      // The shorthand's second length is the right margin: never pulled past the edge of the figures' box.
+      const margin = valueOf(rule, 'margin');
+      if (margin) expect(margin.split(/\s+/)[1], rule).not.toMatch(/^-/);
+      expect(valueOf(rule, 'margin-right') ?? '0', rule).not.toMatch(/^-/);
+    }
+    expect(valueOf(rules[0], 'min-width')).toMatch(/^0(px)?$/);
+  });
+
+  it('never squeezes the score or its target, nor breaks "of" from the target', () => {
+    for (const part of ['.kept-score > b', '.kept-score > span']) {
+      const flex = rulesFor(css, part).map((rule) => valueOf(rule, 'flex') ?? (valueOf(rule, 'flex-shrink') === '0' ? 'none' : null)).filter(Boolean);
+      expect(flex.at(-1), part).toMatch(/^(none|0 0 auto)$/);
+    }
+    expect(valueOf(ruleFor(css, '.kept-score > span'), 'white-space')).toBe('nowrap');
+  });
+});
+
 describe('K242: a failed fetch of the plates is let go, and tried again', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -108,13 +153,17 @@ describe('K242: a failed fetch of the plates is let go, and tried again', () => 
 
       // A moment later the connection is back: the next call asks again, and the plates come.
       vi.setSystemTime(Date.now() + 10_001);
-      setPlateLoader(() => {
+      const engraved: string[] = [];
+      setPlateLoader(async () => {
         asked += 1;
-        return import('../src/art/plates/index');
+        const real = await import('../src/art/plates/index');
+        return { ...real, omenPlate: (id, className) => (engraved.push(id), real.omenPlate(id, className)) };
       });
       await fetchPlates(['black-sun']);
       expect(asked).toBe(2);
       expect(platesArrived()).toBe(true);
+      // The Omen named while the fetch was failing is engraved ahead now, as if it had never been asked for.
+      expect(engraved).toEqual(['black-sun']);
       expect(readyPlate('black-sun')).toContain('<svg class="omen-plate"');
       await Promise.resolve();
       expect(arrived).toBe(1);
