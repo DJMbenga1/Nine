@@ -102,6 +102,12 @@ const CANVAS_INK = ENGRAVED
   ? { gilt: PRINT, lacquer: PRINT, bone: LEAF, oxblood: PIGMENT_LINE.red, lapis: PIGMENT_LINE.blue, verdigris: PIGMENT_LINE.green }
   : { gilt: INK.gilt, lacquer: INK.lacquer, bone: INK.bone, oxblood: INK.oxblood, lapis: INK.lapis, verdigris: INK.verdigris };
 
+/**
+ * The window in which the engraved edition lays a screen out on its plate, in the plate's own measure (the
+ * stylesheets' media query); a window narrower or taller than this reads the screen as a page instead.
+ */
+const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4)';
+
 export interface RunStats {
   round: number;
   endless: boolean;
@@ -1147,7 +1153,58 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const label = root.querySelector('#codex-found') as HTMLElement | null;
     if (label) label.textContent = !query ? '' : found === 0 ? 'Nothing in the Codex says that.' : found === 1 ? 'one place' : `${found} places`;
+    // On the engraved plate the text is read through a frame of its own, wherever the find box is: what
+    // was found is read from its top, as it is on the page below the box.
+    const frame = codex.querySelector('.codex-reading') as HTMLElement | null;
+    if (frame) {
+      frame.scrollTop = 0;
+      followReading?.();
+    }
   });
+
+  /**
+   * In the engraved edition the Codex is read through a frame on its right page (src/engraved/codex-sheet.css).
+   * The part whose text has come up to the frame's running head is the part being read: its line in the
+   * contents is marked as the reader's place, where the fist points, and the parts below it, not yet
+   * reached, show no running head of their own until they are. Only on the sheet; off it the window is
+   * read down instead, nothing is marked, and the frame, which is then no frame, is not a stop for the
+   * keyboard.
+   */
+  let followReading: (() => void) | null = null;
+  let followWatch = false;
+  function followCodex(host: HTMLElement) {
+    const frame = host.querySelector('.codex-reading') as HTMLElement | null;
+    const leaf = host.querySelector('.page.single.codex') as HTMLElement | null;
+    if (!frame || !leaf) return;
+    const sheet = window.matchMedia(SHEET);
+    const links = [...host.querySelectorAll<HTMLElement>('.codex-link')];
+    const parts = [...frame.querySelectorAll<HTMLElement>('.codex-page')];
+    let pending = 0;
+    const follow = () => {
+      pending = 0;
+      if (!frame.isConnected) return;
+      frame.tabIndex = sheet.matches ? 0 : -1;
+      // The running head stands 17 of the plate's 300 deep at the top of the frame.
+      const line = frame.getBoundingClientRect().top + (leaf.getBoundingClientRect().height / 300) * 17;
+      let reading = -1;
+      parts.forEach((part, i) => {
+        const reached = sheet.matches && part.getClientRects().length > 0 && part.getBoundingClientRect().top <= line + 0.5;
+        part.classList.toggle('reached', reached);
+        if (reached) reading = i;
+      });
+      links.forEach((link, i) => {
+        if (i !== reading) link.removeAttribute('aria-current');
+        else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
+      });
+    };
+    frame.addEventListener('scroll', () => { pending ||= requestAnimationFrame(follow); }, { passive: true });
+    if (!followWatch) {
+      followWatch = true;
+      sheet.addEventListener('change', () => followReading?.());
+    }
+    followReading = follow;
+    follow();
+  }
 
   /** Entering a different ware on the counter: he may say something about it. */
   function noticeWare(target: HTMLElement) {
@@ -1263,7 +1320,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
-      else if (next.screen === 'codex') screen.innerHTML = codexMarkup(next.metOmens);
+      else if (next.screen === 'codex') {
+        screen.innerHTML = codexMarkup(next.metOmens);
+        if (ENGRAVED) followCodex(screen);
+      }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
@@ -3389,7 +3449,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    */
   let omenFitWatch = false;
   function fitOmenPage(intro: HTMLElement) {
-    const sheet = window.matchMedia('(min-width: 880px) and (min-aspect-ratio: 5/4)');
+    const sheet = window.matchMedia(SHEET);
     if (!omenFitWatch) {
       omenFitWatch = true;
       sheet.addEventListener('change', () => { if (!intro.hidden) fitOmenPage(intro); });
@@ -4399,8 +4459,7 @@ export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .
 
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
-  // In the engraved edition each line of the contents knows its part's place in the text, so the fist can point at the part being read.
-  const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"${ENGRAVED ? ` style="--cx-at:--cx-${id}"` : ''}><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
+  const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
     const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
@@ -4409,7 +4468,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     if (ENGRAVED) {
       const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
       const figure = head ? `<div class="cx-fig">${head}</div>` : '';
-      return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}" style="view-timeline:--cx-${id} block">${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}${body}</article>`;
+      return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}">${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}${body}</article>`;
     }
     return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
@@ -4452,9 +4511,9 @@ export function codexMarkup(met: readonly string[] = []): string {
     </div>`).join('');
 
   // The engraved edition lays the Codex open on its plate VIII: the front matter on the left page, the text
-  // read through a frame on the right (src/engraved/codex-sheet.css). The fist and the parts' places are
-  // given to the stylesheet here, as the plate draws them and the contents names them.
-  const sheet = ENGRAVED ? ` style="--cx-fist:${egCodexFist()};timeline-scope:${CODEX_SECTIONS.map(([id]) => `--cx-${id}`).join(',')}"` : '';
+  // read through a frame on the right (src/engraved/codex-sheet.css). The fist the contents points with is
+  // given to the stylesheet here, as the plate draws it.
+  const sheet = ENGRAVED ? ` style="--cx-fist:${egCodexFist()}"` : '';
   return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${egCodexPlate()}</div>` : ''}
     <p class="hand-eyebrow">Copied out by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>

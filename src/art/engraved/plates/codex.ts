@@ -27,18 +27,25 @@ export const CODEX = {
   left: { x: 30, w: 192 },
   /** The frame the text is read through, on the right page; its running head sits inside its top. */
   reading: { x: 258, y: 32, w: 198, h: 242 },
+  /** The right page's measure, the left page's mirrored across the gutter: its running head and the rules at its foot. */
+  right: { x: 258, w: 192 },
+  /** The measure of the text, from the right page's edge to short of the margin's ruled line. */
+  column: 135,
   /** The ruled line the copyists wrote their notes beyond. */
   margin: 396,
 } as const;
 
 let drawn = '';
 
-/** The leaves under the open book's two pages: a few fine lines at each outer edge, closer toward the binding. */
+/**
+ * The leaves under the open book's two pages: a few fine lines at each outer edge, closer toward the
+ * binding. They begin below the plate's number, which is printed in the corner above them.
+ */
 function foreEdge(x: number, dir: 1 | -1): string {
   let d = '';
   for (let i = 0; i < 5; i++) {
     const xx = x + dir * (i * 0.95 + i * i * 0.08);
-    d += `M${n2(xx)} ${n2(12 + i * 0.7)}V${n2(SH - 12 - i * 0.7)}`;
+    d += `M${n2(xx)} ${n2(18 + i * 0.7)}V${n2(SH - 18 - i * 0.7)}`;
   }
   return lines(d, 0.28, PRINT);
 }
@@ -64,8 +71,9 @@ export function egCodexPlate(): string {
 
   // The right page: the margin ruled for notes, and the frame's foot, a fine rule over a heavy one.
   const R = CODEX.reading;
+  const P = CODEX.right;
   out += lines(`M${CODEX.margin} ${R.y + 18}V${R.y + R.h}`, 0.3, PRINT);
-  out += lines(`M${R.x} ${R.y + R.h + 1.6}H${R.x + R.w - 4}`, 0.3, PRINT) + lines(`M${R.x} ${R.y + R.h + 3.6}H${R.x + R.w - 4}`, 0.8, PRINT);
+  out += lines(`M${P.x} ${R.y + R.h + 1.6}H${P.x + P.w}`, 0.3, PRINT) + lines(`M${P.x} ${R.y + R.h + 3.6}H${P.x + P.w}`, 0.8, PRINT);
 
   const foot = marginNote('I have read it ~~twice~~ nine times.', L.x, SH - 16, rand(hash('pw-codex-note')), { size: 7, rotate: -1 });
   const lr = rand(hash('pw-codex-leaf'));

@@ -22,6 +22,8 @@
   /* Off the sheet the leaf and the running heads are not shown. */
   :root.edition-engraved .codex .codex-leaf,
   :root.edition-engraved .codex .cx-run { display: none; }
+  /* An Omen not yet met: its question pencilled in the copyists' ink, at full strength, and not faded. */
+  :root.edition-engraved .codex .c-art .codex-omen.unknown :is(.o-line, .o-faint, .o-dark) { opacity: 1; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved {
@@ -94,8 +96,8 @@
 
     /*
      * The contents: each part's name in small capitals, a dotted leader, its number in italic at the
-     * end, as plate I sets the study's contents. A fist points at the part the frame is showing, and at
-     * whichever line is under the hand or the focus.
+     * end, as plate I sets the study's contents. A fist points at the part the frame is showing (the
+     * view marks its line as the reader's place), and at whichever line is under the hand or the focus.
      */
     :root.edition-engraved .codex .codex-contents {
       position: absolute;
@@ -107,7 +109,7 @@
     :root.edition-engraved .codex .codex-contents ol { display: block; margin: 0; padding: 0; list-style: none; }
     :root.edition-engraved .codex .codex-contents li { display: block; margin: 0; padding: 0; }
     :root.edition-engraved .codex .codex-link {
-      --fist: var(--here, 0);
+      --fist: 0;
       position: relative;
       display: flex;
       align-items: baseline;
@@ -155,28 +157,11 @@
       opacity: var(--fist);
       pointer-events: none;
     }
+    :root.edition-engraved .codex .codex-link[aria-current] { --fist: 1; }
     :root.edition-engraved .codex .codex-contents:has(.codex-link:is(:hover, :focus-visible)) .codex-link { --fist: 0; }
     :root.edition-engraved .codex .codex-contents:has(.codex-link:is(:hover, :focus-visible)) .codex-link:is(:hover, :focus-visible) { --fist: 1; }
     :root.edition-engraved .codex .codex-link:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(0.8 * var(--pu)); }
     :root.edition-engraved .codex .codex-link:active { translate: calc(0.6 * var(--pu)) calc(0.6 * var(--pu)); }
-    /*
-     * Where the browser can follow the frame's scrolling, the fist follows it: each line of the contents
-     * is lit while its part lies under the running head. The line names its part's place in a custom
-     * property (--cx-at), and the part declares the place (view-timeline), both in the markup.
-     */
-    @supports (animation-timeline: view()) {
-      :root.edition-engraved .codex .codex-link {
-        animation-name: cx-here;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: none;
-        animation-timeline: var(--cx-at);
-        animation-range: exit-crossing calc(0% - 18 * var(--pu)) exit-crossing calc(100% - 18 * var(--pu));
-      }
-      @keyframes cx-here {
-        from, to { --here: 1; }
-      }
-    }
 
     /* The find: its name over a ruled line, what the reader writes on the line in the hand. */
     :root.edition-engraved .codex .codex-find {
@@ -293,6 +278,11 @@
 
     /* ───────────── the right page: the frame the text is read through ───────────── */
 
+    /*
+     * The frame is as wide as the right page and its margin; its own scrollbar, where the window draws
+     * one, stands at its right edge. The text is set to its own measure (`CODEX.column`), and the notes
+     * stand beyond the ruled line, whatever room the scrollbar takes, or if it takes none.
+     */
     :root.edition-engraved .codex .codex-reading {
       --rp: max(var(--pu), 2.2px);
       --h: calc(1.6 * var(--pu));
@@ -304,7 +294,7 @@
       height: calc(242 * var(--pu));
       box-sizing: border-box;
       margin: 0;
-      padding: 0 calc(60 * var(--pu)) 0 0;
+      padding: 0;
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -320,13 +310,14 @@
       content: "This page is left blank." / "";
       position: absolute;
       left: 0;
-      right: calc(60 * var(--pu));
+      width: calc(135 * var(--pu));
       top: calc(108 * var(--pu));
       font: italic 400 calc(6 * var(--pu)) / calc(8 * var(--pu)) var(--f-fell);
       text-align: center;
       color: var(--print);
     }
     :root.edition-engraved .codex .codex-page {
+      width: calc(135 * var(--pu));
       margin: 0;
       padding: 0 0 calc(10 * var(--rp));
       border: 0;
@@ -334,16 +325,21 @@
     }
     :root.edition-engraved .codex .codex-page:last-child { padding-bottom: calc(16 * var(--rp)); }
 
-    /* The running head: the part's name and its number over a heavy rule and a fine one, fixed at the top of the frame while the part is read. */
+    /*
+     * The running head: the part's name and its number over a heavy rule and a fine one, across the right
+     * page's measure, fixed at the top of the frame while the part is read. The next part's head comes up
+     * under it and turns it out; a part not yet reached shows none (the view marks the parts reached).
+     */
     :root.edition-engraved .codex .cx-run {
       display: block;
       position: sticky;
       top: 0;
       z-index: 3;
       height: calc(17 * var(--pu));
-      margin: 0 calc(-58 * var(--pu)) 0 0;
+      margin: 0 calc(-57 * var(--pu)) 0 0;
       background: var(--mark);
     }
+    :root.edition-engraved .codex .codex-page:not(.reached) > .cx-run { visibility: hidden; }
     :root.edition-engraved .codex .cx-run span {
       position: absolute;
       top: calc(6.38 * var(--pu));
@@ -364,8 +360,14 @@
       border-top: calc(0.8 * var(--pu)) solid var(--print);
       border-bottom: calc(0.3 * var(--pu)) solid var(--print);
     }
-    /* While finding, the running heads stay: the rule that steps the rest of a page back passes them over. */
-    :root.edition-engraved .codex.searching .codex-page > .cx-run:not(.found):not(.c-entries):not(.traditions):not(.resistance):not(.noted) { display: block; }
+    /*
+     * While finding, the running heads stay, though the rule that steps the rest of a page back (in the
+     * painted stylesheet) would take them; and what that rule passes over, this sheet's own boxes, steps
+     * back as it does there.
+     */
+    :root.edition-engraved .page.codex.searching .codex-reading > .codex-page > .cx-run:not(.found) { display: block; }
+    :root.edition-engraved .codex.searching .c-entry:not(.found),
+    :root.edition-engraved .codex.searching :is(.noted, .c-entries, .traditions):not(:has(.found)) { display: none; }
 
     /* The part's title, set large at its head. */
     :root.edition-engraved .codex .codex-page h3 {
@@ -547,9 +549,9 @@
       order: 0;
       width: calc(52 * var(--pu));
       max-width: none;
-      margin: calc(1 * var(--rp)) calc(-58 * var(--pu)) calc(4 * var(--rp)) 0;
+      margin: calc(1 * var(--rp)) calc(-57 * var(--pu)) calc(4 * var(--rp)) 0;
     }
-    :root.edition-engraved .codex .codex-page > .slip { display: block; width: calc(54 * var(--pu)); margin-right: calc(-59 * var(--pu)); }
+    :root.edition-engraved .codex .codex-page > .slip { display: block; width: calc(53 * var(--pu)); margin-right: calc(-57 * var(--pu)); }
     :root.edition-engraved .codex .tradition > .margin {
       position: absolute;
       top: calc(3 * var(--rp));

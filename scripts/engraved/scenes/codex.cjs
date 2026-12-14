@@ -21,7 +21,8 @@ async function openCodex(browser, kit, met) {
 /** Turns to a part by its line in the contents, as a reader would, and waits for the page to come to rest. */
 async function turnTo(page, kit, id) {
   await kit.click(page, 'codex-go', `[data-page="${id}"]`);
-  await page.waitForTimeout(1400);
+  // A long way through the book takes the frame a second and a half to scroll.
+  await page.waitForTimeout(2000);
 }
 
 /** Reads on down a part: `at` is how far through it, 0 its head and 1 its foot. */
