@@ -2023,7 +2023,8 @@ function flatBonuses(
     const amount = swapPartner(query) ? 60 : stones.some(s => intrinsicOf(s) === 'trickster') ? 30 : 0;
     if (amount) flats.push({ label: RELIC_DEFS['sleight-of-hand'].name, amount, relic: 'sleight-of-hand' });
   }
-  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral)) {
+  // A Looking Glass's reflection is spectral too, but it is no Phantom's ghost.
+  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral && !stone.reflection)) {
     flats.push({ label: RELIC_DEFS['spirit-lantern'].name, amount: 80, relic: 'spirit-lantern' });
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: RELIC_DEFS['traveler'].name, amount: 30, relic: 'traveler' });

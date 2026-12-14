@@ -700,7 +700,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'looking-glass': {
     id: 'looking-glass',
     name: 'Looking Glass',
-    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here.',
+    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed or closed, it shows nothing.',
     price: 6,
   },
 };
