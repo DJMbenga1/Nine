@@ -238,7 +238,7 @@ describe('The Painter beside The Great Work', () => {
     state = ok(placeStone(state, 0, 2)).state;
     const offer = (state.memory.transmute ?? []).findIndex((entry) => entry.targets.includes(9));
     state = ok(transmuteStone(state, offer, 9)).state;
-    // E burned out, and The Rekindling put it on top of the bag, the hand being full.
+    // E would have burned out; The Rekindling put it on top of the bag instead, the hand being full.
     expect(state.memory.transmuted).toEqual([{ id: 'E', color: 'green' }]);
     expect(state.bag[0]).toMatchObject({ id: 'E', color: 'red' });
     // The first discard of the Measure draws E, and The Painter dyes it blue. The Measure is kept.

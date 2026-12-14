@@ -309,7 +309,7 @@ describe('rare relics enable a build', () => {
     expect(placeStone(lifted.state, 0, 2).ok).toBe(true);
     expect(keyTargets(lifted.state)).toEqual([]);
     expect(unlockAffliction(lifted.state, { affliction: 'sealed', pos: 6 }).ok).toBe(false);
-    // An Omen's own marks are not an Affliction.
+    // The Black Key cannot lift an Omen's own marks.
     const omen = editMeasure(base, (m) => ({ ...m, kind: 'omen', omens: ['missing-points'], sealed: [2] }));
     expect(keyTargets(omen)).toEqual([]);
   });

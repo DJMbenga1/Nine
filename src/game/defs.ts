@@ -637,7 +637,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   echo: {
     id: 'echo',
     name: 'Echo',
-    effect: 'A stone on this point that scores in a direct mill scores again, every time. That second scoring makes nothing else score again.',
+    effect: 'A stone on this point that scores in a direct mill scores again, once each action, however many mills it scores in. That second scoring makes nothing else score again.',
     price: 6,
   },
   sanctuary: {
