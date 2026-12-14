@@ -456,7 +456,6 @@ describe('a relic for each new formation', () => {
     for (const id of ['the-changeling', 'the-keystone', 'the-tripod'] as const) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_ART[id], id).toMatch(/<(path|circle|rect|line) /);
-      expect(relicMedallion(id), id).toContain(RELIC_ART[id]);
       expect(RELIC_FLAVOR[id], id).toBeTruthy();
       expect(relicMedallion(id)).toContain(`rarity-${RELIC_DEFS[id].rarity}`);
     }

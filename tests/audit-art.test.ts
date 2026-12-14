@@ -207,6 +207,19 @@ describe('K169: the art bible names the figure of every nature', () => {
     expect(memo).toMatch(/dark disk in its corona for the Eclipse/);
   });
 
+  it('names the figure the stones above it show, in either look', () => {
+    // The new look, the default, gives the Trickster a half-mask and Mirror a hand-glass in place of
+    // their signs; the memo follows the look the page is drawn in.
+    const bible = read('src/bible.ts');
+    expect(memo).toContain('${trickster} for the Trickster');
+    expect(memo).toContain('${mirror} for Mirror');
+    expect(bible).toContain("const trickster = LOOK_NEW ? 'a half-mask' : 'two serpents';");
+    expect(bible).toContain("const mirror = LOOK_NEW ? 'a hand-glass' : 'a shape and its reflection';");
+    const stones = read('src/art/stones.ts');
+    expect(stones).toMatch(/\* {3}Trickster {2}[^\n]*half-mask/);
+    expect(stones).toMatch(/\* {3}Mirror {5}a hand-glass/);
+  });
+
   it('the notes beside the drawings agree with the bible', () => {
     const stones = read('src/art/stones.ts');
     const sigils = read('src/art/sigils.ts');

@@ -67,6 +67,7 @@ import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import type { Manner } from './art/codex/frame';
 import { ODDITIES, oddityArt, type OddityId } from './art/oddities';
 import { CODEX_MARGINS, type MarginNote } from './lore';
+import { LOOK_NEW } from './look';
 
 installTextures();
 
@@ -134,13 +135,17 @@ function stones(): string {
     stoneSvg({ id: 'prism-3', color: 'prismatic', type: 'golden', enhancements: ['ruby'], intrinsic: 'stone' }),
   ].join('');
   const sigils = STONE_TYPES.map((type) => `<figure class="sigil-card">${sigilSvg(STONE_SIGILS[type])}<figcaption>${STONE_DEFS[type].name}</figcaption></figure>`).join('');
+  // The memo names the figure the stones above it show: in the new look the Trickster wears a
+  // half-mask and Mirror holds a hand-glass where the earlier look inlays their signs.
+  const trickster = LOOK_NEW ? 'a half-mask' : 'two serpents';
+  const mirror = LOOK_NEW ? 'a hand-glass' : 'a shape and its reflection';
   return `<div class="pair">
       <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Color is never the only clue.</p></div>
       <div class="felt"><div class="stones">${rich}</div><p class="memo">Inscriptions stack as sigils on the enamel. Growth cuts notches into the brass rim.</p></div>
     </div>
     <h3>Natures, inlaid in ivory</h3>
     <div class="felt innate-felt">${innate}</div>
-    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot for Gold, a pearl laid down in layers for the Pearl, a stepped flame for Ember, two serpents for the Trickster, a shape and its reflection for Mirror, a coronet for Crown, a dark recess for Void, two rings that cannot be parted for Eternal, a ghost with a second outline for the Phantom, a crescent for Moonstone and a dark disk in its corona for the Eclipse. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
+    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot for Gold, a pearl laid down in layers for the Pearl, a stepped flame for Ember, ${trickster} for the Trickster, ${mirror} for Mirror, a coronet for Crown, a dark recess for Void, two rings that cannot be parted for Eternal, a ghost with a second outline for the Phantom, a crescent for Moonstone and a dark disk in its corona for the Eclipse. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
     <div class="pair prism-pair">
       <div class="felt"><div class="stones">${prisms}</div></div>
       <p class="memo dark">A prismatic stone counts as every colour. Its body is a rounded triangle, a shape no single colour uses, so it reads without colour; the enamel is split three ways, oxblood, lapis and verdigris, with gilt in the seams.</p>

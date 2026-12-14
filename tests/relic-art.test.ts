@@ -9,7 +9,7 @@ const CUTS: StoneType[] = ['golden', 'ruby', 'sapphire', 'emerald', 'quartz', 'o
 
 describe('0.11 relic artwork', () => {
   it('every relic has its own drawing, and no two drawings are the same', () => {
-    // RELIC_ART is what relicMedallion draws: the medallions on the case, in the Workshop and in the bible.
+    // RELIC_ART is the drawing relicMedallion strokes inside a relic's medallion.
     expect(Object.keys(RELIC_ART).sort()).toEqual([...RELIC_IDS].sort());
     const seen = new Map<string, string>();
     for (const id of RELIC_IDS) {
