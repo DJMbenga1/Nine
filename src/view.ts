@@ -927,6 +927,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
+  const pressTold = swallowToldPress(root);
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null) ?? null;
   const hideTip = () => {
     tip.hidden = true;
@@ -982,6 +983,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
       showTip(press.host, press.x, press.y - 60);
       tipBy = 'touch';
+      pressTold();
       press = null;
     }, 420);
   });
@@ -1072,7 +1074,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       let any = false;
       page.querySelectorAll<HTMLElement>('.c-entry, .tradition, .codex-page > p').forEach((unit) => {
         const hit = query.length > 0 && (unit.textContent ?? '').toLowerCase().includes(query);
-        unit.classList.toggle('hit', hit);
+        unit.classList.toggle('found', hit);
         if (hit) {
           any = true;
           found += 1;
@@ -2308,10 +2310,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.innerHTML = Array.from({ length: total }, (_, i) => `<i class="peg" style="--i:${i}">${peg(i)}</i>`).join('');
     }
     host.querySelectorAll<HTMLElement>('.peg').forEach((node, i) => {
-      const spent = playing ? i >= next.actions : false;
-      if (spent && !node.classList.contains('spent')) restart(node, 'pull');
-      node.classList.toggle('spent', spent);
-      node.classList.toggle('last', playing && next.actions <= 3 && i < next.actions);
+      settlePeg(node, playing ? i >= next.actions : false, playing && next.actions <= 3 && i < next.actions);
     });
     const cogEl = root.querySelector('#cog') as HTMLElement | null;
     if (cogEl) cogEl.style.setProperty('--turn', `${Math.max(0, total - next.actions) * (360 / 14)}deg`);
@@ -2342,7 +2341,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       starter.hidden = !opening;
       starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${id === opening ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -2372,7 +2371,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const mark = next.relicMarks[id];
         chip.querySelector('.medal-mark')?.remove();
         if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
-        chip.setAttribute('aria-label', `${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${mark ? `. ${mark.note}` : ''}`);
+        chip.setAttribute('aria-label', medalLabel(id, id === next.startingRelic, mark?.note));
       });
     }
   }
@@ -2411,12 +2410,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (tray) fitTray(tray);
   });
 
-  /** The relic tray hangs below the board; on a short window it rises over the board's foot instead of leaving the screen. */
+  /**
+   * The relic tray hangs below the board; on a short window it rises over the board's foot instead of
+   * leaving the screen, but never over a point (trayFit). What still does not fit scrolls within the
+   * tray, unless the table scrolls with the page (a narrow window), where the page brings the rest into view.
+   */
   function fitTray(host: HTMLElement) {
     host.style.removeProperty('--tray-lift');
+    host.classList.remove('cramped');
     if (host.hidden) return;
-    const overflow = host.getBoundingClientRect().bottom - (window.innerHeight - 8);
-    if (overflow > 0) host.style.setProperty('--tray-lift', `${Math.ceil(overflow)}px`);
+    const box = host.getBoundingClientRect();
+    let foot = -Infinity;
+    root.querySelectorAll<HTMLElement>('.face > .seats > .seat').forEach((seat) => {
+      foot = Math.max(foot, seat.getBoundingClientRect().bottom);
+    });
+    const { lift, room } = trayFit(box.top, box.bottom, window.innerHeight - 8, foot + 4);
+    if (lift > 0) host.style.setProperty('--tray-lift', `${lift}px`);
+    const world = root.querySelector('#world') as HTMLElement | null;
+    if (room != null && world && getComputedStyle(world).overflowY === 'hidden') {
+      host.style.setProperty('--tray-room', `${room}px`);
+      host.classList.add('cramped');
+    }
   }
 
   function updateLines(next: Model) {
@@ -3441,6 +3455,68 @@ function restart(el: Element, className: string) {
   el.classList.remove(className);
   void (el as HTMLElement).offsetWidth;
   el.classList.add(className);
+}
+
+/**
+ * How far the relic tray rises (from its top and bottom as it hangs, the window's floor and the foot of
+ * the board's lowest point): by as much as it would leave the window, but never over a point, where it
+ * would take the clicks meant for the board. When that is not enough, `room` is the height it has left
+ * beneath the points, to scroll in.
+ */
+export function trayFit(top: number, bottom: number, floor: number, foot: number): { lift: number; room: number | null } {
+  const overflow = bottom - floor;
+  if (overflow <= 0) return { lift: 0, room: null };
+  const lift = Math.ceil(Math.max(0, Math.min(overflow, top - foot)));
+  return { lift, room: overflow - lift > 2 ? Math.floor(floor - (top - lift)) : null };
+}
+
+/**
+ * What a medallion on the rack is called. The starting relic says so whatever progress it reads out:
+ * on a short window the rack's label for it folds away, and this is then the rack's only word for it.
+ */
+export function medalLabel(id: RelicId, starting: boolean, note?: string): string {
+  return `${starting ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
+}
+
+/**
+ * One peg of the pegboard. A peg is pulled once, when its action is spent, and stays out; a peg
+ * that is not spent (a new Measure, the Workshop, an action given back) is back in its hole, so its
+ * pull is dropped with it: the pull holds the pin out of sight for as long as it stays.
+ */
+export function settlePeg(node: Element, spent: boolean, last: boolean) {
+  if (!spent) node.classList.remove('pull');
+  else if (!node.classList.contains('spent')) restart(node, 'pull');
+  node.classList.toggle('spent', spent);
+  node.classList.toggle('last', last);
+}
+
+/**
+ * A long press that has shown its tip has had its say: the click its release brings is not an
+ * order, so reading the Discard key's forecast never discards and reading a point never plays to it.
+ * The next press or key clears the mark, so a browser that ate that click itself leaves no dead tap
+ * behind. Returns what marks a press as told.
+ */
+export function swallowToldPress(root: EventTarget): () => void {
+  let told = false;
+  root.addEventListener('pointerdown', (event) => {
+    if ((event as PointerEvent).isPrimary) told = false;
+  }, true);
+  root.addEventListener('keydown', () => {
+    told = false;
+  }, true);
+  root.addEventListener('click', (event) => {
+    if (!told) return;
+    told = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  // Nor does the hold raise the browser's own menu over the tip.
+  root.addEventListener('contextmenu', (event) => {
+    if (told) event.preventDefault();
+  });
+  return () => {
+    told = true;
+  };
 }
 
 function readNumber(selector: string): number {
