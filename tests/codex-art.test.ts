@@ -93,3 +93,18 @@ describe('the record of an Attempt', () => {
     expect(codexArt('closing-lamp')).toContain('cx-flame-lamp');
   });
 });
+
+describe('the study\'s other pages', () => {
+  it('pictures Settings with its apparatus, the candle under the jar burning perfectly still', () => {
+    const art = CODEX_ART['head-settings'];
+    expect(art?.kind).toBe('head');
+    expect(codexArt('head-settings')).not.toContain('cx-flame');
+  });
+
+  it('pictures the opening where the story reaches the reader, with only his lamp alight', () => {
+    const svg = codexArt('head-arrival');
+    expect(CODEX_ART['head-arrival']?.kind).toBe('head');
+    expect(svg.match(/class="cx-flame/g)).toHaveLength(1);
+    expect(svg).toContain('THIS WAY UP');
+  });
+});

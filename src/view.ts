@@ -3915,13 +3915,17 @@ function wireTitle(screen: HTMLElement): void {
   });
 }
 
+/** The line of the opening the picture stands over: the last school's manuscripts arriving, with a board and a stair. */
+const OPENING_PICTURED = OPENING.findIndex((line) => line.startsWith('The last school has closed'));
+
 /** The opening pages, read once before the first Attempt and kept in the Codex after. */
 function openingMarkup(): string {
+  const arrival = LOOK_NEW ? codexArt('head-arrival', 'opening-picture') : '';
   return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">
     <p class="hand-eyebrow">For the new practitioner</p>
     <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
     <div class="opening-emblem">${emblem(6)}</div>
-    ${OPENING.map((line, i) => `<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('')}
+    ${OPENING.map((line, i) => `${i === OPENING_PICTURED ? arrival : ''}<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('')}
     <div class="menu">${keyButton('begin-studies', 'Prepare the board', 'gilt')}</div>
   </section></div>`;
 }
@@ -4188,6 +4192,7 @@ function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
+    ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;

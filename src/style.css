@@ -4043,6 +4043,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .page.single .opening-line.aside { font-family: var(--flavor); font-style: italic; color: var(--umber); }
 .page.single .opening-line.last { margin-bottom: 24px; }
 .opening .menu { justify-items: center; }
+/* Where the story reaches the reader: the crate at the foot of the stair, his lamp lit at the top. */
+.look-new .opening .opening-picture { display: block; width: min(100%, 560px); height: auto; margin: 10px auto 20px; overflow: visible; pointer-events: none; }
+.look-new .opening-picture .cx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: cx-flicker 2.8s steps(3) infinite alternate; }
+.look-new .opening-picture .cx-glow { animation: cx-glow 4s steps(4) infinite alternate; }
 
 .codex-contents ol { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .codex-link { padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--lapis); font-family: var(--display); font-size: 17px; letter-spacing: 0.03em; }
@@ -4117,6 +4121,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .toggle.on { background-color: var(--gilt); background-image: var(--tex-gilt); }
 .toggle:focus-visible, .codex-link:focus-visible, .setting input:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
 .settings .menu { margin-top: 22px; }
+/* The apparatus of the room, numbered as a maker numbers his plates, under the page's title. */
+.look-new .settings .settings-head { display: block; width: min(100%, 560px); height: auto; margin: -4px auto 6px; overflow: visible; pointer-events: none; }
 @media (max-width: 560px) {
   .setting { grid-template-columns: 1fr auto; }
   .setting input[type="range"] { grid-column: 1 / -1; grid-row: 2; }

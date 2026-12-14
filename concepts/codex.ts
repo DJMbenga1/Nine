@@ -21,12 +21,13 @@ import '../src/style.css';
 const ALL = [
   'head-opening', 'head-lineage', 'head-practice', 'head-stones', 'head-inscriptions', 'head-relics', 'head-boards', 'head-formations', 'head-omens',
   'emblem-philosophy', 'emblem-alchemy', 'emblem-spirit', 'slip-mill', 'slip-tenth-board', 'slip-three-views', 'closing-bell', 'closing-candle', 'closing-fires', 'closing-lamp',
+  'head-settings', 'head-arrival',
 ];
 const TITLES: Record<string, string> = {
   'head-opening': 'I. The Opening', 'head-lineage': 'II. The Lineage', 'head-practice': 'III. The Practice',
   'head-stones': 'VI. Stones and Their Natures', 'head-inscriptions': 'VII. Inscriptions, Engravings and Services',
   'head-relics': 'VIII. Relics', 'head-boards': 'IX. Boards and Devices', 'head-formations': 'X. Formations',
-  'head-omens': 'XI. Omens and Afflictions',
+  'head-omens': 'XI. Omens and Afflictions', 'head-settings': 'Settings', 'head-arrival': 'Ninefold',
 };
 const params = new URLSearchParams(location.search);
 const ids = params.get('ids')?.split(',') ?? ALL;

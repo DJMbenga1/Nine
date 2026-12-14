@@ -19,6 +19,8 @@ import { art as closingBell } from './closing-bell';
 import { art as closingCandle } from './closing-candle';
 import { art as closingFires } from './closing-fires';
 import { art as closingLamp } from './closing-lamp';
+import { art as headSettings } from './head-settings';
+import { art as headArrival } from './head-arrival';
 
 /** Every picture in the practitioner's books (the Codex, and the record of an Attempt), by name. One not yet drawn is null, and the Codex goes without it. */
 export const CODEX_ART = {
@@ -43,6 +45,10 @@ export const CODEX_ART = {
   /** The record of an Attempt that completed the Ninth: nine fires lit, and the lamp up the stair. */
   'closing-fires': closingFires,
   'closing-lamp': closingLamp,
+  /** The study's other pages: the apparatus of the room over Settings. */
+  'head-settings': headSettings,
+  /** The opening pages, where the story reaches the reader: the crate at the foot of the stair. */
+  'head-arrival': headArrival,
 } satisfies Record<string, CodexArt | null>;
 
 export type CodexArtId = keyof typeof CODEX_ART;
