@@ -246,12 +246,13 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   },
 
   // The Collector's Cabinet. An alchemist's specimen cabinet with a drawer for each nature of
-  // stone, every one labeled, even the empty ones. One is ajar, and the cat has got into it.
+  // stone, every one labeled, even the empty ones. One of the empty ones is ajar, and it is not
+  // empty: an octopus has moved in.
   'the-collector': (k) => {
     const side = 'M45 11.6L51 8.6V47L45 50Z';
     const front = box(13, 11.6, 45, 50);
     const ajar = 'M41.8 40.2L43.4 39.4V48.4L41.8 49.2Z';
-    const tail = 'M36.6 41C38.6 44.6 39.4 48.4 39.6 52C40 56 43.6 58.4 47.2 58.4C51 58.4 54.6 56 54.2 51.4L53.6 50.2C52.6 49.2 51.4 49.8 51.4 50.8C52 53.6 50.6 55.4 47.6 55.4C44.8 55.4 43.2 53.6 43 50.4C42.8 46.6 42.2 43 40.6 39.4Z';
+    const arm = 'M36.4 41.2C38.6 44.8 39.2 48.6 39.4 52.2C39.8 56.4 43.6 58.6 47.4 58.4C51.4 58.2 54.6 55.2 54.6 51.2C54.6 49.4 53.8 48.2 52.6 48.2C51.6 48.2 51.2 49.2 51.8 49.8C52.6 50.4 53 51 52.8 52.2C52.4 54.6 50.2 56.4 47.6 56.4C44.6 56.4 42.8 54 42.6 50.6C42.4 46.6 42 43 40.6 39.4Z';
     const drawers: string[] = [];
     [[13.2, 7.4, 4], [21.4, 8, 3], [30.2, 8.4, 3], [39.4, 9, 2]].forEach(([y, h, c]) => {
       const w = (29.6 - 0.8 * c) / c;
@@ -282,13 +283,12 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part('M12 50H46L52 47V50L46 53H12Z', INK.umber, 1.2),
       k.shade('M46 50L52 47V50L46 53Z', 90, 1, 0.7),
       k.part('M13.4 53H18.2V55.6C18.2 57.4 13.4 57.4 13.4 55.6ZM48.6 51H51.6V53.2C51.6 54.6 48.6 54.6 48.6 53.2Z', INK.umber, 1),
-      // The cat, who has filed itself under its own nature.
+      // The tenant, filed under no nature at all.
       k.odd(k.moves([
-        k.part(tail, INK.brass, 1.1),
-        k.shade(tail, 70, 1.3, 0.3),
-        k.line('M38.8 46.1Q41.1 46.1 42.5 45.2M39.5 50.8Q41.7 51.1 42.9 50.4M42 56.6Q43.6 55.9 44.1 54.2M48.5 58.4Q48.9 57.5 48.3 55.6', 1.1, INK.umber, 0.9),
-        k.tone('M54.2 51.4L53.6 50.2C52.6 49.2 51.4 49.8 51.4 50.8C51.6 52 51.5 53 51.3 53.4L54.1 53.8C54.3 53 54.3 52.2 54.2 51.4Z', INK.umber, 0.85),
-        k.glint('M38.6 43.4C39.6 46 40.2 49 40.6 53', 0.7),
+        k.part(arm, INK.oxblood, 1.1),
+        k.shade(arm, 70, 1.3, 0.3),
+        `<path d="${disc(41.8, 45.6, 0.75)}${disc(42.2, 48.8, 0.75)}${disc(42.9, 51.8, 0.7)}${disc(44.6, 54.4, 0.65)}${disc(47.6, 55.5, 0.6)}${disc(50.4, 54.6, 0.5)}${disc(51.9, 52.6, 0.42)}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="0.3"/>`,
+        k.glint('M38.4 43.6C39.4 46.2 40 49 40.4 53', 0.7),
       ].join(''), 38.6, 40.2)),
       k.pin(15.4, 9.8),
     ].join('');

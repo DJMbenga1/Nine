@@ -227,7 +227,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   },
 
   // The Silver Purse. A little purse netted in silver thread, hung on a chain to be carried to the
-  // night office, its clasp as easy as on the first day. Opened at last, it let out a moth.
+  // night office, its clasp as easy as on the first day. A small bell is tied to the clasp, so that
+  // it could not be opened during the office without the whole choir knowing.
   'the-silver-purse': (k) => {
     const body = 'M15 22.4 H45 C46.8 30 45.6 37.8 41.2 43.8 C37.8 48.4 33.6 51.4 30 53.8 C26.4 51.4 22.2 48.4 18.8 43.8 C14.4 37.8 13.2 30 15 22.4 Z';
     const chain = 'M28.6 9.6 L15.4 21.4 M31.4 9.6 L44.6 21.4';
@@ -249,18 +250,17 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       beads(`${disc(15, 22.6, 1.3)}${disc(45, 22.6, 1.3)}`),
       k.line('M30 53.8 V55.2 L28.2 58.2 M30 55.2 V58.8 M30 55.2 L31.8 58.2', 0.6),
       beads(disc(30, 55, 1)),
-      // The moth, making for the lamp.
-      k.odd([
-        k.fine(`<path d="${disc(24.6, 20.8, 0.4)}${disc(21.6, 18.4, 0.35)}${disc(18.6, 16.4, 0.3)}" fill="${INK.vellum}"/>`),
-        k.moves([
-          k.inlay('M11.6 10.7C8 9.7 4.7 11.9 5.2 14.1C6.9 15.7 10.6 14.2 12.6 12.4ZM12.6 10.1C13.6 6.5 17.1 4.7 18.8 6.3C19.3 8.5 16.2 11 13.6 11.8Z', INK.vellum, 0.6),
-          k.inlay('M12.5 12.2C10.8 13.7 9.5 16.3 10.7 17.2C12.3 16.7 13.3 14.5 13.3 13.2ZM13.5 11.6C15.6 10.9 18.5 11.1 18.7 12.6C17.5 13.7 15.1 13.5 13.9 12.8Z', INK.vellum, 0.5),
-          `<path d="${disc(8.3, 12.1, 0.8)}${disc(15.5, 7.9, 0.8)}" fill="${INK.umber}"/>`,
-          k.inlay('M11.3 9C12.7 9.4 14.8 13 14.5 14.5C13 14 10.9 10.4 11.3 9Z', INK.umber, 0.5),
-          k.line('M11.1 9.3C9.8 8.5 8.4 8.4 7.7 8.8M11.7 9C11.6 7.5 12.2 6.2 12.9 5.8', 0.45),
-        ].join(''), 12.8, 11.6),
-      ].join('')),
-      k.pin(37.4, 38.4),
+      // The bell on the clasp, which rings when it is opened.
+      k.odd(k.moves([
+        k.line('M30 27.2 V29', 0.7),
+        k.line('M28.9 30.2 C28.9 28.5 31.1 28.5 31.1 30.2', 0.8),
+        k.inlay('M26.6 32.6 C26.6 29.4 33.4 29.4 33.4 32.6 L34 35.8 C34.4 36.8 35.2 37.4 35.8 37.8 L24.2 37.8 C24.8 37.4 25.6 36.8 26 35.8 Z', INK.brass, 0.8),
+        k.shade('M30 30 C32 30 33.4 30.8 33.4 32.6 L34 35.8 C34.4 36.8 35.2 37.4 35.8 37.8 L30 37.8 Z', 110, 1.1, 0.5),
+        k.inlay('M24.2 37.8 L35.8 37.8 L35.5 38.9 L24.5 38.9 Z', INK.brass, 0.6),
+        k.glint('M27.7 32 L27.3 35.4', 0.7),
+        `<path d="${disc(30, 39.9, 1.1)}" fill="${INK.umber}"/>`,
+      ].join(''), 30, 28.6)),
+      k.pin(35.6, 45.4),
     ].join('');
   },
 

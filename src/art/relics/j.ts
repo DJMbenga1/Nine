@@ -410,8 +410,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     ].join('');
   },
 
-  // The Prodigy. The stone every other stone in the workroom is measured against, which its owner
-  // would not sell at any price: a plain wishing stone, kept under glass, and wearing first prize.
+  // The Prodigy. The stone every other stone in the workroom is measured against: a plain wishing
+  // stone under glass. Its owner would not sell it at any price, and its price tag says exactly that.
   'the-prodigy': (k) => {
     const base = 'M11.6 48.6 C11.6 46.2 20.8 44.4 32 44.4 C43.2 44.4 52.4 46.2 52.4 48.6 V52.8 C52.4 55.2 43.2 57 32 57 C20.8 57 11.6 55.2 11.6 52.8 Z';
     const dome = 'M15.4 47.2 V27 C15.4 16 22.8 9.6 32 9.6 C41.2 9.6 48.6 16 48.6 27 V47.2 C48.6 48.6 41.2 49.6 32 49.6 C22.8 49.6 15.4 48.6 15.4 47.2 Z';
@@ -428,19 +428,20 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.line('M19.8 40.4 C25.6 43.2 36.4 43.4 44.8 39.8', 1.5, INK.bone, 0.9),
       k.glint('M22.4 38.6 C23.4 36.4 26.6 35 30.8 34.6', 1.2),
       k.glint('M39.6 45.4 C41.4 44.8 43 43.6 43.8 42.2', 0.5),
-      k.odd([
-        k.inlay('M37 38 L36.2 45.4 L37.6 44.4 L38.8 45.8 L38.8 38.4 Z M39.2 38 L42 44.6 L42.4 43 L44 43.4 L40.8 37.4 Z', INK.lapis, 0.6),
-        k.inlay(disc(38.6, 34.8, 4.2), INK.lapis, 0.8),
-        k.line(spokes(38.6, 34.8, 2, 4), 0.4, INK.lacquer, 0.7),
-        k.inlay(disc(38.6, 34.8, 1.8), INK.gilt, 0.6),
-        k.glint('M37.4 34 C37.6 33.4 38 33.1 38.6 33', 0.5),
-      ].join('')),
       k.tone(dome, INK.bone, 0.14),
       k.tone(knob, INK.bone, 0.2),
       k.line('M15.6 47 C15.6 45.6 23 44.6 32 44.6 C41 44.6 48.4 45.6 48.4 47', 0.5, INK.bone, 0.4),
       k.glint('M18.6 44 V27.4 C18.6 20.4 21.6 15.4 26.4 12.8', 1.4),
       k.glint('M45.6 30 V43', 0.6),
       k.glint('M30.4 6.6 C30.6 5.8 31.2 5.4 31.8 5.4', 0.6),
+      // Its price.
+      k.odd(k.moves([
+        k.line('M33.8 7.4 C37 7.8 40.4 10.6 43.2 13.2', 0.45),
+        k.inlay('M41 12.6 L44 9.6 L53.6 10.4 L53.2 17.4 L43.6 16.8 Z', INK.bone, 0.7),
+        k.line('M44.6 15.8 L52.4 16.3', 0.35, INK.umber, 0.5),
+        `<path d="${disc(43.3, 13.2, 0.7)}" fill="${INK.lacquer}"/>`,
+        k.line('M45.6 13.4 C45.6 12 47.4 12 48.8 13.4 C50.2 14.8 52 14.8 52 13.4 C52 12 50.2 12 48.8 13.4 C47.4 14.8 45.6 14.8 45.6 13.4 Z', 0.65, INK.oxblood),
+      ].join(''), 43.3, 13.2)),
       k.pin(17.2, 52.2),
     ].join('');
   },
