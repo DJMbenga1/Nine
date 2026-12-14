@@ -206,7 +206,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'hall-of-mirrors',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the stones beside it in its mill, as well as its own. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, your weakest plain Stone becomes a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',

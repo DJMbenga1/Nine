@@ -225,7 +225,7 @@ describe('relic audit adjustments', () => {
     state.hand[0].baseValue = 45;
     const result = placeStone(state, 0, 2);
     const mirror = result.score?.mills[0].parts.find(part => part.stoneId === 'p1');
-    expect(mirror?.notes).toContain('Base 45');
+    expect(mirror?.notes).toContain('Base 45 (Dee\'s Black Mirror)');
     expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
     expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
     expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
