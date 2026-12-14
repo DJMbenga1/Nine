@@ -130,7 +130,18 @@ describe('Mirror audit fixes', () => {
         expect([...order].sort((a, b) => a - b), `${id} line ${millId}`).toEqual([...line].sort((a, b) => a - b));
         // The middle point of a straight line, and the corner of a crooked one, reads second.
         expect(order[1], `${id} line ${millId} [${line}] read [${order}]`).toBe(line[1]);
-        if (!isCrooked(bent, millId)) expect(order).toEqual(readingOrder(base.mills[millId], base.points));
+        if (isCrooked(bent, millId)) return;
+        // A straight line still reads left to right, top to bottom, or from the outside in (then top, then left).
+        expect(line).toEqual(base.mills[millId]);
+        const [first, , last] = order.map((pos) => bent.points[pos]);
+        const reach = (p: { x: number; y: number }) => (p.x - 50) ** 2 + (p.y - 50) ** 2;
+        const where = `${id} line ${millId} [${line}] read [${order}]`;
+        if (Math.abs(first.y - last.y) < 0.5) expect(first.x, where).toBeLessThan(last.x);
+        else if (Math.abs(first.x - last.x) < 0.5) expect(first.y, where).toBeLessThan(last.y);
+        else {
+          const outer = reach(first) - reach(last) || last.y - first.y || last.x - first.x;
+          expect(outer, where).toBeGreaterThan(0);
+        }
       });
     }
     const classic = withCrooked(boardOf('classic'));
