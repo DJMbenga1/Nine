@@ -551,7 +551,7 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
   seed: {
     id: 'seed',
     name: 'Seed',
-    effect: 'The first mill formed through this point gives the stone on this point +15 base value.',
+    effect: 'The first mill formed through this point while a stone stands on it gives that stone +15 base value. A ghost or a reflection is not a stone.',
     short: '+15 base',
   },
   current: {
