@@ -79,14 +79,15 @@ describe('K249: a failed fetch of the books\' pictures is let go, and tried agai
       await expect(fetchCodexArt()).resolves.toBeUndefined();
       expect(asked()).toBe(1);
 
-      // A moment later the connection is back: the Codex is opened, its places are kept, and it asks again.
+      // A moment later the connection is back: the Codex is opened, its places are kept, and opening it
+      // asks again by itself (the game fetches only once as it opens, so nothing else would).
       vi.setSystemTime(Date.now() + 10_001);
       const { document, nodes } = page(readyCodexArt('head-stones', 'cx-headpiece'), readyCodexArt('emblem-alchemy', 'cx-tradition'));
       vi.stubGlobal('document', document);
       expect(nodes[0]).toBe(mark);
-      await fetchCodexArt();
+      // The pictures are a large module to import: give them time on a busy machine.
+      await vi.waitFor(() => expect(codexArtArrived()).toBe(true), { timeout: 20_000, interval: 20 });
       expect(asked()).toBe(2);
-      expect(codexArtArrived()).toBe(true);
       // Each place is filled where it stands.
       expect(nodes[0]).toMatch(/^<svg class="cx-art [^"]*cx-headpiece" data-cx="head-stones"/);
       expect(nodes[1]).toMatch(/^<svg class="cx-art [^"]*cx-tradition" data-cx="emblem-alchemy"/);
@@ -98,7 +99,7 @@ describe('K249: a failed fetch of the books\' pictures is let go, and tried agai
       expect(asked()).toBe(2);
     });
     expect(rejections).toEqual([]);
-  });
+  }, 30_000);
 });
 
 describe('K251: a failed fetch of the relics\' drawings is let go, and tried again', () => {
@@ -148,6 +149,13 @@ describe('K251: a failed fetch of the relics\' drawings is let go, and tried aga
       expect(asked()).toBe(2);
     });
     expect(rejections).toEqual([]);
+  });
+
+  it('asks again on a later paint of the game while the medallions stand in', () => {
+    // The game fetches the drawings once as it opens; only paint asks again, so the hook must be there.
+    const paint = read('src/main.ts').match(/\nfunction paint\(\) \{[\s\S]*?\n\}\n/)?.[0] ?? '';
+    expect(paint).toContain('view.paint(');
+    expect(paint).toMatch(/if \(LOOK_NEW && relicBookFailed\(\)\) void fetchRelicArt\(\);/);
   });
 
   it('draws the medallions without the stand-in mark in the old look, which never fetches', async () => {
