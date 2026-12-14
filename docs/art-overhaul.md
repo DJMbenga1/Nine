@@ -83,7 +83,7 @@ The new art is a lot of authored SVG, so most of it follows the game rather than
 | the relics' drawings | 339 kB | 114 kB |
 | the books' pictures | 153 kB | 57 kB |
 
-The Omens' plates are engraved ahead of time, one at a time when the page has a moment, for the Omens that are coming, so an Omen's page does not stop to engrave its plate. Until the plates arrive an Omen shows its sign, and a page opened without them is set again when they come; a fetch that fails is tried again later. Until the relics' drawings or the books' pictures arrive, each one's place is kept and filled where it stands; if the relics' drawings cannot be fetched at all, the old medallions stand in.
+The Omens' plates are engraved ahead of time, one at a time when the page has a moment, for the Omens that are coming, so an Omen's page does not stop to engrave its plate. Until the plates arrive an Omen shows its sign, and a page opened without them is set again when they come; a fetch that fails is tried again later. Until the relics' drawings or the books' pictures arrive, each one's place is kept and filled where it stands; while the relics' drawings cannot be fetched, the old medallions stand in. A failed fetch of either is tried again later too (the relics' on a later paint, the books' when a book is next opened), and what is on the page takes them in where it stands when they come.
 
 ## What a human illustrator would still improve
 

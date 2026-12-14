@@ -347,12 +347,14 @@ function mount(rarity: Rarity): string {
 export function relicMedallion(id: RelicId, seed = 0): string {
   // The new look draws each relic as the object it is; the medallion stays for the old look. The
   // drawings follow the game in a chunk of their own (relics/shelf.ts): until they arrive an empty
-  // mark keeps the relic's place, and fetchRelicArt fills it where it stands. Should they never
-  // arrive, the medallion stands in.
+  // mark keeps the relic's place, and fetchRelicArt fills it where it stands. Should they fail to
+  // arrive, the medallion stands in, marked so that it gives way to the object if a later fetch brings it.
+  let standIn = '';
   if (LOOK_NEW) {
     const drawings = relicBook();
     if (drawings?.hasRelicObject(id)) return drawings.relicObject(id, seed);
     if (!drawings && !relicBookFailed()) return `<i data-relic-wait="${id}" data-relic-seed="${seed}" hidden></i>`;
+    if (!drawings) standIn = ` data-relic-stand="${id}" data-relic-seed="${seed}"`;
   }
   const rarity = RELIC_DEFS[id].rarity;
   const scale = rarity === 'legendary' ? .81 : .9;
@@ -361,7 +363,7 @@ export function relicMedallion(id: RelicId, seed = 0): string {
     : id === 'jade-seal' || id === 'emerald-ledger' ? '#a0f1a7' : settings[rarity].ink;
   const illustration = RELIC_ART[id];
   const offset = (rand(hash(id) + seed)() * .25 + .75).toFixed(2);
-  return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true">
+  return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true"${standIn}>
     ${mount(rarity)}
     <g transform="translate(16 16) scale(${scale}) translate(-12 -12)" stroke-linejoin="round" stroke-linecap="round">
       <g transform="translate(0 ${offset})" stroke="#150f13" stroke-width="2.45" fill="none" opacity=".75">${illustration}</g>
@@ -370,12 +372,16 @@ export function relicMedallion(id: RelicId, seed = 0): string {
   </svg>`;
 }
 
-/** Fetches the relics' drawings, and fills in any place kept for one on the page. */
+/**
+ * Fetches the relics' drawings, and fills in any place kept for one on the page. Once they come, the
+ * medallions that stood in for them while a fetch had failed give way to them where they stand.
+ */
 export function fetchRelicArt(): Promise<void> {
-  return fetchRelicBook().then(() => {
+  return fetchRelicBook().then((drawings) => {
     if (typeof document === 'undefined') return;
-    for (const mark of document.querySelectorAll<HTMLElement>('[data-relic-wait]')) {
-      mark.outerHTML = relicMedallion(mark.dataset.relicWait as RelicId, Number(mark.dataset.relicSeed) || 0);
+    for (const mark of document.querySelectorAll<HTMLElement | SVGElement>(drawings ? '[data-relic-wait], [data-relic-stand]' : '[data-relic-wait]')) {
+      const id = (mark.dataset.relicWait ?? mark.dataset.relicStand) as RelicId;
+      mark.outerHTML = relicMedallion(id, Number(mark.dataset.relicSeed) || 0);
     }
   });
 }

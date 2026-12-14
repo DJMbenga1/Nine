@@ -27,12 +27,16 @@ import './workshop.css';
 import { INK, coinStack, cushion, grabHand, installTextures, pouch, punchDie, relicMedallion, serviceTicket, stencilPlate, stoneSvg, trader } from '../src/art';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from '../src/art/rough';
 import { rarityMark } from '../src/art/sigils';
+import * as relicDrawings from '../src/art/relics';
+import { layInRelicBook } from '../src/art/relics/shelf';
 import { ENGRAVING_DEFS, PRICES, RELIC_DEFS, SERVICE_DEFS, STONE_DEFS, relicPrice } from '../src/game/defs';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
 import type { IntrinsicId, Rarity, RelicId } from '../src/game/types';
 import { kindIcon } from '../src/omenview';
 
 installTextures();
+// The game fetches the relics' drawings after it opens; these concepts lay them in before any ware is drawn.
+layInRelicBook(relicDrawings);
 
 interface Ware {
   kind: string;

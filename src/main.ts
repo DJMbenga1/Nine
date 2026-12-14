@@ -14,6 +14,7 @@ import { LOOK_NEW } from './look';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
 import { fetchRelicArt } from './art/sigils';
+import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
@@ -2625,6 +2626,9 @@ function paint() {
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   view.paint(present());
+  // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
+  // again (the shelf waits a little between asks); when they come they take the medallions' places.
+  if (LOOK_NEW && relicBookFailed()) void fetchRelicArt();
   followMusic();
 }
 

@@ -8,6 +8,8 @@ import { denScene, trader } from '../../src/art/den';
 import { LAB } from '../../src/art/lab';
 import { stoneSvg } from '../../src/art/stones';
 import { relicMedallion } from '../../src/art/sigils';
+import * as relicDrawings from '../../src/art/relics';
+import { layInRelicBook } from '../../src/art/relics/shelf';
 import { wordmark } from '../../src/art/lettering';
 import { texture } from '../../src/art/textures';
 import { hatch, rand, roughCircle, roughLine, roughPoly } from '../../src/art/rough';
@@ -119,6 +121,8 @@ const star = (s: number) => {
 };
 
 type Ware = { svg: string; x: number; y: number; size: number; delay: number; dir: number };
+// The game fetches the relics' drawings after it opens; the film lays them in before its wares are drawn.
+layInRelicBook(relicDrawings);
 const WARES: Ware[] = [
   { svg: stoneSvg({ color: 'prismatic', type: 'ordinary', intrinsic: 'crown', rarity: 'legendary', id: 'film-prism' }), x: 800, y: 548, size: 136, delay: 0.0, dir: 1 },
   { svg: stoneSvg({ color: 'red', type: 'ordinary', intrinsic: 'ruby', id: 'film-red' }), x: 600, y: 512, size: 96, delay: 0.05, dir: -1 },
