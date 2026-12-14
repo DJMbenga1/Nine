@@ -627,7 +627,10 @@ export interface RoundMemory {
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
   transmute?: TransmuteOffer[];
-  /** Stones The Great Work changed this Measure, with the color each returns to. */
+  /**
+   * Stones The Great Work changed this Measure, with the color each returns to. A stone given a new
+   * color for good since (turned prismatic, or dyed by The Painter) is dropped, and keeps that color.
+   */
   transmuted?: { id: string; color: Color }[];
   /** Moonstone: the charges each Moonstone has gathered this Measure, by stone id. At most 2 each. */
   moon?: Record<string, number>;

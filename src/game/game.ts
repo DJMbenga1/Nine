@@ -692,7 +692,8 @@ export function temporaryWilds(state: GameState, board: readonly (Stone | null)[
  *      it ends, the Prism's and the Brush's alike.
  *   5. The replacement takes the same hand slot.
  *   6. The discarded stone's relics: The Pawnbroker.
- *   7. The replacement's relics: The Inkwell (+2 base, permanent), The Limner's Brush (wild for now).
+ *   7. The replacement's relics: The Inkwell (+2 base, permanent), The Limner's Brush (wild for now,
+ *      unless it is wild already by its own nature or The Veil of Isis).
  *   8. Colors and refunds: The Kaleidoscope, once.
  *   9. Money is paid.
  *  10. Tenure ticks and the Measure settles (`steps` + 1: Instability turns), free discards included.
@@ -779,6 +780,8 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   }
   if (relics.includes('painter') && history.length === 1 && discarded.color !== 'prismatic' && replacement.color !== 'prismatic') {
     replacement = { ...replacement, color: discarded.color };
+    // A dye is for good: a stone The Great Work turned this Measure no longer goes back to its own color.
+    if (memory.transmuted) memory.transmuted = memory.transmuted.filter((entry) => entry.id !== replacement.id);
     triggered.push('painter');
   }
   const pawned = memory.pawned ?? 0;
@@ -803,7 +806,9 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     triggered.push('the-inkwell');
   }
   let wild = false;
-  if (hasRelic(relics, 'the-limners-brush') && !isWildStone(replacement, false, false, !rules.inscriptions)) {
+  // A stone of The Veil of Isis's color is wild already, as a prismatic one is: the Brush adds nothing.
+  const veiled = relics.includes('colorblind') && !!memory.wildColor && replacement.color === memory.wildColor;
+  if (hasRelic(relics, 'the-limners-brush') && !veiled && !isWildStone(replacement, false, false, !rules.inscriptions)) {
     memory.brushed = [...memory.brushed, replacement.id];
     wild = true;
     triggered.push('the-limners-brush');
@@ -1237,7 +1242,9 @@ function bringNature(state: GameState, id: RelicId): GameState {
       .filter((stone) => stone.color !== 'prismatic')
       .sort((a, b) => a.baseValue - b.baseValue || a.id.localeCompare(b.id))[0];
     if (!plain) return state;
-    return remap(state, (stone) => (stone.id === plain.id ? { ...stone, color: 'prismatic' } : stone));
+    // For good: a stone The Great Work turned this Measure no longer goes back to its own color.
+    const transmuted = state.memory.transmuted?.filter((entry) => entry.id !== plain.id);
+    return remap(state, (stone) => (stone.id === plain.id ? { ...stone, color: 'prismatic' } : stone), transmuted ? { memory: { ...state.memory, transmuted } } : {});
   }
   const gifts: Partial<Record<RelicId, Stone['intrinsic']>> = {
     timekeeper: 'eternal', bellows: 'ember', 'the-last-word': 'eternal', 'hall-of-mirrors': 'mirror',
@@ -2270,8 +2277,9 @@ function commit(
     memory = { ...memory, accompanist: true };
     accompanied = true;
   }
-  // A stone the Brush made wild stays wild for its own placement's scoring, and no longer.
-  if (placed && memory.brushed?.includes(motion.stoneId)) {
+  // A stone the Brush made wild stays wild for its own placement's scoring, and no longer. One given
+  // up at The Sacrificial Altar goes to the pile, and its wildness ends there as a discard's does.
+  if ((placed || motion.kind === 'altar') && memory.brushed?.includes(motion.stoneId)) {
     memory = { ...memory, brushed: memory.brushed.filter((id) => id !== motion.stoneId) };
   }
   let next: GameState = {
@@ -3097,7 +3105,8 @@ function settleInstrument(
   let refunded = false;
   const rules = suppressionOfState(state);
   const mode = rules.instrument;
-  if (motion.kind === 'place' || motion.kind === 'discard' || motion.kind === 'exchange') {
+  // A grant ends when its stone leaves the hand: played, discarded, or given up at The Sacrificial Altar.
+  if (motion.kind === 'place' || motion.kind === 'discard' || motion.kind === 'exchange' || motion.kind === 'altar') {
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
@@ -3116,8 +3125,12 @@ function settleInstrument(
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
   if (state.instrumentId === 'prism' && score.mills.length > 0) {
-    const brushed = hasRelic(activeRelics(state), 'the-limners-brush') ? state.memory.brushed ?? [] : [];
-    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions, brushed);
+    const relics = activeRelics(state);
+    const brushed = hasRelic(relics, 'the-limners-brush') ? state.memory.brushed ?? [] : [];
+    // The Veil of Isis is read on the hand after the action, so a stone just drawn counts too.
+    const veil = relics.includes('colorblind') ? state.memory.wildColor : undefined;
+    const veiled = veil ? hand.filter((stone) => stone.color === veil).map((stone) => stone.id) : [];
+    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions, [...brushed, ...veiled]);
     rng = granted.rng;
     instrument.wilds = granted.wilds;
   }
@@ -3133,12 +3146,15 @@ function settleInstrument(
   return { rng, instrument, actions, refunded };
 }
 
-/** The Prism's grants. A stone already wild by the Brush is passed over, so no grant is spent twice. */
-function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean, brushed: readonly string[] = []) {
+/**
+ * The Prism's grants. A stone already wild by the Brush or The Veil of Isis is passed over, so no
+ * grant is spent twice.
+ */
+function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], attempts: number, inscriptions: boolean, alreadyWild: readonly string[] = []) {
   let current = rng;
   const held = [...wilds];
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id) || brushed.includes(stone.id), inscriptions));
+    const eligible = hand.filter((stone) => !isWildStone(stone, false, held.includes(stone.id) || alreadyWild.includes(stone.id), inscriptions));
     if (eligible.length === 0) break;
     const drawn = nextInt(current, eligible.length);
     current = drawn.rng;
