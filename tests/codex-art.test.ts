@@ -92,6 +92,14 @@ describe('the record of an Attempt', () => {
     expect(codexArt('closing-fires').match(/class="cx-flame/g)).toHaveLength(9);
     expect(codexArt('closing-lamp')).toContain('cx-flame-lamp');
   });
+
+  it('stacks the three stones of the last mill in one color, as every mill is', () => {
+    // The stones are the picture's only washes laid at 0.62.
+    const washes = [...codexArt('closing-candle').matchAll(/fill="(#[0-9a-f]{6})" opacity="0.62"/gi)].map((match) => match[1].toLowerCase());
+    expect(washes).toHaveLength(3);
+    expect(new Set(washes).size).toBe(1);
+    expect([PIGMENT.oxblood, PIGMENT.lapis, PIGMENT.verdigris].map((c) => c.toLowerCase())).toContain(washes[0]);
+  });
 });
 
 describe('the study\'s other pages', () => {
