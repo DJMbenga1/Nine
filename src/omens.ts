@@ -312,13 +312,19 @@ export function engravingNote(measure: MeasureChallenge | null | undefined): str
  * owned. Owned mastery and breakthroughs are never lost, and practice is still earned.
  */
 export function masteryNote(measure: MeasureChallenge | null | undefined, level: number, breakthrough = 1): string | null {
-  const owned = `Your mastery: level ${roman(level)}${breakthrough > 1 ? `, breakthrough ×${breakthrough}` : ''}.`;
+  const effect = masteryEffect(measure, level, breakthrough);
+  return effect ? `${effect} Your mastery: level ${roman(level)}${breakthrough > 1 ? `, breakthrough ×${breakthrough}` : ''}. Practice is still earned.` : null;
+}
+
+/**
+ * What an Omen does to mastery at this level and breakthrough, without the level owned: the first
+ * sentence of `masteryNote`. The engraved Ledger says it once for the whole leaf, with the highest of each.
+ */
+export function masteryEffect(measure: MeasureChallenge | null | undefined, level: number, breakthrough = 1): string | null {
   const forgotten = culprit(measure, (rules) => rules.formations === 'forgotten');
-  if (forgotten) return `No formation bonus${breakthrough > 1 ? ' or breakthrough' : ''} during ${during(forgotten)}. ${owned} Practice is still earned.`;
+  if (forgotten) return `No formation bonus${breakthrough > 1 ? ' or breakthrough' : ''} during ${during(forgotten)}.`;
   const false1 = culprit(measure, (rules) => rules.formations === 'level-one');
-  if (false1 && (level > 1 || breakthrough > 1)) {
-    return `Effective mastery: level I${breakthrough > 1 ? ', no breakthrough,' : ''} during ${during(false1)}. ${owned} Practice is still earned.`;
-  }
+  if (false1 && (level > 1 || breakthrough > 1)) return `Effective mastery: level I${breakthrough > 1 ? ', no breakthrough,' : ''} during ${during(false1)}.`;
   return null;
 }
 
