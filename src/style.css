@@ -1526,13 +1526,18 @@ svg.tally { height: 20px; }
 .entry-text p.foremost-note { margin-top: 0; font-size: 17px; color: var(--brass, var(--umber)); transform: rotate(-1.5deg); }
 .tip b.inline { display: inline; font-size: inherit; }
 
+/*
+ * A ribbon is as long as its words and no shorter than its place asks; the words stand clear of the
+ * notch cut into its foot (the last sixth), whichever face they are set in. A longer one hangs lower,
+ * never higher over the page.
+ */
 .ribbon {
   position: absolute;
   right: 54px;
-  bottom: -26px;
+  top: calc(100% - 70px);
   width: 30px;
-  height: 96px;
-  padding: 0;
+  min-height: 96px;
+  padding: 6px 0 22px;
   border: 0;
   background: var(--oxblood);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
@@ -1540,6 +1545,7 @@ svg.tally { height: 20px; }
   font-family: var(--hand);
   font-size: 15px;
   line-height: 0.9;
+  white-space: nowrap;
   writing-mode: vertical-rl;
 }
 .ribbon:hover { background: #a33a2e; }
@@ -2939,7 +2945,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .reckon-kept i, .reckon-purse span { font-style: normal; color: var(--umber); }
 .reckon-purse b { font-family: var(--figure); color: var(--lacquer); }
 .reckon-foot { margin: 16px 0 0; font-style: italic; font-size: 14px; color: var(--umber); }
-.reckon-sheet .ribbon { top: 0; bottom: auto; right: 26px; height: 86px; }
+.reckon-sheet .ribbon { top: 0; bottom: auto; right: 26px; min-height: 86px; }
 
 /*
  * The record of a kept Measure, over the board it was kept on. Open, the board under it lies beneath one
@@ -3841,9 +3847,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 /* While finding: only what holds the words, and the page titles above them. */
 .codex.searching .codex-page:not(.has-hit) { display: none; }
-.codex.searching .codex-page > :not(h3):not(.hit):not(.c-entries):not(.traditions) { display: none; }
-.codex.searching .c-entry:not(.hit), .codex.searching .tradition:not(.hit) { display: none; }
-.codex.searching .c-entries:not(:has(.hit)), .codex.searching .traditions:not(:has(.hit)) { display: none; }
+.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions) { display: none; }
+.codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found) { display: none; }
+.codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)) { display: none; }
 .c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
 .c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
 .c-art { width: 58px; height: 58px; display: grid; place-items: center; }
@@ -4248,7 +4254,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* The relics hang on a stand: a board with a brass hook for each, whether a relic hangs there yet or not. */
 @media (min-width: 1061px) {
   .look-new .flank.right .relic-rack { flex: 0 1 auto; }
-  .look-new .flank.right .medals { flex: 0 1 auto; height: auto; }
+  .look-new .flank.right .medals { flex: 0 1 auto; height: auto; min-height: 0; }
 }
 .look-new .medals {
   padding: 12px 12px 10px;
@@ -4366,6 +4372,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 @media (min-width: 1061px) and (max-height: 820px) {
   .look-new .works { row-gap: 8px; }
   .look-new .well { padding: 8px; gap: 8px; }
+  /*
+   * The relics keep their compartment to themselves: the starting relic is still ringed on the rack and
+   * named in the case, and a rack too full to hang in it scrolls with its bar, its name the key to the case.
+   */
+  .look-new #rack-starter, .look-new .flank.right .rack-more { display: none; }
   .look-new .well-means { flex-direction: row; justify-content: space-around; }
   .look-new .well-means .coin-pile { width: 30px; height: 48px; }
   .look-new .measure-disc { width: 100px; }
@@ -4649,6 +4660,12 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px color-mix(in srgb, var(--brass, #b08a4a) 60%, transparent);
 }
 .relic-tray[hidden] { display: none; }
+/*
+ * Too tall for the room beneath the board's points (fitTray), the tray keeps clear of them and scrolls,
+ * and what this moment asks for (its words and its choices) comes before the keys that always stand.
+ */
+.relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+.relic-tray.cramped > .tray-row:not(.choices) { order: 1; }
 .relic-tray .tray-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .relic-tray .key, .den-relic .key { font-size: 13px; padding: 6px 12px 5px; }
 .relic-tray .key.on, .den-relic .key.on { background-color: var(--gilt); background-image: var(--tex-gilt); box-shadow: 0 0 0 2px var(--oxblood) inset; }
