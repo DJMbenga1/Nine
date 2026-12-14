@@ -97,7 +97,11 @@ describe('the README states the balance as the presets have it (K146, K147, K148
     // Every discard relic that could open an Attempt is quiet, so the README may name them together.
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toEqual(expect.arrayContaining(discard));
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toHaveLength(discard.length);
-    expect(number(row.match(/the (\S+) discard relics/)?.[1] ?? '')).toBe(discard.length);
+    // There are more discard relics than eight: the README names the uncommon and rare ones, which are exactly these.
+    const middling = DISCARD_RELICS.filter((id) => RELIC_DEFS[id].rarity === 'uncommon' || RELIC_DEFS[id].rarity === 'rare');
+    expect(DISCARD_RELICS.length).toBeGreaterThan(discard.length);
+    expect(sorted(middling)).toEqual(sorted(discard));
+    expect(number(row.match(/the (\S+) uncommon and rare discard relics/)?.[1] ?? '')).toBe(discard.length);
     const list = row.match(/`quietKeepsakes`: ([^)]*)\)/)?.[1] ?? '';
     for (const id of quiet.filter((relic) => !discard.includes(relic))) expect(list).toContain(RELIC_DEFS[id].name);
     // The keepsake paragraph says the same of the default balance, and what is left in the pool.
