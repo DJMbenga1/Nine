@@ -126,6 +126,8 @@ if (balanceChoice && !useBalance(balanceChoice)) {
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
 let playlog = createPlaylog();
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
+/** Which closing record the notes were copied on: going Beyond the Ninth leads on to another. */
+let playlogRecord = 0;
 
 interface Session {
   screen: Model['screen'];
@@ -924,8 +926,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const text = playlogText(playlog, { board: boardOf(game.boardId).name, instrument: INSTRUMENT_DEFS[game.instrumentId].name });
     console.info(text);
     const owner = attempt;
+    const record = playlogRecord;
     const done = (state: 'copied' | 'failed') => {
-      if (owner !== attempt) return;
+      if (owner !== attempt || record !== playlogRecord) return;
       playlogCopied = state;
       paint();
     };
@@ -935,6 +938,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
+    // The next closing record has later Measures in its notes, not yet copied.
+    playlogRecord++;
+    playlogCopied = 'ready';
     sound.beyond();
     session.screen = 'play';
     session.shownScore = session.game.scoreExact || String(session.game.score);
@@ -2868,6 +2874,7 @@ function present(): Model {
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
+    swaps: swapTargets(game, legal),
     blocked,
     entryNote: entryNoteOf(blocked),
     scoring: scoringTargets(game, playingNow, legal),
@@ -3238,6 +3245,16 @@ function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (session.selectedHand != null) return placementTargets(game, session.selectedHand);
   if (session.selectedPos != null) return moveTargets(game, session.selectedPos);
   return [];
+}
+
+/**
+ * The occupied points among the targets: a Trickster's swaps. Only while the targets are the selected
+ * board stone's own moves; a relic key's targets (The Retort, The Procession) are stones too.
+ */
+function swapTargets(game: GameState | null, legal: number[]): number[] {
+  const mode = session.relicMode?.kind;
+  if (!game || session.selectedPos == null || session.selectedHand != null || mode === 'retort' || mode === 'procession') return [];
+  return legal.filter((pos) => game.board[pos] != null);
 }
 
 function previewOf(game: GameState | null, playingNow: boolean, legal: number[]) {
