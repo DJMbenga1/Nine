@@ -11,7 +11,7 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
-import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
+import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
@@ -336,6 +336,7 @@ const music = createMusic(() => session.muted);
 // The practitioner's settings apply before anything is drawn or heard.
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
+setEffectsMuted(session.muted);
 music.volume(session.settings.music);
 /** A touch of the page: the sounds may begin, and the music with them. */
 function rouse() {
@@ -395,6 +396,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
+    // Off hushes the effects already under way too, as it puts the music away.
+    setEffectsMuted(session.muted);
     if (!session.muted) {
       rouse();
       sound.flick();
