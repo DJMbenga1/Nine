@@ -18,6 +18,7 @@ import {
 import {
   BASE_VALUE,
   LAPIDARY_GROWTH,
+  WHETSTONE_GROWTH,
   ENGRAVING_DEFS,
   ENGRAVING_IDS,
   FORMATION_IDS,
@@ -690,17 +691,19 @@ export function temporaryWilds(state: GameState, board: readonly (Stone | null)[
  *   3. The cost: one action, or none for The Reed Basket's first discard of the Measure.
  *   4. The stone joins the discard pile and the Measure's discard history. Any temporary wildness on
  *      it ends, the Prism's and the Brush's alike.
- *   5. The replacement takes the same hand slot.
- *   6. The discarded stone's relics: The Pawnbroker.
- *   7. The replacement's relics: The Inkwell (+2 base, permanent), The Limner's Brush (wild for now,
- *      unless it is wild already by its own nature or The Veil of Isis).
+ *   5. The replacement takes the same hand slot, once its own relics (step 7) have acted on it.
+ *   6. The discarded stone's relics: Fool's Gold, The Scavenger, Glass House, The Tinker's Filings,
+ *      The Painter (dyes the replacement on the Measure's first discard), The Pawnbroker.
+ *   7. The replacement's relics: Foundling (+12 base, the Measure's first discard), The Inkwell
+ *      (+5 base, permanent), The Limner's Brush (wild for now, unless it is wild already by its own
+ *      nature or The Veil of Isis).
  *   8. Colors and refunds: The Kaleidoscope, once.
  *   9. Money is paid.
  *  10. Tenure ticks and the Measure settles (`steps` + 1: Instability turns), free discards included.
  *  11. The bag is replenished: The Phoenix (`afterDraw`).
  *  12. The Measure is kept or lost (`conclude`), after every refund.
  *
- * Nothing here can loop: The Reed Basket, The Kaleidoscope and The Phoenix fire once a Measure, The
+ * Nothing here can loop: The Reed Basket, The Kaleidoscope and The Phoenix fire once a Measure,
  * The Pawnbroker pays at most $4 a Measure, and every discard still needs an action left.
  */
 export function discardStone(state: GameState, handIndex: number, options: DiscardOptions = {}): ActionResult {
@@ -793,7 +796,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     triggered.push('the-pawnbroker');
   }
 
-  // 7. The replacement: The Inkwell, then The Limner's Brush.
+  // 7. The replacement: Foundling, then The Inkwell, then The Limner's Brush.
   const growth: ActionScore['rubyGains'] = [];
   if (relics.includes('foundling') && history.length === 1) {
     replacement = { ...replacement, baseValue: replacement.baseValue + 12 };
@@ -932,7 +935,7 @@ export function buyStock(state: GameState, offerIndex: number): ActionResult {
   const stone = inherit(state, {
     ...offer.stone,
     id: minted.id,
-    baseValue: offer.stone.baseValue + (state.relics.includes('whetstone') ? 8 : 0),
+    baseValue: offer.stone.baseValue + (state.relics.includes('whetstone') ? WHETSTONE_GROWTH : 0),
     enhancements: offer.stone.enhancements ? [...offer.stone.enhancements] : undefined,
   });
   return {
@@ -1053,6 +1056,24 @@ export function crucibleTargets(state: GameState, culledId: string, inscription:
   const culled = allStones(state).find((stone) => stone.id === culledId);
   if (!culled || !enhancementsOf(culled).includes(inscription)) return [];
   return allStones(state).filter((stone) => stone.id !== culledId && !hasEnhancement(stone, inscription)).map((stone) => stone.id);
+}
+
+/**
+ * The Copper Alembic's choice on the cull tray after a press. An inscription pressed becomes the one to
+ * move, and the heir already chosen stays only while it can still take it, so the tray never promises a
+ * transfer `buyService` would refuse. A stone pressed becomes the heir, or, pressed again, lets it go.
+ */
+export function chooseCrucible(
+  state: GameState,
+  culledId: string | null,
+  choice: { inscription: StoneType | null; to: string | null },
+  kind: 'type' | 'heir',
+  value: string,
+): { inscription: StoneType | null; to: string | null } {
+  if (kind === 'heir') return { ...choice, to: choice.to === value ? null : value };
+  const inscription = value as StoneType;
+  const keeps = !!choice.to && !!culledId && crucibleTargets(state, culledId, inscription).includes(choice.to);
+  return { inscription, to: keeps ? choice.to : null };
 }
 
 export function buyService(state: GameState, offerIndex: number, stoneId: string | null, color: Color | null, crucible?: CrucibleTransfer): ActionResult {
