@@ -1,3 +1,309 @@
-/* The engraved edition: the opening, the page after the Ninth and the question before leaving, as plates. See ./index.css. */
+/*
+ * The engraved edition: the opening, the page after the Ninth and the question before leaving, as plates.
+ * See ./index.css, and src/art/engraved/plates/pages.ts for the leaves and where `PAGES` puts their parts.
+ *
+ * The opening is the book's frontispiece with its title page facing: the leaf draws the frontispiece, its
+ * tissue, the gutter and the title page's rules; the running head, the title, the lines, the device and
+ * the key are set here, on the right page. The page after the Ninth is plate IX: its figure is drawn,
+ * and its type is set on the left of it. The question before leaving is a small leaf laid over plate II,
+ * as the bag opened is. Every part's place is in the plate's units (--pu), and a line's place is given
+ * by its baseline: with a line as high as 0, a face's top lies K x size above it (K is 0.27 for IM Fell,
+ * 0.35 for EB Garamond).
+ *
+ * A window too narrow or too tall for the leaf to be read sets the pages as they were, without the leaves.
+ */
 @supports (--engraved: 1) {
+  :root.edition-engraved #app:has(.screen.desk > .page.single.opening:not(.beyond-page)) { --plate-no: "Frontispiece."; }
+  :root.edition-engraved #app:has(.screen.desk > .page.single.beyond-page) { --plate-no: "Pl. IX."; }
+
+  /* Off the sheet the leaves are not shown. */
+  :root.edition-engraved :is(.opening-leaf, .beyond-leaf, .leave-leaf) { display: none; }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved {
+      --pu: calc(min(100vw, 160vh) / 480);
+      --f-fell: 'IM Fell English', serif;
+      --f-sc: 'IM Fell English SC', serif;
+      --f-gar: 'EB Garamond', serif;
+      --f-bod: 'Bodoni Moda', serif;
+      --f-hand: 'Caveat', cursive;
+    }
+
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.screen.desk > .page.single.opening)::before { display: none; }
+    :root.edition-engraved #app:has(.screen.desk > .page.single.opening)::after { content: none; }
+
+    /* ───────────── the sheet ───────────── */
+
+    :root.edition-engraved .screen.desk:has(> .page.single.opening) { padding: 0; min-height: 100vh; }
+    :root.edition-engraved .screen.desk > .page.single.opening {
+      position: fixed;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      max-width: none;
+      height: calc(300 * var(--pu));
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      animation: none;
+      transform: none;
+      text-align: left;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.opening :is(.opening-leaf, .beyond-leaf) {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .page.single.opening :is(.opening-leaf, .beyond-leaf) svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .page.single.opening > :not(.opening-leaf, .beyond-leaf) { position: absolute; z-index: 1; margin: 0; text-shadow: none; }
+
+    /* ───────────── the opening: the title page, facing the frontispiece ───────────── */
+
+    /* The running head on the left of the double rule; the leaf prints the page's own on the right. */
+    :root.edition-engraved .page.single.opening:not(.beyond-page) > .hand-eyebrow {
+      left: calc(256 * var(--pu));
+      top: calc(38.38 * var(--pu));
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    /* The title, in capitals across the page, its line and the rule under it printed on the leaf. */
+    :root.edition-engraved .page.single.opening:not(.beyond-page) > .manuscript-title {
+      left: calc(256 * var(--pu));
+      top: calc(65.52 * var(--pu));
+      width: calc(194 * var(--pu));
+      box-sizing: border-box;
+      padding-left: calc(3 * var(--pu));
+      font: 400 calc(24 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(3 * var(--pu));
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    /* The lines, set close and justified as a book's page is, each paragraph indented but the first. */
+    :root.edition-engraved .page.single.opening > .opening-text {
+      left: calc(256 * var(--pu));
+      top: calc(94 * var(--pu));
+      width: calc(194 * var(--pu));
+      max-height: calc(148 * var(--pu));
+      overflow: hidden auto;
+      scrollbar-width: thin;
+    }
+    :root.edition-engraved .page.single.opening .opening-text .opening-picture { display: none; }
+    :root.edition-engraved .page.single.opening .opening-text .opening-line {
+      max-width: none;
+      margin: 0;
+      font: 400 calc(5 * var(--pu)) / calc(6.35 * var(--pu)) var(--f-gar);
+      text-align: justify;
+      text-indent: 1.4em;
+      hyphens: auto;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.opening .opening-text .opening-line:first-of-type { text-indent: 0; }
+    :root.edition-engraved .page.single.opening .opening-text .opening-line:first-of-type::first-letter {
+      float: left;
+      margin: calc(0.9 * var(--pu)) calc(1 * var(--pu)) 0 0;
+      font: 400 calc(14.6 * var(--pu)) / calc(10.4 * var(--pu)) var(--f-fell);
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.opening .opening-text .opening-line.aside { font-style: italic; color: var(--print); }
+    /* The printer's device at the foot, beside the key. */
+    :root.edition-engraved .page.single.opening:not(.beyond-page) > .opening-emblem {
+      left: calc(262 * var(--pu));
+      top: calc(251 * var(--pu));
+      width: calc(24 * var(--pu));
+    }
+    :root.edition-engraved .page.single.opening > .opening-emblem .emblem { display: block; width: 100%; height: auto; }
+
+    /* ───────────── the page after the Ninth: plate IX ───────────── */
+
+    :root.edition-engraved .page.single.beyond-page > .hand-eyebrow {
+      left: calc(30 * var(--pu));
+      top: calc(38.38 * var(--pu));
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.beyond-page > .manuscript-title {
+      left: calc(30 * var(--pu));
+      top: calc(66.06 * var(--pu));
+      font: 400 calc(22 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    /* The line, and the aside under it, in the left column over the fine rule. */
+    :root.edition-engraved .page.single.beyond-page > .opening-line {
+      left: calc(30 * var(--pu));
+      width: calc(196 * var(--pu));
+      max-width: none;
+      text-align: left;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.beyond-page > .opening-line:not(.aside) {
+      top: calc(82.6 * var(--pu));
+      font: 400 calc(8.4 * var(--pu)) / calc(11 * var(--pu)) var(--f-gar);
+    }
+    :root.edition-engraved .page.single.beyond-page > .opening-line.aside {
+      top: calc(101 * var(--pu));
+      font: italic 400 calc(6.6 * var(--pu)) / calc(8.6 * var(--pu)) var(--f-gar);
+    }
+    /* The board's emblem, large, under the rule, as the left page's ornament. */
+    :root.edition-engraved .page.single.beyond-page > .opening-emblem {
+      left: calc(100 * var(--pu));
+      top: calc(152 * var(--pu));
+      width: calc(60 * var(--pu));
+    }
+
+    /* ───────────── the keys ───────────── */
+
+    :root.edition-engraved .page.single.opening > .menu {
+      display: block;
+      padding: 0;
+      left: calc(348 * var(--pu));
+      top: calc(256 * var(--pu));
+      width: calc(102 * var(--pu));
+      height: calc(18 * var(--pu));
+    }
+    :root.edition-engraved .page.single.beyond-page > .menu {
+      left: calc(330 * var(--pu));
+      width: calc(120 * var(--pu));
+    }
+    :root.edition-engraved .page.single.opening > .menu .key,
+    :root.edition-engraved .page.single.pause-leave > .menu .key {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(6.2 * var(--pu)) / calc(18.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.opening > .menu .key.gilt,
+    :root.edition-engraved .page.single.opening > .menu .key:hover,
+    :root.edition-engraved .page.single.opening > .menu .key:focus-visible,
+    :root.edition-engraved .page.single.pause-leave > .menu .key.gilt,
+    :root.edition-engraved .page.single.pause-leave > .menu .key:hover,
+    :root.edition-engraved .page.single.pause-leave > .menu .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .page.single.opening > .menu .key:active,
+    :root.edition-engraved .page.single.pause-leave > .menu .key:active { transform: none; translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .page.single.opening > .menu .key::before,
+    :root.edition-engraved .page.single.opening > .menu .key::after,
+    :root.edition-engraved .page.single.pause-leave > .menu .key::before,
+    :root.edition-engraved .page.single.pause-leave > .menu .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .page.single.opening > .menu .key::before,
+    :root.edition-engraved .page.single.pause-leave > .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .page.single.opening > .menu .key::after,
+    :root.edition-engraved .page.single.pause-leave > .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .page.single.opening > .menu .key span,
+    :root.edition-engraved .page.single.pause-leave > .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+
+    /* ───────────── the question before leaving: a leaf over plate II ───────────── */
+
+    :root.edition-engraved .overlay .page.single.pause-page.pause-leave {
+      position: relative;
+      width: calc(236 * var(--pu));
+      max-width: none;
+      height: calc(118 * var(--pu));
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      animation: none;
+      transform: none;
+      text-align: left;
+      color: var(--print);
+    }
+    /* The leaf draws its own rules and its own shadow. */
+    :root.edition-engraved .overlay .page.single.pause-page.pause-leave::after { content: none; }
+    :root.edition-engraved .page.single.pause-leave > .leave-leaf {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: calc(240 * var(--pu));
+      height: calc(122 * var(--pu));
+      z-index: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .page.single.pause-leave > .leave-leaf svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .page.single.pause-leave > :not(.leave-leaf) { position: absolute; z-index: 1; margin: 0; text-shadow: none; }
+    /* The question under the leaf's own running head, and the line under it. */
+    :root.edition-engraved .page.single.pause-leave > .manuscript-title {
+      left: calc(14 * var(--pu));
+      top: calc(33.68 * var(--pu));
+      font: 400 calc(16 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.pause-leave > .pause-note {
+      left: calc(14 * var(--pu));
+      top: calc(50.76 * var(--pu));
+      width: calc(152 * var(--pu));
+      font: italic 400 calc(6.4 * var(--pu)) / 0 var(--f-gar);
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .page.single.pause-leave > .menu {
+      display: block;
+      left: 0;
+      top: calc(76 * var(--pu));
+      width: calc(200 * var(--pu));
+      height: calc(16 * var(--pu));
+      padding: 0;
+    }
+    :root.edition-engraved .page.single.pause-leave > .menu .key {
+      position: absolute;
+      top: 0;
+      left: calc(30 * var(--pu));
+      width: calc(54 * var(--pu));
+      height: calc(16 * var(--pu));
+      font-size: calc(5.8 * var(--pu));
+      line-height: calc(16.84 * var(--pu));
+    }
+    :root.edition-engraved .page.single.pause-leave > .menu .key + .key { left: calc(92 * var(--pu)); width: calc(74 * var(--pu)); }
+  }
 }
