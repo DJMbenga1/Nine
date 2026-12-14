@@ -259,6 +259,16 @@ export function rollOf(level: Level): number {
   return [0, 160, 200, 260, 320, 460, 680][level];
 }
 
+/**
+ * Where the counter stands a fraction `t` of the way through a roll, eased out. It never stands short of
+ * the figure it set out from nor past the one it is going to: a frame stamped a moment before the roll
+ * began would otherwise show less than the score already had.
+ */
+export function rolled(from: bigint, to: bigint, t: number): bigint {
+  const eased = 1 - (1 - Math.max(0, Math.min(1, t))) ** 2;
+  return from + ((to - from) * BigInt(Math.round(eased * 1000))) / 1000n;
+}
+
 /** A target just crossed: narrow, clear or overwhelming. */
 export type Crossing = 'narrow' | 'clear' | 'overwhelming';
 
