@@ -1593,6 +1593,9 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     measure: prepared,
     engravings: state.engravings,
     fixed: rules.fixed,
+    division: rules.division,
+    // The Living Board's mill stands on its points from the start: no sign under it.
+    occupied: living?.option.positions ?? [],
   });
   const begun: GameState = {
     ...state,

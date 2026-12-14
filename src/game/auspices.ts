@@ -2,12 +2,13 @@ import type { BoardGeometry } from './boards';
 import { affectedPoints, closedPoints, lineAccepts, streamOf } from './challenge';
 import { ORDINARY_COLORS } from './color';
 import { nextInt, nextRng, shuffle } from './rng';
-import type { Auspice, AuspiceKind, EngravingId, MeasureChallenge, Rng, Stone } from './types';
+import type { Auspice, AuspiceKind, EngravingId, MeasureChallenge, OrdinaryColor, Rng, Stone } from './types';
 
 /**
- * Where the Auspices fall. Each Measure draws its own from the seed alone, on a stream of its own,
- * so the Omens, the shuffle and the Workshop never move them, and a restarted Measure finds them
- * where they were.
+ * Where the Auspices fall. Each Measure draws its own from the seed, on a stream of its own, and
+ * reads nothing but the Measure's challenge, the engravings on the board and the stones standing
+ * there as it opens (The Living Board's). The shuffle never moves them, and a restarted Measure
+ * finds them where they were.
  */
 export const AUSPICE_STREAM = 0x6a5f1;
 
@@ -31,13 +32,18 @@ export interface AuspiceInput {
   engravings: readonly (readonly EngravingId[])[];
   /** Stones cannot move this Measure (The Fixed Stars): no Current. */
   fixed?: boolean;
+  /** Only one line scores in an action (The Narrow Door): no Confluence. */
+  division?: boolean;
+  /** Points stones stand on as the Measure opens (The Living Board's mill): no Auspice there. */
+  occupied?: readonly number[];
 }
 
 /**
- * This Measure's Auspices. They keep off every point an Affliction touches and off engraved points,
- * each needs a line through it that can still be completed (two for a Confluence, an open slide in
- * for a Current), and no two share a line, so a line never answers to two of them at once. The
- * first falls, where it can, on a line through an engraved point.
+ * This Measure's Auspices. They fall only on empty points, keep off every point an Affliction
+ * touches, and keep off engraved points while anywhere else is free. Each needs a line through it
+ * that can still be completed (two of one color for a Confluence, and a stone that can slide in
+ * from off the line for a Current), and no two share a line, so a line never answers to two of them
+ * at once. The first falls, where it can, on such a line through an engraved point.
  */
 export function drawAuspices(input: AuspiceInput): Auspice[] {
   const { geometry, measure, round } = input;
@@ -46,15 +52,27 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   const closed = closedPoints(measure, empty);
   const affected = new Set(measure ? affectedPoints(measure) : []);
   const severed = new Set((measure?.severed ?? []).map(([a, b]) => edge(a, b)));
+  const bound = new Set(measure?.bound ?? []);
+  const occupied = new Set(input.occupied ?? []);
+  const accepts = (id: number, color: OrdinaryColor) => !measure || lineAccepts(geometry, id, color, measure);
   // Favor a reward on a route that asks the player to navigate a mark. Keep at least one
   // ordinary-color solution to the line, even when Discord or two locks share it.
   const openLines = geometry.mills.map((line, id) => line.every(pos => !closed.has(pos))
-    && (!measure || ORDINARY_COLORS.some(color => lineAccepts(geometry, id, color, measure))));
+    && ORDINARY_COLORS.some(color => accepts(id, color)));
   const usableLines = (pos: number) => geometry.millsAt[pos].filter(id => openLines[id]).length;
   const nearMark = (pos: number) => geometry.millsAt[pos].some(id =>
     openLines[id] && geometry.mills[id].some(point => affected.has(point)));
-  const slideIn = (pos: number) => (geometry.neighbors[pos] ?? []).some((n) => !closed.has(n) && !severed.has(edge(pos, n)));
-  const quiet = (pos: number) => !affected.has(pos) && !closed.has(pos);
+  // Lines that share a stone share its color: a Confluence needs two open lines through its point
+  // that one ordinary color can complete.
+  const crossing = (pos: number) => ORDINARY_COLORS.some(color =>
+    geometry.millsAt[pos].filter(id => openLines[id] && accepts(id, color)).length >= 2);
+  // A slide along a line empties one of its own points, so a Current needs a stone that can come in
+  // from off an open line through it: a neighbor that is open, not Bound, not severed from it, and
+  // not locked to a color the line refuses.
+  const slideIn = (pos: number) => geometry.millsAt[pos].some(id => openLines[id] && (geometry.neighbors[pos] ?? []).some(n =>
+    !geometry.mills[id].includes(n) && !closed.has(n) && !bound.has(n) && !severed.has(edge(pos, n))
+    && ORDINARY_COLORS.some(color => accepts(id, color) && !measure?.locked?.some(lock => lock.pos === n && lock.color !== color))));
+  const quiet = (pos: number) => !affected.has(pos) && !closed.has(pos) && !occupied.has(pos);
   const plain = (pos: number) => (input.engravings[pos]?.length ?? 0) === 0;
 
   const count = round > 9 ? AUSPICE_CONFIG.endless : AUSPICE_CONFIG.counts[Math.max(0, round - 1)] ?? 2;
@@ -69,7 +87,8 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   }
   const roll = nextRng(rng);
   rng = roll.rng;
-  const rare = round >= 2 && Math.floor(roll.value * 1000) < AUSPICE_CONFIG.confluence;
+  // Under The Narrow Door no action scores two lines, so the roll is spent but no Confluence comes.
+  const rare = !input.division && round >= 2 && Math.floor(roll.value * 1000) < AUSPICE_CONFIG.confluence;
   const plan: AuspiceKind[] = Array.from({ length: count }, (_, index) => kinds[index % kinds.length]);
   if (rare) plan[plan.length - 1] = 'confluence';
 
@@ -77,38 +96,42 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   rng = order.rng;
   // Engraved points are used only when the board leaves nowhere else.
   const candidates = [...order.items.filter((pos) => quiet(pos) && plain(pos)), ...order.items.filter((pos) => quiet(pos) && !plain(pos))];
-  const chosen: Auspice[] = [];
-  const taken = new Set<number>();
-  const fits = (pos: number, kind: AuspiceKind) => {
-    const lines = usableLines(pos);
-    if (kind === 'confluence' ? lines < 2 : lines < 1) return false;
+  const fits = (pos: number, kind: AuspiceKind, chosen: readonly Auspice[]) => {
+    if (kind === 'confluence' ? !crossing(pos) : usableLines(pos) < 1) return false;
     if (kind === 'current' && !slideIn(pos)) return false;
-    for (const id of geometry.millsAt[pos] ?? []) if (geometry.mills[id].some((p) => taken.has(p))) return false;
-    return true;
+    return !(geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => chosen.some((auspice) => auspice.pos === p)));
   };
   // The rare one first, so it finds a crossing before the plain ones fill the board.
   const sequence = plan.map((kind, index) => ({ kind, index })).sort((a, b) => Number(b.kind === 'confluence') - Number(a.kind === 'confluence'));
-  // The first answers the practitioner's work: it falls, when it can, on a line through an engraved
-  // point (never on the point itself), so completing that line wakes both.
+  // The first answers the practitioner's work: it falls, when it can, on an open line through an
+  // engraved point (never on the point itself), so completing that line wakes both.
   const engraved = new Set(input.engravings.flatMap((ids, pos) => (ids.length > 0 ? [pos] : [])));
-  const nearWork = (pos: number) => !engraved.has(pos) && (geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => engraved.has(p)));
-  for (const [step, { kind }] of sequence.entries()) {
-    const pool = step === 0 && engraved.size > 0 ? [...candidates.filter(nearWork), ...candidates]
-      : step === (engraved.size ? 1 : 0) && affected.size
-        ? [...candidates.filter(pos => plain(pos) && nearMark(pos)), ...candidates]
-        : candidates;
-    let pos = pool.find((candidate) => !taken.has(candidate) && fits(candidate, kind));
-    // A Confluence that finds no crossing becomes a Lamp.
-    let placed: AuspiceKind = kind;
-    if (pos == null && kind === 'confluence') {
-      placed = 'lamp';
-      pos = candidates.find((candidate) => !taken.has(candidate) && fits(candidate, 'lamp'));
+  const nearWork = (pos: number) => !engraved.has(pos) && (geometry.millsAt[pos] ?? []).some((id) => openLines[id] && geometry.mills[id].some((p) => engraved.has(p)));
+  const pools = sequence.map((_, step) => [...new Set(step === 0 && engraved.size > 0 ? [...candidates.filter(nearWork), ...candidates]
+    : step === (engraved.size ? 1 : 0) && affected.size
+      ? [...candidates.filter(pos => plain(pos) && nearMark(pos)), ...candidates]
+      : candidates)]);
+  // A Confluence that finds no crossing, or a Current no slide in, where the rest can still fall,
+  // becomes a Lamp.
+  const tries = (kind: AuspiceKind): AuspiceKind[] => (kind === 'confluence' || kind === 'current' ? [kind, 'lamp'] : [kind]);
+  // Each sign takes the first point in its order that still lets every later one fall; an early
+  // choice gives way rather than crowd out the rest. Only when the board cannot hold them all does
+  // the Measure show fewer, as many as it can.
+  let best: Auspice[] = [];
+  const search = (step: number, chosen: Auspice[]): void => {
+    if (chosen.length > best.length) best = chosen;
+    if (step === sequence.length || chosen.length + sequence.length - step <= best.length) return;
+    for (const kind of tries(sequence[step].kind)) {
+      for (const pos of pools[step]) {
+        if (!fits(pos, kind, chosen)) continue;
+        search(step + 1, [...chosen, { pos, kind }]);
+        if (best.length === sequence.length) return;
+      }
     }
-    if (pos == null) continue;
-    taken.add(pos);
-    chosen.push({ pos, kind: placed });
-  }
-  return chosen.sort((a, b) => a.pos - b.pos);
+    search(step + 1, chosen);
+  };
+  search(0, []);
+  return [...best].sort((a, b) => a.pos - b.pos);
 }
 
 /** Auspices still waiting this Measure. */

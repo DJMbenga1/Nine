@@ -990,7 +990,11 @@ export function settleMeasure(
   return { challenge: next, opened, vanished, cracked };
 }
 
-/** Points an Omen or Affliction touches, for the board inspector and the debug panel. */
+/**
+ * Points an Omen or Affliction touches, for the board inspector and the debug panel. A Discord is
+ * laid on a groove but rules who may enter its two ends, so both ends count; a Severance rules only
+ * the slide along it, so its ends do not.
+ */
 export function affectedPoints(challenge: MeasureChallenge): number[] {
   return [...new Set([
     ...challenge.sealed,
@@ -1003,6 +1007,7 @@ export function affectedPoints(challenge: MeasureChallenge): number[] {
     ...(challenge.stained ?? []).map((point) => point.pos),
     ...(challenge.locked ?? []).map((point) => point.pos),
     ...(challenge.alternating ?? []),
+    ...(challenge.discord ?? []).flat(),
     ...challenge.vanished,
   ])].sort((a, b) => a - b);
 }
