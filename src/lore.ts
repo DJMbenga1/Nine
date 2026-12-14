@@ -1,4 +1,4 @@
-import type { AfflictionKind, AuspiceKind, BoardId, EngravingId, InstrumentId, IntrinsicId, RelicId, ServiceId, StoneType } from './game/types';
+import type { AfflictionKind, AuspiceKind, BoardId, EngravingId, InstrumentId, IntrinsicId, OmenId, RelicId, ServiceId, StoneType } from './game/types';
 
 /**
  * The world of Ninefold, in the few words the game says about it.
@@ -498,6 +498,37 @@ export const DEFEAT = {
 export const BEYOND = {
   title: 'Beyond the Ninth',
   line: 'The manuscripts end here. Your studies need not.',
+};
+
+/**
+ * What somebody wrote in the margin of an Omen's plate, in a brown hand. `~~words~~` were struck out
+ * afterward; `|` starts a new line. Not every plate has a note: most people do not write in books.
+ */
+export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
+  'short-measure': 'It struck eight, and then twelve.',
+  'missing-points': 'Some would not light. I counted the others.',
+  'empty-hand': 'E. ~~Empty.~~ Occupied.',
+  'severance': 'The shadow has not been told.',
+  'fading': 'Fig. 6 not found.',
+  'stillness': 'Half a step since Tuesday.',
+  'waning': '~~More.~~ Less, and less of that.',
+  'pale-stone': 'Not mine. I only looked.',
+  'dimmed-instrument': 'Not my hand. I compared.',
+  'broken-serpent': 'Will not eat the same tail twice.',
+  'great-silence': 'It was mostly about my own work.',
+  'erasure': '~~Unreadable.~~ Perfectly legible. Means nothing.',
+  'closed-eye': '~~Overcast.~~ Sewn shut, very neatly.',
+  'fixed-form': 'They no longer twinkle.',
+  'false-geometry': '~~Q.E.D.~~ Which was to be argued.',
+  'unison': 'They agree now. On gray.',
+  'broken-circle': 'Measured twice.',
+  'division': 'Two arrived together. One went in.',
+  'extinguished': '~~A draft.~~ The air was still. I checked, once.',
+  'black-sun': '~~An eclipse.~~ The moon was elsewhere.',
+  'hollow': 'All present. Nobody home.',
+  'unwritten': 'Fourth state. Same as the first.',
+  'great-forgetting': 'All out on loan. Due back 1463.',
+  'vanishing': '~~Not to scale.~~ Not for long.',
 };
 
 /** Whose hand a note in the Codex's margin is in. Three unsigned copyists, each in an ink of their own, and the Shopkeeper. */

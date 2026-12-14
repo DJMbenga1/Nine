@@ -57,6 +57,7 @@ import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { LINES, type Occasion } from './shopkeeper';
 import { OMEN_DEFS, OMEN_IDS, OMEN_MEASURES, TIER_NAMES as OMEN_TIERS } from './omens';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from './art/omens';
+import { omenPlate } from './art/plates';
 import { AFFLICTION_DEFS, SEAL_DEFS, SEAL_KINDS } from './game/challenge';
 import { measureDial } from './art/props';
 import { faceArt, millLines } from './art/face';
@@ -247,7 +248,11 @@ function notebook(): string {
 function omens(): string {
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
     const signs = OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier)
-      .map((id) => `<figure class="omen-card"><div class="omen-plate">${omenSign(id)}</div><figcaption><b>${OMEN_DEFS[id].name}</b><span>${OMEN_DEFS[id].motif}</span></figcaption></figure>`).join('');
+      .map((id) => {
+        // The plate where it is engraved; the sign stands in for one that is not.
+        const plate = omenPlate(id, 'bible-plate');
+        return `<figure class="omen-card${plate ? ' engraved' : ''}">${plate ?? `<div class="omen-plate">${omenSign(id)}</div>`}<figcaption><b>${OMEN_DEFS[id].name}</b><span>${OMEN_DEFS[id].motif}</span></figcaption></figure>`;
+      }).join('');
     return `<h4 class="omen-tier">${OMEN_TIERS[tier]}s</h4><div class="omen-signs">${signs}</div>`;
   }).join('');
   const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable'] as const;
@@ -263,7 +268,7 @@ function omens(): string {
   const seals = SEAL_KINDS.map((kind) => `<figure class="omen-card aff-card"><div class="seal-plate">${sealIcon(kind)}</div><figcaption><b>${SEAL_DEFS[kind].name}</b><span>${SEAL_DEFS[kind].condition}</span></figcaption></figure>`).join('');
   return `<div class="omen-preface">
       <div class="omen-dial">${measureDial()}</div>
-      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc shows an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign. Each sign is a figure copied into a manuscript: ash over lacquer, a little hatching, small stars. Its rule is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
+      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc shows an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign, a small figure in ash over lacquer. When it is revealed its page opens with its plate: an engraving tipped into the book, printed in ink with one color laid on by hand, with one thing in it that ought not to be there and a note in somebody's margin. Every plate is a scene, never an emblem in a box, and a player who knows the rule can find the rule in the picture. The rule itself is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
     </div>
     ${tiers}
     <h4 class="omen-tier">Afflictions</h4>
@@ -382,7 +387,7 @@ root.innerHTML = `
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
-  ${section('omens', 'X', 'Omens', 'Their signs, where they fall, and the marks of the Afflictions.', omens())}
+  ${section('omens', 'X', 'Omens', 'Their plates and signs, where they fall, and the marks of the Afflictions.', omens())}
   ${section('wear', 'XI', 'Wear', 'Things grow a little older with every Measure.', wear())}
   ${section('books', 'XII', 'The practitioner\'s books', 'The Codex in three manners, written in by three hands, and the record of an Attempt.', books())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>
