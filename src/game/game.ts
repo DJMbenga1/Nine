@@ -434,8 +434,9 @@ function oppositeOf(boardId: BoardId): number[] {
 /**
  * What each Looking Glass shows on this board: on an empty glass point, the stone on the point opposite
  * it, in its color and base value, with no nature and no inscriptions. A ghost or another reflection is
- * no stone to reflect. Under The Unwritten every glass is dark, and so is a glass on a closed point:
- * its engraving is inactive, and no line forms through it.
+ * no stone to reflect. Under The Unwritten every glass is dark, and so is a glass on a closed point or
+ * under Dormancy: its engraving is inactive, and no line forms through it. A glass whose source stone
+ * sleeps still shows it.
  */
 export function reflectionsOn(
   state: Pick<GameState, 'engravings' | 'boardId' | 'challenge'>,
@@ -445,10 +446,11 @@ export function reflectionsOn(
   const measure = state.challenge?.measure ?? null;
   if (suppressionFor(measure).engravings) return [];
   const closed = closedPoints(measure, board);
+  const dormant = measure?.dormant ?? [];
   const opposite = oppositeOf(state.boardId);
   const shown: { pos: number; from: number; stone: Stone }[] = [];
   state.engravings.forEach((marks, pos) => {
-    if (!marks.includes('looking-glass') || board[pos] || closed.has(pos)) return;
+    if (!marks.includes('looking-glass') || board[pos] || closed.has(pos) || dormant.includes(pos)) return;
     const from = opposite[pos];
     const source = from == null || from === pos ? null : board[from];
     if (!source || source.spectral) return;
@@ -3082,7 +3084,7 @@ function scoreQuery(
         dormant: measure.dormant,
         insulated: measure.insulated,
         stain: measure.stained ?? [],
-        ...(state.relics.includes('the-empty-seat') ? { closed: [...closedPoints(measure, natural)] } : {}),
+        ...(state.relics.includes('the-empty-seat') || state.relics.includes('sundial') ? { closed: [...closedPoints(measure, natural)] } : {}),
         ...(state.relics.includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
       }
       : undefined,
