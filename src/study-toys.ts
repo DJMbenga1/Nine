@@ -1,5 +1,5 @@
 import type { StudyToy } from './audio';
-import { CANDLE_AT, SKY, STUDY_STONES, boardPoint, meteor, standingMills, studyMills, studyStone, type StudyStone } from './art/study';
+import { CANDLE_AT, SHELF_BASE, SKY, STUDY_STONES, boardPoint, meteor, standingMills, studyMills, studyStone, type StudyStone } from './art/study';
 import { CLASSIC } from './game/board';
 import type { Color } from './game/types';
 import { motionStill } from './settings';
@@ -455,7 +455,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     if (!fx || still()) return;
     const x = Number(el.dataset.x);
     const w = Number(el.dataset.w);
-    const top = 296 - Number(el.dataset.h) - 12;
+    const top = SHELF_BASE - Number(el.dataset.h) - 12;
     for (let i = 0; i < 8; i++) {
       fx.insertAdjacentHTML('beforeend', `<circle cx="${(x + Math.random() * w).toFixed(1)}" cy="${(top + Math.random() * 6).toFixed(1)}" r="${(1.2 + Math.random() * 1.6).toFixed(1)}" fill="#c9b48a"/>`);
       const mote = fx.lastElementChild as SVGCircleElement;

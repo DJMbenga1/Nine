@@ -1,3 +1,152 @@
-/* The engraved edition: the study. See ./index.css. */
+/*
+ * The engraved edition: the study, plate I. See ./index.css.
+ *
+ * The screen is the prototype's plate (src/art/engraved/plates/study.ts): one leaf, 480 × 300, drawn
+ * whole and fitted to the window, with bare paper round it where the window is another shape. Its
+ * sign and its table of contents are part of the picture; the page's own sign and keys lie over them
+ * on a sheet of the same size, transparent, so a press lands where the eye does. Positions below are
+ * in the plate's units (--u), as the prototype drew them.
+ *
+ * The plate carries its own plate mark and number, so the page's are put away here.
+ */
 @supports (--engraved: 1) {
+  :root.edition-engraved body:has(.screen.study)::before { display: none; }
+  :root.edition-engraved #app:has(.screen.study)::after { content: none; }
+
+  :root.edition-engraved .screen.study {
+    background: none;
+    container-type: size;
+    overflow: hidden;
+  }
+
+  /* The sheet: the picture and, over it, the page's sign and keys, the same box. */
+  :root.edition-engraved .screen.study .study-stage,
+  :root.edition-engraved .screen.study .study-title {
+    position: absolute;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(100cqw, 160cqh);
+    height: auto;
+    aspect-ratio: 480 / 300;
+    translate: -50% -50%;
+    padding: 0;
+  }
+  /*
+   * A window standing upright would shrink the whole leaf to a strip: there the plate is shown from
+   * its middle, the card over the board, as wide as the window and cut at the sides.
+   */
+  @container (orientation: portrait) {
+    :root.edition-engraved .screen.study .study-stage,
+    :root.edition-engraved .screen.study .study-title { width: min(calc(100cqw * 480 / 196), 160cqh); }
+  }
+  :root.edition-engraved .screen.study .study-title {
+    --u: calc(100cqw / 480);
+    display: block;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  /* ───────────── the sign and the contents, over the card ───────────── */
+
+  :root.edition-engraved .screen.study .title-board {
+    position: absolute;
+    left: calc(158 * var(--u));
+    top: calc(24 * var(--u));
+    width: calc(164 * var(--u));
+    height: calc(102 * var(--u));
+    container-type: normal;
+    display: block;
+  }
+  :root.edition-engraved .screen.study .title-chain,
+  :root.edition-engraved .screen.study .title-plaque { display: none; }
+
+  /* NINEFOLD: pressed, it lights letter by letter in vermilion, as the painted sign lights in gold. */
+  :root.edition-engraved .screen.study .study-wordmark {
+    position: absolute;
+    left: calc(18 * var(--u));
+    top: calc(22 * var(--u));
+    width: calc(128 * var(--u));
+    height: calc(21 * var(--u));
+    margin: 0;
+  }
+  :root.edition-engraved .screen.study .study-wordmark .wordmark { display: none; }
+  :root.edition-engraved .screen.study .study-wordmark:focus-visible { outline: 1px dashed var(--print); outline-offset: 2px; }
+  :root.edition-engraved .study-scene .eg-letter { transition: fill 0s; }
+  :root.edition-engraved .screen.study:has(.title-board.lit) .study-scene .eg-letter {
+    fill: var(--rubric);
+    transition-delay: calc(var(--i) * 80ms);
+  }
+  :root.edition-engraved .screen.study:has(.title-board.steady) .study-scene .eg-letter { transition: none; }
+  :root.edition-engraved .study-scene .eg-rays { transition: opacity 0s 640ms; }
+  :root.edition-engraved .screen.study:has(.title-board.lit) .study-scene .eg-rays path { opacity: 0.9; }
+
+  /* The contents: one key over each line, from the fist's place to the numeral. */
+  :root.edition-engraved .screen.study .study-menu {
+    position: absolute;
+    left: calc(12 * var(--u));
+    top: calc(62 * var(--u));
+    width: calc(140 * var(--u));
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: calc(13.5 * var(--u)) calc(11 * var(--u)) calc(10.5 * var(--u));
+    gap: 0;
+  }
+  :root.edition-engraved .screen.study .study-menu .plate,
+  :root.edition-engraved .screen.study .study-menu .plate.primary {
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    padding: 0;
+    color: transparent;
+    filter: none;
+    transform: none;
+    animation: none;
+    cursor: pointer;
+    overflow: hidden;
+    min-width: 0;
+  }
+  /* The words are the plate's own; the key's hidden name must not reach into the next line's key. */
+  :root.edition-engraved .screen.study .study-menu .plate > * { pointer-events: none; }
+  :root.edition-engraved .screen.study .study-menu .plate-art,
+  :root.edition-engraved .screen.study .study-menu .plate-jewel { display: none; }
+  :root.edition-engraved .screen.study .study-menu .plate-name,
+  :root.edition-engraved .screen.study .study-menu .plate:hover .plate-name,
+  :root.edition-engraved .screen.study .study-menu .plate:focus-visible .plate-name,
+  :root.edition-engraved .screen.study .study-menu:not(:hover):not(:has(:focus-visible)) .plate.primary .plate-name {
+    color: transparent;
+    text-shadow: none;
+  }
+  :root.edition-engraved .screen.study .study-menu .plate:hover,
+  :root.edition-engraved .screen.study .study-menu .plate:active { transform: none; filter: none; }
+  :root.edition-engraved .screen.study .study-menu .plate:focus-visible { outline: 1px dashed var(--print); outline-offset: 0; }
+
+  /* The printer's fist: at the line under the hand or the focus, and with neither, at A New Attempt. */
+  :root.edition-engraved .study-scene .toc-fist { opacity: 0; transition: opacity 120ms ease; }
+  :root.edition-engraved .screen.study:not(:has(.study-menu .plate:hover)):not(:has(.study-menu .plate:focus-visible)) .study-scene .toc-fist[data-entry="new-run"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:hover) .study-scene .toc-fist[data-entry="new-run"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:focus-visible) .study-scene .toc-fist[data-entry="new-run"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="codex"]:hover) .study-scene .toc-fist[data-entry="codex"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="codex"]:focus-visible) .study-scene .toc-fist[data-entry="codex"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="settings"]:hover) .study-scene .toc-fist[data-entry="settings"],
+  :root.edition-engraved .screen.study:has(.plate[data-act="settings"]:focus-visible) .study-scene .toc-fist[data-entry="settings"] { opacity: 1; }
+
+  /* The seed, for a set Attempt: lettered under the card when it is asked for. */
+  :root.edition-engraved .screen.study .seed-field {
+    position: absolute;
+    left: calc(240 * var(--u));
+    top: calc(132 * var(--u));
+    translate: -50% 0;
+    font-family: var(--flavor);
+    font-style: italic;
+    color: var(--print);
+  }
+
+  /* The things on the shelves and the table answer the hand. */
+  :root.edition-engraved .study-scene [data-toy] { cursor: pointer; }
+  :root.edition-engraved .study-scene .study-stone { cursor: grab; }
+  :root.edition-engraved .study-scene .study-stone.in-hand,
+  :root.edition-engraved .study-scene .study-stone.held { filter: none; }
 }

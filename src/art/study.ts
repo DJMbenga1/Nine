@@ -1,6 +1,8 @@
 import { CLASSIC } from '../game/board';
 import type { Color, InstrumentId } from '../game/types';
 import { LOOK_NEW } from '../look';
+import { ENGRAVED } from '../edition';
+import { EG_CANDLE_AT, EG_SHELF_BASE, EG_SKY, EG_STUDY_STONES, egBoardPoint, egMeteor, egStudyMills, egStudyScene, egStudyStone } from './engraved/plates/study';
 import { instrumentArt } from './instruments';
 import { ENAMEL, INK, STONE_INK } from './palette';
 import { deskBlotter, deskBoard, deskCandle, deskCoins, deskMill, deskPapers, deskPouch, deskStone, deskTop, inkwell, notebook } from './studydesk';
@@ -396,6 +398,7 @@ function at(u: number, v: number): Pt {
 
 /** Where one of the old board's twenty-four points lies on the stage. */
 export function boardPoint(index: number): Pt {
+  if (ENGRAVED) return egBoardPoint(index);
   const pt = CLASSIC.points[index];
   return at((pt.x - 8) / 84, (pt.y - 8) / 84);
 }
@@ -407,10 +410,11 @@ export type StudyStone = readonly [number, Color];
  * The stones left where the last study ended: two reds a point short of a mill, with a third red and
  * the blues and the green about the board, so a hand idling over it can make one.
  */
-export const STUDY_STONES: readonly StudyStone[] = [[0, 'red'], [1, 'red'], [20, 'red'], [9, 'blue'], [12, 'blue'], [21, 'blue'], [14, 'green']];
+export const STUDY_STONES: readonly StudyStone[] = ENGRAVED ? EG_STUDY_STONES : [[0, 'red'], [1, 'red'], [20, 'red'], [9, 'blue'], [12, 'blue'], [21, 'blue'], [14, 'green']];
 
 /** A stone standing on a point of the old board, nearer stones drawn larger; it can be taken up and moved. */
 export function studyStone(index: number, color: Color): string {
+  if (ENGRAVED) return egStudyStone(index, color);
   const p = boardPoint(index);
   const s = 0.92 + ((p.y - 618) / 244) * 0.46;
   return `<g class="study-stone" data-toy="stone" data-at="${index}" data-color="${color}">${LOOK_NEW ? deskStone(color, p.x, p.y, s) : tableStone(color, p.x, p.y, s)}<path d="${ellipse(p.x, p.y - 3, 22, 18)}" fill="transparent"/></g>`;
@@ -432,6 +436,7 @@ export function standingMills(stones: Iterable<StudyStone>): number[] {
 
 /** A standing mill's groove lit gold under its stones, each stone in a ring of light; one just made (`fresh`) flares as it lights. */
 export function studyMills(ids: readonly number[], fresh: readonly number[] = []): string {
+  if (ENGRAVED) return egStudyMills(ids, fresh);
   if (LOOK_NEW) return ids.map((id) => deskMill(CLASSIC.mills[id].map((point) => boardPoint(point)), fresh.includes(id))).join('');
   return ids.map((id) => {
     const mill = CLASSIC.mills[id];
@@ -652,6 +657,7 @@ const CANDLE: Pt = { x: 1320, y: 584 };
 const GLOW_REACH = 230;
 
 export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES): string {
+  if (ENGRAVED) return egStudyScene(stones);
   if (LOOK_NEW) return roomScene(instrument, seed, stones);
   const r = rand(seed);
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
@@ -749,10 +755,13 @@ function sceneLights(r: Rand): string {
 }
 
 /** Where the candle's flame stands on the stage, for a breath to come at it from one side or the other. */
-export const CANDLE_AT: Pt = CANDLE;
+export const CANDLE_AT: Pt = ENGRAVED ? EG_CANDLE_AT : CANDLE;
 
 /** The window's sky, for a falling star to cross: its sides, and the band above the roofs. */
-export const SKY = { left: 1180, right: 1420, top: 70, low: 200 } as const;
+export const SKY: { readonly left: number; readonly right: number; readonly top: number; readonly low: number } = ENGRAVED ? EG_SKY : { left: 1180, right: 1420, top: 70, low: 200 };
+
+/** The foot of the books on the shelf, in the study's units: their dust rises from their tops. */
+export const SHELF_BASE = ENGRAVED ? EG_SHELF_BASE : 296;
 
 /**
  * A star falling across the window: a thin line along its path, the tail in sky blue (in the new look,
@@ -760,6 +769,7 @@ export const SKY = { left: 1180, right: 1420, top: 70, low: 200 } as const;
  * normalized to 100), so the page moves the whole star by moving the dashes; `data-dash` is each one's length.
  */
 export function meteor(from: Pt, to: Pt): string {
+  if (ENGRAVED) return egMeteor(from, to);
   const d = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
   const strand = (dash: number, width: number, color: string, opacity: number) =>
     `<path d="${d}" pathLength="100" data-dash="${dash}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none" opacity="${opacity}" stroke-dasharray="${dash} 400" stroke-dashoffset="${dash}"/>`;
