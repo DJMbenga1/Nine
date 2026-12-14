@@ -1,3 +1,32 @@
 /* The engraved edition: the board. See ./index.css. */
 @supports (--engraved: 1) {
+  /* One slip for the whole reckoning, from the first stone to the verdict. */
+  :root.edition-engraved .banner {
+    top: 50%;
+    width: max-content;
+    max-width: 90%;
+    box-sizing: border-box;
+    padding: .4em .85em;
+    border: 3px double var(--print);
+    clip-path: none;
+    background: var(--leaf);
+    color: var(--print);
+    font: 400 clamp(16px, 3.8vmin, 34px) / 1.12 'IM Fell English', serif;
+    text-align: center;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  :root.edition-engraved .banner::before { content: none; }
+  :root.edition-engraved .banner .banner-note {
+    margin-top: .25em;
+    font: 500 max(13px, .68em) / 1.2 'EB Garamond', serif;
+    color: var(--rubric);
+    letter-spacing: .01em;
+    text-transform: none;
+  }
+  :root.edition-engraved .banner.stamp { animation: eg-score-in 110ms ease-out; }
+  @keyframes eg-score-in {
+    from { opacity: 0; translate: 0 3px; }
+  }
 }

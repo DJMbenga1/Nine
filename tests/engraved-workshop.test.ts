@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { shopkeeper } from '../src/art/shopkeeper';
+import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
 import { RELIC_IDS } from '../src/game/defs';
 
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
-  it('keeps the original expressive portrait and its hand coloring', () => {
-    const portrait = shopkeeper();
+  it('draws the engraved portrait and its hand coloring', () => {
+    const portrait = egKeeper();
+    expect(portrait).toContain('trader-art eg-keeper');
     expect(portrait).toContain('data-engraved');
     for (const part of ['iris', 'arm-point', 'keys', 'mien']) {
       expect(portrait).toContain(`class="${part}"`);

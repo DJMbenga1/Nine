@@ -1,6 +1,4 @@
-import { INK as painted } from './palette';
-import { ENGRAVED } from '../edition';
-import { LEAF, MARK, PRINT, RUBRIC } from './engrave/tincture';
+import { INK } from './palette';
 import { blob, curve, fill, inPoly, n2, pen, poly, pt, stipple, TAPER, ARRIVE, SWELL } from './ink';
 import { jit, rand, roughCircle, type Pt, type Rand } from './rough';
 
@@ -26,13 +24,6 @@ import { jit, rand, roughCircle, type Pt, type Rand } from './rough';
  *
  * Light comes from his lamps, up and to the left: shade falls on the right of every form.
  */
-
-// Keep the original pen strokes and stippling. Leave the face light, with
-// hand color reserved for the feather, coat lining and small metal fittings.
-const INK = ENGRAVED ? {
-  ...painted, lacquer: PRINT, umber: '#514334', bone: LEAF, vellum: MARK,
-  lapis: '#41434a', oxblood: RUBRIC, brass: '#ad843b', gilt: '#ebce87',
-} : painted;
 
 const SKIN = INK.vellum;
 const LINE = INK.lacquer;
@@ -489,7 +480,7 @@ let cached: { seed: number; svg: string } | null = null;
 export function shopkeeper(seed = 8): string {
   if (cached?.seed === seed) return cached.svg;
   const r = rand(seed);
-  const svg = `<svg class="trader-art look-shopkeeper"${ENGRAVED ? ' data-engraved=""' : ''} viewBox="0 -20 320 380" aria-hidden="true">
+  const svg = `<svg class="trader-art look-shopkeeper" viewBox="0 -20 320 380" aria-hidden="true">
     <g class="trader-body">
       ${coat(r, sleeveLeft(r))}
       ${armRight(r)}

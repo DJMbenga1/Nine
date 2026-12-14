@@ -593,6 +593,8 @@
       position: absolute;
       left: calc(14 * var(--pu));
       top: calc(288.76 * var(--pu));
+      bottom: auto;
+      transform: none;
       margin: 0;
       font: italic 400 calc(4.6 * var(--pu)) / 0 var(--f-fell);
       white-space: nowrap;
@@ -618,6 +620,7 @@
     :root.edition-engraved .instrument .trough::before,
     :root.edition-engraved .instrument .trough::after { content: none; }
     :root.edition-engraved .instrument .hand {
+      min-height: 0;
       position: absolute;
       left: calc(3.5 * var(--pu));
       top: calc(3.5 * var(--pu));
@@ -701,6 +704,51 @@
       text-align: center;
       color: var(--print);
       transform: none;
+    }
+
+    /* The Satchel inserts a fifth compartment. Cover the plate's fixed
+       dividers with a three-over-two tray inside the original outer rim. */
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) {
+      inset: calc(2 * var(--pu));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 0;
+      background: var(--print);
+      border: calc(.4 * var(--pu)) solid var(--print);
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card {
+      grid-column: span 2;
+      background: var(--mark);
+      box-shadow: inset 0 0 0 calc(.22 * var(--pu)) var(--print);
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card:nth-child(n+4) {
+      grid-column: span 3;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card > svg {
+      left: calc(50% - 10 * var(--pu));
+      width: calc(20 * var(--pu));
+      height: calc(20 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .base-value {
+      left: calc(50% + 5.4 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .name {
+      left: 4%;
+      top: calc(23 * var(--pu));
+      width: 92%;
+      height: auto;
+      max-height: calc(9 * var(--pu));
+      line-height: 1.05;
+      letter-spacing: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card:is(:hover, :focus-visible, .selected) {
+      transform: none;
+      background: var(--leaf);
+      outline: calc(.8 * var(--pu)) double var(--rubric);
+      outline-offset: calc(-1 * var(--pu));
     }
 
     /* ───────────── keys: printed slips ───────────── */

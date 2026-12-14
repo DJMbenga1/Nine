@@ -1495,6 +1495,7 @@ async function playAction(result: ActionResult) {
   session.actionCount += 1;
   // The last action's quip and surge were its own: an action that scores nothing does not carry them on.
   session.quip = null;
+  if (ENGRAVED) view.fade();
   session.surge = 0;
   clearSelection();
   const strain = strainOf(result.state, session.strainOverride);
@@ -1581,7 +1582,11 @@ async function playAction(result: ActionResult) {
   // The music draws back a little while a scoring action is reckoned, further for the very largest.
   if (score && score.mills.length > 0) music.duck(level >= 5 ? 0.55 : 0.75);
   // What the action taught is said once it has resolved, after the counter (below).
-  for (const beat of beats) if (beat.kind !== 'mastery') await playBeat(beat, at);
+  for (const beat of beats) {
+    if (beat.kind === 'mastery') continue;
+    await playBeat(beat, at);
+    if (ENGRAVED) await readHeading();
+  }
   // A staged action's last line has been read: its standing figures give way.
   if (level >= STAGED) view.fade(STANDING);
   payPluck();
@@ -1593,7 +1598,7 @@ async function playAction(result: ActionResult) {
   // Played briefly, the effects beyond the lines are said once, together, in the middle of the board.
   if (at.summary.names.length) {
     // Below the banner and the quip, clear of the Crescendo's figure above them.
-    view.floatAt(50, 69, `${[...new Set(at.summary.names)].join(' · ')}\n+${pts(at.summary.points)}`, 'summary', 1500);
+    await scoreNotice(50, 69, `${[...new Set(at.summary.names)].join(' · ')}\n+${pts(at.summary.points)}`, 'summary', 1500);
     paint();
   }
 
@@ -1613,11 +1618,16 @@ async function playAction(result: ActionResult) {
   // hurried, rolled once from wherever it stood. Either way it ends on the exact score. A Measure that
   // Last Rites begins again waits for its count too: the failed figure is read before the score goes
   // back to the fresh Measure's.
-  await settleCounter(at.cursor, !!result.outcome || !!result.replayed);
+  await settleCounter(at.cursor, ENGRAVED || !!result.outcome || !!result.replayed);
   music.duck(1);
   if (at.cursor !== settled && !result.replayed) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
+  if (ENGRAVED && session.quip && !brief()) await readScore(session.quip);
   if (taught) await playMastery(taught);
+  if (ENGRAVED && result.replayed) {
+    sound.reveal('legendary', 2);
+    await readScore(RELIC_DEFS['last-rites'].name, 'Measure replayed with 5 extra actions', 1800);
+  }
 
   if (result.outcome === 'win') {
     sound.win(strain.tier);
@@ -1713,7 +1723,7 @@ function settleAction(result: ActionResult, before?: number) {
   // and not again until the count has risen and come back down.
   const game = session.game;
   if (game?.phase === 'playing' && session.screen === 'play' && game.actions === 1 && (before ?? 0) > 1) later(() => { if (!session.animating) sound.lastAction(); }, 120);
-  if (result.replayed) {
+  if (!ENGRAVED && result.replayed) {
     sound.reveal('legendary', 2);
     view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);
   }
@@ -2018,14 +2028,19 @@ async function playBeat(beat: Beat, at: Playback) {
         const touches = gather(beat.touches, session.settings.tempo === 'brisk' ? 6 : 9);
         const rising = at.level >= 4 && touches.length >= 3;
         let i = 0;
+        let subtotal = 0n;
         for (const touch of touches) {
           if (session.hurry) break;
           session.hot = touch.stoneId;
           const point = board.points[touch.position];
           const amount = `+${pts(touch.amount)}`;
           const tone = touch.quiet ? 'quiet' : touch.royal ? 'royal' : touch.color;
-          view.floatAt(point.x, point.y, touch.mark ? `${touch.mark} ${amount}` : amount, `${tone} touch`);
+          const label = touch.mark ? `${touch.mark} ${amount}` : amount;
           if (rising) sound.clack(at.touch++);
+          if (ENGRAVED) {
+            subtotal += touch.amount;
+            await readScore(label, `Stone ${i + 1} of ${touches.length} · ${pts(subtotal)}`, 510);
+          } else view.floatAt(point.x, point.y, label, `${tone} touch`);
           paint();
           await pace(80 * scale * quicken(i++));
         }
@@ -2048,8 +2063,21 @@ async function playBeat(beat: Beat, at: Playback) {
       }
       const held = stage ? ' stand' : '';
       const life = stage ? 6000 : undefined;
-      if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, `detail${held}`, life);
-      if (!quick && mults) view.floatAt(center.x, center.y - 3, mults, `mult${held}`, life);
+      if (!quick && flats) await scoreNotice(center.x, center.y - (mults || cascade ? 11 : 5), flats, `detail${held}`, life);
+      if (!quick && mults) await scoreNotice(center.x, center.y - 3, mults, `mult${held}`, life);
+      if (cascade && ENGRAVED) {
+        // The subtotal and each factor take turns on the same slip.
+        for (const [i, step] of steps.entries()) {
+          if (session.hurry) break;
+          if (step.relic) view.tether(step.relic, center.x, center.y + 7);
+          if (bell && step.relic === 'the-ninth-bell') ringBell();
+          if (step.breakthrough) sound.breakthrough(step.factor - 1, true);
+          else if (i) sound.multiply(step.factor, i - 1, at.level);
+          await readScore(pts(step.value), i ? `${step.label} ${step.mark}` : 'Subtotal', i ? 980 : 700);
+        }
+        deliver(center.x, center.y + 7);
+        return;
+      }
       if (cascade) {
         const figure = await playCascade(steps, center, at, tone, stage, bell);
         paint();
@@ -2062,7 +2090,7 @@ async function playBeat(beat: Beat, at: Playback) {
       }
       if (bell) ringBell();
       // Played briefly there is nothing above it, so the line's figure sits on the line itself.
-      view.floatAt(center.x, quick ? center.y : center.y + 7, pts(beat.points), `${tone}${held}`, life);
+      await scoreNotice(center.x, quick ? center.y : center.y + 7, pts(beat.points), `${tone}${held}`, life);
       paint();
       deliver(center.x, center.y + 7);
       await pace(stage ? readOf(at.level) : 90 * scale);
@@ -2095,16 +2123,16 @@ async function playBeat(beat: Beat, at: Playback) {
       if (quick) gist(at, beat.name, beat.points);
       else if (beat.breakthrough > 1) {
         // The award, then its breakthrough as a beat of its own.
-        view.floatAt(50, 38, `${beat.name} +${pts(beat.base)}`, `surge${held}`, stage ? 6000 : undefined);
+        await scoreNotice(50, 38, `${beat.name} +${pts(beat.base)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
         paint();
         await pace(260 * scale);
-        view.floatAt(50, 30, `Breakthrough ×${beat.breakthrough}  +${pts(beat.points)}`, 'breakthrough', 1500);
+        await scoreNotice(50, 30, `Breakthrough ×${beat.breakthrough}  +${pts(beat.points)}`, 'breakthrough', 1500);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 6);
         sound.breakthrough(beat.breakthrough - 1, true);
       } else {
-        view.floatAt(50, 38, `${beat.name} +${pts(beat.points)}`, `surge${held}`, stage ? 6000 : undefined);
+        await scoreNotice(50, 38, `${beat.name} +${pts(beat.points)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
         if (beat.id === 'equilibrium') sound.figure('equilibrium');
@@ -2127,8 +2155,8 @@ async function playBeat(beat: Beat, at: Playback) {
         session.banner = 'RESONANCE';
         session.bannerNote = null;
         session.shake = beat.rising;
-        view.floatAt(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
-        if (beat.road > 0n) view.floatAt(center.x, center.y + 8, `${RELIC_DEFS['the-long-road'].name} +${pts(beat.road)}`, 'detail');
+        await scoreNotice(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
+        if (beat.road > 0n) await scoreNotice(center.x, center.y + 8, `${RELIC_DEFS['the-long-road'].name} +${pts(beat.road)}`, 'detail');
       }
       paint();
       deliver(center.x, center.y);
@@ -2142,7 +2170,7 @@ async function playBeat(beat: Beat, at: Playback) {
       else {
         session.banner = RELIC_DEFS.aftershock.name.toUpperCase();
         session.bannerNote = null;
-        view.floatAt(center.x, center.y + 8, `${RELIC_DEFS.aftershock.name} +${pts(beat.points)}`, 'rising');
+        await scoreNotice(center.x, center.y + 8, `${RELIC_DEFS.aftershock.name} +${pts(beat.points)}`, 'rising');
         view.jolt(at.level >= 4 ? 0.6 : 0.3);
         sound.pulse(at.result.score?.resonance.length ?? 1, true);
       }
@@ -2160,9 +2188,9 @@ async function playBeat(beat: Beat, at: Playback) {
         session.banner = beat.label.toUpperCase();
         session.bannerNote = null;
         sound.pulse(2, false);
-        view.floatAt(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'resonance');
+        await scoreNotice(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'resonance');
       } else {
-        view.floatAt(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'gold');
+        await scoreNotice(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'gold');
       }
       paint();
       deliver(from.x, from.y);
@@ -2183,7 +2211,7 @@ async function playBeat(beat: Beat, at: Playback) {
       else {
         session.banner = beat.label.toUpperCase();
         session.bannerNote = null;
-        view.floatAt(50, 30, `${beat.label} +${pts(beat.points)}`, 'surge');
+        await scoreNotice(50, 30, `${beat.label} +${pts(beat.points)}`, 'surge');
         view.jolt(0.4);
         sound.pulse(beat.mills.length, false);
       }
@@ -2201,10 +2229,14 @@ async function playBeat(beat: Beat, at: Playback) {
         if (grown.slot != null) session.hot = grown.stoneId;
         const why = grown.sources.map((source) => `${source.label} +${source.amount}`).join(' · ');
         // Towards the middle of the board, so it never covers the line's own figure.
-        view.floatAt(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
+        await scoreNotice(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
       // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later direct mill.
-      for (const gain of beat.relicGains ?? []) view.pin(gain.relic, `+${gain.total - gain.amount} → +${gain.total}\n${RELIC_DEFS[gain.relic].name}`, 1800);
+      for (const gain of beat.relicGains ?? []) {
+        const text = `+${gain.total - gain.amount} → +${gain.total}\n${RELIC_DEFS[gain.relic].name}`;
+        if (ENGRAVED) await readScore(text);
+        else view.pin(gain.relic, text, 1800);
+      }
       if (!quick) sound.grow();
       paint();
       await pace(240);
@@ -2218,21 +2250,21 @@ async function playBeat(beat: Beat, at: Playback) {
         for (const gain of beat.gains) {
           if (gain.position == null) continue;
           const point = board.points[gain.position];
-          view.floatAt(point.x, point.y + 8, `${gain.source} +$${gain.amount}`, 'coin');
+          await scoreNotice(point.x, point.y + 8, `${gain.source} +$${gain.amount}`, 'coin');
         }
       }
-      view.floatAt(50, 14, `+$${beat.total}`, 'purse');
+      await scoreNotice(50, 14, `+$${beat.total}`, 'purse');
       sound.coins(Math.max(1, Math.min(6, beat.gains.length)));
       paint();
       await pace(180);
       return;
     }
     case 'fate': {
-      for (const place of beat.spent) floatOnStone(board, place.position, 'Burnt out', 'detail');
-      for (const place of beat.absorbed) floatOnStone(board, place.position, 'Absorbed', 'detail');
-      for (const place of beat.shattered) floatOnStone(board, place.position, 'Shattered', 'detail');
-      for (const place of beat.spared) floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
-      for (const place of beat.returned) floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
+      for (const place of beat.spent) await floatOnStone(board, place.position, 'Burnt out', 'detail');
+      for (const place of beat.absorbed) await floatOnStone(board, place.position, 'Absorbed', 'detail');
+      for (const place of beat.shattered) await floatOnStone(board, place.position, 'Shattered', 'detail');
+      for (const place of beat.spared) await floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
+      for (const place of beat.returned) await floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
       paint();
       await pace(220);
       return;
@@ -2240,7 +2272,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'silent': {
       for (const id of beat.lines) {
         const center = millCenter(id, board);
-        view.floatAt(center.x, center.y, 'Silent', 'ash');
+        await scoreNotice(center.x, center.y, 'Silent', 'ash');
       }
       paint();
       await pace(220);
@@ -2251,7 +2283,7 @@ async function playBeat(beat: Beat, at: Playback) {
       session.bannerNote = null;
       for (const seal of beat.opened) {
         const point = board.points[seal.pos];
-        view.floatAt(point.x, point.y - 6, `${SEAL_DEFS[seal.kind].name} opens`, 'ash');
+        await scoreNotice(point.x, point.y - 6, `${SEAL_DEFS[seal.kind].name} opens`, 'ash');
       }
       sound.page();
       paint();
@@ -2259,7 +2291,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'cracked': {
-      for (const pos of beat.positions) floatOnStone(board, pos, 'Cracked', 'ash');
+      for (const pos of beat.positions) await floatOnStone(board, pos, 'Cracked', 'ash');
       paint();
       await pace(160);
       return;
@@ -2267,7 +2299,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'vanished': {
       for (const pos of beat.positions) {
         const point = board.points[pos];
-        view.floatAt(point.x, point.y, 'Vanished', 'ash');
+        await scoreNotice(point.x, point.y, 'Vanished', 'ash');
       }
       paint();
       await pace(320);
@@ -2278,7 +2310,7 @@ async function playBeat(beat: Beat, at: Playback) {
       for (const boon of beat.boons) {
         const point = board.points[boon.pos];
         const def = AUSPICE_DEFS[boon.kind];
-        view.floatAt(point.x, point.y - 4, `${def.name} ${def.short}`, boon.actions > 0 ? 'action' : 'purse', 1500);
+        await scoreNotice(point.x, point.y - 4, `${def.name} ${def.short}`, boon.actions > 0 ? 'action' : 'purse', 1500);
       }
       if (!quick) sound.reveal('uncommon', 1);
       paint();
@@ -2292,7 +2324,7 @@ async function playBeat(beat: Beat, at: Playback) {
           session.banner = RELIC_DEFS['the-kaleidoscope'].name.toUpperCase();
           session.bannerNote = null;
         }
-        view.floatAt(50, quick ? 81 : 36, `+${beat.count} actions`, 'action', 1700);
+        await scoreNotice(50, quick ? 81 : 36, `+${beat.count} actions`, 'action', 1700);
         if (!quick) sound.reveal('rare', 2);
         paint();
         await pace(240);
@@ -2302,21 +2334,21 @@ async function playBeat(beat: Beat, at: Playback) {
         session.banner = 'Action returned';
         session.bannerNote = null;
       }
-      view.floatAt(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `${RELIC_DEFS[beat.relics[0]].name} +${beat.count} ${beat.count === 1 ? 'action' : 'actions'}`, 'action', 1500);
+      await scoreNotice(50, quick ? 81 : beat.source === 'automaton' ? 30 : 36, beat.source === 'automaton' ? 'The Automaton returns an action' : `${RELIC_DEFS[beat.relics[0]].name} +${beat.count} ${beat.count === 1 ? 'action' : 'actions'}`, 'action', 1500);
       paint();
       await pace(200);
       return;
     }
     case 'free': {
       // Written by the pegs, in the ink extra actions use: the discard took none.
-      view.floatAt(50, quick ? 81 : 84, `Free: ${RELIC_DEFS['the-wastebasket'].name}`, 'action', 1400);
+      await scoreNotice(50, quick ? 81 : 84, `Free: ${RELIC_DEFS['the-wastebasket'].name}`, 'action', 1400);
       paint();
       await pace(quick ? 120 : 220);
       return;
     }
     case 'brushed': {
       session.hot = beat.stoneId;
-      view.floatAt(50, quick ? 81 : 88, `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild`, 'wild', 1500);
+      await scoreNotice(50, quick ? 81 : 88, `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild`, 'wild', 1500);
       if (!quick) sound.reveal('rare', 1);
       paint();
       await pace(quick ? 120 : 240);
@@ -2329,7 +2361,7 @@ async function playBeat(beat: Beat, at: Playback) {
         session.banner = RELIC_DEFS['the-phoenix'].name.toUpperCase();
         session.bannerNote = null;
       }
-      view.floatAt(50, quick ? 74 : 44, `${count} ${count === 1 ? 'stone returns' : 'stones return'} to the bag\nbase +${beat.amount} each`, 'growth', 1900);
+      await scoreNotice(50, quick ? 74 : 44, `${count} ${count === 1 ? 'stone returns' : 'stones return'} to the bag\nbase +${beat.amount} each`, 'growth', 1900);
       view.flareBag();
       if (!quick) sound.reveal('legendary', count);
       paint();
@@ -2382,6 +2414,38 @@ function ringBell() {
 }
 
 /**
+ * The engraved board has one notification slot. Its lifetime belongs to
+ * playback, so leaving the Attempt cancels the wait and a hurry can finish
+ * it without leaving a timer over the verdict or the next action.
+ */
+async function readHeading(ms = 850) {
+  if (!session.banner) return;
+  if (!session.hurry) {
+    paint();
+    await hold(ms);
+  }
+  session.banner = null;
+  session.bannerNote = null;
+  session.shake = false;
+  paint();
+}
+
+async function readScore(text: string, note: string | null = null, ms = 0) {
+  await readHeading();
+  if (session.hurry) return;
+  session.banner = text;
+  session.bannerNote = note;
+  await readHeading(ms || Math.min(1800, 500 + text.length * 24));
+}
+
+async function scoreNotice(x: number, y: number, text: string, tone: string, life?: number) {
+  if (!ENGRAVED) return view.floatAt(x, y, text, tone, life);
+  if (tone.startsWith('detail') || tone.startsWith('mult')) {
+    for (const line of text.split('\n')) await readScore(line);
+  } else await readScore(text);
+}
+
+/**
  * What an action taught, once it has resolved: a quiet tick for practice earned, and for a level
  * reached (by practice or a relic's grant) a larger "Mastery increased" with the bonus it brings.
  * Several formations are said together in one float. The Ledger's key glows a moment after.
@@ -2407,13 +2471,19 @@ async function playMastery(beat: MasteryBeat) {
       const by = rise.relics.length ? ` · ${[...new Set(rise.relics)].map((relic) => RELIC_DEFS[relic].name).join(', ')}` : '';
       return `${FORMATION_DEFS[id].name} ${roman(rise.from)} → ${roman(rise.to)} · ${bonus}${by}`;
     });
-    view.floatAt(50, 44, `MASTERY INCREASED\n${lines.join('\n')}`, 'mastery-up', 2600);
     sound.mastery([...rises.values()].reduce((sum, rise) => sum + rise.to - rise.from, 0));
+    if (ENGRAVED) {
+      for (const line of lines) await readScore('Mastery increased', line, 1500);
+    } else {
+      view.floatAt(50, 44, `MASTERY INCREASED\n${lines.join('\n')}`, 'mastery-up', 2600);
+    }
   }
   if (ticks.length) {
     const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(practiceToward(beat, gain))}`);
-    view.floatAt(50, rises.size ? 64 : 60, lines.join('\n'), 'practice', 1700);
     if (!rises.size) sound.practice();
+    if (ENGRAVED) {
+      for (const line of lines) await readScore(line, null, 1000);
+    } else view.floatAt(50, rises.size ? 64 : 60, lines.join('\n'), 'practice', 1700);
   }
   paint();
   await pace(rises.size ? 560 : 140);
@@ -2470,9 +2540,9 @@ function gist(at: Playback, name: string, points: bigint) {
   at.summary.points += points;
 }
 
-function floatOnStone(board: BoardGeometry, pos: number | null, text: string, tone: string) {
+async function floatOnStone(board: BoardGeometry, pos: number | null, text: string, tone: string) {
   const point = pos != null ? board.points[pos] : { x: 50, y: 50 };
-  view.floatAt(point.x, point.y + 9, text, tone);
+  await scoreNotice(point.x, point.y + 9, text, tone);
 }
 
 /** A line's flat bonuses on the table: the two largest by name, any others as one sum. The sheet keeps them all. */
@@ -2519,6 +2589,7 @@ async function connect(lines: number[], color: MillColor, tier: Tier) {
   } else session.owedPluck = { chain, tier };
   if (milestone) sound.flourish(chain);
   view.crescendo({ mills: lines, color, chain, milestone });
+  if (ENGRAVED && chain >= 2) await readScore(`Crescendo · ${chain} notes`, milestone);
   paint();
   // A milestone gets its freeze; an ordinary link a gap that shortens as the chain runs on.
   const pause = milestone ? hitStop(chain) : linkGap(chain);
@@ -2871,7 +2942,7 @@ function present(): Model {
     sheetOpen: session.sheetOpen && !!session.reckoning && !session.animating && session.screen === 'play',
     caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
     menu: session.screen === 'play' ? session.menu : null,
-    quip: session.quip,
+    quip: ENGRAVED ? null : session.quip,
     chain: session.chain,
     chainHeld: session.chainHeld,
     surge: session.surge,

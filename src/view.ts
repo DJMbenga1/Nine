@@ -54,7 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
-import { egWorkshopPlate } from './art/engraved/plates/workshop';
+import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -2318,7 +2318,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const standing = model ? standingMills(model, geometry) : [];
     hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
     if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
-    if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
+    if (!ENGRAVED && hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
     const bridge = root.querySelector('#bridge') as HTMLElement | null;
     if (bridge && hit.chain >= 2) {
       bridge.hidden = false;
@@ -3263,6 +3263,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function fade(only?: string) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
+    if (ENGRAVED) {
+      layer.querySelectorAll('.float, .hit').forEach((el) => el.remove());
+      return;
+    }
     const still = prefersStill();
     for (const el of layer.querySelectorAll<HTMLElement>('.float')) {
       if (el.classList.contains('fading') || el.matches(KEPT_FLOATS) || (only && !el.matches(only))) continue;
@@ -6297,7 +6301,7 @@ function denMarkup(theme: WorkshopTheme): string {
     <div class="den-stage" id="den-stage">
       ${ENGRAVED && theme === 'lab' ? `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>` : ''}
       <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
-      <div class="trader" id="trader">${trader()}</div>
+      <div class="trader" id="trader">${ENGRAVED ? egKeeper() : trader()}</div>
       <p class="speech" id="speech" hidden></p>
       <div class="den-wares" id="den-wares"></div>
     </div>

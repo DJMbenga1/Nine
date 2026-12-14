@@ -22,6 +22,7 @@
     animation-timing-function: ease-in-out;
   }
   :root.edition-engraved .den .trader-art .arm-point {
+    transform-origin: 322px 287px;
     transition-timing-function: cubic-bezier(.25, .1, .25, 1);
   }
 
@@ -103,11 +104,11 @@
     :root.edition-engraved .den[data-theme="lab"] .trader {
       position: absolute;
       margin: 0;
-      left: calc(32 * var(--pu));
-      top: calc(136.5 * var(--pu));
+      left: calc(38.667 * var(--pu));
+      top: calc(164.667 * var(--pu));
       bottom: auto;
-      width: calc(120 * var(--pu));
-      height: calc(142.5 * var(--pu));
+      width: calc(106.667 * var(--pu));
+      height: calc(126.667 * var(--pu));
       transform: none;
     }
     /* He stands still in his frame, as the plate drew him; his head and face still move. */

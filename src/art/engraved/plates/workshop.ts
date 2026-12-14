@@ -14,8 +14,8 @@ import { ruled } from './proto';
  * Measure, the wares, the ware described, the purse and the keys) is the page's, laid over the leaf where
  * the prototype set it (src/engraved/workshop-sheet.css).
  *
- * He is the page's too, so he can still look at you and change his mind about you: the prototype's
- * Shopkeeper, drawn by the same strokes in the same order, is cut into the parts the page moves (his
+ * He is the page's too, so he can still look at you and change his mind about you: the engraved
+ * Shopkeeper, with his uneven eyes and battered stovepipe, is cut into the parts the page moves (his
  * eyes and their lids, his brows, his mouths, his hat, his pointing hand) and set in the measure the
  * page's Shopkeeper is drawn in, 320 across (`egKeeper`).
  */
@@ -206,6 +206,11 @@ function draw(): Drawn {
   k.body += `<path d="M86 252l6 6l6 -6l-2 8l-4 -2l-4 2z" fill="${PIGMENT.verdigris}" opacity="0.7"/>` + lines(`M86 252l6 6l6 -6l-2 8l-4 -2l-4 2z`, 0.5, PRINT);
   for (const by of [266, 273]) k.body += `<circle cx="92" cy="${by}" r="1.1" fill="${PRINT}"/>`;
   k.chain += lines(curve([pt(92, 268), pt(98, 274), pt(104, 271)]), 0.5, PRINT, ' stroke-dasharray="0.8 0.5"');
+  // Saw-toothed collar and a ring of keys hanging over the black lapel.
+  k.body += `<path d="M70 250l16 4 4 8-10-5 1 6z M114 250l-16 4-4 8 10-5-1 6z" fill="${LEAF}" stroke="${PRINT}" stroke-width=".65"/>`;
+  k.body += `<g class="keys"><circle cx="108" cy="263" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width=".9"/>`
+    + lines('M107 265l-3 9 2 .6m-1.5-2.5l2 .6M109 266l2 11 3-.6m-3.5-2l2-.4M110 265l6 7 2-2', 1, PIGMENT.gilt) + '</g>';
+  k.body += lines('M56 255q-9 11-8 25M58 255q-8 13-8 25M128 255q10 9 10 24M57 266l9 2-2 10-10-2z', .55, PRINT, ' stroke-dasharray="1.4 .9"');
   // His ears: long, pointed, out to the sides, with a notch in the left one.
   const earL: Pt[] = [pt(H.x - 20, H.y - 8), pt(H.x - 42, H.y - 22), pt(H.x - 50, H.y - 26), pt(H.x - 44, H.y - 14), pt(H.x - 34, H.y + 2), pt(H.x - 20, H.y + 8)];
   const earR: Pt[] = earL.map((p) => pt(2 * H.x - p.x, p.y));
@@ -222,21 +227,26 @@ function draw(): Drawn {
   k.head += `<path d="${poly(head, true)}" fill="${MARK}"/>`;
   k.head += toneLines([H.x - 26, H.y - 20, 52, 52], 80, 0.8, (x, y) => (inPoly(head)(x, y) ? 0.06 + 0.42 * smooth(H.x + 4, H.x + 24, x) + 0.3 * smooth(H.y + 16, H.y + 30, y) * smooth(H.x - 10, H.x + 16, x) : 0), { r: sub(sr) });
   k.head += solid(pen(head, 1.1, { profile: EVEN, min: 0.7, r }), PRINT);
-  // Eyes: one wide, the other wider behind a monocle on a chain.
-  k.eyeL = `<ellipse cx="${H.x - 9}" cy="${H.y + 1}" rx="5.6" ry="6" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.8"/>`;
-  k.pupilL = `<circle cx="${H.x - 7.6}" cy="${H.y + 2}" r="2.8" fill="${PRINT}"/><circle class="iris-rim" cx="${H.x - 7.6}" cy="${H.y + 2}" r="2.5" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.4"/><circle class="glint" cx="${H.x - 8.4}" cy="${H.y + 1}" r="0.8" fill="${LEAF}"/>`;
+  // One startled moon of an eye, the other peering through a brass glass.
+  k.eyeL = `<ellipse cx="81" cy="222" rx="8.6" ry="8.9" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.1"/>`
+    + lines('M71 221q1-10 12-9M72 227q5 8 14 4M75 232l4 2M70 224l-3 1M71 226l-3 2', .55, PRINT);
+  k.pupilL = `<circle cx="82" cy="222" r="4.6" fill="${PRINT}"/><circle class="iris-rim" cx="82" cy="222" r="4" fill="none" stroke="${PIGMENT.gilt}" stroke-width=".5"/><circle class="glint" cx="80.6" cy="220.2" r="1.3" fill="${LEAF}"/><circle cx="84" cy="224" r=".6" fill="${LEAF}"/>`;
   k.eyeR = `<ellipse cx="${H.x + 10}" cy="${H.y + 1}" rx="6.6" ry="7" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.8"/>`;
   k.pupilR = `<circle cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3.4" fill="${PRINT}"/><circle class="iris-rim" cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.4"/><circle class="glint" cx="${H.x + 10.4}" cy="${H.y + 1}" r="0.9" fill="${LEAF}"/>`;
   k.monocle = `<circle cx="${H.x + 10}" cy="${H.y + 1}" r="9.4" fill="none" stroke="${PRINT}" stroke-width="1.6"/><circle cx="${H.x + 10}" cy="${H.y + 1}" r="8.4" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.6"/>`;
   k.monocleCord = lines(curve([pt(H.x + 18, H.y + 6), pt(H.x + 26, H.y + 24), pt(H.x + 18, H.y + 36), pt(H.x + 8, 256)]), 0.5, PRINT, ' stroke-dasharray="1 0.6"');
-  k.browL = solid(pen([pt(H.x - 16, H.y - 7), pt(H.x - 9, H.y - 10), pt(H.x - 3, H.y - 7)], 1.3, { profile: SWELL, min: 0.2, r }), PRINT);
-  k.browR = solid(pen([pt(H.x + 3, H.y - 10), pt(H.x + 10, H.y - 13), pt(H.x + 18, H.y - 10)], 1.3, { profile: SWELL, min: 0.2, r }), PRINT);
-  // The nose: long, hooked down past the lip.
-  const nose = [pt(H.x - 1, H.y + 2), pt(H.x - 4, H.y + 14), pt(H.x - 3, H.y + 21), pt(H.x + 1, H.y + 22), pt(H.x + 3, H.y + 17), pt(H.x + 2, H.y + 4)];
-  k.nose += `<path d="${poly(spline(nose, 4), true)}" fill="${MARK}"/>` + toneLines([H.x - 5, H.y, 10, 24], 80, 0.6, (x, y) => (inPoly(spline(nose, 4))(x, y) && x > H.x ? 0.55 : 0), { r: sub(sr) }) + solid(pen(spline(nose, 4).slice(2), 0.8, { profile: EVEN, min: 0.7, r }), PRINT);
-  // The grin, with one tooth that went its own way.
-  k.grin += solid(pen(spline([pt(H.x - 13, H.y + 20), pt(H.x - 4, H.y + 25), pt(H.x + 8, H.y + 24), pt(H.x + 15, H.y + 18)], 4), 1.2, { profile: SWELL, min: 0.25, r }), PRINT);
-  k.grin += `<path d="M${H.x - 6} ${H.y + 24}l1 2.6l1.4 -2.4z" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.4"/><path d="M${H.x + 5} ${H.y + 23.6}l1.6 -3.4l1 3.2z" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.4"/>`;
+  k.monocle += lines('M93 220q-2-2-4 0M97 216l-2 3M109 226l-3 4M112 221l3-1', .7, PRINT);
+  k.browL = solid(pen([pt(71, 215), pt(78, 210), pt(88, 213)], 2.5, { profile: SWELL, min: .25, r }), PRINT);
+  k.browR = solid(pen([pt(94, 212), pt(102, 209), pt(112, 213)], 2.2, { profile: SWELL, min: .25, r }), PRINT);
+  // A hooked nose with short cuts around the turn, and a crooked flash of gold.
+  k.nose = `<path d="M92 220C92 229 104 237 98 241Q94 244 90 240Q86 238 89 234L91 222" fill="${MARK}" stroke="${PRINT}" stroke-width=".95"/>`
+    + lines('M94 227l-2 5M96 230l-3 5M97 232l-3 5M98 234l-2 4M99 236l-1 3M90 238q2-2 3 1', .5, PRINT);
+  k.grin = `<path d="M75 238Q91 249 109 237Q94 257 75 238Z" fill="${PRINT}"/>
+    <path d="M80 241l4 1.6-.5 3-3-2z" fill="${PIGMENT.gilt}"/>
+    <path d="M99 242l4-1.5-1 3-2 .8z" fill="${LEAF}"/>`
+    + lines('M74 240q0-3 4-3M106 236q4-1 5 3M88 249q4 1 8-1', .65, PRINT);
+  k.head += lines('M73 232l3 2M76 233l2 1M105 233l4-1M106 235l5-2M72 216l-2-5M110 214l3-5', .45, PRINT)
+    + `<circle cx="78" cy="235" r=".7" fill="${PRINT}"/>`;
   // The hat: tall, battered, a patch, goggles round the band and a feather in it.
   const hat: Pt[] = [pt(H.x - 20, H.y - 20), pt(H.x - 18, H.y - 62), pt(H.x - 12, H.y - 66), pt(H.x + 16, H.y - 64), pt(H.x + 22, H.y - 58), pt(H.x + 20, H.y - 20)];
   const brim: Pt[] = spline([pt(H.x - 36, H.y - 18), pt(H.x - 30, H.y - 24), pt(H.x, H.y - 25), pt(H.x + 30, H.y - 24), pt(H.x + 38, H.y - 19), pt(H.x + 28, H.y - 14), pt(H.x, H.y - 14), pt(H.x - 28, H.y - 13)], 4);
@@ -247,18 +257,17 @@ function draw(): Drawn {
   k.hat += `<rect x="${H.x - 19}" y="${H.y - 33}" width="39" height="6" fill="${MARK}"/>` + toneLines([H.x - 19, H.y - 33, 39, 6], 0, 0.6, () => 0.45, { r: sub(sr) }) + lines(`M${H.x - 19} ${H.y - 33}h39M${H.x - 19} ${H.y - 27}h39`, 0.6, PRINT);
   k.hat += `<circle cx="${H.x - 6}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/><circle cx="${H.x + 4}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/>` + lines(`M${H.x - 2} ${H.y - 30}h2`, 0.8, PRINT) + lines(`M${H.x - 8} ${H.y - 31.6}l2 -1M${H.x + 2} ${H.y - 31.6}l2 -1`, 0.4, PRINT);
   k.hat += `<rect x="${H.x + 6}" y="${H.y - 52}" width="9" height="9" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5" stroke-dasharray="1 0.6" transform="rotate(-8 ${H.x + 10} ${H.y - 48})"/>` + lines(`M${H.x + 7} ${H.y - 46}l7 -1M${H.x + 8} ${H.y - 49}l6 4`, 0.3, PRINT);
-  const plume = [pt(H.x - 16, H.y - 34), pt(H.x - 24, H.y - 56), pt(H.x - 20, H.y - 76), pt(H.x - 12, H.y - 84)];
-  let pb = '';
-  for (let j = 1; j < 16; j++) {
-    const t = j / 16;
-    const q = spline(plume, 4)[Math.floor(t * (spline(plume, 4).length - 1))];
-    pb += `M${n2(q.x)} ${n2(q.y)}l${n2(-3.6 * Math.sin(t * 3))} ${n2(-1.6)}`;
-  }
-  k.hat += lines(pb, 0.4, PRINT) + solid(pen(spline(plume, 4), 0.8, { profile: (t) => 1 - t * 0.7, min: 0.2, r }), PRINT);
+  // A stepped, leaning crown. Leave narrow paper cuts along the dents.
+  k.hat += `<path d="M73 171L68 159Q69 154 76 154L80 144L103 146L108 155L111 170Q93 167 73 171Z" fill="${PRINT}"/>`
+    + lines('M74 168l-2-9 4-2M77 166l-2-6M78 155q17-3 27 1M81 153l2-7 15 2M84 151l1-4M103 159l2 7M80 169q13-4 29-1', .6, MARK);
+  k.hat += `<path d="M68 189Q51 164 39 165Q41 171 48 174L45 175L55 179L52 180Z" fill="${PIGMENT.vermilion}" stroke="${PRINT}" stroke-width=".8"/>`
+    + lines('M43 167Q59 177 74 192M50 172l-2-4M54 175l-1-4M59 179l-1-4M54 175l-6-1M59 179l-5-1', .52, PRINT);
+  k.hat += lines('M73 195h39M75 196h36', .5, PIGMENT.gilt);
+  k.hat = `<g transform="rotate(-6 92 204)">${k.hat}</g>`;
   // The hand, raised, one finger up.
-  const hand = spline([pt(140, 266), pt(144, 246), pt(148, 236), pt(150, 222), pt(153, 222), pt(154, 236), pt(158, 238), pt(160, 246), pt(156, 258), pt(152, 268)], 3);
+  const hand = spline([pt(140, 266), pt(144, 246), pt(144, 235), pt(143, 217), pt(146, 216), pt(149, 233), pt(153, 233), pt(156, 236), pt(159, 238), pt(159, 244), pt(156, 250), pt(153, 254), pt(152, 268)], 3);
   k.hand += `<path d="${poly(hand, true)}" fill="${MARK}"/>` + toneLines([138, 218, 24, 52], 80, 0.7, (x, y) => (inPoly(hand)(x, y) ? 0.1 + 0.45 * smooth(150, 160, x) : 0), { r: sub(sr) }) + solid(pen([...hand, hand[0]], 0.8, { profile: EVEN, min: 0.75, r }), PRINT);
-  k.hand += lines(`M150 242q4 1 8 0M149 248q4 1 9 0`, 0.4, PRINT);
+  k.hand += lines(`M149 233l-1 8q2 3 4 1l1-7M152 242q3 4 4-1l.5-4M156 243q2 2 3 0M144 235q-5 6 0 12M145 241q8-5 9 1l-6 5M145 224l2-.3M148 251l4-.6`, 0.4, PRINT);
   k.hand += `<rect x="136" y="262" width="20" height="9" fill="${MARK}" transform="rotate(-10 146 266)"/>` + `<g transform="rotate(-10 146 266)">${toneLines([136, 262, 20, 9], 90, 0.7, () => 0.5, { r: sub(sr) })}${lines('M136 262h20v9h-20z', 0.6, PRINT)}</g>`;
 
   out += `<defs><clipPath id="§shop"><rect x="${SP.x}" y="${SP.y}" width="${SP.w}" height="${SP.h}"/></clipPath></defs><g clip-path="url(#§shop)">${pic}</g>`;
@@ -305,7 +314,7 @@ function ancientLines(): string {
 let keeperCache = '';
 
 /**
- * The Shopkeeper as the prototype drew him, for the page: an SVG in his figure's measure (viewBox 0 -20
+ * The Shopkeeper on the page: an SVG in his figure's measure (viewBox 0 -20
  * 320 380, which the page reads to aim his eyes and his hand), with the parts it moves named as the
  * page's own Shopkeeper names them: `.eye` (with `data-cx`, `data-cy`, `data-reach`), `.pupil`, `.iris`,
  * `.lid`, `.brow`, `.mouth` and its `.m-*`, `.hat`, `.chain`, `.ancient`, `.glint`, `.iris-rim`,
@@ -317,7 +326,7 @@ export function egKeeper(): string {
   const m = otherMouths(seeded('eg-keeper-mouths'));
   const H = pt(92, 222);
   // His lids: each covers its eye when shut, hinged at the eye's top, and is kept almost open.
-  const lidL = `<path d="M${H.x - 14.8} ${H.y + 1}C${H.x - 14.4} ${H.y - 6.6} ${H.x - 3.6} ${H.y - 6.6} ${H.x - 3.2} ${H.y + 1}C${H.x - 6} ${H.y + 8.6} ${H.x - 12} ${H.y + 8.6} ${H.x - 14.8} ${H.y + 1}Z" fill="${MARK}" stroke="${PRINT}" stroke-width="0.7"/>`;
+  const lidL = `<ellipse cx="81" cy="222" rx="8.7" ry="9" fill="${MARK}" stroke="${PRINT}" stroke-width=".7"/>`;
   const lidR = `<path d="M${H.x + 3.2} ${H.y + 1}C${H.x + 3.6} ${H.y - 7.8} ${H.x + 16.4} ${H.y - 7.8} ${H.x + 16.8} ${H.y + 1}C${H.x + 13.6} ${H.y + 9.6} ${H.x + 6.4} ${H.y + 9.6} ${H.x + 3.2} ${H.y + 1}Z" fill="${MARK}" stroke="${PRINT}" stroke-width="0.7"/>`;
   // Each pupil is clipped by its eye, in the figure's measure, so it can roam and never leave the white.
   const clip = (id: string, cx: number, cy: number, rx: number, ry: number) => `<clipPath id="${id}"><ellipse cx="${fx(cx)}" cy="${fy(cy)}" rx="${n2(rx * K)}" ry="${n2(ry * K)}"/></clipPath>`;
@@ -325,17 +334,17 @@ export function egKeeper(): string {
   const svg = `<svg class="trader-art eg-keeper" viewBox="0 -20 320 380" aria-hidden="true" data-engraved="">
     <defs>
       <clipPath id="§kroom"><rect x="${fx(panel.x)}" y="${fy(panel.y)}" width="${n2(panel.w * K)}" height="${n2(panel.h * K)}"/></clipPath>
-      ${clip('§keyeL', H.x - 9, H.y + 1, 5.2, 5.6)}${clip('§keyeR', H.x + 10, H.y + 1, 6.2, 6.6)}
+      ${clip('§keyeL', 81, 222, 8.2, 8.5)}${clip('§keyeR', H.x + 10, H.y + 1, 6.2, 6.6)}
     </defs>
     <g clip-path="url(#§kroom)">
       <g class="trader-body">${inFigure(k.body)}<g class="chain">${inFigure(k.chain)}</g></g>
       <g class="trader-head"><g class="mien">
         ${inFigure(k.ears + k.head)}
         <g class="ancient">${inFigure(ancientLines())}</g>
-        <g class="eye left" data-cx="${fx(H.x - 9)}" data-cy="${fy(H.y + 1)}" data-reach="4.5">
+        <g class="eye left" data-cx="${fx(81)}" data-cy="${fy(222)}" data-reach="7">
           ${inFigure(k.eyeL)}
           <g clip-path="url(#§keyeL)"><g class="pupil"><g class="iris">${inFigure(k.pupilL)}</g></g></g>
-          <g class="lid" style="transform-origin:${fx(H.x - 9)}px ${fy(H.y - 5)}px">${inFigure(lidL)}</g>
+          <g class="lid" style="transform-origin:${fx(81)}px ${fy(213)}px">${inFigure(lidL)}</g>
         </g>
         <g class="eye right" data-cx="${fx(H.x + 10)}" data-cy="${fy(H.y + 1)}" data-reach="5">
           ${inFigure(k.eyeR)}
