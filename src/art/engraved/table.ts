@@ -8,122 +8,72 @@ import { FONT, MARK, PIGMENT, PRINT, hatchShadow, plate, ruled, seeded, sub, txt
  * moving parts the table's code reads (a needle, a socket, a ray), so only the drawing differs.
  */
 
-/** A needle: a tapered blade from a small tail through the hub, drawn pointing straight up from (cx, cy). */
-function needle(cx: number, cy: number, length: number, seed: string): string {
-  const r = seeded(seed);
-  const blade = solid(pen([pt(cx, cy + length * 0.2), pt(cx, cy - length)], Math.max(1.4, length * 0.07), { profile: (t) => 1 - t * 0.85, straight: true, min: 0.2, r }), PRINT);
-  const tail = `<circle cx="${n2(cx)}" cy="${n2(cy + length * 0.17)}" r="${n2(Math.max(1.4, length * 0.06))}" fill="${PRINT}"/>`;
-  return `<g class="needle" style="transform-origin:${cx}px ${cy}px">${blade}${tail}</g>`;
-}
-
-function hub(cx: number, cy: number, rad: number): string {
-  return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${MARK}" stroke="${PRINT}" stroke-width="0.9"/><circle cx="${cx}" cy="${cy}" r="${n2(rad * 0.38)}" fill="${PRINT}"/>`;
-}
-
 /**
- * The score: a half dial, its rim cut in close lines, ticked to the target, the stretch past the
- * target washed in vermilion. Same box and needle as the painted dial (0 0 120 68, centre 60 60).
+ * The score, as the prototype's plate II draws it (Fig. 1): a half dial at (42, 47) in the plate's units,
+ * its rim cut in lines toward the hub, thirty ticks, the stretch past the target washed in vermilion,
+ * and a tapered needle on a small hub. The drawing is in the plate's own coordinates, so laid on the
+ * plate it falls exactly on the prototype's; on the plate the face is the plate's, and only the needle
+ * (`.needle`, turned by the page) and its hub are shown (`.dial-face` is hidden there).
  */
 export function egTallyDial(targetShare: number): string {
   const r = seeded('eg-tally');
-  const cx = 60;
-  const cy = 60;
-  const R = 48;
-  const target = 180 + 180 * targetShare;
-  let out = `<path d="M${cx - R - 6} ${cy}A${R + 6} ${R + 6} 0 0 1 ${cx + R + 6} ${cy}Z" fill="${MARK}"/>`;
-  // The rim: a band cut in lines that run toward the hub, closer on the right where the light leaves it.
-  out += toneLines([cx - R - 7, cy - R - 7, (R + 7) * 2, R + 7], 90, 1.25, (x, y) => {
-    const d = Math.hypot(x - cx, y - cy);
-    return d > R + 1.2 && d < R + 5.6 && y < cy - 0.6 ? 0.35 + 0.4 * smooth(cx - R, cx + R, x) : 0;
-  }, { r: sub(r), wave: 0.05 });
-  // Past the target: vermilion, laid on as a band inside the scale.
-  const z0 = (target * Math.PI) / 180;
-  const zone = arcPts(cx, cy, R - 3.4, R - 3.4, target, 360, 16);
-  out += `<path d="${poly(zone)}" fill="none" stroke="${PIGMENT.vermilion}" stroke-width="5" opacity="0.72"/>`;
-  out += toneLines([cx, cy - R, R, R], 0, 1, (x, y) => {
-    const d = Math.hypot(x - cx, y - cy);
-    const a = Math.atan2(y - cy, x - cx) + Math.PI * 2;
-    return d > R - 5.9 && d < R - 0.9 && a > z0 && y < cy ? 0.5 : 0;
-  }, { r: sub(r), wave: 0.03 });
-  let ticks = '';
-  for (let i = 0; i <= 40; i++) {
-    const a = ((180 + (180 * targetShare * i) / 40) * Math.PI) / 180;
-    const l = i % 10 === 0 ? 8 : i % 5 === 0 ? 5.2 : 3;
-    ticks += `M${n2(cx + Math.cos(a) * R)} ${n2(cy + Math.sin(a) * R)}L${n2(cx + Math.cos(a) * (R - l))} ${n2(cy + Math.sin(a) * (R - l))}`;
+  const g = pt(42, 47);
+  let face = `<path d="M${g.x - 24} ${g.y}A24 24 0 0 1 ${g.x + 24} ${g.y}Z" fill="${MARK}"/>`;
+  face += toneLines([g.x - 25, g.y - 25, 50, 25], 90, 0.7, (x, y) => (Math.hypot(x - g.x, y - g.y) < 24 && Math.hypot(x - g.x, y - g.y) > 20.4 && y < g.y ? 0.65 : 0), { r: sub(r) });
+  const arc = Math.PI * 19;
+  face += `<path d="M${g.x - 19} ${g.y}A19 19 0 0 1 ${g.x + 19} ${g.y}" fill="none" stroke="${PIGMENT.vermilion}" stroke-width="3" stroke-dasharray="0 ${n2(arc * targetShare)} ${n2(arc * (1 - targetShare) + 0.1)} 100" opacity="0.7"/>`;
+  let gt = '';
+  for (let k = 0; k <= 30; k++) {
+    const a = Math.PI + (k / 30) * Math.PI;
+    const l = k % 5 ? 2.2 : 4;
+    gt += `M${n2(g.x + Math.cos(a) * 19.6)} ${n2(g.y + Math.sin(a) * 19.6)}L${n2(g.x + Math.cos(a) * (19.6 - l))} ${n2(g.y + Math.sin(a) * (19.6 - l))}`;
   }
-  out += lines(ticks, 0.7, PRINT);
-  for (let i = 1; i < 6; i++) {
-    const a = ((180 + 180 * targetShare + (180 * (1 - targetShare) * i) / 6) * Math.PI) / 180;
-    out += lines(`M${n2(cx + Math.cos(a) * R)} ${n2(cy + Math.sin(a) * R)}L${n2(cx + Math.cos(a) * (R - 2.6))} ${n2(cy + Math.sin(a) * (R - 2.6))}`, 0.5, PRINT);
-  }
-  // The target, a small diamond standing on the rim.
-  const tx = cx + Math.cos(z0) * (R + 3.4);
-  const ty = cy + Math.sin(z0) * (R + 3.4);
-  out += `<path d="M${n2(tx)} ${n2(ty - 2.6)}l2.2 2.6l-2.2 2.6l-2.2 -2.6z" fill="${PRINT}" stroke="${MARK}" stroke-width="0.6" transform="rotate(${n2(target + 90)} ${n2(tx)} ${n2(ty)})"/>`;
-  out += solid(pen(arcPts(cx, cy, R + 6, R + 6, 180, 360, 36), 1.6, { profile: EVEN, min: 0.9, r }) + pen(arcPts(cx, cy, R, R, 180, 360, 36), 0.8, { profile: EVEN, min: 0.9, r }), PRINT);
-  out += solid(pen([pt(cx - R - 7, cy), pt(cx + R + 7, cy)], 1.5, { profile: EVEN, straight: true, min: 0.9, r }), PRINT);
-  out += needle(cx, cy, R - 5, 'eg-tally-needle') + hub(cx, cy, 3.6);
-  return plate(120, 68, out, { className: 'dial tally-dial', attrs: 'overflow="visible"' });
+  face += lines(gt, 0.35, PRINT);
+  face += solid(pen([...arcPts(g.x, g.y, 24, 24, 180, 360, 30)], 1.2, { profile: EVEN, min: 0.8, r }) + pen([pt(g.x - 25, g.y), pt(g.x + 25, g.y)], 1.2, { profile: EVEN, straight: true, r }), PRINT);
+  const blade = solid(pen([pt(g.x, g.y + 3), pt(g.x, g.y - 18)], 1.1, { profile: (t) => 1 - t * 0.8, straight: true, min: 0.15, r: seeded('eg-tally-needle') }), PRINT);
+  const needle = `<g class="needle" style="transform-origin:${g.x}px ${g.y}px">${blade}</g><circle cx="${g.x}" cy="${g.y}" r="1.6" fill="${PRINT}"/>`;
+  return plate(50, 30, `<g class="dial-face">${face}</g>${needle}`, { className: 'dial tally-dial', attrs: 'overflow="visible"' }).replace('viewBox="0 0 50 30"', 'viewBox="17 21 50 30"');
 }
 
 /**
- * The Phenomena: a small round dial on a 270-degree sweep, its last stretch washed in vermilion. Same
- * box and needle as the painted gauge (0 0 80 80, centre 40 40).
+ * The Phenomena, as the prototype draws it: a small round dial at (372, 36), sixteen ticks, a wedge of
+ * vermilion where things stand loudest, and a fine tapered needle (`.needle`, turned by the page).
  */
 export function egComposureDial(): string {
   const r = seeded('eg-composure');
-  const cx = 40;
-  const cy = 40;
-  const R = 29;
-  let out = `<circle cx="${cx}" cy="${cy}" r="${R + 6}" fill="${MARK}"/>`;
-  out += toneLines([cx - R - 7, cy - R - 7, (R + 7) * 2, (R + 7) * 2], 45, 1.2, (x, y) => {
-    const d = Math.hypot(x - cx, y - cy);
-    return d > R + 2.6 && d < R + 6 ? 0.25 + 0.5 * smooth(-R, R, x - cx + (y - cy)) : 0;
-  }, { r: sub(r), wave: 0.04 });
-  const red0 = 135 + 270 * 0.62;
-  out += `<path d="M${cx} ${cy}${poly(arcPts(cx, cy, R - 1, R - 1, red0, 405, 14)).replace(/^M/, 'L')}Z" fill="${PIGMENT.vermilion}" opacity="0.55"/>`;
+  const pd = pt(372, 36);
+  let face = `<circle cx="${pd.x}" cy="${pd.y}" r="11" fill="${MARK}"/>`;
+  face += solid(pen(arcPts(pd.x, pd.y, 11, 11, 0, 360, 30), 1, { profile: EVEN, min: 0.8, r }), PRINT);
+  face += `<path d="M${pd.x} ${pd.y}L${pd.x + 8.6} ${pd.y + 2}A9 9 0 0 1 ${pd.x + 4} ${pd.y + 8}Z" fill="${PIGMENT.vermilion}" opacity="0.6"/>`;
   let ticks = '';
-  for (let i = 0; i <= 20; i++) {
-    const a = ((135 + (270 * i) / 20) * Math.PI) / 180;
-    const l = i % 5 === 0 ? 5.4 : 2.8;
-    ticks += `M${n2(cx + Math.cos(a) * R)} ${n2(cy + Math.sin(a) * R)}L${n2(cx + Math.cos(a) * (R - l))} ${n2(cy + Math.sin(a) * (R - l))}`;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    ticks += `M${n2(pd.x + Math.cos(a) * 9)} ${n2(pd.y + Math.sin(a) * 9)}L${n2(pd.x + Math.cos(a) * 7.4)} ${n2(pd.y + Math.sin(a) * 7.4)}`;
   }
-  out += lines(ticks, 0.75, PRINT);
-  out += solid(pen(arcPts(cx, cy, R + 6, R + 6, 0, 360, 40), 1.5, { profile: EVEN, min: 0.9, r }) + pen(arcPts(cx, cy, R + 2.4, R + 2.4, 0, 360, 40), 0.6, { profile: EVEN, min: 0.9, r }), PRINT);
-  out += lines(poly(arcPts(cx, cy, R, R, 135, 405, 30)), 0.5, PRINT);
-  out += needle(cx, cy, R - 4, 'eg-composure-needle') + hub(cx, cy, 3.2);
-  return plate(80, 80, out, { className: 'dial composure-dial', attrs: 'overflow="visible"' });
+  face += lines(ticks, 0.35, PRINT);
+  const blade = solid(pen([pt(pd.x, pd.y), pt(pd.x, pd.y - 8.54)], 0.9, { profile: (t) => 1 - t * 0.7, straight: true, r: seeded('eg-composure-needle') }), PRINT);
+  return plate(24, 24, `<g class="dial-face">${face}</g><g class="needle" style="transform-origin:${pd.x}px ${pd.y}px">${blade}</g>`, { className: 'dial composure-dial', attrs: 'overflow="visible"' }).replace('viewBox="0 0 24 24"', 'viewBox="360 24 24 24"');
 }
 
 /**
- * The Measure: a wheel with nine ports. The band between the rim and the ring is cut in lines that
- * run round it, darker on its right; the ports keep their classes, so a kept Measure, the one in
- * hand and the Omens' three are told by the stylesheet. Same box as the painted dial (0 0 100 100).
+ * The Measure, as the prototype draws it (Fig. 2): a wheel at (67, 94), its band cut in upright lines
+ * darker to the right, and nine ports round it. The ports keep their classes, so the Measure in hand,
+ * the kept ones and the Omens' three are told by the stylesheet.
  */
 export function egMeasureDial(): string {
   const r = seeded('eg-measure');
-  let out = `<circle class="m-rim" cx="50" cy="50" r="47.5"/>`;
-  out += toneLines([1, 1, 98, 98], 90, 1.5, (x, y) => {
-    const d = Math.hypot(x - 50, y - 50);
-    return d > 31 && d < 46.4 ? 0.28 + 0.42 * smooth(10, 90, x) : 0;
-  }, { r: sub(r), wave: 0.06 });
-  out += solid(pen(arcPts(50, 50, 47.5, 47.5, 0, 360, 48), 1.8, { profile: EVEN, min: 0.9, r }) + pen(arcPts(50, 50, 30, 30, 0, 360, 40), 0.9, { profile: EVEN, min: 0.9, r }), PRINT);
-  let ticks = '';
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    ticks += `M${n2(50 + Math.cos(a) * 45.2)} ${n2(50 + Math.sin(a) * 45.2)}L${n2(50 + Math.cos(a) * (i % 2 ? 46.4 : 47.4))} ${n2(50 + Math.sin(a) * (i % 2 ? 46.4 : 47.4))}`;
-  }
-  out += `<path class="m-ticks" d="${ticks}" fill="none" stroke="${MARK}" stroke-width="0.5"/>`;
-  out += `<circle class="m-face" cx="50" cy="50" r="29.4"/>`;
-  out += `<circle class="m-ring" cx="50" cy="50" r="30" fill="none"/>`;
+  const mw = pt(67, 94);
+  let face = `<circle class="m-rim" cx="${mw.x}" cy="${mw.y}" r="24" fill="${MARK}"/>`;
+  face += toneLines([mw.x - 25, mw.y - 25, 50, 50], 90, 0.75, (x, y) => { const d = Math.hypot(x - mw.x, y - mw.y); return d < 24 && d > 18 ? 0.55 + 0.25 * smooth(mw.x - 20, mw.x + 20, x) : 0; }, { r: sub(r) });
+  face += solid(pen(arcPts(mw.x, mw.y, 24, 24, 0, 360, 40), 1.1, { profile: EVEN, min: 0.85, r }) + pen(arcPts(mw.x, mw.y, 18, 18, 0, 360, 36), 0.6, { profile: EVEN, min: 0.85, r }), PRINT);
   const marks = Array.from({ length: 9 }, (_, i) => {
-    const a = ((-90 + i * 40) * Math.PI) / 180;
-    const x = 50 + Math.cos(a) * 38.5;
-    const y = 50 + Math.sin(a) * 38.5;
+    const a = ((i * 40 - 90) * Math.PI) / 180;
+    const x = mw.x + Math.cos(a) * 21;
+    const y = mw.y + Math.sin(a) * 21;
     const omen = (i + 1) % 3 === 0 ? ' omen-slot' : '';
-    return `<g class="m-mark${omen}" data-m="${i + 1}"><circle class="m-socket" cx="${n2(x)}" cy="${n2(y)}" r="5.2"/><circle class="m-fill" cx="${n2(x)}" cy="${n2(y)}" r="3.5"/></g>`;
+    return `<g class="m-mark${omen}" data-m="${i + 1}"><circle class="m-socket" cx="${n2(x)}" cy="${n2(y)}" r="2.2"/><circle class="m-fill" cx="${n2(x)}" cy="${n2(y)}" r="2.2"/></g>`;
   }).join('');
-  return plate(100, 100, out + marks, { className: 'measure-dial', attrs: 'overflow="visible"' });
+  return plate(48, 48, `<g class="dial-face">${face}</g>${marks}`, { className: 'measure-dial', attrs: 'overflow="visible"' }).replace('viewBox="0 0 48 48"', 'viewBox="43 70 48 48"');
 }
 
 /**
@@ -147,38 +97,53 @@ export function egPlaque(): string {
 export function egHeart(geometry: BoardGeometry, room: { radius: number; occupied: boolean }, decor: string, history: string): string {
   const r = seeded(`eg-heart-${geometry.id}`);
   const halo = room.occupied ? Math.min(11.5, room.radius) : room.radius;
-  const scale = halo / 9.2;
-  const r0 = room.occupied ? halo * 0.56 : 3.2 * scale;
-  const r1 = room.occupied ? halo * 0.94 : 8.4 * scale;
+  // The prototype's rose, in its own measure: a ring of 20, rays from 8 to 17, spokes from 7 to 12 and a
+  // ball of 4.4. One unit here is that ring's twentieth.
+  const u = halo / 20;
+  const r0 = room.occupied ? halo * 0.56 : 8 * u;
+  const r1 = room.occupied ? halo * 0.94 : 17 * u;
+  let edges = '';
   const rays = Array.from({ length: 9 }, (_, i) => {
     const a = ((i * 40 - 90) * Math.PI) / 180;
-    const half = (0.3 * Math.PI) / 9;
+    const half = 0.32;
     const tip = pt(50 + Math.cos(a) * r1, 50 + Math.sin(a) * r1);
     const left = pt(50 + Math.cos(a - half) * r0, 50 + Math.sin(a - half) * r0);
     const right = pt(50 + Math.cos(a + half) * r0, 50 + Math.sin(a + half) * r0);
     const mid = pt(50 + Math.cos(a) * r0 * 0.92, 50 + Math.sin(a) * r0 * 0.92);
+    edges += `M${n2(left.x)} ${n2(left.y)}L${n2(tip.x)} ${n2(tip.y)}L${n2(right.x)} ${n2(right.y)}`;
     return `<path class="ray" data-ray="${i}" d="${poly([mid, left, tip, right], true)}"/>`;
   }).join('');
   let notches = '';
-  for (let k = 0; k < 54; k++) {
-    const a = (k / 54) * Math.PI * 2;
-    const l = (k % 6 === 0 ? 1.3 : 0.7) * Math.max(0.6, scale);
+  for (let k = 0; k < 48; k++) {
+    const a = (k / 48) * Math.PI * 2;
+    const l = 1.6 * u;
     notches += `M${n2(50 + Math.cos(a) * halo)} ${n2(50 + Math.sin(a) * halo)}L${n2(50 + Math.cos(a) * (halo + l))} ${n2(50 + Math.sin(a) * (halo + l))}`;
   }
-  const g = 2.4 * Math.max(0.6, scale);
+  const s0 = room.occupied ? r1 * 0.41 : 7 * u;
+  const s1 = room.occupied ? r1 * 0.7 : 12 * u;
+  const spokes = Array.from({ length: 9 }, (_, i) => {
+    const a = ((i * 40 - 90) * Math.PI) / 180;
+    return `M${n2(50 + Math.cos(a) * s0)} ${n2(50 + Math.sin(a) * s0)}L${n2(50 + Math.cos(a) * s1)} ${n2(50 + Math.sin(a) * s1)}`;
+  }).join('');
+  const g = 4.4 * u;
   const gem = room.occupied ? '' : `<circle class="gem" cx="50" cy="50" r="${n2(g)}"/>`
-    + `<g class="gem-cut">${toneLines([50 - g, 50 - g, g * 2, g * 2], 90, Math.max(0.36, g * 0.26), (x, y) => (inEllipse(50, 50, g, g)(x, y) && !inEllipse(50 - g * 0.36, 50 - g * 0.4, g * 0.3, g * 0.24)(x, y) ? 0.2 + 0.6 * smooth(-g, g, x - 50 + (y - 50)) : 0), { r: sub(r), min: 0.08, max: g * 0.12 })}</g>`;
+    + `<g class="gem-cut">${toneLines([50 - g * 1.14, 50 - g * 1.14, g * 2.28, g * 2.28], 90, 0.6 * u, (x, y) => (inEllipse(50, 50, g, g)(x, y) && !inEllipse(50 - 1.4 * u, 50 - 1.5 * u, 1.4 * u, 1.1 * u)(x, y) ? 0.2 + 0.5 * smooth(-3 * u, 4 * u, x - 50 + (y - 50)) : 0), { r: sub(r), step: 0.5 * u, min: 0.12 * u, floor: 0.04 * u })}</g>`
+    + `<circle class="gem-rim" cx="50" cy="50" r="${n2(g)}"/>`;
   const ring = `<circle class="halo" cx="50" cy="50" r="${n2(halo)}"/>`;
   const rule = `<rect class="rule" x="1.4" y="1.4" width="97.2" height="97.2"/>`;
   const wear = dots(stipple(50, 50, 30, 30, 160, sub(r), 0.8), 0.18, PRINT, ' class="ground-wear" opacity="0.22"');
-  return `${rule}${wear}${decor}${history}<g class="heart${room.occupied ? ' collar' : ''}"><circle class="halo-ground" cx="50" cy="50" r="${n2(halo)}"/>${ring}<path class="halo-notch" d="${notches}"/><g class="rays">${rays}</g>${gem}</g>`;
+  return `${rule}${wear}${decor}${history}<g class="heart${room.occupied ? ' collar' : ''}"><circle class="halo-ground" cx="50" cy="50" r="${n2(halo)}"/>${ring}<path class="halo-notch" d="${notches}"/><g class="rays">${rays}</g><path class="ray-edge" d="${edges}"/><path class="ray-spokes" d="${spokes}"/>${gem}</g>`;
 }
 
-/** A drilled point: a pale collar, a dark well, the far wall of the well cut in fine lines. Same box as the painted socket (0 0 20 20). */
+/**
+ * A drilled point, as the prototype drills one: a paper collar 5.4 across, a dark well, its far wall cut
+ * in fine pale lines, a firm rim, and a lit edge on the near side. Drawn in the plate's units round its
+ * centre; the page makes a point 12 units wide, so it is the prototype's size.
+ */
 export function egSeat(pos: number): string {
   const r = seeded('eg-seat', pos);
-  const lip = lines(fill(inEllipse(10, 10, 5.5, 5.5), [4, 4, 12, 12], 45, 0.9, { r, keep: (x, y) => x - 10 + (y - 10) > 3.4 }), 0.42, MARK, ' class="seat-wall"');
-  return plate(20, 20, `<circle class="seat-rim" cx="10" cy="10" r="8.4"/><circle class="seat-hole" cx="10" cy="10" r="6"/>${lip}<path class="seat-glint" d="M${n2(10 - 7.2)} ${n2(10 + 1.8)}A7.4 7.4 0 0 0 ${n2(10 + 1.8)} ${n2(10 + 7.2)}"/>`, { className: 'seat-art', attrs: 'overflow="visible"' });
+  const wall = lines(fill(inEllipse(0, 0, 4.1, 4.1), [-4, -4, 8, 8], 45, 0.7, { r, keep: (x, y) => x + y > 2.4 }), 0.3, MARK, ' class="seat-wall"');
+  return plate(12, 12, `<circle class="seat-rim" cx="0" cy="0" r="5.4"/><circle class="seat-hole" cx="0" cy="0" r="4.2"/>${wall}<circle class="seat-ring" cx="0" cy="0" r="4.6"/><path class="seat-glint" d="M-4.4 1.6A4.7 4.7 0 0 0 1.6 4.4"/>`, { className: 'seat-art', attrs: 'overflow="visible"' }).replace('viewBox="0 0 12 12"', 'viewBox="-6 -6 12 12"');
 }
 
 /** An action, as a bead on a counting tray: ochre, cut in lines toward its shadowed side, a lit spot left bare. Same box as the painted peg (0 0 16 16). */

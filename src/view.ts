@@ -51,6 +51,8 @@ import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
+import { egTablePlate } from './art/engraved/plates/table';
+import { egDevice } from './art/engraved/devices';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -1367,7 +1369,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const def = INSTRUMENT_DEFS[next.instrumentId];
       host.dataset.instrument = next.instrumentId;
       host.setAttribute('aria-label', `${def.name}, your device`);
-      host.innerHTML = `<div class="fitting">${instrumentArt(next.instrumentId, 7)}</div>
+      host.innerHTML = `<div class="fitting">${ENGRAVED ? egDevice(next.instrumentId) : instrumentArt(next.instrumentId, 7)}</div>
         <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"></span></div>`;
     }
     const status = host.querySelector('.fitting-status') as HTMLElement;
@@ -4580,6 +4582,13 @@ function workshopSetting(model: Model): string {
     </div>`;
 }
 
+/** The engraved edition's plate II, drawn once: it does not change while the game is played. */
+let tableLeafCache = '';
+function tableLeaf(): string {
+  tableLeafCache ||= egTablePlate();
+  return tableLeafCache;
+}
+
 function playMarkup(model: Model): string {
   const geometry = boardOf(model.boardId);
   const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
@@ -4592,6 +4601,7 @@ function playMarkup(model: Model): string {
     ${tableProps(12, LOOK_NEW)}
     ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
     <div class="instrument">
+      ${ENGRAVED ? `<div class="table-leaf" aria-hidden="true">${tableLeaf()}</div>` : ''}
       ${LOOK_NEW ? `${caseLight()}${caseProps()}<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>` : ''}
       <header class="pediment">
         <div class="gauge tally">

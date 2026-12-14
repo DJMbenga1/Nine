@@ -8,6 +8,7 @@
  *   base       the leaf, the plate mark, type, keys as printed slips, focus, tooltips
  *   study      the title: the study after dark, the contents of the book
  *   table      the case and its flanks: gauges, the Measure, actions, purse, device, hand, relics, keys
+ *   table-sheet  the table laid out on the prototype's plate II, for a window wide enough to read it
  *   board      the board, its points and grooves, the stones on it, Afflictions, scoring
  *   workshop   the Workshop: the Shopkeeper, his room, the wares, the counter
  *   book       pages: the Omens, the Codex, the opening, Settings, the records of a Measure and an Attempt
@@ -17,6 +18,7 @@
 @import './base.css';
 @import './study.css';
 @import './table.css';
+@import './table-sheet.css';
 @import './board.css';
 @import './workshop.css';
 @import './book.css';

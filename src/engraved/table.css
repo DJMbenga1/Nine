@@ -151,13 +151,11 @@
   :root.edition-engraved .measure-dial .m-face { fill: var(--leaf); stroke: none; }
   :root.edition-engraved .measure-dial .m-ring { fill: none; stroke: var(--print); stroke-width: 0.9; }
   :root.edition-engraved .measure-dial .m-ticks { stroke: var(--mark); opacity: 1; }
-  :root.edition-engraved .measure-dial .m-socket { fill: var(--leaf); stroke: var(--print); stroke-width: 1; }
+  :root.edition-engraved .measure-dial .m-socket { fill: var(--mark); stroke: var(--print); stroke-width: 0.6; }
   :root.edition-engraved .measure-dial .m-fill { fill: transparent; }
   :root.edition-engraved .measure-dial .m-mark.kept .m-fill { fill: var(--print); }
-  :root.edition-engraved .measure-dial .m-mark.now .m-socket { stroke: var(--print); stroke-width: 1.5; }
-  :root.edition-engraved .measure-dial .m-mark.now .m-fill { fill: var(--pigment-red); }
-  :root.edition-engraved .measure-dial .m-mark.omen-slot .m-socket { stroke: var(--print); stroke-dasharray: 1.8 1.2; }
-  :root.edition-engraved .table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--rubric); stroke-width: 1.6; }
+  :root.edition-engraved .measure-dial .m-mark.now .m-fill { fill: var(--pigment-red); fill-opacity: 0.85; }
+  :root.edition-engraved .table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--rubric); stroke-width: 0.9; }
   :root.edition-engraved .measure-disc .label { color: var(--print); }
   :root.edition-engraved .measure-disc b {
     font-family: var(--display);
@@ -230,9 +228,9 @@
   :root.edition-engraved .face .rule { fill: none; stroke: var(--print); stroke-width: 0.22; }
   :root.edition-engraved .face .rule.thin { display: none; }
 
-  /* The grooves: cut black, a fine lit lip along the far side of each. */
-  :root.edition-engraved .mill .groove { stroke: var(--print); stroke-width: calc(0.92 + var(--wear, 0) * 0.1); stroke-linecap: round; }
-  :root.edition-engraved .mill .edge { stroke: var(--leaf); stroke-width: 0.16; opacity: 0.9; transform: translate(0.3px, 0.3px); }
+  /* The grooves: cut black, 1.5 of the plate's units, a fine line along the far side of each, as the prototype cuts them. */
+  :root.edition-engraved .mill .groove { stroke: var(--print); stroke-width: calc(0.7 + var(--wear, 0) * 0.06); stroke-linecap: round; }
+  :root.edition-engraved .mill .edge { stroke: var(--print); stroke-width: 0.14; opacity: 0.7; transform: translate(0.7px, 0.7px); }
   :root.edition-engraved .mill.preview .groove { stroke: var(--hand-ink); stroke-width: 0.9; stroke-dasharray: 1.6 0.9; }
   :root.edition-engraved .mill.touched .groove { stroke: var(--hand-ink); }
   :root.edition-engraved .mill.glow .groove { stroke-width: 1.3; }
@@ -293,23 +291,66 @@
   :root.edition-engraved .bridge-held,
   :root.edition-engraved .bridge-unit { color: var(--hand-ink); }
 
-  /* The rose at the heart: nine points in a ticked ring, gilt as each is kept, a vermilion ball at its centre. */
-  :root.edition-engraved .heart .halo-ground { fill: var(--leaf); }
-  :root.edition-engraved .heart .halo { fill: none; stroke: var(--print); stroke-width: 0.3; }
-  :root.edition-engraved .heart .halo-notch { fill: none; stroke: var(--print); stroke-width: 0.16; }
-  :root.edition-engraved .heart .ray { fill: var(--leaf); stroke: var(--print); stroke-width: 0.24; stroke-linejoin: miter; }
+  /* The rose at the heart: nine points in a ticked ring, gilt as each Measure is kept, a vermilion ball at its centre. */
+  :root.edition-engraved .heart .halo-ground { fill: var(--mark); }
+  :root.edition-engraved .heart .halo { fill: none; stroke: var(--print); stroke-width: 0.233; }
+  :root.edition-engraved .heart .halo-notch { fill: none; stroke: var(--print); stroke-width: 0.14; }
+  :root.edition-engraved .heart .ray { fill: var(--mark); stroke: none; }
+  /* Each ray is cut as an open chevron, as the prototype's are, so their feet draw no ring round the ball. */
+  :root.edition-engraved .heart .ray-edge { fill: none; stroke: var(--print); stroke-width: 0.257; stroke-linejoin: miter; }
   :root.edition-engraved .heart .ray.kept { fill: var(--pigment-gold); }
-  :root.edition-engraved .heart .gem { fill: var(--pigment-red); fill-opacity: 0.8; stroke: var(--print); stroke-width: 0.26; }
+  :root.edition-engraved .heart .ray-spokes { fill: none; stroke: var(--print); stroke-width: 0.257; }
+  :root.edition-engraved .heart .gem { fill: var(--pigment-red); fill-opacity: 0.75; stroke: none; }
+  :root.edition-engraved .heart .gem-rim { fill: none; stroke: var(--print); stroke-width: 0.28; }
+  /* Under strain the ball pulses deeper in its own red; the painted pulse is a color the press would gray. */
+  :root.edition-engraved .table[data-strain] .heart .gem { animation-name: eg-pulse-gem; }
+  @keyframes eg-pulse-gem { 50% { fill-opacity: 1; } }
 
-  /* The points: drilled, a pale collar round a dark well. */
-  :root.edition-engraved .seat-rim { fill: var(--mark); stroke: var(--print); stroke-width: 1.1; }
+  /* The points: drilled, a dark well in a thin paper collar, a firm rim, a lit edge. */
+  :root.edition-engraved .seat-rim { fill: var(--mark); stroke: none; }
   :root.edition-engraved .seat-hole { fill: var(--print); }
-  :root.edition-engraved .seat-wall { stroke: var(--mark); stroke-width: 0.42; opacity: 0.85; }
-  :root.edition-engraved .seat-glint { fill: none; stroke: var(--mark); stroke-width: 0.45; opacity: 0.9; }
+  :root.edition-engraved .seat-ring { fill: none; stroke: var(--print); stroke-width: 1.2; }
+  :root.edition-engraved .seat-wall { stroke: var(--mark); opacity: 0.8; }
+  :root.edition-engraved .seat-glint { fill: none; stroke: var(--mark); stroke-width: 0.35; opacity: 1; }
   :root.edition-engraved .seat.legal .seat-rim,
   :root.edition-engraved .seat.scores .seat-rim,
   :root.edition-engraved .seat.origin .seat-rim { fill: var(--pigment-gold); }
   :root.edition-engraved .seat.closed .seat-rim { fill: var(--print); }
+  /* A point the stone may go to is ringed in pencil, as the prototype marks a move offered. */
+  :root.edition-engraved .seat.legal::after,
+  :root.edition-engraved .seat.scores::after {
+    inset: -38%;
+    border: max(1px, calc(var(--pu, 3px) * 0.8)) dashed var(--hand-ink);
+  }
+  :root.edition-engraved .seat.scores::after { border-color: var(--rubric); }
+
+  /* A move offered: the pencil rings the point and writes beside it what the move would score. */
+  :root.edition-engraved .preview-stone > svg { opacity: 0.3; }
+  :root.edition-engraved .preview-stone::after {
+    content: "";
+    position: absolute;
+    inset: 4.3%;
+    border-radius: 50%;
+    border: max(1px, calc(var(--pu, 3px) * 0.8)) dashed var(--hand-ink);
+  }
+  :root.edition-engraved .forecast {
+    translate: calc(var(--pu, 3px) * 4) calc(var(--pu, 3px) * -16);
+    transform: rotate(-6deg);
+    transform-origin: 0 100%;
+    padding: 0;
+    color: var(--hand-ink);
+    background: none;
+    border: 0;
+    box-shadow: none;
+    text-align: left;
+    font-family: 'Caveat', cursive;
+    line-height: 1;
+  }
+  :root.edition-engraved .forecast b { font-family: inherit; font-weight: 400; font-size: calc(var(--pu, 3px) * 8); }
+  :root.edition-engraved .forecast span,
+  :root.edition-engraved .forecast .fc-mults,
+  :root.edition-engraved .forecast .fc-done { font-family: inherit; font-style: normal; font-size: calc(var(--pu, 3px) * 5); letter-spacing: 0; color: var(--hand-ink); }
+  :root.edition-engraved .forecast .fc-head { font-family: inherit; font-style: normal; font-size: calc(var(--pu, 3px) * 6); color: var(--rubric); }
 
   /* ───────────── the hand: a specimen tray ───────────── */
 
@@ -369,4 +410,14 @@
   :root.edition-engraved .omen-sign.unknown .o-dark,
   :root.edition-engraved .omen-sign.unknown .o-faint { stroke: var(--hand-ink); }
   :root.edition-engraved .omen-sign.unknown .o-dark { fill: var(--hand-ink); }
+
+  /* The device, engraved (Fig. 8). Its figure is drawn in the plate's units, a box of 30 by 22, so the
+     painted motions are scaled to it: a bead travels a few units, not fourteen. A device out of play is
+     printed fainter, never grayed by a filter. */
+  :root.edition-engraved .fitting-mount.inactive .fitting { filter: none; opacity: 0.4; }
+  :root.edition-engraved .eg-device .bead { transition: transform 600ms ease; }
+  :root.edition-engraved .awake .eg-device .bead:not(.rest) { transform: translateX(3.4px); }
+  :root.edition-engraved .eg-device .bead.rest { animation-name: eg-bead-idle; }
+  @keyframes eg-bead-idle { 0%, 84% { translate: 0 0; } 86%, 100% { translate: -0.7px 0; } }
+  :root.edition-engraved .table[data-omens~="dimmed-instrument"] .eg-device { filter: none; opacity: 0.6; }
 }
