@@ -4225,7 +4225,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on an engraved point or on a point an Affliction touches. Each acts once, for the first mill formed through its point, and is then used up. The next Measure brings new ones.</p>
+      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on a point an Affliction touches, and falls on an engraved point only when the board leaves nowhere else. Each acts once, for the first mill formed through its point that meets its condition, and is then used up. The next Measure brings new ones.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${margin('services')}
