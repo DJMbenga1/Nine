@@ -2006,15 +2006,22 @@ export function processionMove(state: GameState, step: ProcessionStep): ActionRe
   }, { convoy: convoyOf(state, step) });
 }
 
-/** Standing lines the stone in hand may be given up for at The Sacrificial Altar: lines of its color, or any ordinary line for a wild stone. */
+/**
+ * Standing lines the stone in hand may be given up for at The Sacrificial Altar: lines of its color,
+ * or any ordinary line for a wild stone. The Broken Serpent and The Unchanging let a line score
+ * directly only once a Measure, so a line that has scored is not offered while they rule.
+ */
 export function altarTargets(state: GameState, handIndex: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'the-sacrificial-altar')) return [];
   const stone = state.hand[handIndex];
   if (!stone) return [];
   const rules = suppressionOfState(state);
   const wild = isWildStone(stone, false, false, !rules.inscriptions) || temporaryWilds(state).includes(stone.id);
+  const scored = new Set(rules.once ? state.scoredLines : []);
   const lines = standingColors(scoreQuery(state, state.board, 'place', null, state.hand, null));
-  return lines.filter((line) => isOrdinaryColor(line.color) && (wild || stone.color === line.color)).map((line) => line.millId);
+  return lines
+    .filter((line) => isOrdinaryColor(line.color) && (wild || stone.color === line.color) && !scored.has(line.millId))
+    .map((line) => line.millId);
 }
 
 function sacrificed(state: GameState, handIndex: number): { hand: Stone[]; bag: Stone[]; discard: Stone[]; stone: Stone } {
@@ -2031,11 +2038,14 @@ function sacrificed(state: GameState, handIndex: number): { hand: Stone[]; bag: 
   return { hand, bag, discard: [...state.discard, stone], stone };
 }
 
-/** What The Sacrificial Altar would score: the line again, its stones' abilities included. */
+/**
+ * What The Sacrificial Altar would score: the line again, its stones' abilities included. The hand is
+ * read as a placement's is, without the stone given up and before the draw, so the bag stays unread.
+ */
 export function previewAltar(state: GameState, handIndex: number, millId: number): ActionScore | null {
   if (!altarTargets(state, handIndex).includes(millId)) return null;
-  const { hand } = sacrificed(state, handIndex);
-  const query = offTheClock(scoreQuery(state, state.board, 'place', null, hand, null));
+  const unplayed = state.hand.filter((_, index) => index !== handIndex);
+  const query = offTheClock(scoreQuery(state, state.board, 'place', null, unplayed, null));
   return evaluateTransition({ ...query, action: 'event', forced: [millId] });
 }
 
@@ -2051,8 +2061,9 @@ export function sacrificeStone(state: GameState, handIndex: number, millId: numb
   if (!state.hand[handIndex]) return fail(state, 'bad-hand');
   if (!altarTargets(state, handIndex).includes(millId)) return fail(state, 'bad-target');
   const { hand, bag, discard, stone } = sacrificed(state, handIndex);
+  const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const used = { ...state, memory: useRelic(state.memory, 'the-sacrificial-altar') };
-  return commit(used, state.board.slice(), hand, bag, discard, hand, { kind: 'altar', stoneId: stone.id, line: millId }, {
+  return commit(used, state.board.slice(), hand, bag, discard, unplayed, { kind: 'altar', stoneId: stone.id, line: millId }, {
     event: true, forced: [millId], cost: 0,
   });
 }
