@@ -1,11 +1,372 @@
-/* The engraved edition: the table. See ./index.css. */
+/*
+ * The engraved edition: the table, plate II. See ./index.css.
+ *
+ * The walnut case is gone. What it framed is printed straight onto the leaf as the figures of a plate:
+ * the score's half dial and its figures in a ruled window, the title on a slip, the Phenomena's small
+ * dial; down each side a column of ruled panels, each numbered "Fig. n." at its corner; and in the
+ * middle the board in an oak frame cut in lines, its ground pale, its grooves black and its points
+ * drilled. The Affliction is a black slip printed in reverse, the actions are beads on a counting tray,
+ * the hand lies in a specimen tray with a label pasted under each stone, and the relics are catalogued
+ * in a case of ruled cells. Every part is still the same element, so the table plays as it did.
+ *
+ * The selectors start from :root.edition-engraved so they outrank the painted case's .look-new rules.
+ */
 @supports (--engraved: 1) {
-  /* The candle's light across the case is shading laid over a surface the engraved edition does not have. */
-  .edition-engraved .case-light { display: none; }
+  /* ───────────── the leaf, not the case ───────────── */
+
+  :root.edition-engraved {
+    --hatch: var(--eg-hatch);
+  }
+
+  /* The candle, the book and the light across the case belong to the painted table. */
+  :root.edition-engraved .table-props,
+  :root.edition-engraved .case-props,
+  :root.edition-engraved .case-light,
+  :root.edition-engraved .bezel-rub,
+  :root.edition-engraved .rivet,
+  :root.edition-engraved .frame-wear,
+  :root.edition-engraved .well-tool .cog { display: none; }
+
+  :root.edition-engraved .table { background: none; }
+  :root.edition-engraved .instrument {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  :root.edition-engraved .instrument::after { content: none; }
+
+  /* The plate's legend, centred under the board as a plate is captioned. */
+  :root.edition-engraved .stage::after {
+    content: "The table, during a Measure.";
+    position: absolute;
+    left: 50%;
+    bottom: -24px;
+    translate: -50% 0;
+    font-family: var(--flavor);
+    font-style: italic;
+    font-size: 14px;
+    white-space: nowrap;
+    color: var(--print);
+    pointer-events: none;
+  }
+
+  /* ───────────── the head of the plate ───────────── */
+
+  :root.edition-engraved .gauge-label {
+    font-family: var(--label);
+    color: var(--print);
+    letter-spacing: 0.16em;
+  }
+  :root.edition-engraved .tally-dial,
+  :root.edition-engraved .composure-dial { filter: none; }
+  :root.edition-engraved .odometer #score {
+    color: var(--print);
+    background: var(--mark);
+    border: 1.5px solid var(--print);
+    box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 2.75px var(--print);
+    font-family: var(--figure);
+    font-weight: 500;
+    padding: 2px 10px 0;
+  }
+  :root.edition-engraved .odometer i { font-family: var(--flavor); font-style: italic; color: var(--print); }
+  :root.edition-engraved .odometer span span { color: var(--print); }
+  :root.edition-engraved .composure-word {
+    font-family: var(--hand);
+    color: var(--hand-ink);
+  }
+
+  /* The title: the slip is drawn (src/art/engraved/table.ts); the board's name is set under the capitals. */
+  :root.edition-engraved .crest .wordmark { display: none; }
+  :root.edition-engraved .crest .grille { visibility: hidden; }
+  :root.edition-engraved .crest .maker {
+    bottom: 18%;
+    font-family: var(--flavor);
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--print);
+    background: none;
+  }
+  :root.edition-engraved .crest .maker::before,
+  :root.edition-engraved .crest .maker::after {
+    content: "·";
+    width: auto;
+    height: auto;
+    background: none;
+    opacity: 1;
+  }
+  :root.edition-engraved .table[data-strain="4"] .crest .maker { color: var(--rubric); background: none; }
+
+  /* ───────────── the panels ───────────── */
+
+  @media (min-width: 1061px) {
+    :root.edition-engraved .well {
+      background: none;
+      border: 1.5px solid var(--print);
+      box-shadow: inset 0 0 0 3px var(--leaf), inset 0 0 0 3.75px var(--print);
+    }
+    :root.edition-engraved .well-relics { background: none; }
+
+    /* Each panel is a figure, numbered at its corner. */
+    :root.edition-engraved .well::after {
+      position: absolute;
+      top: 7px;
+      right: 11px;
+      font-family: var(--flavor);
+      font-style: italic;
+      font-size: 13px;
+      line-height: 1;
+      color: var(--print);
+      pointer-events: none;
+    }
+    :root.edition-engraved .well-measure::after { content: "Fig. 2."; }
+    :root.edition-engraved .well-means::after { content: "Fig. 3."; }
+    :root.edition-engraved .well-tool::after { content: "Fig. 4."; }
+    :root.edition-engraved .well-hand::after { content: "Fig. 6."; }
+    :root.edition-engraved .well-relics::after { content: "Fig. 7."; }
+    :root.edition-engraved .well-keys { border: 0; box-shadow: none; }
+  }
+  :root.edition-engraved .gauge.tally::before,
+  :root.edition-engraved .frame::before {
+    position: absolute;
+    font-family: var(--flavor);
+    font-style: italic;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--print);
+    pointer-events: none;
+  }
+  :root.edition-engraved .gauge.tally::before { content: "Fig. 1."; top: -4px; left: 112px; }
+  :root.edition-engraved .frame::before { content: "Fig. 5."; top: -40px; right: -20px; }
+
+  :root.edition-engraved .flank .label,
+  :root.edition-engraved .rack-head .label,
+  :root.edition-engraved .rack-count { color: var(--print); }
+
+  /* ───────────── the Measure ───────────── */
+
+  :root.edition-engraved .measure-dial { filter: none; }
+  :root.edition-engraved .measure-dial .m-rim { fill: var(--mark); stroke: none; }
+  :root.edition-engraved .measure-dial .m-face { fill: var(--leaf); stroke: none; }
+  :root.edition-engraved .measure-dial .m-ring { fill: none; stroke: var(--print); stroke-width: 0.9; }
+  :root.edition-engraved .measure-dial .m-ticks { stroke: var(--mark); opacity: 1; }
+  :root.edition-engraved .measure-dial .m-socket { fill: var(--leaf); stroke: var(--print); stroke-width: 1; }
+  :root.edition-engraved .measure-dial .m-fill { fill: transparent; }
+  :root.edition-engraved .measure-dial .m-mark.kept .m-fill { fill: var(--print); }
+  :root.edition-engraved .measure-dial .m-mark.now .m-socket { stroke: var(--print); stroke-width: 1.5; }
+  :root.edition-engraved .measure-dial .m-mark.now .m-fill { fill: var(--pigment-red); }
+  :root.edition-engraved .measure-dial .m-mark.omen-slot .m-socket { stroke: var(--print); stroke-dasharray: 1.8 1.2; }
+  :root.edition-engraved .table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--rubric); stroke-width: 1.6; }
+  :root.edition-engraved .measure-disc .label { color: var(--print); }
+  :root.edition-engraved .measure-disc b {
+    font-family: var(--display);
+    color: var(--print);
+    text-shadow: none;
+  }
+  :root.edition-engraved .measure-disc.beyond b { color: var(--hand-ink); }
+  :root.edition-engraved .disc-sign {
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    box-shadow: none;
+  }
+  :root.edition-engraved .disc-sign:not(.revealed) { border-style: dashed; border-color: var(--hand-ink); }
+  :root.edition-engraved .disc-sign.now { box-shadow: 0 0 0 2px var(--leaf), 0 0 0 3px var(--rubric); }
+
+  /* The Affliction: a black slip, printed in reverse. */
+  :root.edition-engraved .challenge-plate {
+    rotate: 0deg;
+    padding: 6px 12px 6px 8px;
+    color: var(--mark);
+    background: var(--print);
+    border: 0;
+    box-shadow: none;
+  }
+  :root.edition-engraved .challenge-plate:hover { outline: 1px solid var(--print); outline-offset: 2px; }
+  :root.edition-engraved .challenge-plate .plate-text b { font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; color: var(--mark); }
+  :root.edition-engraved .challenge-plate .plate-text i,
+  :root.edition-engraved .challenge-plate .plate-text .plate-turn { color: var(--mark); }
+  :root.edition-engraved .challenge-plate svg [stroke]:not([stroke="none"]) { stroke: var(--mark); }
+  :root.edition-engraved .challenge-plate .aff-icon .groove { stroke: var(--mark); }
+
+  /* The actions: beads on a counting tray. */
+  :root.edition-engraved .pegs {
+    background: var(--mark);
+    border: 1px solid var(--print);
+    box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 2.6px var(--print);
+  }
+  :root.edition-engraved .peg-hole { fill: none; stroke: var(--print); stroke-width: 0.5; stroke-dasharray: 1 0.9; }
+  :root.edition-engraved .peg-top { fill: var(--pigment-gold); opacity: 0.62; stroke: none; }
+  :root.edition-engraved .peg-side { fill: none; stroke: var(--print); stroke-width: 0.75; }
+  :root.edition-engraved .peg.last .peg-top { fill: var(--pigment-red); }
+
+  /* ───────────── the purse and the bag ───────────── */
+
+  :root.edition-engraved .money,
+  :root.edition-engraved .bag-key b {
+    font-family: var(--figure);
+    font-weight: 500;
+    color: var(--print);
+    text-shadow: none;
+  }
+  :root.edition-engraved .bag-key span { color: var(--print); }
+
+  /* ───────────── the board ───────────── */
+
+  /* An oak frame cut in lines along each side, its corners mitred; its shadow is the frame's own dark sides. */
+  :root.edition-engraved .frame {
+    padding: 0;
+    border: 22px solid transparent;
+    border-image: var(--eg-oak) var(--eg-oak-cut);
+    background: none;
+    outline: 0;
+    box-shadow: none;
+  }
+  :root.edition-engraved .frame::after { content: none; }
+  :root.edition-engraved .face {
+    background: var(--mark);
+    box-shadow: none;
+  }
+  :root.edition-engraved .face .rule { fill: none; stroke: var(--print); stroke-width: 0.22; }
+  :root.edition-engraved .face .rule.thin { display: none; }
+
+  /* The grooves: cut black, a fine lit lip along the far side of each. */
+  :root.edition-engraved .mill .groove { stroke: var(--print); stroke-width: calc(0.92 + var(--wear, 0) * 0.1); stroke-linecap: round; }
+  :root.edition-engraved .mill .edge { stroke: var(--leaf); stroke-width: 0.16; opacity: 0.9; transform: translate(0.3px, 0.3px); }
+  :root.edition-engraved .mill.preview .groove { stroke: var(--hand-ink); stroke-width: 0.9; stroke-dasharray: 1.6 0.9; }
+  :root.edition-engraved .mill.touched .groove { stroke: var(--hand-ink); }
+  :root.edition-engraved .mill.glow .groove { stroke-width: 1.3; }
+  :root.edition-engraved .mill.glow.red .groove { stroke: var(--pigment-red); }
+  :root.edition-engraved .mill.glow.blue .groove { stroke: var(--pigment-blue); }
+  :root.edition-engraved .mill.glow.green .groove { stroke: var(--pigment-green); }
+  :root.edition-engraved .mill.glow.prismatic .groove { stroke: var(--pigment-gold); }
+  :root.edition-engraved .table[data-strain="3"] .mill .lamp,
+  :root.edition-engraved .table[data-strain="4"] .mill .lamp { stroke: var(--rubric); }
+
+  /*
+   * The board's history, cut rather than painted: wax, wine and scorch become a ring or a few dots in
+   * the ground's own ink, faint, and the staples across an old crack stay as they are.
+   */
+  :root.edition-engraved .history .h-wax,
+  :root.edition-engraved .history .h-stain { fill: none; stroke: var(--print); stroke-width: 0.14; stroke-opacity: 0.4; }
+  :root.edition-engraved .history .h-wax-shade,
+  :root.edition-engraved .history .h-wax-gleam,
+  :root.edition-engraved .history .h-scorch { display: none; }
+  :root.edition-engraved .history .h-scorch-core { fill: none; stroke: var(--print); stroke-width: 0.12; stroke-dasharray: 0.3 0.5; opacity: 0.45; }
+  :root.edition-engraved .history .h-wine { fill: none; stroke: var(--rubric); stroke-width: 0.16; stroke-opacity: 0.35; }
+  :root.edition-engraved .history .h-ink { fill: var(--print); opacity: 0.55; }
+  :root.edition-engraved .history .h-thread { stroke: var(--rubric); opacity: 0.7; }
+  :root.edition-engraved .history .h-staple-crack { stroke: var(--print); opacity: 0.55; }
+  :root.edition-engraved .history .h-staple { stroke: var(--print); stroke-width: 0.36; }
+  :root.edition-engraved .history .h-staple-end { fill: var(--print); }
+  :root.edition-engraved .decor .decor-rub { display: none; }
+  :root.edition-engraved .decor-scuff,
+  :root.edition-engraved .decor-crack { stroke: var(--print); opacity: 0.4; }
+  :root.edition-engraved .decor-ring { stroke: var(--print); opacity: 0.6; }
+  :root.edition-engraved .decor .decor-knot { fill: var(--leaf); stroke: var(--print); }
+  :root.edition-engraved .decor-tier-shadow { stroke: var(--print); opacity: 0.3; }
+  :root.edition-engraved .decor-tier-edge { stroke: var(--leaf); opacity: 0.9; }
+  :root.edition-engraved .decor-thread.thread-red { stroke: var(--pigment-red); }
+  :root.edition-engraved .decor-thread.thread-blue { stroke: var(--pigment-blue); }
+  :root.edition-engraved .decor-thread.thread-green { stroke: var(--pigment-green); }
+  :root.edition-engraved .wear-layer .rub,
+  :root.edition-engraved .wear-layer .ash-smear { display: none; }
+  :root.edition-engraved .wear-layer .scuff,
+  :root.edition-engraved .wear-layer .ash-mark { stroke: var(--print); opacity: 0.35; }
+
+  /* The Crescendo: a slip lettered under the board, its six wires hairlines. */
+  :root.edition-engraved .bridge { bottom: -21px; }
+  :root.edition-engraved .bridge-plate {
+    background: var(--leaf);
+    clip-path: none;
+    border: 1.25px solid var(--print);
+    box-shadow: inset 0 0 0 2px var(--leaf), inset 0 0 0 2.75px var(--print);
+  }
+  :root.edition-engraved .bridge .bw { background-color: var(--print); }
+  :root.edition-engraved .bridge-label { color: var(--print); }
+  :root.edition-engraved .bridge-count { color: var(--print); text-shadow: none; font-weight: 500; }
+  :root.edition-engraved .bridge[data-grade="3"] .bridge-count { color: var(--print); }
+  :root.edition-engraved .bridge[data-grade="4"] .bridge-plate,
+  :root.edition-engraved .bridge[data-grade="5"] .bridge-plate { box-shadow: inset 0 0 0 2px var(--leaf), inset 0 0 0 3.5px var(--rubric); }
+  :root.edition-engraved .bridge[data-grade="4"] .bridge-count,
+  :root.edition-engraved .bridge[data-grade="5"] .bridge-count { color: var(--rubric); animation: none; }
+  :root.edition-engraved .bridge-held,
+  :root.edition-engraved .bridge-unit { color: var(--hand-ink); }
+
+  /* The rose at the heart: nine points in a ticked ring, gilt as each is kept, a vermilion ball at its centre. */
+  :root.edition-engraved .heart .halo-ground { fill: var(--leaf); }
+  :root.edition-engraved .heart .halo { fill: none; stroke: var(--print); stroke-width: 0.3; }
+  :root.edition-engraved .heart .halo-notch { fill: none; stroke: var(--print); stroke-width: 0.16; }
+  :root.edition-engraved .heart .ray { fill: var(--leaf); stroke: var(--print); stroke-width: 0.24; stroke-linejoin: miter; }
+  :root.edition-engraved .heart .ray.kept { fill: var(--pigment-gold); }
+  :root.edition-engraved .heart .gem { fill: var(--pigment-red); fill-opacity: 0.8; stroke: var(--print); stroke-width: 0.26; }
+
+  /* The points: drilled, a pale collar round a dark well. */
+  :root.edition-engraved .seat-rim { fill: var(--mark); stroke: var(--print); stroke-width: 1.1; }
+  :root.edition-engraved .seat-hole { fill: var(--print); }
+  :root.edition-engraved .seat-wall { stroke: var(--mark); stroke-width: 0.42; opacity: 0.85; }
+  :root.edition-engraved .seat-glint { fill: none; stroke: var(--mark); stroke-width: 0.45; opacity: 0.9; }
+  :root.edition-engraved .seat.legal .seat-rim,
+  :root.edition-engraved .seat.scores .seat-rim,
+  :root.edition-engraved .seat.origin .seat-rim { fill: var(--pigment-gold); }
+  :root.edition-engraved .seat.closed .seat-rim { fill: var(--print); }
+
+  /* ───────────── the hand: a specimen tray ───────────── */
+
+  :root.edition-engraved .trough {
+    background: var(--mark);
+    border: 12px solid transparent;
+    border-image: var(--eg-moulding) var(--eg-moulding-cut);
+    box-shadow: none;
+    --cast-inset: -2px;
+  }
+  :root.edition-engraved .hand .quiet { color: var(--hand-ink); font-family: var(--hand); }
+  :root.edition-engraved .card .name {
+    padding: 0 6px;
+    color: var(--print);
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    letter-spacing: 0.12em;
+  }
+  :root.edition-engraved .card .base-value {
+    color: var(--print);
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    box-shadow: none;
+  }
+
+  /* ───────────── the relics: a case of ruled cells ───────────── */
+
+  :root.edition-engraved .medal::before {
+    inset: -3px;
+    border-radius: 2px;
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    box-shadow: none;
+  }
+  :root.edition-engraved .medal.empty {
+    background: none;
+    border-radius: 2px;
+    outline: 0;
+    box-shadow: none;
+  }
+  :root.edition-engraved .medal.empty::before { inset: -3px; border-style: dashed; background: none; }
+  :root.edition-engraved .medals { scrollbar-color: var(--print) transparent; }
+  :root.edition-engraved .medals.inactive .medal { filter: none; opacity: 0.42; }
+  :root.edition-engraved #rack-starter,
+  :root.edition-engraved .rack-starter {
+    font-family: var(--flavor);
+    font-style: italic;
+    color: var(--print);
+    background: var(--leaf);
+    border: 0.75px solid var(--print);
+    box-shadow: none;
+  }
+  :root.edition-engraved .rack-more { color: var(--hand-ink); }
 
   /* An Omen's sign not yet revealed is pencilled in, in the margin hand's brown. */
-  .edition-engraved .omen-sign.unknown .o-line,
-  .edition-engraved .omen-sign.unknown .o-dark,
-  .edition-engraved .omen-sign.unknown .o-faint { stroke: var(--hand-ink); }
-  .edition-engraved .omen-sign.unknown .o-dark { fill: var(--hand-ink); }
+  :root.edition-engraved .omen-sign.unknown .o-line,
+  :root.edition-engraved .omen-sign.unknown .o-dark,
+  :root.edition-engraved .omen-sign.unknown .o-faint { stroke: var(--hand-ink); }
+  :root.edition-engraved .omen-sign.unknown .o-dark { fill: var(--hand-ink); }
 }

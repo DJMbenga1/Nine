@@ -162,6 +162,8 @@ function cutElement(el: Element, gi: number) {
   if (!SHAPES.has(tag)) return;
   // A mask or a clipping path is read for its shape and its lightness, not its color: left as painted.
   if (el.closest('mask, clipPath')) return;
+  // A part drawn for the engraved edition inside a drawing that is otherwise printed: left as drawn.
+  if (el.closest('[data-eg-keep]')) return;
   if (el.hasAttribute('filter')) el.removeAttribute('filter');
   const style = (el as SVGElement).style;
   if (style?.filter) style.removeProperty('filter');

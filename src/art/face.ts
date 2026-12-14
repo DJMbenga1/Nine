@@ -1,5 +1,7 @@
 import { CLASSIC, uncoveredLinks, type BoardGeometry } from '../game/board';
 import { INK } from './palette';
+import { ENGRAVED } from '../edition';
+import { egHeart, egSeat } from './engraved/table';
 import { hash, jit, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
 /**
@@ -398,6 +400,7 @@ export function boardHistory(geometry: BoardGeometry, seed = 3): string {
 
 /** The static engraving behind everything: its border, the board's character and history, the nine-ray heart. */
 export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
+  if (ENGRAVED) return egHeart(geometry, heartRoom(geometry), boardDecor(geometry, seed), boardHistory(geometry, seed));
   const r = rand(seed);
   const room = heartRoom(geometry);
   // With a point at the centre, the medallion becomes a collar around that point.
@@ -446,6 +449,7 @@ export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
 
 /** A countersunk socket: brass grommet, dark hole, the lamp on the far wall. */
 export function seatArt(pos: number): string {
+  if (ENGRAVED) return egSeat(pos);
   const r = rand(hash(`seat${pos}`));
   const rim = roughCircle(10, 10, 8.6, r, 0.35, 18);
   const hole = roughCircle(10, 10, 6.1, r, 0.3, 16);

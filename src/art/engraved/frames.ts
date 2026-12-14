@@ -26,6 +26,7 @@ const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}
 export const SLICES = {
   slip: { slice: '6 10 10 6', width: '6px 10px 10px 6px', outset: '0 4px 4px 0' },
   moulding: { slice: '12', width: '12px', outset: '0' },
+  oak: { slice: '22', width: '22px', outset: '0' },
 } as const;
 
 /** A slip 46 × 40: a 42 × 36 face, and 4 of shadow. The edges' middles are 30 and 24 long, ten and eight steps of 3. */
@@ -70,6 +71,62 @@ function mouldingSvg(): string {
     + `</svg>`;
 }
 
+/**
+ * The board's frame, 80 × 80 and 22 deep: oak, cut in lines that run along each side, close on the
+ * shadowed sides (right and foot) and open on the lit ones, so the frame stands up off the leaf without a
+ * shadow. The corners are mitred, and a fine rule runs inside the frame where the ground begins. Every
+ * line runs the way its side stretches, so the frame is cut once and stretched to any board.
+ */
+function oakSvg(): string {
+  const S = 80;
+  const B = 22;
+  const band = 19;
+  const r = rand(8811);
+  // Which side a point of the band belongs to, by the nearest edge (so the mitres fall on the diagonals).
+  const side = (x: number, y: number) => {
+    const m = Math.min(x, y, S - x, S - y);
+    if (m < 1.4 || m > band) return '';
+    return m === y ? 'top' : m === x ? 'left' : m === S - x ? 'right' : 'foot';
+  };
+  // Lit sides open and fine, shadowed sides close and heavy; each line swells a little toward the mitre's far end.
+  const gaps = { top: 2.3, left: 2, right: 1.75, foot: 1.65 } as const;
+  const weights = { top: 0.8, left: 1, right: 1.3, foot: 1.42 } as const;
+  let out = '';
+  for (const s of ['top', 'left', 'right', 'foot'] as const) {
+    const across = s === 'top' || s === 'foot';
+    let d = '';
+    for (let k = 2.4; k < band - 0.6; k += gaps[s]) {
+      const wob = (r() - 0.5) * 0.3;
+      const at = (s === 'top' || s === 'left' ? k : S - k) + wob;
+      let start = -1;
+      for (let t = 0; t <= S; t += 0.5) {
+        const on = (across ? side(t, at) : side(at, t)) === s;
+        if (on && start < 0) start = t;
+        if ((!on || t === S) && start >= 0) {
+          d += across ? `M${n2(start)} ${n2(at)}H${n2(t - 0.5)}` : `M${n2(at)} ${n2(start)}V${n2(t - 0.5)}`;
+          start = -1;
+        }
+      }
+    }
+    out += `<path d="${d}" stroke="${PRINT}" stroke-width="${weights[s]}" fill="none"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">`
+    + `<rect x="${B}" y="${B}" width="${S - 2 * B}" height="${S - 2 * B}" fill="${MARK}"/>`
+    + out
+    + `<path d="M1 1L${band} ${band}M${S - 1} 1L${S - band} ${band}M1 ${S - 1}L${band} ${S - band}M${S - 1} ${S - 1}L${S - band} ${S - band}" stroke="${PRINT}" stroke-width="0.9"/>`
+    + `<rect x="1" y="1" width="${S - 2}" height="${S - 2}" fill="none" stroke="${PRINT}" stroke-width="2"/>`
+    + `<rect x="${band}" y="${band}" width="${S - 2 * band}" height="${S - 2 * band}" fill="none" stroke="${PRINT}" stroke-width="1.5"/>`
+    + `<rect x="${B - 0.7}" y="${B - 0.7}" width="${S - 2 * B + 1.4}" height="${S - 2 * B + 1.4}" fill="none" stroke="${PRINT}" stroke-width="0.5"/>`
+    + `</svg>`;
+}
+
+/** Hatching for a shadow laid on the leaf: lines at 45 degrees, about 2 apart, on a tile that meets itself. */
+function hatchSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6">`
+    + `<path d="M-1 1L1 -1M0 3L3 0M0 6L6 0M3 6L6 3M5 7L7 5" stroke="${PRINT}" stroke-width="0.7" fill="none"/>`
+    + `</svg>`;
+}
+
 /** The leaf: paper, with a few brown spots of age, on a tile large enough that they do not seem to repeat. */
 function paperSvg(): string {
   const W = 1100;
@@ -88,6 +145,8 @@ export function engravedFrames(): Record<string, string> {
     '--eg-slip': url(slipSvg(false)),
     '--eg-slip-lit': url(slipSvg(true)),
     '--eg-moulding': url(mouldingSvg()),
+    '--eg-oak': url(oakSvg()),
+    '--eg-hatch': url(hatchSvg()),
     '--eg-paper': url(paperSvg()),
   };
   return cached;

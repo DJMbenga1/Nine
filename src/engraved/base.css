@@ -27,6 +27,7 @@
     /* How a slip and a moulded frame are cut (src/art/engraved/frames.ts, SLICES). */
     --eg-slip-cut: 6 10 10 6 fill / 6px 10px 10px 6px / 0 4px 4px 0 round;
     --eg-moulding-cut: 12 fill / 12px / 0 round;
+    --eg-oak-cut: 22 fill / 22px / 0 stretch;
   }
 
   .edition-engraved body {

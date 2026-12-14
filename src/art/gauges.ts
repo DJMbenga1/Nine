@@ -1,5 +1,7 @@
 import { INK } from './palette';
 import { jit, rand, roughArc, roughCircle, roughLine } from './rough';
+import { ENGRAVED } from '../edition';
+import { egComposureDial, egPeg, egTallyDial } from './engraved/table';
 
 /**
  * Gauges on the instrument. The tally dial reads the round's score against
@@ -36,6 +38,7 @@ function hub(cx: number, cy: number, r: () => number): string {
 }
 
 export function tallyDial(seed = 12): string {
+  if (ENGRAVED) return egTallyDial(TARGET_SHARE);
   const r = rand(seed);
   const cx = 60;
   const cy = 60;
@@ -69,6 +72,7 @@ export function tallyDial(seed = 12): string {
 export const COMPOSURE = ['Calm', 'Uneasy', 'Rattled', 'Alarmed', 'Beside itself'] as const;
 
 export function composureDial(seed = 21): string {
+  if (ENGRAVED) return egComposureDial();
   const r = rand(seed);
   const cx = 40;
   const cy = 40;
@@ -103,6 +107,7 @@ export function composureAngle(level: number): number {
 
 /** One action peg: a brass pin standing in its socket, or the empty socket. */
 export function peg(index: number): string {
+  if (ENGRAVED) return egPeg(index);
   const r = rand(500 + index);
   return `<svg class="peg-art" viewBox="0 0 16 16" aria-hidden="true">
     <path d="${roughCircle(8, 8.6, 6.4, r, 0.3, 12)}" class="peg-hole"/>

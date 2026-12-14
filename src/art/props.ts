@@ -1,5 +1,7 @@
 import { INK, STONE_INK } from './palette';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
+import { ENGRAVED } from '../edition';
+import { egMeasureDial } from './engraved/table';
 
 /**
  * The Measure disc: a small brass dial on the left of the case with nine sockets, one for each
@@ -8,6 +10,7 @@ import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from '
  * nothing marks them yet.
  */
 export function measureDial(seed = 6): string {
+  if (ENGRAVED) return egMeasureDial();
   const r = rand(seed);
   const marks = Array.from({ length: 9 }, (_, i) => {
     const a = ((-90 + i * 40) * Math.PI) / 180;

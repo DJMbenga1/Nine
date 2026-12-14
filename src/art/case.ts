@@ -1,4 +1,6 @@
 import { INK } from './palette';
+import { ENGRAVED } from '../edition';
+import { egPlaque } from './engraved/table';
 import { hash, jit, rand, type Pt, type Rand } from './rough';
 import { blob, circlePts, curve, dots, fill, lines, n2, pen, poly, pt, solid, stipple, TAPER, unique } from './ink';
 
@@ -62,6 +64,7 @@ let plaqueCache = '';
  * sunburst, under the class the phenomena light (`sun-ray`), left to right like a gauge.
  */
 export function plaqueArt(): string {
+  if (ENGRAVED) return egPlaque();
   if (!plaqueCache) {
     const r = rand(hash('plaque'));
     const { w, h } = PLAQUE;
