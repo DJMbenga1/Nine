@@ -344,11 +344,10 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
   if (!state || state.phase !== 'shop' || !state.shop) return null;
   const living: DenTray['living'] = [];
   if (state.relics.includes('the-living-board') && state.living?.options.length) {
-    // The Workshop's table is cleared: the colors are read from the record of the Measure just kept.
-    const board = state.lastMeasure?.board ?? [];
+    // Each mill by the color it stood in when the Measure was kept: a wild stone of it may be any color.
     state.living.options.forEach((option, index) => {
       const points = option.positions.map((pos) => pos + 1).join('·');
-      const color = board[option.positions[0]]?.color;
+      const color = option.color === 'trinity' ? RELIC_DEFS.trinity.name : option.color;
       living.push({ label: color ? `The ${color} mill ${points}` : `The mill ${points}`, arg: String(index), on: state.living?.chosen === index });
     });
     living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });

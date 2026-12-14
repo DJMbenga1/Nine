@@ -669,7 +669,8 @@ export interface TransmuteOffer {
 export interface LivingBoard {
   /** The Measure that left them. */
   round: number;
-  options: { millId: number; positions: number[]; stoneIds: string[]; last: string }[];
+  /** Each mill that may be kept. `color` is the color it stood in, as the scorer read it. */
+  options: { millId: number; positions: number[]; stoneIds: string[]; last: string; color?: MillColor }[];
   /** Index into options, or null to keep none. */
   chosen: number | null;
 }
@@ -959,7 +960,10 @@ export interface GameState {
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];
-  /** Ember stones removed for the rest of this round. They return when the round ends. */
+  /**
+   * Stones out of play for the rest of this round: Embers burnt out, and stones an Eclipse absorbed or an
+   * Unstable stone shattered. They return when the round ends.
+   */
   ashes: Stone[];
   board: (Stone | null)[];
   /** Mills currently formed on the board. */
