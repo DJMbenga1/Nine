@@ -1,0 +1,312 @@
+/*
+ * The engraved edition: an Omen announced, as the prototype's plate IV. See ./index.css and
+ * ./table-sheet.css, whose measure it shares.
+ *
+ * The page is a book open across the leaf (src/art/engraved/plates/omen.ts). The leaf, its gutter, the
+ * plate's hatched shadow and the note at the foot are drawn under the Omen's own plate, and the tissue
+ * guard over it; the left page's type, its box and its key are set here, where the prototype set them,
+ * in the plate's units (--pu). A line's place is given by its baseline, as the prototype gives it: with
+ * a line as high as L, a face's baseline lies L/2 + K x size below the line's top (K is 0.27 for IM Fell,
+ * 0.35 for EB Garamond).
+ *
+ * A window too narrow or too tall for the leaf to be read keeps the plate and the type side by side.
+ */
+@supports (--engraved: 1) {
+  /* The page over the table is not the table's plate: its number is not shown over it. */
+  :root.edition-engraved #app:has(.omen-intro:not([hidden]) .eg-omen)::after { content: none; }
+
+  /* Off the sheet the leaf and its tissue are not shown, nor the note about them. */
+  :root.edition-engraved .eg-omen :is(.omen-under, .omen-over, .omen-fist, .omen-sub) { display: none; }
+  :root.edition-engraved .eg-omen .omen-does {
+    margin: 12px 0 0;
+    padding: 8px 12px 6px;
+    border: 1px solid var(--print);
+    text-align: left;
+  }
+  :root.edition-engraved .eg-omen .omen-does-head { margin: 0 0 4px; font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; }
+  :root.edition-engraved .eg-omen .omen-does-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 0 0; font-size: 14px; }
+  :root.edition-engraved .eg-omen .omen-does-foot .omen-target { margin: 0; }
+  :root.edition-engraved .eg-omen .omen-go { margin: 14px 0 0; }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved {
+      --pu: calc(min(100vw, 160vh) / 480);
+      --f-fell: 'IM Fell English', serif;
+      --f-sc: 'IM Fell English SC', serif;
+      --f-gar: 'EB Garamond', serif;
+      --f-bod: 'Bodoni Moda', serif;
+    }
+
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.omen-intro:not([hidden]) .eg-omen)::before { display: none; }
+
+    /* ───────────── the leaf ───────────── */
+
+    :root.edition-engraved .omen-intro:has(.eg-omen) {
+      display: block;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--leaf);
+      background-image: var(--eg-paper);
+    }
+    :root.edition-engraved .omen-page.eg-omen {
+      position: absolute;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      max-width: none;
+      height: calc(300 * var(--pu));
+      display: block;
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--print);
+      text-align: left;
+    }
+    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .eg-omen .omen-over { z-index: 2; }
+
+    /* The Omen's plate, tipped in on the right page where the prototype set it; two lie side by side. */
+    :root.edition-engraved .eg-omen .omen-leaf {
+      position: absolute;
+      z-index: 1;
+      left: calc(263 * var(--pu));
+      top: calc(23.62 * var(--pu));
+      width: calc(196 * var(--pu));
+      height: calc(256.76 * var(--pu));
+      display: block;
+    }
+    :root.edition-engraved .eg-omen .omen-leaf .omen-plate {
+      display: block;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      rotate: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .eg-omen.together .omen-leaf {
+      left: calc(252 * var(--pu));
+      top: calc(83.88 * var(--pu));
+      width: calc(218 * var(--pu));
+      height: calc(136.24 * var(--pu));
+      display: flex;
+      gap: calc(10 * var(--pu));
+    }
+    :root.edition-engraved .eg-omen.together .omen-leaf .omen-plate { flex: 1 1 0; width: auto; height: 100%; rotate: none; }
+    /* Before the plates have come, the sign stands on the right page in a ruled frame. */
+    :root.edition-engraved .eg-omen .omen-figure {
+      position: absolute;
+      z-index: 1;
+      left: calc(263 * var(--pu));
+      top: calc(23.62 * var(--pu));
+      width: calc(196 * var(--pu));
+      height: calc(256.76 * var(--pu));
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(12 * var(--pu));
+      border: calc(0.9 * var(--pu)) solid var(--print);
+      background: var(--mark);
+    }
+    :root.edition-engraved .eg-omen .omen-figure .omen-sign { width: calc(90 * var(--pu)); padding: 0; background: none; box-shadow: none; }
+
+    /* ───────────── the left page ───────────── */
+
+    /*
+     * A long Omen's page is set in smaller type, as a printer fits copy to a page: the view lowers --fit
+     * until the key ends above the note at the foot. The title, the running head and the key keep their size.
+     */
+    :root.edition-engraved .eg-omen .omen-text {
+      --tp: calc(var(--pu) * var(--fit, 1));
+      position: absolute;
+      z-index: 3;
+      left: calc(30 * var(--pu));
+      top: 0;
+      width: calc(192 * var(--pu));
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .eg-omen .omen-text :is(p, h2, b, i, span) { text-shadow: none; }
+    /* The running head: the Measure on the left, the tier on the right, a heavy rule and a fine one under them. */
+    :root.edition-engraved .eg-omen .omen-eyebrow {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(38.38 * var(--pu));
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-eyebrow > i { display: none; }
+    :root.edition-engraved .eg-omen .omen-eyebrow::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(6.22 * var(--pu));
+      height: calc(1.45 * var(--pu));
+      border-top: calc(0.8 * var(--pu)) solid var(--print);
+      border-bottom: calc(0.3 * var(--pu)) solid var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-title {
+      margin: calc(53.52 * var(--pu)) 0 0;
+      font: 400 calc(24 * var(--pu)) / calc(24 * var(--pu)) var(--f-fell);
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen.together .omen-title {
+      margin-top: calc(59.18 * var(--pu));
+      font-size: calc(16 * var(--pu));
+      line-height: calc(17 * var(--pu));
+    }
+    :root.edition-engraved .eg-omen .omen-sub {
+      display: block;
+      margin: calc(1.47 * var(--pu)) 0 0;
+      font: italic 400 calc(5.6 * var(--pu)) / calc(7 * var(--pu)) var(--f-fell);
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-observation {
+      margin: calc(8.2 * var(--tp)) 0 0;
+      font: italic 400 calc(6.6 * var(--tp)) / calc(9 * var(--tp)) var(--f-gar);
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-observation + .omen-observation { margin-top: calc(4 * var(--tp)); }
+    :root.edition-engraved .eg-omen .omen-observation .row { display: block; white-space: nowrap; }
+
+    /* What it does, in a ruled box: its head, the rule, and at its foot what it touches and the target. */
+    :root.edition-engraved .eg-omen .omen-does {
+      box-sizing: border-box;
+      width: calc(192 * var(--pu));
+      min-height: calc(50 * var(--tp));
+      margin: calc(11.81 * var(--tp)) 0 0;
+      padding: calc(4.74 * var(--tp)) calc(5.2 * var(--tp)) calc(2.55 * var(--tp));
+      border: calc(0.8 * var(--pu)) solid var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-does-head {
+      margin: 0;
+      font: 400 calc(5.4 * var(--tp)) / calc(6 * var(--tp)) var(--f-sc);
+      letter-spacing: calc(0.5 * var(--tp));
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-entry { margin: calc(2.85 * var(--tp)) 0 0; }
+    :root.edition-engraved .eg-omen .omen-entry + .omen-entry { margin-top: calc(3 * var(--tp)); }
+    :root.edition-engraved .eg-omen .omen-entry .omen-name { font: 400 calc(6.6 * var(--tp)) / calc(8.6 * var(--tp)) var(--f-fell); color: var(--print); }
+    :root.edition-engraved .eg-omen .omen-rule {
+      max-width: calc(156 * var(--pu));
+      margin: 0;
+      font: 400 calc(6.6 * var(--tp)) / calc(8.6 * var(--tp)) var(--f-gar);
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-board-note { margin: calc(4 * var(--tp)) 0 0; font: 400 calc(5.4 * var(--tp)) / calc(7 * var(--tp)) var(--f-gar); }
+    /* The Measure's marks, each with its head run in, as an old book sets a list of terms. */
+    :root.edition-engraved .eg-omen .omen-board-note .aff-legend { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(1.6 * var(--tp)); }
+    :root.edition-engraved .eg-omen .omen-board-note li { position: relative; display: block; padding-left: calc(9 * var(--tp)); }
+    :root.edition-engraved .eg-omen .omen-board-note li > svg { position: absolute; left: 0; top: calc(0.2 * var(--tp)); width: calc(7 * var(--tp)); height: calc(7 * var(--tp)); }
+    :root.edition-engraved .eg-omen .omen-board-note li > div { display: inline; }
+    :root.edition-engraved .eg-omen .omen-board-note :is(b, span, i) { display: inline; font: inherit; color: var(--print); }
+    :root.edition-engraved .eg-omen .omen-board-note b { font-weight: 600; }
+    :root.edition-engraved .eg-omen .omen-board-note b::after { content: ". "; }
+    :root.edition-engraved .eg-omen .omen-does-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: calc(6 * var(--tp));
+      margin: calc(9.06 * var(--tp)) 0 0;
+      font: italic 400 calc(5 * var(--tp)) / calc(6 * var(--tp)) var(--f-fell);
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-does-foot .omen-affects { font: inherit; }
+    :root.edition-engraved .eg-omen .omen-does-foot .omen-target {
+      margin: 0;
+      font: 400 calc(5 * var(--tp)) / calc(6 * var(--tp)) var(--f-sc);
+      letter-spacing: calc(0.4 * var(--tp));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-does-foot .omen-target b {
+      margin-left: calc(1.4 * var(--tp));
+      font: 500 calc(7.4 * var(--tp)) / 0 var(--f-bod);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+
+    /* The key, twelve below the box, and the printer's fist pointing at it. */
+    :root.edition-engraved .eg-omen .omen-go {
+      position: relative;
+      height: calc(20 * var(--pu));
+      margin: calc(12 * var(--pu)) 0 0;
+    }
+    :root.edition-engraved .eg-omen .omen-fist {
+      display: block;
+      position: absolute;
+      left: calc(-2 * var(--pu));
+      top: calc(5 * var(--pu));
+      width: calc(28 * var(--pu));
+      height: calc(10 * var(--pu));
+      pointer-events: none;
+    }
+    :root.edition-engraved .eg-omen .omen-begin {
+      position: absolute;
+      left: calc(28 * var(--pu));
+      top: 0;
+      width: calc(136 * var(--pu));
+      height: calc(20 * var(--pu));
+      margin: 0;
+      padding: 0 calc(8.4 * var(--pu));
+      min-width: 0;
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip-lit);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(7.6 * var(--pu)) / calc(21.06 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .eg-omen .omen-begin:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .eg-omen .omen-begin::before,
+    :root.edition-engraved .eg-omen .omen-begin::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .eg-omen .omen-begin::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .eg-omen .omen-begin::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .eg-omen .omen-begin span { font: inherit; letter-spacing: inherit; color: inherit; }
+    :root.edition-engraved .eg-omen .fine {
+      margin: calc(6 * var(--pu)) 0 0 calc(28 * var(--pu));
+      font: italic 400 calc(5 * var(--pu)) / calc(6.4 * var(--pu)) var(--f-fell);
+      color: var(--print);
+    }
+  }
+}

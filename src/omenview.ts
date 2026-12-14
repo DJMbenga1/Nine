@@ -2,6 +2,8 @@ import { faceArt, millLines, roman } from './art';
 import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, sealShape, severanceMark, stainedMark, unknownSign } from './art/omens';
 import { sealMark as drawnSeal } from './art/afflictions';
 import { LOOK_NEW } from './look';
+import { ENGRAVED } from './edition';
+import { egOmenSpread } from './art/engraved/plates/omen';
 import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
@@ -310,6 +312,7 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
 /* ───────────── the Omen's page ───────────── */
 
 export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null = null): string {
+  if (ENGRAVED) return engravedOmenPage(measure, target, familiar, ctx);
   const together = measure.omens.length > 1;
   const tier = tierLabel(measure, together);
   // The Omen's plate faces its page, like a plate tipped into a book; an Omen not yet engraved shows its sign.
@@ -324,6 +327,59 @@ export function omenIntroMarkup(measure: MeasureChallenge, target: string, famil
       ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
       <p class="omen-target">Target <b>${target}</b></p>
       <button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button>
+      ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
+    </div>
+  </section>`;
+}
+
+/**
+ * Text set in rows broken by hand at about `chars` letters, as the prototype set its type, each row a
+ * span the leaf sets on a line of its own (in a narrow window they run on as one paragraph).
+ */
+function handSet(text: string, chars: number): string {
+  const rows: string[] = [];
+  let row = '';
+  for (const word of text.split(' ')) {
+    if (`${row} ${word}`.trim().length > chars) { rows.push(row.trim()); row = word; } else row += ` ${word}`;
+  }
+  if (row.trim()) rows.push(row.trim());
+  return rows.map((one) => `<span class="row">${one}</span>`).join(' ');
+}
+
+/** "A Final Omen", "An Omen": the tier as the page heads it. Omens together take no article. */
+function withArticle(label: string): string {
+  return /^[AEIOU]/.test(label) ? `An ${label}` : `A ${label}`;
+}
+
+/**
+ * The engraved edition's Omen page, after the prototype's plate IV: a book open across the leaf, the
+ * Omen set in type on the left page, its plate tipped in on the right under a tissue guard. On a window
+ * the leaf cannot fill, the plate and the type stand side by side as the painted page sets them.
+ */
+function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null): string {
+  const together = measure.omens.length > 1;
+  const tier = tierLabel(measure, together);
+  const engraved = plates(measure.omens);
+  const spread = engraved ? egOmenSpread(measure.omens) : null;
+  const affects = [...new Set(measure.omens.flatMap((id) => OMEN_DEFS[id].affects))];
+  const rules = measure.omens.map((id) => `<div class="omen-entry">${together ? `<b class="omen-name">${OMEN_DEFS[id].name}</b>` : ''}<p class="omen-rule">${omenRule(id, measure.pale, ctx)}</p></div>`).join('');
+  const observations = measure.omens.map((id) => `<p class="omen-observation">${handSet(OMEN_DEFS[id].observation, 64)}</p>`).join('');
+  return `<section class="omen-page eg-omen tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
+    ${spread ? `<div class="omen-under" aria-hidden="true">${spread.under}</div>` : ''}
+    ${engraved ? `<div class="omen-leaf">${engraved}</div>` : `<div class="omen-figure">${signs(measure.omens)}</div>`}
+    ${spread ? `<div class="omen-over" aria-hidden="true">${spread.over}</div>` : ''}
+    <div class="omen-text">
+      <p class="omen-eyebrow"><span>Measure ${roman(measure.round)}</span><i aria-hidden="true"> · </i><span>${together ? tier : withArticle(tier)}${together ? ', together' : ''}</span></p>
+      <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
+      <p class="omen-sub">${engraved ? `${together ? 'their plates' : 'its plate'} opposite, under the tissue` : `${together ? 'their signs' : 'its sign'} opposite`}</p>
+      ${observations}
+      <div class="omen-does">
+        <p class="omen-does-head">What it does</p>
+        ${rules}
+        ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
+        <p class="omen-does-foot"><i class="omen-affects">Affects: ${affects.join(', ')}</i><span class="omen-target">Target <b>${target}</b></span></p>
+      </div>
+      <p class="omen-go">${spread ? spread.fist : ''}<button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button></p>
       ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
     </div>
   </section>`;

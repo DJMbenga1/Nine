@@ -3371,9 +3371,36 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
         intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules) : '';
+        if (show && ENGRAVED) fitOmenPage(intro);
         if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
       }
     }
+  }
+
+  /**
+   * In the engraved edition, an Omen's left page is set in smaller type when it is long, as a printer
+   * fits copy to a page, until its key ends above the note at the foot of the leaf. Only on the sheet,
+   * where the leaf is laid out in the plate's measure (src/engraved/omen-sheet.css); set again when the
+   * window passes into or out of that measure.
+   */
+  let omenFitWatch = false;
+  function fitOmenPage(intro: HTMLElement) {
+    const sheet = window.matchMedia('(min-width: 880px) and (min-aspect-ratio: 5/4)');
+    if (!omenFitWatch) {
+      omenFitWatch = true;
+      sheet.addEventListener('change', () => { if (!intro.hidden) fitOmenPage(intro); });
+    }
+    const page = intro.querySelector('.eg-omen') as HTMLElement | null;
+    const text = page?.querySelector('.omen-text') as HTMLElement | null;
+    if (!page || !text) return;
+    text.style.removeProperty('--fit');
+    if (!sheet.matches) return;
+    const box = page.getBoundingClientRect();
+    const unit = box.height / 300;
+    if (!unit) return;
+    // The note at the foot of the leaf stands at 276 in the plate's units.
+    const end = () => (text.getBoundingClientRect().bottom - page.getBoundingClientRect().top) / unit;
+    for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
   }
 
   function showTip(host: HTMLElement, x: number, y: number) {

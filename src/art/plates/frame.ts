@@ -135,7 +135,8 @@ function foxing(r: Rand): string {
 
 /**
  * The leaf with its plate printed on it. `seed` varies only the paper (its spots and the slight
- * skew of the impression); the picture is the plate's own.
+ * skew of the impression); the picture is the plate's own. It is an engraving already, so it is marked
+ * `data-engraved` and the engraved edition's press (../engrave) leaves it as drawn, its wash and all.
  */
 export function leaf(def: PlateDef, plateNo: number, note: string | undefined, label: string, className = 'omen-plate', seed = 0): string {
   const accent = PIGMENT[def.accent];
@@ -148,7 +149,7 @@ export function leaf(def: PlateDef, plateNo: number, note: string | undefined, l
   const no = `Pl. ${numeral(plateNo)}.`;
   const n = def.note ?? {};
   const noteMark = note ? marginNote(note, n.x ?? IMG.x + 2, n.y ?? IMG_B + 15, rand(plateNo * 13 + 5), { rotate: n.rotate, anchor: n.anchor, size: n.size }) : '';
-  return `<svg class="${className}" viewBox="0 0 ${LEAF.w} ${LEAF.h}" role="img" aria-label="${esc(label)}">
+  return `<svg class="${className}" viewBox="0 0 ${LEAF.w} ${LEAF.h}" role="img" aria-label="${esc(label)}" data-engraved="">
 <defs><clipPath id="§img"><rect x="${IMG.x}" y="${IMG.y}" width="${IMG.w}" height="${IMG.h}"/></clipPath></defs>
 <rect class="leaf" width="${LEAF.w}" height="${LEAF.h}" fill="${LEAF_PAPER}"/>
 ${foxing(paper)}
