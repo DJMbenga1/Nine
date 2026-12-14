@@ -57,6 +57,7 @@ import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { LINES, type Occasion } from './shopkeeper';
 import { OMEN_DEFS, OMEN_IDS, OMEN_MEASURES, TIER_NAMES as OMEN_TIERS } from './omens';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from './art/omens';
+import { omenPlate } from './art/plates';
 import { AFFLICTION_DEFS, SEAL_DEFS, SEAL_KINDS } from './game/challenge';
 import { measureDial } from './art/props';
 import { faceArt, millLines } from './art/face';
@@ -66,6 +67,7 @@ import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import type { Manner } from './art/codex/frame';
 import { ODDITIES, oddityArt, type OddityId } from './art/oddities';
 import { CODEX_MARGINS, type MarginNote } from './lore';
+import { LOOK_NEW } from './look';
 
 installTextures();
 
@@ -133,13 +135,17 @@ function stones(): string {
     stoneSvg({ id: 'prism-3', color: 'prismatic', type: 'golden', enhancements: ['ruby'], intrinsic: 'stone' }),
   ].join('');
   const sigils = STONE_TYPES.map((type) => `<figure class="sigil-card">${sigilSvg(STONE_SIGILS[type])}<figcaption>${STONE_DEFS[type].name}</figcaption></figure>`).join('');
+  // The memo names the figure the stones above it show: in the new look the Trickster wears a
+  // half-mask and Mirror holds a hand-glass where the earlier look inlays their signs.
+  const trickster = LOOK_NEW ? 'a half-mask' : 'two serpents';
+  const mirror = LOOK_NEW ? 'a hand-glass' : 'a shape and its reflection';
   return `<div class="pair">
       <div class="felt"><div class="stones">${plain}</div><p class="memo">Oxblood is round, lapis is chamfered, verdigris is a hexagon. Color is never the only clue.</p></div>
       <div class="felt"><div class="stones">${rich}</div><p class="memo">Inscriptions stack as sigils on the enamel. Growth cuts notches into the brass rim.</p></div>
     </div>
     <h3>Natures, inlaid in ivory</h3>
     <div class="felt innate-felt">${innate}</div>
-    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot, a cut gem, a stepped flame, two serpents, a shape and its reflection, a coronet, an eclipse, two rings that cannot be parted, a ghost with a second outline. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
+    <p class="memo dark">A stone's nature is inlaid in ivory at the centre: an ingot for Gold, a pearl laid down in layers for the Pearl, a stepped flame for Ember, ${trickster} for the Trickster, ${mirror} for Mirror, a coronet for Crown, a dark recess for Void, two rings that cannot be parted for Eternal, a ghost with a second outline for the Phantom, a crescent for Moonstone and a dark disk in its corona for the Eclipse. A plain Stone leaves the centre to its inscriptions; on any other, inscriptions are struck into the bezel as hallmarks. The bezel tells the rarity: plain brass, a ring of beads, a milled edge, then gilt with a sunburst behind it.</p>
     <div class="pair prism-pair">
       <div class="felt"><div class="stones">${prisms}</div></div>
       <p class="memo dark">A prismatic stone counts as every colour. Its body is a rounded triangle, a shape no single colour uses, so it reads without colour; the enamel is split three ways, oxblood, lapis and verdigris, with gilt in the seams.</p>
@@ -247,7 +253,11 @@ function notebook(): string {
 function omens(): string {
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
     const signs = OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier)
-      .map((id) => `<figure class="omen-card"><div class="omen-plate">${omenSign(id)}</div><figcaption><b>${OMEN_DEFS[id].name}</b><span>${OMEN_DEFS[id].motif}</span></figcaption></figure>`).join('');
+      .map((id) => {
+        // The plate where it is engraved; the sign stands in for one that is not.
+        const plate = omenPlate(id, 'bible-plate');
+        return `<figure class="omen-card${plate ? ' engraved' : ''}">${plate ?? `<div class="omen-plate">${omenSign(id)}</div>`}<figcaption><b>${OMEN_DEFS[id].name}</b><span>${OMEN_DEFS[id].motif}</span></figcaption></figure>`;
+      }).join('');
     return `<h4 class="omen-tier">${OMEN_TIERS[tier]}s</h4><div class="omen-signs">${signs}</div>`;
   }).join('');
   const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable'] as const;
@@ -263,7 +273,7 @@ function omens(): string {
   const seals = SEAL_KINDS.map((kind) => `<figure class="omen-card aff-card"><div class="seal-plate">${sealIcon(kind)}</div><figcaption><b>${SEAL_DEFS[kind].name}</b><span>${SEAL_DEFS[kind].condition}</span></figcaption></figure>`).join('');
   return `<div class="omen-preface">
       <div class="omen-dial">${measureDial()}</div>
-      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc shows an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign. Each sign is a figure copied into a manuscript: ash over lacquer, a little hatching, small stars. Its rule is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
+      <p>An Omen falls on Measures ${OMEN_MEASURES.map((m) => roman(m)).join(', ')}, and on every third Measure Beyond the Ninth; the one on the Ninth is the Final Omen. Until an Omen is revealed its socket on the Measure disc shows an unknown mark ${`<span class="inline-sign">${unknownSign()}</span>`}; after, its own sign, a small figure in ash over lacquer. When it is revealed its page opens with its plate: an engraving tipped into the book, printed in ink with one color laid on by hand, with one thing in it that ought not to be there and a note in somebody's margin. Every plate is a scene, never an emblem in a box, and a player who knows the rule can find the rule in the picture. The rule itself is always written plainly beside it, and the observation of an earlier practitioner sits apart, in italic. The mystery is why, never what.</p>
     </div>
     ${tiers}
     <h4 class="omen-tier">Afflictions</h4>
@@ -382,7 +392,7 @@ root.innerHTML = `
   ${section('den', 'VII', 'The Shopkeeper', 'Upstairs, between Measures.', den())}
   ${section('notebook', 'VIII', 'The Formation Ledger', 'An illustrated mathematical notebook.', notebook())}
   ${section('strain', 'IX', 'Strain', 'The stronger the arrangement, the less composed the board.', strain())}
-  ${section('omens', 'X', 'Omens', 'Their signs, where they fall, and the marks of the Afflictions.', omens())}
+  ${section('omens', 'X', 'Omens', 'Their plates and signs, where they fall, and the marks of the Afflictions.', omens())}
   ${section('wear', 'XI', 'Wear', 'Things grow a little older with every Measure.', wear())}
   ${section('books', 'XII', 'The practitioner\'s books', 'The Codex in three manners, written in by three hands, and the record of an Attempt.', books())}
   <footer class="colophon">Every figure on this sheet is drawn live by <code>src/art</code>. Change the art, and this sheet changes with it.</footer>

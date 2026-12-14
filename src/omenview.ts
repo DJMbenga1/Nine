@@ -2,6 +2,7 @@ import { faceArt, millLines, roman } from './art';
 import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, sealShape, severanceMark, stainedMark, unknownSign } from './art/omens';
 import { sealMark as drawnSeal } from './art/afflictions';
 import { LOOK_NEW } from './look';
+import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
@@ -172,6 +173,12 @@ function signs(omens: readonly OmenId[], className = 'omen-sign'): string {
   return omens.map((id) => omenSign(id, className)).join('');
 }
 
+/** The Omens' engraved plates, or null if any of them is not engraved or not yet arrived: then the signs stand in. */
+function plates(omens: readonly OmenId[], className = 'omen-plate'): string | null {
+  const art = omens.map((id) => readyPlate(id, className));
+  return art.every((one) => one !== null) ? art.join('') : null;
+}
+
 function tierLabel(measure: MeasureChallenge): string {
   if (measure.kind !== 'omen') return measure.kind === 'affliction' ? 'Affliction' : '';
   const tier = measure.tier ? TIER_NAMES[measure.tier] : 'Omen';
@@ -279,7 +286,8 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
   const omen = measure.kind === 'omen';
   const title = omen ? omenNames(measure.omens) : measure.kind === 'affliction' ? severityWords(measure) : 'An ordinary Measure';
   const when = live ? 'Now on the board' : 'Recorded for';
-  const art = omen ? `<div class="inspect-signs">${signs(measure.omens)}</div>` : '';
+  const engraved = omen && LOOK_NEW ? plates(measure.omens, 'omen-plate small') : null;
+  const art = omen ? (engraved ? `<div class="inspect-plates">${engraved}</div>` : `<div class="inspect-signs">${signs(measure.omens)}</div>`) : '';
   const body = omen ? omenBlocks(measure, ctx) : measure.kind === 'affliction' ? '' : '<p class="omen-rule">Nothing unusual has been recorded for it.</p>';
   return `<section class="inspect-sheet${omen ? ` tier-${measure.tier ?? 'final'}` : ''}" role="dialog" aria-labelledby="inspect-title">
     <button type="button" class="close-x" data-act="close-inspect" aria-label="Close">×</button>
@@ -300,15 +308,20 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
 export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null = null): string {
   const tier = tierLabel(measure);
   const together = measure.omens.length > 1;
-  return `<section class="omen-page tier-${measure.tier ?? 'final'}${together ? ' together' : ''}" role="dialog" aria-labelledby="omen-page-title">
-    <p class="omen-eyebrow">Measure ${roman(measure.round)} · ${tier}${together ? 's, together' : ''}</p>
-    <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
-    <div class="omen-figure">${signs(measure.omens)}</div>
-    ${omenBlocks(measure, ctx)}
-    ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
-    <p class="omen-target">Target <b>${target}</b></p>
-    <button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button>
-    ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
+  // The Omen's plate faces its page, like a plate tipped into a book; an Omen not yet engraved shows its sign.
+  const engraved = LOOK_NEW ? plates(measure.omens) : null;
+  return `<section class="omen-page tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
+    ${engraved ? `<div class="omen-leaf">${engraved}</div>` : ''}
+    <div class="omen-text">
+      <p class="omen-eyebrow">Measure ${roman(measure.round)} · ${tier}${together ? 's, together' : ''}</p>
+      <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
+      ${engraved ? '' : `<div class="omen-figure">${signs(measure.omens)}</div>`}
+      ${omenBlocks(measure, ctx)}
+      ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
+      <p class="omen-target">Target <b>${target}</b></p>
+      <button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button>
+      ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
+    </div>
   </section>`;
 }
 

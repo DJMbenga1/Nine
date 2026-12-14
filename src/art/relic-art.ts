@@ -1,6 +1,12 @@
 import type { RelicId } from '../game/types';
 
 // Original drawings and adapted Lucide 1.91.0 artwork (ISC, see public/lucide-LICENSE.txt).
+/**
+ * Every relic has its own drawing, and no two are the same: line work on a 24-unit square, which
+ * relicMedallion strokes in one tint inside the relic's medallion; a few relics about one colour are
+ * tinted it. They are read at the size of a medallion on the case, so each keeps to a few strokes and
+ * a silhouette of its own.
+ */
 export const RELIC_ART: Record<RelicId, string> = {
   'ouroboros': '<path d="M20 10A9 9 0 1 1 10 3Q15 3 17 6L13 9L11 6M19 4L20 10L15 9M6 16L9 18"/>',
   'twin-crown': '<path d="M2 7L5 10L7 5L10 10L12 7L11 15H3ZM12 7L15 10L17 5L19 10L22 7L21 15H13ZM4 18H20"/>',

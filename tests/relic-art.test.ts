@@ -1,7 +1,6 @@
 import { RELIC_ART } from '../src/art/relic-art';
 import { describe, expect, it } from 'vitest';
 import { relicMedallion, stoneSvg } from '../src/art';
-import { RELIC_SIGILS } from '../src/art/sigils';
 import { RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
 import { RELIC_FLAVOR } from '../src/lore';
 import type { StoneType } from '../src/game/types';
@@ -10,14 +9,17 @@ const CUTS: StoneType[] = ['golden', 'ruby', 'sapphire', 'emerald', 'quartz', 'o
 
 describe('0.11 relic artwork', () => {
   it('every relic has its own drawing, and no two drawings are the same', () => {
+    // RELIC_ART is the drawing relicMedallion strokes inside a relic's medallion.
+    expect(Object.keys(RELIC_ART).sort()).toEqual([...RELIC_IDS].sort());
     const seen = new Map<string, string>();
     for (const id of RELIC_IDS) {
-      const prims = RELIC_SIGILS[id];
-      expect(prims, id).toBeDefined();
-      expect(prims.length, id).toBeGreaterThan(1);
-      const key = JSON.stringify(prims);
-      expect(seen.get(key), `${id} draws the same as ${seen.get(key)}`).toBeUndefined();
-      seen.set(key, id);
+      const art = RELIC_ART[id];
+      expect(art, id).toBeDefined();
+      const marks = art.match(/<(path d="[Mm][^"]+"|circle [^>]*r="[\d.]+"|rect [^>]*width="[\d.]+"|line [^>]*x2="[\d.-]+")[^>]*\/>/g) ?? [];
+      expect(marks.length, id).toBeGreaterThan(0);
+      expect(marks.join('').length, `${id} holds something besides its drawing`).toBe(art.replace(/>\s+</g, '><').trim().length);
+      expect(seen.get(art), `${id} draws the same as ${seen.get(art)}`).toBeUndefined();
+      seen.set(art, id);
     }
   });
 

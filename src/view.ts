@@ -54,6 +54,7 @@ import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
 import { codexArt, type CodexArtId } from './art/codex';
 import { readingSketch } from './art/reading';
+import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
@@ -75,7 +76,7 @@ import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
-import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
+import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
@@ -1378,7 +1379,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updatePurse(next);
     updateTier(next);
     updateBridge(next);
-    const ratio = ratioExact(liveScore, targetExact);
+    const ratio = needleRatio(liveScore, targetExact);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
     root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
@@ -2864,7 +2865,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.picking?.kind === 'service' ? `${next.money}:${next.stones.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join(',')}` : '',
       next.eligible.map((stone) => `${stone.id}:${stoneTitle(stone)}`).join(','),
       next.engravings.map((marks) => marks.join('.')).join('|'),
-      next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}` : '',
+      next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
       next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
@@ -3056,7 +3057,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function spin(turns: number) {
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (!needle || !model || prefersStill() || turns <= 0) return;
-    const ratio = ratioExact(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
+    const ratio = needleRatio(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
     const end = tallyAngle(ratio);
     const start = needle.style.transform || `rotate(${end}deg)`;
     spinning = true;
@@ -3300,10 +3301,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       seat.classList.toggle('closed', closed.has(Number(seat.dataset.pos)));
     });
+    // The plates of the Omens about to be met are engraved ahead of their page.
+    const ahead = challenge.upcoming?.kind === 'omen' ? challenge.upcoming.omens : live?.kind === 'omen' ? live.omens : null;
+    if (LOOK_NEW && ahead) void fetchPlates(ahead);
     const intro = root.querySelector('#omen-intro') as HTMLElement | null;
     if (intro) {
       const show = challenge.intro && !!live && live.kind === 'omen' && !next.reveal;
-      const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}:${ruleKey(challenge.rules)}` : '';
+      // Whether the plates have arrived is part of the page: an Omen's page opened before them is set again with its plate.
+      const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}:${ruleKey(challenge.rules)}:${platesArrived()}` : '';
       if (key !== introStamp) {
         introStamp = key;
         setHidden(intro, !show);
@@ -3654,7 +3659,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!score) return;
     const text = formatPoints(shown);
     if (score.textContent !== text) score.textContent = text;
-    const ratio = ratioExact(shown, model.targetExact || model.target);
+    const ratio = needleRatio(shown, model.targetExact || model.target);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
   }

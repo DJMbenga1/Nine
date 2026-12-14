@@ -14,8 +14,10 @@ import { INTRINSIC_SIGILS, STONE_SIGILS, drawSigil } from './sigils';
  *   rounded triangle whose enamel is all three inks at once.
  *
  *   The face tells what the stone was born as: its innate type, inlaid in
- *   ivory. An ingot, a cut gem, a stepped flame, a shape and its reflection,
- *   a coronet, an eclipse, two rings that cannot be parted.
+ *   ivory. An ingot, a pearl laid down in layers, a stepped flame, two
+ *   serpents, a shape and its reflection, a coronet, a dark recess, two rings
+ *   that cannot be parted, a ghost with a second outline, a crescent, a dark
+ *   disk in its corona.
  *
  *   The bezel tells how rare it is: plain brass, then a ring of beads, then a
  *   milled edge, then gilt with a sunburst behind it.
@@ -102,12 +104,48 @@ function outline(color: Color, scale: number, r: Rand, amp: number): string {
   return roughPoly(polygon(32, 32, 26.5 * scale, 6, -90), r, amp);
 }
 
-/** Where the bezel runs, for beads and milling: the radius halfway through it. */
+/**
+ * Where the bezel runs, for beads and milling: the radius halfway through it. The prismatic stone's
+ * is measured as on the round one, and onBezel carries it onto its own brass.
+ */
 function bezelRadius(color: Color): number {
-  if (color === 'red') return 22.2;
+  if (color === 'red' || color === 'prismatic') return 22.2;
   if (color === 'blue') return 21.4;
-  if (color === 'prismatic') return 20;
   return 21.8;
+}
+
+/**
+ * How far the prismatic stone's edge lies from (32,32) along a bearing, in radians clockwise from
+ * east. A Reuleaux triangle is where three disks overlap, one round each corner, so its edge is the
+ * nearest of their far sides.
+ */
+function reuleauxReach(scale: number, a: number): number {
+  const R = 24.5 * scale;
+  const side = R * Math.sqrt(3);
+  const ux = Math.cos(a);
+  const uy = Math.sin(a);
+  let reach = Infinity;
+  for (const c of polygon(32, 33.5, R, 3, -90)) {
+    const b = (32 - c.x) * ux + (32 - c.y) * uy;
+    const q = (32 - c.x) ** 2 + (32 - c.y) ** 2 - side * side;
+    reach = Math.min(reach, -b + Math.sqrt(b * b - q));
+  }
+  return reach;
+}
+
+/**
+ * How far from (32,32) a mark on the bezel sits along a bearing, in radians: `at` is the distance it
+ * is given, measured as on the round oxblood stone, whose brass runs from 19.5 out to 25. Every other
+ * body keeps the distance it is given. The prismatic stone's rounded triangle comes nearer the middle
+ * on its sides than at its corners, so there a mark is carried to the same place across its own
+ * brass, and one standing out past the rim stands as far past it.
+ */
+export function onBezel(color: Color, a: number, at: number): number {
+  if (color !== 'prismatic') return at;
+  const inner = reuleauxReach(0.78, a);
+  const outer = reuleauxReach(1, a);
+  if (at >= 25) return outer + (at - 25);
+  return inner + ((at - 19.5) * (outer - inner)) / 5.5;
 }
 
 /** Where to put each inscription when a plain stone carries more than one. */
@@ -147,7 +185,8 @@ function rarityMarks(color: Color, rarity: Rarity, r: Rand): { under: string; ov
     const n = 12;
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n) * Math.PI * 2;
-      beads += `<path d="${roughCircle(32 + Math.cos(a) * br, 32 + Math.sin(a) * br, 1.05, r, 0.1, 6)}"/>`;
+      const at = onBezel(color, a, br);
+      beads += `<path d="${roughCircle(32 + Math.cos(a) * at, 32 + Math.sin(a) * at, 1.05, r, 0.1, 6)}"/>`;
     }
     return { under: '', over: `<g fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.45">${beads}</g>` };
   }
@@ -156,9 +195,11 @@ function rarityMarks(color: Color, rarity: Rarity, r: Rand): { under: string; ov
     const n = 34;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      mill += roughLine(32 + Math.cos(a) * (br - 1.6), 32 + Math.sin(a) * (br - 1.6), 32 + Math.cos(a) * (br + 1.8), 32 + Math.sin(a) * (br + 1.8), r, 0.05, 1);
+      const from = onBezel(color, a, br - 1.6);
+      const to = onBezel(color, a, br + 1.8);
+      mill += roughLine(32 + Math.cos(a) * from, 32 + Math.sin(a) * from, 32 + Math.cos(a) * to, 32 + Math.sin(a) * to, r, 0.05, 1);
     }
-    const jewel = roughPoly(polygon(32, 32 - br, 2.1, 4, -90), r, 0.1);
+    const jewel = roughPoly(polygon(32, 32 - onBezel(color, -Math.PI / 2, br), 2.1, 4, -90), r, 0.1);
     return {
       under: '',
       over: `<path d="${mill}" stroke="${INK.lacquer}" stroke-width="0.7" fill="none" opacity="0.75"/>
@@ -172,11 +213,8 @@ function rarityMarks(color: Color, rarity: Rarity, r: Rand): { under: string; ov
       const a = ((i + 0.5) / n) * Math.PI * 2;
       const long = i % 2 === 0 ? 31.5 : 29.6;
       const w = 0.075;
-      const pts: Pt[] = [
-        { x: 32 + Math.cos(a - w) * 25.5, y: 32 + Math.sin(a - w) * 25.5 },
-        { x: 32 + Math.cos(a) * long, y: 32 + Math.sin(a) * long },
-        { x: 32 + Math.cos(a + w) * 25.5, y: 32 + Math.sin(a + w) * 25.5 },
-      ];
+      const ray = (b: number, at: number): Pt => ({ x: 32 + Math.cos(b) * onBezel(color, b, at), y: 32 + Math.sin(b) * onBezel(color, b, at) });
+      const pts: Pt[] = [ray(a - w, 25.5), ray(a, long), ray(a + w, 25.5)];
       rays += roughPoly(pts, r, 0.12);
     }
     return {
@@ -188,10 +226,11 @@ function rarityMarks(color: Color, rarity: Rarity, r: Rand): { under: string; ov
 }
 
 /** A gold hallmark struck into the bezel, carrying one inscription. */
-function hallmark(type: StoneType, angle: number, br: number, seed: number, r: Rand): string {
+function hallmark(type: StoneType, angle: number, color: Color, seed: number, r: Rand): string {
   const a = (angle * Math.PI) / 180;
-  const x = 32 + Math.cos(a) * (br + 0.8);
-  const y = 32 + Math.sin(a) * (br + 0.8);
+  const at = onBezel(color, a, bezelRadius(color) + 0.8);
+  const x = 32 + Math.cos(a) * at;
+  const y = 32 + Math.sin(a) * at;
   const disc = roughCircle(x, y, 5.5, r, 0.15, 10);
   const mark = drawSigil(STONE_SIGILS[type], { seed, weight: 2.8, amp: 0.2, ink: INK.lacquer, cut: null });
   return `<path d="${disc}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.6"/>
@@ -355,10 +394,11 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
     face = `<g class="innate innate-${innate}" transform="translate(${32 - 12 * s} ${cy - 12 * s}) scale(${s})">${body}</g>`;
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], br, seed + i * 17, r)}</g>`).join('');
+    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
-      hallmarks += moreMark(32 + Math.cos(a) * (br + 0.8), 32 + Math.sin(a) * (br + 0.8), 7.6, more, r, true);
+      const at = onBezel(stone.color, a, br + 0.8);
+      hallmarks += moreMark(32 + Math.cos(a) * at, 32 + Math.sin(a) * at, 7.6, more, r, true);
     }
   }
 
@@ -366,7 +406,9 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   const grown = Math.max(0, Math.min(14, Math.floor(((stone.baseValue ?? 10) - 10) / 2)));
   for (let i = 0; i < grown; i++) {
     const a = ((-150 + (120 * (i + 0.5)) / 14) * Math.PI) / 180;
-    notches += roughLine(32 + Math.cos(a) * 19.8, 32 + Math.sin(a) * 19.8, 32 + Math.cos(a) * 22.6, 32 + Math.sin(a) * 22.6, r, 0.1, 1);
+    const from = onBezel(stone.color, a, 19.8);
+    const to = onBezel(stone.color, a, 22.6);
+    notches += roughLine(32 + Math.cos(a) * from, 32 + Math.sin(a) * from, 32 + Math.cos(a) * to, 32 + Math.sin(a) * to, r, 0.1, 1);
   }
 
   const wild = cuts.includes('prism')
@@ -861,10 +903,11 @@ function gemSvg(stone: StoneLike, className: string, near: boolean): string {
   } else {
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], br, seed + i * 17, r)}</g>`).join('');
+    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
-      hallmarks += moreMark(32 + Math.cos(a) * (br + 0.8), 32 + Math.sin(a) * (br + 0.8), 7.6, more, r, true);
+      const at = onBezel(stone.color, a, br + 0.8);
+      hallmarks += moreMark(32 + Math.cos(a) * at, 32 + Math.sin(a) * at, 7.6, more, r, true);
     }
   }
   const made = nature(innate, stone, seed, r, near);
@@ -873,7 +916,9 @@ function gemSvg(stone: StoneLike, className: string, near: boolean): string {
   const grown = Math.max(0, Math.min(14, Math.floor(((stone.baseValue ?? 10) - 10) / 2)));
   for (let i = 0; i < grown; i++) {
     const a = ((-150 + (120 * (i + 0.5)) / 14) * Math.PI) / 180;
-    notches += roughLine(32 + Math.cos(a) * 19.8, 32 + Math.sin(a) * 19.8, 32 + Math.cos(a) * 22.6, 32 + Math.sin(a) * 22.6, r, 0.1, 1);
+    const from = onBezel(stone.color, a, 19.8);
+    const to = onBezel(stone.color, a, 22.6);
+    notches += roughLine(32 + Math.cos(a) * from, 32 + Math.sin(a) * from, 32 + Math.cos(a) * to, 32 + Math.sin(a) * to, r, 0.1, 1);
   }
 
   const wild = cuts.includes('prism')
@@ -893,7 +938,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean): string {
     let scratches = '';
     for (let i = 0; i < 7; i++) {
       const a = ((30 + r() * 120) * Math.PI) / 180;
-      const rr = br - 1 + r() * 2.4;
+      const rr = onBezel(stone.color, a, br - 1 + r() * 2.4);
       scratches += `M${f1(32 + Math.cos(a) * rr)} ${f1(32 + Math.sin(a) * rr)}l${f1(jit(r) * 2.6)} ${f1(jit(r) * 1.4)}`;
     }
     wear = `<path d="${outline(stone.color, 0.89, r, 0.3)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.45" opacity="0.5"/>

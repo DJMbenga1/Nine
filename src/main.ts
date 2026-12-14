@@ -11,6 +11,7 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
+import { fetchPlates } from './art/plates/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
@@ -1273,6 +1274,8 @@ if (session.debug) {
   };
 }
 paint();
+// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them.
+if (LOOK_NEW) void fetchPlates().then(() => paint());
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;
