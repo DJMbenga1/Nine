@@ -164,85 +164,107 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // The Empty Throne. A carved seat from a ruined fire temple, black with the soot of centuries. Whoever
   // sat in it has been carefully removed: cut out of the back along a chalk line, like a paper doll.
   'empty-throne': (k) => {
-    const back = 'M15 40V12C15 8 18.6 6 22 6.6C25 7.2 27.4 6.4 29.4 4.6C30.4 3.8 31.4 3.4 32 3.4C32.6 3.4 33.6 3.8 34.6 4.6C36.6 6.4 39 7.2 42 6.6C45.4 6 49 8 49 12V40H40.2V37C40.4 35.4 39.6 34.2 39.4 33.4C40.6 32.8 41.6 31.8 41.8 30.2C42 27.6 41.8 25 41 23.6C40.2 22.2 38.4 21.6 36.6 21.2C35.2 20.9 34.2 20.4 33.6 19.4C35.4 18.6 36.4 16.8 36.4 14.6C36.4 11.9 34.4 10.1 32 10.1C29.6 10.1 27.6 11.9 27.6 14.6C27.6 16.8 28.6 18.6 30.4 19.4C29.8 20.4 28.8 20.9 27.4 21.2C25.6 21.6 23.8 22.2 23 23.6C22.2 25 22 27.6 22.2 30.2C22.4 31.8 23.4 32.8 24.6 33.4C24.4 34.2 23.6 35.4 23.8 37V40Z';
-    const arm = 'M8 27.4C7.6 25.2 8.6 23.4 10.6 23.4H15V27.4H14.2V44.4H9V27.4Z';
-    const leg = 'M11.8 44.4H18V51.6C18 53.6 17.4 55 16.6 55.8L18.4 58.2H10.6L12.4 55.8C12 54.6 11.8 53.2 11.8 51.6Z';
-    const chalk = 'M22 40V37.2C21.8 35.6 22.4 34.6 22.8 34C21.2 33.2 20.4 31.8 20.2 30.2C20 27.2 20.4 24.4 21.4 22.6C22.4 20.8 24.8 19.8 27 19.4C26.2 18.2 25.6 16.4 25.6 14.6C25.6 10.8 28.4 8.3 32 8.3C35.6 8.3 38.4 10.8 38.4 14.6C38.4 16.4 37.8 18.2 37 19.4C39.2 19.8 41.6 20.8 42.6 22.6C43.6 24.4 44 27.2 43.8 30.2C43.6 31.8 42.8 33.2 41.2 34C41.6 34.6 42.2 35.6 42 37.2V40';
+    // The back is wound one way and the sitter the other, so the sitter is a hole clean through it.
+    const crest = 'C41 11.4 37.6 9.6 35.6 7.4C34.6 6.2 33.4 5.6 32 5.6C30.6 5.6 29.4 6.2 28.4 7.4C26.4 9.6 23 11.4 18.2 11.4';
+    const back = `M18.2 11.4V38H45.8V11.4${crest}Z`;
+    const doll = 'M25.4 36C25.6 33.6 25.8 30.8 25.6 28C25 29.4 24.4 32 24 33.8C23.2 35.4 21.4 34.2 21.8 32C22.4 29 23.4 25.6 24.4 24.2C25.6 22.8 28.4 22.6 30.5 22.6L30.5 21.2C28.8 20.5 27.6 18.9 27.6 17C27.6 14.6 29.6 12.6 32 12.6C34.4 12.6 36.4 14.6 36.4 17C36.4 18.9 35.2 20.5 33.5 21.2L33.5 22.6C35.6 22.6 38.4 22.8 39.6 24.2C40.6 25.6 41.6 29 42.2 32C42.6 34.2 40.8 35.4 40 33.8C39.6 32 39 29.4 38.4 28C38.2 30.8 38.4 33.6 38.6 36Z';
+    // The far side of the cut, seen a little from above and to the left.
+    let i = 0;
+    const far = doll.replace(/-?\d*\.?\d+/g, (t) => String(n(Number(t) - (i++ % 2 ? 1.9 : 1.5))));
+    const stile = 'M12.4 38V11.2C12.4 10.2 13.4 9.6 15.3 9.6C17.2 9.6 18.2 10.2 18.2 11.2V38Z';
+    const post = 'M6.8 38V27C6.8 25.2 8 24 9.8 24H18.2V27.6H12.8V38Z';
+    const apron = 'M8 37.4H56V45.4H46.4C42 48.2 22 48.2 17.6 45.4H8Z';
+    const leg = 'M10.4 45H17.8V52C17.8 53.4 17.2 54.2 16.4 54.6H11.8C11 54.2 10.4 53.4 10.4 52Z';
+    const foot = 'M9.6 54.2H18.6L19.2 57.8H9Z';
+    const pair = (d: string) => d + flip(d);
     return [
-      k.part(back, INK.umber),
-      k.shade(back, 75, 1.5, 0.5),
-      k.shade('M43.2 6.4C46.4 6.6 49 8.6 49 12V40H43.4Z', 15, 1.3, 0.5),
-      k.line('M17.6 12.4V38M46.4 12.4V38', 0.6, INK.lacquer, 0.8),
-      k.part(disc(15.6, 8.6, 2.4) + disc(48.4, 8.6, 2.4), INK.gilt, 1),
-      k.tone('M48.4 8.8A2 2 0 0 1 50.4 8.6A2.2 2.2 0 0 1 48 10.8Z', INK.umber, 0.7),
-      k.inlay(disc(32, 6.6, 1.2), INK.gilt, 0.6),
-      k.glint('M16.4 11.2C17 8.6 19.4 7.4 22.4 7.8C25.4 8.2 27.8 7.2 29.8 5.4', 1),
-      k.part(leg, INK.umber, 1.1),
-      k.part(flip(leg), INK.umber, 1.1),
-      k.shade(flip(leg), 0, 1, 0.6),
-      k.line('M13.6 56.6V58M16 56.6V58M48 56.6V58M50.4 56.6V58', 0.5),
-      k.part('M18 44.4H46V47.4C42 47.4 40 49.6 32 49.6C24 49.6 22 47.4 18 47.4Z', INK.umber, 1.1),
-      k.shade('M18 44.4H46V47.4C42 47.4 40 49.6 32 49.6C24 49.6 22 47.4 18 47.4Z', 0, 1, 0.55),
-      k.part('M10.4 36.4H53.6V44.6H10.4Z', INK.umber),
-      k.tone('M10.4 36.4H53.6V38.8H10.4Z', INK.vellum, 0.3),
-      k.shade('M10.4 38.8H53.6V44.6H10.4Z', 75, 1.3, 0.55),
-      k.line('M10.4 38.8H53.6', 0.7),
-      k.line('M11.4 41.8H52.6', 0.6, INK.gilt, 0.6),
-      k.glint('M11.2 37.2H30', 0.7),
-      k.part(arm, INK.umber, 1.1),
-      k.part(flip(arm), INK.umber, 1.1),
-      k.shade(flip(arm), 0, 1.1, 0.6),
-      k.part(disc(10.6, 25.4, 2.6) + disc(53.4, 25.4, 2.6), INK.umber, 1),
-      k.line('M10.6 24.2C11.6 24.2 12 25 11.8 25.8C11.6 26.6 10.4 26.8 10 26.2M53.4 24.2C54.4 24.2 54.8 25 54.6 25.8C54.4 26.6 53.2 26.8 52.8 26.2', 0.6, INK.gilt),
-      k.glint('M10 29V43.6M8.4 24.6C8.8 23.6 9.6 23 10.6 22.9', 0.8),
-      // The chalk line the cutter followed, and the clean wood showing at the edges of the cut.
+      k.part(pair(stile), INK.umber),
+      k.shade(flip(stile), 0, 1, 0.6),
+      k.part(back + doll, INK.umber),
+      k.tone(back + doll, INK.bone, 0.1),
+      k.tone(`M45.8 11.4${crest}V12C25 12.2 39 12.2 45.8 12Z`, INK.lacquer, 0.35),
+      k.shade('M43 12H45.8V38H43Z', 75, 1.4, 0.4),
+      k.fine(k.line('M20.4 15V36M43.6 15V36M22.8 13.6V22M41.2 13.6V22', 0.5, INK.lacquer, 0.5)),
+      k.line('M19.4 12.6C24 12.4 27.2 10.8 29.2 8.6C30 7.6 31 7 32 7C33 7 34 7.6 34.8 8.6C36.8 10.8 40 12.4 44.6 12.6', 0.6, INK.gilt, 0.8),
+      k.glint('M18.8 36.6V12C23.6 11.6 26.6 10 28.6 7.8C29.6 6.6 30.8 6.2 32 6.2', 0.9),
+      k.glint('M13.2 37V11.6', 0.9),
+      // The cut: its fresh wood where the lamp finds the thickness of the back, and the chalk line round it.
       k.odd([
-        `<path d="${chalk}" fill="none" stroke="${INK.bone}" stroke-width="0.55" stroke-dasharray="1.4 1.1" opacity="0.9"/>`,
-        k.line('M35.4 12.4C35.8 15 35 17.6 33 18.8M41 24.4C41.4 26.4 41.4 28.6 41.1 30.4M39.4 35.2V36.4', 0.8, INK.vellum, 0.9),
+        `<clipPath id="§hdoll"><path d="${doll}"/></clipPath><path clip-path="url(#§hdoll)" d="M0 0H64V64H0Z${far}" fill-rule="evenodd" fill="${INK.vellum}"/>`,
+        `<clipPath id="§hwood"><path d="M0 0H64V64H0Z${doll}" clip-rule="evenodd"/></clipPath><path clip-path="url(#§hwood)" d="${doll}" fill="none" stroke="${INK.bone}" stroke-width="2.8" stroke-dasharray="1.5 1.1" opacity="0.6"/>`,
+        k.line(doll, 0.9),
       ].join('')),
-      k.pin(53.4, 34),
+      k.part(pair(post), INK.umber, 1.1),
+      k.shade(flip(post), 0, 1, 0.6),
+      k.part(apron, INK.umber),
+      k.shade('M8 41.4H56V45.4H46.4C42 48.2 22 48.2 17.6 45.4H8Z', 0, 1.1, 0.5),
+      k.inlay('M8 37.4H56V39.4H8Z', INK.brass, 0.8),
+      k.glint('M9 38.1H40', 0.8),
+      k.part(pair(leg), INK.umber, 1.1),
+      k.shade(flip(leg), 0, 1, 0.6),
+      k.part(pair(foot), INK.brass, 1),
+      k.glint('M10.4 55.2H14.6M45.6 55.2H49.8', 0.7),
+      k.part(pair('M11.6 9.6H19V11.4H11.6Z'), INK.brass, 0.9),
+      k.part(pair(disc(15.3, 6.6, 2.9) + disc(9.8, 24.6, 2.6)), INK.gilt, 1),
+      k.glint('M13.6 6C13.8 5 14.6 4.4 15.6 4.3M47 6C47.2 5 48 4.4 49 4.3M8.2 24C8.4 23.2 9 22.6 9.8 22.5M52.6 24C52.8 23.2 53.4 22.6 54.2 22.5', 0.7),
+      k.glint('M7.6 28V37M11.6 24.7H17.6', 0.8),
+      k.pin(53.6, 32.4),
     ].join('');
   },
 
   // The King's Decree. The sceptre Rudolf decreed with: a lapis orb on a rod made at Prague by the hands
   // that made his spyglasses. It draws out like one, a length further than it should, and the orb droops.
   'kings-decree': (k) => {
-    const t = (d: string) => turn(d, 22, 40.4, 11.8);
-    const h = (d: string) => t(turn(d, 44, 32.8, 26.5));
-    const collar = (y: number, w: number) => k.part(t(box(32 - w, y, 32 + w, y + 2.4)), INK.brass, 1);
+    // The spyglass part is drawn upright, pommel at the foot, and leant over to the right.
+    const t = (d: string) => turn(d, 30, 11, 57);
+    const draw = (x: number, y0: number, y1: number) => [
+      k.part(t(box(11 - x, y0, 11 + x, y1)), INK.brass, 1.1),
+      k.shade(t(box(11 + x * 0.3, y0, 11 + x, y1)), 120, 1.1, 0.55),
+      k.glint(t(`M${n(11.7 - x)} ${y0 + 0.8}L${n(11.7 - x)} ${y1 - 0.8}`), 0.8),
+    ].join('');
+    const ring = (x: number, y: number) => [
+      k.part(t(box(11 - x, y, 11 + x, y + 2.2)), INK.gilt, 1),
+      k.glint(t(`M${n(11.8 - x)} ${y + 1.1}L${n(11 - x * 0.2)} ${y + 1.1}`), 0.8),
+    ].join('');
+    // The last draw, bent over: its upper edge out, and its under edge back.
+    const [rim, under] = ['M29.7 21.4C35.7 11 38.6 6.7 44.4 16.7', 'L41.6 18.3C38.4 12.7 38.5 12.6 32.5 23Z'];
+    const [ox, oy] = [48.6, 27.2];
+    // The orb's fittings, drawn upright and turned with it.
+    const o = (d: string) => turn(d, -30, ox, oy);
+    const belt = o('M40.3 27.4C40.6 29 44 30 48.6 30C53.2 30 56.6 29 56.9 27.4');
+    const rib = o('M48.6 30C50.4 32.2 50.4 34.2 48.6 36');
     return [
-      k.part(disc(14.1, 54.5, 2.9), INK.gilt, 1.1),
-      collar(57.4, 3.6),
-      k.part(t(box(28.4, 50.8, 35.6, 57.6)), INK.oxblood, 1.1),
-      k.line(t('M28.4 52L35.6 53.6M28.4 54.4L35.6 56M28.4 56.6L35.6 57.6'), 0.6, INK.gilt),
-      k.shade(t(box(32.8, 50.8, 35.6, 57.6)), 112, 1, 0.5),
-      collar(48.4, 3.9),
-      k.part(t(box(28.8, 43, 35.2, 48.6)), INK.brass, 1.1),
-      k.shade(t(box(33, 43, 35.2, 48.6)), 112, 1.1, 0.55),
-      k.glint(t('M29.8 43.8L29.8 47.8'), 0.8),
-      collar(40.6, 3.5),
-      k.part(t(box(29.5, 35, 34.5, 41)), INK.brass, 1.1),
-      k.shade(t(box(32.8, 35, 34.5, 41)), 112, 1.1, 0.55),
-      k.glint(t('M30.4 35.8L30.4 40.2'), 0.7),
-      // The extra length, drawn out bright and thin, bowing under the weight of the orb.
+      k.part(t(disc(11, 54.3, 2.8)), INK.gilt, 1.1),
+      k.part(t(box(8.4, 50.2, 13.6, 52)), INK.brass, 1),
+      k.part(t(box(7, 37.4, 15, 50.2)), INK.oxblood, 1.2),
+      k.fine(k.line(t('M7.4 40.4L14.6 40.4M7.4 47.4L14.6 47.4M9 41.6L13 46.2M13 41.6L9 46.2'), 0.5, INK.gilt, 0.8)),
+      k.shade(t(box(12.6, 37.4, 15, 50.2)), 120, 1.1, 0.55),
+      k.glint(t('M8 38.4L8 49.2'), 0.9),
+      ring(4.8, 35.6),
+      draw(3.4, 27.6, 35.6),
+      ring(4, 25.8),
+      draw(2.6, 18.6, 25.8),
+      ring(3.2, 16.8),
+      // The draw that should not be there, pulled out one length too far and wilting under the orb.
       k.odd([
-        k.part(t('M30.8 33C30.8 28.3 32.6 23.8 35.9 20.4L37.6 22.1C34.8 25 33.2 28.9 33.2 33Z'), INK.gilt, 0.9),
-        k.line(t('M31.1 29.6L33.5 30M32.1 26.3L34.3 27.2M33.6 23.3L35.7 24.6'), 0.4, INK.lacquer, 0.6),
-        k.shade(t('M32.4 33C32.4 28.7 34.1 24.6 37 21.5L37.6 22.1C34.8 25 33.2 28.9 33.2 33Z'), 112, 0.8, 0.4),
-        k.glint(t('M31.5 31.7C31.7 28.1 33.1 24.6 35.4 21.8'), 0.5),
+        k.part(rim + under, INK.gilt, 1),
+        k.shade('M31.1 22.2C37.1 11.8 38.5 9.7 43 17.5' + under, 45, 0.9, 0.5),
+        k.glint('M31.4 20.2C33 16.8 35.4 13 38.6 12', 0.7),
+        k.fine(k.line('M33.2 16.8L35.2 17.8M36 12.6L37.6 14.2', 0.45, INK.lacquer, 0.6)),
       ].join('')),
-      collar(32.6, 3),
-      k.part(h(box(30.4, 18.4, 33.6, 20.4)), INK.gilt, 0.9),
-      k.part(h('M26 13C26.4 16.8 29 18.8 32 18.8C35 18.8 37.6 16.8 38 13C36 14.4 34 15 32 15C30 15 28 14.4 26 13Z'), INK.gilt, 1),
-      k.part(disc(44.2, 14.4, 7), INK.lapis, 1.2),
-      k.shade(`M${pt(44.2, 14.4, 7, -40)}A7 7 0 0 1 ${pt(44.2, 14.4, 7, 130)}A9 9 0 0 0 ${pt(44.2, 14.4, 7, -40)}Z`, 45, 1.1, 0.55),
-      k.inlay(h('M25.1 8.2C27.2 10.6 36.8 10.6 38.9 8.2L38.9 9.8C36.8 12.2 27.2 12.2 25.1 9.8Z'), INK.gilt, 0.7),
-      k.inlay(h('M31.1 1.4C30.6 5.4 30.6 10.6 31.1 14.6L32.9 14.6C33.4 10.6 33.4 5.4 32.9 1.4Z'), INK.gilt, 0.7),
-      k.part(h('M26.8 13.6C25.2 11.2 25 8 26 5.6L27.2 6.2C26.6 8.6 27 11.2 28.4 13.4ZM37.2 13.6C38.8 11.2 39 8 38 5.6L36.8 6.2C37.4 8.6 37 11.2 35.6 13.4Z'), INK.gilt, 0.8),
-      k.part(disc(51.2, 11.3, 1.6), INK.gilt, 0.9),
-      k.glint(arc(44.2, 14.4, 5.4, 195, 250), 1.2),
-      k.glint('M41.4 10.6l0.1 0', 1.3),
-      k.pin(16.7, 48),
+      k.part(o(box(46, 16.2, 51.2, 19)), INK.gilt, 1),
+      k.part(disc(ox, oy, 8.8), INK.lapis, 1.3),
+      k.shade(`M${pt(ox, oy, 8.8, -30)}A8.8 8.8 0 0 1 ${pt(ox, oy, 8.8, 150)}A11 11 0 0 0 ${pt(ox, oy, 8.8, -30)}Z`, 45, 1.1, 0.5),
+      // A gilt band round the middle and another up to the finial, which now points at the floor.
+      k.line(belt, 3.2),
+      k.line(belt, 1.9, INK.gilt),
+      k.line(rib, 2.8),
+      k.line(rib, 1.6, INK.gilt),
+      k.part(o(box(47.5, 35.6, 49.7, 37.6)), INK.gilt, 0.8),
+      k.part(o(disc(48.6, 39, 1.9)), INK.gilt, 0.9),
+      k.glint(arc(ox, oy, 6.6, 195, 245), 1.4),
+      k.glint('M45.2 22.8l0.1 0', 1.6),
+      k.pin(23.4, 35.4),
     ].join('');
   },
 
@@ -390,38 +412,48 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // Trinity. Three rings enameled red, blue and green, joined so that no one of them can be taken away.
   // Somebody has tried, with a jeweler's saw, and the saw is now stuck fast in the green one.
   trinity: (k) => {
-    const ring = (x: number, y: number) => disc(x, y, 14) + disc(x, y, 10, true);
-    const wire = (x: number, y: number) => disc(x, y, 12);
-    const w = (d: string) => turn(d, -55, 37, 40.5);
+    // Each ring is a broad band of enamel in a gilt setting. Red lies over blue, blue over green and
+    // green over red, so no two of them are linked and yet none of the three can come away.
+    const [O, I, g] = [15, 9, 1.1];
+    const ring = (x: number, y: number) => disc(x, y, O) + disc(x, y, I, true);
+    const enamel = (x: number, y: number) => disc(x, y, O - g) + disc(x, y, I + g, true);
+    const dress = (x: number, y: number, ink: string) => [
+      k.part(ring(x, y), INK.gilt),
+      k.inlay(enamel(x, y), ink, 0.6),
+      k.fine(k.shade(band(x, y, I + g, O - g, -15, 135), 45, 1.2, 0.5)),
+      k.glint(arc(x, y, O - 3, 200, 248), 1.5),
+      k.glint(arc(x, y, I + 0.8, 20, 70), 0.8),
+    ].join('');
+    // A stretch of a ring laid back over another, its cut ends left without a line.
+    const over = (x: number, y: number, ink: string, a: number, b: number) => [
+      k.tone(band(x, y, I, O, a, b), INK.gilt, 1),
+      k.tone(band(x, y, I + g, O - g, a, b), ink, 1),
+      k.line(arc(x, y, O, a, b) + arc(x, y, I, a, b), 1.3),
+      k.line(arc(x, y, O - g, a, b) + arc(x, y, I + g, a, b), 0.6),
+    ].join('');
+    const s = (d: string) => turn(d, 32, 30, 35);
     return [
-      k.part(ring(32, 37.1), INK.verdigris),
-      k.shade(band(32, 37.1, 10, 14, -10, 150), 45, 1.3, 0.45),
-      k.line(wire(32, 37.1), 0.5, INK.gilt, 0.8),
-      k.part(ring(39, 25), INK.lapis),
-      k.shade(band(39, 25, 10, 14, -10, 150), 45, 1.3, 0.45),
-      k.line(wire(39, 25), 0.5, INK.gilt, 0.8),
-      k.part(ring(25, 25), INK.oxblood),
-      k.shade(band(25, 25, 10, 14, -10, 150), 45, 1.3, 0.45),
-      k.line(wire(25, 25), 0.5, INK.gilt, 0.8),
-      // Green goes over red where they cross, which is what keeps all three.
-      k.tone(band(32, 37.1, 10, 14, 166, 206) + band(32, 37.1, 10, 14, 274, 314), INK.verdigris, 1),
-      k.line(arc(32, 37.1, 14, 166, 206) + arc(32, 37.1, 10, 166, 206) + arc(32, 37.1, 14, 274, 314) + arc(32, 37.1, 10, 274, 314), 1.3),
-      k.line(arc(32, 37.1, 12, 166, 206) + arc(32, 37.1, 12, 274, 314), 0.5, INK.gilt, 0.8),
-      k.glint(arc(25, 25, 13.2, 195, 245) + arc(39, 25, 13.2, 225, 265) + arc(32, 37.1, 13.2, 170, 200), 1),
-      k.glint(arc(25, 25, 10.8, 20, 60) + arc(39, 25, 10.8, 20, 60) + arc(32, 37.1, 10.8, 20, 60), 0.6),
-      // The saw, its blade through the cut it made and no further.
+      dress(30, 35, INK.verdigris),
+      dress(37.5, 22, INK.lapis),
+      dress(22.5, 22, INK.oxblood),
+      over(30, 35, INK.verdigris, 164, 210),
+      over(30, 35, INK.verdigris, 271, 315),
+      k.glint(arc(30, 35, O - 3, 200, 210), 1.5),
+      // The saw, drawn level and turned: its blade in the cut it made and no further, its frame over the band.
       k.odd([
-        k.line('M40.2 42.8L43.5 45.1', 1.8),
-        k.part(w('M38.4 38.7L29.4 38.7C27.7 38.7 26.4 40 26.4 41.7L26.4 52.5C26.4 54.2 27.7 55.5 29.4 55.5L38.4 55.5L38.4 53.7L29.6 53.7C28.8 53.7 28.2 53.1 28.2 52.3L28.2 41.9C28.2 41.1 28.8 40.5 29.6 40.5L38.4 40.5Z'), INK.brass, 1),
-        k.shade(w('M26.4 47L26.4 52.5C26.4 54.2 27.7 55.5 29.4 55.5L38.4 55.5L38.4 54.6L29.4 54.6C28.4 54.6 27.3 53.6 27.3 52.4L27.3 47Z'), 125, 0.8, 0.6),
-        k.glint(w('M27.3 51L27.3 41.8C27.3 40.6 28.2 39.6 29.4 39.6L36 39.6'), 0.5),
-        k.line(w('M37 40.5L37 53.7'), 0.9, INK.lacquer),
-        k.line(w('M37 40.5L37 53.7'), 0.35, INK.bone),
-        k.part(w(box(35.6, 55.5, 38.4, 57.3)), INK.brass, 0.9),
-        k.part(w('M35.4 57.3L38.6 57.3L38.2 62.1C38.1 63.1 37.6 63.5 37 63.5C36.4 63.5 35.9 63.1 35.8 62.1Z'), INK.vellum, 1),
-        k.shade(w('M37.4 57.3L38.6 57.3L38.2 62.1C38.1 63.1 37.6 63.5 37 63.5L37.4 63.4Z'), 35, 0.8, 0.55),
+        k.line(s('M38.6 35L45.4 35'), 2.2),
+        k.part(s('M34.2 33.7L34.2 43.6C34.2 44.6 35 45.4 36 45.4L48 45.4C49 45.4 49.8 44.6 49.8 43.6L49.8 33.7L48 33.7L48 43.6L36 43.6L36 33.7Z'), INK.brass, 1),
+        k.shade(s('M34.2 44.5L49.8 44.5L49.8 45.4L34.2 45.4Z'), 120, 0.7, 0.6),
+        k.glint(s('M35.1 36.6L35.1 43.4'), 0.6),
+        k.line(s('M35 35L49 35'), 1.1),
+        k.line(s('M35 35L49 35'), 0.45, INK.bone),
+        k.part(s(box(33.4, 33, 36.8, 36.4) + box(47.2, 33, 50.6, 36.4)), INK.brass, 0.9),
+        k.part(s('M50.6 33.8L52.6 33.8L52.6 36.2L50.6 36.2Z'), INK.brass, 0.9),
+        k.part(s('M52.6 33.6C54.6 32.6 57 32.8 60 33.2C61.4 33.4 61.4 36.6 60 36.8C57 37.2 54.6 37.4 52.6 36.4Z'), INK.vellum, 1.1),
+        k.shade(s('M52.6 35.4L61 35.4L61 37.4L52.6 37.4Z'), 30, 0.8, 0.55),
+        k.glint(s('M53.6 34.2C55.6 33.6 57.6 33.8 59.4 34'), 0.6),
       ].join('')),
-      k.pin(16.5, 16.5),
+      k.pin(13.4, 13.6),
     ].join('');
   },
 

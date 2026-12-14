@@ -202,73 +202,78 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // The Survivor. A tally stick with a single notch, cut deep on the last night of a hard rite. It came
   // close to breaking there, and has been splinted and bandaged, and has pulled through.
   survivor: (k) => {
-    const at = (d: string) => turn(d, 36.7, 8, 12.4);
-    const stick = at('M1.6 -5L30.6 -5L34 -0.4L37.4 -5L58.6 -5L60.6 -1.2L59.6 3.6L1.6 3.6Q-1.2 -0.7 1.6 -5Z');
-    const side = at('M1 0L60.4 0L59.6 3.6L1.6 3.6Q0.4 1.8 1 0Z');
+    const at = (d: string) => turn(d, 40, 7.5, 11.4);
+    const stick = 'M1.2 -5L24.6 -5L28.2 -0.6L31.6 -5L62.8 -5Q64.2 -4.6 64 -2.6L63.8 3.6Q63.4 5.2 61.8 5L2.2 5Q0.4 4.8 0.4 3.4L0.2 -3.4Q0.2 -4.8 1.2 -5Z';
+    const bark = 'M0.3 1.6L63.9 1.6L63.8 3.6Q63.4 5.2 61.8 5L2.2 5Q0.4 4.8 0.4 3.4Z';
+    const bandage = 'M33.4 -9.4L37.4 -9.8L37.6 -9.4L41.6 -9.8L41.8 -9.4L45.8 -9.8L46 -9.4L49.4 -9.6L49.6 9.6L46.2 9.8L46 9.4L42 9.8L41.8 9.4L37.8 9.8L37.6 9.4L33.6 9.6Z';
     return [
-      k.part(stick, INK.vellum),
-      k.inlay(side, INK.umber, 0.6),
-      k.shade(side, 70, 1.2, 0.5),
-      k.line(at('M5 1.6h1.4M13 2.4h1.2M19 1.2h1.4M33 2.2h1.2M38 1.4h1.4M49 2.2h1.2M54 1.2h1.4'), 0.6, INK.vellum, 0.7),
-      k.line(at('M1 0L60.4 0'), 0.7, INK.umber),
-      k.line(at('M9 -2.4L31.4 -2.4M36.6 -2.4L58.8 -2.4'), 0.5, INK.umber, 0.8),
-      k.line(at('M4 -3.8L24 -3.8M40 -1.2L56 -1.2M12 -1.2L30.4 -1.2'), 0.4, INK.umber, 0.4),
-      k.line(at('M58.8 -3.6Q60 -1.6 59.4 1M57.6 -2.6Q58.4 -1.2 58 0.8'), 0.4, INK.umber, 0.6),
-      k.tone(at('M30.6 -5L34 -0.4L33 -0.4L29.8 -5Z'), INK.lacquer, 0.6),
-      k.glint(at('M3 -4.2L29.6 -4.2M38.6 -4.2L57.6 -4.2'), 0.6),
-      k.glint(at('M34.6 -1.2L36.6 -4.2'), 0.7),
-      // The splint and the bandages.
+      k.part(at(stick), INK.vellum),
+      k.inlay(at(bark), INK.umber, 0.6),
+      k.shade(at(bark), 130, 1.2, 0.5),
+      k.line(at('M4 -2.4L21 -2.6M8 -0.6L26.6 -0.4M52 -2.4L60 -2.2M52 -0.4L61.4 -0.2M3 3.2L20 3.4M54 3.4L62 3.2'), 0.4, INK.umber, 0.55),
+      k.glint(at('M2 -4.2L24 -4.2M51 -4.2L62 -4.2'), 0.7),
+      k.inlay(at('M28.2 -0.6L31.6 -5L33 -5L29.2 0Z'), INK.bone, 0.5),
+      k.line(at('M28.6 -0.2Q30.4 0.8 34 0.6'), 0.6),
+      // The splint and the bandage.
       k.odd([
-        k.part(at('M20 3.6L48 3.6L48 6L20 6Z'), INK.umber, 1.1),
-        k.line(at('M21 4.8L47 4.8'), 0.4, INK.bone, 0.4),
-        k.part(at('M23.6 -5.8L28 -6L28.6 7L24 7.2ZM40.4 -6L44.8 -5.8L44.4 7.2L39.8 7Z'), INK.bone, 1.1),
-        k.shade(at('M24 0L28.4 0L28.6 7L24 7.2ZM40 0L44.4 0L44.4 7.2L39.8 7Z'), 70, 1, 0.45),
-        k.line(at('M24.4 -3.4L28 -3.6M24.6 0.6L28.2 0.4M24.8 4.4L28.4 4.2M40.8 -3.6L44.4 -3.4M40.6 0.4L44.2 0.6M40.4 4.2L44 4.4'), 0.4, INK.vellum),
+        k.part(at('M21.6 -8.8L54.8 -8.8L55.4 -5L21 -5ZM22.4 5L55.4 5L54.8 8.8L23 8.8Z'), INK.brass, 1.1),
+        k.tone(at('M22.7 7L55.1 7L54.8 8.8L23 8.8Z'), INK.lacquer, 0.35),
+        k.line(at('M23 -6.6L33 -6.4M50 -7.2L54 -7.2M24 6.2L33 6.4M50 6.6L54.4 6.4'), 0.4, INK.umber, 0.7),
+        k.glint(at('M22.4 -8.2L33 -8.2M50 -8.2L54.2 -8.2'), 0.6),
+        k.part(at(bandage), INK.bone, 1.2),
+        k.tone(at('M33.5 2.4L49.5 2.4L49.6 9.6L46.2 9.8L46 9.4L42 9.8L41.8 9.4L37.8 9.8L37.6 9.4L33.6 9.6Z'), INK.vellum, 0.8),
+        k.line(at('M37.8 -9.6L35.8 9.6M42 -9.6L40 9.6M46.2 -9.6L44.2 9.6'), 0.5, INK.vellum),
+        k.glint(at('M34.4 -7.6L33.8 -1M38.6 -7.8L38 -1M42.8 -7.8L42.2 -1M47 -7.8L46.4 -1'), 0.6),
+        k.part(at('M41.4 -10C39.6 -13.8 36.4 -14 36.8 -11.6C37.2 -10 39.6 -9.8 41.4 -10ZM41.4 -10C43.2 -13.8 46.4 -14 46 -11.6C45.6 -10 43.2 -9.8 41.4 -10Z'), INK.bone, 1),
+        k.inlay(at('M40.8 -9.6L39.6 -6L40.6 -5.8L41.6 -9.2ZM42 -9.6L43.6 -6.2L42.6 -5.8L41.2 -9.2Z'), INK.bone, 0.7),
+        k.inlay(at('M40.4 -10Q41.4 -11.2 42.4 -10Q41.4 -9 40.4 -10Z'), INK.vellum, 0.6),
       ].join('')),
-      k.pin(14.4, 15.4),
+      k.pin(11.4, 13),
     ].join('');
   },
 
   // The Changeling. A pine cone, found one morning in a school's cabinet in place of another. It is a
   // very good likeness of a pine cone, apart from the nose, and the feet, and the tail.
   'the-changeling': (k) => {
-    const at = (d: string) => turn(d, 32, 16, 17);
-    const W = [8.3, 11.2, 12.3, 12.8, 12.6, 12, 10.7, 8.8, 6.5, 3.7, 0];
-    const w = (x: number) => {
-      const i = Math.min(9, Math.floor(x / 4));
-      return W[i] + (W[i + 1] - W[i]) * (x / 4 - i);
+    const at = (d: string) => turn(d, 8, 30.6, 52.4);
+    // An egg broadest a third of the way up from the stalk: t is how far toward the tip, a the angle around.
+    const rad = (t: number) => 36.9 * Math.sqrt(Math.max(0, t)) * Math.max(0, 1 - t) ** 0.9;
+    const p = (t: number, a: number, lift = 1) => {
+      const b = Math.max(-1.57, Math.min(1.57, a));
+      return `${n(rad(t) * lift * Math.sin(b))} ${n(-46 * t + rad(t) * Math.cos(b) * 0.18)}`;
     };
-    const sin = (a: number) => Math.sin(a / 57.3);
-    let cone = `M0 ${n(-w(0) / 0.92)}`;
-    for (let x = 0; x < 40; x += 4) cone += `Q${x + 2} ${n(-w(x + 2) / 0.92 - 1.2)} ${x + 4} ${n(-w(x + 4) / 0.92)}`;
-    for (let x = 40; x > 0; x -= 4) cone += `Q${x - 2} ${n(w(x - 2) / 0.92 + 1.2)} ${x - 4} ${n(w(x - 4) / 0.92)}`;
-    cone += `Q-4.4 0 0 ${n(-w(0) / 0.92)}Z`;
-    let sc = '';
-    let dots = '';
-    for (let x = 0; x < 40; x += 5) {
-      for (let a = 16 * x / 5 - 184; a < 106; a += 32) {
-        const c = (u: number, b: number) => n(w(u) * sin(Math.max(-90, Math.min(90, b))));
-        if (a > -106) sc += `M${x} ${c(x, a - 16)}Q${x + 6.6} ${c(x + 5, a)} ${x} ${c(x, a + 16)}`;
-        if (Math.abs(a) < 80) dots += `M${x} ${c(x, a)}h.1`;
+    // The scales in two crossing spirals: plates with their tips standing out, pale where the lamp lands.
+    let [sc, up, tip] = ['', '', ''];
+    for (let t = 0.04, r = 0; t < 0.94; r++) {
+      const h = 0.0068 * rad(t) + 0.012;
+      for (let a = (r % 2) * 0.31 + t * 0.6 - 2.5; a < 1.9; a += 0.63) {
+        if (a < -1.9) continue;
+        const [L, T, R] = [p(t, a - 0.26), p(t + 0.85 * h, a, 1.14), p(t, a + 0.26)];
+        sc += `M${L}L${T}L${R}L${p(t - 0.85 * h, a)}Z`;
+        up += `M${L}L${T}L${R}Z`;
+        tip += `M${p(t + 0.4 * h, a - 0.14, 1.05)}L${T}L${p(t + 0.4 * h, a + 0.14, 1.05)}Z`;
       }
+      t += h;
     }
-    const tail = 'M35 -2.4C40.4 -2.8 44.6 0.2 45.2 4.6C45.8 8.6 43.2 11.8 39.2 12C37 12 35 11 34 9.6C36 10.2 38.2 9.8 39.4 8.6C40.8 7.2 40.8 5 39.6 3.6C38.4 2.2 36.4 1.8 34.2 2.2Z';
+    const tail = 'M12.4 -5.8C17.6 -4 23.2 -6.2 24 -11C24.8 -15.4 21 -17.6 18.6 -16C17 -14.8 17.6 -12.6 19.4 -12.6C18.8 -13.4 18.8 -14.6 19.8 -15C21.6 -15.6 22.8 -13.6 22.2 -11.4C21.4 -8.4 17.4 -7.2 12.6 -8.2Z';
     return [
-      k.part(at('M-0.6 1.6L-6.6 -0.6Q-7.4 -2 -6.2 -3.4L-0.6 -2.2Z'), INK.umber, 1.1),
-      k.part(at(cone), INK.umber),
-      k.line(at(sc), 0.6, INK.vellum, 0.8),
-      k.line(at(dots), 1.4, INK.vellum),
-      k.shade(at('M0 3C10 7.4 26 7 41 1C38 5 34 8 28 10.6C20 14.6 8 15.4 0 9Z'), 60, 1.1, 0.5),
-      k.glint(at('M3 -10.6C9 -14 17 -14.6 24 -13'), 0.8),
       // The giveaways.
       k.odd([
-        k.part(at(tail), INK.umber, 1.1),
-        k.line(at('M40.6 -1.2Q41.6 1 40.4 2.6M43.4 1.6Q43.4 3.8 41.4 4.8M44.6 6.6Q43.2 8 41 7.8M42.6 10.6Q41 10.8 39.6 9.6'), 0.5, INK.vellum, 0.8),
-        k.part(at('M7.4 11.2C7.2 14 6 16.4 4 18C3 15.6 2.6 13 3 10.2Z'), INK.bone, 1),
-        k.part(at('M13 13.6Q13.8 15.6 13.4 17.4L10.8 17.6Q9.4 16.8 9.6 13.8ZM21 13.4Q21.8 15.4 21.4 17.2L18.8 17.4Q17.4 16.6 17.6 13.6Z'), INK.bone, 1),
-        k.line(at('M4.4 12.6Q5.2 13.4 6 12.6M4.1 17.2h.2M10.4 17.6L10 19M11.8 17.8L11.8 19.2M13.2 17.4L13.6 18.8M18.4 17.4L18 18.8M19.8 17.6L19.8 19M21.2 17.2L21.6 18.6'), 0.6, INK.lacquer),
+        k.moves(k.part(at(tail), INK.vellum, 0.9), 44, 47.2),
+        k.part(at('M-6.4 -1.6Q-6.2 4 -9.8 4L-12.4 4Q-14 3.8 -13.2 2.8Q-14.2 2 -13 1.4Q-13.4 0.2 -11.6 0ZM10.6 -1.4Q10.8 4.4 7.2 4.4L4.6 4.4Q3 4.2 3.8 3.2Q2.8 2.4 4 1.8Q3.6 0.6 5.4 0.4Z'), INK.vellum, 0.9),
+        k.part(at('M-11 -25.6Q-14.4 -25.4 -16.6 -26.8Q-17.8 -28.4 -16.6 -30Q-14.4 -31.4 -11 -30.8Z'), INK.vellum, 0.9),
+        k.part(at('M-15.8 -28.4Q-16 -30.8 -18 -30.4Q-20 -28.4 -17.8 -26.4Q-15.8 -26.2 -15.8 -28.4Z'), INK.oxblood, 0.8),
+        k.glint(at('M-18.2 -29.4L-17.4 -29.8'), 0.7),
+        k.line(at('M-15 -26.8L-19.6 -24M-14.8 -28.2L-20.8 -27.8M-15 -29.6L-19.6 -32.6'), 0.4, INK.bone, 0.85),
       ].join('')),
-      k.pin(36.1, 22.5),
+      k.part(at('M-3.2 0.6Q-2.4 5 -4.6 8.4L-0.4 9.2Q1.4 5.2 2.6 0.8Z'), INK.umber, 1.1),
+      k.inlay(at('M-4.6 8.4Q-2.6 7.6 -0.4 9.2Q-2.4 10.4 -4.6 8.4Z'), INK.vellum, 0.6),
+      k.part(at('M0 2C-9 2 -15 -6 -14.8 -16.4C-14.6 -27 -8 -38 0 -47C8 -38 14.6 -27 14.8 -16.4C15 -6 9 2 0 2Z'), INK.lacquer),
+      k.inlay(at(sc), INK.umber, 0.5),
+      k.tone(at(up), INK.brass, 0.85),
+      k.tone(at(tip), INK.bone, 0.75),
+      k.shade(at('M0 -47C8 -38 14.6 -27 14.8 -16.4C15 -6 9 2 0 2C5 -6 8 -24 0 -47Z'), 60, 1.2, 0.5),
+      k.pin(38.6, 39.6),
     ].join('');
   },
 
@@ -318,29 +323,30 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   },
 
   // Sleight of Hand. A street conjurer's white kid gloves, tied together at the cuffs so that the pair
-  // can never be parted. They are both left gloves, and always have been.
+  // can never be parted. They are both left gloves, and always have been: the same hand twice over.
   'sleight-of-hand': (k) => {
-    const g = 'M-9.8 22L-7.6 8.6Q-8.8 2 -8.6 -5L-8.6 -12.4Q-8.6 -14.6 -6.6 -14.6Q-4.6 -14.6 -4.6 -12.4L-4.4 -7.2L-4.4 -16.8Q-4.4 -18.8 -2.4 -18.8Q-0.4 -18.8 -0.4 -16.8L-0.2 -7.6L-0.2 -18.6Q-0.2 -20.6 1.8 -20.6Q3.8 -20.6 3.8 -18.6L4 -7.6L4.2 -16.6Q4.2 -18.6 6.2 -18.6Q8.2 -18.6 8.2 -16.6L8.2 -4L11.4 -8Q12.8 -9.6 14.4 -8.4Q15.6 -7.2 14.6 -5.6L9.4 4.6L7.8 8.6L10.2 22Q0.2 23.4 -9.8 22Z';
+    const g = 'M-9 20.2L-7 7.9Q-8.1 1.8 -7.9 -4.6L-7.9 -11.4Q-7.9 -13.4 -6.1 -13.4Q-4.2 -13.4 -4.2 -11.4L-4 -6.6L-4 -15.5Q-4 -17.3 -2.2 -17.3Q-0.4 -17.3 -0.4 -15.5L-0.2 -7L-0.2 -17.1Q-0.2 -19 1.7 -19Q3.5 -19 3.5 -17.1L3.7 -7L3.9 -15.3Q3.9 -17.1 5.7 -17.1Q7.5 -17.1 7.5 -15.3L7.5 -3.2L12 -5.6Q14.2 -6.6 15.6 -5.4Q16.4 -4 15 -2.8L8.8 3.4L7.2 7.9L9.4 20.2Q0.2 21.5 -9 20.2Z';
     const glove = (deg: number, x: number, y: number) => {
       const at = (d: string) => turn(d, deg, x, y);
       return [
         k.part(at(g), INK.bone),
-        k.shade(at('M3.6 -4L8.2 -4L11.4 -8Q12.8 -9.6 14.4 -8.4Q15.6 -7.2 14.6 -5.6L9.4 4.6L7.8 8.6L10.2 22Q6 22.8 2.4 22.9Z'), 60, 1.3, 0.3),
-        k.line(at('M-4.4 -6L-3.8 1.6M-0.2 -6.4L0 1.4M4 -6.4L3.6 1.6M-7.6 8.6Q0 10.2 7.8 8.6'), 0.5, INK.vellum),
-        k.line(at('M-7.4 -8.2Q-6.6 -7.6 -5.8 -8.2M-3.2 -9.4Q-2.4 -8.8 -1.6 -9.4M1 -9.6Q1.8 -9 2.6 -9.6M5.2 -9.2Q6 -8.6 6.8 -9.2'), 0.4, INK.umber, 0.6),
-        k.inlay(at('M-9.6 21.2Q0.2 22.6 10 21.2L10.2 22Q0.2 23.4 -9.8 22Z'), INK.lacquer, 0.5),
-        k.line(at('M5.2 11.8L5.8 11.8'), 2.4, INK.lacquer),
-        k.line(at('M5.2 11.8L5.8 11.8'), 1.4, INK.gilt),
-        k.glint(at('M-7.6 -11L-7.6 -4.6Q-7.8 1 -6.8 6'), 0.6),
+        k.shade(at('M3.3 -3.2L7.5 -3.2L12 -5.6Q14.2 -6.6 15.6 -5.4Q16.4 -4 15 -2.8L8.8 3.4L7.2 7.9L9.4 20.2Q5.5 21 2.2 21.1Z'), 60, 1.3, 0.3),
+        k.line(at('M-4 -5.5L-3.5 1.5M-0.2 -5.9L0 1.3M3.7 -5.9L3.3 1.5M-7 7.9Q0 9.4 7.2 7.9M7.8 -0.6Q10.4 -1.8 12.6 -4.4'), 0.5, INK.vellum),
+        k.line(at('M-6.8 -7.5Q-6.1 -7 -5.3 -7.5M-2.9 -8.6Q-2.2 -8.1 -1.5 -8.6M0.9 -8.8Q1.7 -8.3 2.4 -8.8M4.8 -8.5Q5.5 -7.9 6.3 -8.5'), 0.4, INK.umber, 0.6),
+        k.inlay(at('M-8.8 19.5Q0.2 20.8 9.2 19.5L9.4 20.2Q0.2 21.5 -9 20.2Z'), INK.lacquer, 0.5),
+        k.inlay(at('M-8.4 14.2Q0.2 15.4 8.4 14.2L8.8 16.8Q0.2 18 -8.8 16.8Z'), INK.oxblood, 0.6),
+        k.line(at('M4.8 10.4L5.3 10.4'), 2.4, INK.lacquer),
+        k.line(at('M4.8 10.4L5.3 10.4'), 1.4, INK.gilt),
+        k.glint(at('M-7 -10.1L-7 -4.2Q-7.2 0.9 -6.3 5.5'), 0.6),
       ].join('');
     };
     return [
       // The second glove, which ought to have been a right.
-      k.odd(glove(10, 41, 30)),
-      glove(-10, 19, 30),
-      k.inlay('M30.2 43.6C28.6 45.2 25.6 46.4 24.6 43.8C23.6 41 26.8 40 30.2 43.6ZM30.2 43.6C33.6 40 36.8 41 35.8 43.8C34.8 46.4 31.8 45.2 30.2 43.6ZM29.6 44.2L30.6 45L28.4 51.8L26.4 51.4ZM30.8 44.2L34.6 51L32.6 51.6L30 45Z', INK.oxblood, 0.7),
-      k.inlay(disc(30.2, 43.8, 1.3), INK.oxblood, 0.7),
-      k.pin(16.8, 29.4),
+      k.odd(glove(27, 43.4, 33)),
+      glove(-27, 19.4, 33),
+      k.inlay('M31.4 43.4C29.8 45 26.8 46.2 25.8 43.6C24.8 40.8 28 39.8 31.4 43.4ZM31.4 43.4C34.8 39.8 38 40.8 37 43.6C36 46.2 33 45 31.4 43.4ZM30.8 44L31.8 44.8L29.6 51.6L27.6 51.2ZM32 44L35.8 50.8L33.8 51.4L31.2 44.8Z', INK.oxblood, 0.7),
+      k.inlay(disc(31.4, 43.6, 1.3), INK.oxblood, 0.7),
+      k.pin(16.6, 31.6),
     ].join('');
   },
 

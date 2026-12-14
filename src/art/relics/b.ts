@@ -302,33 +302,36 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   },
 
   // Compass Needle. A magnetized needle on a silk thread, blued at its north end, where it has been
-  // given a small ivory hand. The hand does not point north. It points to where you were.
+  // given a small ivory hand. The hand does not point north. It turns back to point to where you were.
   needle: (k) => {
+    const hand = 'M13.4 41.4 Q16.8 40.6 20.6 41.4 L27.6 41.6 Q29.2 41.8 29.2 43 Q29.2 44.2 27.6 44.4 L22 44.6 Q23 45.4 22.8 46.4 Q22.4 47.2 21.6 47.2 Q22.6 48 22.2 49 Q21.8 49.8 21 49.6 Q21.2 50.6 20.4 51 Q19.4 51.4 17.8 51 Q14.6 50.4 13.4 48.4 Z';
     return [
-      k.line('M39.4 8.6 V33.6', 1.6),
-      k.line('M39.4 8.6 V33.6', 0.8, INK.bone),
+      k.line('M36 8.6 V30', 1.6),
+      k.line('M36 8.6 V30', 0.8, INK.bone),
       k.moves([
-        k.part('M38.2 30.5 L57.7 33.1 L40.6 42.7 Z', INK.bone, 1.1),
-        k.shade('M39.4 36.6 L57.7 33.1 L40.6 42.7 Z', -11, 0.9, 0.55),
-        k.part('M38.2 30.5 L22.8 38.1 L23.4 41.4 L40.6 42.7 Z', INK.lapis, 1.1),
-        k.tone('M38.2 30.5 L22.8 38.1 L23.1 39.8 L39.4 36.6 Z', INK.bone, 0.25),
-        k.shade('M39.4 36.6 L23.1 39.8 L23.4 41.4 L40.6 42.7 Z', -11, 0.9, 0.6),
-        k.line('M23.1 39.8 L57.7 33.1', 0.5, INK.lacquer, 0.7),
-        k.glint('M42.4 31.3 L53.6 33.2 M34.6 32.7 L24.8 37.8', 0.8),
-        k.part('M35.8 36.6 A3.6 3.6 0 1 1 43 36.6 A3.6 3.6 0 1 1 35.8 36.6 Z', INK.brass, 1),
-        `<circle cx="39.4" cy="36.6" r="1.3" fill="${INK.lacquer}"/>`,
-        k.glint('M37 35.7 A2.6 2.6 0 0 1 38.5 34.2', 0.6),
-        // The hand, pointing back.
+        k.part('M15 36 L36 30.6 L36 41.4 Z', INK.lapis, 1.2),
+        k.tone('M15 36 L36 30.6 L36 36 Z', INK.bone, 0.35),
+        k.tone('M15 36 L36 36 L36 41.4 Z', INK.lacquer, 0.3),
+        k.part('M36 30.6 L59 36 L36 41.4 Z', INK.bone, 1.2),
+        k.tone('M36 36 L59 36 L36 41.4 Z', INK.vellum, 0.9),
+        k.line('M16 36 L58 36', 0.5, INK.lacquer, 0.5),
+        k.glint('M18 34.4 L33.8 30.4 M38.6 31.4 L55.4 35.2', 0.8),
+        k.part('M33 36 A3 3 0 1 1 39 36 A3 3 0 1 1 33 36 Z', INK.brass, 1),
+        `<circle cx="36" cy="36" r="1.1" fill="${INK.lacquer}"/>`,
+        k.glint('M34 35 A2.1 2.1 0 0 1 35.2 33.8', 0.6),
+        k.part('M34.7 30.4 A1.3 1.3 0 1 1 37.3 30.4 A1.3 1.3 0 1 1 34.7 30.4 Z', INK.brass, 0.8),
+        // The hand, turned back on itself.
         k.odd([
-          k.part('M21.1 37.1 L17.1 37.8 L15.4 39.2 L9.1 40.4 L8.3 41.2 L8.5 42 L9.4 42.3 L15.1 41.2 L14.7 42 L15.1 42.8 L16.1 43 L15.8 43.8 L16.4 44.5 L17.7 44.5 L18.4 44.4 L19.6 44.1 L20.9 43.4 L22.2 42.9 Z', INK.bone, 0.9),
-          k.line('M15.1 41.2 L17.3 41.3 M16.1 43 L18.1 42.7 M16.4 44.5 L18.5 43.8 M19.8 39.2 L16.3 40 L15.5 40.8 M9.6 40.6 L8.9 41.4', 0.4, INK.lacquer, 0.8),
-          k.glint('M17.2 38.3 L10.1 40.7', 0.5),
-          k.part('M24.3 35.6 L20.7 36 L20.1 37.5 L21.2 38.7 L20.6 40.2 L21.7 41.5 L21.2 43 L22.2 44.1 L25.7 43.1 Z', INK.bone, 0.8),
-          k.line('M22.6 36.1 L24 43.3 M21.3 36.1 L22.8 43.7', 0.35, INK.lacquer, 0.6),
+          k.part('M17.6 33.2 Q10 33.2 9.6 40.8 Q9.4 46.8 13.6 48.8 L14.4 41.4 Q12.8 40.8 12.9 39.4 Q13.2 37.8 17.6 38.6 Z', INK.vellum, 1),
+          k.line('M9.8 43.2 Q11.8 43.8 14 43.2 M10.4 45.4 Q12 46.2 13.8 45.6', 0.45, INK.lacquer, 0.8),
+          k.glint('M15.4 34.4 Q11 35 10.6 39.6', 0.6),
+          k.part(hand, INK.bone, 1),
+          k.line('M22 44.6 Q19.6 44.8 18.6 45.6 M21.6 47.2 L18.6 47.4 M21 49.6 L18.2 49.4', 0.4, INK.lacquer, 0.8),
+          k.glint('M15.2 42.4 Q18.4 41.6 21.4 42.4', 0.6),
         ].join('')),
-      ].join(''), 39.4, 36.6),
-      k.line('M38.2 8.2 C38.2 6.4 40.6 6.4 40.6 8.2 C40.6 9.2 39.4 9.6 39.4 9.6', 0.7, INK.bone),
-      k.pin(39.4, 7.4),
+      ].join(''), 36, 30.4),
+      k.line('M34.8 8.2 C34.8 6.4 37.2 6.4 37.2 8.2 C37.2 9.2 36 9.6 36 9.6', 0.7, INK.bone),
+      k.pin(36, 7.4),
     ].join('');
   },
 

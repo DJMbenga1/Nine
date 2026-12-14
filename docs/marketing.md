@@ -58,6 +58,7 @@ The long description, for a store page or a press kit:
 - **Six boards and six devices**, chosen together at the start of every Attempt.
 - **A deep engine to build**: 180 relics, 12 natures, 17 inscriptions, 22 engravings and 9 formations to study and master.
 - **A board that resists**: 29 Omens and 12 kinds of Affliction, each with its rule in plain words.
+- **Engraved, and a little odd.** Each of the 29 Omens has a plate of its own, tipped into its page, and each of the 180 relics is drawn as the object it is, with one thing about it that nobody mentions.
 - **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
 - **Made to be read by everyone.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Reduced motion, three tempos, keyboard and touch.
@@ -101,7 +102,7 @@ Each fits in 280 characters with its link. The picture to go with it is named af
 > Up the stair from the board is the Workshop, a laboratory crowded to the ceiling. Its Shopkeeper sells stones, relics and inscriptions cut with his own punch dies, each mounted like a specimen, and he seems to have known every practitioner who came before you.
 
 **Omens** (`screens/07-omen.jpg`)
-> On the Third, the Sixth and the Ninth, an Omen falls. Its rule is written plainly. The note beneath it, from a practitioner who met it before you, is less certain.
+> On the Third, the Sixth and the Ninth, an Omen falls, each with an engraved plate of its own. Its rule is written plainly. The note beneath it, from a practitioner who met it before you, is less certain.
 
 **Boards and devices** (`screens/02-preparation.jpg`)
 > Six boards, six devices. The Labyrinth is layered and small-hearted; the Fractured is cracked at its margins; the Carillon rewards every third scoring action. Choose one of each before every Attempt.
@@ -192,7 +193,7 @@ Under `public/press/`, published with the game at https://djmbenga1.github.io/Ni
 | `art/square-1080x1080.jpg` | 1080 × 1080 | Square posts, avatars, icons at size |
 | `art/portrait-1080x1350.jpg` | 1080 × 1350 | Portrait posts |
 | `art/wordmark.png` | transparent | The name alone, in gold |
-| `screens/01-study.jpg` to `screens/10-closing.jpg` | 1920 × 1200 | Screenshots: the study, the preparation, the table, a scoring action, a Measure's record, the Workshop, an Omen's page, the table under an Omen, the Codex, the closing record |
+| `screens/01-study.jpg` to `screens/11-victory.jpg` | 1920 × 1200 | Screenshots: the study, the preparation, the table, a scoring action, a Measure's record, the Workshop, an Omen's page with its plate, the table under an Omen, the Codex, the closing record, and the record of an Attempt that completed the Ninth |
 
 Both sets are taken from the game, so they follow it:
 
