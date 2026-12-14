@@ -4470,7 +4470,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   will-change: transform;
 }
 .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1)); transition: r 1.2s ease-out; }
-.look-new .table.beyond .case-light circle[fill] { fill: var(--ash); }
+.look-new .table.beyond .case-light > circle[fill] { fill: var(--ash); }
 
 /* The study's things lie over the case's edges: the book at its foot, the inkwell, the note pinned at its shoulder. */
 .look-new .case-props { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
@@ -4819,6 +4819,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .cut-forecast b { color: var(--gilt); }
 .install-face .aff.fracture .crack { stroke: var(--oxblood); stroke-width: 0.48; opacity: 1; }
 .install-face .aff.severance .bars { stroke: var(--oxblood); stroke-width: 0.7; }
+/* The new look's marks carry their inks inline, so the tray's oxblood has to insist. */
+.look-new .install-face .aff.fracture .fault { fill: var(--oxblood) !important; opacity: 1; }
+.look-new .install-face .aff.severance .staple { stroke: var(--oxblood) !important; }
 .engrave-tray { min-width: 0; max-width: calc(100vw - 48px); }
 .engrave-tray .install-face { width: min(420px, 100%, max(280px, 100dvh - 410px)); }
 @media (max-width: 540px) {
@@ -5189,9 +5192,16 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .prop-candle .flame path, .look-new .prop-candle .dish, .look-new .prop-candle .handle,
 .look-new .case-props path, .look-new .case-props ellipse, .look-new .case-props .feather,
 .look-new .heart .gem, .look-new .heart .halo, .look-new .face .rule, .look-new .seat-glint, .look-new .seat-wall,
-.look-new .prop-glow path, .look-new .case-light circle[fill], .look-new .mill .lamp {
+.look-new .prop-glow path {
   transition: fill 2.4s ease, stroke 2.4s ease, opacity 2.4s ease, translate 2.4s ease;
 }
+/* The light itself: its pools take an Omen's color slowly and its reach keeps its own pace. The holes its
+   mask is cut with stay black, or the shade would show through the light. */
+.look-new .case-light > circle[fill] { transition: fill 2.4s ease, opacity 2.4s ease, r 1.2s ease-out; }
+/* Only the grooves' shine is eased, for The Snapped Threads: a groove lit by play lights and goes out at
+   once, as it always has, and a line forming is traced faintly from the first. */
+.look-new .mill .lamp { transition: opacity 2.4s ease; }
+.look-new .mill.forming .lamp { transition: none; }
 /* The Short Night: the candle has burned further than it had any right to. */
 .look-new .table[data-omens~="short-measure"] .prop-candle .wax { scale: 1 calc(var(--wax, 1) * 0.8); }
 .look-new .table[data-omens~="short-measure"] .prop-candle .wick { translate: 0 calc((1 - var(--wax, 1) * 0.8) * 100px); }
@@ -5209,7 +5219,7 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame path,
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-glow { animation-play-state: paused; }
 /* The Waning Moon: the light is thinner and paler, as by a moon going out. */
-.look-new .table[data-omens~="waning"] .case-light circle[fill] { fill: var(--vellum); }
+.look-new .table[data-omens~="waning"] .case-light > circle[fill] { fill: var(--vellum); }
 .look-new .table[data-omens~="waning"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.88); }
 /* The Pale Stone: the two stones by the inkwell have lost their color. */
 .look-new .table[data-omens~="pale-stone"] .case-props .loose { fill: var(--vellum); }
@@ -5245,7 +5255,7 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table[data-omens~="black-sun"] .prop-candle .f3 { fill: var(--oxblood); }
 .look-new .table[data-omens~="black-sun"] .prop-candle .f4 { fill: var(--gilt); }
 .look-new .table[data-omens~="black-sun"] .prop-glow path,
-.look-new .table[data-omens~="black-sun"] .case-light circle[fill] { fill: var(--ash); }
+.look-new .table[data-omens~="black-sun"] .case-light > circle[fill] { fill: var(--ash); }
 .look-new .table[data-omens~="black-sun"] .piece:not(.lift) .stone-shadow { transform: translate(-3px, 3px); }
 /* The Hollow: the relics' hooks are only dull iron. */
 .look-new .table[data-omens~="hollow"] .medal::before { background-color: var(--umber); }
