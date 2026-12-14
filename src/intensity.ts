@@ -155,10 +155,10 @@ export function classify(shape: ActionShape, context: Context): Reading {
     if (share >= 1 || (craft >= 5 && share >= 0.4) || (shape.factor >= 12 && share >= 0.3)) level = 5;
     if (share >= 2.5 || (share >= 1.5 && craft >= 6)) level = 6;
     // Familiarity: what this build does every action is not an event. It lowers a reading by one step
-    // at most, and an action that takes the whole target alone, or a difficult one, keeps a notable floor.
+    // at most, so an action that takes the whole target alone, or a difficult one, stays notable.
     if (usual > 0) {
       if (level === 6 && relative < 1.8) level = 5;
-      else if (level === 5 && relative < 1.25) level = share >= 1 || hard || shape.factor >= 4 ? 4 : 3;
+      else if (level === 5 && relative < 1.25) level = 4;
     }
   }
   const weight = Math.min(1, Math.max(0, (level - 1) / 5 + Math.min(0.15, Math.max(0, share - 1) * 0.05)));

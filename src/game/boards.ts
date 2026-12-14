@@ -79,8 +79,10 @@ function edgeKey(a: number, b: number): string {
 }
 
 function compile(board: Omit<BoardGeometry, 'neighbors' | 'millsAt'>): BoardGeometry {
+  // Low id first on every board, ring-closing edges and the Nexus spokes included.
+  const connections = board.connections.map(([a, b]): readonly [number, number] => (a < b ? [a, b] : [b, a]));
   const neighbors = board.points.map(() => [] as number[]);
-  for (const [a, b] of board.connections) {
+  for (const [a, b] of connections) {
     neighbors[a].push(b);
     neighbors[b].push(a);
   }
@@ -89,7 +91,7 @@ function compile(board: Omit<BoardGeometry, 'neighbors' | 'millsAt'>): BoardGeom
   board.mills.forEach((mill, index) => {
     for (const pos of mill) millsAt[pos].push(index);
   });
-  return { ...board, neighbors, millsAt };
+  return { ...board, connections, neighbors, millsAt };
 }
 
 function concentric(

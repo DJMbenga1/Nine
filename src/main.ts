@@ -3606,13 +3606,15 @@ function debugChallenge(command: DebugChallenge) {
     }
   } else if (command.kind === 'sever') {
     const [a, b] = [Math.min(command.a, command.b), Math.max(command.a, command.b)];
-    if (!geometry().connections.some(([x, y]) => x === a && y === b)) return;
+    // Either way round: a mark laid before connections were stored low id first is still found.
+    const same = ([x, y]: readonly [number, number]) => (x === a && y === b) || (x === b && y === a);
+    if (!geometry().connections.some(same)) return;
     const field = command.mark === 'discord' ? 'discord' : 'severed';
     const kind: AfflictionKind = command.mark === 'discord' ? 'discord' : 'severance';
     next = editMeasure(game, (m) => {
       const list = m[field] ?? [];
-      const has = list.some(([x, y]) => x === a && y === b);
-      return { ...marked(m, kind), [field]: has ? list.filter(([x, y]) => !(x === a && y === b)) : [...list, [a, b]] };
+      const has = list.some(same);
+      return { ...marked(m, kind), [field]: has ? list.filter((edge) => !same(edge)) : [...list, [a, b]] };
     });
   } else if (command.kind === 'step') {
     next = editMeasure(game, (m) => ({ ...m, steps: m.steps + 1 }));
