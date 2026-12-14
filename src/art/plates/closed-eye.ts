@@ -243,7 +243,6 @@ function hedge(x0: number, x1: number, y: number, h: number, slope: number, r: R
 export const plate: PlateDef | null = {
   accent: 'lapis',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.0 },
-  draftNote: '~~Overcast.~~ Sewn shut, very neatly.',
   draw(r: Rand, accent: string) {
     let out = '';
 

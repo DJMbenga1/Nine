@@ -807,7 +807,6 @@ function athanor(r: Rand): string {
 
 export const plate: PlateDef | null = {
   accent: 'verdigris',
-  draftNote: 'Will not eat the same tail twice.',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.2 },
   draw(r: Rand, accent: string) {
     let out = '';

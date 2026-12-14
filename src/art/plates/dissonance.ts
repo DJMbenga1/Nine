@@ -272,7 +272,6 @@ function turnedLeg(x: number, top: number, bottom: number, w: number, r: Rand): 
 export const plate: PlateDef | null = {
   accent: 'oxblood',
   note: { x: IMG_R - 2, y: IMG_B + 14, anchor: 'end', rotate: 1.2 },
-  draftNote: '~~An echo.~~ It started it.',
   draw(r: Rand, accent: string) {
     let out = '';
 

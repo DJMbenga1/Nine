@@ -159,7 +159,6 @@ const GEO_H = 52;
 export const plate: PlateDef | null = {
   accent: 'oxblood',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.4 },
-  draftNote: '~~Q.E.D.~~ Which was to be argued.',
   draw(r: Rand, accent: string) {
     let out = '';
 

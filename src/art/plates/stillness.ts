@@ -511,7 +511,6 @@ function floorStone(X: number, z: number, kind: 'b' | 'w', r: Rand): string {
 export const plate: PlateDef | null = {
   accent: 'gilt',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -1.1 },
-  draftNote: 'Half a step since Tuesday.',
   draw(r: Rand, accent: string) {
     let out = '';
     const clockShape = clockOutline();

@@ -272,7 +272,6 @@ const D_AT = pt(-11.6, -73);
 
 export const plate: PlateDef | null = {
   accent: 'oxblood',
-  draftNote: 'E. ~~Empty.~~ Occupied.',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.4 },
   draw(r: Rand, accent: string) {
     let out = '';

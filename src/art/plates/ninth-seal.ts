@@ -755,7 +755,6 @@ function soul(r: Rand): string {
 export const plate: PlateDef | null = {
   accent: 'oxblood',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.2 },
-  draftNote: '~~Nothing to declare.~~ The nightshirt.',
   draw(r: Rand, accent: string) {
     let out = '';
 

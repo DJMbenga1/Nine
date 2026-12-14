@@ -20,7 +20,7 @@ function rgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** A colour that is not an ink must be the plate's accent laid thinly on paper: a wash, mixed flat. */
+/** A color that is not an ink must be the plate's accent laid thinly on paper: a wash, mixed flat. */
 function isWash(hex: string, accent: string): boolean {
   const c = rgb(hex);
   const a = rgb(accent);
@@ -35,8 +35,9 @@ function isWash(hex: string, accent: string): boolean {
 }
 
 describe('the Omen plates', () => {
-  it('has plates engraved for most of the Omens, and their signs for the rest', () => {
-    expect(drawn.length).toBeGreaterThanOrEqual(20);
+  it('engraves a plate for every Omen, each with a note in its margin', () => {
+    expect(drawn).toEqual([...OMEN_IDS]);
+    for (const id of OMEN_IDS) expect(PLATE_NOTES[id], id).toBeTruthy();
   });
 
   it('prints each plate on its leaf, labelled for a reader who cannot see it', () => {

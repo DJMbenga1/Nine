@@ -18,8 +18,8 @@ describe('the relics\' drawings, which follow the game', () => {
 const inks = new Set(Object.values(INK).map((hex) => hex.toLowerCase()));
 
 describe('relics drawn as objects', () => {
-  it('there are drawings to test', () => {
-    expect(drawn.length).toBeGreaterThan(0);
+  it('draws every relic as the object it is', () => {
+    expect(drawn).toEqual([...RELIC_IDS]);
   });
 
   it('each is its own drawing, with exactly one peculiarity and one pin', () => {

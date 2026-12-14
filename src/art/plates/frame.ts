@@ -47,8 +47,6 @@ export interface PlateDef {
   over?: (r: Rand, accent: string) => string;
   /** Where the margin note sits, if the plate has one, and how it is written. */
   note?: { x?: number; y?: number; rotate?: number; anchor?: 'start' | 'middle' | 'end'; size?: number };
-  /** The margin note's words while the plate is being drawn; they move to PLATE_NOTES in lore.ts. */
-  draftNote?: string;
 }
 
 const ROMAN: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];

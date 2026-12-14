@@ -422,7 +422,6 @@ function towerAt(ta: number, tb: number): string {
 
 export const plate: PlateDef | null = {
   accent: 'gilt',
-  draftNote: 'Three would not light. I counted the others.',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -0.8 },
   draw(r: Rand, accent: string) {
     let out = '';

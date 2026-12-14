@@ -329,7 +329,6 @@ function facetInk(facets: Facet[], toneOf: (f: Facet) => number, angleOf: (f: Fa
 
 export const plate: PlateDef | null = {
   accent: 'gilt',
-  draftNote: '~~Of the first water.~~ Of the garden path.',
   note: { x: IMG.x + 2, y: IMG_B + 14, rotate: -1.1 },
   draw(r: Rand, accent: string) {
     let out = '';

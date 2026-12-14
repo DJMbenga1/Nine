@@ -820,7 +820,6 @@ export const plate: PlateDef | null = {
   accent: 'vermilion',
   // Anchored at its start: the strike through a correction is placed by estimate from the start of the line.
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: 0.9 },
-  draftNote: '~~A draft.~~ The air was still. I checked, once.',
   draw(r: Rand, accent: string) {
     const mask = new Grid();
     const smokeField = new Grid();

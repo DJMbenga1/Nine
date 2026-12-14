@@ -337,7 +337,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     effect: 'Every inscription is inactive, and every stone scores as if its base value were 10. Base values are unchanged and count again when the Measure ends. Base value gained now lasts.',
     affects: ['Inscriptions', 'Base values'],
     observation: 'Years of preparation had altered the stones considerably. Upon the board, they behaved as on the day I acquired them. I had wanted gold. The alchemists had a name for that kind of worker: a puffer, for the bellows.',
-    motif: 'An alchemical vessel with ordinary, untransformed stones inside.',
+    motif: 'A puffer at a great pair of bellows, cheeks blown out, works a furnace whose crucible glows round a heap of ordinary pebbles. Coins roll across the floor, a toad looks on, and the face painted on the bellows puffs its cheeks too.',
     rules: { inscriptions: true, base: 10 },
   }),
 };

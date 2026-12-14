@@ -702,7 +702,6 @@ function cuppedHands(w: Pt, s: number, tilt: number, r: Rand): { markup: string;
 export const plate: PlateDef | null = {
   accent: 'gilt',
   note: { x: IMG.x + 2, y: IMG_B + 14.5, rotate: -1.1 },
-  draftNote: 'All present. Nobody home.',
   draw(r: Rand, accent: string) {
     let out = '';
 

@@ -251,7 +251,6 @@ const BEAR: Pt[] = [
 export const plate: PlateDef | null = {
   accent: 'gilt',
   note: { x: IMG.x + 3, y: IMG_B + 14, rotate: -1.1 },
-  draftNote: 'They no longer twinkle.',
   draw(r: Rand, accent: string) {
     let out = '';
 
