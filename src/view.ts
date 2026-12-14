@@ -57,6 +57,7 @@ import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
+import { egCaseLeaf, egLedgerLeaf } from './art/engraved/plates/ledger';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -67,7 +68,7 @@ import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryEffect, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
@@ -81,7 +82,6 @@ import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
 import { DISCARD_RELICS } from './game/relics';
 import { practiceNeeded } from './game/mastery';
-import { egCaseLeaf, egLedgerLeaf } from './art/engraved/plates/ledger';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
@@ -5112,7 +5112,7 @@ export function caseMarkup(model: Model): string {
     </li>`;
   }).join('');
   const count = model.relics.length;
-  // The engraved edition lays the case on a catalogue leaf of its own, over plate II.
+  // The engraved edition lays the case on a catalog leaf of its own, over plate II.
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">${ENGRAVED ? `<div class="case-leaf" aria-hidden="true">${egCaseLeaf()}</div>` : ''}
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
     <h2 class="hand-title" id="case-title">Relics</h2>
@@ -5469,9 +5469,13 @@ function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
   const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
   // The engraved edition lays the Ledger on a folding plate of its own, over plate II, and says an Omen's
-  // word on mastery once for the whole plate: each entry's own note is that word with its level, which the
-  // entry's ring and struck worth already show.
-  const omen = ENGRAVED && model.phase === 'playing' ? masteryNote(model.challenge.measure, 2, 2)?.replace(/ Your mastery: [^.]*\./, '') : null;
+  // word on mastery once for the whole plate, as it bears on the furthest formation: each entry's own note
+  // is that word with its level, which the entry's ring and struck worth already show.
+  const highest = (of: (id: FormationId) => number) => Math.max(...FORMATION_IDS.map(of));
+  const effect = ENGRAVED && model.phase === 'playing'
+    ? masteryEffect(model.challenge.measure, highest((id) => model.mastery[id]), highest((id) => standingOf(model, id).factor))
+    : null;
+  const omen = effect ? `${effect} Practice is still earned.` : null;
   return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>

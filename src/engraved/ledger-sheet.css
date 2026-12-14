@@ -4,7 +4,7 @@
  *
  * The prototype never drew either book, so their leaves (src/art/engraved/plates/ledger.ts) are drawn
  * after its four plates, as the bag opened is: the Ledger a plate folded in three and opened out, a
- * figure of each formation in a ruled cell on it; the case a catalogue, its specimens in one ruled
+ * figure of each formation in a ruled cell on it; the case a catalog, its specimens in one ruled
  * frame. The page's own parts lie over the leaves where `LEDGER` and `CASE` put them, in the plate's
  * units (--pu): the running head, the title, each formation's name, level, worth, count and rule, its
  * seals under its figure; each relic's medallion in its cell, numbered, with its rarity, rule and lore;
@@ -39,17 +39,10 @@
     background: var(--rubric);
     box-shadow: none;
   }
+  /* A relic silenced by an Omen is printed fainter, never grayed by a filter. */
+  :root.edition-engraved .overlay .case-sheet .case-entry.quiet .case-medal { filter: none; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
-    :root.edition-engraved {
-      --pu: calc(min(100vw, 160vh) / 480);
-      --f-fell: 'IM Fell English', serif;
-      --f-sc: 'IM Fell English SC', serif;
-      --f-gar: 'EB Garamond', serif;
-      --f-bod: 'Bodoni Moda', serif;
-      --f-hand: 'Caveat', cursive;
-    }
-
     /* Nothing laid on the sheet scrolls the window. */
     :root.edition-engraved .overlay:has(> .gatefold),
     :root.edition-engraved .overlay.case-mode { overflow: hidden; }
@@ -71,6 +64,16 @@
       pointer-events: none;
     }
     :root.edition-engraved .overlay .gatefold > * { pointer-events: auto; }
+    /* The leaf takes a click on its bare paper, so the book stays open; only the plate round it closes it. */
+    :root.edition-engraved .overlay .notebook.gatefold::before {
+      content: "";
+      position: absolute;
+      left: calc(16 * var(--pu));
+      top: calc(18 * var(--pu));
+      width: calc(448 * var(--pu));
+      height: calc(268 * var(--pu));
+      pointer-events: auto;
+    }
     :root.edition-engraved .ledger-leaf { display: block; position: absolute; inset: 0; pointer-events: none; }
     :root.edition-engraved .overlay .gatefold > .ledger-leaf { pointer-events: none; }
     :root.edition-engraved .ledger-leaf svg { display: block; width: 100%; height: 100%; }
@@ -319,8 +322,41 @@
     :root.edition-engraved .overlay .case-sheet > * { pointer-events: auto; }
     :root.edition-engraved .overlay .case-sheet > .case-leaf { display: block; position: absolute; inset: 0; pointer-events: none; }
     :root.edition-engraved .case-leaf svg { display: block; width: 100%; height: 100%; }
-    :root.edition-engraved .overlay .case-sheet::before,
-    :root.edition-engraved .overlay .case-sheet::after { content: none; }
+    /* As the Ledger's, the leaf takes a click on its bare paper; only the plate round it closes the case. */
+    :root.edition-engraved .overlay .case-sheet::before {
+      content: "";
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(18 * var(--pu));
+      width: calc(420 * var(--pu));
+      height: calc(268 * var(--pu));
+      pointer-events: auto;
+    }
+    /*
+     * While more of the list lies below what the frame shows, a catchword is set on the frame's foot, the
+     * way a printer sets the next page's first word under the last line. The list's own scroll drives it:
+     * where the list fits, or has been read to its end, or a browser cannot tie the two together, there
+     * is none.
+     */
+    :root.edition-engraved .overlay .case-sheet { timeline-scope: --specimens; }
+    :root.edition-engraved .overlay .case-sheet .case-list { scroll-timeline: --specimens block; }
+    :root.edition-engraved .overlay .case-sheet::after {
+      content: "continued below";
+      position: absolute;
+      right: calc(50 * var(--pu));
+      top: calc(265.2 * var(--pu));
+      height: calc(5.6 * var(--pu));
+      padding: 0 calc(1.8 * var(--pu));
+      font: italic 400 calc(4.6 * var(--pu)) / calc(5.6 * var(--pu)) var(--f-fell);
+      white-space: nowrap;
+      color: var(--print);
+      background: var(--mark);
+      pointer-events: none;
+      opacity: 0;
+      animation: eg-catchword linear both;
+      animation-timeline: --specimens;
+    }
+    @keyframes eg-catchword { 0%, 97% { opacity: 1; } 100% { opacity: 0; } }
 
     :root.edition-engraved .overlay .case-sheet .hand-eyebrow,
     :root.edition-engraved .overlay .case-sheet .hand-title,
@@ -383,6 +419,7 @@
     }
     :root.edition-engraved .overlay .case-sheet .case-list:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(-1.6 * var(--pu)); }
     :root.edition-engraved .overlay .case-sheet .case-entry {
+      position: relative;
       display: grid;
       grid-template-columns: calc(17 * var(--pu)) minmax(0, 1fr);
       gap: 0 calc(3.6 * var(--pu));
@@ -391,6 +428,18 @@
       border: 0;
       border-bottom: calc(0.3 * var(--pu)) solid var(--print);
       counter-increment: specimen;
+    }
+    /* The specimen's number, set under its cell on a baseline 25.4 below the entry's head. */
+    :root.edition-engraved .overlay .case-sheet .case-entry::before {
+      content: "No. " counter(specimen);
+      position: absolute;
+      left: 0;
+      top: calc((25.4 - 1.13) * var(--pu));
+      width: calc(16 * var(--pu));
+      font: italic 400 calc(4.2 * var(--pu)) / 0 var(--f-fell);
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
     }
     /* The medallion in its cell: ruled round, raised by a hatched shadow, numbered under it. */
     :root.edition-engraved .overlay .case-sheet .case-medal {
@@ -415,24 +464,20 @@
       background-size: calc(2 * var(--pu)) calc(2 * var(--pu));
     }
     :root.edition-engraved .overlay .case-sheet .case-medal::after {
-      content: "No. " counter(specimen);
+      content: "";
       position: absolute;
       inset: 0;
       z-index: 0;
-      padding-top: calc(19.4 * var(--pu));
       box-sizing: border-box;
       background: var(--mark);
       border: calc(0.5 * var(--pu)) solid var(--print);
       box-shadow: inset 0 0 0 calc(0.9 * var(--pu)) var(--mark), inset 0 0 0 calc(1.2 * var(--pu)) var(--print);
-      background-clip: padding-box;
-      font: italic 400 calc(4.2 * var(--pu)) / 1 var(--f-fell);
-      text-align: center;
-      white-space: nowrap;
-      color: var(--print);
     }
     :root.edition-engraved .overlay .case-sheet .case-medal > * { position: relative; z-index: 1; }
     :root.edition-engraved .overlay .case-sheet .case-entry .case-medal svg { width: 100%; height: 100%; display: block; }
-    :root.edition-engraved .overlay .case-sheet .case-entry.quiet .case-medal > * { opacity: 0.45; filter: none; }
+    /* Silenced, its cell stays in full ink and only the thing in it is printed faint. */
+    :root.edition-engraved .overlay .case-sheet .case-entry.quiet .case-medal { opacity: 1; }
+    :root.edition-engraved .overlay .case-sheet .case-entry.quiet .case-medal > * { opacity: 0.4; }
 
     :root.edition-engraved .overlay .case-sheet .case-starter {
       display: block;

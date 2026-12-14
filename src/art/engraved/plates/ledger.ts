@@ -16,7 +16,7 @@ import { FONT, HAND, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, margi
  * three formations to a page, and each formation is a figure: its stones and grooves cut as plate II cuts
  * the board's, in a ruled cell raised by its hatched shadow and numbered, the way a geometry is engraved.
  *
- * The case is a catalogue: a single leaf with its running head and title, the key and its fist, and one
+ * The case is a catalog: a single leaf with its running head and title, the key and its fist, and one
  * framed column of specimens under them that the page fills, numbered in the order they came.
  *
  * The leaves are the pictures; the page sets the type, the seals, the medallions and the keys over them,
@@ -52,7 +52,11 @@ export const CASE = {
 
 type Spot = [number, number];
 
-/** A figure's lines, stones and marks, in the cell's own units (48 × 32, from its top left). */
+/** How far a figure's field is reduced to sit inside its cell, and the size of a stone on it. */
+const FIELD = 0.78;
+const STONE = 2.9;
+
+/** A figure's lines, stones and marks, on a field of 48 × 32 from its top left, which its cell shows reduced. */
 interface Figure {
   /** Grooves, each a run of points. */
   grooves: Spot[][];
@@ -122,9 +126,9 @@ const FIGURES: Record<FormationId, Figure> = {
   },
   // Three lines apart, no stone shared, and the balance between them dotted in.
   equilibrium: {
-    grooves: [[[14, 5], [34, 5]], [[5, 11], [5, 28]], [[43, 11], [43, 28]]],
-    stones: [[14, 5, 'blue'], [24, 5, 'blue'], [34, 5, 'blue'], [5, 11, 'red'], [5, 19.5, 'red'], [5, 28, 'red'], [43, 11, 'red'], [43, 19.5, 'red'], [43, 28, 'red']],
-    dotted: [[24, 10], [37.5, 24], [10.5, 24], [24, 10]],
+    grooves: [[[14, 5], [34, 5]], [[5, 9.5], [5, 28.5]], [[43, 9.5], [43, 28.5]]],
+    stones: [[14, 5, 'blue'], [24, 5, 'blue'], [34, 5, 'blue'], [5, 9.5, 'red'], [5, 19, 'red'], [5, 28.5, 'red'], [43, 9.5, 'red'], [43, 19, 'red'], [43, 28.5, 'red']],
+    dotted: [[24, 11], [36.5, 25], [11.5, 25], [24, 11]],
   },
   // One ring with a mill on each of its four sides.
   'perfect-ring': {
@@ -151,10 +155,9 @@ function arrow(path: Pt[], r: Rand): string {
  */
 function figure(id: FormationId, x: number, y: number, w: number, h: number, r: Rand): string {
   const f = FIGURES[id];
-  // The figure is drawn on a 48 × 32 field, centered in the cell.
-  const ox = x + (w - 48) / 2;
-  const oy = y + (h - 32) / 2;
-  const P = ([u, v]: Spot) => pt(ox + u, oy + v);
+  // The figure is drawn on a 48 × 32 field and set into the cell a little reduced, so every stone, and
+  // the shadow it throws, stands clear of the cell's double rule.
+  const P = ([u, v]: Spot) => pt(x + w / 2 + (u - 24) * FIELD, y + h / 2 + (v - 16) * FIELD);
   let out = '';
   // The ground: the plate's paper, faintly ruled level, as a figure in a geometry is set on a tint.
   out += toneLines([x + 1.6, y + 1.6, w - 3.2, h - 3.2], 0, 1.25, () => 0.07, { r: sub(r) });
@@ -172,19 +175,19 @@ function figure(id: FormationId, x: number, y: number, w: number, h: number, r: 
   out += solid(grooves, PRINT) + lines(lip, 0.22, PRINT, ' opacity="0.6"');
   for (const s of f.wells ?? []) {
     const p = P(s);
-    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="2.6" fill="${MARK}"/><circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="1.9" fill="${PRINT}"/>`;
-    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="2.15" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`;
-    out += `<path d="M${n2(p.x - 2)} ${n2(p.y + 0.8)}A2.2 2.2 0 0 0 ${n2(p.x + 0.8)} ${n2(p.y + 2)}" fill="none" stroke="${MARK}" stroke-width="0.25"/>`;
+    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="2.4" fill="${MARK}"/><circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="1.75" fill="${PRINT}"/>`;
+    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="1.98" fill="none" stroke="${PRINT}" stroke-width="0.55"/>`;
+    out += `<path d="M${n2(p.x - 1.85)} ${n2(p.y + 0.75)}A2 2 0 0 0 ${n2(p.x + 0.75)} ${n2(p.y + 1.85)}" fill="none" stroke="${MARK}" stroke-width="0.25"/>`;
   }
   if (f.dotted) out += lines(poly(f.dotted.map(P)), 0.45, HAND, ' stroke-dasharray="0.4 1.3"');
   const sr = sub(r);
   for (const [u, v, tint] of f.stones) {
     const p = P([u, v]);
-    out += stoneFace(p.x, p.y, 3.2, tint, sr, { wash: 0.66 });
+    out += stoneFace(p.x, p.y, STONE, tint, sr, { wash: 0.66 });
   }
   for (const s of f.rings ?? []) {
     const p = P(s);
-    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="5" fill="none" stroke="${HAND}" stroke-width="0.5" stroke-dasharray="1.6 0.8"/>`;
+    out += `<circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="4.4" fill="none" stroke="${HAND}" stroke-width="0.5" stroke-dasharray="1.5 0.75"/>`;
   }
   for (const a of f.arrows ?? []) out += arrow(a.map(P), sub(r));
   return out;
@@ -252,9 +255,11 @@ export function egLedgerLeaf(): string {
   // The first fold is bound: the paper darkens into it from both sides, in upright lines.
   out += toneLines([folds[0] - 8, L.y + 1, 16, L.h - 2], 90, 1.2, (px) => 0.24 * (1 - smooth(0, 7.5, Math.abs(px - folds[0]))), { r: sub(r) });
   out += lines(`M${n2(folds[0])} ${L.y}V${L.y + L.h}`, 0.5, PRINT);
-  // The second is only a crease where the third page turns out: a fine line, its far side a little shaded.
-  out += toneLines([folds[1], L.y + 1, 5, L.h - 2], 90, 0.9, (px) => 0.22 * (1 - smooth(0, 4.5, px - folds[1])), { r: sub(r) });
+  // The second is only a crease where the third page turns out: a fine line, and two finer beside it on
+  // the far side, where the paper bends away, running the leaf's whole height as the fold does.
   out += lines(`M${n2(folds[1])} ${L.y}V${L.y + L.h}`, 0.35, PRINT);
+  out += lines(`M${n2(folds[1] + 1.1)} ${L.y + 1}V${L.y + L.h - 1}`, 0.16, PRINT, ' opacity="0.75"');
+  out += lines(`M${n2(folds[1] + 2.4)} ${L.y + 1}V${L.y + L.h - 1}`, 0.12, PRINT, ' opacity="0.5"');
   // The running head: the Ledger's name and Measure on the left (the page's), the plate's own words on the right.
   const right = cols[2] + colW;
   out += txt(right, 34, 'Mastery · Practice · Breakthroughs', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
@@ -285,14 +290,14 @@ export function egLedgerLeaf(): string {
 
 let caseDrawn = '';
 
-/** The leaf under the relic case, opened: a catalogue, its specimens listed in a ruled frame. */
+/** The leaf under the relic case, opened: a catalog, its specimens listed in a ruled frame. */
 export function egCaseLeaf(): string {
   if (caseDrawn) return caseDrawn;
   const r = rand(hash('pw-case'));
   const { leaf: L, frame: F, key } = CASE;
   let out = looseLeaf(L.x, L.y, L.w, L.h, 'pw-case-leaf');
   const right = F.x + F.w;
-  out += txt(right, 34, 'A Catalogue of the Case', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
+  out += txt(right, 34, 'A Catalog of the Case', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
   out += lines(`M${F.x} 39H${right}`, 0.8, PRINT) + lines(`M${F.x} 41H${right}`, 0.3, PRINT);
   // The frame, raised off the leaf, its ground the plate's paper; the list is the page's.
   out += hatchShadow(F.x, F.y, F.w, F.h, sub(r), 1.6);

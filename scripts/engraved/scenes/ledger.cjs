@@ -1,8 +1,9 @@
 /*
  * The formation ledger and the relic case, in each state they can be opened in: as an Attempt midway
  * leaves them, every formation far along, under an Omen that silences mastery or the relics, a level
- * ring under the hand and under the keyboard, a case of one relic, of none, and of more than its frame
- * shows at once.
+ * ring under the hand and under the keyboard, the worst the Ledger can be asked to set, a case of one
+ * relic, of none, and of more than its frame shows at once, with the catchword at its foot. A click on
+ * either leaf's bare paper is logged, since it must leave the book open.
  */
 const path = require('path');
 
@@ -25,6 +26,21 @@ async function close(page) {
   await page.waitForTimeout(400);
 }
 
+/** A click on the leaf's bare paper, at a point given in plate units, where the sheet is laid out: the book should stay open. */
+async function bare(page, book, x, y) {
+  const at = await page.evaluate(([px, py]) => {
+    const leaf = document.querySelector('.ledger-leaf, .case-leaf');
+    if (!leaf || getComputedStyle(leaf).display === 'none') return null;
+    const pu = Math.min(innerWidth, innerHeight * 1.6) / 480;
+    return [innerWidth / 2 + (px - 240) * pu, innerHeight / 2 + (py - 150) * pu];
+  }, [x, y]);
+  if (!at) return;
+  await page.mouse.click(at[0], at[1]);
+  await page.waitForTimeout(400);
+  console.log(`${book} open after a click on its bare paper: ${await page.evaluate((sel) => !!document.querySelector(sel), book === 'ledger' ? '.gatefold' : '.case-sheet')}`);
+  await page.mouse.move(2, 2);
+}
+
 /** Every formation far along: high levels, all three breakthroughs on some, practice part earned, many completions. */
 const FAR = (game) => {
   const g = window.__ninefold.game();
@@ -40,6 +56,22 @@ const FAR = (game) => {
   });
   mastery.bridge = 18;
   progress.breakthroughs.bridge = 3;
+  return { ...g, mastery, formationCounts: counts, progress };
+};
+
+/** The worst a Ledger can be asked to set: every formation at XXVIII with all three breakthroughs, scored thousands of times. */
+const WORST = () => {
+  const g = window.__ninefold.game();
+  const ids = ['simple', 'linked', 'restoration', 'double', 'exchange', 'bridge', 'spectrum', 'equilibrium', 'perfect-ring'];
+  const mastery = { ...g.mastery };
+  const counts = { ...g.formationCounts };
+  const progress = { ...g.progress, practice: { ...g.progress.practice }, breakthroughs: { ...g.progress.breakthroughs } };
+  ids.forEach((id) => {
+    mastery[id] = 28;
+    counts[id] = 9999;
+    progress.practice[id] = 1;
+    progress.breakthroughs[id] = 3;
+  });
   return { ...g, mastery, formationCounts: counts, progress };
 };
 
@@ -103,6 +135,14 @@ module.exports = {
     await kit.grant(page, FAR);
     await openLedger(page, kit);
     await shot(page, kit, 'L7-ledger-false-geometry');
+    await close(page);
+    // The worst case, under the same Omen, with the Corpus Hermeticum doubling every bonus.
+    await kit.grant(page, (game, _r, a) => game.grantRelic(window.__ninefold.game(), a), 'the-rosetta-stone');
+    await kit.grant(page, WORST);
+    await openLedger(page, kit);
+    await shot(page, kit, 'L8-ledger-worst');
+    await bare(page, 'ledger', 240, 30);
+    await bare(page, 'ledger', 165, 150);
     // Closed by its key.
     await page.locator('[data-act="close-ledger"]').click();
     await page.waitForTimeout(500);
@@ -143,6 +183,16 @@ module.exports = {
     });
     console.log(`case scrolls inside: ${scrolled.list}; window scrolls: ${scrolled.window}`);
     await shot(page, kit, 'R4-case-many-end');
+    // The catchword at the frame's foot: there while more lies below, gone at the list's end.
+    const catchword = () => page.evaluate(() => {
+      const after = getComputedStyle(document.querySelector('.case-sheet'), '::after');
+      return after.content === 'none' ? 'not set' : after.opacity;
+    });
+    const atEnd = await catchword();
+    await page.evaluate(() => { document.querySelector('.case-list').scrollTop = 0; });
+    await page.waitForTimeout(200);
+    console.log(`catchword at the top: ${await catchword()}; at the end: ${atEnd}`);
+    await bare(page, 'case', 240, 40);
     // The keyboard: Tab onto the list, and down it.
     await page.evaluate(() => { document.querySelector('.case-list').scrollTop = 0; });
     await page.keyboard.press('Tab');
