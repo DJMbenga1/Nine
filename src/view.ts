@@ -2201,7 +2201,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     el.innerHTML = `<span class="hit-word">crescendo</span><b>${chain}</b><span class="hit-unit">notes</span>${milestone ? `<em>${milestone}</em>` : ''}`;
     el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
     layer.appendChild(el);
-    window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
+    window.setTimeout(() => el.remove(), calloutLife(grade, !!milestone));
   }
 
   /**
@@ -3569,6 +3569,14 @@ export function trayFit(top: number, bottom: number, floor: number, foot: number
   if (overflow <= 0) return { lift: 0, room: null };
   const lift = Math.ceil(Math.max(0, Math.min(overflow, top - foot)));
   return { lift, room: overflow - lift > 2 ? Math.floor(floor - (top - lift)) : null };
+}
+
+/**
+ * How long a crescendo callout stays: as long as its stamp (`hit-in` in style.css) runs, so it fades out
+ * before it goes. A milestone's stamp is held longer, and so is every stamp of the loudest grade.
+ */
+export function calloutLife(grade: Grade, milestone: boolean): number {
+  return milestone || grade >= 5 ? 1700 : 1150;
 }
 
 /**
