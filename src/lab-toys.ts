@@ -346,3 +346,50 @@ export function wireLab(den: HTMLElement, play: Play, touched: (thing: Touch) =>
     if (thing) touched(thing);
   });
 }
+
+/**
+ * The glass case under his stand (oddities.ts). Each thing in it answers a press in its own small way,
+ * and he has something to say about each, though never what it is: the glove waves, the egg's lid
+ * rocks, the moon swings on its perch, the spoon sways and stays standing, the watch's hands run
+ * round, the key turns over, the cloud rains harder, and the door opens a little further, and shuts.
+ * One listener on the den answers for every case drawn into it. Reduced motion keeps the sound and
+ * the words.
+ */
+export function wireOddities(den: HTMLElement, play: Play, touched: (thing: Touch) => void): void {
+  if (den.dataset.oddities) return;
+  den.dataset.oddities = 'wired';
+  const SOUND: Record<string, StudyToy> = { glove: 'rustle', egg: 'clink', cage: 'chime', spoon: 'glass', watch: 'tick', key: 'clink', cloud: 'slosh', door: 'creak' };
+  const FRAMES: Record<string, [Keyframe[], number]> = {
+    glove: [turned([0, -5, 4, -3, 2, 0]), 1100],
+    egg: [rocking(16), 900],
+    cage: [swinging(12), 1500],
+    spoon: [turned([0, 4, -3.2, 2.2, -1.2, 0.5, 0]), 1900],
+    watch: [eased([{ transform: 'rotate(0deg)' }, { transform: 'rotate(780deg)' }], RUN_DOWN), 1500],
+    key: [eased([1, -1, 1].map((k) => ({ transform: `scaleY(${k})` }))), 700],
+    door: [eased([
+      { transform: 'scaleX(1)' },
+      { transform: 'scaleX(0.78)', offset: 0.3 },
+      { transform: 'scaleX(0.78)', offset: 0.6 },
+      { transform: 'scaleX(1)' },
+    ]), 1500],
+  };
+  den.addEventListener('click', (event) => {
+    const svg = (event.target as Element).closest<SVGSVGElement>('.oddity');
+    if (!svg || !den.contains(svg)) return;
+    const id = svg.dataset.oddity ?? '';
+    const moves = svg.querySelector<SVGGElement>('.moves');
+    if (moves && !motionStill() && moves.getAnimations().some((a) => a.playState === 'running')) return;
+    play(SOUND[id] ?? 'shelve');
+    if (moves && !motionStill()) {
+      if (id === 'cloud') {
+        // Harder rain, and the cloud swells as it lets it go.
+        svg.querySelector('.rain')?.animate([{ strokeDashoffset: '0' }, { strokeDashoffset: '-30' }], { duration: 700, iterations: 2 });
+        svg.querySelector('.puff')?.animate(eased([1, 1.07, 1].map((k) => ({ transform: `scale(${k})` }))), 1400);
+      } else {
+        const [frames, duration] = FRAMES[id] ?? [rocking(3), 500];
+        moves.animate(frames, { duration });
+      }
+    }
+    touched(id as Touch);
+  });
+}

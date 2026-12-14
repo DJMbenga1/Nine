@@ -5219,3 +5219,48 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 /* The Alchemist's Folly: the candlestick and the inkwell's collar were only lead after all. */
 .look-new .table[data-omens~="alchemists-folly"] :is(.prop-candle .dish, .prop-candle .handle, .case-props .collar) { fill: var(--ash); stroke: var(--lacquer); }
 .look-new .table[data-omens~="alchemists-folly"] .prop-candle .handle { fill: none; stroke: var(--ash); }
+
+/*
+ * The glass case under his stand (oddities.ts): the things he will not sell, each with only his tag.
+ * Only in his own room, and only where the room has the height to spare: it takes what the stand leaves
+ * and no more, and on a short window it is not there at all. It is all picture: no key of the
+ * keyboard lands on it, and a press on one of its things only makes it answer (lab-toys.ts).
+ */
+.oddities { display: none; }
+.look-new .den[data-theme="lab"] .oddities {
+  display: block;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+.oddities-case {
+  position: absolute;
+  inset: auto 1px 4px 0;
+  height: min(calc(100% - 4px), 238px);
+  display: flex;
+  padding: 6px;
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.35), 4px 5px 0 var(--shade);
+}
+.oddities-floor {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, min(82cqh, 168px));
+  justify-content: space-evenly;
+  grid-auto-rows: 100%;
+  overflow: hidden;
+  padding: 6px 10px 0;
+  background-color: var(--lacquer);
+  background-image: var(--tex-velvet);
+  box-shadow: inset 0 0 0 1px rgba(179, 138, 62, 0.55), inset 3px 4px 0 rgba(23, 18, 13, 0.5);
+}
+.oddity { display: block; width: 100%; height: 100%; max-height: 212px; align-self: end; overflow: visible; cursor: pointer; }
+.oddity-words { font-family: var(--hand); font-size: 9.6px; fill: var(--lacquer); }
+.oddity-dial { font-family: var(--figure); font-weight: 700; font-size: 5.4px; fill: var(--oxblood); }
+.oddities-glass { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none; }
+/* A short case drops his tags first, then itself. */
+@container (max-height: 132px) { .oddity-tag { display: none; } }
+@container (max-height: 54px) { .oddities-case { display: none; } }

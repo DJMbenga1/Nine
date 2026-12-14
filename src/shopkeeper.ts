@@ -268,7 +268,9 @@ export const LINES: Record<Occasion, readonly string[]> = {
 
 /** What of his he sees you handle, behind him in the laboratory (lab-toys.ts): one kind of remark for each. */
 export type Touch =
-  | 'book' | 'glass' | 'eye' | 'bone' | 'crocodile' | 'flame' | 'time' | 'root' | 'idol' | 'sky' | 'drawer' | 'still' | 'paper' | 'hanging';
+  | 'book' | 'glass' | 'eye' | 'bone' | 'crocodile' | 'flame' | 'time' | 'root' | 'idol' | 'sky' | 'drawer' | 'still' | 'paper' | 'hanging'
+  // The things in the glass case under his stand, which he will not sell and does not explain.
+  | 'glove' | 'egg' | 'cage' | 'spoon' | 'watch' | 'key' | 'cloud' | 'door';
 
 /**
  * What he says when you take up something of his. He minds, a little, and is delighted that you looked.
@@ -351,6 +353,46 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
     'Rue, mostly. And something I don\'t remember picking.',
     'He flew in one night and never left. I respect that.',
     'They\'ll be dry by the Ninth.',
+  ],
+  glove: [
+    'The other one is still out there. So, I imagine, is its owner.',
+    'Don\'t try it on. The last gentleman who did still waves at me.',
+    'Pair wanted. I\'ve been asking for a very long time.',
+  ],
+  egg: [
+    'Whatever it was, it let itself out. Very politely.',
+    'It brought the ladder with it. I\'ve no idea from where.',
+    'Empty since Tuesday. I look in every Tuesday.',
+  ],
+  cage: [
+    'The bird was sold years ago. The moon stayed on.',
+    'It sings, some nights. Mostly out of tune.',
+    'Returned. Twice. I\'ve stopped asking why.',
+  ],
+  spoon: [
+    'Don\'t lift the glass. The glass is the only thing stopping it.',
+    'It stands on its own. I\'ve never once asked it to.',
+    'It stirred tea, once. Not anymore.',
+  ],
+  watch: [
+    'Thirteen o\'clock comes once a day. Very briefly.',
+    'Don\'t wind it. It\'s wound quite enough.',
+    'It runs perfectly. Just not here.',
+  ],
+  key: [
+    'The spare. Don\'t ask me to what.',
+    'I\'ve had the lock looked for. Twice. Nobody came back with an answer.',
+    'It fits itself. That ought to be impossible.',
+  ],
+  cloud: [
+    'Weather. Very local weather.',
+    'I let it out in summer. It comes home by itself.',
+    'Don\'t tap the glass. It thunders.',
+  ],
+  door: [
+    'Don\'t open it. You\'ll let the draft in, from wherever that is.',
+    'Not for sale, and not for knocking.',
+    'Someone comes to the other side of it every evening. Very punctual.',
   ],
 };
 
@@ -525,6 +567,14 @@ const TOUCH_MOOD: Record<Touch, Mood> = {
   still: 'concerned',
   paper: 'offended',
   hanging: 'ancient',
+  glove: 'suspicious',
+  egg: 'curious',
+  cage: 'ancient',
+  spoon: 'concerned',
+  watch: 'amused',
+  key: 'suspicious',
+  cloud: 'proud',
+  door: 'concerned',
 };
 
 /** The lines whose face is not their occasion's. */

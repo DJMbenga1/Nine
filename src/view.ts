@@ -41,12 +41,13 @@ import {
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
-import { wireLab } from './lab-toys';
+import { wireLab, wireOddities } from './lab-toys';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
 import { THEME_INFO, type WorkshopTheme } from './themes';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
+import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
@@ -1206,6 +1207,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
         if (next.workshop === 'lab') wireLab(screen, hooks.toy, hooks.fiddle);
+        const denEl = screen.querySelector<HTMLElement>('.den');
+        if (denEl) wireOddities(denEl, hooks.toy, hooks.fiddle);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
         // The Workshop starts out of view, upstairs: its loops wait until you go there.
@@ -5534,6 +5537,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
         ${extra}
       </div>
       ${denRelicsMarkup(model)}
+      ${LOOK_NEW && model.workshop === 'lab' ? odditiesCase(model.round) : ''}
     </section>
     ${tillMarkup(model)}
     ${roomExtras(model)}`;
