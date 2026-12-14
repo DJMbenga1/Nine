@@ -49,30 +49,43 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // The Chisel. Octagon steel from a cathedral yard, its edge ground bright many times and its head
   // spread by a lifetime of the mallet. Somebody has tied a velvet cushion over the head.
   'the-chisel': (k) => {
-    const head = 'M18.6 13.9Q17.6 12.6 16.7 13.7Q15.4 14.1 14.9 15.4Q13.6 15.7 13.1 17Q11.8 17.8 13.1 18.9Q14.2 19.7 16.2 20.6L19.9 17.2Q19.3 15.2 18.6 13.9Z';
-    const body = 'M19.5 16.8L39.6 39.1C43.6 43.6 47.6 45.4 50.2 47.1L52.2 49.3Q48.6 52.9 44.7 56.1L42.7 53.8C41.3 51 39.9 46.9 35.9 42.4L15.8 20.1Z';
-    const cushion = 'M16 7.1Q19.3 7.7 19.6 11.1Q16.2 16.8 10.1 19.6Q6.8 19 6.5 15.6Q9.9 9.9 16 7.1Z';
+    // Drawn upright, head at the top, and laid over on the diagonal.
+    const at = (x: number, y: number) => [n(32 + (x + y - 64) * 0.7071), n(32 + (y - x) * 0.7071)] as const;
+    const t = (d: string) => d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x, y) => at(+x, +y).join(' '));
+    const dot = (x: number, y: number, r: number) => disc(...at(x, y), r);
+    const steel = 'M28.8 16.4L35.2 16.4L35.2 45.4L38.2 55.6L38.4 59L25.6 59L25.8 55.6L28.8 45.4Z';
+    const dark = 'M28.8 16.4L30.9 16.4L30.9 45.4L30 55.6L25.8 55.6L28.8 45.4Z';
+    const head = 'M28.8 17.4C27.4 17.8 25.6 17.4 25.4 16C24.6 15.2 25 13.8 26.2 13.6L37.8 13.6C39 13.8 39.4 15.2 38.6 16C38.4 17.4 36.6 17.8 35.2 17.4C34.4 18.2 33.4 17.6 32.8 18.2C32.2 18.6 31.4 18.6 30.8 18.2C30.2 17.6 29.2 18.2 28.8 17.4Z';
+    const cushion = 'M25.2 5C28.6 6.3 35.4 6.3 38.8 5C37.9 8.1 37.9 11.2 39 14.4C35.6 13.2 28.4 13.2 25 14.4C26.1 11.2 26.1 8.1 25.2 5Z';
+    const cord = 'M25.4 14.2L28.6 19.2M38.6 14.2L35.4 20M28.6 19.2L35.4 20';
     return [
-      k.part(body, INK.umber),
-      k.tone(body, INK.bone, 0.3),
-      k.shade('M16.9 19.1L37 41.4Q41.4 46.9 44.2 51.9L42.7 53.8C41.3 51 39.9 46.9 35.9 42.4L15.8 20.1Z', 40, 1, 0.7),
-      k.line('M19.1 18.5L38.5 40.1Q43.5 45 48.1 48.4M17.6 19.9L37 41.4Q41.4 46.9 44.2 51.9', 0.5, INK.lacquer, 0.6),
-      k.glint('M20.3 18.8L39 39.6Q43.2 43.9 47.6 46.7', 0.9),
-      k.inlay('M50.4 47.4Q46.9 51 43 54.1L44.7 56.1Q48.6 52.9 52.2 49.3Z', INK.bone, 0.6),
-      k.line('M51.4 48.4Q47.8 52 43.9 55.1', 0.4, INK.umber, 0.7),
-      k.part(head, INK.umber, 1.1),
-      k.tone(head, INK.bone, 0.18),
-      k.shade(head, 120, 1, 0.5),
+      k.part(t(steel), INK.bone),
+      k.tone(t('M30.9 16.4L33.1 16.4L33.1 45.4L34 55.6L30 55.6L30.9 45.4Z'), INK.lapis, 0.16),
+      k.tone(t(dark), INK.lapis, 0.3),
+      k.shade(t(dark), 45, 1, 0.55),
+      k.line(t('M30.9 17.8L30.9 45.4L30 55.6M33.1 17.8L33.1 45.4L34 55.6'), 0.5, INK.lacquer, 0.6),
+      k.glint(t('M34.6 18.4L34.6 45.4L37.4 54.8'), 1.1),
+      // The edge, ground bright again and again.
+      k.inlay(t('M25.8 55.6L38.2 55.6L38.4 59L25.6 59Z'), INK.bone, 0.8),
+      k.fine(k.line(t('M26.8 57.4L37.2 57.4M28.4 56.4L30.8 58.2M33.4 56.4L36 58.2'), 0.35, INK.umber, 0.6)),
+      k.glint(t('M26.4 56.5L37.6 56.5'), 1.2),
+      k.part(t(head), INK.bone, 1.1),
+      k.tone(t(head), INK.lapis, 0.2),
+      k.shade(t('M25.4 16C25.6 17.4 27.4 17.8 28.8 17.4C29.2 18.2 30.2 17.6 30.8 18.2C31.4 18.6 32.2 18.6 32.8 18.2L32.8 15.4L25 15.4Z'), 45, 0.9, 0.55),
+      // The cushion, tied on over the head with a cord, so the mallet need not hurt it.
       k.odd([
-        k.line('M19 11.6L20.5 17.8M10.7 19.1L16.7 21.3M20.6 17.7L18.9 19.8L16.6 21.3', 0.6, INK.vellum),
-        k.line('M18.9 19.8Q22.3 20.3 21.5 22.1Q19.9 22.4 18.9 19.8Q18.8 23.6 20.1 23.6M18.9 19.8L21.5 23.6', 0.5, INK.vellum),
-        k.part(cushion, INK.verdigris, 1.1),
-        k.shade('M6.5 15.6Q6.8 19 10.1 19.6Q13.3 18.7 14.8 17L9.4 11.1Q7.2 12.8 6.5 15.6Z', 40, 1, 0.5),
-        k.line('M13.1 13.3Q14.1 11.8 14.6 10M13.1 13.3Q14.9 12.7 16.6 12.2M13.1 13.3Q11.4 14.2 9.5 14.5M13.1 13.3Q12.2 15.1 11.5 16.7', 0.45, INK.lacquer, 0.7),
-        k.glint('M14.5 8.1Q11.6 9.6 9.7 11.7M17 7.8Q18.6 8.5 19 10', 0.7),
-        `<path d="${disc(13.1, 13.3, 0.9)}${disc(16.2, 6.4, 1)}${disc(20.4, 11, 1)}${disc(5.8, 15.7, 1)}${disc(10, 20.4, 1)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.5"/>`,
+        k.line(t(cord), 1.9),
+        k.line(t(cord), 0.9, INK.oxblood),
+        k.part(t('M35.6 19.6C37.8 17 40.6 17.4 40.2 19.4C39.8 21 37.4 20.4 35.6 19.6ZM35.6 19.6C37.4 21 39 23.6 37.6 24.4C36.2 25 35.6 22.4 35.6 19.6Z'), INK.oxblood, 0.8),
+        k.line(t('M35.8 19.8C37.2 22.6 39.6 25.2 42.2 26M35.8 19.8C35.2 23.2 36 27 37.4 29'), 0.8, INK.oxblood),
+        k.part(t(cushion), INK.verdigris, 1.2),
+        k.shade(t('M26 10.6C26.1 11.9 25.8 13.2 25 14.4C28.4 13.2 35.6 13.2 39 14.4C38.2 13.2 37.9 11.9 37.9 10.6Z'), 45, 1.1, 0.5),
+        k.line(t('M28.8 7.4C29.5 9.2 29.5 11.2 28.6 13M35.2 7.4C34.5 9.2 34.5 11.2 35.4 13'), 0.5, INK.lacquer, 0.5),
+        k.inlay(dot(32, 9.8, 1.1), INK.gilt, 0.6),
+        k.glint(t('M26.6 6.5C29.8 7.4 34.2 7.4 37.4 6.5'), 1.1),
+        k.part(dot(25.2, 5, 1.3) + dot(38.8, 5, 1.3) + dot(25, 14.4, 1.3) + dot(39, 14.4, 1.3), INK.gilt, 0.8),
       ].join('')),
-      k.pin(29.7, 31.9),
+      k.pin(32, 34),
     ].join('');
   },
 
@@ -146,24 +159,31 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     ].join('');
   },
 
-  // Chalk. A fat stick of mason's chalk, worn to a slant at one end and snapped at the other. It
-  // looks so like a stick of sugar that somebody has taken a bite out of it.
+  // Chalk. A fat stick of mason's chalk, worn to a slant at one end and snapped at the other. In case
+  // anyone should move it, it has drawn round itself on the velvet where it lies.
   chalk: (k) => {
-    const stick = 'M18.1 17.1L40.4 28.4Q39.7 30 40.7 31.3Q40.8 32.9 42.2 33.6Q43 35.1 44.6 35.1Q45.9 36 47.4 35.4Q48.8 35.7 49.6 34.5Q50.7 34.6 50.5 33.6L52.1 34.4L53.1 37.4L50.9 38.7L51.3 41.8L49 43.3L49.2 45.5L47.6 46.5L12.3 28.6C9.3 27 8.6 23.4 10.2 20.3C11.8 17.1 15 15.6 18.1 17.1Z';
+    // Drawn lying level, then tipped a little.
+    const at = (x: number, y: number) => [n(32 + (x - 32) * 0.986 - (y - 32) * 0.169), n(32 + (x - 32) * 0.169 + (y - 32) * 0.986)] as const;
+    const t = (d: string) => d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x, y) => at(+x, +y).join(' '));
+    const dot = (x: number, y: number, r: number) => disc(...at(x, y), r);
+    const stick = 'M24.6 38.4C23.4 39.7 19.4 37.8 15.8 34.3C12.2 30.8 10.2 26.9 11.4 25.6L51.2 25.6L52.8 27.4L51.6 29.2L53.4 31L52.2 33.2L53.8 35.4L52.4 36.8L53 38.4Z';
+    const face = 'M24.6 38.4C23.4 39.7 19.4 37.8 15.8 34.3C12.2 30.8 10.2 26.9 11.4 25.6C12.6 24.3 16.6 26.2 20.2 29.7C23.8 33.2 25.8 37.1 24.6 38.4Z';
+    const ring = 'M30.4 42.7C38 43 50 42.6 54.8 42C57.8 41.5 58 34 57.3 28.2C56.9 24.6 55.1 22.5 52 22.2C42 21.4 24 21.6 13.2 22.3C8.5 22.7 6.4 27 7.5 31.4C8.5 35.6 12.2 39.9 18 41.7C21.4 42.7 25 43 27.6 42.5';
     return [
-      k.part(stick, INK.bone),
-      k.tone('M13.5 24L50.2 42.6L49.2 45.5L47.6 46.5L12.3 28.6C10 27.4 9.2 25 9.4 22.8Z', INK.vellum, 0.9),
-      k.fine(k.shade('M13.5 26.2L49.5 44.5L49.2 45.5L47.6 46.5L12.3 28.6Z', 25, 1.4, 0.35)),
-      k.inlay('M11 18.9C12.7 16.2 15.9 16.1 16.5 17.2C16.5 19.3 13.1 24.3 11.2 24.9C9.4 25.1 9.2 22.1 11 18.9Z', INK.bone, 0.6),
-      k.glint('M17.6 18.9L38.1 29.3M50.3 35.5L51.5 36.1', 0.9),
-      k.fine(k.line('M24.6 21.4L24.8 23M33.4 36.6L34.6 35.4', 0.4, INK.vellum)),
-      `<path d="${disc(7.6, 20.1, 0.5)}${disc(7.2, 22.6, 0.4)}${disc(5.6, 20.9, 0.35)}${disc(7.2, 24.4, 0.3)}" fill="${INK.bone}"/>`,
+      k.part(t(stick), INK.bone),
+      k.tone(t('M19 32L52.4 32L53.8 35.4L52.4 36.8L53 38.4L18.4 38.4C19.6 36.6 19.6 34.2 19 32Z'), INK.vellum, 0.85),
+      k.fine(k.shade(t('M19.4 34.6L53.2 34.6L53 38.4L18.4 38.4Z'), 10, 1.3, 0.35)),
+      k.tone(t('M51.2 25.6L52.8 27.4L51.6 29.2L53.4 31L52.2 33.2L53.8 35.4L52.4 36.8L53 38.4L50.6 38.4L51.2 36.6L49.8 35L50.6 33L49.2 31L50 29.2L49.4 27.4Z'), INK.vellum, 1),
+      k.fine(k.tone(dot(50.8, 30.4, 0.5) + dot(51.4, 34.2, 0.4) + dot(50.4, 37.2, 0.3), INK.umber, 0.8)),
+      k.inlay(t(face), INK.bone, 0.7),
+      k.fine(k.line(t('M14 28.6L19.4 34M16.4 28.2L21.4 33.4M13.8 31.4L17.6 35.2'), 0.4, INK.vellum)),
+      k.glint(t('M20.4 27.6L48.6 27.6'), 1.2),
+      // The line it drew round itself, quickly and not quite all the way, and the dust it left doing so.
       k.odd([
-        k.inlay('M40.4 28.4Q39.7 30 40.7 31.3Q40.8 32.9 42.2 33.6Q43 35.1 44.6 35.1Q45.9 36 47.4 35.4Q48.8 35.7 49.6 34.5Q50.7 34.6 50.5 33.6L49.9 34Q48 37.3 44.8 36.5Q41.9 35.3 40.8 32.9Q40.2 31 40.4 28.4Z', INK.vellum, 0.4),
-        k.line('M40.9 31.4L41.1 32.4M42.2 33.6L42.1 34.6M44.6 35.1L44.3 36M47.4 35.4L47.3 36.4', 0.4, INK.umber, 0.8),
-        `<path d="${disc(46.1, 28.2, 0.7)}${disc(50.7, 29.2, 0.5)}${disc(44.7, 25.2, 0.4)}${disc(51.6, 31.9, 0.45)}${disc(38.8, 44.9, 0.6)}${disc(41.7, 48, 0.45)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.3"/>`,
+        k.fine(`<path d="${t(ring)}" fill="none" stroke="${INK.bone}" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="10 0.8 6 0.6" opacity="0.85"/>`),
+        `<path d="${dot(28.4, 44, 0.5) + dot(26.2, 43.8, 0.3) + dot(9.4, 37.8, 0.4) + dot(11, 40.4, 0.3) + dot(56.6, 44, 0.4)}" fill="${INK.bone}" opacity="0.8"/>`,
       ].join('')),
-      k.pin(27.1, 28),
+      k.pin(34.3, 30.4),
     ].join('');
   },
 

@@ -211,14 +211,20 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   },
 
   // The Midnight Oil. A japanned lamp-filler, the color of the hour it is used at, with a long
-  // spout for topping up the lamp without getting up. The spout has put on its nightcap.
+  // spout for topping up the lamp without getting up. What comes out of the spout is midnight.
   'night-shift': (k) => {
     const body = 'M12 38.6 C12 34.4 17.6 32 24.4 32 C31.2 32 36.8 34.4 36.8 38.6 V51.6 C36.8 54.6 31.2 56.4 24.4 56.4 C17.6 56.4 12 54.6 12 51.6 Z';
-    const spout = 'M35.4 48.4 L53.6 15.2 L55.2 16 L39.6 50.6 Z';
-    const cap = 'M57 16.6 C57.6 12.4 57 8.4 53.4 7.2 C50.4 6.2 47 7.6 45.2 11.8 L46.2 12.4 C47.6 10 50 9.8 51.6 10.6 C52.8 11.4 52.6 14.6 52.4 18.2 Z';
+    const spout = 'M35.4 48.4 L50.6 15.4 L52.2 16.2 L39.6 50.6 Z';
+    const nozzle = 'M50.4 15.8 C50.6 13.2 54 12.2 55.4 14.4 C56.1 15.6 56 17.3 55.6 18.8 L53.8 18.6 C54 17.6 54 16.8 53.6 16.2 C53.2 15.6 52.6 15.6 52.2 16.2 Z';
+    const drop = 'M54.7 19.2 C55.7 20.9 57.4 22.2 57.4 24.3 C57.4 26 56.2 27.1 54.7 27.1 C53.2 27.1 52 26 52 24.3 C52 22.2 53.7 20.9 54.7 19.2 Z';
+    const fall = 'M54.6 30 C55.5 31 56.4 31.9 56.4 33 C56.4 34.1 55.6 34.8 54.6 34.8 C53.6 34.8 52.8 34.1 52.8 33 C52.8 31.9 53.7 31 54.6 30 Z';
+    const star = (x: number, y: number, r: number) => `M${x} ${n(y - r)}L${n(x + r / 4)} ${n(y - r / 4)}L${n(x + r)} ${y}L${n(x + r / 4)} ${n(y + r / 4)}L${x} ${n(y + r)}L${n(x - r / 4)} ${n(y + r / 4)}L${n(x - r)} ${y}L${n(x - r / 4)} ${n(y - r / 4)}Z`;
     return [
       k.part(spout, INK.brass, 1.1),
-      k.glint('M37.4 46 L53.4 16.4', 0.5),
+      k.shade('M38.2 49.8 L51.6 15.9 L52.2 16.2 L39.6 50.6 Z', 30, 0.8, 0.5),
+      k.glint('M37.4 46 L50.6 16.6', 0.6),
+      k.part(nozzle, INK.brass, 1),
+      k.glint('M51.4 14.8 C52.4 13.6 54 13.4 54.8 14.4', 0.6),
       k.part('M13 36.6 C6.4 35.4 4.6 47.4 12 49.6 L12.4 46.8 C8.4 45.6 9 38.8 13.2 39.6 Z', INK.brass, 1.1),
       k.part(body, INK.lapis),
       k.shade('M30 33 C34 34.4 36.8 36 36.8 38.6 V51.6 C36.8 54 33.4 55.6 30 56.2 Z', 80, 1.2, 0.55),
@@ -228,12 +234,12 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(disc(24.4, 28.6, 1.4), INK.brass, 0.8),
       k.glint('M14.6 41.6 V50.4', 1),
       k.glint('M21 32.4 C21.4 31.4 22.4 30.8 23.4 30.6', 0.7),
-      // The nightcap.
+      // A drop of midnight leaving the spout, and the one before it on its way down, with the stars in.
       k.odd([
-        k.part(cap, INK.oxblood, 1.1),
-        k.line('M52.8 13.4 C54.2 12.6 55.8 12.4 57.4 12.8 M48.4 9.4 C49.4 9.6 50.4 10 51.2 10.6', 1, INK.bone),
-        k.inlay('M52 18.8 C53.6 18.6 55.6 18 57.4 17 L57 15.8 C55.4 16.8 53.6 17.4 52 17.6 Z', INK.bone, 0.6),
-        k.part(disc(45.2, 12.6, 1.8), INK.bone, 0.9),
+        k.part(drop + fall, INK.lapis, 0.8),
+        k.tone('M52 24 C53.4 25.4 56 25.4 57.4 24 C57.4 26 56.2 27.1 54.7 27.1 C53.2 27.1 52 26 52 24 Z M52.9 32.7 C53.8 33.6 55.4 33.6 56.3 32.7 C56.4 34.1 55.6 34.8 54.6 34.8 C53.6 34.8 52.8 34.1 52.9 32.7 Z', INK.lacquer, 0.7),
+        k.glint('M53 23.2 C53.2 22.2 53.8 21.4 54.3 20.7 M53.6 31.8 C53.8 31.3 54.1 30.9 54.4 30.6', 0.6),
+        `<path d="${star(55.6, 23.2, 1.3) + star(54, 25.3, 0.8) + star(55.1, 33, 0.9)}" fill="${INK.gilt}"/>`,
       ].join('')),
       k.pin(17.4, 46),
     ].join('');
