@@ -58,14 +58,14 @@ import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
-import { pointsOf, type Beat, type Reckoned } from './reckoning';
+import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -5026,7 +5026,7 @@ export function reckoningMarkup(record: Reckoned): string {
           const name = FORMATION_DEFS[gain.id].name;
           kept.push(gain.to > gain.from
             ? `<li><span>${name} mastery ${roman(gain.from)} → <b>${roman(gain.to)}</b></span><i>practice</i></li>`
-            : `<li><span>${name}: practice ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}</span><i>practice</i></li>`);
+            : `<li><span>${name}: practice ${gain.practice}/${gain.need} toward ${roman(practiceToward(beat, gain))}</span><i>practice</i></li>`);
         }
         for (const grant of beat.granted) {
           kept.push(`<li><span>${FORMATION_DEFS[grant.id].name} mastery ${roman(grant.from)} → <b>${roman(grant.to)}</b></span><i>${RELIC_DEFS[grant.relic].name}</i></li>`);
@@ -5203,7 +5203,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
+    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure),
   };
 }
 

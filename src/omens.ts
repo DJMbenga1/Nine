@@ -6,7 +6,7 @@ import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
 import type {
-  AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, OrdinaryColor, RelicId, Stone, StoneType, Suppression,
+  AfflictionKind, EngravingId, FormationId, FormationLevels, InstrumentId, IntrinsicId, MeasureChallenge, OmenId, OrdinaryColor, Phase, RelicId, Stone, StoneType, Suppression,
 } from './game/types';
 
 /**
@@ -265,6 +265,15 @@ function during(id: OmenId | null): string {
 export function relicNote(measure: MeasureChallenge | null | undefined): string | null {
   const id = culprit(measure, (rules) => !!rules.relics);
   return id ? `Inactive during ${during(id)}.` : null;
+}
+
+/**
+ * Whether The Corpus Hermeticum doubles formation bonuses now: owned, and not silenced by an Omen of the
+ * Measure in play (The Hollow silences it with every other relic). In the Workshop it answers again, for
+ * the Measures ahead. The Ledger and the table's "Mastery increased" both read it, so they agree.
+ */
+export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none', measure: MeasureChallenge | null | undefined): boolean {
+  return relics.includes('the-rosetta-stone') && !(phase === 'playing' && relicNote(measure));
 }
 
 /** The instrument, still on the case, doing nothing or less. */

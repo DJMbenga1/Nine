@@ -103,7 +103,7 @@ import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
-import { ruleContext } from './omens';
+import { rosettaDoubles, ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, type Tier } from './strain';
 import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
@@ -111,7 +111,7 @@ import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarn
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
-import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
@@ -1955,6 +1955,8 @@ async function playBeat(beat: Beat, at: Playback) {
     if (beat.kind === 'mill' || beat.kind === 'formation' || (beat.kind === 'resonance' && previous !== 'resonance')) view.fade();
     else if (beat.kind === 'bonus' || beat.kind === 'instrument') view.fade(STANDING);
   }
+  // The Ninth Bell rings once an action, with the first line its ×4 multiplied.
+  const bell = !quick && beat.kind === 'mill' && !at.heard.has('the-ninth-bell') && beat.multipliers.some((mult) => mult.relic === 'the-ninth-bell');
   if (beat.relics.length) {
     session.flash = beat.relics;
     // A relic behind a large share of the action stands up from the rack; each is struck once an action.
@@ -2019,7 +2021,7 @@ async function playBeat(beat: Beat, at: Playback) {
       if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, `detail${held}`, life);
       if (!quick && mults) view.floatAt(center.x, center.y - 3, mults, `mult${held}`, life);
       if (cascade) {
-        const figure = await playCascade(steps, center, at, tone, stage);
+        const figure = await playCascade(steps, center, at, tone, stage, bell);
         paint();
         deliver(center.x, center.y + 7);
         if (stage) {
@@ -2028,6 +2030,7 @@ async function playBeat(beat: Beat, at: Playback) {
         } else await pace(90 * scale);
         return;
       }
+      if (bell) ringBell();
       // Played briefly there is nothing above it, so the line's figure sits on the line itself.
       view.floatAt(center.x, quick ? center.y : center.y + 7, pts(beat.points), `${tone}${held}`, life);
       paint();
@@ -2045,17 +2048,13 @@ async function playBeat(beat: Beat, at: Playback) {
       session.bannerNote = masteryLine(beat.mastery, Number(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
+      // Spectrum gathers every standing line, each in its own colour, toward the one just made: its
+      // figure runs over all of them, not only the line the action made.
+      const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];
+      if (gathered.length) session.glow = gathered.map((line) => ({ id: line.millId, color: line.color }));
       if (!quick) {
-        view.figure(beat.id, lines);
+        view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);
         if (ring) sound.flourish(4);
-      }
-      // Spectrum gathers every standing line, each in its own colour, toward the one just made.
-      if (beat.id === 'spectrum') {
-        const shown = at.result.score?.highlight ?? [];
-        if (shown.length) {
-          session.glow = shown.map((line) => ({ id: line.millId, color: line.color }));
-          lines.splice(0, lines.length, ...shown.map((line) => line.millId));
-        }
       }
       // Equilibrium lights its three lines, each in its own color.
       if (balanced) {
@@ -2125,13 +2124,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'bonus': {
       let from = { x: 50, y: 44 };
       if (quick) gist(at, beat.label, beat.points);
-      else if (beat.label === RELIC_DEFS['the-ninth-bell'].name) {
-        session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
-        session.bannerNote = null;
-        sound.bell();
-        from = { x: 50, y: 36 };
-        view.floatAt(from.x, from.y, `${RELIC_DEFS['the-ninth-bell'].name} +${pts(beat.points)}`, 'surge');
-      } else if (beat.position != null) {
+      else if (beat.position != null) {
         from = board.points[beat.position];
         session.hot = at.result.score?.returning?.stoneId ?? null;
         session.banner = beat.label.toUpperCase();
@@ -2321,7 +2314,7 @@ async function playBeat(beat: Beat, at: Playback) {
  * figure is struck again with the new value. A large factor is preceded by a short freeze, and a relic's
  * factor is fetched from its medal. The figures are the scorer's own steps (`cascadeOf`), exact.
  */
-async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string, keep = false): Promise<Tally> {
+async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string, keep = false, bell = false): Promise<Tally> {
   const figure = view.tally(center.x, center.y + 7, pts(steps[0].value), tone);
   // Kept, the stamps stand as long as the figure does, and the caller lets it go once it is read.
   const markLife = keep ? 6000 : undefined;
@@ -2332,6 +2325,7 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     const big = step.factor >= 3 || (i === steps.length - 1 && at.level >= 5);
     if (big) await pace(at.level >= 5 ? 150 : 90);
     if (step.relic) view.tether(step.relic, center.x, center.y + 7);
+    if (bell && step.relic === 'the-ninth-bell') ringBell();
     figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1, markLife);
     if (step.breakthrough) {
       // The formation's own secret: named above the figure, with its seal.
@@ -2349,13 +2343,23 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
   return figure;
 }
 
+/** The Ninth Bell, struck as its ×4 falls on the line: its name across the table, and the bell itself. */
+function ringBell() {
+  session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
+  session.bannerNote = null;
+  sound.bell();
+  paint();
+}
+
 /**
  * What an action taught, once it has resolved: a quiet tick for practice earned, and for a level
  * reached (by practice or a relic's grant) a larger "Mastery increased" with the bonus it brings.
  * Several formations are said together in one float. The Ledger's key glows a moment after.
  */
 async function playMastery(beat: MasteryBeat) {
-  const rosetta = !!session.game?.relics.includes('the-rosetta-stone');
+  // As the Ledger reads it: The Hollow silences the Corpus Hermeticum for the Measure in play.
+  const game = session.game;
+  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure);
   const rises = new Map<FormationId, { from: number; to: number; relics: RelicId[] }>();
   for (const gain of beat.practice) if (gain.to > gain.from) rises.set(gain.id, { from: gain.from, to: gain.to, relics: [] });
   for (const grant of beat.granted) {
@@ -2377,7 +2381,7 @@ async function playMastery(beat: MasteryBeat) {
     sound.mastery([...rises.values()].reduce((sum, rise) => sum + rise.to - rise.from, 0));
   }
   if (ticks.length) {
-    const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}`);
+    const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(practiceToward(beat, gain))}`);
     view.floatAt(50, rises.size ? 64 : 60, lines.join('\n'), 'practice', 1700);
     if (!rises.size) sound.practice();
   }
@@ -2510,31 +2514,48 @@ function breakChain() {
   paint();
 }
 
-/** Debug: play a whole chain on random lines, then let it go. */
+/**
+ * Debug: play a whole chain on random lines, then let it go. A demonstration leaves the Attempt as it
+ * found it: its own Crescendo, the longest the closing record keeps, and no hurry left behind.
+ */
 async function crescendoDemo() {
   const game = session.game;
   if (!game || game.phase !== 'playing' || session.animating) return;
+  const owner = attempt;
+  const kept = { chain: session.chain, held: session.chainHeld, best: session.bestChain };
   session.animating = true;
   session.chain = 0;
   session.chainHeld = false;
   paint();
-  const tier = strainOf(game, session.strainOverride).tier;
-  const colors: MillColor[] = ['red', 'blue', 'green'];
-  for (let i = 0; i < 13; i++) {
-    const line = (i * 7) % geometry().mills.length;
-    session.glow = [{ id: line, color: colors[i % 3] }];
-    await connect([line], colors[i % 3], tier);
-    payPluck();
-    await sleep(Math.max(260, 560 - i * 18));
+  try {
+    const tier = strainOf(game, session.strainOverride).tier;
+    const colors: MillColor[] = ['red', 'blue', 'green'];
+    for (let i = 0; i < 13; i++) {
+      const line = (i * 7) % geometry().mills.length;
+      session.glow = [{ id: line, color: colors[i % 3] }];
+      await connect([line], colors[i % 3], tier);
+      payPluck();
+      await sleep(Math.max(260, 560 - i * 18));
+    }
+    session.glow = [];
+    sound.resolve(13, 4);
+    view.resolveChain(13);
+    await sleep(700);
+    breakChain();
+    await sleep(900);
+  } finally {
+    // An Attempt begun meanwhile has its own Crescendo: nothing is given back to it.
+    if (owner === attempt) {
+      session.chain = kept.chain;
+      session.chainHeld = kept.held;
+      session.bestChain = kept.best;
+      session.glow = [];
+      session.hurry = false;
+      session.hurryHint = false;
+      session.animating = false;
+      paint();
+    }
   }
-  session.glow = [];
-  sound.resolve(13, 4);
-  view.resolveChain(13);
-  await sleep(700);
-  breakChain();
-  await sleep(900);
-  session.animating = false;
-  paint();
 }
 
 /**
@@ -3277,9 +3298,12 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
 }
 
 /**
- * The forecast's tag. Its prominence is the reward level the action would earn, read exactly as the
- * reckoning will read it, with the history of past actions only looked at, never changed. It describes
- * this one action: it never ranks it against the other moves on the board.
+ * The forecast's tag. Its prominence is the reward level the action would earn, read as the reckoning
+ * will read it, with the history of past actions only looked at, never changed. It reads the score
+ * alone: what the action keeps beyond it (an action given back, a refund, the Phoenix) is known only
+ * once it is played, and lifts the reckoning's reading at most to 3, which the tag draws like 1 and 2
+ * (tests/audit-beats.test.ts). It describes this one action: it never ranks it against the other moves
+ * on the board.
  */
 function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep): NonNullable<Model['forecast']> {
   const target = toBig(game.targetExact || game.target);
@@ -3607,6 +3631,10 @@ function debugChallenge(command: DebugChallenge) {
     return;
   }
   if (!game || session.animating) return;
+  // Marks, the clock and the Seals belong to the Measure in play. In the Workshop they would change the
+  // Measure already kept, while the next begins from its own drawn overlay, so the edit would be lost.
+  const local = command.kind === 'mark' || command.kind === 'sever' || command.kind === 'step' || command.kind === 'open-seals';
+  if (local && game.phase !== 'playing') return;
   const fieldOf: Partial<Record<AfflictionKind, 'sealed' | 'dormant' | 'bound' | 'insulated' | 'fracture' | 'unstable'>> = {
     sealed: 'sealed', dormant: 'dormant', binding: 'bound', insulated: 'insulated', fracture: 'fracture', unstable: 'unstable',
   };
@@ -3684,9 +3712,12 @@ function debugChallenge(command: DebugChallenge) {
   }
   session.inspected.clear();
   if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {
+    // The Measure is begun again, as debugRestart begins it: no last action yet.
     session.shownScore = '0';
     session.chain = 0;
     session.chainHeld = false;
+    session.reckoning = null;
+    session.sheetOpen = false;
     clearSelection();
   }
   adopt(next);
