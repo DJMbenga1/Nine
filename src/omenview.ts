@@ -183,6 +183,13 @@ function severityWords(measure: MeasureChallenge): string {
   return 'An Affliction';
 }
 
+/** The next Measure in a few words: its Omen's names, its Affliction's severity, or that it is ordinary. */
+export function measureHeading(measure: MeasureChallenge): string {
+  if (measure.kind === 'omen') return omenNames(measure.omens);
+  if (measure.kind === 'affliction') return severityWords(measure);
+  return 'An ordinary Measure';
+}
+
 interface LegendEntry {
   kind: AfflictionKind;
   name: string;

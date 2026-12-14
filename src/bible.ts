@@ -16,7 +16,7 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import './style.css';
 import './bible.css';
-import { workshopRoom } from './art/workshops';
+import { stageBack, workshopRoom } from './art/workshops';
 import { THEME_INFO, WORKSHOP_THEMES, type WorkshopTheme } from './themes';
 import {
   INK,
@@ -217,8 +217,8 @@ function den(): string {
     <figure class="ticket-card study-card"><span class="page-scrap">${formationSketch('linked', 6)}</span><figcaption><b>Study</b><span>a page from the Ledger</span></figcaption></figure>
   </div>
   <h3>The other rooms, each earned</h3>
-  <p class="memo dark">The laboratory is the first of five rooms. The other four are earned once, in any Attempt, and chosen in Settings; he says so on the visit after. Each is the same Workshop: the same stand, panel, bar, strip and counter, the same keys with the same words in the same places, each rarity in its own ink. Only the room and the way the wares are set out change: as planets on an orbit, behind the glass of numbered booths, on a talking board with the planchette under the one picked out, or listed in his catalogue with the one picked out illuminated on the facing leaf.</p>
-  <div class="omen-signs wear-figs">${ROOM_IDS.map((id) => `<figure class="omen-card wear-card"><svg class="wear-wall" viewBox="440 30 720 620" aria-hidden="true">${roomBody(id)}</svg><figcaption><b>${THEME_INFO[id].name}</b><span>${THEME_INFO[id].earn}</span></figcaption></figure>`).join('')}</div>
+  <p class="memo dark">The laboratory is the first of five rooms. The other four are earned once, in any Attempt, and chosen in Settings; he says so on the visit after. Each sets the Workshop out in its own way, as its own picture: the wares as planets on the rings of an orrery, round a sun that reads the next Measure; behind the numbered glass of the Mechanical Magus's cabinet, with a lever to pull for the Measure, a crank to turn for fresh stock and the purse on drums; as stations on a talking board, the planchette sliding to the one picked out while he watches from his portrait; or listed in his catalogue, the one picked out illuminated on the facing leaf. In every room the same things are there to be found: the next Measure and its target, the purse, a key to restock and a key to leave, each rarity in its own ink, and his hand kept for what he says. On a narrow window each falls back to the laboratory's stand, dressed in the room's colours.</p>
+  <div class="omen-signs wear-figs room-figs">${ROOM_IDS.map((id) => `<figure class="omen-card wear-card">${roomBody(id)}<figcaption><b>${THEME_INFO[id].name}</b><span>${THEME_INFO[id].earn}</span></figcaption></figure>`).join('')}</div>
   <h3>Services: tickets of pale wood, the tool burnt in</h3>
   <div class="bench-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>
@@ -296,10 +296,11 @@ function wear(): string {
     <div class="omen-signs wear-figs">${wall(0, 'The bookcase on the first visit')}${wall(8, 'The same before the Ninth')}${wall(16, 'And far beyond it')}</div>`;
 }
 
-/** The rooms besides the laboratory, and each drawn as one picture: its backdrop and what stands behind him. */
+/** The rooms besides the laboratory, each as a wide window shows it: its backdrop, and the room's own picture over it. */
 const ROOM_IDS = WORKSHOP_THEMES.filter((id): id is Exclude<WorkshopTheme, 'lab'> => id !== 'lab');
 function roomBody(id: Exclude<WorkshopTheme, 'lab'>): string {
-  return [...workshopRoom(id).matchAll(/<svg[^>]*>([\s\S]*?)<\/svg>/g)].map((m) => m[1]).join('');
+  const back = workshopRoom(id).match(/<svg class="theme-back"[\s\S]*?<\/svg>/)?.[0] ?? '';
+  return `<div class="wear-stage">${back}${stageBack(id)}</div>`;
 }
 
 const root = document.querySelector('#bible') as HTMLElement;
