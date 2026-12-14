@@ -37,10 +37,12 @@ export interface Playlog {
   phase: Phase | null;
   /** Money when last seen: what goes down in the Workshop was spent there. */
   money: number;
+  /** What the rules had counted as paid for wares when last seen (memory.spent). */
+  paid: number;
 }
 
 export function createPlaylog(): Playlog {
-  return { seed: null, board: null, instrument: null, measures: [], round: 0, given: 0, phase: null, money: 0 };
+  return { seed: null, board: null, instrument: null, measures: [], round: 0, given: 0, phase: null, money: 0, paid: 0 };
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
@@ -86,8 +88,15 @@ export function observe(log: Playlog, state: GameState | null): void {
     });
   }
   const last = log.measures[log.measures.length - 1];
-  if (last && log.phase === 'shop' && state.phase === 'shop' && state.money < log.money) last.spent += log.money - state.money;
+  const paid = state.memory?.spent ?? 0;
+  if (last && log.phase === 'shop' && state.phase === 'shop') {
+    // What the rules count as paid for wares, which money earned in the same step can hide from the
+    // purse (The Ransom's $7 for a cull), and any other fall in money: a restock's fee is not a purchase.
+    const price = Math.max(0, paid - log.paid);
+    last.spent += price + Math.max(0, log.money - state.money - price);
+  }
   log.money = state.money;
+  log.paid = paid;
   log.phase = state.phase;
 }
 

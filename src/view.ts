@@ -5528,13 +5528,14 @@ const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
 };
 
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
-function restockMarkup(model: Model): string {
+export function restockMarkup(model: Model): string {
   const cost = restockCost(model.shop, model.relics);
+  const figure = priceWords(cost);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   const art = model.workshop === 'automaton' ? crankArt() : '';
-  return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, $${cost}${short ? `, ${short}` : ''}">
-      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">$${cost}</b>
+  return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, ${figure}${short ? `, ${short}` : ''}">
+      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">${cost === 0 ? 'Free' : `$${cost}`}</b>
     </button>`;
 }
 
