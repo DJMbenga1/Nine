@@ -695,9 +695,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt);
-  // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its own.
+  // The Embers that burned out and are gone: those The Furnace and Bellows answer.
+  const burntOut = split.ashes.filter((id) => burnt.has(id));
+  // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its
+  // own, and an Ember The Rekindling sends back to the hand was never taken in.
   for (const entry of eaten) {
-    const gone = entry.ids.filter((id) => !split.spared.includes(id));
+    const gone = entry.ids.filter((id) => !split.spared.includes(id) && !split.returned.includes(id));
     const total = gone.reduce((sum, id) => sum + (query.board.find((stone) => stone?.id === id)?.baseValue ?? 0), 0);
     const gain = Math.floor(total / 2);
     if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
@@ -723,7 +726,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
   if (hasRelic(query.relics, 'furnace')) {
-    for (const id of split.ashes) {
+    for (const id of burntOut) {
       const ember = query.board.find(stone => stone?.id === id);
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
       const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
@@ -803,6 +806,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(held.length ? { held } : {}),
     ...(absorbed.length ? { absorbed } : {}),
     ...(shattered.length ? { shattered } : {}),
+    ...(burntOut.length ? { burnt: burntOut } : {}),
   };
 }
 
@@ -973,7 +977,8 @@ function auspiceBoons(query: ScoreQuery, eligible: readonly number[], geometry: 
         boon.money = AUSPICE_VALUES.purse;
         break;
       case 'seed':
-        if (!stone) continue;
+        // A ghost or a reflection is no stone to grow: the Seed waits for a real one.
+        if (!stone || stone.spectral) continue;
         boon.growth = AUSPICE_VALUES.seed;
         boon.stoneId = stone.id;
         break;

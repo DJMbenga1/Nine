@@ -1219,7 +1219,7 @@ export interface ActionScore {
   aftershockExact?: string;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
-  /** Ember, and mirrors that copied Ember, that actually leave the board. */
+  /** Stones that actually leave the board: Embers that burned out (`burnt`), and stones absorbed or shattered. */
   removed: string[];
   /** Destruction prevented by Sanctuary. The stone stays, and The Rekindling is not spent. */
   spared: string[];
@@ -1246,6 +1246,8 @@ export interface ActionScore {
   absorbed?: string[];
   /** Stones an Unstable stone's shattering took off the board, itself included. */
   shattered?: string[];
+  /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
+  burnt?: string[];
 }
 
 export interface Snapshot {

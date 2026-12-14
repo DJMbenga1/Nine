@@ -844,7 +844,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   const snapshot = capture(next);
 
   // 11. The bag is replenished.
-  const risen = afterDraw(next);
+  const risen = afterDraw(next, state.hand.length);
   next = risen.state;
   if (risen.phoenix) {
     outcome.relics = [...outcome.relics, 'the-phoenix'];
@@ -869,19 +869,25 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
 /**
  * The end of an action's draw. The Phoenix rises the first time in a Measure that the bag is empty
  * while the discard pile holds a stone: the pile is shuffled on the Attempt's seeded stream and
- * becomes the bag, each stone keeping its identity and gaining +5 base value for good.
+ * becomes the bag, each stone keeping its identity and gaining +5 base value for good. A hand the
+ * action's own draw left short, finding the bag empty (The Sacrificial Altar's), then draws from it
+ * as usual: back to the `held` stones it had before the action, never past its size.
  */
-function afterDraw(state: GameState): { state: GameState; phoenix?: PhoenixRise } {
+function afterDraw(state: GameState, held: number): { state: GameState; phoenix?: PhoenixRise } {
   if (state.bag.length > 0 || state.discard.length === 0) return { state };
   if (state.memory.phoenix || !hasRelic(activeRelics(state), 'the-phoenix')) return { state };
   const amount = DISCARD_VALUES.phoenix;
   const grown = state.discard.map((stone) => ({ ...stone, baseValue: stone.baseValue + amount }));
   const shuffled = shuffle(state.rng, grown);
+  const hand = state.hand.slice();
+  const bag = shuffled.items.slice();
+  while (hand.length < Math.min(held, handSize(state)) && bag.length > 0) hand.push(bag.shift() as Stone);
   return {
     state: {
       ...state,
       rng: shuffled.rng,
-      bag: shuffled.items,
+      hand,
+      bag,
       discard: [],
       memory: { ...state.memory, phoenix: true },
     },
@@ -2275,7 +2281,8 @@ function commit(
     next = grow({ ...next, pilgrimLines: [...lines] }, 'pilgrim', (lines.size - prior) * 6);
   }
   if (relics.includes('bellows')) {
-    const spent = board.filter(stone => stone && intrinsicOf(stone) === 'ember' && score.removed.includes(stone.id));
+    // Only an Ember that burned out: one taken in or shattered without burning feeds nothing.
+    const spent = board.filter(stone => stone && intrinsicOf(stone) === 'ember' && (score.burnt ?? []).includes(stone.id));
     next = grow(next, 'bellows', spent.length * 12);
   }
   if (relics.includes('timekeeper')) {
@@ -2299,7 +2306,7 @@ function commit(
   next = settleEmbers(next, score);
   if (clock) next = fadeGhosts(state, next);
   // The bag is replenished once Embers have gone back: a Rekindling return keeps The Phoenix waiting.
-  const risen = afterDraw(next);
+  const risen = afterDraw(next, state.hand.length);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
   if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from) };
