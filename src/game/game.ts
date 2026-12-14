@@ -1670,6 +1670,20 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   return { option, stones: present, ids: option.stoneIds };
 }
 
+/**
+ * The stones set aside in the Workshop that will open the next Measure in hand, as it will begin. A stone
+ * of the mill chosen for The Living Board opens on its point instead, so it is not among them; it stays
+ * set aside, and opens in hand again if the choice is changed.
+ */
+export function openingReserved(state: GameState): Stone[] {
+  const reserved = state.reserved ?? [];
+  if (!reserved.length) return [];
+  const everything = allStones(state);
+  const round = state.round + 1;
+  const living = state.phase === 'shop' ? livingStart({ ...state, round, endless: state.endless || round > 9 }, everything) : null;
+  return everything.filter((stone) => reserved.includes(stone.id) && !living?.ids.includes(stone.id));
+}
+
 /** Choose which standing mill The Living Board keeps for the next Measure, or none. In the Workshop only. */
 export function chooseLiving(state: GameState, index: number | null): GameState {
   if (state.phase !== 'shop' || !state.living) return state;

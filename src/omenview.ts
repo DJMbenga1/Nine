@@ -7,7 +7,7 @@ import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
 import { alternationColor, hasColorMarks } from './game/color';
-import type { AfflictionKind, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, SealKind, Stone } from './game/types';
+import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, SealKind, Stone } from './game/types';
 import { OMEN_DEFS, TIER_NAMES, alternationWords, colorRule, omenNames, omenRule, type RuleContext } from './omens';
 
 export { alternationWords, colorRule };
@@ -53,6 +53,8 @@ export interface ChallengeModel {
   ended: MeasureChallenge | null;
   /** What this Attempt has in play, so each Omen's rule speaks only of that. */
   rules: RuleContext | null;
+  /** The nature The Pale Stone silences this Attempt, named on its socket once it is revealed. */
+  pale: IntrinsicId | null;
 }
 
 export const NO_CHALLENGE: ChallengeModel = {
@@ -70,6 +72,7 @@ export const NO_CHALLENGE: ChallengeModel = {
   finalOvercome: false,
   ended: null,
   rules: null,
+  pale: null,
 };
 
 /* ───────────── marks on the board ───────────── */
@@ -370,13 +373,13 @@ export function plateKey(measure: MeasureChallenge | null): string {
 
 /* ───────────── tooltips ───────────── */
 
-export function socketTip(socket: OmenSocket, measure: MeasureChallenge | null, ctx: RuleContext | null = null): string {
+/** A socket's tip. The Pale Stone's nature is the Attempt's own, so its socket names it in every Measure once revealed. */
+export function socketTip(socket: OmenSocket, pale: IntrinsicId | null, ctx: RuleContext | null = null): string {
   const tier = TIER_NAMES[socket.tier];
   if (!socket.omens) {
     const after = socket.round > 9 ? `after Measure ${roman(socket.round - 3)}` : socket.round === 3 ? 'after Measure II' : socket.round === 6 ? 'after Measure V' : 'after Measure VI';
     return `<b>${socket.round === 9 ? 'The Final Omen' : tier}</b><div class="meta">Measure ${roman(socket.round)} · not yet revealed</div><p>Its sign will be revealed ${after}.</p>`;
   }
-  const pale = measure?.pale ?? null;
   const rules = socket.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, pale, ctx)}</p>`).join('');
   const state = socket.kept ? ' · overcome' : socket.now ? ' · now' : '';
   return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;

@@ -91,6 +91,7 @@ import {
   unlockAffliction,
   chooseLiving,
   activeRelics,
+  openingReserved,
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
@@ -2777,7 +2778,8 @@ function present(): Model {
     lit: session.lit,
     auspices: game?.auspices ?? [],
     waking: preview.waking,
-    reserved: game && game.reserved?.length ? allStones(game).filter((stone) => game.reserved!.includes(stone.id)) : [],
+    // A Living Board stone set aside opens on its point, not in hand.
+    reserved: game ? openingReserved(game) : [],
     board,
     hand,
     bagCount: session.snap?.bagCount ?? game?.bag.length ?? 0,
@@ -3445,6 +3447,7 @@ function challengeOf(game: GameState | null, kept: MeasureRecord | null = null):
     finalOvercome: challenge.overcome.includes(9),
     ended: game.phase === 'victory' || game.phase === 'defeat' ? measureOf(game) : null,
     rules: ruleContext(allStones(game), game.relics, game.engravings, game.mastery, game.instrumentId),
+    pale: challenge.pale,
   };
 }
 
