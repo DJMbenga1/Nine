@@ -4052,7 +4052,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .look-new .opening-picture .cx-glow { animation: cx-glow 4s steps(4) infinite alternate; }
 
 .codex-contents ol { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.codex-link { padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--lapis); font-family: var(--display); font-size: 17px; letter-spacing: 0.03em; }
+.codex-link { padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--lapis); font-family: var(--display); font-size: 17px; letter-spacing: 0.03em; text-align: left; }
 .codex-link span { margin-right: 7px; color: var(--oxblood); }
 .codex-link:hover { color: var(--oxblood); }
 .codex-page { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--vellum); scroll-margin-top: 16px; }

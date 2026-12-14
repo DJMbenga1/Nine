@@ -92,7 +92,7 @@ function shortPath(d: string): string {
     } else if (cmd === 'H') { const x = r1(v[0]); emit('h', [fmt(x - cx)]); cx = x; }
     else if (cmd === 'V') { const y = r1(v[0]); emit('v', [fmt(y - cy)]); cy = y; }
     else if (cmd === 'h' || cmd === 'v') {
-      // A dot's short stroke is kept as it was, however small.
+      // A dot's short stroke stays as it was, however small.
       const raw = Math.abs(v[0]) < 0.05 ? (v[0] < 0 ? '-.01' : '.01') : fmt(v[0]);
       emit(cmd, [raw]);
       if (Math.abs(v[0]) >= 0.05) { if (cmd === 'h') cx = r1(cx + v[0]); else cy = r1(cy + v[0]); }
