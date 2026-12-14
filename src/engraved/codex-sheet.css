@@ -1,3 +1,590 @@
-/* The engraved edition: the Codex, its contents and its sections, as plate VIII. See ./index.css. */
+/*
+ * The engraved edition: the Codex, its contents and its sections, as plate VIII. See ./index.css and
+ * ./table-sheet.css, whose measure it shares.
+ *
+ * The prototype only ever drew the Codex shut, on the study's table. Its leaf (src/art/engraved/plates/
+ * codex.ts) lays it open across the plate as plate IV lays the Omen's book: the gutter shaded down the
+ * middle, the edges of the leaves at either side. The left page is the front matter, set where `CODEX`
+ * puts it, in the plate's units (--pu): the title, the contents with a printer's fist at the part being
+ * read, the line where the reader writes what to find, and the key that shuts the book. The right page
+ * is the text, read down through a frame that does not move: each part's name stands over it as a
+ * running head while that part is read, its picture is a figure in a ruled box, and the copyists' notes and
+ * the Shopkeeper's cards stand beyond the ruled line of the margin, level with what they answer.
+ *
+ * The text is set in its own unit (--rp), the plate's but never smaller than a reader can read, since a
+ * frame that scrolls has room for type set a little large.
+ *
+ * A window too narrow or too tall for the leaf to be read shows the Codex as the page lays it out.
+ */
 @supports (--engraved: 1) {
+  :root.edition-engraved #app:has(.page.single.codex) { --plate-no: "Pl. VIII."; }
+
+  /* Off the sheet the leaf and the running heads are not shown. */
+  :root.edition-engraved .codex .codex-leaf,
+  :root.edition-engraved .codex .cx-run { display: none; }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved {
+      --pu: calc(min(100vw, 160vh) / 480);
+      --f-fell: 'IM Fell English', serif;
+      --f-sc: 'IM Fell English SC', serif;
+      --f-gar: 'EB Garamond', serif;
+      --f-bod: 'Bodoni Moda', serif;
+      --f-hand: 'Caveat', cursive;
+    }
+
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.page.single.codex)::before { display: none; }
+    :root.edition-engraved #app:has(.page.single.codex)::after { content: none; }
+
+    /* ───────────── the sheet ───────────── */
+
+    :root.edition-engraved .screen.desk:has(> .codex) { padding: 0; min-height: 100vh; }
+    :root.edition-engraved .page.single.codex {
+      position: fixed;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      max-width: none;
+      height: calc(300 * var(--pu));
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      border: 0;
+      animation: none;
+      transform: none;
+      color: var(--print);
+      font-size: calc(6 * var(--pu));
+      line-height: normal;
+      text-align: left;
+    }
+    :root.edition-engraved .page.single.codex::after { content: none; }
+    :root.edition-engraved .codex .codex-leaf {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .codex .codex-leaf svg { display: block; width: 100%; height: 100%; }
+
+    /* ───────────── the left page: the front matter ───────────── */
+
+    :root.edition-engraved .codex .manuscript-title {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(66.06 * var(--pu));
+      margin: 0;
+      font: 400 calc(22 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      white-space: nowrap;
+      color: var(--print);
+      text-shadow: none;
+    }
+    /* Under the title, set small and in italic, as plate IV sets the line under the Omen's name. */
+    :root.edition-engraved .codex .hand-eyebrow {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(82.49 * var(--pu));
+      margin: 0;
+      font: italic 400 calc(5.6 * var(--pu)) / 0 var(--f-fell);
+      white-space: nowrap;
+      color: var(--print);
+    }
+
+    /*
+     * The contents: each part's name in small capitals, a dotted leader, its number in italic at the
+     * end, as plate I sets the study's contents. A fist points at the part the frame is showing, and at
+     * whichever line is under the hand or the focus.
+     */
+    :root.edition-engraved .codex .codex-contents {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(96 * var(--pu));
+      width: calc(192 * var(--pu));
+      margin: 0;
+    }
+    :root.edition-engraved .codex .codex-contents ol { display: block; margin: 0; padding: 0; list-style: none; }
+    :root.edition-engraved .codex .codex-contents li { display: block; margin: 0; padding: 0; }
+    :root.edition-engraved .codex .codex-link {
+      --fist: var(--here, 0);
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      width: 100%;
+      height: calc(10 * var(--pu));
+      margin: 0;
+      padding: 0 0 0 calc(16 * var(--pu));
+      border: 0;
+      background: none;
+      font: 400 calc(6 * var(--pu)) / calc(10 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
+      text-align: left;
+      white-space: nowrap;
+      color: var(--print);
+      cursor: pointer;
+    }
+    :root.edition-engraved .codex .codex-link > span {
+      order: 2;
+      margin: 0 0 0 calc(1.6 * var(--pu));
+      font: italic 400 calc(6 * var(--pu)) / calc(10 * var(--pu)) var(--f-fell);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-link > span::after { content: "."; }
+    /* The leader, run from the name to the number. */
+    :root.edition-engraved .codex .codex-link::after {
+      content: "";
+      order: 1;
+      flex: 1 1 auto;
+      min-width: calc(4 * var(--pu));
+      height: 0;
+      margin: 0 0 0 calc(2 * var(--pu));
+      border-bottom: calc(0.55 * var(--pu)) dotted var(--print);
+      translate: 0 calc(-0.6 * var(--pu));
+    }
+    /* The fist, in the margin before the name. */
+    :root.edition-engraved .codex .codex-link::before {
+      content: "";
+      position: absolute;
+      left: calc(0.6 * var(--pu));
+      top: calc(2.9 * var(--pu));
+      width: calc(13.2 * var(--pu));
+      height: calc(4.8 * var(--pu));
+      background: var(--cx-fist) no-repeat center / contain;
+      opacity: var(--fist);
+      pointer-events: none;
+    }
+    :root.edition-engraved .codex .codex-contents:has(.codex-link:is(:hover, :focus-visible)) .codex-link { --fist: 0; }
+    :root.edition-engraved .codex .codex-contents:has(.codex-link:is(:hover, :focus-visible)) .codex-link:is(:hover, :focus-visible) { --fist: 1; }
+    :root.edition-engraved .codex .codex-link:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(0.8 * var(--pu)); }
+    :root.edition-engraved .codex .codex-link:active { translate: calc(0.6 * var(--pu)) calc(0.6 * var(--pu)); }
+    /*
+     * Where the browser can follow the frame's scrolling, the fist follows it: each line of the contents
+     * is lit while its part lies under the running head. The line names its part's place in a custom
+     * property (--cx-at), and the part declares the place (view-timeline), both in the markup.
+     */
+    @supports (animation-timeline: view()) {
+      :root.edition-engraved .codex .codex-link {
+        animation-name: cx-here;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: none;
+        animation-timeline: var(--cx-at);
+        animation-range: exit-crossing calc(0% - 18 * var(--pu)) exit-crossing calc(100% - 18 * var(--pu));
+      }
+      @keyframes cx-here {
+        from, to { --here: 1; }
+      }
+    }
+
+    /* The find: its name over a ruled line, what the reader writes on the line in the hand. */
+    :root.edition-engraved .codex .codex-find {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(216 * var(--pu));
+      width: calc(192 * var(--pu));
+      height: calc(22 * var(--pu));
+      display: block;
+      margin: 0;
+    }
+    :root.edition-engraved .codex .codex-find label {
+      position: absolute;
+      left: 0;
+      top: calc(4.54 * var(--pu));
+      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.5 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-find input {
+      position: absolute;
+      left: 0;
+      top: calc(8.5 * var(--pu));
+      width: 100%;
+      max-width: none;
+      height: calc(11.5 * var(--pu));
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0 calc(1 * var(--pu));
+      border: 0;
+      border-bottom: calc(0.6 * var(--pu)) solid var(--print);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      font: 400 calc(8 * var(--pu)) / calc(11 * var(--pu)) var(--f-hand);
+      color: var(--hand-ink);
+      appearance: none;
+    }
+    :root.edition-engraved .codex .codex-find input::placeholder {
+      font: italic 400 calc(5.6 * var(--pu)) var(--f-fell);
+      color: var(--print);
+      opacity: 1;
+    }
+    :root.edition-engraved .codex .codex-find input::-webkit-search-cancel-button { appearance: none; display: none; }
+    :root.edition-engraved .codex .codex-find input:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(1 * var(--pu)); background: none; }
+    :root.edition-engraved .codex .codex-found {
+      position: absolute;
+      right: 0;
+      top: calc(3.82 * var(--pu));
+      font: 400 calc(6.6 * var(--pu)) / 0 var(--f-hand);
+      white-space: nowrap;
+      color: var(--hand-ink);
+    }
+
+    /* The key that shuts the book, a printed slip at the foot of the left page. */
+    :root.edition-engraved .codex .menu.left {
+      position: absolute;
+      left: calc(126 * var(--pu));
+      top: calc(250 * var(--pu));
+      width: calc(96 * var(--pu));
+      height: calc(18 * var(--pu));
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .codex .menu.left .key {
+      position: relative;
+      display: block;
+      width: calc(96 * var(--pu));
+      height: calc(18 * var(--pu));
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(5.8 * var(--pu)) / calc(18.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .menu.left .key:hover,
+    :root.edition-engraved .codex .menu.left .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .codex .menu.left .key:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .codex .menu.left .key::before,
+    :root.edition-engraved .codex .menu.left .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .codex .menu.left .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .codex .menu.left .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .codex .menu.left .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+
+    /* ───────────── the right page: the frame the text is read through ───────────── */
+
+    :root.edition-engraved .codex .codex-reading {
+      --rp: max(var(--pu), 2.2px);
+      --h: calc(1.6 * var(--pu));
+      position: absolute;
+      z-index: 1;
+      left: calc(258 * var(--pu));
+      top: calc(32 * var(--pu));
+      width: calc(198 * var(--pu));
+      height: calc(242 * var(--pu));
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0 calc(60 * var(--pu)) 0 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--print) transparent;
+      scrollbar-gutter: stable;
+      font: 400 calc(5.8 * var(--rp)) / calc(8 * var(--rp)) var(--f-gar);
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-reading:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(1.2 * var(--pu)); }
+    /* A find that turns up nothing leaves the page bare, and the printer says so, as printers do. */
+    :root.edition-engraved .codex.searching .codex-reading:not(:has(.has-hit))::before {
+      content: "This page is left blank." / "";
+      position: absolute;
+      left: 0;
+      right: calc(60 * var(--pu));
+      top: calc(108 * var(--pu));
+      font: italic 400 calc(6 * var(--pu)) / calc(8 * var(--pu)) var(--f-fell);
+      text-align: center;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-page {
+      margin: 0;
+      padding: 0 0 calc(10 * var(--rp));
+      border: 0;
+      scroll-margin-top: 0;
+    }
+    :root.edition-engraved .codex .codex-page:last-child { padding-bottom: calc(16 * var(--rp)); }
+
+    /* The running head: the part's name and its number over a heavy rule and a fine one, fixed at the top of the frame while the part is read. */
+    :root.edition-engraved .codex .cx-run {
+      display: block;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      height: calc(17 * var(--pu));
+      margin: 0 calc(-58 * var(--pu)) 0 0;
+      background: var(--mark);
+    }
+    :root.edition-engraved .codex .cx-run span {
+      position: absolute;
+      top: calc(6.38 * var(--pu));
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .cx-run span:first-child { left: 0; }
+    :root.edition-engraved .codex .cx-run span:last-child { right: 0; }
+    :root.edition-engraved .codex .cx-run::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(12.6 * var(--pu));
+      height: calc(1.45 * var(--pu));
+      border-top: calc(0.8 * var(--pu)) solid var(--print);
+      border-bottom: calc(0.3 * var(--pu)) solid var(--print);
+    }
+    /* While finding, the running heads stay: the rule that steps the rest of a page back passes them over. */
+    :root.edition-engraved .codex.searching .codex-page > .cx-run:not(.found):not(.c-entries):not(.traditions):not(.resistance):not(.noted) { display: block; }
+
+    /* The part's title, set large at its head. */
+    :root.edition-engraved .codex .codex-page h3 {
+      margin: calc(5 * var(--rp)) 0 calc(4 * var(--rp));
+      font: 400 calc(12 * var(--rp)) / calc(13.4 * var(--rp)) var(--f-fell);
+      letter-spacing: 0;
+      text-wrap: balance;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-page h3 .cx-mark { width: 0.72em; height: 0.72em; margin-right: 0.3em; vertical-align: -0.04em; }
+
+    /* A shadow cut in slanting lines, down and to the right of a raised box: one strip under it and one beside it. */
+    :root.edition-engraved .codex :is(.cx-fig, .tradition, .margin.keeper)::after {
+      content: "";
+      position: absolute;
+      left: calc(var(--h) - var(--b, 0px));
+      top: calc(var(--h) - var(--b, 0px));
+      right: calc(-1 * var(--h) - var(--b, 0px));
+      bottom: calc(-1 * var(--h) - var(--b, 0px));
+      background: var(--eg-hatch) 0 0 / calc(1.75 * var(--pu)) calc(1.75 * var(--pu));
+      clip-path: polygon(calc(100% - var(--h)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--h)), calc(100% - var(--h)) calc(100% - var(--h)));
+      pointer-events: none;
+    }
+
+    /*
+     * The part's picture, a figure in a ruled box raised off the page. It carries no number of its own:
+     * three of the pictures were engraved with their figure numbers already cut into them.
+     */
+    :root.edition-engraved .codex .cx-fig {
+      --b: calc(0.6 * var(--pu));
+      position: relative;
+      margin: calc(5 * var(--rp)) 0 calc(8 * var(--rp));
+      padding: calc(3 * var(--rp)) calc(4 * var(--rp));
+      border: var(--b) solid var(--print);
+      background: var(--mark);
+    }
+    :root.edition-engraved .codex .cx-fig .cx-headpiece { display: block; width: 100%; height: auto; margin: 0 auto; }
+
+    /* ───────────── the text ───────────── */
+
+    :root.edition-engraved .codex .codex-reading p { margin: 0 0 calc(3.6 * var(--rp)); font: inherit; color: var(--print); }
+    :root.edition-engraved .codex :is(.codex-page, .noted) > p {
+      max-width: none;
+      line-height: calc(8 * var(--rp));
+      text-align: justify;
+      hyphens: auto;
+    }
+    :root.edition-engraved .codex .noted { display: block; margin: 0; }
+    :root.edition-engraved .codex .codex-sub {
+      margin: calc(9 * var(--rp)) 0 calc(3 * var(--rp));
+      padding: 0 0 calc(1.6 * var(--rp));
+      border-bottom: calc(0.3 * var(--pu)) solid var(--print);
+      font: 400 calc(6.6 * var(--rp)) / 1.1 var(--f-sc);
+      letter-spacing: calc(0.5 * var(--rp));
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-sub small {
+      margin-left: calc(2 * var(--rp));
+      font: italic 400 calc(4.8 * var(--rp)) / 1 var(--f-fell);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .codex-note,
+    :root.edition-engraved .codex .tradition-concern { font-style: italic; color: var(--print); }
+
+    /* The Resistance, set apart under a rule down its side. */
+    :root.edition-engraved .codex .resistance {
+      margin: 0 0 calc(6 * var(--rp));
+      padding: 0 0 0 calc(5 * var(--rp));
+      border-left: calc(0.8 * var(--pu)) solid var(--print);
+      font-style: italic;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .resistance p { margin: 0 0 calc(3 * var(--rp)); line-height: calc(7.8 * var(--rp)); font-style: italic; }
+
+    /* The entries: a drawing, the name, the rule, the flavor apart in italic; each closed with a dotted rule. */
+    :root.edition-engraved .codex .c-entries { display: block; margin: calc(2 * var(--rp)) 0 calc(4 * var(--rp)); }
+    :root.edition-engraved .codex .c-entry {
+      display: grid;
+      grid-template-columns: calc(17 * var(--rp)) 1fr;
+      gap: calc(4 * var(--rp));
+      align-items: start;
+      padding: calc(3.6 * var(--rp)) 0;
+      border-bottom: calc(0.35 * var(--pu)) dotted var(--print);
+    }
+    :root.edition-engraved .codex .c-entry.c-term { grid-template-columns: 1fr; padding: calc(2.6 * var(--rp)) 0; }
+    :root.edition-engraved .codex .c-entry h4 {
+      margin: 0 0 calc(0.8 * var(--rp));
+      font: 400 calc(6.6 * var(--rp)) / calc(8 * var(--rp)) var(--f-fell);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .c-entry h4 small {
+      margin-left: calc(1.2 * var(--rp));
+      font: italic 400 calc(4.8 * var(--rp)) / 1 var(--f-fell);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .c-rule { margin: 0; font: 400 calc(5.5 * var(--rp)) / calc(7.4 * var(--rp)) var(--f-gar); color: var(--print); }
+    :root.edition-engraved .codex .c-entry .flavor { margin: calc(1.6 * var(--rp)) 0 0; font: italic 400 calc(5.2 * var(--rp)) / calc(7 * var(--rp)) var(--f-gar); color: var(--print); }
+    :root.edition-engraved .codex .c-art { width: calc(17 * var(--rp)); height: calc(17 * var(--rp)); }
+    :root.edition-engraved .codex .c-art .stone { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }
+    :root.edition-engraved .codex .c-art .sketch { width: calc(19 * var(--rp)); height: calc(12 * var(--rp)); }
+    :root.edition-engraved .codex .c-art .codex-sigil { width: calc(13 * var(--rp)); height: calc(13 * var(--rp)); color: var(--print); }
+    :root.edition-engraved .codex .c-art .codex-omen { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }
+    :root.edition-engraved .codex .codex-point {
+      width: calc(14 * var(--rp));
+      height: calc(14 * var(--rp));
+      box-sizing: border-box;
+      border: calc(0.5 * var(--pu)) solid var(--print);
+      border-radius: 50%;
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .codex .codex-point :is(.engrave-art, .auspice-art) { width: 66%; height: 66%; color: var(--print); }
+    :root.edition-engraved .codex .codex-board {
+      width: calc(17 * var(--rp));
+      height: calc(17 * var(--rp));
+      box-sizing: border-box;
+      padding: calc(1 * var(--rp));
+      border: calc(0.5 * var(--pu)) solid var(--print);
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .codex .c-art :is(.aff-icon, .seal-icon) {
+      width: calc(14 * var(--rp));
+      height: calc(14 * var(--rp));
+      border: calc(0.5 * var(--pu)) solid var(--print);
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .codex .c-art .seal-icon { padding: calc(2.6 * var(--rp)); }
+
+    /* The Lineage's schools and the three traditions, each a ruled box raised off the page, its number set in the top rule. */
+    :root.edition-engraved .codex .traditions { display: block; margin: calc(6 * var(--rp)) 0; }
+    :root.edition-engraved .codex .tradition {
+      --b: calc(0.6 * var(--pu));
+      position: relative;
+      margin: 0 0 calc(9 * var(--rp));
+      padding: calc(5 * var(--rp)) calc(5 * var(--rp)) calc(4 * var(--rp));
+      border: var(--b) solid var(--print);
+      background: var(--mark);
+      box-shadow: none;
+    }
+    :root.edition-engraved .codex .tradition-mark {
+      position: absolute;
+      top: calc(-4.4 * var(--rp));
+      left: calc(4 * var(--rp));
+      padding: 0 calc(1.6 * var(--rp));
+      background: var(--mark);
+      font: 400 calc(7 * var(--rp)) / calc(8 * var(--rp)) var(--f-fell);
+      color: var(--print);
+    }
+    :root.edition-engraved .codex .tradition h4 { margin: 0 0 calc(1 * var(--rp)); font: 400 calc(7.2 * var(--rp)) / calc(8.6 * var(--rp)) var(--f-fell); color: var(--print); }
+    :root.edition-engraved .codex .tradition p { margin: calc(1.6 * var(--rp)) 0 0; font: 400 calc(5.5 * var(--rp)) / calc(7.4 * var(--rp)) var(--f-gar); text-align: justify; hyphens: auto; }
+    :root.edition-engraved .codex .tradition p.tradition-concern { font-style: italic; text-align: left; }
+    :root.edition-engraved .codex .cx-tradition { display: block; width: 60%; height: auto; margin: 0 auto calc(2 * var(--rp)); }
+
+    /* The figures in the Practice: the mill slid off and back, and three stones that make thirty. */
+    :root.edition-engraved .codex .shuttle { margin: calc(4 * var(--rp)) 0 calc(6 * var(--rp)); }
+    :root.edition-engraved .codex .shuttle .sketch { width: 80%; }
+    :root.edition-engraved .codex .shuttle figcaption {
+      margin-top: calc(1 * var(--rp));
+      font: 400 calc(6.6 * var(--rp)) / 1.05 var(--f-hand);
+      text-align: center;
+      color: var(--hand-ink);
+    }
+    :root.edition-engraved .codex .example { gap: calc(3 * var(--rp)); margin: calc(3 * var(--rp)) 0 calc(5 * var(--rp)); }
+    :root.edition-engraved .codex .example .mini { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }
+    :root.edition-engraved .codex .example strong { font: 500 calc(10 * var(--rp)) / 1 var(--f-bod); color: var(--print); }
+    :root.edition-engraved .codex .example span { font: 400 calc(7 * var(--rp)) / 1 var(--f-hand); color: var(--hand-ink); }
+
+    /* ───────────── the margin ───────────── */
+
+    /* Beyond the ruled line, level with what they answer: the copyists' notes, the slips pasted in, his cards. */
+    :root.edition-engraved .codex :is(.codex-page, .noted) > .margin {
+      float: right;
+      clear: right;
+      order: 0;
+      width: calc(52 * var(--pu));
+      max-width: none;
+      margin: calc(1 * var(--rp)) calc(-58 * var(--pu)) calc(4 * var(--rp)) 0;
+    }
+    :root.edition-engraved .codex .codex-page > .slip { display: block; width: calc(54 * var(--pu)); margin-right: calc(-59 * var(--pu)); }
+    :root.edition-engraved .codex .tradition > .margin {
+      position: absolute;
+      top: calc(3 * var(--rp));
+      right: calc(-57.4 * var(--pu));
+      width: calc(52 * var(--pu));
+      max-width: none;
+      margin: 0;
+    }
+    :root.edition-engraved .codex .margin {
+      font: 400 calc(6.6 * var(--rp)) / 1.04 var(--f-hand);
+      text-align: left;
+      color: var(--hand-ink);
+    }
+    :root.edition-engraved .codex .margin p { margin: 0; font: inherit; color: inherit; text-align: left; hyphens: manual; }
+    :root.edition-engraved .codex .margin .m-reply { margin: calc(1.6 * var(--rp)) 0 0 calc(4 * var(--rp)); }
+    /* Three copyists in three inks: a careful brown, a quick red, and a pencil that answers the others. */
+    :root.edition-engraved .codex .hand-a { color: var(--hand-ink); font-style: normal; }
+    :root.edition-engraved .codex .hand-b { color: var(--rubric); font-style: italic; font-size: calc(6.8 * var(--rp)); }
+    :root.edition-engraved .codex .hand-c { color: var(--print); font-style: normal; font-size: calc(6 * var(--rp)); letter-spacing: calc(0.12 * var(--rp)); }
+    :root.edition-engraved .codex .margin s { text-decoration-line: line-through; text-decoration-thickness: calc(0.3 * var(--pu)); text-decoration-color: currentColor; }
+    /* His cards: a slip of the leaf's paper, ruled, raised off the page, signed with his lamp. */
+    :root.edition-engraved .codex .margin.keeper {
+      --b: calc(0.5 * var(--pu));
+      position: relative;
+      box-sizing: border-box;
+      padding: calc(2.6 * var(--rp)) calc(3 * var(--rp)) calc(2 * var(--rp));
+      border: var(--b) solid var(--print);
+      background: var(--leaf);
+      box-shadow: none;
+      font-size: calc(6.2 * var(--rp));
+      color: var(--hand-ink);
+    }
+    :root.edition-engraved .codex .tradition > .margin.keeper { position: absolute; right: calc(-56.4 * var(--pu)); width: calc(50 * var(--pu)); }
+    :root.edition-engraved .codex .margin.keeper::before { content: none; }
+    :root.edition-engraved .codex .keeper-lamp { width: calc(7 * var(--rp)); height: calc(4.6 * var(--rp)); margin: calc(1 * var(--rp)) 0 0 auto; }
+    :root.edition-engraved .codex .cx-scorch { left: calc(-15 * var(--rp)); top: calc(-6 * var(--rp)); width: calc(16 * var(--rp)); height: calc(16 * var(--rp)); }
+  }
 }

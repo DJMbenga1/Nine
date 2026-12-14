@@ -66,6 +66,7 @@ import { readingSketch } from './art/reading';
 import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
+import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -4398,11 +4399,18 @@ export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .
 
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
-  const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
+  // In the engraved edition each line of the contents knows its part's place in the text, so the fist can point at the part being read.
+  const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"${ENGRAVED ? ` style="--cx-at:--cx-${id}"` : ''}><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
     const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
     const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
+    // The engraved edition prints the part's name over its text as a running head, and its picture as a figure in a ruled box.
+    if (ENGRAVED) {
+      const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
+      const figure = head ? `<div class="cx-fig">${head}</div>` : '';
+      return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}" style="view-timeline:--cx-${id} block">${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}${body}</article>`;
+    }
     return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
   const colors: Color[] = ['red', 'blue', 'green'];
@@ -4443,7 +4451,11 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${margin(`tradition-${i}`)}
     </div>`).join('');
 
-  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
+  // The engraved edition lays the Codex open on its plate VIII: the front matter on the left page, the text
+  // read through a frame on the right (src/engraved/codex-sheet.css). The fist and the parts' places are
+  // given to the stylesheet here, as the plate draws them and the contents names them.
+  const sheet = ENGRAVED ? ` style="--cx-fist:${egCodexFist()};timeline-scope:${CODEX_SECTIONS.map(([id]) => `--cx-${id}`).join(',')}"` : '';
+  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${egCodexPlate()}</div>` : ''}
     <p class="hand-eyebrow">Copied out by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
@@ -4452,7 +4464,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${page('opening', OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
+    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
@@ -4519,7 +4531,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
       <div class="c-entries">${formations}</div>`)}
-    ${page('omens', codexOmens(met))}
+    ${page('omens', codexOmens(met))}${ENGRAVED ? '</div>' : ''}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
 }
