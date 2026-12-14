@@ -250,6 +250,21 @@ function dormantAt(query: ScoreQuery, position: number): boolean {
 }
 
 /**
+ * The stone standing on a point. A Phantom's ghost or a Looking Glass's reflection forms mills and
+ * scores, but it is no stone: it has no nature, and what counts stones passes over it.
+ */
+function stoneAt(query: ScoreQuery, position: number): Stone | null {
+  const stone = query.board[position];
+  return stone && !stone.spectral ? stone : null;
+}
+
+/** An empty point. A reflection leaves its glass point empty, and a stone may still be placed there; a ghost holds its point. */
+function vacantAt(query: ScoreQuery, position: number): boolean {
+  const stone = query.board[position];
+  return !stone || !!stone.reflection;
+}
+
+/**
  * A line's stones as the rest of the mill reads them. A dormant stone still stands there, with its
  * color, nature and identity, but shows no inscription: Dormancy silences what is cut into it.
  */
@@ -416,7 +431,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // straight mills beside it count only one another.
   const together = eligible.filter((id) => !isCrooked(geometry, id));
   const double = together.length >= 2;
-  const occupied = query.board.reduce((count, stone) => count + (stone ? 1 : 0), 0);
+  const occupied = query.board.filter((_, pos) => stoneAt(query, pos)).length;
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];
   const rubyMap = new Map<string, number>();
@@ -473,7 +488,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       encore, wed, sandal: sandalSpent,
     });
     const peers = peersOf(query, line);
-    const flats = flatBonuses(query, peers, line, color, occupied, formed, millId, collection);
+    const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
@@ -841,7 +856,8 @@ function marriageOf(query: ScoreQuery, line: readonly number[]): StoneType[] | n
   if (!hasRelic(query.relics, 'the-alchemical-marriage')) return null;
   const rules = sup(query);
   if (rules.innate || rules.inscriptions) return null;
-  const stones = line.map((pos) => query.board[pos]);
+  // A ghost or a reflection has no nature to bring to the wedding.
+  const stones = line.map((pos) => stoneAt(query, pos));
   if (stones.some((stone) => !stone)) return null;
   if (new Set(stones.map((stone) => intrinsicOf(stone as Stone))).size !== 3) return null;
   const shared = [...new Set(peersOf(query, line).flatMap((stone) => enhancementsOf(stone)))].filter((id) => WEDDED.includes(id));
@@ -1693,11 +1709,12 @@ function contribute(
 
   if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
   if (has('emerald')) {
-    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] == null).length;
+    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;
     if (vacant > 0) add(12 * vacant, named('emerald', `Open sides +${12 * vacant}`));
   }
   if (has('sapphire') && !context.reformed) add(25, named('sapphire', 'New line +25'));
-  if (intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
+  // A ghost or a reflection has no nature: it is no plain Stone.
+  if (!stone.spectral && intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
     add(base, `${RELIC_DEFS['the-unremarkable'].name} +${base}`);
     triggered.push('the-unremarkable');
@@ -1776,7 +1793,7 @@ function contribute(
       }
     }
     if (marks.includes('keystone')) {
-      const neighbors = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] != null).length;
+      const neighbors = (geo(query).neighbors[position] ?? []).filter((neighbor) => stoneAt(query, neighbor)).length;
       if (neighbors > 0) {
         add(20 * neighbors, `Gathering +${20 * neighbors}`);
         hits.push({ position, id: 'keystone' });
@@ -1983,7 +2000,6 @@ function flatBonuses(
   stones: Stone[],
   line: readonly number[],
   color: MillColor,
-  occupied: number,
   formed: readonly number[],
   millId: number,
   collection: readonly Stone[],
@@ -2014,7 +2030,7 @@ function flatBonuses(
       case 'indigo-seal': if (color === 'blue') amount = 20 * hand.filter(stone => stone.color === 'green').length; break;
       case 'jade-seal': if (color === 'green') amount = 20 * hand.filter(stone => stone.color === 'red').length; break;
       case 'chalk': amount = 8 * line.filter(pos => !marksAt(query, pos).length).length; break;
-      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => query.board[pos]).length; break;
+      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 35; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       // It grows with mastery, so The Great Forgetting silences it.
@@ -2050,7 +2066,7 @@ function flatBonuses(
     flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 15 * query.scoredLines.length, relic: 'architects-seal' });
   }
   if (hasRelic(query.relics, 'the-hermit')) {
-    const vacant = query.board.length - occupied;
+    const vacant = query.board.filter((_, pos) => vacantAt(query, pos)).length;
     if (vacant > 0) flats.push({ label: RELIC_DEFS['the-hermit'].name, amount: vacant * 2, relic: 'the-hermit' });
   }
   if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {

@@ -68,7 +68,7 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
@@ -3754,7 +3754,7 @@ function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y
 }
 
 /** What the device on the case is counting, in a few words. */
-function instrumentStatus(model: Model): string {
+export function instrumentStatus(model: Model): string {
   const state = model.instrument ?? emptyInstrument();
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
   if (model.instrumentId === 'carillon') {
@@ -3762,9 +3762,8 @@ function instrumentStatus(model: Model): string {
     return left === 1 ? 'one scoring action to the peal' : `${left} scoring actions to the peal`;
   }
   if (model.instrumentId === 'balance') {
-    const counts = { red: 0, blue: 0, green: 0 };
-    // The scales weigh each stone in the color it stands in, Stained Glass included.
-    for (const stone of tintBoard(model.board, model.challenge.measure?.stained ?? [])) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
+    // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
+    const counts = balanceCounts(tintBoard(model.board, model.challenge.measure?.stained ?? []));
     const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
     return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
   }
@@ -4619,6 +4618,8 @@ function figure(value: bigint | string | number, sign = '+'): string {
 
 function stoneName(stone: Stone | null | undefined): string {
   if (!stone) return 'a stone';
+  // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
+  if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
 
@@ -4666,7 +4667,7 @@ function caseMarkup(model: Model): string {
   </div>`;
 }
 
-function reckoningMarkup(record: Reckoned): string {
+export function reckoningMarkup(record: Reckoned): string {
   const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
   const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
   const rows: string[] = [];

@@ -83,11 +83,17 @@ export function emptyPulse(discovery = 0, chimes = 0): InstrumentPulse {
   return { bonus: 0, label: '', mills: [], note: '', discovery, chimes };
 }
 
-export function balanceAmount(board: readonly (Stone | null)[]): number {
+/** The stones the Balance weighs, by color. A ghost or a reflection is no stone: the scales pass over it. */
+export function balanceCounts(board: readonly (Stone | null)[]): { red: number; blue: number; green: number } {
   const counts = { red: 0, blue: 0, green: 0 };
   for (const stone of board) {
-    if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
+    if (stone && !stone.spectral && stone.color !== 'prismatic') counts[stone.color] += 1;
   }
+  return counts;
+}
+
+export function balanceAmount(board: readonly (Stone | null)[]): number {
+  const counts = balanceCounts(board);
   if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 10;
   return 0;
 }
