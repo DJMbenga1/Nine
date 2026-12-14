@@ -118,7 +118,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point, and is then used up.' },
       { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
       { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
-      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it and its point is not sealed or closed: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own, nor a Phantom\'s ghost.' },
+      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it and its point is not sealed, closed or under Dormancy: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own, nor a Phantom\'s ghost.' },
     ],
   },
   {

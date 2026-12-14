@@ -48,7 +48,10 @@ export interface ScoreChallenge {
   insulated?: readonly number[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
-  /** Points no stone may enter right now. An empty seat must be open: The Empty Seat. */
+  /**
+   * Points no stone may enter right now. An empty seat must be open: The Empty Seat. Engravings on
+   * them are inactive: Sundial.
+   */
   closed?: readonly number[];
   /** Points and connections an Affliction marks while it lasts: The Ashen Coin. */
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
@@ -494,7 +497,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       multipliers.push({ label: RELIC_DEFS['the-junction'].name, factor: 2, relic: 'the-junction' });
     }
     if (query.relics.includes('architect')) {
-      const count = line.filter(pos => marksAt(query, pos).length > 0).length;
+      const count = line.filter(pos => activeMarksAt(query, pos).length > 0).length;
       if (count >= 2) multipliers.push({ label: RELIC_DEFS['architect'].name, factor: count === 3 ? 4 : 2, relic: 'architect' });
     }
     for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
@@ -1391,6 +1394,11 @@ function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
   return query.engravings?.[position] ?? [];
 }
 
+/** The engravings that act at a point. Dormancy silences them; they stay cut into the point. */
+function activeMarksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
+  return dormantAt(query, position) ? [] : marksAt(query, position);
+}
+
 interface Spark {
   stoneId: string;
   position: number;
@@ -2024,7 +2032,13 @@ function flatBonuses(
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
         break;
       }
-      case 'sundial': if (!query.firstMillScored) amount = 12 * (query.engravings ?? []).filter(row => row.length).length; break;
+      // An engraving on a closed point, or under Dormancy, is inactive, and its point does not count.
+      case 'sundial': {
+        if (query.firstMillScored) break;
+        const closed = query.challenge?.closed ?? [];
+        amount = 12 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
+        break;
+      }
       case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;
     }
     if (amount > 0) flats.push({ label: RELIC_DEFS[relic].name, amount, relic });
@@ -2066,7 +2080,7 @@ function flatBonuses(
     if (links > 0) flats.push({ label: RELIC_DEFS['the-junction'].name, amount: 50 * links, relic: 'the-junction' });
   }
   if (hasRelic(query.relics, 'the-chisel')) {
-    const marks = line.reduce((sum, pos) => sum + marksAt(query, pos).length, 0);
+    const marks = line.reduce((sum, pos) => sum + activeMarksAt(query, pos).length, 0);
     if (marks > 0) flats.push({ label: RELIC_DEFS['the-chisel'].name, amount: 40 * marks, relic: 'the-chisel' });
   }
   if (hasRelic(query.relics, 'the-collector')) {
@@ -2549,7 +2563,7 @@ function splitRemoval(query: ScoreQuery, removed: readonly string[], burnt: Read
   for (const id of removed) {
     const position = query.board.findIndex((stone) => stone?.id === id);
     const stone = position >= 0 ? query.board[position] : null;
-    if (position >= 0 && marksAt(query, position).includes('sanctuary')) {
+    if (position >= 0 && activeMarksAt(query, position).includes('sanctuary')) {
       sanctuary[position] = true;
       spared.push(id);
       continue;
