@@ -4994,7 +4994,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 [data-motion="still"] .curate-pick:hover, [data-motion="still"] .curate-pick:focus-visible { transform: none; }
 
 /* A color rule's refusal, in ash beside the point. It never takes a click. */
-.seat.blocked { cursor: not-allowed; }
+.seat.blocked, .piece.swap-refused { cursor: not-allowed; }
 .entry-note {
   position: absolute; z-index: 6; margin: 0; padding: 3px 8px 4px; transform: translate(-50%, calc(-100% - 22px));
   font-family: var(--hand); font-size: 17px; line-height: 1.1; white-space: nowrap; pointer-events: none;

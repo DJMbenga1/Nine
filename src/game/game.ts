@@ -544,6 +544,15 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
 }
 
 export function moveTargets(state: GameState, from: number): number[] {
+  return moveReach(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
+}
+
+/**
+ * Every point the stone at `from` could move to before the color rules are read: its open neighbors
+ * (a Trickster's swaps among them), its glides, a Wormhole's other end and the passage relics' far
+ * points. `moveTargets` keeps those the color rules allow; the board explains the rest.
+ */
+export function moveReach(state: GameState, from: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
   const measure = measureOf(state);
@@ -554,19 +563,26 @@ export function moveTargets(state: GameState, from: number): number[] {
   const swaps = activeNature(state, stone, 'trickster');
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
-    !closed.has(pos) && !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)
+    !closed.has(pos) && !isSevered(measure, from, pos)
   ));
-  const far = glides(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
+  const far = glides(state, from);
   // A Wormhole joins its two points as a groove would, however far apart they are.
   const tunnel = wormholeOf(state, from);
-  if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel) && !moveEntryBlock(state, from, tunnel)) far.push(tunnel);
+  if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel)) far.push(tunnel);
   if (state.relics.includes('springboard') || state.relics.includes('revolving-door') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
     for (let pos = 0; pos < state.board.length; pos++) {
-      if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) &&
-          !isSevered(measure, from, pos) && !moveEntryBlock(state, from, pos)) far.push(pos);
+      if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) && !isSevered(measure, from, pos)) far.push(pos);
     }
   }
   return [...near, ...far.filter((pos) => !near.includes(pos))];
+}
+
+/** The points of the stone at `from`'s reach that a color rule refuses, each with the rule's reason: what the board explains. */
+export function moveRefusals(state: GameState, from: number): { pos: number; text: string }[] {
+  return moveReach(state, from).flatMap((pos) => {
+    const block = moveEntryBlock(state, from, pos);
+    return block ? [{ pos, text: block.text }] : [];
+  });
 }
 
 /** A Void glides; with The Wanderer's Staff every stone does. Silenced natures and relics do not. */

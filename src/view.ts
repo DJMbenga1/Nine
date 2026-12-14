@@ -513,8 +513,11 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
-  /** The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle. */
-  invert(): Promise<void>;
+  /**
+   * The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle, over `ms`.
+   * `done` resolves once they have settled; `finish` sets them down at once.
+   */
+  invert(ms: number): { done: Promise<void>; finish(): void };
   /**
    * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
    * draws on (the mills a Bridge joins, the line an Exchange left, the mills a Linked Mill touches).
@@ -1055,7 +1058,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       return;
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
 
@@ -1066,10 +1069,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const next = event.relatedTarget as Node | null;
       if (!next || !host.contains(next)) hideTip();
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat) {
       const next = event.relatedTarget as HTMLElement | null;
-      if (!next?.closest?.('.seat, .piece.swap-target')) hooks.hover(null);
+      if (!next?.closest?.('.seat, .piece.swap-target, .piece.swap-refused')) hooks.hover(null);
     }
   });
 
@@ -2714,6 +2717,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
       node.classList.toggle('swap-target', next.legal.includes(pos));
+      // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
+      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
@@ -3619,31 +3624,41 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * starts turned half a circle, so it shows them where they stood, lifts, turns back, and settles.
    * The turn is exact: each point's opposite is the point half a circle round the center.
    */
-  function invert(): Promise<void> {
+  function invert(ms: number): { done: Promise<void>; finish(): void } {
     inverting = true;
-    return new Promise((done) => {
+    let turn: Animation | null = null;
+    const ghosts: Animation[] = [];
+    let cut = false;
+    const done = new Promise<void>((settled) => {
       requestAnimationFrame(() => {
         inverting = false;
         const layer = root.querySelector('.pieces') as HTMLElement | null;
-        if (!layer || prefersStill()) {
-          done();
+        if (!layer || cut || ms <= 0 || prefersStill()) {
+          settled();
           return;
         }
         layer.style.transformOrigin = '50% 50%';
-        const turn = layer.animate([
+        turn = layer.animate([
           { rotate: '180deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
           { rotate: '170deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.18 },
           { rotate: '10deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.82 },
           { rotate: '0deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        ], { duration: 1150, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        ], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
         // A Phantom's ghost does not turn: it is already on its own point, so it keeps out of sight
         // while the layer turns and shows again as the stones settle.
         layer.querySelectorAll<HTMLElement>('.piece.spectral').forEach((ghost) => {
-          ghost.animate([{ opacity: 0 }, { opacity: 0, offset: 0.82 }, { opacity: getComputedStyle(ghost).opacity }], { duration: 1150 });
+          ghosts.push(ghost.animate([{ opacity: 0 }, { opacity: 0, offset: 0.82 }, { opacity: getComputedStyle(ghost).opacity }], { duration: ms }));
         });
-        turn.finished.then(() => done(), () => done());
+        turn.finished.then(() => settled(), () => settled());
       });
     });
+    // Hurried, or the Attempt left: the stones are set down where they belong, mid-turn or before it begins.
+    const finish = () => {
+      cut = true;
+      turn?.finish();
+      for (const ghost of ghosts) ghost.finish();
+    };
+    return { done, finish };
   }
 
   /** One frame of the score rolling up: only the figures and the needle move. */
