@@ -5198,10 +5198,11 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 /* The light itself: its pools take an Omen's color slowly and its reach keeps its own pace. The holes its
    mask is cut with stay black, or the shade would show through the light. */
 .look-new .case-light > circle[fill] { transition: fill 2.4s ease, opacity 2.4s ease, r 1.2s ease-out; }
-/* Only the grooves' shine is eased, for The Snapped Threads: a groove lit by play lights and goes out at
-   once, as it always has, and a line forming is traced faintly from the first. */
+/* Only the grooves' shine is eased, for The Snapped Threads, and only on a groove at rest: a groove lit by
+   play lights and goes out at once, as it always has, so a line forming is traced faintly from the first
+   and a groove reached from that trace comes on at its full strength, not slowly out of it. */
 .look-new .mill .lamp { transition: opacity 2.4s ease; }
-.look-new .mill.forming .lamp { transition: none; }
+.look-new .mill:is(.preview, .echo, .glow, .touched, .current, .sympathy, .forming, [class*="fig-"]) .lamp { transition: none; }
 /* The Short Night: the candle has burned further than it had any right to. */
 .look-new .table[data-omens~="short-measure"] .prop-candle .wax { scale: 1 calc(var(--wax, 1) * 0.8); }
 .look-new .table[data-omens~="short-measure"] .prop-candle .wick { translate: 0 calc((1 - var(--wax, 1) * 0.8) * 100px); }

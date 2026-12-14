@@ -64,8 +64,17 @@ describe('the mill lamps under the Omen table', () => {
     expect(RULES.some((rule) => rule.selectors.includes('.look-new .table[data-omens~="severance"] .mill .lamp') && value(rule.body, 'opacity') === '0.25')).toBe(true);
   });
 
-  it('traces a forming line at its own faint strength from the first', () => {
-    expect(RULES.some((rule) => rule.selectors.includes('.look-new .mill.forming .lamp') && value(rule.body, 'transition') === 'none')).toBe(true);
+  // A forming line is traced at 0.75, and the groove can be reached from that trace (previewed, scored,
+  // touched) while it lasts: neither the trace nor what follows it may ease its strength in or out.
+  it('lights a groove lit by play at its own strength from the first, a forming line or one reached from it', () => {
+    const view: string = readFileSync(new URL('../src/view.ts', import.meta.url), 'utf8');
+    const marks = [...view.matchAll(/markLines\([^,]+,\s*'([a-z-]+)'/g)].map((m) => m[1]);
+    expect(marks).toContain('forming');
+    const states = [...new Set(['preview', 'echo', 'glow', ...marks])].map((s) => `.${s}`).concat('[class*="fig-"]');
+    const instant = RULES.filter((rule) => value(rule.body, 'transition') === 'none')
+      .flatMap((rule) => rule.selectors)
+      .filter((s) => s.startsWith('.look-new .mill') && s.endsWith(' .lamp'));
+    for (const state of states) expect(instant.some((s) => s.includes(state)), state).toBe(true);
   });
 });
 
