@@ -56,6 +56,7 @@ import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
+import { egRecordPlate } from './art/engraved/plates/record';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -4996,7 +4997,9 @@ function endMarkup(model: Model): string {
   // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
   const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : ['closing-bell', 'closing-candle'];
   const corners = LOOK_NEW ? `<div class="cert-pictures" aria-hidden="true">${codexArt(pictures[0], 'cert-picture cert-left')}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
+  // The engraved edition lays the record on its plate VI.
   return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}${corners ? ' pictured' : ''}" aria-labelledby="end-title">
+    ${ENGRAVED ? `<div class="record-leaf" aria-hidden="true">${egRecordPlate(stats.victory)}</div>` : ''}
     <div class="cert-border">
       <header class="cert-head">
         ${corners}

@@ -1,0 +1,363 @@
+/*
+ * The engraved edition: the record of an Attempt as plate VI, laid out on the plate itself. See
+ * ./index.css and ./table-sheet.css, whose measure it shares.
+ *
+ * The prototype never drew the record, so its leaf (src/art/engraved/plates/record.ts) is drawn after the
+ * four plates it did: a running head over a double rule, the two pictures as numbered figures, the four
+ * headline figures in ruled boxes raised by their hatched shadows, the ledger between two rules, a fist
+ * at the first key and a note in the hand at the foot. The page's own parts lie over the leaf where
+ * `RECORD` puts them, in the plate's units (--pu).
+ *
+ * A window too narrow or too tall for the leaf to be read keeps the record as the page lays it out.
+ */
+@supports (--engraved: 1) {
+  :root.edition-engraved #app:has(.end-screen) { --plate-no: "Pl. VI."; }
+  :root.edition-engraved .record-leaf { display: none; }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.end-screen)::before { display: none; }
+    :root.edition-engraved #app:has(.end-screen)::after { content: none; }
+
+    /* ───────────── the sheet ───────────── */
+
+    :root.edition-engraved .screen.end-screen { padding: 0; min-height: 100vh; }
+    :root.edition-engraved .end-screen .certificate {
+      position: fixed;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      height: calc(300 * var(--pu));
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      animation: none;
+      color: var(--print);
+    }
+    :root.edition-engraved .record-leaf { display: block; position: absolute; inset: 0; pointer-events: none; }
+    :root.edition-engraved .record-leaf svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .end-screen .cert-border {
+      position: static;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      text-align: left;
+    }
+
+    /* The head: the running head and the title above, the reason and the line under it, set from y 78. */
+    :root.edition-engraved .end-screen .cert-head,
+    :root.edition-engraved .end-screen .certificate.pictured .cert-head {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(78 * var(--pu));
+      width: calc(268 * var(--pu));
+      padding: 0;
+    }
+    :root.edition-engraved .end-screen .cert-head .cert-eyebrow {
+      position: absolute;
+      left: 0;
+      top: calc(-39.62 * var(--pu));
+      margin: 0;
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .cert-title {
+      position: absolute;
+      left: 0;
+      top: calc(-11.94 * var(--pu));
+      margin: 0;
+      font: 400 calc(22 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      white-space: nowrap;
+      color: var(--print);
+      text-shadow: none;
+    }
+    :root.edition-engraved .end-screen .cert-why {
+      max-width: none;
+      margin: 0;
+      font: 400 calc(6.6 * var(--pu)) / calc(8.4 * var(--pu)) var(--f-gar);
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .cert-line {
+      max-width: none;
+      margin: calc(1 * var(--pu)) 0 0;
+      font: italic 400 calc(6.4 * var(--pu)) / calc(8.2 * var(--pu)) var(--f-gar);
+      color: var(--print);
+    }
+    /* The two pictures, each in its figure. */
+    :root.edition-engraved .end-screen .cert-picture {
+      position: absolute;
+      top: calc(-15.25 * var(--pu));
+      width: calc(62 * var(--pu));
+      height: calc(46.5 * var(--pu));
+      filter: none;
+    }
+    :root.edition-engraved .end-screen .cert-left { left: calc(284 * var(--pu)); right: auto; }
+    :root.edition-engraved .end-screen .cert-right { left: calc(356 * var(--pu)); right: auto; }
+
+    /* The board and device, as the right of the running head. */
+    :root.edition-engraved .end-screen .record-pair {
+      position: absolute;
+      right: calc(30 * var(--pu));
+      top: calc(38.38 * var(--pu));
+      margin: 0;
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-pair span {
+      margin: 0 calc(1.4 * var(--pu));
+      font: italic 400 calc(5.8 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      color: var(--print);
+    }
+
+    /* ───────────── the four figures ───────────── */
+
+    :root.edition-engraved .end-screen .record-figures {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(124 * var(--pu));
+      width: calc(420 * var(--pu));
+      height: calc(44 * var(--pu));
+      display: grid;
+      grid-template-columns: repeat(4, calc(96 * var(--pu)));
+      column-gap: calc(12 * var(--pu));
+      gap: 0 calc(12 * var(--pu));
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    :root.edition-engraved .end-screen .record-figures > div {
+      position: relative;
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    :root.edition-engraved .end-screen .record-figures span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(10.65 * var(--pu));
+      font: 400 calc(5 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
+      text-align: center;
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-figures strong {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(29.16 * var(--pu));
+      font: 500 calc(19 * var(--pu)) / 0 var(--f-bod);
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    /* Past the Ninth, the numeral is set smaller and the words go under it. */
+    :root.edition-engraved .end-screen .record-figures strong:has(small) {
+      top: calc(26.2 * var(--pu));
+      font-size: calc(16 * var(--pu));
+    }
+    :root.edition-engraved .end-screen .record-figures strong small {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(9.6 * var(--pu));
+      display: block;
+      margin: 0;
+      font: italic 400 calc(4.8 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--print);
+    }
+
+    /* ───────────── the ledger, the notes, the relics ───────────── */
+
+    :root.edition-engraved .end-screen .record-ledger {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(178 * var(--pu));
+      width: calc(420 * var(--pu));
+      height: calc(28 * var(--pu));
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0;
+      margin: 0;
+    }
+    :root.edition-engraved .end-screen .record-ledger div {
+      flex: 1 1 0;
+      margin: calc(3.5 * var(--pu)) 0;
+      padding: 0;
+      text-align: center;
+    }
+    :root.edition-engraved .end-screen .record-ledger div + div { border-left: calc(0.3 * var(--pu)) solid var(--print); }
+    :root.edition-engraved .end-screen .record-ledger dt {
+      margin-top: calc(1.6 * var(--pu));
+      font: 400 calc(4.6 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-ledger dd {
+      margin: calc(2.2 * var(--pu)) 0 0;
+      font: 500 calc(8.4 * var(--pu)) / 1 var(--f-bod);
+      color: var(--print);
+    }
+
+    :root.edition-engraved .end-screen .record-notes {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(209 * var(--pu));
+      width: calc(420 * var(--pu));
+      height: calc(16 * var(--pu));
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0 calc(12 * var(--pu));
+      margin: 0;
+    }
+    :root.edition-engraved .end-screen .record-note {
+      display: flex;
+      align-items: center;
+      gap: calc(2.4 * var(--pu));
+      margin: 0;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-note p { display: block; margin: 0; white-space: nowrap; }
+    :root.edition-engraved .end-screen .record-note span {
+      display: inline;
+      margin-right: calc(1.6 * var(--pu));
+      font: 400 calc(4.6 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-note b {
+      font: 400 calc(7.2 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.2 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-note.cert-resonance b { font: 500 calc(8.4 * var(--pu)) / 1 var(--f-bod); color: var(--rubric); }
+    :root.edition-engraved .end-screen .record-note i {
+      display: inline;
+      margin-left: calc(1.4 * var(--pu));
+      font: 400 calc(6.6 * var(--pu)) / 1 var(--f-hand);
+      color: var(--hand-ink);
+    }
+    :root.edition-engraved .end-screen .record-omen .omen-sign { padding: 0; background: none; box-shadow: none; }
+    :root.edition-engraved .end-screen .record-note > svg,
+    :root.edition-engraved .end-screen .record-note > .disc-sign,
+    :root.edition-engraved .end-screen .record-stone .stone-art { width: calc(12 * var(--pu)); height: calc(12 * var(--pu)); flex: none; }
+
+    :root.edition-engraved .end-screen .record-relics {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      top: calc(232 * var(--pu));
+      width: calc(206 * var(--pu));
+      margin: 0;
+      text-align: left;
+    }
+    :root.edition-engraved .end-screen .record-relics .cert-eyebrow.small {
+      margin: 0 0 calc(2.4 * var(--pu));
+      font: 400 calc(4.6 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.5 * var(--pu));
+      color: var(--rubric);
+    }
+    :root.edition-engraved .end-screen .relic-row {
+      --medal: calc(11 * var(--pu));
+      justify-content: flex-start;
+      gap: calc(2.2 * var(--pu));
+    }
+    :root.edition-engraved .end-screen .relic-row:has(.medal:nth-child(31)) { --medal: calc(8.4 * var(--pu)); gap: calc(1.6 * var(--pu)); }
+    :root.edition-engraved .end-screen .record-relics .fine { font: italic 400 calc(5.4 * var(--pu)) / 1 var(--f-fell); color: var(--print); }
+
+    /* ───────────── the keys and the seed ───────────── */
+
+    :root.edition-engraved .end-screen .menu.record-keys {
+      position: absolute;
+      left: calc(248 * var(--pu));
+      top: calc(256 * var(--pu));
+      width: calc(202 * var(--pu));
+      height: calc(18 * var(--pu));
+      display: flex;
+      gap: calc(8 * var(--pu));
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .end-screen .record-keys .key {
+      position: relative;
+      flex: 0 0 calc(90 * var(--pu));
+      width: calc(90 * var(--pu));
+      height: calc(18 * var(--pu));
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(5.8 * var(--pu)) / calc(18.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .end-screen .record-keys .key:first-child { flex-basis: calc(104 * var(--pu)); width: calc(104 * var(--pu)); }
+    /* A playtest's third key stands over the other two. */
+    :root.edition-engraved .end-screen .record-keys .key:nth-child(3) {
+      position: absolute;
+      left: calc(112 * var(--pu));
+      top: calc(-22 * var(--pu));
+      height: calc(16 * var(--pu));
+      font-size: calc(5 * var(--pu));
+      line-height: calc(16.84 * var(--pu));
+    }
+    :root.edition-engraved .end-screen .record-keys .key.gilt,
+    :root.edition-engraved .end-screen .record-keys .key:hover,
+    :root.edition-engraved .end-screen .record-keys .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .end-screen .record-keys .key:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .end-screen .record-keys .key::before,
+    :root.edition-engraved .end-screen .record-keys .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .end-screen .record-keys .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .end-screen .record-keys .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .end-screen .record-keys .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+
+    :root.edition-engraved .end-screen .record-seed,
+    :root.edition-engraved .end-screen .certificate.pictured .record-seed {
+      position: absolute;
+      left: auto;
+      right: calc(30 * var(--pu));
+      top: calc(284.65 * var(--pu));
+      bottom: auto;
+      margin: 0;
+      font: italic 400 calc(5 * var(--pu)) / 0 var(--f-fell);
+      color: var(--print);
+    }
+  }
+}
