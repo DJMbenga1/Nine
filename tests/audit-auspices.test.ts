@@ -72,6 +72,18 @@ describe('a Current falls only where a slide can wake it (K42)', () => {
     expect(auspices).toHaveLength(3);
   });
 
+  it('turns a Current to a Lamp only when no arrangement lets it fall as a Current', () => {
+    // Measures V and VII plan two Currents. An earlier sign once took the one point left for the
+    // second, which fell as a Lamp, though another arrangement holds both.
+    for (const [seed, round] of [[49, 5], [58, 7]]) {
+      const { geometry, measure, auspices } = draw('ascetic', seed, round);
+      const currents = auspices.filter((auspice) => auspice.kind === 'current');
+      expect(currents, `ascetic ${seed} M${round}: ${JSON.stringify(auspices)}`).toHaveLength(2);
+      for (const auspice of currents) expect(slideSource(geometry, measure, auspice.pos)).toBe(true);
+      expect(auspices).toHaveLength(planned(round));
+    }
+  });
+
   it('a point whose only neighbors lie on its only line never takes a Current, but the Measure keeps its count', () => {
     // On the fractured board, points 1 and 21 touch only the two ends of their one line.
     const fractured = boardOf('fractured');
@@ -253,6 +265,36 @@ describe('every planned Auspice falls when the board has room (K48)', () => {
     expect(at(3, 5)).toEqual([{ pos: 10, kind: 'tide' }, { pos: 19, kind: 'tide' }, { pos: 22, kind: 'seed' }]);
     expect(at(4, 9)).toEqual([{ pos: 3, kind: 'current' }, { pos: 7, kind: 'tide' }, { pos: 13, kind: 'tide' }]);
     expect(at(5, 12)).toEqual([{ pos: 4, kind: 'lamp' }, { pos: 12, kind: 'purse' }, { pos: 15, kind: 'lamp' }]);
+  });
+});
+
+describe('an engraved point takes a sign only when the board leaves nowhere else (K51)', () => {
+  const engraved = (geometry: BoardGeometry, points: readonly number[]): EngravingId[][] =>
+    geometry.points.map((_, pos) => (points.includes(pos) ? ['empowered'] : []));
+
+  it('keeps off engraved points when another arrangement holds every sign', () => {
+    // An earlier sign once took the plain point a later one needed and sent it onto an engraving.
+    const cases: [BoardId, number, number, number[]][] = [['classic', 186, 9, [1, 8, 18]], ['ascetic', 57, 5, [5, 12]]];
+    for (const [board, seed, round, points] of cases) {
+      const { auspices } = draw(board, seed, round, engraved(boardOf(board), points));
+      expect(auspices.filter((auspice) => points.includes(auspice.pos)), `${board} ${seed} M${round}: ${JSON.stringify(auspices)}`).toEqual([]);
+      expect(auspices).toHaveLength(planned(round));
+    }
+  });
+
+  it('on every board, a sign on an engraved point is one the plain points could not hold', () => {
+    const avoidable: string[] = [];
+    const kinds = (auspices: readonly Auspice[]) => auspices.map((auspice) => auspice.kind).sort().join();
+    for (const { board, seed, round, geometry, measure } of samples) {
+      const points = [0, 1, 2, 3].map((i) => (seed * 13 + i * 7) % geometry.points.length);
+      const rules = suppressionFor(measure);
+      const input = { seed, round, geometry, measure, engravings: engraved(geometry, points), fixed: rules.fixed, division: rules.division };
+      const auspices = drawAuspices(input);
+      if (!auspices.some((auspice) => points.includes(auspice.pos))) continue;
+      const elsewhere = drawAuspices({ ...input, occupied: points });
+      if (elsewhere.length >= auspices.length && kinds(elsewhere) === kinds(auspices)) avoidable.push(`${board} ${seed} M${round}`);
+    }
+    expect(avoidable).toEqual([]);
   });
 });
 

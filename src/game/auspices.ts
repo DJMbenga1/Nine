@@ -8,7 +8,7 @@ import type { Auspice, AuspiceKind, EngravingId, MeasureChallenge, OrdinaryColor
  * Where the Auspices fall. Each Measure draws its own from the seed, on a stream of its own, and
  * reads nothing but the Measure's challenge, the engravings on the board and the stones standing
  * there as it opens (The Living Board's). The shuffle never moves them, and a restarted Measure
- * finds them where they were.
+ * finds them where they were, unless an engraving was cut in it (The Self-Cutting Burin).
  */
 export const AUSPICE_STREAM = 0x6a5f1;
 
@@ -96,10 +96,16 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   rng = order.rng;
   // Engraved points are used only when the board leaves nowhere else.
   const candidates = [...order.items.filter((pos) => quiet(pos) && plain(pos)), ...order.items.filter((pos) => quiet(pos) && !plain(pos))];
+  // What a point can hold, whatever else is chosen: read once, as the search asks again and again.
+  const holds = new Map<string, boolean>();
   const fits = (pos: number, kind: AuspiceKind, chosen: readonly Auspice[]) => {
-    if (kind === 'confluence' ? !crossing(pos) : usableLines(pos) < 1) return false;
-    if (kind === 'current' && !slideIn(pos)) return false;
-    return !(geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => chosen.some((auspice) => auspice.pos === p)));
+    const key = `${kind}${pos}`;
+    let can = holds.get(key);
+    if (can === undefined) {
+      can = (kind === 'confluence' ? crossing(pos) : usableLines(pos) >= 1) && (kind !== 'current' || slideIn(pos));
+      holds.set(key, can);
+    }
+    return can && !(geometry.millsAt[pos] ?? []).some((id) => geometry.mills[id].some((p) => chosen.some((auspice) => auspice.pos === p)));
   };
   // The rare one first, so it finds a crossing before the plain ones fill the board.
   const sequence = plan.map((kind, index) => ({ kind, index })).sort((a, b) => Number(b.kind === 'confluence') - Number(a.kind === 'confluence'));
@@ -111,9 +117,12 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
     : step === (engraved.size ? 1 : 0) && affected.size
       ? [...candidates.filter(pos => plain(pos) && nearMark(pos)), ...candidates]
       : candidates)]);
-  // A Confluence that finds no crossing, or a Current no slide in, where the rest can still fall,
-  // becomes a Lamp.
-  const tries = (kind: AuspiceKind): AuspiceKind[] => (kind === 'confluence' || kind === 'current' ? [kind, 'lamp'] : [kind]);
+  // A Confluence that finds no crossing, or a Current no slide in, becomes a Lamp; an engraved point
+  // takes a sign. Each only when no arrangement without it lets every planned sign fall, so an earlier
+  // sign never turns a later one or pushes it onto an engraved point.
+  let lenient = false;
+  let unplain = false;
+  const tries = (kind: AuspiceKind): AuspiceKind[] => (lenient && (kind === 'confluence' || kind === 'current') ? [kind, 'lamp'] : [kind]);
   // Each sign takes the first point in its order that still lets every later one fall; an early
   // choice gives way rather than crowd out the rest. Only when the board cannot hold them all does
   // the Measure show fewer, as many as it can.
@@ -123,6 +132,7 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
     if (step === sequence.length || chosen.length + sequence.length - step <= best.length) return;
     for (const kind of tries(sequence[step].kind)) {
       for (const pos of pools[step]) {
+        if (!unplain && !plain(pos)) continue;
         if (!fits(pos, kind, chosen)) continue;
         search(step + 1, [...chosen, { pos, kind }]);
         if (best.length === sequence.length) return;
@@ -130,7 +140,18 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
     }
     search(step + 1, chosen);
   };
-  search(0, []);
+  // Every planned kind on plain points, then on any point, then with the Lamps in their place. A
+  // pass that could change nothing (no engraved point to add, no sign to turn) is skipped.
+  const engravedFree = candidates.some((pos) => !plain(pos));
+  const turnable = sequence.some(({ kind }) => kind === 'confluence' || kind === 'current');
+  for (const [turn, anywhere] of [[false, false], [false, true], [true, false], [true, true]] as const) {
+    if ((turn && !turnable) || (anywhere && !engravedFree)) continue;
+    lenient = turn;
+    unplain = anywhere;
+    best = [];
+    search(0, []);
+    if (best.length === sequence.length) break;
+  }
   return [...best].sort((a, b) => a.pos - b.pos);
 }
 
