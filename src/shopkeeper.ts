@@ -509,6 +509,11 @@ export function createVoice(random: () => number = Math.random, memory = 5): Voi
     }
     let index = bag.length - 1;
     while (index > 0 && recent.includes(bag[index])) index--;
+    // A pool no larger than the memory refills with every line still remembered: take the one said
+    // longest ago, never the line just said.
+    if (recent.includes(bag[index])) {
+      for (let i = 1; i < bag.length; i++) if (recent.lastIndexOf(bag[i]) < recent.lastIndexOf(bag[index])) index = i;
+    }
     const [chosen] = bag.splice(index, 1);
     recent.push(chosen);
     if (recent.length > memory) recent.shift();
