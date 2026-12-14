@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
-import { answeringRelics, createRun, discardStone, placeStone, previewPlace } from '../src/game/game';
+import { answeringRelics, createRun, discardStone, grantRelic, moveStone, moveTargets, placeStone, placementTargets, previewPlace } from '../src/game/game';
 import { pointsOf, reckon, totalOf, type GrowthBeat } from '../src/reckoning';
 import { toBig } from '../src/game/points';
 import type { ActionResult, Color, GameState, InstrumentId, RelicId, Stone } from '../src/game/types';
@@ -114,6 +114,41 @@ describe('K227: the rack rings the relics that answer an action with more action
     });
     expect(ok(placeStone(keptTakes, 0, 2)).accompanied).toBe(true);
     expect(foretold(keptTakes, 0, 2)).toContain('the-accompanist');
+  });
+});
+
+describe('K227: the foretelling is pure', () => {
+  it('resolving every move on a copy leaves the state and its seed untouched, so play is identical with or without it', () => {
+    const relics: RelicId[] = ['blue-moon', 'the-cartographer', 'backstage', 'understudy', 'threefold-pact', 'the-accompanist', 'apprentice', 'historian', 'pilgrim', 'compound-interest'];
+    const runs: [number, InstrumentId][] = [[3, 'prism'], [41, 'automaton'], [977, 'reckoner']];
+    for (const [seed, instrument] of runs) {
+      const start = relics.reduce((state, id) => grantRelic(state, id), createRun(seed, { board: 'classic', instrument }));
+      let looked = start;
+      let blind = start;
+      for (let turn = 0; turn < 10 && looked.phase === 'playing'; turn++) {
+        const before = JSON.stringify(looked);
+        let best: { index: number; pos: number; points: number } | null = null;
+        for (let index = 0; index < looked.hand.length; index++) {
+          for (const pos of placementTargets(looked, index)) {
+            answeringRelics(looked, placeStone(looked, index, pos));
+            const points = previewPlace(looked, index, pos)?.points ?? 0;
+            if (!best || points > best.points) best = { index, pos, points };
+          }
+        }
+        for (let from = 0; from < looked.board.length; from++) {
+          if (!looked.board[from]) continue;
+          for (const to of moveTargets(looked, from)) answeringRelics(looked, moveStone(looked, from, to));
+        }
+        // The rack's reading changed nothing, the seed's position included.
+        expect(JSON.stringify(looked)).toBe(before);
+        if (!best) break;
+        const a = ok(placeStone(looked, best.index, best.pos));
+        const b = ok(placeStone(blind, best.index, best.pos));
+        expect(JSON.stringify(a.state)).toBe(JSON.stringify(b.state));
+        looked = a.state;
+        blind = b.state;
+      }
+    }
   });
 });
 

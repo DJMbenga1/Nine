@@ -3471,16 +3471,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let pinHost: HTMLElement | null = null;
   /**
    * Just above the medallion, over the rack, and above any tag already pinned there so none covers
-   * another; at the board's foot when the medallion is scrolled out of sight.
+   * another; at the board's foot, stacked the same way, when the medallion is out of sight: scrolled
+   * away in the rack, or below the window where a narrow table stacks the rack under the board.
    */
   function pin(relic: RelicId, text: string, life = 1800) {
     const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
     const m = medal?.getBoundingClientRect();
     const rack = medal?.closest('.medals')?.getBoundingClientRect();
-    if (!m?.width || !rack || m.top < rack.top - 1 || m.bottom > rack.bottom + 1) {
-      floatAt(50, 99, text, 'growth', life);
-      return;
-    }
+    const seen = m && m.width && rack && m.top >= rack.top - 1 && m.bottom <= rack.bottom + 1 && m.bottom > 0 && m.top < window.innerHeight ? m : null;
+    const face = seen ? null : root.querySelector('.floats')?.getBoundingClientRect();
+    const foot = face?.width ? face : null;
+    // With no board to stand at either, by the medallion after all, brought inside the window.
+    const by = seen ?? (!foot && m?.width ? m : null);
+    if (!by && !foot) return;
     if (!pinHost || !pinHost.isConnected) {
       pinHost = document.createElement('div');
       pinHost.className = 'pins';
@@ -3493,8 +3496,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pinHost.appendChild(el);
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const x = m.left + m.width / 2;
-    let y = m.top - h / 2 - 2;
+    // Kept inside the window, so a medallion at its edge never clips its own tag.
+    const inside = (value: number, half: number, size: number) => Math.min(Math.max(value, half + 2), size - half - 2);
+    const x = inside(by ? by.left + by.width / 2 : foot!.left + foot!.width / 2, w / 2, window.innerWidth);
+    let y = inside(by ? by.top - h / 2 - 2 : foot!.top + foot!.height * 0.99, h / 2, window.innerHeight);
     for (const other of pinHost.querySelectorAll<HTMLElement>('.float')) {
       if (other === el) continue;
       const ox = parseFloat(other.style.left);
@@ -3503,7 +3508,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (Math.abs(ox - x) < (w + other.offsetWidth) / 2 && Math.abs(oy - y) < gap) y = oy - gap - 4;
     }
     el.style.left = `${x.toFixed(1)}px`;
-    el.style.top = `${Math.max(h / 2, y).toFixed(1)}px`;
+    el.style.top = `${Math.max(h / 2 + 2, y).toFixed(1)}px`;
     window.setTimeout(() => el.remove(), life);
   }
 
