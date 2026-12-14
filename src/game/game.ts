@@ -1156,7 +1156,9 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   if (price == null) return fail(state, 'not-ready');
   if (state.money < price) return fail(state, 'funds');
   const shop = cloneShop(state.shop);
-  shop.mastery[offerIndex] = { ...offer, sold: true };
+  // The sold card is drawn from the level it was bought at, not the one the purchase raises it to.
+  const at = { level: state.mastery[offer.id], tier: progressOf(state).breakthroughs[offer.id] };
+  shop.mastery[offerIndex] = { ...offer, sold: true, at };
   shop.visit = { ...visitOf(shop), studied: true };
   const paid = pay(state, price);
   const bought: GameState = {
