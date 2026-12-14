@@ -57,9 +57,9 @@ describe('The Procession and tenure', () => {
     expect(state.memory.tenure[5]).toBe(4);
     const { part } = parts(state);
     expect(part('f').position).toBe(5);
-    expect(part('f').notes.join('|')).not.toContain('Foundation');
-    expect(part('r13').notes).toContain('Foundation +24');
-    expect(part('r21').notes).toContain('Foundation +24');
+    expect(part('f').notes.join('|')).not.toContain('Temple Step');
+    expect(part('r13').notes).toContain('The Temple Step +24');
+    expect(part('r21').notes).toContain('The Temple Step +24');
   });
 
   it('gives the follower no Anchor for the leader\'s stay', () => {
@@ -80,8 +80,8 @@ describe('The Procession and tenure', () => {
     const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary' }, {});
     const { result, part } = parts(state, 4);
     expect(result.state.board[4]?.spectral).toBe(true);
-    expect(part('ghost-f-4').notes.join('|')).not.toContain('Foundation');
-    expect(part('f').notes.join('|')).not.toContain('Foundation');
+    expect(part('ghost-f-4').notes.join('|')).not.toContain('Temple Step');
+    expect(part('f').notes.join('|')).not.toContain('Temple Step');
     expect(result.state.memory.tenure[4]).toBe(1);
     const slide = moveStone(state, 4, 3);
     expect(slide.ok).toBe(true);
