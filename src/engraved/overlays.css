@@ -1,3 +1,33 @@
 /* The engraved edition: the overlays. See ./index.css. */
 @supports (--engraved: 1) {
+  /*
+   * What opens over a plate is a loose leaf laid on it, as the bag opened is (./reveal-sheet.css): the
+   * trays (the bag, a stone to choose, an engraving to cut) and the pause. A heavy rule with a fine one
+   * inside it, and a shadow cut in hatching to the lower right, under the leaf.
+   */
+  :root.edition-engraved .overlay .tray,
+  :root.edition-engraved .overlay .page.single.pause-page {
+    position: relative;
+    background: var(--mark);
+    border: 1.5px solid var(--print);
+    box-shadow: inset 0 0 0 4px var(--mark), inset 0 0 0 4.75px var(--print);
+    transform: none;
+  }
+  :root.edition-engraved .overlay .tray::after,
+  :root.edition-engraved .overlay .page.single.pause-page::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    right: -8px;
+    bottom: -8px;
+    z-index: -1;
+    background: var(--eg-hatch);
+    background-size: 5px 5px;
+    clip-path: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  /* The pause has no margin to rule. */
+  :root.edition-engraved .overlay .page.single.pause-page::before { content: none; }
 }
