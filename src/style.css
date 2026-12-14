@@ -3442,6 +3442,14 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .awake .instrument-art .beam { animation: beam-swing 1.1s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes beam-idle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @keyframes beam-swing { 0% { transform: rotate(-12deg); } 40% { transform: rotate(9deg); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+/* The balance's pans turn back against the beam about their hooks, so they hang plumb: these are the
+   exact negatives of the beam's own motions, at the same times. */
+.instrument-art .pan { animation: pan-idle 6s steps(3) infinite; }
+.awake .instrument-art .pan { animation: pan-swing 1.1s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pan-idle { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(-2deg); } }
+@keyframes pan-swing { 0% { transform: rotate(12deg); } 40% { transform: rotate(-9deg); } 70% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+/* A device drawn small in the Codex leaves out its finest work. */
+.c-art .device-object .fine { display: none; }
 .instrument-art .gear { animation: turn 12s steps(24) infinite; }
 .instrument-art .gear.heart { animation-duration: 20s; }
 .instrument-art .wind-key { animation: key-wind 5s steps(5) infinite; }

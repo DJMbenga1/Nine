@@ -1,4 +1,6 @@
 import type { InstrumentId } from '../game/types';
+import { LOOK_NEW } from '../look';
+import { deviceArt, hasDevice } from './devices';
 import { ENAMEL, INK } from './palette';
 import { hash, hatch, nextId, polygon, rand, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
@@ -210,5 +212,6 @@ function reckoner(k: Kit): string {
 const DRAW: Record<InstrumentId, (k: Kit) => string> = { astrolabe, carillon, balance, automaton, prism, reckoner };
 
 export function instrumentArt(id: InstrumentId, seed = 0, className = 'instrument-art'): string {
+  if (LOOK_NEW && hasDevice(id)) return deviceArt(id, className);
   return `<svg class="${className} inst-${id}" viewBox="0 0 100 100" aria-hidden="true" stroke-linejoin="round">${DRAW[id](kit(hash(`inst${id}`) + seed))}</svg>`;
 }
