@@ -340,7 +340,11 @@ export function reckon(result: ActionResult): Beat[] {
         base: BigInt(award.base ?? award.points),
         breakthrough: award.breakthrough ?? 1,
         mastery: levelOf(award.id),
-        relics: score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone'] : [],
+        // Crown of Rings multiplies a Perfect Ring's award and nothing else: it lights with the ring.
+        relics: [
+          ...(score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone' as const] : []),
+          ...(award.id === 'perfect-ring' && score.relics.includes('crown-of-rings') ? ['crown-of-rings' as const] : []),
+        ],
       });
     }
 
@@ -528,6 +532,15 @@ function discardBeats(result: ActionResult): Beat[] {
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;
+}
+
+/**
+ * The level a formation's practice now counts toward: the one after the level it holds once the
+ * action has resolved. A relic's grant comes after the practice and keeps it, so a Bridge The Keystone
+ * raised from I to II counts its practice toward III.
+ */
+export function practiceToward(beat: MasteryBeat, gain: PracticeGain): number {
+  return beat.granted.reduce((level, grant) => (grant.id === gain.id ? Math.max(level, grant.to) : level), gain.to) + 1;
 }
 
 /** The last action that scored, kept for the reckoning sheet. */
