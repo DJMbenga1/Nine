@@ -2601,6 +2601,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .den-purse { flex: 1 1 auto; justify-content: flex-start; }
   .den-purse span { display: none; }
   .till-keys { flex: 1 1 100%; justify-content: space-between; gap: 12px; }
+  /* A free restock (Shopkeeper's Favor) reads 'Free', wider than a fee: on a narrow phone the Start key then takes a row of its own rather than run off the screen. */
+  .till-keys:has(.restock-fee.free) { flex-wrap: wrap; }
   .till .key.lever { flex: 1 1 auto; }
 }
 

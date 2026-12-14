@@ -5535,7 +5535,7 @@ export function restockMarkup(model: Model): string {
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   const art = model.workshop === 'automaton' ? crankArt() : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, ${figure}${short ? `, ${short}` : ''}">
-      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">${cost === 0 ? 'Free' : `$${cost}`}</b>
+      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
     </button>`;
 }
 

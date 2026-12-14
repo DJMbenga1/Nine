@@ -71,7 +71,7 @@ describe("K232: the free restock under Shopkeeper's Favor reads Free, as every o
   it('reads Free on the key and in its label, then the fee once the free one is used', () => {
     let state = workshop(createPlaylog(), ['shopkeepers-favor']);
     const free = restockMarkup(modelOf(state));
-    expect(free).toContain('<b class="restock-fee">Free</b>');
+    expect(free).toContain('<b class="restock-fee free">Free</b>');
     expect(free).toContain('aria-label="Restock the stand, free"');
     expect(free).not.toContain('$0');
 
@@ -84,5 +84,14 @@ describe("K232: the free restock under Shopkeeper's Favor reads Free, as every o
     const paid = restockMarkup(modelOf(state));
     expect(paid).toContain(`<b class="restock-fee">$${fee}</b>`);
     expect(paid).toContain(`aria-label="Restock the stand, $${fee}"`);
+  });
+
+  it('lets the Start key take a row of its own on a phone while the wider Free stands beside it', async () => {
+    // 'Free' is some 17px wider than a fee: on a 360-375px phone the Lab's Start key ran off the screen.
+    // The stylesheet as written: Vitest hands a stylesheet import over empty, and the project carries no Node types.
+    const { readFileSync } = await import('node:fs' as string);
+    const css: string = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    const phone = css.slice(css.indexOf('@media (max-width: 560px)'));
+    expect(phone.slice(0, phone.indexOf('\n}'))).toMatch(/\.till-keys:has\(\.restock-fee\.free\) \{ flex-wrap: wrap; \}/);
   });
 });
