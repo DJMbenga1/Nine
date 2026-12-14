@@ -296,7 +296,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     effect: 'Nearly a third of the board begins closed: some points are sealed for the Measure, and others carry Seals that open when their conditions are met.',
     affects: ['The board'],
     observation: 'I have copied the markings as faithfully as I am able. The Hermetic books say the soul must give something back at each of the seven spheres before it reaches the Eighth and the Ninth. These are the seals of what I had not given back.',
-    motif: 'Nine elaborate interlocking seals.',
+    motif: 'A diagram of the heavens as a dome, with a ladder up through the seven spheres. Beside each broken seal hangs a piece of clothing given back, and at the top, in a nightshirt, the climber pushes at the two seals still shut.',
     rules: {},
     board: { kind: 'ninth-seal', fraction: 0.25 },
   }),
@@ -317,7 +317,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     effect: 'Every multiplier on a single stone counts as ×1: from natures, inscriptions, engravings and relics alike. Flat bonuses and multipliers on the whole mill are not affected.',
     affects: ['Stone multipliers'],
     observation: 'My best stones shone no brighter than the rest. I had loved them more than the work, and the light came back to them slowly.',
-    motif: 'Overlapping dark celestial disks.',
+    motif: 'A jeweler\'s bench at sunset, the sun in the window covered by two dark disks. Four stones of very different sizes cast exactly the same long shadow, and through the loupe the best of them is a pebble.',
     rules: { eclipse: true },
   }),
   dissonance: omen({
