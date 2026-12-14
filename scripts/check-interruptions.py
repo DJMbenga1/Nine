@@ -79,9 +79,12 @@ def check(page):
     page.locator("#dbg-target").evaluate("el => el.value = '0'")
     click("debug-target")
     page.wait_for_timeout(1000)  # Let the Workshop transition finish before hovering.
-    die = page.locator('[data-act="buy-ware"][data-kind="stone"]').first
+    # The stand has one buy key, for the ware picked out; on arrival that is the first one affordable.
+    inscription = page.locator('[data-act="pick-ware"][data-kind="stone"]')
+    assert inscription.count(), "no inscription on the stand"
     for action in ("cancel-pick", "choose-stone"):
-        die.evaluate("el => el.click()")
+        inscription.first.evaluate("el => el.click()")
+        page.locator('#ware-detail [data-act="buy-ware"][data-kind="stone"]').first.evaluate("el => el.click()")
         page.locator('#overlay [data-act="choose-stone"]').first.hover()
         assert tip.is_visible()
         if action == "choose-stone":

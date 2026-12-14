@@ -48,7 +48,10 @@ export interface ScoreChallenge {
   insulated?: readonly number[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
-  /** Points no stone may enter right now. An empty seat must be open: The Empty Seat. */
+  /**
+   * Points no stone may enter right now. An empty seat must be open: The Empty Seat. Engravings on
+   * them are inactive: Sundial.
+   */
   closed?: readonly number[];
   /** Points and connections an Affliction marks while it lasts: The Ashen Coin. */
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
@@ -250,6 +253,21 @@ function dormantAt(query: ScoreQuery, position: number): boolean {
 }
 
 /**
+ * The stone standing on a point. A Phantom's ghost or a Looking Glass's reflection forms mills and
+ * scores, but it is no stone: it has no nature, and what counts stones passes over it.
+ */
+function stoneAt(query: ScoreQuery, position: number): Stone | null {
+  const stone = query.board[position];
+  return stone && !stone.spectral ? stone : null;
+}
+
+/** An empty point. A reflection leaves its glass point empty, and a stone may still be placed there; a ghost holds its point. */
+function vacantAt(query: ScoreQuery, position: number): boolean {
+  const stone = query.board[position];
+  return !stone || !!stone.reflection;
+}
+
+/**
  * A line's stones as the rest of the mill reads them. A dormant stone still stands there, with its
  * color, nature and identity, but shows no inscription: Dormancy silences what is cut into it.
  */
@@ -416,7 +434,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // straight mills beside it count only one another.
   const together = eligible.filter((id) => !isCrooked(geometry, id));
   const double = together.length >= 2;
-  const occupied = query.board.reduce((count, stone) => count + (stone ? 1 : 0), 0);
+  const occupied = query.board.filter((_, pos) => stoneAt(query, pos)).length;
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];
   const rubyMap = new Map<string, number>();
@@ -473,10 +491,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       encore, wed, sandal: sandalSpent,
     });
     const peers = peersOf(query, line);
-    const flats = flatBonuses(query, peers, line, color, occupied, formed, millId, collection);
+    const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
+    if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = dim(astrolabe.bonus.get(millId) ?? 0);
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
     if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
@@ -494,7 +513,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       multipliers.push({ label: RELIC_DEFS['the-junction'].name, factor: 2, relic: 'the-junction' });
     }
     if (query.relics.includes('architect')) {
-      const count = line.filter(pos => marksAt(query, pos).length > 0).length;
+      const count = line.filter(pos => activeMarksAt(query, pos).length > 0).length;
       if (count >= 2) multipliers.push({ label: RELIC_DEFS['architect'].name, factor: count === 3 ? 4 : 2, relic: 'architect' });
     }
     for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
@@ -653,7 +672,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
 
   const bonuses: FlatBonus[] = [];
   const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
-  const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks);
+  const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed);
   if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
     const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
     if (colors.size >= 2) {
@@ -692,7 +711,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     });
     for (const id of [entry.stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
   }
-  // Only an Ember that burns out may be rekindled: one taken in or shattered is simply gone.
+  // Only an Ember that would burn out may be rekindled: one taken in or shattered is simply gone.
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt);
@@ -731,8 +750,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       const ember = query.board.find(stone => stone?.id === id);
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
       const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
-      if (!mill) continue;
-      const peers = geometry.mills[mill.millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
+      // An Ember that burns out only by The Returning Note scored in the line the note returned to.
+      const millId = mill ? mill.millId : returning?.stoneId === id ? resonance[0].millId : null;
+      if (millId == null) continue;
+      const peers = geometry.mills[millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
       peers.forEach((stone, i) => share(stone, Math.floor((ember.baseValue + (i === 0 ? 1 : 0)) / 2), 'furnace'));
     }
   }
@@ -841,7 +862,8 @@ function marriageOf(query: ScoreQuery, line: readonly number[]): StoneType[] | n
   if (!hasRelic(query.relics, 'the-alchemical-marriage')) return null;
   const rules = sup(query);
   if (rules.innate || rules.inscriptions) return null;
-  const stones = line.map((pos) => query.board[pos]);
+  // A ghost or a reflection has no nature to bring to the wedding.
+  const stones = line.map((pos) => stoneAt(query, pos));
   if (stones.some((stone) => !stone)) return null;
   if (new Set(stones.map((stone) => intrinsicOf(stone as Stone))).size !== 3) return null;
   const shared = [...new Set(peersOf(query, line).flatMap((stone) => enhancementsOf(stone)))].filter((id) => WEDDED.includes(id));
@@ -1391,6 +1413,11 @@ function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
   return query.engravings?.[position] ?? [];
 }
 
+/** The engravings that act at a point. Dormancy silences them; they stay cut into the point. */
+function activeMarksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
+  return dormantAt(query, position) ? [] : marksAt(query, position);
+}
+
 interface Spark {
   stoneId: string;
   position: number;
@@ -1412,6 +1439,8 @@ interface MillActivation {
   eclipses: string[];
   /** Stones carrying Unstable that scored directly in this line, with their points: each shatters. */
   unstable: { stoneId: string; position: number }[];
+  /** The Worn Sandal: the points its stones carried here, added to the line as a flat. */
+  sandal: number;
 }
 
 /** Scores an Ember adds after its own. */
@@ -1461,6 +1490,7 @@ function activateMill(
   const moons: string[] = [];
   const eclipses: string[] = [];
   const unstable: { stoneId: string; position: number }[] = [];
+  let sandal = 0;
   const triggered = new Set<RelicId>();
   const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
   const copies = hasRelic(query.relics, 'the-last-word') ? 2 : 1;
@@ -1495,12 +1525,15 @@ function activateMill(
     const previous = act.index > 0 ? readable(act.index - 1) : null;
     const next = act.index + 1 < ordered.length ? readable(act.index + 1) : null;
     const resolved = abilityOf(query, current.stone, previous, next, hall);
-    const scorer = resolved.copied
+    // The Mirror relics work on a Mirror whether or not its ability is silenced: they are not the ability.
+    const scorer = intrinsicOf(current.stone) === 'mirror'
       ? mirrorScorer(query, current.stone, previous, next, triggered)
       : current.stone;
+    const lent = scorer.baseValue !== current.stone.baseValue;
     const direct = contribute(query, scorer, current.position, peers, {
       ability: resolved.ability,
       copied: resolved.copied,
+      lent,
       engravings: !act.retrigger,
       double,
       reformed,
@@ -1519,6 +1552,7 @@ function activateMill(
     }, hits);
     parts.push(direct.part);
     money.push(...direct.money);
+    sandal += direct.sandal;
     for (const id of direct.relics) triggered.add(id);
     addGain(growth, current.stone.id, direct.growth);
     addGain(innate, current.stone.id, direct.innate);
@@ -1533,6 +1567,7 @@ function activateMill(
       const again = contribute(query, scorer, current.position, peers, {
         ability: resolved.ability,
         copied: resolved.copied,
+        lent,
         engravings: false,
         double,
         reformed,
@@ -1587,10 +1622,13 @@ function activateMill(
     }
   }
 
-  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable };
+  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable, sandal };
 }
 
-/** A Mirror can borrow from plain neighbors too. Never mutate the collection or copy another Mirror. */
+/**
+ * A Mirror can borrow from plain neighbors too. Never mutate the collection or copy another Mirror.
+ * The Pale Stone takes a neighbor's ability, not its base value or inscriptions, so it still lends those.
+ */
 function mirrorScorer(
   query: ScoreQuery, mirror: Stone, previous: Stone | null, next: Stone | null, triggered: Set<RelicId>,
 ): Stone {
@@ -1598,8 +1636,7 @@ function mirrorScorer(
   const glass = hasRelic(query.relics, 'looking-glass');
   if (!hall && !glass) return mirror;
   const rules = sup(query);
-  const neighbors = [previous, next].filter((s): s is Stone =>
-    !!s && intrinsicOf(s) !== 'mirror' && intrinsicOf(s) !== rules.pale);
+  const neighbors = [previous, next].filter((s): s is Stone => !!s && intrinsicOf(s) !== 'mirror');
   let scorer = mirror;
   if (glass && rules.base == null) {
     const best = Math.max(mirror.baseValue + 20, ...neighbors.map(s => s.baseValue));
@@ -1624,6 +1661,8 @@ function addGain(map: Map<string, number>, id: string, amount: number): void {
 interface Contribution {
   ability: IntrinsicId | null;
   copied: boolean;
+  /** Dee's Black Mirror gave this Mirror the base value it scores with. */
+  lent?: boolean;
   engravings: boolean;
   double: boolean;
   reformed: boolean;
@@ -1650,11 +1689,15 @@ function contribute(
   stones: readonly Stone[],
   context: Contribution,
   hits: EngravingHit[],
-): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number; relics: RelicId[] } {
+): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number; sandal: number; relics: RelicId[] } {
   const rules = sup(query);
   const base = baseOf(query, stone);
   let exact = BigInt(base);
-  const notes: string[] = [rules.base != null && base !== stone.baseValue ? `Base ${base} (${OMEN_DEFS['alchemists-folly'].name})` : `Base ${base}`];
+  const notes: string[] = [
+    rules.base != null && base !== stone.baseValue ? `Base ${base} (${OMEN_DEFS['alchemists-folly'].name})`
+      : context.lent ? `Base ${base} (${RELIC_DEFS['looking-glass'].name})`
+      : `Base ${base}`,
+  ];
   const triggered: RelicId[] = [];
   if (!context.retrigger && intrinsicOf(stone) !== 'stone') {
     if (rules.innate) notes.push(`Nature inactive (${OMEN_DEFS['black-sun'].name})`);
@@ -1681,23 +1724,27 @@ function contribute(
     exact += BigInt(amount);
     notes.push(note);
   };
-  const scale = (factor: number, note: string) => {
-    if (factor === 1) return;
+  // Whether the multiplier applied: under The Long Shadow it counts as ×1, and a relic it came from has done nothing.
+  const scale = (factor: number, note: string): boolean => {
+    if (factor === 1) return false;
     if (rules.eclipse) {
-      notes.push(`${note.replace(/×\d+$/, '×1')} (${OMEN_DEFS.eclipse.name})`);
-      return;
+      // The factor may sit before a borrowed inscription's source: 'Onyx ×3 (The Chymical Wedding)'.
+      notes.push(`${note.replace(/×\d+/, '×1')} (${OMEN_DEFS.eclipse.name})`);
+      return false;
     }
     exact *= BigInt(factor);
     notes.push(note);
+    return true;
   };
 
   if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
   if (has('emerald')) {
-    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] == null).length;
+    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;
     if (vacant > 0) add(12 * vacant, named('emerald', `Open sides +${12 * vacant}`));
   }
   if (has('sapphire') && !context.reformed) add(25, named('sapphire', 'New line +25'));
-  if (intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
+  // A ghost or a reflection has no nature: it is no plain Stone.
+  if (!stone.spectral && intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
     add(base, `${RELIC_DEFS['the-unremarkable'].name} +${base}`);
     triggered.push('the-unremarkable');
@@ -1722,16 +1769,17 @@ function contribute(
     if (others > 0) add(20 * others, named('opal', `Opal +${20 * others}`));
   }
   if (stay > 0 && hasRelic(query.relics, 'ancient-foundation')) {
-    add(6 * stay, `Foundation +${6 * stay}`);
+    add(6 * stay, `${RELIC_DEFS['ancient-foundation'].name} +${6 * stay}`);
     triggered.push('ancient-foundation');
   }
-  // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill.
+  // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill. They
+  // are the mill's to add, beside its other flats, so nothing that multiplies the stone touches them.
+  let sandal = 0;
   if (!context.retrigger && context.sandal && !context.sandal.has(stone.id) && hasRelic(query.relics, 'the-worn-sandal')) {
     const carried = query.sandal?.[stone.id] ?? 0;
     if (carried > 0) {
       context.sandal.add(stone.id);
-      add(carried, `Sandal +${carried}`);
-      triggered.push('the-worn-sandal');
+      sandal = carried;
     }
   }
 
@@ -1776,7 +1824,7 @@ function contribute(
       }
     }
     if (marks.includes('keystone')) {
-      const neighbors = (geo(query).neighbors[position] ?? []).filter((neighbor) => query.board[neighbor] != null).length;
+      const neighbors = (geo(query).neighbors[position] ?? []).filter((neighbor) => stoneAt(query, neighbor)).length;
       if (neighbors > 0) {
         add(20 * neighbors, `Gathering +${20 * neighbors}`);
         hits.push({ position, id: 'keystone' });
@@ -1795,16 +1843,13 @@ function contribute(
   if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'));
   if (has('unstable')) scale(UNSTABLE_FACTOR, `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`);
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
-    scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`);
-    triggered.push('the-single-cut');
+    if (scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`)) triggered.push('the-single-cut');
   }
   if (context.prodigies.has(stone.id) && hasRelic(query.relics, 'the-prodigy')) {
-    scale(3, `${RELIC_DEFS['the-prodigy'].name} ×3`);
-    triggered.push('the-prodigy');
+    if (scale(3, `${RELIC_DEFS['the-prodigy'].name} ×3`)) triggered.push('the-prodigy');
   }
   if (ownColor(query, position, stone) === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
-    scale(3, `${RELIC_DEFS['the-colorless-crown'].name} ×3`);
-    triggered.push('the-colorless-crown');
+    if (scale(3, `${RELIC_DEFS['the-colorless-crown'].name} ×3`)) triggered.push('the-colorless-crown');
   }
   if (context.engravings && marks.includes('royal')) {
     scale(2, 'Royal ×2');
@@ -1852,6 +1897,7 @@ function contribute(
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
       : 0,
     infusion,
+    sandal,
   };
 }
 
@@ -1983,7 +2029,6 @@ function flatBonuses(
   stones: Stone[],
   line: readonly number[],
   color: MillColor,
-  occupied: number,
   formed: readonly number[],
   millId: number,
   collection: readonly Stone[],
@@ -2014,7 +2059,7 @@ function flatBonuses(
       case 'indigo-seal': if (color === 'blue') amount = 20 * hand.filter(stone => stone.color === 'green').length; break;
       case 'jade-seal': if (color === 'green') amount = 20 * hand.filter(stone => stone.color === 'red').length; break;
       case 'chalk': amount = 8 * line.filter(pos => !marksAt(query, pos).length).length; break;
-      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => query.board[pos]).length; break;
+      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 35; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       // It grows with mastery, so The Great Forgetting silences it.
@@ -2024,7 +2069,13 @@ function flatBonuses(
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
         break;
       }
-      case 'sundial': if (!query.firstMillScored) amount = 12 * (query.engravings ?? []).filter(row => row.length).length; break;
+      // An engraving on a closed point, or under Dormancy, is inactive, and its point does not count.
+      case 'sundial': {
+        if (query.firstMillScored) break;
+        const closed = query.challenge?.closed ?? [];
+        amount = 12 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
+        break;
+      }
       case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;
     }
     if (amount > 0) flats.push({ label: RELIC_DEFS[relic].name, amount, relic });
@@ -2050,7 +2101,7 @@ function flatBonuses(
     flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 15 * query.scoredLines.length, relic: 'architects-seal' });
   }
   if (hasRelic(query.relics, 'the-hermit')) {
-    const vacant = query.board.length - occupied;
+    const vacant = query.board.filter((_, pos) => vacantAt(query, pos)).length;
     if (vacant > 0) flats.push({ label: RELIC_DEFS['the-hermit'].name, amount: vacant * 2, relic: 'the-hermit' });
   }
   if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {
@@ -2066,7 +2117,7 @@ function flatBonuses(
     if (links > 0) flats.push({ label: RELIC_DEFS['the-junction'].name, amount: 50 * links, relic: 'the-junction' });
   }
   if (hasRelic(query.relics, 'the-chisel')) {
-    const marks = line.reduce((sum, pos) => sum + marksAt(query, pos).length, 0);
+    const marks = line.reduce((sum, pos) => sum + activeMarksAt(query, pos).length, 0);
     if (marks > 0) flats.push({ label: RELIC_DEFS['the-chisel'].name, amount: 40 * marks, relic: 'the-chisel' });
   }
   if (hasRelic(query.relics, 'the-collector')) {
@@ -2140,8 +2191,9 @@ function multiplierList(
   if (solitary && hasRelic(query.relics, 'isolation')) multipliers.push({ label: RELIC_DEFS['isolation'].name, factor: 2, relic: 'isolation' });
   if (reformed && hasRelic(query.relics, 'the-second-draft')) {
     const previousCast = query.cast?.[lineCastIndex(query, line)] ?? '';
-    const current = stones.map((stone) => stone.id).sort().join(',');
-    if (previousCast && previousCast !== current) multipliers.push({ label: RELIC_DEFS['the-second-draft'].name, factor: 3, relic: 'the-second-draft' });
+    // A stone that did not stand there last time: an empty seat with two of the old stones has none.
+    const before = new Set(previousCast.split(','));
+    if (previousCast && stones.some((stone) => !before.has(stone.id))) multipliers.push({ label: RELIC_DEFS['the-second-draft'].name, factor: 3, relic: 'the-second-draft' });
   }
   const innate = stones.map((stone) => intrinsicOf(stone));
   if (hasRelic(query.relics, 'the-menagerie') && new Set(innate).size === 3 && !innate.includes('stone')) {
@@ -2190,6 +2242,10 @@ function resolveResonance(
   // The Painted Span: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size : 0;
+  // A line that stood before may score again directly when an event names it. Having scored once in
+  // this action, it receives no resonance as well; the pulse still passes through it.
+  const direct = new Set(mills.map((mill) => mill.millId));
+  const receivers = new Set([...previous].filter((id) => !direct.has(id)));
   const recipients = new Map<number, ResonanceAward>();
   for (const source of mills) {
     // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
@@ -2197,7 +2253,7 @@ function resolveResonance(
     const pulse = sourcePulse(source, echo, crown);
     if (pulse == null || pulse <= 0n) continue;
     const retention = globalRetention(query, source.formation) + bridge;
-    const reached = propagate(query, source.millId, pulse, retention, formed, previous, geometry);
+    const reached = propagate(query, source.millId, pulse, retention, formed, receivers, geometry);
     if (reached.length > 0 && crown) relics.add('harmonic-crown');
     if (reached.length > 0 && bridge > 0) relics.add('chromatic-bridge');
     for (const award of reached) {
@@ -2368,40 +2424,46 @@ function transmit(
   geometry: BoardGeometry,
 ): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean; thread: boolean } {
   const insulated = query.challenge?.insulated ?? [];
-  const junction = sharedPoints(query, from, to, geometry).find((pos) => !insulated.includes(pos));
+  const junctions = sharedPoints(query, from, to, geometry).filter((pos) => !insulated.includes(pos)).sort((a, b) => a - b);
   // A hop along The Invisible Thread has no junction: no engraving or stone stands between the mills.
-  const thread = junction == null;
-  const position = junction ?? geometry.mills[to].find((pos) => query.board[pos]) ?? geometry.mills[to][0];
-  if (thread) {
+  if (junctions.length === 0) {
     const waning = sup(query).waning;
     return {
       points: (incoming * BigInt(retention)) / (waning ? 200n : 100n),
       retention: waning ? Math.floor(retention / 2) : retention,
-      position,
+      position: geometry.mills[to].find((pos) => query.board[pos]) ?? geometry.mills[to][0],
       conductor: false,
       seal: false,
       amethyst: false,
       thread: true,
     };
   }
-  const marks = marksAt(query, position);
-  const conductor = !dormantAt(query, position) && marks.includes('conductor');
-  const seal = !dormantAt(query, position) && marks.includes('amplifying-seal');
-  const stone = query.board[position];
-  const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
-  let used = retention + (conductor ? 30 : 0) + (amethyst ? 30 : 0);
-  // The Waning Moon halves retention after every bonus to it, Rosenkreutz's Lamp included. Flat additions stay.
-  const waning = sup(query).waning;
-  const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
-  return {
-    points: retained + (seal ? 60n : 0n),
-    retention: waning ? Math.floor(used / 2) : used,
-    position,
-    conductor,
-    seal,
-    amethyst,
-    thread: false,
-  };
+  // Two crooked lines may share two points. The pulse crosses at the one that carries it furthest, the
+  // lower point when both carry it alike, so it does not matter which of the two lines sends it.
+  let best: ReturnType<typeof transmit> | null = null;
+  for (const position of junctions) {
+    const marks = marksAt(query, position);
+    const conductor = !dormantAt(query, position) && marks.includes('conductor');
+    const seal = !dormantAt(query, position) && marks.includes('amplifying-seal');
+    const stone = query.board[position];
+    const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
+    const used = retention + (conductor ? 30 : 0) + (amethyst ? 30 : 0);
+    // The Waning Moon halves retention after every bonus to it, Rosenkreutz's Lamp included. Flat additions stay.
+    const waning = sup(query).waning;
+    const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
+    const points = retained + (seal ? 60n : 0n);
+    if (best && points <= best.points) continue;
+    best = {
+      points,
+      retention: waning ? Math.floor(used / 2) : used,
+      position,
+      conductor,
+      seal,
+      amethyst,
+      thread: false,
+    };
+  }
+  return best!;
 }
 
 function aftershockValue(query: ScoreQuery, resonance: readonly ResonanceAward[]): bigint {
@@ -2425,6 +2487,7 @@ function returningNote(
   rubyMap: Map<string, number>,
   innateMap: Map<string, number>,
   sparks: Spark[],
+  removed: string[],
 ): StonePart | null {
   if (!hasRelic(query.relics, 'the-returning-note') || resonance.length === 0 || sup(query).retriggers) return null;
   const host = resonance[0];
@@ -2444,14 +2507,18 @@ function returningNote(
   const previous = readable(index - 1);
   const next = readable(index + 1);
   const resolved = abilityOf(query, chosen.stone, previous, next, hasRelic(query.relics, 'hall-of-mirrors'));
-  const scorer = resolved.copied ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
+  const scorer = intrinsicOf(chosen.stone) === 'mirror' ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
+  const lent = scorer.baseValue !== chosen.stone.baseValue;
   const color = host.color;
+  // The line the note returns to has scored this Measure or not, as it would in a mill of its own.
+  const reformed = query.scoredLines.includes(host.millId);
   const played = contribute(query, scorer, chosen.position, stones, {
     ability: resolved.ability,
     copied: resolved.copied,
+    lent,
     engravings: false,
     double: false,
-    reformed: false,
+    reformed,
     formed,
     voids: stones.filter((stone) => intrinsicOf(stone) === 'void').length,
     retrigger: true,
@@ -2473,32 +2540,40 @@ function returningNote(
   addGain(innateMap, chosen.stone.id, played.innate);
   sparks.push({ stoneId: chosen.stone.id, position: chosen.position });
   if (resolved.ability === 'ember') {
-    const again = contribute(query, scorer, chosen.position, stones, {
-      ability: resolved.ability,
-      copied: resolved.copied,
-      engravings: false,
-      double: false,
-      reformed: false,
-      formed,
-      voids: stones.filter((stone) => intrinsicOf(stone) === 'void').length,
-      retrigger: true,
-      source: 'direct',
-      lethal: false,
-      millId: host.millId,
-      color,
-      formation: 'simple',
-      alone: false,
-      prodigies: prodigyIds(query),
-    }, []);
-    again.part.notes.unshift('Ember again');
-    const both = pack(toBig(bonuses[bonuses.length - 1].exact) + 5n * toBig(again.part.exact));
-    bonuses[bonuses.length - 1] = { ...bonuses[bonuses.length - 1], amount: both.n, exact: both.exact };
-    for (const id of again.relics) relics.add(id);
-    money.push(...again.money);
-    addGain(rubyMap, chosen.stone.id, again.growth);
-    addGain(innateMap, chosen.stone.id, again.innate);
-    sparks.push({ stoneId: chosen.stone.id, position: chosen.position });
-    return { ...played.part, amount: played.part.amount + again.part.amount, exact: pack(toBig(played.part.exact ?? played.part.amount) + toBig(again.part.exact ?? again.part.amount)).exact, notes: [...played.part.notes, ...again.part.notes] };
+    // An Ember burns three times in all, here as in a mill, and then burns out.
+    let part = played.part;
+    for (let burn = 0; burn < EMBER_AGAIN; burn++) {
+      const again = contribute(query, scorer, chosen.position, stones, {
+        ability: resolved.ability,
+        copied: resolved.copied,
+        lent,
+        engravings: false,
+        double: false,
+        reformed,
+        formed,
+        voids: stones.filter((stone) => intrinsicOf(stone) === 'void').length,
+        retrigger: true,
+        source: 'direct',
+        lethal: false,
+        millId: host.millId,
+        color,
+        formation: 'simple',
+        alone: false,
+        prodigies: prodigyIds(query),
+      }, []);
+      again.part.notes.unshift('Ember again');
+      const both = pack(toBig(bonuses[bonuses.length - 1].exact) + 5n * toBig(again.part.exact));
+      bonuses[bonuses.length - 1] = { ...bonuses[bonuses.length - 1], amount: both.n, exact: both.exact };
+      for (const id of again.relics) relics.add(id);
+      money.push(...again.money);
+      addGain(rubyMap, chosen.stone.id, again.growth);
+      addGain(innateMap, chosen.stone.id, again.innate);
+      sparks.push({ stoneId: chosen.stone.id, position: chosen.position });
+      const sum = pack(toBig(part.exact ?? part.amount) + toBig(again.part.exact ?? again.part.amount));
+      part = { ...part, amount: sum.n, exact: sum.exact, notes: [...part.notes, ...again.part.notes] };
+    }
+    if (!removed.includes(chosen.stone.id)) removed.push(chosen.stone.id);
+    return part;
   }
   return played.part;
 }
@@ -2549,7 +2624,7 @@ function splitRemoval(query: ScoreQuery, removed: readonly string[], burnt: Read
   for (const id of removed) {
     const position = query.board.findIndex((stone) => stone?.id === id);
     const stone = position >= 0 ? query.board[position] : null;
-    if (position >= 0 && marksAt(query, position).includes('sanctuary')) {
+    if (position >= 0 && activeMarksAt(query, position).includes('sanctuary')) {
       sanctuary[position] = true;
       spared.push(id);
       continue;

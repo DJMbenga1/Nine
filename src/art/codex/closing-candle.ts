@@ -131,13 +131,13 @@ function moth(r: Rand): string {
   return out;
 }
 
-/** The three stones of the last mill, stacked and put by: a red, a blue, a green. */
+/** The three stones of the last mill, stacked and put by: three reds, as a mill is one color. */
 function stones(r: Rand): string {
   let out = '';
   const rx = 12.4;
   const ry = 3.6;
   const h = 3.4;
-  const stack: [number, number, string][] = [[137, 106.4, PIGMENT.verdigris], [138.4, 102.6 - 0.4, PIGMENT.lapis], [136.6, 98.8 - 0.8, PIGMENT.oxblood]];
+  const stack: [number, number, string][] = [[137, 106.4, PIGMENT.oxblood], [138.4, 102.6 - 0.4, PIGMENT.oxblood], [136.6, 98.8 - 0.8, PIGMENT.oxblood]];
   for (const [x, y, color] of stack) {
     const top = y - h;
     const body = [...arcPts(x, top, rx, ry, 180, 360, 8), ...arcPts(x, y, rx, ry, 0, 180, 8)];

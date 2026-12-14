@@ -12,7 +12,7 @@ The rules live in `src/game/mastery.ts`, and the numbers in `src/game/defs.ts` (
 - **Several formations in one action.** Each distinct formation earns 1 practice. A Double Mill earns 1 for the Double, however many lines it closed. Spectrum, Equilibrium and Perfect Ring each earn 1 every time they are awarded. Two Perfect Rings awarded at once earn 2.
 - **What earns nothing.** Resonance and relic retriggers earn no practice: they are not completions. A formation an Omen or Affliction prevents is never completed, so it earns nothing.
 - **Kept apart.** Lifetime completions (`practised` levels × threshold + `practice`) are recorded separately from levels bought (`studied`) and levels granted by relics (`granted`). A study never adds completions.
-- **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost.
+- **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost. Besides these, `restartRound` takes back the Measure's score, its counts (mills, formations, largest action), what The Reckoner learned in it and what the Workshop read of it (`forgetPending`). Its money, the base value its stones gained and its relics' growth (`relicGrowth`) remain, as Last Rites' text says, and its once-a-Measure limits start fresh (`beginRound`).
 
 ## Values
 

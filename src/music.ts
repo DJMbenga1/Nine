@@ -3,10 +3,10 @@ import { existingContext } from './audio';
 /**
  * The music: a recorded piece for each place, in public/music, made by scripts/music. The study has a nocturne
  * for piano and cello. The table has a minimal, meditative piece for handpan and light hand drums, and a Measure
- * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck, so a
- * scoring action never clashes with them. The Workshop is a room more than a piece: candles and the creak of
- * the shop, with a few notes from the market now and then; a lost Attempt the waltz as a lament, on a worn music
- * box and a cello.
+ * under an Omen its darker twin in B minor; both keep to the five notes the Crescendo's strings pluck over their
+ * bass, so a scoring action never clashes with them. The Workshop is a room more than a piece: candles and the
+ * creak of the shop, with a few notes from the market now and then; a lost Attempt the waltz as a lament, on a
+ * worn music box and a cello.
  *
  * Each piece is a loop. Its body (loopStart to loopEnd) repeats, and the file goes on past loopEnd with the
  * body's tail: the last notes' ring and the room. Every pass plays to the end of the file, so that tail sounds
@@ -175,6 +175,8 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
   /** Pieces left and dying away. */
   const leaving: Piece[] = [];
   let loading: MusicScene | null = null;
+  /** A piece that could not be loaded (missing or undecodable): not tried again until it is next wanted. */
+  let failed: MusicScene | null = null;
   let master: GainNode | null = null;
   let dip: GainNode | null = null;
   let timer = 0;
@@ -421,11 +423,13 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       for (const p of [...leaving]) if (p.quiet > by) fadeOut(p, track.cut);
       hush = Math.min(hush, by);
     }
-    if (loading === wanted) return;
+    // Every touch of the page asks again: a piece that failed is not fetched and decoded on each one.
+    if (loading === wanted || failed === wanted) return;
     const scene = wanted;
     loading = scene;
     void load(ctx, track).then((buffers) => {
       if (loading === scene) loading = null;
+      if (!buffers && wanted === scene) failed = scene;
       if (!buffers || wanted !== scene || !audible() || current?.scene === scene) return;
       if (current) leave(current, Math.min(current.track.leave, track.cut ?? Infinity));
       const from = track.resume || paused === scene ? leftAt.get(scene) ?? track.loopStart : track.loopStart;
@@ -444,6 +448,8 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       if (next === wanted) return;
       // Leaving a piece by moving on (not by turning sound off) forgets that it was paused.
       if (paused && paused !== next) paused = null;
+      // A piece that failed to load is tried again on the next visit.
+      failed = null;
       wanted = next;
       sync();
     },

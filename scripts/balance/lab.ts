@@ -9,9 +9,11 @@
  * Bundled by scripts/balance/run.mjs; the same file runs as the main thread and as each worker.
  */
 // The scripts are not part of the type-checked project (no Node types are installed); esbuild bundles them as they are.
+// tests/audit-tooling.test.ts still checks them, and sim/, against the game's own types.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
 import { grantRelic, restartRound } from '../../src/game/game';
@@ -271,11 +273,13 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     startingNatures: base.startingNatures.map((row) => ({ ...row })),
     clearReward: { ...base.clearReward },
     relicPrices: { ...base.relicPrices },
-    // Spelled out even for a preset with the standard odds: the worker lays this over the default preset,
-    // whose own odds would otherwise stand in.
+    // Every optional field is spelled out, even for a preset that leaves it out: the worker lays this over
+    // the default preset, whose own odds, opening redraw and quiet keepsakes would otherwise stand in.
     relicOdds: base.relicOdds
       ? { first: { ...base.relicOdds.first }, ninth: { ...base.relicOdds.ninth } }
       : { first: standardOdds(), ninth: standardOdds() },
+    openingRedraw: base.openingRedraw ?? false,
+    quietKeepsakes: [...(base.quietKeepsakes ?? [])],
   };
   for (const set of sets) {
     const [key, value] = set.split('=');
@@ -777,7 +781,9 @@ export function report(summary: Summary): string {
   const lines: string[] = [];
   const balance = summary.balance;
   lines.push(`Balance: ${balance.label}`);
-  lines.push(`  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'}`);
+  lines.push(
+    `  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'} · opening redraw ${balance.openingRedraw ? 'on' : 'off'} · quiet keepsakes ${balance.quietKeepsakes?.length ?? 0}`,
+  );
   lines.push(
     `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}${balance.relicOdds ? ` · offered ${oddsText(balance.relicOdds.first)}${oddsText(balance.relicOdds.ninth) === oddsText(balance.relicOdds.first) ? '' : ` → ${oddsText(balance.relicOdds.ninth)} by the Ninth`}` : ''}`,
   );
@@ -937,7 +943,8 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
   return summary;
 }
 
-if (isMainThread) {
+// Run only as the program itself (scripts/balance/run.mjs runs the bundle), not when a test imports buildBalance.
+if (isMainThread && process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const entry = process.argv[1];
   try {
     const options = parse(process.argv.slice(2));

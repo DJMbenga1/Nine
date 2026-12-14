@@ -19,6 +19,15 @@ import type { Touch } from './shopkeeper';
 
 type Play = (kind: StudyToy) => void;
 
+/**
+ * Whether something is still answering its last press: a motion set going by script, on it or on any part
+ * of it, still running. The room's own CSS loops (the flames licking, the crocodile swaying) never end,
+ * and do not count.
+ */
+export function moving(animations: readonly Animation[]): boolean {
+  return animations.some((a) => a.playState === 'running' && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition));
+}
+
 /** What each thing in the room is to him, for what he says when he sees you handle it. */
 export const TOUCH_OF: Readonly<Record<string, Touch>> = {
   book: 'book', stack: 'book', lectern: 'paper', scrolls: 'paper', note: 'paper', chest: 'drawer', drawer: 'drawer',
@@ -67,7 +76,10 @@ export function wireLab(den: HTMLElement, play: Play, touched: (thing: Touch) =>
   if (!svg || !fx) return;
   const still = motionStill;
   const later = (fn: () => void, ms: number) => window.setTimeout(() => { if (svg.isConnected) fn(); }, ms);
-  const busy = (el: Element) => el.getAnimations().some((a) => a.playState === 'running');
+  // Many things move a part of themselves (the clock its hands, the eye jar its eye), so the whole thing
+  // is asked. A candle is asked only of itself: a breath on its flame is meant to follow quickly on the
+  // last, and three quick ones gutter it.
+  const busy = (el: SVGGElement) => moving(el.getAnimations({ subtree: el.dataset.toy !== 'candle' }));
   const move = (el: Element | null, frames: Keyframe[], duration: number, origin?: string) => {
     if (!el || still()) return;
     if (origin) (el as SVGElement).style.transformOrigin = origin;
@@ -378,7 +390,8 @@ export function wireOddities(den: HTMLElement, play: Play, touched: (thing: Touc
     if (!svg || !den.contains(svg)) return;
     const id = svg.dataset.oddity ?? '';
     const moves = svg.querySelector<SVGGElement>('.moves');
-    if (moves && !motionStill() && moves.getAnimations().some((a) => a.playState === 'running')) return;
+    // The whole thing is asked, as the cloud moves its rain and its puff rather than itself.
+    if (moves && !motionStill() && moving(svg.getAnimations({ subtree: true }))) return;
     play(SOUND[id] ?? 'shelve');
     if (moves && !motionStill()) {
       if (id === 'cloud') {

@@ -40,7 +40,7 @@ Phase 1 played the shipped build (commit 9d92acd) with scripted practitioners. T
 
 ### Auspices: a reason to place here and not there (§4)
 
-Each Measure lays two or three **Auspices** on empty points: small gilt signs, drawn from the seed alone.
+Each Measure lays two or three **Auspices** on empty points: small gilt signs, drawn from the seed, the first of them steered by the engravings (see below).
 
 - Each acts **once**, on the first action that completes an eligible line through it. Then it fades.
 - None falls on a point an Affliction touches, and no two share a line.
@@ -49,7 +49,7 @@ Each Measure lays two or three **Auspices** on empty points: small gilt signs, d
 |---|---|---|
 | Tide | a line through it completes | +1 action |
 | Lamp | same | that line ×2 |
-| Purse | same | +$3 |
+| Windfall (id `purse`) | same | +$3 |
 | Seed | same | the stone on it +15 base, for good |
 | Current | a stone **slid** onto it completes a line | that line ×3 |
 | Confluence (rare) | **two** of its lines complete in one action | each ×3 |

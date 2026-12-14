@@ -43,8 +43,10 @@ export interface PlateDef {
   /** The engraving, in IMG coordinates on the 200 × 262 leaf. */
   draw: (r: Rand, accent: string) => string;
   accent: Pigment;
-  /** Drawn over the border and the margin, unclipped: something that will not stay in the picture. */
+  /** Drawn over the border and the margin, unclipped: something that will not stay in the picture. It is printed with the picture. */
   over?: (r: Rand, accent: string) => string;
+  /** Added afterward in pencil, over the border and the margin, unclipped: an arrow, a tally. It goes in with the margin note, last. */
+  pencil?: (r: Rand, accent: string) => string;
   /** Where the margin note sits, if the plate has one, and how it is written. */
   note?: { x?: number; y?: number; rotate?: number; anchor?: 'start' | 'middle' | 'end'; size?: number };
 }
@@ -121,7 +123,8 @@ export function leaf(def: PlateDef, plateNo: number, note: string | undefined, l
   const paper = rand(hash(`leaf-${plateNo}`) + seed * 7919);
   const skew = (paper() - 0.5) * 0.5;
   const picture = def.draw(r, accent);
-  const over = def.over ? def.over(r, accent) : '';
+  const over = def.over ? `<g class="plate-over">${def.over(r, accent)}</g>` : '';
+  const pencil = def.pencil ? `<g class="plate-pencil">${def.pencil(r, accent)}</g>` : '';
   const no = `Pl. ${numeral(plateNo)}.`;
   const n = def.note ?? {};
   const noteMark = note ? marginNote(note, n.x ?? IMG.x + 2, n.y ?? IMG_B + 15, rand(plateNo * 13 + 5), { rotate: n.rotate, anchor: n.anchor, size: n.size }) : '';
@@ -135,7 +138,7 @@ ${foxing(paper)}
 <g class="picture" clip-path="url(#§img)" color="${PRINT}">${picture}</g>
 <rect x="${IMG.x}" y="${IMG.y}" width="${IMG.w}" height="${IMG.h}" fill="none" stroke="${PRINT}" stroke-width="0.85"/>
 <text x="${IMG_R}" y="${IMG.y - 4.6}" text-anchor="end" font-family="IM Fell English, serif" font-style="italic" font-size="6.6" fill="${PRINT}">${no}</text>
-${over}
+${over}${pencil}
 </g>
 ${noteMark}
 </svg>`;

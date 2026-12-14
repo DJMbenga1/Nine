@@ -669,7 +669,8 @@ export interface TransmuteOffer {
 export interface LivingBoard {
   /** The Measure that left them. */
   round: number;
-  options: { millId: number; positions: number[]; stoneIds: string[]; last: string }[];
+  /** Each mill that may be kept. `color` is the color it stood in, as the scorer read it. */
+  options: { millId: number; positions: number[]; stoneIds: string[]; last: string; color?: MillColor }[];
   /** Index into options, or null to keep none. */
   chosen: number | null;
 }
@@ -716,6 +717,8 @@ export interface ShopStoneOffer {
 export interface ShopRelicOffer {
   id: RelicId;
   sold: boolean;
+  /** An extra relic set apart for The Appraiser, not earned by an Omen. */
+  appraiser?: true;
 }
 
 export interface ShopEngravingOffer {
@@ -733,6 +736,11 @@ export interface ShopMasteryOffer {
   id: FormationId;
   sold: boolean;
   type?: StudyKind;
+  /**
+   * Once sold, the formation's mastery and breakthroughs as they stood when it was bought, so the card
+   * left on the stand still shows what was bought rather than the level the purchase raised it to.
+   */
+  at?: { level: number; tier: number };
 }
 
 export interface ShopServiceOffer {
@@ -792,7 +800,10 @@ export interface Shop {
    * them all again. Shops built before bays existed have none and show every list instead.
    */
   bays?: ShopBay[];
-  /** Relics earned by an Omen overcome. They stay through every restock until bought or the visit ends. */
+  /**
+   * Relics earned by an Omen overcome, then The Appraiser's (marked `appraiser`). They stay through every
+   * restock until bought or the visit ends.
+   */
   bonus?: ShopRelicOffer[];
   /** Missing on shops built before visits were tracked: nothing has been allowed yet. */
   visit?: ShopVisit;
@@ -888,6 +899,7 @@ export interface MasteryGrant {
 }
 
 export interface GameState {
+  /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */
   pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of The Patient Purse. */
   relicGrowth?: Partial<Record<RelicId, number>>;
@@ -959,7 +971,10 @@ export interface GameState {
   bag: Stone[];
   hand: Stone[];
   discard: Stone[];
-  /** Ember stones removed for the rest of this round. They return when the round ends. */
+  /**
+   * Stones out of play for the rest of this round: Embers burnt out, and stones an Eclipse absorbed or an
+   * Unstable stone shattered. They return when the round ends.
+   */
   ashes: Stone[];
   board: (Stone | null)[];
   /** Mills currently formed on the board. */
@@ -1323,6 +1338,15 @@ export interface ActionResult {
   practice?: PracticeGain[];
   /** Levels a relic granted after the action. */
   granted?: MasteryGrant[];
+  /** Relics the action grew for the rest of the Attempt, in the order they are held. Shown only; already applied. */
+  relicGrowth?: RelicGain[];
+}
+
+/** A relic's bonus to every later direct mill, grown by one action: by how much, and what it is now. */
+export interface RelicGain {
+  relic: RelicId;
+  amount: number;
+  total: number;
 }
 
 /**

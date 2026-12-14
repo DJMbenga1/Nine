@@ -59,7 +59,7 @@ The ordinary and exceptional samples are small (nine or ten actions each). The n
 - A notable action names itself as a heading instead of in the list beneath, so there is no more to read than before. It also lists its largest factors.
 - An action that would complete the Measure is ringed in verdigris and says "completes the Measure".
 - Lines reached only by resonance are drawn dashed and do not march, so they are distinguished from directly closed lines by pattern, not only colour.
-- Relics that would answer are ringed in the rack.
+- Relics that would answer are ringed in the rack: those that change the points, and those that would give actions or grow, read from the action resolved on a copy exactly as it would be played. Only which relics answer is read back, never anything of the draw.
 - A level 5 or higher forecast sparkles once, throttled.
 - The forecast describes the action under the pointer only. It never ranks moves or names a best one. It reads concealed information no more than before. A test previews every move for several seeds and checks that the state, including its seed, is unchanged, and that play with and without previews is identical.
 
@@ -100,7 +100,7 @@ Full audit, numbers and limits: [balance-playtest-6.md](balance-playtest-6.md). 
 2. **The Prodigy** triples only a single highest stone. Before, ties all qualified, so every plain stone tripled.
 3. **Crownless Fortune**, **The Hoarder**, **Monochrome** and **The Junction** add up to a threshold. From there each doubles the mill instead, whenever that scores more. Reaching a threshold never scores less. This bounds Crownless Fortune's saving case: before, $95 held won an Attempt with nothing bought. It also gives three fading flat bonuses a late-game goal.
 4. **Fifteen keepsakes** that barely act in Measures I–II stay in the Workshop instead of opening an Attempt.
-5. **A Measure I hand with no possible pair** is dealt once more, from a separate seeded stream. It applies to about one Attempt in forty, the Attempt's own random stream is untouched, and it never guarantees a mill.
+5. **A Measure I hand with no possible pair** is dealt once more, from a separate seeded stream. It applies to about one Attempt in sixty, the Attempt's own random stream is untouched, and it never guarantees a mill.
 
 The lab shows no practitioner becoming clearly easier or harder. Measure I losses for the greedy practitioner fell from 1.8% to 1.1% over 2000 seeds.
 

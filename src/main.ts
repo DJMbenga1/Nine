@@ -11,10 +11,10 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
-import { fetchPlates } from './art/plates/shelf';
+import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
 import { fetchRelicArt } from './art/sigils';
-import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
+import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
@@ -50,14 +50,15 @@ import {
   measureOf,
   moveStone,
   moveBlock,
-  glides,
   moveEntryBlock,
   moveTargets,
+  moveRefusals,
   placeStone,
   placeBlock,
   placementTargets,
   previewMove,
   previewPlace,
+  previewVanishing,
   restartRound,
   restockShop,
   setActions,
@@ -93,27 +94,31 @@ import {
   unlockAffliction,
   chooseLiving,
   activeRelics,
+  type ForecastStep,
+  answeringRelics,
+  openingReserved,
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
-import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
+import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
-import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, isSevered, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
-import { ruleContext } from './omens';
+import { rosettaDoubles, ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, type Tier } from './strain';
-import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
+import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
-import { cascadeOf, flatsGist, gather, lengthOf, pointsOf, reckon, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
+import { drawnRarity, purchaseWork, slides } from './cues';
 
 // A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
 const balanceChoice = new URLSearchParams(location.search).get('balance');
@@ -123,6 +128,8 @@ if (balanceChoice && !useBalance(balanceChoice)) {
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
 let playlog = createPlaylog();
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
+/** Which closing record the notes were copied on: going Beyond the Ninth leads on to another. */
+let playlogRecord = 0;
 
 interface Session {
   screen: Model['screen'];
@@ -336,6 +343,7 @@ const music = createMusic(() => session.muted);
 // The practitioner's settings apply before anything is drawn or heard.
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
+setEffectsMuted(session.muted);
 music.volume(session.settings.music);
 /** A touch of the page: the sounds may begin, and the music with them. */
 function rouse() {
@@ -363,7 +371,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.choice = { ...session.choice, instrument: id };
     paint();
   },
-  beginRun() { startRun(); },
+  beginRun() {
+    startRun();
+    // Taken once the bag is drawn open, so a slow first paint does not use up the time the guard allows.
+    revealOpenedAt = performance.now();
+  },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
   settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
   beginStudies() {
@@ -395,6 +407,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
+    // Off hushes the effects already under way too, as it puts the music away.
+    setEffectsMuted(session.muted);
     if (!session.muted) {
       rouse();
       sound.flick();
@@ -473,6 +487,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (relicPiece(game, pos)) return;
     if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
       void resolve(moveStone(game, session.selectedPos, pos));
+      return;
+    }
+    // A Trickster's swap a color rule refuses: the press says why, as it does on a refused empty point.
+    if (session.selectedPos != null && blockedTargets(game, true).some((entry) => entry.pos === pos)) {
+      noteRefusal(game, pos);
       return;
     }
     session.selectedHand = null;
@@ -594,6 +613,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || session.animating) return;
     const next = endRound(game);
     if (next === game) return;
+    // Ended by its key rather than by an action: the selection and any relic mode are set down here.
+    clearSelection();
     session.ledgerOpen = false;
     session.shownScore = next.scoreExact || String(next.score);
     session.game = next;
@@ -744,6 +765,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const [kind, raw] = token.split(':');
     const index = Number(raw);
     if (!Number.isInteger(index)) return;
+    // A carried stone is dropped as an ordinary placement or move: any relic mode is set aside, as a press would.
+    session.relicMode = null;
     session.selectedHand = kind === 'hand' ? index : null;
     session.selectedPos = kind === 'board' ? index : null;
     sound.lift(kind === 'board');
@@ -875,6 +898,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
         return;
       }
       session.inspect = null;
+      // Nothing chosen in the Workshop or at the last table is carried to the new Measure: no stone, no relic
+      // mode, no half-made move of The Wandering Sigil.
+      clearSelection();
+      session.sigilOpen = false;
+      session.sigilFrom = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       later(() => { session.freshMark = null; }, 4000);
       session.game = leaveShop(game);
@@ -900,8 +928,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const text = playlogText(playlog, { board: boardOf(game.boardId).name, instrument: INSTRUMENT_DEFS[game.instrumentId].name });
     console.info(text);
     const owner = attempt;
+    const record = playlogRecord;
     const done = (state: 'copied' | 'failed') => {
-      if (owner !== attempt) return;
+      if (owner !== attempt || record !== playlogRecord) return;
       playlogCopied = state;
       paint();
     };
@@ -911,6 +940,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
+    // The next closing record has later Measures in its notes, not yet copied.
+    playlogRecord++;
+    playlogCopied = 'ready';
     sound.beyond();
     session.screen = 'play';
     session.shownScore = session.game.scoreExact || String(session.game.score);
@@ -967,6 +999,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   advanceReveal() {
+    // The bag opens under the press that opened it: the rest of a double or triple click is not a press on it.
+    if (performance.now() - revealOpenedAt < 400) return;
     advanceReveal();
   },
   dismissOmen() {
@@ -1063,6 +1097,9 @@ function closeSheets() {
   session.ledgerOpen = false;
   session.caseOpen = false;
   session.sheetOpen = false;
+  // The Wandering Sigil's map is folded too: out of sight, it would only take the next Escape.
+  session.sigilOpen = false;
+  session.sigilFrom = null;
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1193,10 +1230,15 @@ function endAttempt() {
   session.bagOpen = session.ledgerOpen = session.sheetOpen = session.caseOpen = false;
   session.inspect = null;
   session.inspected.clear();
+  session.sigilOpen = false;
+  session.sigilFrom = null;
   session.omenRead = '';
   session.record = null;
   session.backLine = null;
   session.animating = session.hurry = session.hurryHint = false;
+  // An action cut off mid-reckoning never reaches its own settling: the music comes back up here.
+  paceLevel = 2;
+  music.duck(1);
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.actionCount = session.purchases = 0;
   session.surge = 0;
@@ -1221,6 +1263,11 @@ window.addEventListener('pointerdown', (event) => {
   // A press anywhere on the table while an action plays out hurries it; it does not also act.
   if (session.animating && session.screen === 'play' && (event.target as HTMLElement | null)?.closest?.('.table')) hurry();
 });
+// A finger counts as a touch of the page only as it is lifted: a browser lets the sounds begin then, not as it
+// comes down. So they are woken again there, and the music with them (older iPhones know only the touch's end).
+for (const lifted of ['pointerup', 'touchend']) {
+  window.addEventListener(lifted, () => { if (!session.muted) rouse(); }, { passive: true });
+}
 if (session.debug) {
   // Debug only: a handle for automated checks of the table. Nothing here is reachable in play.
   (window as unknown as { __ninefold?: unknown }).__ninefold = {
@@ -1263,8 +1310,12 @@ if (session.debug) {
 paint();
 // The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
 if (LOOK_NEW) void fetchRelicArt();
-// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them.
-if (LOOK_NEW) void fetchPlates().then(() => paint());
+// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
+// whichever fetch brings them (one that fails is tried again while an Omen is near).
+if (LOOK_NEW) {
+  whenPlatesArrive(paint);
+  void fetchPlates();
+}
 // So do the pictures in the books, each filled in where its place was kept.
 if (LOOK_NEW) void fetchCodexArt();
 // The Shopkeeper's short film plays over the study as the game opens.
@@ -1282,6 +1333,8 @@ if (wantsPrelude(motionStill(), location.search)) {
 }
 
 let revealSerial = 0;
+/** When the bag was last opened, so the clicks that follow the one that opened it are not taken for presses on it. */
+let revealOpenedAt = -Infinity;
 const revealTimers: number[] = [];
 
 function clearRevealTimers(): void {
@@ -1384,6 +1437,7 @@ function noteEarned(game: GameState) {
 }
 
 function adopt(next: GameState) {
+  const was = session.screen;
   session.game = next;
   session.bagOpen = false;
   if (next.phase === 'victory') session.screen = recordShowing() ? 'play' : 'victory';
@@ -1394,6 +1448,7 @@ function adopt(next: GameState) {
     session.shownScore = next.scoreExact || String(next.score);
   }
   paint();
+  if (session.screen !== was && session.screen !== 'play') window.scrollTo(0, 0);
 }
 
 function resolve(result: ActionResult) {
@@ -1415,6 +1470,7 @@ const CRESCENDO_HOLDS = new URLSearchParams(location.search).get('crescendo') !=
 
 async function playAction(result: ActionResult) {
   if (!result.ok || !result.snapshot || !result.motion) return;
+  const owner = attempt;
   const prior = session.game;
   session.game = result.state;
   session.animating = true;
@@ -1428,6 +1484,9 @@ async function playAction(result: ActionResult) {
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
   session.owedPluck = null;
   session.actionCount += 1;
+  // The last action's quip and surge were its own: an action that scores nothing does not carry them on.
+  session.quip = null;
+  session.surge = 0;
   clearSelection();
   const strain = strainOf(result.state, session.strainOverride);
   const tier = strain.tier;
@@ -1444,7 +1503,7 @@ async function playAction(result: ActionResult) {
   const feel = feelOf(prior, result);
   const kind = result.motion.kind;
   if (kind === 'place' || kind === 'exchange') sound.place(tier, feel);
-  else if (kind === 'move' || kind === 'procession') sound.move(tier, feel);
+  else if (slides(kind)) sound.move(tier, feel);
   else if (kind === 'invert') sound.reveal('legendary', 3);
   else if (kind === 'altar' || kind === 'transmute') sound.reveal('rare', 2);
   else sound.discard();
@@ -1452,13 +1511,14 @@ async function playAction(result: ActionResult) {
   if (drawn) later(() => sound.draw(drawn), 150);
   if (kind === 'invert') {
     // The Smaragdine Tablet: the stones lift, turn half a circle and settle before anything scores.
-    const turning = view.invert();
+    // The turn is a hold like any stone's settling: the tempo shortens it, and a hurry sets the stones down.
+    const turning = view.invert(Math.round(1150 * holdScale()));
     paint();
-    await turning;
+    await outlast(turning.done, turning.finish);
     view.jolt(0.6);
   } else {
     paint();
-    await hold(kind === 'move' || kind === 'procession' ? 170 : 140);
+    await hold(slides(kind) ? 170 : 140);
   }
 
   // Everything below is read from the action the rules already resolved; nothing is scored twice.
@@ -1541,10 +1601,12 @@ async function playAction(result: ActionResult) {
     }
   }
   // The counter has been taking the points in as they arrived; it is let finish, or, played briefly or
-  // hurried, rolled once from wherever it stood. Either way it ends on the exact score.
-  await settleCounter(at.cursor, !!result.outcome);
+  // hurried, rolled once from wherever it stood. Either way it ends on the exact score. A Measure that
+  // Last Rites begins again waits for its count too: the failed figure is read before the score goes
+  // back to the fresh Measure's.
+  await settleCounter(at.cursor, !!result.outcome || !!result.replayed);
   music.duck(1);
-  if (at.cursor !== settled) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
+  if (at.cursor !== settled && !result.replayed) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
   if (taught) await playMastery(taught);
 
@@ -1560,7 +1622,9 @@ async function playAction(result: ActionResult) {
     await holdVerdict(level);
   }
 
-  if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix)) {
+  // An Attempt left while the action played out keeps nothing of it: no reckoning, no table brought back.
+  if (owner !== attempt) throw cancelled;
+  if (score && recordsReckoning(result, beats)) {
     session.reckoning = {
       beats,
       board: result.snapshot.board,
@@ -1617,13 +1681,25 @@ function settleAction(result: ActionResult, before?: number) {
   }
   // A kept Measure: its record lies over the board it was kept on, before the way up to the Workshop.
   if (result.outcome === 'win') openRecord('table');
+  const was = session.screen;
   if (session.game?.phase === 'victory' && !session.record) session.screen = 'victory';
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
   if (session.screen !== 'play') session.menu = null;
+  // Last Rites begins the Measure again from the start: like any fresh Measure, its count starts from
+  // the new score, and it has no last action and no crescendo yet.
+  if (result.replayed) {
+    counterStop();
+    session.reckoning = null;
+    session.sheetOpen = false;
+    session.chain = 0;
+    session.chainHeld = false;
+  }
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
+  // The record of the Attempt opens at its head, as every screen does, not where the table was scrolled to.
+  if (session.screen !== was && session.screen !== 'play') window.scrollTo(0, 0);
   // One action left, as control comes back: the last peg, once. Not when the action ended the Measure,
   // and not again until the count has risen and come back down.
   const game = session.game;
@@ -1714,13 +1790,17 @@ const counter = {
   due: 0,
   timers: [] as number[],
   watch: null as { at: bigint; fire: () => void } | null,
+  /** Where the action ends, while its last points are still coming in after control has returned. */
+  final: null as bigint | null,
 };
 
 function counterStart(value: bigint) {
+  // A target the last action crossed but the counter had not yet reached is still marked on the way up.
+  const owed = counter.watch;
   counterStop();
   counter.goal = value;
   counter.due = 0;
-  counter.watch = null;
+  counter.watch = owed && toBig(session.shownScore) < owed.at && value >= owed.at ? owed : null;
   // A counter overtaken while it was still rolling is brought to where the last action left it.
   if (toBig(session.shownScore) !== value) rollCounter(value, 140);
 }
@@ -1734,6 +1814,7 @@ function counterStop() {
   counter.timers = [];
   if (counter.frame) cancelAnimationFrame(counter.frame);
   counter.frame = 0;
+  counter.final = null;
 }
 
 function scheduleLanding(goal: bigint, travel: number, level: Level) {
@@ -1757,6 +1838,15 @@ function scheduleLanding(goal: bigint, travel: number, level: Level) {
 
 function rollCounter(goal: bigint, ms: number) {
   if (goal > counter.goal) counter.goal = goal;
+  // Under stilled motion the counter does not roll: it is set to the figure the points have reached.
+  if (motionStill()) {
+    if (counter.frame) cancelAnimationFrame(counter.frame);
+    counter.frame = 0;
+    session.shownScore = counter.goal.toString();
+    view.roll(session.shownScore);
+    watchCrossing(counter.goal);
+    return;
+  }
   counter.from = toBig(session.shownScore);
   counter.start = performance.now();
   counter.ms = Math.max(1, ms);
@@ -1765,9 +1855,8 @@ function rollCounter(goal: bigint, ms: number) {
 
 function counterStep(now: number) {
   counter.frame = 0;
-  const t = Math.min(1, (now - counter.start) / counter.ms);
-  const eased = 1 - (1 - t) ** 2;
-  const value = counter.from + ((counter.goal - counter.from) * BigInt(Math.round(eased * 1000))) / 1000n;
+  const t = (now - counter.start) / counter.ms;
+  const value = rolled(counter.from, counter.goal, t);
   session.shownScore = value.toString();
   view.roll(session.shownScore);
   watchCrossing(value);
@@ -1801,6 +1890,7 @@ async function settleCounter(goal: bigint, wait: boolean) {
         watchCrossing(goal);
       }, Math.max(0, left) + 30);
       counter.timers.push(handle);
+      counter.final = goal;
       return;
     }
     if (left > 0) await sleep(left);
@@ -1832,7 +1922,7 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
     rarity: stone ? stone.rarity ?? rarityOf(intrinsicOf(stone)) : undefined,
     engraved: motion.to != null && (result.state.engravings?.[motion.to]?.length ?? 0) > 0,
   };
-  if (motion.kind === 'move' && motion.from != null && motion.to != null) {
+  if ((motion.kind === 'move' || motion.kind === 'pull') && motion.from != null && motion.to != null) {
     const board = boardOf(result.state.boardId);
     const near = board.neighbors[motion.from]?.includes(motion.to);
     if (!near) {
@@ -1846,20 +1936,6 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
     feel.ghost = !!result.state.board[motion.from]?.spectral;
   }
   return feel;
-}
-
-/** The rarest stone that came into the hand with this action, if any did. */
-function drawnRarity(prior: GameState | null, result: ActionResult): Rarity | null {
-  if (!prior || !result.snapshot) return null;
-  const held = new Set(prior.hand.map((stone) => stone.id));
-  const order: Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
-  let best: Rarity | null = null;
-  for (const stone of result.snapshot.hand) {
-    if (held.has(stone.id) || stone.id === result.motion?.stoneId) continue;
-    const rarity = stone.rarity ?? rarityOf(intrinsicOf(stone));
-    if (!best || order.indexOf(rarity) > order.indexOf(best)) best = rarity;
-  }
-  return best;
 }
 
 /**
@@ -1900,6 +1976,8 @@ async function playBeat(beat: Beat, at: Playback) {
     if (beat.kind === 'mill' || beat.kind === 'formation' || (beat.kind === 'resonance' && previous !== 'resonance')) view.fade();
     else if (beat.kind === 'bonus' || beat.kind === 'instrument') view.fade(STANDING);
   }
+  // The Ninth Bell rings once an action, with the first line its ×4 multiplied.
+  const bell = !quick && beat.kind === 'mill' && !at.heard.has('the-ninth-bell') && beat.multipliers.some((mult) => mult.relic === 'the-ninth-bell');
   if (beat.relics.length) {
     session.flash = beat.relics;
     // A relic behind a large share of the action stands up from the rack; each is struck once an action.
@@ -1964,7 +2042,7 @@ async function playBeat(beat: Beat, at: Playback) {
       if (!quick && flats) view.floatAt(center.x, center.y - (mults || cascade ? 11 : 5), flats, `detail${held}`, life);
       if (!quick && mults) view.floatAt(center.x, center.y - 3, mults, `mult${held}`, life);
       if (cascade) {
-        const figure = await playCascade(steps, center, at, tone, stage);
+        const figure = await playCascade(steps, center, at, tone, stage, bell);
         paint();
         deliver(center.x, center.y + 7);
         if (stage) {
@@ -1973,6 +2051,7 @@ async function playBeat(beat: Beat, at: Playback) {
         } else await pace(90 * scale);
         return;
       }
+      if (bell) ringBell();
       // Played briefly there is nothing above it, so the line's figure sits on the line itself.
       view.floatAt(center.x, quick ? center.y : center.y + 7, pts(beat.points), `${tone}${held}`, life);
       paint();
@@ -1990,17 +2069,13 @@ async function playBeat(beat: Beat, at: Playback) {
       session.bannerNote = masteryLine(beat.mastery, Number(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
+      // Spectrum gathers every standing line, each in its own colour, toward the one just made: its
+      // figure runs over all of them, not only the line the action made.
+      const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];
+      if (gathered.length) session.glow = gathered.map((line) => ({ id: line.millId, color: line.color }));
       if (!quick) {
-        view.figure(beat.id, lines);
+        view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);
         if (ring) sound.flourish(4);
-      }
-      // Spectrum gathers every standing line, each in its own colour, toward the one just made.
-      if (beat.id === 'spectrum') {
-        const shown = at.result.score?.highlight ?? [];
-        if (shown.length) {
-          session.glow = shown.map((line) => ({ id: line.millId, color: line.color }));
-          lines.splice(0, lines.length, ...shown.map((line) => line.millId));
-        }
       }
       // Equilibrium lights its three lines, each in its own color.
       if (balanced) {
@@ -2070,13 +2145,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'bonus': {
       let from = { x: 50, y: 44 };
       if (quick) gist(at, beat.label, beat.points);
-      else if (beat.label === RELIC_DEFS['the-ninth-bell'].name) {
-        session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
-        session.bannerNote = null;
-        sound.bell();
-        from = { x: 50, y: 36 };
-        view.floatAt(from.x, from.y, `${RELIC_DEFS['the-ninth-bell'].name} +${pts(beat.points)}`, 'surge');
-      } else if (beat.position != null) {
+      else if (beat.position != null) {
         from = board.points[beat.position];
         session.hot = at.result.score?.returning?.stoneId ?? null;
         session.banner = beat.label.toUpperCase();
@@ -2125,6 +2194,8 @@ async function playBeat(beat: Beat, at: Playback) {
         // Towards the middle of the board, so it never covers the line's own figure.
         view.floatAt(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
+      // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later direct mill.
+      for (const gain of beat.relicGains ?? []) view.pin(gain.relic, `+${gain.total - gain.amount} → +${gain.total}\n${RELIC_DEFS[gain.relic].name}`, 1800);
       if (!quick) sound.grow();
       paint();
       await pace(240);
@@ -2264,7 +2335,7 @@ async function playBeat(beat: Beat, at: Playback) {
  * figure is struck again with the new value. A large factor is preceded by a short freeze, and a relic's
  * factor is fetched from its medal. The figures are the scorer's own steps (`cascadeOf`), exact.
  */
-async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string, keep = false): Promise<Tally> {
+async function playCascade(steps: CascadeStep[], center: { x: number; y: number }, at: Playback, tone: string, keep = false, bell = false): Promise<Tally> {
   const figure = view.tally(center.x, center.y + 7, pts(steps[0].value), tone);
   // Kept, the stamps stand as long as the figure does, and the caller lets it go once it is read.
   const markLife = keep ? 6000 : undefined;
@@ -2275,6 +2346,7 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     const big = step.factor >= 3 || (i === steps.length - 1 && at.level >= 5);
     if (big) await pace(at.level >= 5 ? 150 : 90);
     if (step.relic) view.tether(step.relic, center.x, center.y + 7);
+    if (bell && step.relic === 'the-ninth-bell') ringBell();
     figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1, markLife);
     if (step.breakthrough) {
       // The formation's own secret: named above the figure, with its seal.
@@ -2292,13 +2364,23 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
   return figure;
 }
 
+/** The Ninth Bell, struck as its ×4 falls on the line: its name across the table, and the bell itself. */
+function ringBell() {
+  session.banner = RELIC_DEFS['the-ninth-bell'].name.toUpperCase();
+  session.bannerNote = null;
+  sound.bell();
+  paint();
+}
+
 /**
  * What an action taught, once it has resolved: a quiet tick for practice earned, and for a level
  * reached (by practice or a relic's grant) a larger "Mastery increased" with the bonus it brings.
  * Several formations are said together in one float. The Ledger's key glows a moment after.
  */
 async function playMastery(beat: MasteryBeat) {
-  const rosetta = !!session.game?.relics.includes('the-rosetta-stone');
+  // As the Ledger reads it: The Hollow silences the Corpus Hermeticum for the Measure in play.
+  const game = session.game;
+  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure);
   const rises = new Map<FormationId, { from: number; to: number; relics: RelicId[] }>();
   for (const gain of beat.practice) if (gain.to > gain.from) rises.set(gain.id, { from: gain.from, to: gain.to, relics: [] });
   for (const grant of beat.granted) {
@@ -2320,7 +2402,7 @@ async function playMastery(beat: MasteryBeat) {
     sound.mastery([...rises.values()].reduce((sum, rise) => sum + rise.to - rise.from, 0));
   }
   if (ticks.length) {
-    const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}`);
+    const lines = ticks.map((gain) => `+${gain.earned} practice · ${FORMATION_DEFS[gain.id].name} ${gain.practice}/${gain.need} toward ${roman(practiceToward(beat, gain))}`);
     view.floatAt(50, rises.size ? 64 : 60, lines.join('\n'), 'practice', 1700);
     if (!rises.size) sound.practice();
   }
@@ -2453,31 +2535,48 @@ function breakChain() {
   paint();
 }
 
-/** Debug: play a whole chain on random lines, then let it go. */
+/**
+ * Debug: play a whole chain on random lines, then let it go. A demonstration leaves the Attempt as it
+ * found it: its own Crescendo, the longest the closing record keeps, and no hurry left behind.
+ */
 async function crescendoDemo() {
   const game = session.game;
   if (!game || game.phase !== 'playing' || session.animating) return;
+  const owner = attempt;
+  const kept = { chain: session.chain, held: session.chainHeld, best: session.bestChain };
   session.animating = true;
   session.chain = 0;
   session.chainHeld = false;
   paint();
-  const tier = strainOf(game, session.strainOverride).tier;
-  const colors: MillColor[] = ['red', 'blue', 'green'];
-  for (let i = 0; i < 13; i++) {
-    const line = (i * 7) % geometry().mills.length;
-    session.glow = [{ id: line, color: colors[i % 3] }];
-    await connect([line], colors[i % 3], tier);
-    payPluck();
-    await sleep(Math.max(260, 560 - i * 18));
+  try {
+    const tier = strainOf(game, session.strainOverride).tier;
+    const colors: MillColor[] = ['red', 'blue', 'green'];
+    for (let i = 0; i < 13; i++) {
+      const line = (i * 7) % geometry().mills.length;
+      session.glow = [{ id: line, color: colors[i % 3] }];
+      await connect([line], colors[i % 3], tier);
+      payPluck();
+      await sleep(Math.max(260, 560 - i * 18));
+    }
+    session.glow = [];
+    sound.resolve(13, 4);
+    view.resolveChain(13);
+    await sleep(700);
+    breakChain();
+    await sleep(900);
+  } finally {
+    // An Attempt begun meanwhile has its own Crescendo: nothing is given back to it.
+    if (owner === attempt) {
+      session.chain = kept.chain;
+      session.chainHeld = kept.held;
+      session.bestChain = kept.best;
+      session.glow = [];
+      session.hurry = false;
+      session.hurryHint = false;
+      session.animating = false;
+      paint();
+    }
   }
-  session.glow = [];
-  sound.resolve(13, 4);
-  view.resolveChain(13);
-  await sleep(700);
-  breakChain();
-  await sleep(900);
-  session.animating = false;
-  paint();
 }
 
 /**
@@ -2498,14 +2597,12 @@ function animateScore(target: bigint, last = false): Promise<void> {
     return Promise.resolve();
   }
   const start = performance.now();
-  const span = target - from;
   const owner = attempt;
   return new Promise((resolve, reject) => {
     const step = (now: number) => {
       if (owner !== attempt) return reject(cancelled);
-      const t = session.hurry && !last ? 1 : Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - t) ** 2;
-      session.shownScore = (from + (span * BigInt(Math.round(eased * 1000))) / 1000n).toString();
+      const t = session.hurry && !last ? 1 : (now - start) / duration;
+      session.shownScore = rolled(from, target, t).toString();
       session.scorePulse = false;
       if (t < 1) {
         view.roll(session.shownScore);
@@ -2605,10 +2702,9 @@ function sold(kind: WareKind, offer: number) {
   if (relic) later(() => sound.acquire(RELIC_DEFS[relic].rarity), 140);
   else if (stone) later(() => sound.acquire(stone.rarity ?? rarityOf(intrinsicOf(stone))), 140);
   else {
-    // A breakthrough is answered by its own seal (`announceStudy`), not the page of a study.
-    const breakthrough = kind === 'mastery' && game?.shop?.mastery[offer]?.type === 'breakthrough';
-    const work: ServiceSound | null = breakthrough ? null : kind === 'mastery' ? 'study' : kind === 'engraving' ? 'inscribe' : kind === 'stone' ? 'stone'
-      : kind === 'service' ? (serviceSound(game?.shop?.services[offer]?.id) ?? null) : null;
+    // A breakthrough is answered by its own seal (`announceStudy`), not the page of a study, and an
+    // engraving by the burin as it is cut (`confirmEngraving`), so it is not cut twice (src/cues.ts).
+    const work = purchaseWork(kind, game?.shop, offer);
     if (work) later(() => sound.service(work), 140);
   }
   if (game && stone && (stone.rarity ?? rarityOf(intrinsicOf(stone))) === 'legendary') {
@@ -2667,11 +2763,6 @@ function announceStudy(before: GameState, after: GameState, offer: number) {
     });
     if (kind === 'advanced') later(() => sound.mastery(STUDY_LEVELS.advanced), 120);
   }, 220);
-}
-
-/** A Workshop service's own sound. The cull is the snatch alone. */
-function serviceSound(id: string | undefined): ServiceSound | null {
-  return id === 'carve' ? 'carve' : id === 'dye' ? 'dye' : id === 'replicate' ? 'replicate' : id === 'polish' ? 'polish' : null;
 }
 
 /** What has really happened since the Shopkeeper last saw the practitioner. */
@@ -2751,6 +2842,8 @@ function present(): Model {
     beyond: !!game && (game.endless || game.round > 9),
     shownScore: session.shownScore,
     scoreExact: game?.scoreExact ?? session.shownScore,
+    // No count without a game (the study's first paint comes before the counter is set up).
+    counting: !!game && counterBusy(),
     target: game?.target ?? targetForRound(1),
     targetExact: game?.targetExact ?? String(game?.target ?? targetForRound(1)),
     actions: session.snap?.actions ?? game?.actions ?? 0,
@@ -2783,7 +2876,8 @@ function present(): Model {
     lit: session.lit,
     auspices: game?.auspices ?? [],
     waking: preview.waking,
-    reserved: game && game.reserved?.length ? allStones(game).filter((stone) => game.reserved!.includes(stone.id)) : [],
+    // A Living Board stone set aside opens on its point, not in hand.
+    reserved: game ? openingReserved(game) : [],
     board,
     hand,
     bagCount: session.snap?.bagCount ?? game?.bag.length ?? 0,
@@ -2795,6 +2889,7 @@ function present(): Model {
     selectedHand: session.selectedHand,
     selectedPos: session.selectedPos,
     legal,
+    swaps: swapTargets(game, legal),
     blocked,
     entryNote: entryNoteOf(blocked),
     scoring: scoringTargets(game, playingNow, legal),
@@ -2995,21 +3090,25 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
 function relicPiece(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
   if (!mode) return false;
+  // A stone the mode cannot use sets the mode aside, like any other mode below.
   if (mode.kind === 'retort') {
-    if (!retortTargets(game).includes(pos)) return false;
     session.relicMode = null;
+    if (!retortTargets(game).includes(pos)) return false;
     void resolve(retortStone(game, pos));
     return true;
   }
   if (mode.kind === 'lodestone' && session.selectedHand != null) {
-    if (!exchangeTargets(game, session.selectedHand).includes(pos)) return false;
     session.relicMode = null;
+    if (!exchangeTargets(game, session.selectedHand).includes(pos)) return false;
     void resolve(exchangeStone(game, session.selectedHand, pos));
     return true;
   }
   if (mode.kind === 'procession') {
     const leads = new Set(processionSteps(game).map((step) => step.lead));
-    if (!leads.has(pos)) return false;
+    if (!leads.has(pos)) {
+      session.relicMode = null;
+      return false;
+    }
     session.relicMode = { kind: 'procession', lead: mode.lead === pos ? null : pos };
     session.selectedPos = null;
     paint();
@@ -3088,19 +3187,20 @@ function scoringTargets(game: GameState | null, playingNow: boolean, legal: numb
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return [];
   if (mode?.kind === 'lodestone' && session.selectedHand != null) {
     const index = session.selectedHand;
-    return legal.filter((pos) => (previewExchange(game, index, pos)?.mills.length ?? 0) > 0);
+    return legal.filter((pos) => paysPoints(previewExchange(game, index, pos)));
   }
   if (mode?.kind === 'procession') {
     const steps = processionSteps(game).filter((entry) => entry.lead === mode.lead);
-    return legal.filter((pos) => steps.some((entry) => entry.to === pos && (previewProcession(game, entry)?.mills.length ?? 0) > 0));
+    return legal.filter((pos) => steps.some((entry) => entry.to === pos && paysPoints(previewProcession(game, entry))));
   }
   if (session.selectedHand != null) {
     const index = session.selectedHand;
-    return legal.filter((pos) => (previewPlace(game, index, pos)?.mills.length ?? 0) > 0);
+    return legal.filter((pos) => paysPoints(previewPlace(game, index, pos)));
   }
   if (session.selectedPos == null) return [];
   const from = session.selectedPos;
-  return legal.filter((pos) => (previewMove(game, from, pos)?.mills.length ?? 0) > 0);
+  // A slide scores whether it forms a mill or breaks one The Broken Circle pays for.
+  return legal.filter((pos) => paysPoints(previewMove(game, from, pos)));
 }
 
 /**
@@ -3116,13 +3216,8 @@ function blockedTargets(game: GameState | null, playingNow: boolean): { pos: num
       if (block) out.push({ pos, text: block.text });
     }
   } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
-    const from = session.selectedPos;
-    const closed = closedNow(game);
-    const near = boardOf(game.boardId).neighbors[from].filter((pos) => !game.board[pos] && !closed.has(pos) && !isSevered(measureOf(game), from, pos));
-    for (const pos of [...near, ...glides(game, from).filter((pos) => !near.includes(pos))]) {
-      const block = moveEntryBlock(game, from, pos);
-      if (block) out.push({ pos, text: block.text });
-    }
+    // The stone's whole reach, as the rules read it: neighbors, a Trickster's swaps, glides, a Wormhole, a passage.
+    out.push(...moveRefusals(game, session.selectedPos));
   }
   return out;
 }
@@ -3138,9 +3233,8 @@ function entryNoteOf(blocked: readonly { pos: number; text: string }[]): { pos: 
 
 /** A click or drop on a point a color rule refuses: say why beside it, for a moment. */
 function noteRefusal(game: GameState, pos: number) {
-  const block = session.selectedHand != null
-    ? placeBlock(game, session.selectedHand, pos)
-    : session.selectedPos != null ? moveEntryBlock(game, session.selectedPos, pos) : null;
+  // Only a point the stone could reach but for the rule: the knock and the note always come together.
+  const block = blockedTargets(game, true).find((entry) => entry.pos === pos);
   if (!block) return;
   const until = performance.now() + 1800;
   session.entryNote = { pos, text: block.text, until };
@@ -3168,6 +3262,16 @@ function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   return [];
 }
 
+/**
+ * The occupied points among the targets: a Trickster's swaps. Only while the targets are the selected
+ * board stone's own moves; a relic key's targets (The Retort, The Procession) are stones too.
+ */
+function swapTargets(game: GameState | null, legal: number[]): number[] {
+  const mode = session.relicMode?.kind;
+  if (!game || session.selectedPos == null || session.selectedHand != null || mode === 'retort' || mode === 'procession') return [];
+  return legal.filter((pos) => game.board[pos] != null);
+}
+
 function previewOf(game: GameState | null, playingNow: boolean, legal: number[]) {
   const empty = {
     mills: [] as Model['preview'], forecast: null as Model['forecast'], ghost: null as Model['ghost'], waking: [] as number[],
@@ -3185,6 +3289,23 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     : session.selectedPos != null
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
+  // The same step, for what the forecast says follows it on the board (The Vanishing).
+  const forecastStep: ForecastStep | null = mode?.kind === 'lodestone' && session.selectedHand != null
+    ? { kind: 'exchange', hand: session.selectedHand, to: session.hover }
+    : step ? { kind: 'procession', step }
+    : session.selectedHand != null
+    ? { kind: 'place', hand: session.selectedHand, to: session.hover }
+    : session.selectedPos != null
+      ? { kind: 'move', from: session.selectedPos, to: session.hover }
+      : null;
+  // The same action resolved on a copy, as the click would resolve it, for the relics that would answer it
+  // beyond its points: with more actions, or by growing.
+  const played = !score ? null
+    : mode?.kind === 'lodestone' && session.selectedHand != null ? exchangeStone(game, session.selectedHand, session.hover)
+    : step ? processionMove(game, step)
+    : session.selectedHand != null ? placeStone(game, session.selectedHand, session.hover)
+    : session.selectedPos != null ? moveStone(game, session.selectedPos, session.hover)
+    : null;
   const stone = step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
@@ -3198,24 +3319,28 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   }
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover) : null,
+    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep) : null,
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
     echo,
-    // The relics that would answer, ringed in the rack before anything is played.
-    foretold: score ? [...new Set(score.relics)] : [],
+    // The relics that would answer, ringed in the rack before anything is played: those that change the
+    // points, and those that give actions or grow, by the rules' own resolution of the action.
+    foretold: score ? [...new Set([...score.relics, ...(played ? answeringRelics(game, played) : [])])] : [],
   };
 }
 
 /**
- * The forecast's tag. Its prominence is the reward level the action would earn, read exactly as the
- * reckoning will read it, with the history of past actions only looked at, never changed. It describes
- * this one action: it never ranks it against the other moves on the board.
+ * The forecast's tag. Its prominence is the reward level the action would earn, read as the reckoning
+ * will read it, with the history of past actions only looked at, never changed. It reads the score
+ * alone: what the action keeps beyond it (an action given back, a refund, the Phoenix) is known only
+ * once it is played, and lifts the reckoning's reading at most to 3, which the tag draws like 1 and 2
+ * (tests/audit-beats.test.ts). It describes this one action: it never ranks it against the other moves
+ * on the board.
  */
-function forecastOf(score: ActionScore, game: GameState, pos: number): NonNullable<Model['forecast']> {
+function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep): NonNullable<Model['forecast']> {
   const target = toBig(game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
-  const names = forecastLabel(score, game).split('\n').filter(Boolean);
+  const names = forecastLabel(score, game, step).split('\n').filter(Boolean);
   // A notable action names itself first, drawn as a heading, instead of in the list below it; the
   // mastery, bonus and breakthrough it is played at stay in the list.
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
@@ -3240,7 +3365,7 @@ function attemptBest(kept: MeasureRecord, game: GameState): boolean {
   return kept.round > 1 && before > 0n && best * 5n >= before * 6n;
 }
 
-function forecastLabel(score: ActionScore, game: GameState): string {
+function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep): string {
   // Each formation with the mastery it would be played at, its bonus and its breakthrough, as the rules
   // read them now: "Restoration · Mastery III +95 ×2".
   const measure = measureOf(game);
@@ -3283,8 +3408,9 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');
   if (absorbed > 0) names.push(`${INTRINSIC_DEFS.eclipse.name} absorbs ${absorbed === 1 ? 'a stone' : `${absorbed} stones`}`);
   if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} shatters ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
-  const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
-  if (resonance > 0) names.push(`Resonance +${resonance}`);
+  // Exact, as the reckoning will count it, and written like every other figure.
+  const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
+  if (resonance > 0n) names.push(`Resonance +${pts(resonance)}`);
   // A level this action would reach, from the next action on. Read only: nothing is practised yet.
   for (const gain of practiceFrom(game, score)) {
     if (gain.to > gain.from) names.push(`${FORMATION_DEFS[gain.id].name} mastery rises to ${roman(gain.to)}`);
@@ -3297,7 +3423,9 @@ function forecastLabel(score: ActionScore, game: GameState): string {
     for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
     const cracks = cracksBy(measure, score, geometry()).length;
     if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);
-    if (suppressionFor(measure).vanishing && score.mills.length) names.push(score.mills.length === 1 ? `${OMEN_DEFS.vanishing.name} seals a point` : `${OMEN_DEFS.vanishing.name} seals ${score.mills.length} points`);
+    // One point a mill, while an empty point is left to seal once the step has resolved.
+    const sealed = previewVanishing(game, step, score);
+    if (sealed) names.push(sealed === 1 ? `${OMEN_DEFS.vanishing.name} seals a point` : `${OMEN_DEFS.vanishing.name} seals ${sealed} points`);
   }
   return names.join('\n');
 }
@@ -3451,6 +3579,7 @@ function challengeOf(game: GameState | null, kept: MeasureRecord | null = null):
     finalOvercome: challenge.overcome.includes(9),
     ended: game.phase === 'victory' || game.phase === 'defeat' ? measureOf(game) : null,
     rules: ruleContext(allStones(game), game.relics, game.engravings, game.mastery, game.instrumentId),
+    pale: challenge.pale,
   };
 }
 
@@ -3534,6 +3663,10 @@ function debugChallenge(command: DebugChallenge) {
     return;
   }
   if (!game || session.animating) return;
+  // Marks, the clock and the Seals belong to the Measure in play. In the Workshop they would change the
+  // Measure already kept, while the next begins from its own drawn overlay, so the edit would be lost.
+  const local = command.kind === 'mark' || command.kind === 'sever' || command.kind === 'step' || command.kind === 'open-seals';
+  if (local && game.phase !== 'playing') return;
   const fieldOf: Partial<Record<AfflictionKind, 'sealed' | 'dormant' | 'bound' | 'insulated' | 'fracture' | 'unstable'>> = {
     sealed: 'sealed', dormant: 'dormant', binding: 'bound', insulated: 'insulated', fracture: 'fracture', unstable: 'unstable',
   };
@@ -3586,13 +3719,15 @@ function debugChallenge(command: DebugChallenge) {
     }
   } else if (command.kind === 'sever') {
     const [a, b] = [Math.min(command.a, command.b), Math.max(command.a, command.b)];
-    if (!geometry().connections.some(([x, y]) => x === a && y === b)) return;
+    // Either way round: a mark laid before connections were stored low id first is still found.
+    const same = ([x, y]: readonly [number, number]) => (x === a && y === b) || (x === b && y === a);
+    if (!geometry().connections.some(same)) return;
     const field = command.mark === 'discord' ? 'discord' : 'severed';
     const kind: AfflictionKind = command.mark === 'discord' ? 'discord' : 'severance';
     next = editMeasure(game, (m) => {
       const list = m[field] ?? [];
-      const has = list.some(([x, y]) => x === a && y === b);
-      return { ...marked(m, kind), [field]: has ? list.filter(([x, y]) => !(x === a && y === b)) : [...list, [a, b]] };
+      const has = list.some(same);
+      return { ...marked(m, kind), [field]: has ? list.filter((edge) => !same(edge)) : [...list, [a, b]] };
     });
   } else if (command.kind === 'step') {
     next = editMeasure(game, (m) => ({ ...m, steps: m.steps + 1 }));
@@ -3609,9 +3744,12 @@ function debugChallenge(command: DebugChallenge) {
   }
   session.inspected.clear();
   if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {
+    // The Measure is begun again, as debugRestart begins it: no last action yet.
     session.shownScore = '0';
     session.chain = 0;
     session.chainHeld = false;
+    session.reckoning = null;
+    session.sheetOpen = false;
     clearSelection();
   }
   adopt(next);
@@ -3697,8 +3835,32 @@ function pace(ms: number): Promise<void> {
 
 /** A hold that is not a beat: the stone settling, the Measure's last word. Shortened, never removed. */
 function hold(ms: number): Promise<void> {
-  const scale = session.hurry ? 0.25 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
-  return sleep(Math.round(ms * scale));
+  return sleep(Math.round(ms * holdScale()));
+}
+
+/** How much of a hold the tempo keeps: all of it Measured, less Brisk, least Immediate or hurried. */
+function holdScale(): number {
+  return session.hurry ? 0.25 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
+}
+
+/**
+ * A wait on a motion the view plays out (the Smaragdine Tablet's turn), held as a sleep is held: a hurry
+ * ends the motion at once, and an Attempt ended meanwhile cancels the sequence waiting on it.
+ */
+function outlast(done: Promise<void>, finish: () => void): Promise<void> {
+  const owner = attempt;
+  return new Promise((resolve, reject) => {
+    const wake = () => {
+      if (!sleepers.delete(wake)) return;
+      finish();
+      queueMicrotask(() => {
+        if (owner !== attempt) reject(cancelled);
+        else resolve();
+      });
+    };
+    sleepers.add(wake);
+    void done.then(wake);
+  });
 }
 
 /** Space, Enter or a press on the table while an action plays out: the rest resolves at once. */
@@ -3706,7 +3868,11 @@ function hurry() {
   if (!session.animating || session.hurry || session.screen !== 'play') return;
   session.hurry = true;
   session.hurryHint = false;
+  // A count still taking in the last points after the beats is not dropped: it rolls once to where the
+  // action ends, and a target it passes on the way is still marked.
+  const tail = counterBusy() ? counter.final : null;
   counterStop();
+  if (tail != null) rollCounter(tail, 140);
   for (const wake of [...sleepers]) wake();
   paint();
 }

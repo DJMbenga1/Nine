@@ -26,12 +26,14 @@ import {
   pullTargets,
   relicReady,
   retortTargets,
+  suppressionOfState,
   targetReached,
 } from './game/game';
 import { formatPoints } from './game/points';
 import { NAIL_GAIN } from './game/scoring';
 import type { EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
 import type { RelicMark } from './discardview';
+import { paysPoints } from './reckoning';
 
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
@@ -153,7 +155,14 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-second-sun')) {
     const again = (state.auspices ?? []).filter((auspice) => auspice.spent && !auspice.again).length;
-    marks['the-second-sun'] = { ...(again ? { figure: String(again) } : {}), note: again ? `${again} used ${again === 1 ? 'Auspice' : 'Auspices'} may act once more, through a different line.` : 'No Auspice has acted yet this Measure.' };
+    // None waiting for a second act is not the same as none having acted: those that did may have acted twice.
+    const twice = (state.auspices ?? []).filter((auspice) => auspice.spent && auspice.again).length;
+    marks['the-second-sun'] = {
+      ...(again ? { figure: String(again) } : {}),
+      note: again ? `${again} used ${again === 1 ? 'Auspice' : 'Auspices'} may act once more, through a different line.`
+        : twice ? `${twice === 1 ? 'The Auspice that acted has' : `The ${twice} Auspices that acted have`} acted twice this Measure.`
+        : 'No Auspice has acted yet this Measure.',
+    };
   }
   if (has('the-great-transmutation')) {
     const turned = memory.transmuted?.length ?? 0;
@@ -219,9 +228,12 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
   if (relicReady(state, 'the-sacrificial-altar') && state.actions > 0) {
     const lines = selected != null ? altarTargets(state, selected) : [];
-    keys.push({ relic: 'the-sacrificial-altar', arg: 'mode', label: name('the-sacrificial-altar'), on: mode?.kind === 'altar', disabled: !lines.length, title: lines.length ? 'Give up the selected stone to score a standing mill of its color again.' : 'Select a stone in hand that matches a standing mill.' });
+    // The Broken Serpent and The Unchanging: a mill that has scored this Measure is not offered.
+    const wanted = suppressionOfState(state).once ? 'a standing mill that has not scored this Measure' : 'a standing mill';
+    keys.push({ relic: 'the-sacrificial-altar', arg: 'mode', label: name('the-sacrificial-altar'), on: mode?.kind === 'altar', disabled: !lines.length, title: lines.length ? 'Give up the selected stone to score a standing mill of its color again.' : `Select a stone in hand that matches ${wanted}.` });
   }
-  if (relicReady(state, 'the-inverted-world') && state.board.some(Boolean) && state.actions > 0) {
+  // A Phantom's ghost does not turn: a board that holds only ghosts has nothing to show turned.
+  if (relicReady(state, 'the-inverted-world') && state.board.some((stone) => stone && !stone.spectral) && state.actions > 0) {
     keys.push({ relic: 'the-inverted-world', arg: 'mode', label: 'Invert', on: mode?.kind === 'invert', title: 'See the board turned half a circle, and what it would score.' });
   }
   const pages = openPages(state);
@@ -287,7 +299,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         choices.push({
           relic: 'the-great-transmutation', arg: `${index}:${pos}`,
           label: `Turn the ${stoneWord(state.board[pos])} stone at ${pos + 1} ${offer.color}`,
-          note: score.mills.length ? `+${formatPoints(score.exact)}` : undefined,
+          note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
           title: `The Great Work: the stone at point ${pos + 1} is ${offer.color} until the Measure ends.`,
         });
       }
@@ -303,7 +315,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       choices.push({
         relic: 'magnetic', arg: String(from),
         label: `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
-        note: score?.mills.length ? `+${formatPoints(score.exact)}` : undefined,
+        // A pull scores as a slide: a mill it forms, or one it breaks that The Broken Circle pays for.
+        note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
         title: `${magnetic}: pull the stone at point ${from + 1} into point ${magnet.to + 1}, for no action.`,
       });
     }
@@ -344,11 +357,10 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
   if (!state || state.phase !== 'shop' || !state.shop) return null;
   const living: DenTray['living'] = [];
   if (state.relics.includes('the-living-board') && state.living?.options.length) {
-    // The Workshop's table is cleared: the colors are read from the record of the Measure just kept.
-    const board = state.lastMeasure?.board ?? [];
+    // Each mill by the color it stood in when the Measure was kept: a wild stone of it may be any color.
     state.living.options.forEach((option, index) => {
       const points = option.positions.map((pos) => pos + 1).join('·');
-      const color = board[option.positions[0]]?.color;
+      const color = option.color === 'trinity' ? RELIC_DEFS.trinity.name : option.color;
       living.push({ label: color ? `The ${color} mill ${points}` : `The mill ${points}`, arg: String(index), on: state.living?.chosen === index });
     });
     living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });

@@ -177,8 +177,12 @@ export function tally(count: number, x: number, y: number, h: number, r: Rand): 
 }
 
 let uid = 0;
-/** Unique ids for clip paths and patterns, since many SVGs share one page. */
+/**
+ * Unique ids for clip paths and patterns, since many SVGs share one page. They are kept to a
+ * namespace of their own, `nf-`, which no id written into the page uses: run together, a prefix and
+ * its count in base 36 can spell a word the page already uses ('sc' and 32090 make 'score').
+ */
 export function nextId(prefix: string): string {
   uid = (uid + 1) % 1e9;
-  return `${prefix}${uid.toString(36)}`;
+  return `nf-${prefix}-${uid.toString(36)}`;
 }

@@ -321,6 +321,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   place-content: center;
   justify-items: center;
   text-align: center;
+  container-type: inline-size;
 }
 .measure-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 4px 0 var(--shade)); }
 .measure-dial path { stroke-linejoin: round; }
@@ -344,8 +345,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: var(--gilt);
   letter-spacing: 0.02em;
 }
-/* Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. */
-.measure-disc.beyond b { color: var(--ash); font-size: 22px; }
+/*
+ * Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. A long numeral is set smaller,
+ * by its width in Xs (--len, from the view), so it stays within the inner ring at any size of the disc.
+ */
+.measure-disc.beyond b { color: var(--ash); font-size: min(22px, 58cqi / var(--len, 1)); }
 .measure-disc.beyond .m-ring { stroke: var(--ash); }
 
 .pegboard { text-align: center; }
@@ -647,10 +651,10 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   /* Slides are played on the compositor with the `translate` property (see updatePieces). */
   transition: transform 140ms ease;
 }
+/* A ghost: the stone gone pale and casting no shadow, ringed in dots of lapis, printed, not glowing. */
 .piece.spectral {
   cursor: help;
   opacity: .66;
-  filter: drop-shadow(0 0 5px #baf8fa);
 }
 .piece.spectral .stone-shadow { opacity: 0; }
 .piece.swap-target::before, .piece.spectral::before {
@@ -661,7 +665,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 2px dashed var(--gilt);
   pointer-events: none;
 }
-.piece.spectral::before { border-color: #dbffff; border-style: dotted; }
+.piece.spectral::before { border-color: var(--lapis); border-style: dotted; }
 .piece.swap-target:is(:hover, :focus-visible)::before {
   border-style: solid;
   box-shadow: 0 0 8px var(--gilt);
@@ -1304,6 +1308,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   background: rgba(23, 18, 13, 0.82);
 }
 .overlay[hidden] { display: none; }
+/* A sheet takes the focus itself as it opens (view.ts, updateOverlay); its keys show the ring, not the page. */
+.overlay > [tabindex="-1"]:focus { outline: none; }
 /* The menu raised with Escape: over every sheet and tray, and over the veil between storeys. */
 .overlay.pause-mode { z-index: 35; }
 .page.single.pause-page { width: min(420px, 100%); text-align: center; }
@@ -1719,9 +1725,9 @@ svg.tally { height: 20px; }
 
 /*
  * Dust in the lamplight. Each mote is its own tiny layer drifting on the compositor, placed in
- * scene units like the breathing cores above.
+ * scene units like the breathing cores above. The study's candle has the same dust (.scene-lights).
  */
-.mote {
+.den-lights .mote, .scene-lights .mote {
   --s: max(100cqw / 1600, 100cqh / 900);
   position: absolute;
   left: calc(50cqw + (var(--x) - 800) * var(--s));
@@ -1778,7 +1784,7 @@ svg.tally { height: 20px; }
 .den[data-strain="3"] .flame { animation-duration: 0.5s; }
 .den[data-strain="4"] .swing { animation-duration: 1.1s; }
 .den[data-strain="4"] .flame { animation-duration: 0.32s; }
-.den[data-strain="4"] .torchlight { animation-duration: 0.9s; }
+.den[data-strain="4"] .den-light { animation-duration: 0.9s; animation-delay: calc(var(--n) * -0.4s); }
 .den[data-strain="4"] .jar-eye { animation: jar-eye 2.2s steps(1) infinite; }
 .den[data-strain="4"] .trader-art .hat { animation: hat-hop 0.8s steps(2) infinite; }
 @keyframes hat-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
@@ -2575,7 +2581,15 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .den-wares { display: contents; }
   .den-bar { order: 1; position: relative; z-index: 2; justify-content: center; margin: calc(var(--beam) + 10px) var(--gap) 0; }
   .trader { order: 2; position: relative; left: auto; bottom: auto; flex: none; margin: 6px auto calc(var(--trader-h) * -0.1); transform: none; }
-  .speech { left: auto; right: 4vw; top: calc(var(--beam) + 70px); bottom: auto; max-width: min(260px, 46vw); }
+  /*
+   * His slip hangs beside his head, under the bar however many rows its keys wrap to, and never takes a
+   * tap: the key back to the board answers while he talks.
+   */
+  .speech { left: auto; right: 4vw; top: calc(var(--beam) + 70px); bottom: auto; max-width: min(260px, 46vw); pointer-events: none; }
+  @supports (top: anchor(--a top)) {
+    .trader { anchor-name: --trader; }
+    .speech { top: calc(anchor(--trader top) + 14px); }
+  }
   .stand { order: 3; position: relative; z-index: 2; margin: 0 var(--gap); overflow: visible; }
   .notice-rules { position: static; }
   .wares { --art: clamp(80px, 13vw, 130px); }
@@ -2612,6 +2626,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .den-purse { flex: 1 1 auto; justify-content: flex-start; }
   .den-purse span { display: none; }
   .till-keys { flex: 1 1 100%; justify-content: space-between; gap: 12px; }
+  /* A free restock (Shopkeeper's Favor) reads 'Free', wider than a fee: on a narrow phone the Start key then takes a row of its own rather than run off the screen. */
+  .till-keys:has(.restock-fee.free) { flex-wrap: wrap; }
   .till .key.lever { flex: 1 1 auto; }
 }
 
@@ -3022,9 +3038,9 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
 .omen-page.with-plate .omen-observation { margin-left: 0; }
 .omen-page.with-plate .omen-board-note { margin-top: 12px; }
-/* The print comes up out of the paper, and the pencil goes in last. */
-.omen-leaf .omen-plate .picture { animation: plate-ink 1500ms ease-out both 300ms; }
-.omen-leaf .omen-plate .plate-note { animation: plate-ink 900ms ease-out both 1500ms; }
+/* The print comes up out of the paper, with what of it runs over the border, and the pencil goes in last. */
+.omen-leaf .omen-plate .picture, .omen-leaf .omen-plate .plate-over { animation: plate-ink 1500ms ease-out both 300ms; }
+.omen-leaf .omen-plate .plate-note, .omen-leaf .omen-plate .plate-pencil { animation: plate-ink 900ms ease-out both 1500ms; }
 @keyframes plate-ink { from { opacity: 0; } }
 @media (max-width: 860px) {
   .omen-page.with-plate { grid-template-columns: 1fr; gap: 16px; padding: 20px 20px 22px; text-align: center; }
@@ -3215,22 +3231,25 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   padding: 16px 26px 16px;
   transform: rotate(-0.4deg);
 }
-/* Only the figures scroll, on a small board: the two keys stay in reach at the foot of the sheet. */
-.kept-body { min-height: 0; overflow-y: auto; }
+/* Only the figures scroll, on a small board: the two keys stay in reach at the foot of the sheet. Never sideways. */
+.kept-body { min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .kept-sheet .hand-eyebrow { font-size: 19px; }
 .kept-sheet .hand-title { margin: 0 0 12px; font-size: clamp(32px, calc(var(--face) * 0.062), 44px); }
 .kept-challenge { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-family: var(--text); font-size: 15px; line-height: 1.2; color: var(--umber); }
 .kept-challenge .omen-sign { flex: none; width: 30px; padding: 3px; background-color: var(--lacquer); }
 .kept-challenge b { font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--lacquer); }
 .kept-challenge i { font-family: var(--hand); font-style: normal; font-size: 16px; color: var(--oxblood); }
-.kept-score { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 0; font-family: var(--figure); color: var(--lacquer); }
-.kept-score > b { font-weight: 700; font-size: clamp(36px, calc(var(--face) * 0.072), 52px); line-height: 1; }
-.kept-score > span { font-weight: 500; font-size: 22px; color: var(--umber); }
+/* The figures are never squeezed or broken: if the two cannot share the line, the target goes down to the next one whole. */
+.kept-score { display: flex; flex-wrap: wrap; align-items: baseline; margin: 2px 0 0; font-family: var(--figure); color: var(--lacquer); }
+.kept-score > b { margin-right: 10px; font-weight: 700; font-size: clamp(36px, calc(var(--face) * 0.072), 52px); line-height: 1; }
+.kept-score > span { font-weight: 500; font-size: 22px; color: var(--umber); white-space: nowrap; }
+.kept-score > b, .kept-score > span { flex: none; }
 .kept-score i { font-family: var(--flavor); font-size: 18px; }
 .kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
-/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller. */
-.kept-score .kept-reading { flex: 0 1 132px; min-width: 64px; height: auto; margin: -8px -12px -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
+/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller.
+   It takes the room the figures leave, up to its own size, so where the line is short it is the sketch that gives way. */
+.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 132px; height: auto; margin: -8px 0 -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
 .kept-figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3292,7 +3311,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .kept-challenge { margin-bottom: 0; }
   .kept-score > b { font-size: 34px; }
   .kept-margin { margin-bottom: 4px; font-size: 17px; }
-  .kept-score .kept-reading { flex-basis: 94px; margin: -5px -8px -28px auto; }
+  .kept-score .kept-reading { max-width: 94px; margin: -5px 0 -28px auto; }
   .kept-figures { padding: 4px 0 3px; }
   .kept-figures dd { font-size: 19px; }
   .kept-forms { margin-top: 6px; }
@@ -3748,7 +3767,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* ───────────── narrow and short screens ───────────── */
 
 @media (max-width: 1060px) {
-  .instrument { --face: min(calc(100vw - 80px), calc(100vh - 420px), 700px); padding: 0 14px 12px; }
+  /*
+   * The page scrolls here, so on a short window (a phone on its side) the board is not shrunk to leave
+   * room around it: it keeps 320px, or as much as fits the window once the page is scrolled to it.
+   */
+  .instrument { --face: min(calc(100vw - 80px), max(calc(100vh - 420px), min(calc(100vh - 60px), 320px)), 700px); padding: 0 14px 12px; }
   .works { grid-template-columns: auto; }
   .flank { grid-auto-flow: column; justify-content: center; align-items: center; padding: 0; }
   .flank.left { order: 0; }
@@ -4091,7 +4114,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-page h3 { margin: 2px 0 10px; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0.03em; color: var(--oxblood); }
 
 /* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
-.codex-page > p { max-width: 38em; line-height: 1.5; }
+/* A passage kept with its margin note is still one of the page's paragraphs. */
+:is(.codex-page, .noted) > p { max-width: 38em; line-height: 1.5; }
 .codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
 .codex-find { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 4px 0 10px; }
 .codex-find label { font-family: var(--label); font-size: 14px; letter-spacing: 0.08em; color: var(--oxblood); }
@@ -4110,9 +4134,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 /* While finding: only what holds the words, and the page titles above them. */
 .codex.searching .codex-page:not(.has-hit) { display: none; }
-.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions) { display: none; }
-.codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found) { display: none; }
-.codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)) { display: none; }
+.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions):not(.resistance):not(.noted) { display: none; }
+.codex.searching .noted > :not(.found):not(.c-entries):not(.resistance), .codex.searching .noted:not(:has(.found)) { display: none; }
+.codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found), .codex.searching .resistance > p:not(.found) { display: none; }
+.codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)), .codex.searching .resistance:not(:has(.found)) { display: none; }
 .c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
 .c-entry { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px dotted rgba(59, 42, 29, 0.35); }
 .c-art { width: 58px; height: 58px; display: grid; place-items: center; }
@@ -4169,9 +4194,14 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /*
  * Points carried to the counter. Small gilt beads with a lacquer rim, one layer each, alive for half a
  * second along a short arc. The size of the bead is the size of the gain; a relic's bead is bone.
+ * Kept to their own layer: the dust drifting in the study's and the Workshop's light is a .mote too.
+ * A bead is seen only in its flight (fly() animates its opacity): at rest, before or after, it is unseen,
+ * so a frame that ends its flight on the compositor before the page removes it never shows it at the start.
  */
 .motes { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
-.mote {
+/* Growth tags pinned by a relic's medallion: over the rack, outside the board's own figures, under every sheet. */
+.pins { position: fixed; inset: 0; pointer-events: none; z-index: 11; overflow: hidden; }
+.motes > .mote {
   position: absolute;
   width: 8px;
   height: 8px;
@@ -4179,14 +4209,15 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   border-radius: 50%;
   background-color: var(--gilt);
   box-shadow: 0 0 0 1.5px var(--lacquer);
+  opacity: 0;
   will-change: transform, opacity;
 }
-.mote.m2 { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
-.mote.m4 { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
-.mote.m5 { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 0 1.5px var(--lacquer), 0 0 0 3px var(--oxblood); }
-.mote.m6 { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 3.5px var(--oxblood); }
-.mote.trail { background-color: var(--bone); }
-.mote.relic { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background-color: var(--bone); box-shadow: 0 0 0 1.5px var(--umber); }
+.motes > .mote.m2 { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+.motes > .mote.m4 { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.motes > .mote.m5 { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 0 1.5px var(--lacquer), 0 0 0 3px var(--oxblood); }
+.motes > .mote.m6 { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 3.5px var(--oxblood); }
+.motes > .mote.trail { background-color: var(--bone); }
+.motes > .mote.relic { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background-color: var(--bone); box-shadow: 0 0 0 1.5px var(--umber); }
 
 /* The counter takes the points in: a nudge for a small gain, a heavy knock for a great one. */
 .odometer.receive b { animation: receive 220ms cubic-bezier(0.3, 1.6, 0.5, 1); --kick: 1.04; --lift: -1px; }
@@ -4505,7 +4536,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   will-change: transform;
 }
 .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1)); transition: r 1.2s ease-out; }
-.look-new .table.beyond .case-light circle[fill] { fill: var(--ash); }
+.look-new .table.beyond .case-light > circle[fill] { fill: var(--ash); }
 
 /* The study's things lie over the case's edges: the book at its foot, the inkwell, the note pinned at its shoulder. */
 .look-new .case-props { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
@@ -4648,6 +4679,21 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 }
 @media (min-width: 1061px) and (max-height: 760px) {
   .look-new .hand { grid-auto-rows: 90px; }
+}
+/*
+ * Below 700px the flanks would still stand about 660px tall, End Measure's key below the fold, so they
+ * close up once more, down to a 600px window: the case stands nearer the top and the foot of the desk,
+ * the pegs hang in two rows, and the hand's stones lie a size smaller in a lower trough. That leaves room
+ * for a Measure's plate in three lines (an Omen's, or a longer Affliction's) with End Measure showing.
+ */
+@media (min-width: 1061px) and (max-height: 700px) {
+  .look-new .table { padding-top: 16px; padding-bottom: 6px; }
+  .look-new .works { row-gap: 6px; }
+  .look-new .well { padding: 6px 8px; gap: 6px; }
+  .look-new .pegs { grid-template-columns: repeat(7, 22px); column-gap: 6px; margin-top: 4px; padding: 5px 6px; }
+  .look-new .drawer { gap: 8px; }
+  .look-new .hand { grid-auto-rows: 72px; }
+  .look-new .card .stone-art { width: 50px; height: 50px; }
 }
 
 /*
@@ -4874,6 +4920,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .cut-forecast b { color: var(--gilt); }
 .install-face .aff.fracture .crack { stroke: var(--oxblood); stroke-width: 0.48; opacity: 1; }
 .install-face .aff.severance .bars { stroke: var(--oxblood); stroke-width: 0.7; }
+/* The new look's marks carry their inks inline, so the tray's oxblood has to insist. */
+.look-new .install-face .aff.fracture .fault { fill: var(--oxblood) !important; opacity: 1; }
+.look-new .install-face .aff.severance .staple { stroke: var(--oxblood) !important; }
 .engrave-tray { min-width: 0; max-width: calc(100vw - 48px); }
 .engrave-tray .install-face { width: min(420px, 100%, max(280px, 100dvh - 410px)); }
 @media (max-width: 540px) {
@@ -4962,8 +5011,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   font-size: 17px;
   color: var(--bone);
   padding: 3px 12px;
-  background: linear-gradient(90deg, var(--oxblood), var(--lapis), var(--verdigris));
-  box-shadow: inset 0 0 0 1px var(--lacquer), 2px 3px 0 var(--shade);
+  /* Any color: a lapis plate between an oxblood end and a verdigris one, each a hard band. */
+  background-color: var(--lapis);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 5em 0 0 var(--oxblood), inset -5em 0 0 var(--verdigris), 2px 3px 0 var(--shade);
   animation: pin var(--life, 1500ms) ease forwards;
 }
 .bag-key.flare .pouch { animation: pouch-flare 900ms steps(6, end); }
@@ -4980,7 +5030,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 [data-motion="still"] .curate-pick:hover, [data-motion="still"] .curate-pick:focus-visible { transform: none; }
 
 /* A color rule's refusal, in ash beside the point. It never takes a click. */
-.seat.blocked { cursor: not-allowed; }
+.seat.blocked, .piece.swap-refused { cursor: not-allowed; }
 .entry-note {
   position: absolute; z-index: 6; margin: 0; padding: 3px 8px 4px; transform: translate(-50%, calc(-100% - 22px));
   font-family: var(--hand); font-size: 17px; line-height: 1.1; white-space: nowrap; pointer-events: none;
@@ -5018,9 +5068,13 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .auspice.waking { animation: none; }
 }
 
-/* The keepsake rests on velvet beneath the open bag. */
+/*
+ * The keepsake rests on velvet beneath the open bag. Its frame keeps the rarity's ink, as the Workshop's
+ * linings do: a band of it inside a hairline of the same ink laid over bone, which also letters the rarity.
+ */
 .keepsakes {
-  --trim: #99c5a1;
+  --band: var(--verdigris);
+  --trim: color-mix(in srgb, var(--band) 50%, var(--bone));
   display: grid;
   grid-template-columns: clamp(52px, 9vw, 80px) 1fr;
   column-gap: 16px;
@@ -5032,16 +5086,17 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   color: var(--vellum);
   font-size: 14px;
   line-height: 1.35;
-  background: radial-gradient(ellipse at 12% 30%, #514132, #211914 65%);
+  background-color: color-mix(in srgb, var(--lacquer) 45%, var(--umber));
+  background-image: var(--tex-velvet);
   border: 1px solid var(--trim);
-  box-shadow: inset 0 0 0 3px #211914, inset 0 0 0 4px #dabe8044, 0 5px 12px #12090466;
+  box-shadow: inset 0 0 0 3px var(--band), inset 0 0 0 4px var(--lacquer), inset 0 0 0 5px rgba(236, 208, 138, 0.27), 3px 5px 0 var(--shade);
   opacity: 0;
   transition: opacity 500ms ease;
 }
-.keepsakes:has(.rarity-rare) { --trim: #a4c9ef; }
-.keepsakes:has(.rarity-legendary) { --trim: var(--gilt); }
+.keepsakes:has(.rarity-rare) { --band: var(--lapis); }
+.keepsakes:has(.rarity-legendary) { --band: var(--oxblood); --trim: var(--gilt); }
 .reveal.settled .keepsakes { opacity: 1; }
-.keepsake-medal { grid-row: span 3; filter: drop-shadow(1px 4px 3px #100805aa); }
+.keepsake-medal { grid-row: span 3; filter: drop-shadow(1px 4px 0 var(--shade)); }
 .keepsake-medal svg { display: block; width: 100%; height: auto; }
 .keepsakes small { color: var(--trim); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; }
 .keepsakes b { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--gilt); }
@@ -5133,9 +5188,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   width: max-content;
   max-width: min(760px, 96vw);
   padding: 7px 12px 8px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--lacquer, #2a1d14) 88%, transparent);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px color-mix(in srgb, var(--brass, #b08a4a) 60%, transparent);
+  background: color-mix(in srgb, var(--lacquer) 88%, transparent);
+  box-shadow: 2px 3px 0 var(--shade), inset 0 0 0 1px color-mix(in srgb, var(--brass) 60%, transparent);
 }
 .relic-tray[hidden] { display: none; }
 /*
@@ -5189,7 +5243,7 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
   aspect-ratio: 1;
   transform: translate(-50%, -50%) scaleX(-1);
   opacity: .5;
-  filter: saturate(.75) drop-shadow(0 0 5px #eef4ff);
+  filter: saturate(.75);
 }
 .reflection .stone-shadow { opacity: 0; }
 .face.board-labyrinth .reflection { width: 7.6%; }
@@ -5203,6 +5257,8 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 /* Moonstone: its charges, small moons at its foot. */
 .moon-charge { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none; }
 .moon-charge b { width: 6px; height: 6px; border-radius: 50%; background: #eef3ff; box-shadow: inset -2px 0 0 #8ea3c9, 0 0 4px #d5e3ff; }
+/* In the hand its name hangs beneath it, so the moons sit between the two and move neither. */
+.card .moon-charge { position: relative; left: auto; bottom: auto; transform: none; margin: -4px 0 -2px; }
 /* New look: the charges are small bone moons shaded with lapis, printed, not glowing. */
 .look-new .moon-charge b { background: #e8dbbd; box-shadow: inset -2px 0 0 #24466f, 0 0 0 1px #17120d; }
 .invert-ghosts[hidden] { display: none; }
@@ -5244,9 +5300,17 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .prop-candle .flame path, .look-new .prop-candle .dish, .look-new .prop-candle .handle,
 .look-new .case-props path, .look-new .case-props ellipse, .look-new .case-props .feather,
 .look-new .heart .gem, .look-new .heart .halo, .look-new .face .rule, .look-new .seat-glint, .look-new .seat-wall,
-.look-new .prop-glow path, .look-new .case-light circle[fill], .look-new .mill .lamp {
+.look-new .prop-glow path {
   transition: fill 2.4s ease, stroke 2.4s ease, opacity 2.4s ease, translate 2.4s ease;
 }
+/* The light itself: its pools take an Omen's color slowly and its reach keeps its own pace. The holes its
+   mask is cut with stay black, or the shade would show through the light. */
+.look-new .case-light > circle[fill] { transition: fill 2.4s ease, opacity 2.4s ease, r 1.2s ease-out; }
+/* Only the grooves' shine is eased, for The Snapped Threads, and only on a groove at rest: a groove lit by
+   play lights and goes out at once, as it always has, so a line forming is traced faintly from the first
+   and a groove reached from that trace comes on at its full strength, not slowly out of it. */
+.look-new .mill .lamp { transition: opacity 2.4s ease; }
+.look-new .mill:is(.preview, .echo, .glow, .touched, .current, .sympathy, .forming, [class*="fig-"]) .lamp { transition: none; }
 /* The Short Night: the candle has burned further than it had any right to. */
 .look-new .table[data-omens~="short-measure"] .prop-candle .wax { scale: 1 calc(var(--wax, 1) * 0.8); }
 .look-new .table[data-omens~="short-measure"] .prop-candle .wick { translate: 0 calc((1 - var(--wax, 1) * 0.8) * 100px); }
@@ -5264,7 +5328,7 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame path,
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-glow { animation-play-state: paused; }
 /* The Waning Moon: the light is thinner and paler, as by a moon going out. */
-.look-new .table[data-omens~="waning"] .case-light circle[fill] { fill: var(--vellum); }
+.look-new .table[data-omens~="waning"] .case-light > circle[fill] { fill: var(--vellum); }
 .look-new .table[data-omens~="waning"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.88); }
 /* The Pale Stone: the two stones by the inkwell have lost their color. */
 .look-new .table[data-omens~="pale-stone"] .case-props .loose { fill: var(--vellum); }
@@ -5300,7 +5364,7 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table[data-omens~="black-sun"] .prop-candle .f3 { fill: var(--oxblood); }
 .look-new .table[data-omens~="black-sun"] .prop-candle .f4 { fill: var(--gilt); }
 .look-new .table[data-omens~="black-sun"] .prop-glow path,
-.look-new .table[data-omens~="black-sun"] .case-light circle[fill] { fill: var(--ash); }
+.look-new .table[data-omens~="black-sun"] .case-light > circle[fill] { fill: var(--ash); }
 .look-new .table[data-omens~="black-sun"] .piece:not(.lift) .stone-shadow { transform: translate(-3px, 3px); }
 /* The Hollow: the relics' hooks are only dull iron. */
 .look-new .table[data-omens~="hollow"] .medal::before { background-color: var(--umber); }
@@ -5371,8 +5435,8 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
  * copied it out, and its picture is printed under the title in that tradition's manner. Three hands
  * wrote in the margins (a careful brown, a quick red, a later blue pencil that answers the others), and
  * the Shopkeeper pinned in cards of his own. On a wide screen the notes stand in a margin of their own
- * beside the rules; on a narrow one they fall in between the paragraphs; while finding, they step back
- * with everything else.
+ * beside the rules; on a narrow one each falls in under the passage it answers, and the pasted slips,
+ * which need the wide margin, are left out; while finding, they step back with everything else.
  */
 .look-new .codex-page h3 .cx-mark { width: 1.02em; height: 1.02em; margin-right: 0.36em; vertical-align: -0.14em; }
 .look-new .codex .cx-headpiece { display: block; width: min(100%, 560px); height: auto; margin: 0 auto 16px; overflow: visible; }
@@ -5400,8 +5464,8 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 @media (min-width: 1200px) {
   /* A margin of its own: the parchment widens to the right and the rules keep their column. */
   .look-new .page.single.codex { width: min(1030px, 100%); padding-right: 306px; }
-  .look-new .codex .codex-page > .margin { float: right; clear: right; width: 204px; margin: 6px -262px 18px 0; }
-  .look-new .codex .codex-page > .margin.keeper { width: 190px; margin-right: -256px; }
+  .look-new .codex :is(.codex-page, .noted) > .margin { float: right; clear: right; width: 204px; margin: 6px -262px 18px 0; }
+  .look-new .codex :is(.codex-page, .noted) > .margin.keeper { width: 190px; margin-right: -256px; }
   .look-new .codex .codex-page > .slip { width: 212px; margin-right: -270px; }
   /* Beside a school of the Lineage, the note stands out in the margin by its box. */
   .look-new .codex .lineage .tradition > .margin { position: absolute; top: 12px; right: -262px; width: 204px; margin: 0; }
@@ -5411,11 +5475,17 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
   .look-new .page.single.codex::after { content: ''; position: absolute; top: 30px; bottom: 30px; right: 288px; border-left: 1px solid rgba(142, 44, 34, 0.28); pointer-events: none; }
 }
 @media (max-width: 1199.98px) {
-  .look-new .codex .codex-page > .margin { display: block; max-width: 24em; margin: 2px 0 14px 1.4em; }
-  .look-new .codex .codex-page > .margin.keeper { width: fit-content; max-width: min(22em, 86%); }
-  .look-new .codex .codex-page > .slip { float: right; width: min(40%, 190px); margin: 2px 0 10px 16px; }
-  .look-new .codex .codex-page > :is(.c-entries, .traditions, .resistance, .codex-sub) { clear: both; }
-}
-@media (max-width: 620px) {
+  /* The note is written before its passage, for the float; here it is laid after it, under the words it answers. */
+  .look-new .codex .noted { display: flex; flex-direction: column; margin-bottom: 14px; }
+  .look-new .codex .noted > .margin { order: 1; display: block; max-width: 24em; margin: -4px 0 0 1.4em; }
+  .look-new .codex .noted > .margin.keeper { width: fit-content; max-width: min(22em, 86%); margin-top: 2px; }
+  .look-new .codex .noted:has(> .c-entries) > .margin { margin-top: 12px; }
+  /* In a flex box margins add where elsewhere they meet. The space before the passage and after its note
+   * are the box's own, so they meet the neighbours' as they always have; inside, the Omens' tiers keep the
+   * spacing they have everywhere else. */
+  .look-new .codex .noted > .margin + :not(.margin) { margin-top: 0; }
+  .look-new .codex .noted:has(> .margin + .codex-sub) { margin-top: 22px; }
+  .look-new .codex .noted > .codex-sub + .c-entries { margin-top: 2px; }
+  .look-new .codex .noted > .c-entries + .codex-sub { margin-top: 18px; }
   .look-new .codex .codex-page > .slip { display: none; }
 }

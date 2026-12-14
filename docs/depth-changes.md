@@ -5,19 +5,24 @@ the balance work behind them are in `docs/depth-overhaul.md`.
 
 ## New: Auspices (`src/game/auspices.ts`, scoring in `src/game/scoring.ts` `auspiceBoons`)
 
-Each Measure draws 2 or 3 Auspices (I–IX: 2,2,2,2,3,2,3,2,3; Beyond the Ninth 3) from the seed and
-the Measure alone (`AUSPICE_STREAM`), never on a point an Affliction touches or that is closed, off
-engraved points unless nothing else is left, never two on one line, at most two kinds a Measure (the
-First Measure always shows a Lamp; no Current while stones cannot move). The first of them falls, where
-it can, on a line through an engraved point, so the practitioner's engravings draw play. From Measure II, 22% of
-Measures turn one of them into a Confluence. Each acts once, on the first action whose **eligible
-(scoring) line** runs through it, and is then spent for the Measure (`GameState.auspices[].spent`):
+Each Measure draws 2 or 3 Auspices (I–IX: 2,2,2,2,3,2,3,2,3; Beyond the Ninth 3) from the seed
+(`AUSPICE_STREAM`), the Measure's challenge and the engravings on the board, never on a point an
+Affliction touches (both ends of a Discord included) or that is closed, never under The Living Board's
+standing mill, off engraved points unless nothing else is left, never two on one line, at most two kinds
+a Measure (the First Measure always shows a Lamp; no Current while stones cannot move). The first of them
+falls, where it can, on an open line through an engraved point, so the practitioner's engravings draw
+play. From Measure II, 22% of Measures turn one of them into a Confluence, except under The Narrow Door.
+A Confluence needs two open lines through its point that one ordinary color can complete; a Current needs
+a stone that can slide in from off an open line through it. One that finds no such point falls as a
+Lamp, and the signs are placed together, so a Measure shows fewer than planned only when no arrangement
+fits them all. Each acts once, on the first action whose **eligible (scoring) line** runs through it, and
+is then spent for the Measure (`GameState.auspices[].spent`):
 
 | Auspice | Wakes when | Gives |
 |---|---|---|
 | Tide | a line through it completes | +1 action (applied in `commit`) |
 | Lamp | a line through it completes | each such line ×2 (a whole-line multiplier) |
-| Purse | a line through it completes | +$3 |
+| Windfall (id `purse`) | a line through it completes | +$3 |
 | Seed | a line through it completes | the stone on it +15 base value, for good |
 | Current | a stone **slid onto it** completes a line | each such line ×3 |
 | Confluence | **two** lines through it complete in one action | each ×3 |

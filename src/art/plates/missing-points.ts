@@ -742,7 +742,7 @@ export const plate: PlateDef | null = {
     out += lines(shape(glass) + `M${c1(hl.x - 0.7)} ${c1(hl.y)}h1.4M${c1(hl.x - 0.3)} ${c1(hl.y - 0.4)}h.6`, 0.16);
     return out;
   },
-  over() {
+  pencil() {
     // Twenty-one, counted in pencil after the note.
     let d = '';
     let x = 143;

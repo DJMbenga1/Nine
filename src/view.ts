@@ -59,24 +59,26 @@ import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
+import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
-import { pointsOf, type Beat, type Reckoned } from './reckoning';
+import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
+import { DISCARD_RELICS } from './game/relics';
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
-import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
+import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
@@ -142,6 +144,8 @@ export interface Model {
   shownScore: string;
   /** Exact totals, including amounts past the safe integer range. */
   scoreExact: string;
+  /** The counter is still taking in an action's last points after control has returned. */
+  counting: boolean;
   target: number;
   targetExact: string;
   actions: number;
@@ -179,6 +183,8 @@ export interface Model {
   selectedHand: number | null;
   selectedPos: number | null;
   legal: number[];
+  /** The stones the selected Trickster could trade places with. Empty while a relic key waits on the board. */
+  swaps: number[];
   /** Points the selected stone could reach but for a color rule, with the rule's reason. */
   blocked: { pos: number; text: string }[];
   /** The reason shown beside a refused point, while it is hovered or just after a refused drop. */
@@ -370,7 +376,7 @@ export interface Hooks {
   buyStone(offer: number): void;
   buyStock(offer: number): void;
   chooseStone(id: string): void;
-  /** A relic from the case, or with `bonus` one the Omen earned, kept apart from it. */
+  /** A relic from the case, or with `bonus` one the Omen earned (or The Appraiser's), kept apart from it. */
   buyRelic(offer: number, bonus?: boolean): void;
   buyEngraving(offer: number): void;
   buyService(offer: number): void;
@@ -503,6 +509,8 @@ export interface View {
   tally(x: number, y: number, value: string, tone: string): Tally;
   /** A relic's medallion sends its contribution to a point on the board. */
   tether(relic: RelicId, x: number, y: number): void;
+  /** A growth tag pinned by a relic's medallion in the rack: what that relic keeps for the rest of the Attempt. */
+  pin(relic: RelicId, text: string, life?: number): void;
   /** The target has just been crossed. */
   crossTarget(kind: 'narrow' | 'clear' | 'overwhelming'): void;
   /** The whole apparatus answers an extraordinary action. */
@@ -511,8 +519,11 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
-  /** The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle. */
-  invert(): Promise<void>;
+  /**
+   * The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle, over `ms`.
+   * `done` resolves once they have settled; `finish` sets them down at once.
+   */
+  invert(ms: number): { done: Promise<void>; finish(): void };
   /**
    * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
    * draws on (the mills a Bridge joins, the line an Exchange left, the mills a Linked Mill touches).
@@ -543,7 +554,7 @@ export interface CrescendoHit {
   milestone: string | null;
 }
 
-/** A kind of ware in the case; `bonus` is a relic an Omen earned, which stands apart from it. */
+/** A kind of ware in the case; `bonus` is a relic an Omen earned, or The Appraiser's, which stands apart from it. */
 export type WareKind = 'relic' | 'stone' | 'stock' | 'engraving' | 'mastery' | 'service' | 'bonus';
 
 type Surface = {
@@ -653,6 +664,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let rulesOpen = false;
   /** The ware just bought, so its card is stamped as it is drawn again. */
   let justSold: string | null = null;
+  /** The key on the stand that had the focus as a restock began, for the focus to come back to after. */
+  let heldFocus: string | null = null;
+  /** What had the focus as a sheet or a tray opened over the floors, to be given it again as it closes. */
+  let opener: { el: HTMLElement; selector: string | null; stand: boolean } | null = null;
+  /** Set as the sheet closes; the focus goes back once the floors are no longer inert. */
+  let reopen = false;
   let atDen = false;
   let panUntil = 0;
   /** Bumped by every pan, so a pan overtaken by another does not finish. */
@@ -954,7 +971,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
   const pressTold = swallowToldPress(root);
-  const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null) ?? null;
+  // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
+  const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
+    ?? (el?.matches?.('button') ? el.querySelector<HTMLElement>('[data-tip]') : null);
   const hideTip = () => {
     tip.hidden = true;
     tipBy = null;
@@ -1047,7 +1066,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       return;
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
 
@@ -1058,10 +1077,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const next = event.relatedTarget as Node | null;
       if (!next || !host.contains(next)) hideTip();
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat) {
       const next = event.relatedTarget as HTMLElement | null;
-      if (!next?.closest?.('.seat, .piece.swap-target')) hooks.hover(null);
+      if (!next?.closest?.('.seat, .piece.swap-target, .piece.swap-refused')) hooks.hover(null);
     }
   });
 
@@ -1084,9 +1103,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   /**
-   * Finding in the Codex: every entry, tradition and paragraph that holds the words stays; the rest
-   * of the page steps back, and pages with nothing to show are passed over. Clearing the box puts
-   * the whole Codex back.
+   * Finding in the Codex: every entry, tradition, paragraph and figure that holds the words stays; the
+   * rest of the page steps back, and pages with nothing to show are passed over. Clearing the box puts
+   * the whole Codex back. The margins are not read: a box with a note written into it is read without it.
    */
   root.addEventListener('input', (event) => {
     const input = event.target as HTMLInputElement;
@@ -1098,8 +1117,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     let found = 0;
     codex.querySelectorAll<HTMLElement>('.codex-page').forEach((page) => {
       let any = false;
-      page.querySelectorAll<HTMLElement>('.c-entry, .tradition, .codex-page > p').forEach((unit) => {
-        const hit = query.length > 0 && (unit.textContent ?? '').toLowerCase().includes(query);
+      page.querySelectorAll<HTMLElement>(CODEX_UNITS).forEach((unit) => {
+        const words = unit.querySelector('.margin') ? findable(unit.innerHTML) : (unit.textContent ?? '').toLowerCase();
+        const hit = query.length > 0 && words.includes(query);
         unit.classList.toggle('found', hit);
         if (hit) {
           any = true;
@@ -1172,11 +1192,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         hushed.clear();
         panUntil = 0;
         lastWare = null;
+        // The Workshop's type is the page's while up there: the study, and the next Attempt's table, are not in it.
+        document.body.classList.remove('at-den');
       }
       const fresh = mounted !== next.screen;
       mounted = next.screen;
       mountKey = key;
+      // Every host is drawn again empty, so nothing remembered of what the last one showed still holds: an
+      // Attempt's stone ids, Auspices and stand repeat in the next, and would be taken as drawn already.
       handKey = '';
+      handIds = [];
       relicKey = '-';
       overlayKey = '';
       socketStamp = '';
@@ -1188,7 +1213,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       relicMarkKey = '';
       pegKey = '';
       purseKey = '';
+      recordKey = '';
+      auspiceKey = '';
+      trayKey = '';
+      relicLinesKey = '';
+      inversionKey = '';
+      reflectionKey = '';
+      looking = '';
       denKey = '';
+      // The stand of a new Attempt's first visit is a fresh one: dealt out, its first ware picked, its rules folded.
+      denVisit = '';
+      denRestocks = 0;
+      pick = null;
+      pickStand = '';
+      rulesOpen = false;
+      justSold = null;
       revealKey = '';
       wearStamp = '';
       instrumentKey = '';
@@ -1227,7 +1266,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       cabinetKey = next.screen === 'select' ? `${next.choice.board}:${next.choice.instrument}` : '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
-        (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
+        screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
       }
     }
     screen.inert = !!next.menu;
@@ -1317,6 +1356,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (first) {
       const def = INSTRUMENT_DEFS[next.instrumentId];
       host.dataset.instrument = next.instrumentId;
+      host.setAttribute('aria-label', `${def.name}, your device`);
       host.innerHTML = `<div class="fitting">${instrumentArt(next.instrumentId, 7)}</div>
         <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"></span></div>`;
     }
@@ -1348,7 +1388,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updatePlay(next: Model) {
     const score = root.querySelector('#score') as HTMLElement;
-    const liveScore = next.animating ? next.shownScore : (next.scoreExact || next.shownScore);
+    const liveScore = liveFigure(next);
     const targetExact = next.targetExact || String(next.target);
     const shown = formatPoints(liveScore);
     const pulse = next.scorePulse && score.textContent !== shown;
@@ -1371,7 +1411,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updatePurse(next);
     updateTier(next);
     updateBridge(next);
-    const ratio = ratioExact(liveScore, targetExact);
+    const ratio = needleRatio(liveScore, targetExact);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
     root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
@@ -1420,6 +1460,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const world = root.querySelector<HTMLElement>('#world')!;
     const overlay = root.querySelector<HTMLElement>('#overlay')!;
     world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
+    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
+    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
+    if (reopen) {
+      const from = opener;
+      reopen = false;
+      opener = null;
+      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
+        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+        const stand = root.querySelector<HTMLElement>('#den-wares');
+        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
+      }
+    }
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -1577,6 +1630,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // While the record of the Measure just kept lies over its board, the table stays in view.
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
+    // Restocking puts the stand out of reach while he fills it, and the focus falls from the key that was
+    // pressed: it is kept as the stand goes, to come back to once the stand is drawn again.
+    if (!inDen) heldFocus = null;
+    else if (next.restocking && !host.inert) heldFocus = keySelector(host.contains(document.activeElement) ? document.activeElement : null);
     host.inert = next.leaving || next.restocking;
     if (inDen) {
       const key = shopKey(next);
@@ -1594,9 +1651,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         denKey = key;
         // The focus comes back to the same key once the stand is drawn again, or else to the key that
         // buys: a purchase or a restock never drops it at the top of the page.
-        const had = document.activeElement instanceof HTMLElement && host.contains(document.activeElement) ? document.activeElement : null;
-        const again = had?.dataset.act && had.dataset.kind ? `[data-act="${had.dataset.act}"][data-kind="${had.dataset.kind}"][data-offer="${had.dataset.offer}"]`
-          : had?.dataset.act ? `[data-act="${had.dataset.act}"]` : null;
+        const had = host.contains(document.activeElement) ? document.activeElement : null;
+        const again = keySelector(had) ?? (host.inert ? null : heldFocus);
+        if (!host.inert) heldFocus = null;
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
         if (justSold) {
           const [kind, offer] = justSold.split(':');
@@ -1620,7 +1677,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (wares && (restocked || visit !== denVisit)) revealStand(host, restocked ? 260 : DIM_MS + DARK_MS + 60);
         denVisit = visit;
         denRestocks = restocks;
-        if (again) ((host.querySelector(again) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null)?.focus({ preventScroll: shown });
+        if (again) standKey(host, again)?.focus({ preventScroll: shown });
       }
       // While he fills it again, the cards are taken off the stand and he bends to the shelves behind.
       host.querySelector('.wares')?.classList.toggle('stowing', next.restocking);
@@ -1921,6 +1978,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.setTimeout(() => slip.remove(), prefersStill() ? 2600 : 2900);
   }
 
+  /** Bumped by every purchase's reach, so an arm overtaken by the next does not take that one away as it ends. */
+  let snatchSerial = 0;
   function snatch(kind: WareKind, offer: number) {
     const den = root.querySelector('.den') as HTMLElement | null;
     const svg = root.querySelector('#snatch') as SVGSVGElement | null;
@@ -1942,13 +2001,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     traderEl.classList.add('pleased');
     window.setTimeout(() => traderEl.classList.remove('pleased'), 1300);
     if (prefersStill()) return;
+    const mine = ++snatchSerial;
     const rect = art.getBoundingClientRect();
     const scale = rect.width / 320;
     const shoulder = { x: rect.left - box.left + 238 * scale, y: rect.top - box.top + 250 * scale };
     // The coins, or the purse itself when a narrow card has put the coins away.
     const coins = purse.querySelector('.coins');
     const pr = (coins && coins.getBoundingClientRect().width > 0 ? coins : purse).getBoundingClientRect();
-    const reach = { x: pr.left - box.left + pr.width / 2, y: pr.top - box.top + pr.height * 0.45 };
+    const at = { x: pr.left - box.left + pr.width / 2, y: pr.top - box.top + pr.height * 0.45 };
+    // A room's picture may hang him far from the purse (the Séance's portrait, the Grimoire's margin):
+    // there his arm comes out toward it no further than it reaches in the other rooms, and is never
+    // stretched across the board or the book. The width is workshops.css's, where the rooms are staged.
+    const staged = den.classList.contains('staged') && window.matchMedia('(min-width: 1061px)').matches;
+    const reach = staged ? reachToward(shoulder, at, ARM_REACH * scale) : at;
     svg.setAttribute('viewBox', `0 0 ${box.width.toFixed(0)} ${box.height.toFixed(0)}`);
     const handScale = scale * 1.25;
     const start = performance.now();
@@ -1970,7 +2035,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const hand = svg.querySelector('.grab-hand') as SVGGElement;
     let closed = false;
     const frame = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      if (mine !== snatchSerial) return;
+      // The first frame's time can fall before the press was handled; before it, the arm has not set out
+      // (counted back, the hand would be flung behind his shoulder for a frame).
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       let k: number;
       if (t < 0.36) k = 1 - (1 - t / 0.36) ** 3;
       else if (t < 0.52) k = 1;
@@ -2210,7 +2278,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     el.innerHTML = `<span class="hit-word">crescendo</span><b>${chain}</b><span class="hit-unit">notes</span>${milestone ? `<em>${milestone}</em>` : ''}`;
     el.style.setProperty('--tilt', `${(chain % 2 ? -1 : 1) * (2 + grade * 1.2)}deg`);
     layer.appendChild(el);
-    window.setTimeout(() => el.remove(), milestone ? 1700 : 1150);
+    window.setTimeout(() => el.remove(), calloutLife(grade, !!milestone));
   }
 
   /**
@@ -2429,7 +2497,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const held = next.relics.length;
       requestAnimationFrame(() => fitRelics(host, held));
     }
-    const asleep = !!relicNote(next.challenge.measure);
+    const asleep = !!relicsQuiet(next);
     host.classList.toggle('inactive', asleep);
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       const id = chip.dataset.relic as RelicId;
@@ -2682,6 +2750,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
       node.classList.toggle('swap-target', next.legal.includes(pos));
+      // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
+      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
@@ -2689,7 +2759,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + (charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '');
+        node.innerHTML = stoneSvg(stone) + moonMark(charges);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
         node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
@@ -2790,7 +2860,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
     const wilds = next.wilds;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -2802,12 +2872,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const order = next.hand.map((stone) => (fresh && !before.has(stone.id) ? drawn++ : -1));
       const drawnClass = (stone: Stone, index: number) => (order[index] < 0 ? '' : ` drawn ${stone.rarity ?? rarityOf(intrinsicOf(stone))}`);
       host.innerHTML = next.hand.length
-        ? next.hand.map((stone, index) => `
-            <button type="button" class="card${drawnClass(stone, index)}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index};--d:${Math.max(0, order[index])}">
-              ${stoneSvg(stone)}
-              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
-              <span class="name">${stoneLabel(stone)}</span>
-            </button>`).join('')
+        ? next.hand.map((stone, index) => handCard(next, stone, index, drawnClass(stone, index), Math.max(0, order[index]))).join('')
         : '<p class="quiet">The drawer is empty</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
@@ -2835,7 +2900,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${relicNote(next.challenge.measure) ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${relicsQuiet(next) ?? ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -2848,26 +2913,45 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (press && overlay.contains(press.host)) cancelGesture(press.id);
     }
     const show = (kind: string, html: string) => {
-      if (overlay.hidden) hideTip();
+      if (overlay.hidden) {
+        hideTip();
+        const from = document.activeElement;
+        opener = from instanceof HTMLElement && from !== document.body && !overlay.contains(from)
+          ? { el: from, selector: keySelector(from), stand: !!from.closest('#den-wares') }
+          : null;
+      }
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;
     };
-    if (next.sheetOpen && next.reckoning) return show('book-mode reckon-mode', reckoningMarkup(next.reckoning));
-    if (next.caseOpen) return show('book-mode reckon-mode case-mode', caseMarkup(next));
+    // A sheet that is read rather than chosen from takes the focus on the sheet itself, not on its first
+    // key or stone, so nothing is pressed or tipped by opening it; Tab goes on into it from there.
+    const page = (kind: string, html: string) => {
+      show(kind, html);
+      const sheet = overlay.firstElementChild as HTMLElement | null;
+      if (!sheet) return;
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+    };
+    if (next.sheetOpen && next.reckoning) return page('book-mode reckon-mode', reckoningMarkup(next.reckoning));
+    if (next.caseOpen) return page('book-mode reckon-mode case-mode', caseMarkup(next));
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
-      return show('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
+      return page('sheet-mode', inspectMarkup(inspected, geometry, live ? next.board : [], live, next.challenge.rules));
     }
     if (next.curating) {
-      show('tray-mode', curatorMarkup(next.curating, stoneChip));
+      show('tray-mode', curatorMarkup(next.curating, (stone) => stoneChip(stone, false)));
       overlay.querySelector<HTMLButtonElement>('.curate-pick')?.focus({ preventScroll: true });
       return;
     }
-    if (next.bagOpen) return show('tray-mode', bagMarkup(next));
-    if (next.ledgerOpen && !next.picking) return show('book-mode', ledgerMarkup(next));
-    if (next.picking?.kind === 'stone') return show('tray-mode', stonePickMarkup(next));
+    if (next.bagOpen) return page('tray-mode', bagMarkup(next));
+    if (next.ledgerOpen && !next.picking) return page('book-mode', ledgerMarkup(next));
+    if (next.picking?.kind === 'stone') {
+      show('tray-mode', stonePickMarkup(next));
+      overlay.querySelector<HTMLButtonElement>('.pick')?.focus({ preventScroll: true });
+      return;
+    }
     if (next.picking?.kind === 'engraving') {
       show('tray-mode', engravingPickMarkup(next));
       // Replacing the tray removes the focused button after a selection.
@@ -2884,6 +2968,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
       return;
     }
+    if (!overlay.hidden) reopen = true;
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -2904,9 +2989,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.hidden = false;
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
-    const pressed = samePage
-      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : lastAct === 'set-workshop' ? `[data-workshop="${next.workshop}"]` : `[data-act="${lastAct}"]`)
-      : null;
+    const pressed = samePage ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next)) : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
 
@@ -3005,7 +3088,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function spin(turns: number) {
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (!needle || !model || prefersStill() || turns <= 0) return;
-    const ratio = ratioExact(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
+    const ratio = needleRatio(liveFigure(model), model.targetExact || model.target);
     const end = tallyAngle(ratio);
     const start = needle.style.transform || `rotate(${end}deg)`;
     spinning = true;
@@ -3017,7 +3100,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ], { duration: 700 + turns * 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
     run.onfinish = () => {
       spinning = false;
-      needle.style.transform = `rotate(${end}deg)`;
+      // The figure may have rolled on while the needle spun: it comes to rest where the figure now stands.
+      const rest = model ? tallyAngle(needleRatio(liveFigure(model), model.targetExact || model.target)) : end;
+      needle.style.transform = `rotate(${rest.toFixed(1)}deg)`;
     };
   }
 
@@ -3100,9 +3185,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
       }, DIM_MS + DARK_MS + 120);
     }
-    (disc.querySelector('#round') as HTMLElement).textContent = roman(next.round);
+    const numeral = roman(next.round);
+    (disc.querySelector('#round') as HTMLElement).textContent = numeral;
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
+    // Beyond the Ninth the numeral grows without end, so it is set smaller as it grows and stays within
+    // the inner ring. Its width is reckoned in Xs: an I is about half as wide.
+    const narrow = numeral.split('I').length - 1;
+    disc.style.setProperty('--len', String(numeral.length - narrow + narrow * 0.55));
     // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
     // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
     // every frame of it redraws the candle, which the passage should not have to wait on.
@@ -3292,19 +3382,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const until = performance.now() + ms;
     for (const id of ids) if (id >= 0 && id < millEls.length) lineMarks.set(id, { cls, until });
     if (model) updateLines(model);
+    // The soonest mark on the lines decides when to look again, not the one just laid.
     window.clearTimeout(lineMarkTimer);
-    lineMarkTimer = window.setTimeout(expireLineMarks, ms + 20);
+    const wait = lineMarkWait(lineMarks.values(), performance.now());
+    if (wait != null) lineMarkTimer = window.setTimeout(expireLineMarks, wait);
   }
 
   function expireLineMarks() {
     const now = performance.now();
-    let soonest = Infinity;
-    for (const [id, mark] of lineMarks) {
-      if (mark.until <= now) lineMarks.delete(id);
-      else soonest = Math.min(soonest, mark.until);
-    }
+    for (const [id, mark] of lineMarks) if (mark.until <= now) lineMarks.delete(id);
     if (model) updateLines(model);
-    if (soonest < Infinity) lineMarkTimer = window.setTimeout(expireLineMarks, soonest - now + 20);
+    const wait = lineMarkWait(lineMarks.values(), now);
+    if (wait != null) lineMarkTimer = window.setTimeout(expireLineMarks, wait);
   }
 
   function touchLines(ids: number[]) {
@@ -3473,6 +3562,50 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     fly({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, to, 4, 300, 'relic');
   }
 
+  let pinHost: HTMLElement | null = null;
+  /**
+   * Just above the medallion, over the rack, and above any tag already pinned there so none covers
+   * another; at the board's foot, stacked the same way, when the medallion is out of sight: scrolled
+   * away in the rack, or below the window where a narrow table stacks the rack under the board.
+   */
+  function pin(relic: RelicId, text: string, life = 1800) {
+    const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
+    const m = medal?.getBoundingClientRect();
+    const rack = medal?.closest('.medals')?.getBoundingClientRect();
+    const seen = m && m.width && rack && m.top >= rack.top - 1 && m.bottom <= rack.bottom + 1 && m.bottom > 0 && m.top < window.innerHeight ? m : null;
+    const face = seen ? null : root.querySelector('.floats')?.getBoundingClientRect();
+    const foot = face?.width ? face : null;
+    // With no board to stand at either, by the medallion after all, brought inside the window.
+    const by = seen ?? (!foot && m?.width ? m : null);
+    if (!by && !foot) return;
+    if (!pinHost || !pinHost.isConnected) {
+      pinHost = document.createElement('div');
+      pinHost.className = 'pins';
+      root.appendChild(pinHost);
+    }
+    const el = document.createElement('span');
+    el.className = 'float growth';
+    el.textContent = text;
+    el.style.setProperty('--life', `${life}ms`);
+    pinHost.appendChild(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    // Kept inside the window, so a medallion at its edge never clips its own tag.
+    const inside = (value: number, half: number, size: number) => Math.min(Math.max(value, half + 2), size - half - 2);
+    const x = inside(by ? by.left + by.width / 2 : foot!.left + foot!.width / 2, w / 2, window.innerWidth);
+    let y = inside(by ? by.top - h / 2 - 2 : foot!.top + foot!.height * 0.99, h / 2, window.innerHeight);
+    for (const other of pinHost.querySelectorAll<HTMLElement>('.float')) {
+      if (other === el) continue;
+      const ox = parseFloat(other.style.left);
+      const oy = parseFloat(other.style.top);
+      const gap = (h + other.offsetHeight) / 2;
+      if (Math.abs(ox - x) < (w + other.offsetWidth) / 2 && Math.abs(oy - y) < gap) y = oy - gap - 4;
+    }
+    el.style.left = `${x.toFixed(1)}px`;
+    el.style.top = `${Math.max(h / 2 + 2, y).toFixed(1)}px`;
+    window.setTimeout(() => el.remove(), life);
+  }
+
   function crossTarget(kind: 'narrow' | 'clear' | 'overwhelming') {
     const gauge = root.querySelector('.pediment .tally') as HTMLElement | null;
     if (gauge) {
@@ -3523,26 +3656,41 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * starts turned half a circle, so it shows them where they stood, lifts, turns back, and settles.
    * The turn is exact: each point's opposite is the point half a circle round the center.
    */
-  function invert(): Promise<void> {
+  function invert(ms: number): { done: Promise<void>; finish(): void } {
     inverting = true;
-    return new Promise((done) => {
+    let turn: Animation | null = null;
+    const ghosts: Animation[] = [];
+    let cut = false;
+    const done = new Promise<void>((settled) => {
       requestAnimationFrame(() => {
         inverting = false;
         const layer = root.querySelector('.pieces') as HTMLElement | null;
-        if (!layer || prefersStill()) {
-          done();
+        if (!layer || cut || ms <= 0 || prefersStill()) {
+          settled();
           return;
         }
         layer.style.transformOrigin = '50% 50%';
-        const turn = layer.animate([
+        turn = layer.animate([
           { rotate: '180deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
           { rotate: '170deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.18 },
           { rotate: '10deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.82 },
           { rotate: '0deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        ], { duration: 1150, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
-        turn.finished.then(() => done(), () => done());
+        ], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        // A Phantom's ghost does not turn: it is already on its own point, so it keeps out of sight
+        // while the layer turns and shows again as the stones settle.
+        layer.querySelectorAll<HTMLElement>('.piece.spectral').forEach((ghost) => {
+          ghosts.push(ghost.animate([{ opacity: 0 }, { opacity: 0, offset: 0.82 }, { opacity: getComputedStyle(ghost).opacity }], { duration: ms }));
+        });
+        turn.finished.then(() => settled(), () => settled());
       });
     });
+    // Hurried, or the Attempt left: the stones are set down where they belong, mid-turn or before it begins.
+    const finish = () => {
+      cut = true;
+      turn?.finish();
+      for (const ghost of ghosts) ghost.finish();
+    };
+    return { done, finish };
   }
 
   /** One frame of the score rolling up: only the figures and the needle move. */
@@ -3553,14 +3701,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!score) return;
     const text = formatPoints(shown);
     if (score.textContent !== text) score.textContent = text;
-    const ratio = ratioExact(shown, model.targetExact || model.target);
+    const title = fullPoints(shown);
+    if (score.title !== title) score.title = title;
+    const ratio = needleRatio(shown, model.targetExact || model.target);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
+    root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
   }
 
   return {
     cancelDrag, paint, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
-    hold, resolveChain, deliver, receive, tally, tether, crossTarget, culminate, touchLines, forming, invert, figure, learned,
+    hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
 
@@ -3568,10 +3719,29 @@ function prefersStill(): boolean {
   return motionStill();
 }
 
+/**
+ * The figure the score shows: the counter's own while an action plays out, and still while it takes in
+ * the last points after control has returned (a paint then must not run ahead of it, or the figure would
+ * jump up and roll again); the exact score once it rests.
+ */
+export function liveFigure(model: Pick<Model, 'animating' | 'counting' | 'shownScore' | 'scoreExact'>): string {
+  return model.animating || model.counting ? model.shownScore : (model.scoreExact || model.shownScore);
+}
+
 function restart(el: Element, className: string) {
   el.classList.remove(className);
   void (el as HTMLElement).offsetWidth;
   el.classList.add(className);
+}
+
+/**
+ * How long until the soonest of the lines' passing marks runs out, with a moment's grace; null when
+ * none is left. A mark already out of time is looked at again at once.
+ */
+export function lineMarkWait(marks: Iterable<{ until: number }>, now: number): number | null {
+  let soonest = Infinity;
+  for (const mark of marks) soonest = Math.min(soonest, mark.until);
+  return soonest < Infinity ? Math.max(0, soonest - now) + 20 : null;
 }
 
 /**
@@ -3588,11 +3758,27 @@ export function trayFit(top: number, bottom: number, floor: number, foot: number
 }
 
 /**
+ * How long a crescendo callout stays: as long as its stamp (`hit-in` in style.css) runs, so it fades out
+ * before it goes. A milestone's stamp is held longer, and so is every stamp of the loudest grade.
+ */
+export function calloutLife(grade: Grade, milestone: boolean): number {
+  return milestone || grade >= 5 ? 1700 : 1150;
+}
+
+/**
  * What a medallion on the rack is called. The starting relic says so whatever progress it reads out:
  * on a short window the rack's label for it folds away, and this is then the rack's only word for it.
  */
 export function medalLabel(id: RelicId, starting: boolean, note?: string): string {
   return `${starting ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
+}
+
+/**
+ * The key just pressed on a settings page, found again once the page is drawn afresh. The three tempos
+ * share one act, and so do the rooms: of those, the one pressed is the one now chosen.
+ */
+export function pressedSelector(act: string, model: Pick<Model, 'tempo' | 'workshop'>): string {
+  return act === 'set-tempo' ? `[data-tempo="${model.tempo}"]` : act === 'set-workshop' ? `[data-workshop="${model.workshop}"]` : `[data-act="${act}"]`;
 }
 
 /**
@@ -3636,18 +3822,28 @@ export function swallowToldPress(root: EventTarget): () => void {
   };
 }
 
+/**
+ * Where his hand gets to when he reaches from `from` for the purse at `to`: the purse, or, when it lies
+ * further off than `most`, that far toward it and no further.
+ */
+export function reachToward(from: { x: number; y: number }, to: { x: number; y: number }, most: number): { x: number; y: number } {
+  const far = Math.hypot(to.x - from.x, to.y - from.y);
+  if (far <= most) return to;
+  return { x: from.x + ((to.x - from.x) * most) / far, y: from.y + ((to.y - from.y) * most) / far };
+}
+
 function readNumber(selector: string): number {
   const value = Number((document.querySelector(selector) as HTMLInputElement | null)?.value ?? '');
   return Number.isFinite(value) ? value : 0;
 }
 
-function tipHtml(host: HTMLElement, model: Model | null): string {
+export function tipHtml(host: HTMLElement, model: Model | null): string {
   const measure = model?.challenge.measure ?? null;
   if (host.dataset.tip === 'omen' && model) {
     const round = Number(host.dataset.round);
     const socket = model.challenge.sockets.find((entry) => entry.round === round)
       ?? (model.challenge.later?.round === round ? { round, tier: model.challenge.later.tier, omens: model.challenge.later.omens, kept: false, now: false } : null);
-    return socket ? socketTip(socket, measure ?? model.challenge.upcoming, model.challenge.rules) : '';
+    return socket ? socketTip(socket, model.challenge.pale, model.challenge.rules) : '';
   }
   if (host.dataset.tip === 'challenge' && measure) return plateTip(measure, model?.challenge.rules ?? null);
   if (host.dataset.tip === 'instrument' && model) {
@@ -3660,7 +3856,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
     const relic = RELIC_DEFS[id];
     // Only the relics on the rack sleep; the ones on the counter are just for sale.
     const held = !!host.closest('#relics');
-    const note = held ? relicNote(measure) : null;
+    const note = held && model ? relicsQuiet(model) : null;
     const state = held ? (note ? ' · <span class="quiet-state">inactive this Measure</span>' : ' · in effect') : '';
     const progress = held && !note ? model?.relicMarks[id]?.note : null;
     return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
@@ -3679,7 +3875,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   const color = host.dataset.color as Color;
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live);
+  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -3718,7 +3914,16 @@ function colorName(color: Color): string {
   return color === 'red' ? 'red' : color === 'blue' ? 'blue' : color === 'green' ? 'green' : 'prismatic';
 }
 
-function positionTip(model: Model, pos: number): string {
+/**
+ * The line over an Auspice's rule in a point's tip. While The Second Sun answers, one that has acted
+ * once is not yet used up: it may act again, as the scorer and The Tallow Candle read it.
+ */
+export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
+  if (!auspice.spent) return 'Auspice, this Measure';
+  return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
+}
+
+export function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
@@ -3727,14 +3932,14 @@ function positionTip(model: Model, pos: number): string {
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
-      + (model.legal.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
+      + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
-  const moon = charges ? `<p>${charges} ${charges === 1 ? 'charge' : 'charges'}: its next direct mill scores ×${moonFactor(charges)}.</p>` : '';
+  const moon = chargeNote(charges);
   const quiet = engravingNote(measure);
   const markBlock = marks.length
     ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
@@ -3744,8 +3949,9 @@ function positionTip(model: Model, pos: number): string {
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
+  const secondSun = model.relics.includes('the-second-sun') && !suppressionFor(measure).relics;
   const favor = auspice
-    ? `<p class="meta auspice-meta">${auspice.spent ? 'Auspice, used up this Measure' : 'Auspice, this Measure'}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
+    ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
   return `${head}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
@@ -3770,7 +3976,7 @@ function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y
 }
 
 /** What the device on the case is counting, in a few words. */
-function instrumentStatus(model: Model): string {
+export function instrumentStatus(model: Model): string {
   const state = model.instrument ?? emptyInstrument();
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
   if (model.instrumentId === 'carillon') {
@@ -3778,9 +3984,8 @@ function instrumentStatus(model: Model): string {
     return left === 1 ? 'one scoring action to the peal' : `${left} scoring actions to the peal`;
   }
   if (model.instrumentId === 'balance') {
-    const counts = { red: 0, blue: 0, green: 0 };
-    // The scales weigh each stone in the color it stands in, Stained Glass included.
-    for (const stone of tintBoard(model.board, model.challenge.measure?.stained ?? [])) if (stone && stone.color !== 'prismatic') counts[stone.color] += 1;
+    // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
+    const counts = balanceCounts(tintBoard(model.board, model.challenge.measure?.stained ?? []));
     const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
     return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
   }
@@ -3809,8 +4014,53 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
 }
 
 
-function stoneAttrs(stone: Stone): string {
-  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
+function stoneAttrs(stone: Stone, charges = 0): string {
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${charges ? ` data-charges="${charges}"` : ''}`;
+}
+
+/** A Moonstone's charges, as small crescents at its foot. */
+function moonMark(charges: number): string {
+  return charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '';
+}
+
+/** What a Moonstone's charges will do, in its tip. */
+function chargeNote(charges: number): string {
+  return charges ? `<p>${charges} ${charges === 1 ? 'charge' : 'charges'}: its next direct mill scores ×${moonFactor(charges)}.</p>` : '';
+}
+
+/**
+ * One stone in the hand, on its card. A Moonstone brought back to the hand keeps its charges until the
+ * Measure ends, so they show at its foot and in its tip as they do on the board.
+ */
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+  const charges = next.moon[stone.id] ?? 0;
+  return `
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+              ${stoneSvg(stone)}${moonMark(charges)}
+              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
+              <span class="name">${stoneLabel(stone)}</span>
+            </button>`;
+}
+
+/**
+ * A key that chooses a stone, named as the Curator's are: its whole name, its color and its base value.
+ * The color is otherwise only in the drawing and the tip, which a screen reader does not have.
+ */
+function pickName(stone: Stone): string {
+  return `${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}`;
+}
+
+/** A selector that finds a key again once it is drawn afresh: by its id, or else by what it does. */
+function keySelector(el: Element | null): string | null {
+  if (!(el instanceof HTMLElement)) return null;
+  if (el.id) return `#${el.id}`;
+  const { act, kind, offer } = el.dataset;
+  return act && kind ? `[data-act="${act}"][data-kind="${kind}"][data-offer="${offer}"]` : act ? `[data-act="${act}"]` : null;
+}
+
+/** The key on the stand for the focus: the one asked for if it is there, or else the key that buys, or else the ware picked out. */
+function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
+  return ((selector ? host.querySelector(selector) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
@@ -3991,13 +4241,34 @@ function margin(at: string): string {
   return LOOK_NEW ? CODEX_MARGINS.filter((note) => note.at === at).map(marginAside).join('') : '';
 }
 
+/**
+ * The note written beside a passage, kept with the passage it answers. The note comes first, so on a
+ * wide window it stands in the margin level with the passage; on a narrower one it falls in under it.
+ */
+function noted(at: string, passage: string): string {
+  const note = margin(at);
+  return note ? `<div class="noted">${note}${passage}</div>` : passage;
+}
+
+/**
+ * What the find reads in a passage of the Codex, given its markup: its own words, lowercased, and never
+ * a note written in beside it, struck-out words and all. Nothing in a margin is a rule.
+ */
+export function findable(html: string): string {
+  return html
+    .replace(/<aside class="margin[\s\S]*?<\/aside>/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .toLowerCase();
+}
+
 /** A slip of other paper pasted into the margin, with somebody's other idea on it. */
 function slip(id: CodexArtId): string {
   const art = LOOK_NEW ? codexArt(id) : '';
   return art ? `<figure class="margin slip" aria-hidden="true">${art}</figure>` : '';
 }
 
-const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const SPELLED = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 
 /** A small count in words, as the Codex writes it. */
 function spelled(n: number): string {
@@ -4049,8 +4320,7 @@ function codexOmens(met: readonly string[]): string {
     return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
   }).join('');
   return `
-      ${margin('omens')}
-      <div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>
+      ${noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)}
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
       <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
       <p>${omenRewards()}</p>
@@ -4062,9 +4332,15 @@ function codexOmens(met: readonly string[]): string {
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
       <div class="c-entries">${seals}</div>
-      ${margin('omens-tiers')}
-      ${tiers}`;
+      ${noted('omens-tiers', tiers)}`;
 }
+
+/**
+ * What the Codex's search weighs, one at a time: each entry, each tradition, each paragraph (the
+ * Resistance's lines among them, and a paragraph kept with its note), and each figure with its caption.
+ * Margin notes and pasted slips are not part of the text.
+ */
+export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
@@ -4122,21 +4398,21 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${page('opening', OPENING.map((line, i) => `${margin(`opening-${i}`)}<p>${line}</p>`).join(''))}
+    ${page('opening', OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
     ${page('practice', `
       <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
-      ${slip('slip-mill')}${margin('practice-mill')}
-      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>
+      ${slip('slip-mill')}${noted('practice-mill', `
+      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>`)}
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. A click does the same. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
-      ${margin('practice-resonance')}
-      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
+      ${noted('practice-resonance', `
+      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
-      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand.</p>
+      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('terms', `
       <p>Every rule in Ninefold uses these words, and each word means one thing.</p>
@@ -4146,45 +4422,45 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="traditions">${traditions}</div>
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
-      ${margin('stones')}
-      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>
-      ${slip('slip-three-views')}${margin('stones-natures')}
-      <div class="c-entries">${natures}</div>`)}
+      ${noted('stones', `
+      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
+      ${slip('slip-three-views')}${noted('stones-natures', `
+      <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
-      ${margin('engravings')}
-      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>
+      ${noted('engravings', `
+      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on an engraved point or on a point an Affliction touches. Each acts once, for the first mill formed through its point, and is then used up. The next Measure brings new ones.</p>
+      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on a point an Affliction touches, and falls on an engraved point only when the board leaves nowhere else. Each acts once, for the first mill formed through its point that meets its condition, and is then used up. The next Measure brings new ones.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
-      ${margin('services')}
-      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, beside one other service. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>
+      ${noted('services', `
+      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
-      ${margin('relics')}
-      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
-      ${margin('relics-entries')}
-      <div class="c-entries">${relics}</div>
+      ${noted('relics', `
+      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>`)}
+      ${noted('relics-entries', `
+      <div class="c-entries">${relics}</div>`)}
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. Nine relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
+      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
       <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
     ${page('boards', `
-      ${margin('boards')}
-      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>
+      ${noted('boards', `
+      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">Devices</h4>
-      ${margin('devices')}
-      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>
+      ${noted('devices', `
+      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
-      ${margin('formations-breakthrough')}
-      <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>
+      ${noted('formations-breakthrough', `
+      <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
@@ -4206,7 +4482,7 @@ function settingsMarkup(model: Model): string {
 }
 
 /** The menu raised with Escape over the table: resume, settings, or leave for the study. */
-function pauseMarkup(model: Model): string {
+export function pauseMarkup(model: Model): string {
   const page = (kind: string, title: string, body: string) => `<section class="page single pause-page ${kind}" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <h2 class="manuscript-title" id="pause-title">${title}</h2>
     ${body}
@@ -4217,7 +4493,7 @@ function pauseMarkup(model: Model): string {
   }
   if (model.menu === 'leave') {
     return page('pause-leave', 'Return to the study?', `<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
-    <div class="menu">${keyButton('menu-main', 'Return to the board', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
+    <div class="menu">${keyButton('menu-main', 'Back', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
   }
   return page('pause-main', 'Paused', `<div class="menu">
       ${keyButton('menu-resume', 'Resume', 'gilt')}
@@ -4313,7 +4589,7 @@ function playMarkup(model: Model): string {
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>`)}
           ${well('means', `<div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
           <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${LOOK_NEW ? stoneBag() : pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
-          ${well('tool', `<div class="fitting-mount" id="fitting" data-tip="instrument"></div>
+          ${well('tool', `<div class="fitting-mount" id="fitting" data-tip="instrument" tabindex="0" role="group"></div>
           <div class="cog" id="cog">${cog()}</div>`)}
         </aside>
         <div class="stage">
@@ -4568,10 +4844,10 @@ function chainTitle(chain: number): string {
  * the board and device, four headline figures, a ledger of the smaller counts, what was notable,
  * and the relics as small medallions.
  */
-function recordMarkup(model: Model, stats: RunStats): string {
+export function recordMarkup(model: Model, stats: RunStats): string {
   const measure = stats.round > 9 || stats.endless ? `${roman(stats.round)} <small>beyond the Ninth</small>` : roman(stats.round);
   const relics = stats.relics.length
-    ? `<div class="relic-row">${stats.relics.map((id) => `<span class="medal" data-tip="relic" data-relic="${id}">${relicMedallion(id)}</span>`).join('')}</div>`
+    ? `<div class="relic-row">${stats.relics.map((id) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, false)}">${relicMedallion(id)}</span>`).join('')}</div>`
     : '<p class="fine">None</p>';
   const ledger: [string, string][] = [
     ['Mills', String(stats.mills)],
@@ -4584,7 +4860,7 @@ function recordMarkup(model: Model, stats: RunStats): string {
   if (stats.victory) ledger.push(['The Final Omen', stats.finalOmen ? 'Overcome' : '—']);
   const notes = [
     `<p class="record-note cert-resonance"><span>Longest crescendo</span> <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b> <i>${chainTitle(stats.chain)}</i></p>`,
-    stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(stats.bestStone)}>${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b> <i>base ${stats.bestStone.baseValue}</i></p></div>` : '',
+    stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(stats.bestStone)} tabindex="0">${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b> <i>base ${stats.bestStone.baseValue}</i></p></div>` : '',
     omenRecord(model, stats),
   ].filter(Boolean).join('');
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
@@ -4699,6 +4975,8 @@ function figure(value: bigint | string | number, sign = '+'): string {
 
 function stoneName(stone: Stone | null | undefined): string {
   if (!stone) return 'a stone';
+  // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
+  if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
 
@@ -4719,9 +4997,17 @@ const RACK = [
   { name: 'minute', upTo: Infinity, cols: 7 },
 ] as const;
 
+/**
+ * What silences the relics now, if anything. Only the Measure in play does: over the record of a Measure
+ * already kept they are in effect again, as the Ledger counts them, though the board is held as it stood.
+ */
+export function relicsQuiet(model: Pick<Model, 'phase' | 'challenge'>): string | null {
+  return model.phase === 'playing' ? relicNote(model.challenge.measure) : null;
+}
+
 /** The case, opened: every relic held, in the order it came, each with its rarity and state. */
-function caseMarkup(model: Model): string {
-  const quiet = relicNote(model.challenge.measure);
+export function caseMarkup(model: Model): string {
+  const quiet = relicsQuiet(model);
   const counts = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
   for (const id of model.relics) counts[RELIC_DEFS[id].rarity] += 1;
   const tally = (Object.keys(counts) as (keyof typeof counts)[])
@@ -4746,9 +5032,16 @@ function caseMarkup(model: Model): string {
   </div>`;
 }
 
-function reckoningMarkup(record: Reckoned): string {
+export function reckoningMarkup(record: Reckoned): string {
   const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
   const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
+  // A Looking Glass's reflection scores as a stone but never stands on the board: it is named from its touch.
+  const glass = ENGRAVING_DEFS['looking-glass'].name;
+  const touchName = (touch: Extract<Beat, { kind: 'mill' }>['touches'][number]) => (!stoneAt(touch.position) && touch.stoneId.startsWith('glass-')
+    ? `the ${colorName(touch.color)} reflection in the ${glass}`
+    : stoneName(stoneAt(touch.position)));
+  // The Returning Note plays a stone the scorer read there; an empty point on the board kept can only be a reflection.
+  const playedName = (pos: number) => (stoneAt(pos) ? stoneName(stoneAt(pos)) : `the reflection in the ${glass}`);
   const rows: string[] = [];
   const kept: string[] = [];
   const purse: string[] = [];
@@ -4759,7 +5052,7 @@ function reckoningMarkup(record: Reckoned): string {
     switch (beat.kind) {
       case 'mill': {
         const parts = beat.touches.length > 14 ? gatherTouches(beat) : beat.touches;
-        const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${stoneName(stoneAt(touch.position))}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
+        const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
         const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
         const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
@@ -4781,7 +5074,7 @@ function reckoningMarkup(record: Reckoned): string {
         rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
       case 'bonus':
-        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${stoneName(stoneAt(beat.position))} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${playedName(beat.position)} plays once more` : ''}</span>${figure(beat.points)}</li>`);
         break;
       case 'instrument':
         rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);
@@ -4790,6 +5083,9 @@ function reckoningMarkup(record: Reckoned): string {
         for (const grown of beat.stones) {
           const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
           kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+        }
+        for (const gain of beat.relicGains ?? []) {
+          kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
         }
         break;
       case 'phoenix':
@@ -4806,7 +5102,7 @@ function reckoningMarkup(record: Reckoned): string {
           const name = FORMATION_DEFS[gain.id].name;
           kept.push(gain.to > gain.from
             ? `<li><span>${name} mastery ${roman(gain.from)} → <b>${roman(gain.to)}</b></span><i>practice</i></li>`
-            : `<li><span>${name}: practice ${gain.practice}/${gain.need} toward ${roman(gain.to + 1)}</span><i>practice</i></li>`);
+            : `<li><span>${name}: practice ${gain.practice}/${gain.need} toward ${roman(practiceToward(beat, gain))}</span><i>practice</i></li>`);
         }
         for (const grant of beat.granted) {
           kept.push(`<li><span>${FORMATION_DEFS[grant.id].name} mastery ${roman(grant.from)} → <b>${roman(grant.to)}</b></span><i>${RELIC_DEFS[grant.relic].name}</i></li>`);
@@ -4848,9 +5144,10 @@ function reckoningMarkup(record: Reckoned): string {
   const scored = record.beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
   const long = formatPoints(record.total) !== record.total;
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
-  const MOTIONS: Record<string, string> = {
+  const MOTIONS: Record<Reckoned['motion']['kind'], string> = {
     move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
     altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
+    pull: 'a stone pulled',
   };
   const motion = MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
@@ -4983,7 +5280,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: model.relics.includes('the-rosetta-stone') && !(model.phase === 'playing' && relicNote(model.challenge.measure)),
+    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure),
   };
 }
 
@@ -5080,7 +5377,7 @@ function foremostOf(model: Model): FormationId | null {
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
   const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
-  return `<div class="notebook gatefold" data-act="sheet">
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
@@ -5269,7 +5566,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   }
   const item = shop.mastery[offer];
   if (!item) return null;
-  const card = studyCard(model, item.id, item.type ?? 'study');
+  const card = studyCard(model, item.id, item.type ?? 'study', item.sold ? item.at : undefined);
   const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
   const price = card.price ?? 0;
   return {
@@ -5288,14 +5585,15 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
 /**
  * A study-bay card, kept compact: the change in mastery and in bonus, what each completion is now worth
  * more, and any rise in resonance retention. A breakthrough's card names the multiplier it brings, what
- * it multiplies and the mastery it asks.
+ * it multiplies and the mastery it asks. A sold card is drawn from the level it was bought at (`at`), not
+ * from the level the purchase has raised it to.
  */
-function studyCard(model: Model, id: FormationId, kind: StudyKind): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
+function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
   const def = FORMATION_DEFS[id];
-  const level = model.mastery[id];
+  const level = at?.level ?? model.mastery[id];
   const rosetta = model.relics.includes('the-rosetta-stone');
   const board = BOARD_FORMATIONS.includes(id);
-  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, model.progress.breakthroughs[id] ?? 0));
+  const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, at?.tier ?? model.progress.breakthroughs[id] ?? 0));
   const seed = hash(id) % 97;
   if (kind === 'breakthrough') {
     const next = nextBreakthrough(tier);
@@ -5354,7 +5652,7 @@ export interface WarePick {
   offer: number;
 }
 
-/** The stand's four bays in order, and apart from them any extra relics an Omen earned. */
+/** The stand's four bays in order, and apart from them any extra relics, an Omen's or The Appraiser's. */
 function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
@@ -5535,13 +5833,14 @@ const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
 };
 
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
-function restockMarkup(model: Model): string {
+export function restockMarkup(model: Model): string {
   const cost = restockCost(model.shop, model.relics);
+  const figure = priceWords(cost);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   const art = model.workshop === 'automaton' ? crankArt() : '';
-  return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, $${cost}${short ? `, ${short}` : ''}">
-      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">$${cost}</b>
+  return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, ${figure}${short ? `, ${short}` : ''}">
+      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
     </button>`;
 }
 
@@ -5582,9 +5881,24 @@ function nextMeasureMarkup(model: Model, open: boolean): string {
 }
 
 /**
+ * The name and head of the extra relics set apart on the stand. Only what an Omen earned is credited to
+ * it: The Appraiser's relic goes under its own name, and the two together under a plain one.
+ */
+export function bonusHeading(bonus: Shop['bonus']): { label: string; head: string } {
+  const all = bonus ?? [];
+  const appraised = all.filter((offer) => offer.appraiser).length;
+  const appraiser = RELIC_DEFS.appraiser.name;
+  const plural = all.length > 1 ? 's' : '';
+  if (!appraised) return { label: 'Earned by the Omen', head: `Earned <span>· extra relic${plural}</span>` };
+  if (appraised === all.length) return { label: `Offered by ${appraiser}`, head: `${appraiser} <span>· extra relic${plural}</span>` };
+  return { label: `Earned by the Omen, and offered by ${appraiser}`, head: 'Extra <span>· relics</span>' };
+}
+
+/**
  * The Workshop. Along the top, what you carry; under him, his counter, with the purse, the restock key and
  * the key to go on; and the stand: the next Measure across its head, the four wares of the stand large in
- * a row, and the ware picked out in full beneath them, with any extra relics earned set apart beside it.
+ * a row, and the ware picked out in full beneath them, with any extra relics, an Omen's or The Appraiser's,
+ * set apart beside it.
  */
 function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean): string {
   const shop = model.shop;
@@ -5593,9 +5907,10 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
   const { bays, bonus } = standWares(model);
   const picked = [...bays, ...bonus].find((facts) => pickedOut(pick, facts)) ?? null;
   const cards = bays.map((facts, index) => wareCard(facts, index, pickedOut(pick, facts)));
+  const { label, head } = bonusHeading(shop.bonus);
   const extra = bonus.length
-    ? `<aside class="den-bonus" aria-label="Earned by the Omen">
-        <p class="bonus-head">Earned <span>· extra relic${bonus.length > 1 ? 's' : ''}</span></p>
+    ? `<aside class="den-bonus" aria-label="${label}">
+        <p class="bonus-head">${head}</p>
         <div class="bonus-wares" role="list">${bonus.map((facts, index) => wareCard(facts, bays.length + index, pickedOut(pick, facts), true)).join('')}</div>
       </aside>`
     : '';
@@ -5655,6 +5970,11 @@ function denRoom(theme: WorkshopTheme): string {
 const STAGE_W = 1440;
 const STAGE_H = 900;
 const STAGE_FLOOR = 22;
+/**
+ * How far his arm reaches for the purse, in the measure of his figure (320 across): a little past the
+ * longest reach any room's picture asks of it (the Orrery's).
+ */
+const ARM_REACH = 240;
 
 function fitStage(den: HTMLElement): void {
   const w = den.clientWidth;
@@ -5682,7 +6002,7 @@ function denMarkup(theme: WorkshopTheme): string {
 
 export function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
-  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
+  const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
     ${stoneSvg(stone)}
     <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('');
@@ -5769,15 +6089,20 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   </div>`;
 }
 
-function stoneChip(stone: Stone): string {
-  return `<div class="pick" ${stoneAttrs(stone)}>
+/**
+ * A stone laid out in the opened bag. It takes the keys' focus itself, so its tip shows to them as it does
+ * under the pointer; inside a key of its own (the Curator's) the key takes the focus instead.
+ */
+function stoneChip(stone: Stone, focus = true): string {
+  const keys = focus ? ` tabindex="0" role="img" aria-label="${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}"` : '';
+  return `<div class="pick" ${stoneAttrs(stone)}${keys}>
     ${stoneSvg(stone)}
     <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
   </div>`;
 }
 
 /** The whole collection, tipped out and sorted into piles by where each stone is now. */
-function bagMarkup(model: Model): string {
+export function bagMarkup(model: Model): string {
   const counts: Record<Color, number> = { red: 0, blue: 0, green: 0, prismatic: 0 };
   for (const stone of model.stones) counts[stone.color] += 1;
   const tally = (['red', 'blue', 'green', 'prismatic'] as Color[])
@@ -5789,13 +6114,14 @@ function bagMarkup(model: Model): string {
         ['In your hand', model.hand],
         ['On the board', model.board.filter((stone): stone is Stone => !!stone && !stone.spectral)],
         ['Discard pile', model.discard],
-        ['Burnt out', model.ashes],
+        // Burnt-out Embers, and stones absorbed or shattered: all of them back in the bag when the Measure ends.
+        ['Out of play', model.ashes],
       ]
     : [['Your stones', model.stones]];
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
-    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map(stoneChip).join('')}</div></section>`).join('')
+    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone)).join('')}</div></section>`).join('')
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
-  return `<div class="tray collection" data-act="sheet">
+  return `<div class="tray collection" data-act="sheet" role="dialog" aria-modal="true" aria-label="The bag">
     <header class="tray-head">
       <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
@@ -5827,7 +6153,7 @@ export function servicePickMarkup(model: Model): string {
   const needsStone = offer.id !== 'carve';
   const needsColor = offer.id === 'carve' || offer.id === 'dye';
   const cards = needsStone
-    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
+    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
         ${stoneSvg(stone)}
         <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
       </button>`).join('')
@@ -5849,7 +6175,7 @@ export function servicePickMarkup(model: Model): string {
     ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
         <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
         <p class="pile-label">to <small>· or choose none, and it goes with the stone</small></p>
-        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)}>${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
+        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
       </section>`
     : '';
   return `<div class="tray service-tray" data-act="sheet">

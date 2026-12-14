@@ -155,10 +155,10 @@ export function classify(shape: ActionShape, context: Context): Reading {
     if (share >= 1 || (craft >= 5 && share >= 0.4) || (shape.factor >= 12 && share >= 0.3)) level = 5;
     if (share >= 2.5 || (share >= 1.5 && craft >= 6)) level = 6;
     // Familiarity: what this build does every action is not an event. It lowers a reading by one step
-    // at most, and an action that takes the whole target alone, or a difficult one, keeps a notable floor.
+    // at most, so an action that takes the whole target alone, or a difficult one, stays notable.
     if (usual > 0) {
       if (level === 6 && relative < 1.8) level = 5;
-      else if (level === 5 && relative < 1.25) level = share >= 1 || hard || shape.factor >= 4 ? 4 : 3;
+      else if (level === 5 && relative < 1.25) level = 4;
     }
   }
   const weight = Math.min(1, Math.max(0, (level - 1) / 5 + Math.min(0.15, Math.max(0, share - 1) * 0.05)));
@@ -257,6 +257,16 @@ export function verdictOf(tempo: Tempo, level: Level): number {
 /** How long the counter rolls to the final figure, by level, before tempo. */
 export function rollOf(level: Level): number {
   return [0, 160, 200, 260, 320, 460, 680][level];
+}
+
+/**
+ * Where the counter stands a fraction `t` of the way through a roll, eased out. It never stands short of
+ * the figure it set out from nor past the one it is going to: a frame stamped a moment before the roll
+ * began would otherwise show less than the score already had.
+ */
+export function rolled(from: bigint, to: bigint, t: number): bigint {
+  const eased = 1 - (1 - Math.max(0, Math.min(1, t))) ** 2;
+  return from + ((to - from) * BigInt(Math.round(eased * 1000))) / 1000n;
 }
 
 /** A target just crossed: narrow, clear or overwhelming. */

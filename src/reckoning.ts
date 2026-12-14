@@ -13,6 +13,7 @@ import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
   ActionResult,
+  ActionScore,
   Color,
   BoardAchievementId,
   DirectFormation,
@@ -21,6 +22,7 @@ import type {
   FormationId,
   MasteryGrant,
   PracticeGain,
+  RelicGain,
   FormationLevels,
   MillBoost,
   MillColor,
@@ -133,7 +135,11 @@ export interface Growth {
   after: number;
   sources: { label: string; amount: number }[];
 }
-export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[] }
+/**
+ * Permanent growth, pinned as a tag and never counted as points: stones' base values, and the relics
+ * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
+ */
+export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[]; relicGains?: RelicGain[] }
 /**
  * What the action taught, said once everything else has resolved: the practice each completed
  * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
@@ -214,6 +220,19 @@ export function totalOf(beats: readonly Beat[]): bigint {
 
 export function scoresPoints(beat: Beat): beat is ScoreBeat {
   return pointsOf(beat) !== 0n;
+}
+
+/**
+ * Whether an action would score: a mill, or points with no line of their own (The Broken Circle paying
+ * for a mill a slide breaks). A mill an Omen silences, scoring nothing, is not counted.
+ */
+export function paysPoints(score: ActionScore | null | undefined): score is ActionScore {
+  return !!score && (score.mills.length > 0 || toBig(score.exact || score.points) > 0n);
+}
+
+/** Whether an action is kept for the reckoning sheet: it scored, an Omen silenced it, or it was a discard or woke The Phoenix. */
+export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): boolean {
+  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix);
 }
 
 function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
@@ -340,7 +359,11 @@ export function reckon(result: ActionResult): Beat[] {
         base: BigInt(award.base ?? award.points),
         breakthrough: award.breakthrough ?? 1,
         mastery: levelOf(award.id),
-        relics: score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone'] : [],
+        // Crown of Rings multiplies a Perfect Ring's award and nothing else: it lights with the ring.
+        relics: [
+          ...(score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone' as const] : []),
+          ...(award.id === 'perfect-ring' && score.relics.includes('crown-of-rings') ? ['crown-of-rings' as const] : []),
+        ],
       });
     }
 
@@ -417,7 +440,8 @@ export function reckon(result: ActionResult): Beat[] {
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }
-    if (grown.size > 0) beats.push({ kind: 'growth', stones: [...grown.values()], relics: [] });
+    const relicGains = result.relicGrowth ?? [];
+    if (grown.size > 0 || relicGains.length > 0) beats.push(growthBeat([...grown.values()], [], relicGains));
 
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
@@ -463,6 +487,8 @@ export function reckon(result: ActionResult): Beat[] {
     for (const bonus of score.bonuses) {
       beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });
     }
+    // What it grew for good (The Survivor, The Patient Purse); a discard says its own, in its order.
+    if (result.relicGrowth?.length && !result.discard) beats.push(growthBeat([], [], result.relicGrowth));
   }
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
@@ -490,6 +516,16 @@ export function reckon(result: ActionResult): Beat[] {
   return beats;
 }
 
+/** One growth beat: the stones that grew, the relics that grew them, and the relics that grew themselves. */
+function growthBeat(stones: Growth[], relics: RelicId[], relicGains: readonly RelicGain[]): GrowthBeat {
+  return {
+    kind: 'growth',
+    stones,
+    relics: [...new Set([...relics, ...relicGains.map((gain) => gain.relic)])],
+    ...(relicGains.length ? { relicGains: relicGains.map((gain) => ({ ...gain })) } : {}),
+  };
+}
+
 /**
  * A discard's beats, in the order it resolved: its cost, the discarded stone's relics, the drawn
  * stone's relics, then actions given back. The Phoenix follows, from `reckon`. A plain discard has
@@ -508,26 +544,33 @@ function discardBeats(result: ActionResult): Beat[] {
       relics: [...new Set(outcome.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))],
     });
   }
+  // The relics the discard grew (The Scavenger, The Patient Purse), with the drawn stone's growth.
+  const relicGains = result.relicGrowth ?? [];
   if (outcome.growth.length) {
     const drawn = findStone(result.state, outcome.replacementId);
     const after = drawn?.baseValue ?? 0;
     const amount = outcome.growth.reduce((sum, gain) => sum + gain.amount, 0);
-    beats.push({
-      kind: 'growth',
-      stones: [{
-        stoneId: outcome.replacementId,
-        position: null,
-        slot: outcome.slot,
-        before: after - amount,
-        after,
-        sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
-      }],
-      relics: outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'),
-    });
-  }
+    beats.push(growthBeat([{
+      stoneId: outcome.replacementId,
+      position: null,
+      slot: outcome.slot,
+      before: after - amount,
+      after,
+      sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
+    }], outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
+  } else if (relicGains.length) beats.push(growthBeat([], [], relicGains));
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;
+}
+
+/**
+ * The level a formation's practice now counts toward: the one after the level it holds once the
+ * action has resolved. A relic's grant comes after the practice and keeps it, so a Bridge The Keystone
+ * raised from I to II counts its practice toward III.
+ */
+export function practiceToward(beat: MasteryBeat, gain: PracticeGain): number {
+  return beat.granted.reduce((level, grant) => (grant.id === gain.id ? Math.max(level, grant.to) : level), gain.to) + 1;
 }
 
 /** The last action that scored, kept for the reckoning sheet. */

@@ -189,7 +189,7 @@ export const plate: PlateDef | null = {
     void fill;
     return out;
   },
-  over() {
+  pencil() {
     // A pencil arrow from the margin note up into the plate, to the moon, added afterward.
     const a = pt(IMG.x + 66, IMG_B + 9.5);
     const b = pt(MOON.x + 1.6, MOON.y + 6.6);

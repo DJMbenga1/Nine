@@ -343,7 +343,7 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-3': {
     label: 'Playtest 3',
-    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Empty House: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
+    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Hollow: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
     targets: [100, 160, 260, 420, 650, 975, 1440, 2000, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
     hollowNinthTarget: 1000,
@@ -426,7 +426,8 @@ export let balanceId = DEFAULT_BALANCE;
  */
 export function useBalance(choice: string | Partial<BalanceConfig>): boolean {
   if (typeof choice === 'string') {
-    const preset = BALANCE_PRESETS[choice];
+    // Only a preset of its own: 'constructor' or '__proto__' in the address is unknown, not a preset.
+    const preset = Object.hasOwn(BALANCE_PRESETS, choice) ? BALANCE_PRESETS[choice] : undefined;
     if (!preset) return false;
     replaceBalance(copyBalance(preset));
     balanceId = choice;
@@ -637,7 +638,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   echo: {
     id: 'echo',
     name: 'Echo',
-    effect: 'A stone on this point that scores in a direct mill scores again, every time. That second scoring makes nothing else score again.',
+    effect: 'A stone on this point that scores in a direct mill scores again, once each action, however many mills it scores in. That second scoring makes nothing else score again.',
     price: 6,
   },
   sanctuary: {
@@ -703,7 +704,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'looking-glass': {
     id: 'looking-glass',
     name: 'Looking Glass',
-    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed or closed, it shows nothing.',
+    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed, closed or under Dormancy, it shows nothing.',
     price: 6,
   },
 };
@@ -731,7 +732,7 @@ export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): str
   return extras.length ? extras.slice().sort().join('+') : 'ordinary';
 }
 
-/** Shared inscription, or three stones with none. Order does not matter. */
+/** Shared inscription, or three stones with none. Order does not matter. Brotherhood counts only the first. */
 export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhancements'>[]): boolean {
   const profiles = stones.map((stone) => enhancementsOf(stone));
   if (profiles.every((list) => list.length === 0)) return true;
@@ -771,7 +772,7 @@ export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
 
 /**
  * The target a Measure is played to, given the Omens on it: the standard target, except that The
- * Empty House on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
+ * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
  */
 export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
   if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);

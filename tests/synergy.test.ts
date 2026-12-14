@@ -595,7 +595,7 @@ describe('engravings and resonance relics', () => {
     expect(scored.resonance).toHaveLength(1);
     expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 5)).toBe(true);
 
-    // An Ember plays again, and the second play is also worth five times its score.
+    // An Ember plays again, three times as it always does, each play worth five times its score; then it burns out.
     const ember = play([
       [0, piece('ember', { baseValue: 40, intrinsic: 'ember', rarity: 'uncommon' })],
       [1, piece('b', { baseValue: 12 })],
@@ -604,8 +604,9 @@ describe('engravings and resonance relics', () => {
       [4, piece('e')],
     ], { previousCompleted: [0], relics: ['the-returning-note'] });
     expect(ember.returning?.stoneId).toBe('ember');
-    expect(ember.returning?.amount).toBe(80);
-    expect(ember.bonuses.map((bonus) => bonus.amount)).toEqual([5 * 40 + 5 * 40]);
+    expect(ember.returning?.amount).toBe(120);
+    expect(ember.bonuses.map((bonus) => bonus.amount)).toEqual([5 * 40 + 5 * 40 + 5 * 40]);
+    expect(ember.removed).toEqual(['ember']);
   });
 
   it('gives Echo one extra activation an action and Crucible one spark for each extra activation', () => {

@@ -49,7 +49,7 @@ These 15 relics are left out of the keepsake pool:
 
 ### 8. Opening redraw
 
-- **When it applies.** A hand is *meagre* when no ordinary color with three or more stones in the bag has two in the hand, counting wilds. So no two of its stones could ever stand in one mill. About one Attempt in forty opens that way: 48 of 2000.
+- **When it applies.** A hand is *meagre* when no ordinary color with three or more stones in the bag has two in the hand, counting wilds. So no two of its stones could ever stand in one mill. 48 of the first 2000 seeds opened that way, about one in forty. Over 20000 seeds it is nearer one Attempt in sixty (339, 1.7%): the first 2000 run high.
 - **What happens.** The hand's stones that are not reserved are shuffled once more from `streamOf(seed, OPENING_STREAM)`. A keepsake's stone stays in the hand. The second deal stands, even when it is still meagre (0.1%).
 - **What it leaves alone.** `state.rng` is untouched, so every later draw, shop and Omen is as it was. It applies only in Measure I, never in endless play.
 - **It never guarantees a mill.** A pair still needs its third stone from the bag.

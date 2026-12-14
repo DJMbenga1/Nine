@@ -94,7 +94,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: '×N', means: 'Multiplies the whole mill\'s score, unless the rule says it multiplies one stone\'s points.' },
       { term: 'Score again', means: 'A stone\'s points are counted once more in the same mill. Ember, Eternal, the Echo engraving and The Returning Note make stones score again.' },
       { term: 'Resonance', means: 'When a mill forms on a line that has not yet scored this Measure, it sends resonance along the standing mills that share its stones. Each mill it reaches scores a share of the sender\'s score.' },
-      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first.' },
+      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first, up to 100%. Some relics, engravings and inscriptions raise it further.' },
     ],
   },
   {
@@ -115,10 +115,10 @@ export const TERMS: readonly TermGroup[] = [
     title: 'Marks on the board',
     terms: [
       { term: 'Engraving', means: 'A mark cut into a point in the Workshop. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.' },
-      { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point, and is then used up.' },
+      { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point that meets its condition, and is then used up.' },
       { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
       { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
-      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it and its point is not sealed or closed: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own, nor a Phantom\'s ghost.' },
+      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it and its point is not sealed, closed or under Dormancy: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own, nor a Phantom\'s ghost.' },
     ],
   },
   {
