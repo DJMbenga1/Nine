@@ -2721,7 +2721,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + (charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '');
+        node.innerHTML = stoneSvg(stone) + moonMark(charges);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
         node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
@@ -2822,7 +2822,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
     const wilds = next.wilds;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -2834,12 +2834,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const order = next.hand.map((stone) => (fresh && !before.has(stone.id) ? drawn++ : -1));
       const drawnClass = (stone: Stone, index: number) => (order[index] < 0 ? '' : ` drawn ${stone.rarity ?? rarityOf(intrinsicOf(stone))}`);
       host.innerHTML = next.hand.length
-        ? next.hand.map((stone, index) => `
-            <button type="button" class="card${drawnClass(stone, index)}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone)} style="--i:${index};--d:${Math.max(0, order[index])}">
-              ${stoneSvg(stone)}
-              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
-              <span class="name">${stoneLabel(stone)}</span>
-            </button>`).join('')
+        ? next.hand.map((stone, index) => handCard(next, stone, index, drawnClass(stone, index), Math.max(0, order[index]))).join('')
         : '<p class="quiet">The drawer is empty</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
@@ -3776,13 +3771,13 @@ function readNumber(selector: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-function tipHtml(host: HTMLElement, model: Model | null): string {
+export function tipHtml(host: HTMLElement, model: Model | null): string {
   const measure = model?.challenge.measure ?? null;
   if (host.dataset.tip === 'omen' && model) {
     const round = Number(host.dataset.round);
     const socket = model.challenge.sockets.find((entry) => entry.round === round)
       ?? (model.challenge.later?.round === round ? { round, tier: model.challenge.later.tier, omens: model.challenge.later.omens, kept: false, now: false } : null);
-    return socket ? socketTip(socket, measure ?? model.challenge.upcoming, model.challenge.rules) : '';
+    return socket ? socketTip(socket, model.challenge.pale, model.challenge.rules) : '';
   }
   if (host.dataset.tip === 'challenge' && measure) return plateTip(measure, model?.challenge.rules ?? null);
   if (host.dataset.tip === 'instrument' && model) {
@@ -3814,7 +3809,7 @@ function tipHtml(host: HTMLElement, model: Model | null): string {
   const color = host.dataset.color as Color;
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live);
+  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -3878,7 +3873,7 @@ function positionTip(model: Model, pos: number): string {
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
-  const moon = charges ? `<p>${charges} ${charges === 1 ? 'charge' : 'charges'}: its next direct mill scores ×${moonFactor(charges)}.</p>` : '';
+  const moon = chargeNote(charges);
   const quiet = engravingNote(measure);
   const markBlock = marks.length
     ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
@@ -3953,8 +3948,32 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
 }
 
 
-function stoneAttrs(stone: Stone): string {
-  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"`;
+function stoneAttrs(stone: Stone, charges = 0): string {
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${charges ? ` data-charges="${charges}"` : ''}`;
+}
+
+/** A Moonstone's charges, as small crescents at its foot. */
+function moonMark(charges: number): string {
+  return charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '';
+}
+
+/** What a Moonstone's charges will do, in its tip. */
+function chargeNote(charges: number): string {
+  return charges ? `<p>${charges} ${charges === 1 ? 'charge' : 'charges'}: its next direct mill scores ×${moonFactor(charges)}.</p>` : '';
+}
+
+/**
+ * One stone in the hand, on its card. A Moonstone brought back to the hand keeps its charges until the
+ * Measure ends, so they show at its foot and in its tip as they do on the board.
+ */
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+  const charges = next.moon[stone.id] ?? 0;
+  return `
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+              ${stoneSvg(stone)}${moonMark(charges)}
+              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
+              <span class="name">${stoneLabel(stone)}</span>
+            </button>`;
 }
 
 /**
@@ -4301,7 +4320,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${margin('practice-resonance')}
       <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
-      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand.</p>
+      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('terms', `
       <p>Every rule in Ninefold uses these words, and each word means one thing.</p>
