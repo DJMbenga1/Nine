@@ -24,7 +24,7 @@ The rules of the illustration language are in [STYLE.md](../STYLE.md) ("Line, il
 
 **The study** behind the main menu is the practitioner's room at night by the candle alone, and it is lived in: a robin in spectacles it does not need, one ordinary red stone under a bell jar like a prize, a neighbor watching back through a telescope from across the street, the mended board, a notebook with its theory struck through.
 
-**The Shopkeeper** was drawn again: his hands, his things, and eight moods his face takes from what he says. **The Workshop** has a glass case of things he will not explain, and each of the four earned rooms keeps one thing it does not explain either (the Orrery's sky joined up by its numbers into a hat, a pair of white kid boots on a slack rope in the Magus's tent, a tambourine jingling on a visible thread at the Séance, a hare rolling a gilt coin off the Grimoire's price list).
+**The Shopkeeper** was drawn again: his hands, his things, and eight moods his face takes from what he says. **The Workshop** has a glass case of things he will not explain, and each of the four earned rooms keeps one thing it does not explain either (the Orrery's sky joined up by its numbers into a hat, a pair of white kid boots on a slack rope in the Magus's tent, a tambourine jingling on a visible thread at the Séance, a hare in the Grimoire's margin rolling a gilt coin off toward the gutter).
 
 **The table**: the crest became a maker's plaque, the board lost its sunburst and gained the history of its material, the purse is leather, the bezel tarnished. Gilt is now kept for what matters.
 

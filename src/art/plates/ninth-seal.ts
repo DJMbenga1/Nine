@@ -133,8 +133,8 @@ function ringRuns(rr: number, margin = 1.5): [number, number][] {
 function ring(rr: number, open = false): string {
   let gap: [number, number] | null = null;
   if (open) {
-    const a = angleOf(along(sAt(rr, -HW(0) - 0.6), -HW(0) - 0.6)) + 360;
-    const b = angleOf(along(sAt(rr, HW(0) + 0.6), HW(0) + 0.6)) + 360;
+    const a = angleOf(along(sAt(rr, -HW(0) - 0.6), -HW(0) - 0.6));
+    const b = angleOf(along(sAt(rr, HW(0) + 0.6), HW(0) + 0.6));
     gap = [Math.min(a, b), Math.max(a, b)];
   }
   let d = '';

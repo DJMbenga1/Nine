@@ -59,6 +59,25 @@ export function numeral(n: number): string {
 }
 
 /**
+ * How wide the hand writes each character from space to tilde: Caveat's own advances, in thousandths
+ * of an em, as the game's copy of the font (weight 400) sets them. Its kerning is left out: over a
+ * whole note it comes to less than a unit, which the strike's overhang covers.
+ */
+const CAVEAT = [
+  242, 210, 237, 559, 450, 600, 564, 117, 330, 330, 363, 446, 198, 326, 198, 330, 450, 450, 450, 450, 450, 450, 450, 450,
+  450, 450, 198, 198, 446, 446, 446, 374, 643, 502, 520, 472, 578, 529, 454, 487, 563, 400, 306, 498, 426, 720, 599, 496,
+  464, 502, 537, 486, 458, 482, 490, 720, 524, 504, 522, 330, 330, 330, 446, 446, 353, 437, 435, 355, 393, 325, 291, 355,
+  464, 187, 204, 365, 169, 560, 450, 353, 378, 377, 360, 341, 331, 370, 331, 517, 343, 341, 315, 330, 330, 330, 446,
+];
+
+/** How long a run of the hand is at a size; a character off the table is taken at an ordinary letter's width. */
+function handWidth(text: string, size: number): number {
+  let w = 0;
+  for (const ch of text) w += CAVEAT[ch.charCodeAt(0) - 32] ?? 360;
+  return (w * size) / 1000;
+}
+
+/**
  * A margin note in the hand font. `~~words~~` are struck through, as a correction; the rest is
  * written plainly. Lines break at `|`.
  */
@@ -79,12 +98,13 @@ export function marginNote(text: string, x: number, y: number, r: Rand, opts: { 
       spans += struck ? `<tspan class="struck">${esc(words)}</tspan>` : `<tspan>${esc(words)}</tspan>`;
     }
     out += `<text x="${n2(x)}" y="${n2(yy)}" text-anchor="${anchor}">${spans}</text>`;
-    // A strike can't be measured in a string, so it is drawn by estimate: Caveat runs about 0.4 em a letter.
-    let cursor = anchor === 'start' ? x : anchor === 'end' ? x - row.replace(/~~/g, '').length * size * 0.36 : x - (row.replace(/~~/g, '').length * size * 0.36) / 2;
+    // A strike can't be measured in a string, so it is laid by the font's own widths, letter by letter.
+    const full = handWidth(row.replace(/~~/g, ''), size);
+    let cursor = anchor === 'start' ? x : anchor === 'end' ? x - full : x - full / 2;
     for (const part of parts) {
       const struck = part.startsWith('~~');
       const words = struck ? part.slice(2, -2) : part;
-      const w = words.length * size * 0.36;
+      const w = handWidth(words, size);
       if (struck) {
         const y0 = yy - size * 0.28 + (r() - 0.5) * 0.6;
         strikes += `M${n2(cursor - 1)} ${n2(y0 + 0.4)}Q${n2(cursor + w / 2)} ${n2(y0 - 0.9)} ${n2(cursor + w + 1)} ${n2(y0 + (r() - 0.5) * 0.8)}`;
