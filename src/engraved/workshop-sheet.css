@@ -16,6 +16,26 @@
     overflow-wrap: anywhere;
   }
 
+  /* Let the head and hat follow a continuous arc, including the sale
+     nod and the high-strain hat hop. Keep the torso still on the plate. */
+  :root.edition-engraved .den .trader-art :is(.trader-head, .hat) {
+    animation-timing-function: ease-in-out;
+  }
+  :root.edition-engraved .den .trader-art .arm-point {
+    transition-timing-function: cubic-bezier(.25, .1, .25, 1);
+  }
+
+  /* Keep specificity low so a smile or squint can still stop the blink. */
+  :where(:root.edition-engraved) .trader-art .lid {
+    animation-name: eg-blink;
+    animation-timing-function: ease-in-out;
+  }
+  :root.edition-engraved .trader-art .eye.right .lid { animation-delay: 16ms; }
+  @keyframes eg-blink {
+    0%, 95%, 100% { transform: scaleY(.05); }
+    96.5%, 97% { transform: scaleY(1); }
+  }
+
   /* Off the sheet the leaf is not shown. */
   :root.edition-engraved .den-leaf { display: none; }
 
