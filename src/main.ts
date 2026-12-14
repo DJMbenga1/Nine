@@ -1724,10 +1724,12 @@ const counter = {
 };
 
 function counterStart(value: bigint) {
+  // A target the last action crossed but the counter had not yet reached is still marked on the way up.
+  const owed = counter.watch;
   counterStop();
   counter.goal = value;
   counter.due = 0;
-  counter.watch = null;
+  counter.watch = owed && toBig(session.shownScore) < owed.at && value >= owed.at ? owed : null;
   // A counter overtaken while it was still rolling is brought to where the last action left it.
   if (toBig(session.shownScore) !== value) rollCounter(value, 140);
 }
