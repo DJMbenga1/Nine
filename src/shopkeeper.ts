@@ -266,6 +266,94 @@ export const LINES: Record<Occasion, readonly string[]> = {
   ],
 };
 
+/** What of his he sees you handle, behind him in the laboratory (lab-toys.ts): one kind of remark for each. */
+export type Touch =
+  | 'book' | 'glass' | 'eye' | 'bone' | 'crocodile' | 'flame' | 'time' | 'root' | 'idol' | 'sky' | 'drawer' | 'still' | 'paper' | 'hanging';
+
+/**
+ * What he says when you take up something of his. He minds, a little, and is delighted that you looked.
+ * Every line is cosmetic, like the rest.
+ */
+export const TOUCH_LINES: Record<Touch, readonly string[]> = {
+  book: [
+    'Mind the spine. It was rebound in Florence, and badly.',
+    'They\'re in order. Not an order you would know, but an order.',
+    'I\'ve read that one nine times. It ends differently every time.',
+    'Signor Ficino wrote in the margins of that one. In ink!',
+    'Put it back just so, would you?',
+    'If it hums, put it down.',
+  ],
+  glass: [
+    'Gently! That hasn\'t settled since Alexandria.',
+    'Don\'t shake it. It\'s sleeping.',
+    'That one isn\'t for sale. Nor for shaking.',
+    'I label everything. Everything. Except that one.',
+    'He was like that when I found him.',
+    'Mind the glass. It remembers fingers.',
+  ],
+  eye: [
+    'It\'s looking at you. It does that.',
+    'Don\'t stare back. It always wins.',
+    'It never turns round for me, you know.',
+  ],
+  bone: [
+    'That\'s Brother Anselm. He doesn\'t mind.',
+    'Careful. He still has opinions.',
+    'He was a customer, once. He paid in full.',
+  ],
+  crocodile: [
+    'Every proper laboratory has a crocodile. It\'s in the rules.',
+    'His name is Ptolemy. Don\'t set him swinging; he sulks.',
+    'I didn\'t stuff him. I only sewed him up again, afterwards.',
+  ],
+  flame: [
+    'Mind the lamp! That flame came a very long way.',
+    'Easy, easy. There\'s only the one fire left.',
+    'It burns a little lower every time you come. I\'ve noticed.',
+  ],
+  time: [
+    'It\'s quite wrong. I prefer it that way.',
+    'Turn it as often as you like. It won\'t help.',
+    'It stopped the day I opened. Or started. I forget which.',
+  ],
+  root: [
+    'Don\'t! Oh. Well, now it\'s awake.',
+    'Hush, hush. It\'s only the practitioner.',
+    'Cover your ears next time. Please.',
+  ],
+  idol: [
+    'Don\'t look it in the eye.',
+    'It came with the case. I never asked from where.',
+    'It likes you. That isn\'t always good.',
+  ],
+  sky: [
+    'Round and round. Like everything worth doing.',
+    'There\'s a star on that one nobody has found yet. Keep it to yourself.',
+    'Lovely, isn\'t it? I polish it every century.',
+    'Mind the rings. They are older than the stars they carry.',
+  ],
+  drawer: [
+    'Everything has a drawer. Everything.',
+    'Not that one! Oh. It\'s empty. It\'s always empty.',
+    'That\'s where the little ones go. Gently, now.',
+  ],
+  still: [
+    'Careful, it\'s hot. It\'s always hot.',
+    'Not quite ready. Another century or so.',
+    'Stir it the other way, if you must stir it.',
+  ],
+  paper: [
+    'My notes. Don\'t read them. Well. You can read them.',
+    'I write down every visit. Every one.',
+    'Back where it was, please. I know where everything is.',
+  ],
+  hanging: [
+    'Rue, mostly. And something I don\'t remember picking.',
+    'He flew in one night and never left. I respect that.',
+    'They\'ll be dry by the Ninth.',
+  ],
+};
+
 /** Where his eyes go while he is lost in thought. Some of these the player can follow, some not. */
 export type Gaze = 'shelf-left' | 'shelf-right' | 'floor' | 'ceiling' | 'you';
 
@@ -351,6 +439,8 @@ export function departureOccasion(visit: Pick<Visit, 'measure' | 'beyond' | 'ome
 export interface Voice {
   /** A line for the occasion, avoiding anything said recently. */
   line(occasion: Occasion): string;
+  /** A remark on something of his you have handled, avoiding anything said recently. */
+  about(thing: Touch): string;
 }
 
 function shuffled<T>(items: readonly T[], random: () => number): T[] {
@@ -367,22 +457,199 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * few lines across all occasions so a refilled bag does not open with a repeat.
  */
 export function createVoice(random: () => number = Math.random, memory = 5): Voice {
-  const bags = new Map<Occasion, string[]>();
+  const bags = new Map<string, string[]>();
   const recent: string[] = [];
-  return {
-    line(occasion) {
-      const pool = LINES[occasion];
-      let bag = bags.get(occasion);
-      if (!bag || bag.length === 0) {
-        bag = shuffled(pool, random);
-        bags.set(occasion, bag);
-      }
-      let index = bag.length - 1;
-      while (index > 0 && recent.includes(bag[index])) index--;
-      const [chosen] = bag.splice(index, 1);
-      recent.push(chosen);
-      if (recent.length > memory) recent.shift();
-      return chosen;
-    },
+  const draw = (key: string, pool: readonly string[]) => {
+    let bag = bags.get(key);
+    if (!bag || bag.length === 0) {
+      bag = shuffled(pool, random);
+      bags.set(key, bag);
+    }
+    let index = bag.length - 1;
+    while (index > 0 && recent.includes(bag[index])) index--;
+    const [chosen] = bag.splice(index, 1);
+    recent.push(chosen);
+    if (recent.length > memory) recent.shift();
+    return chosen;
   };
+  return {
+    line: (occasion) => draw(occasion, LINES[occasion]),
+    about: (thing) => draw(`touch:${thing}`, TOUCH_LINES[thing]),
+  };
+}
+
+/**
+ * How his face sets while he says a line: the new look draws each of these (style.css, `data-mood`).
+ * Every line has one; most take their occasion's, and the lines that do not are named below. Cosmetic,
+ * like everything he says.
+ */
+export const MOODS = ['curious', 'delighted', 'amused', 'offended', 'suspicious', 'ancient', 'proud', 'concerned'] as const;
+export type Mood = (typeof MOODS)[number];
+
+const OCCASION_MOOD: Record<Occasion, Mood> = {
+  first: 'delighted',
+  greet: 'delighted',
+  examine: 'proud',
+  bought: 'delighted',
+  // A price out of reach: he is already looking at something else he would like to show you.
+  short: 'curious',
+  restock: 'proud',
+  back: 'delighted',
+  leave: 'delighted',
+  early: 'delighted',
+  third: 'delighted',
+  sixth: 'curious',
+  big: 'delighted',
+  legendary: 'delighted',
+  ninth: 'concerned',
+  beyond: 'delighted',
+  peculiar: 'concerned',
+  'lesser-omen': 'suspicious',
+  'greater-omen': 'concerned',
+  'final-omen': 'concerned',
+  overcome: 'delighted',
+};
+
+const TOUCH_MOOD: Record<Touch, Mood> = {
+  book: 'offended',
+  glass: 'offended',
+  eye: 'suspicious',
+  bone: 'amused',
+  crocodile: 'amused',
+  flame: 'concerned',
+  time: 'amused',
+  root: 'offended',
+  idol: 'suspicious',
+  sky: 'proud',
+  drawer: 'offended',
+  still: 'concerned',
+  paper: 'offended',
+  hanging: 'ancient',
+};
+
+/** The lines whose face is not their occasion's. */
+const LINE_MOOD: Readonly<Record<string, Mood>> = {
+  // Greetings
+  'How are your studies coming along?': 'curious',
+  'I\'ve been expecting you.': 'amused',
+  'Come closer. I\'ve something to show you.': 'amused',
+  'You\'ve been busy, haven\'t you?': 'amused',
+  'Let me see what you\'ve brought.': 'curious',
+  'I found a drawer I had quite forgotten. Alexandrian, I think.': 'proud',
+  'The board has never invented a single trouble, you know. It only finds the ones we bring.': 'ancient',
+  'Mind the lamp on the counter. It doesn\'t like to be moved.': 'concerned',
+  // Looking at a ware
+  'Look at the color of it!': 'delighted',
+  'Feel how warm it is!': 'delighted',
+  'I do wonder where it came from.': 'curious',
+  'There\'s something very unusual about that one.': 'suspicious',
+  'Try it on your board. I\'d love to know what happens.': 'curious',
+  'Look closely at the markings.': 'curious',
+  'Take your time.': 'amused',
+  'That one has been in the case a very long time.': 'ancient',
+  'That one came from Alexandria. They made everything to last.': 'ancient',
+  'They had a dozen of those in Baghdad. That one is the last.': 'ancient',
+  'The Golden Dawn gave me that one when they broke apart. They gave me the whole cupboard.': 'amused',
+  'Signor Ficino had one just like it. He read Hermes to it, I think.': 'ancient',
+  // Bought
+  'Take good care of it, please.': 'concerned',
+  'I\'ll wrap it for you.': 'proud',
+  'Its last owner would be glad.': 'ancient',
+  // Restocked
+  'I had nearly forgotten these.': 'amused',
+  'These have come a very long way. Further than you\'d think.': 'ancient',
+  // Back, and leaving
+  'Good. I find it helps to look twice.': 'amused',
+  'Mind the stairs.': 'concerned',
+  'Oh! Don\'t forget your bag.': 'concerned',
+  'I\'ll leave the lamp lit.': 'proud',
+  // The Measures
+  'The first true line. I remember mine.': 'ancient',
+  'It will push back, you know. The board. Don\'t take it personally.': 'amused',
+  'Pythagoras liked three: a beginning, a middle and an end.': 'amused',
+  'The monks rang a bell on the sixth night. I can hum it, if you like.': 'ancient',
+  'Whatever it sends you now, it found in you first. That\'s the unkind part.': 'ancient',
+  'Carefully, please. Both hands.': 'concerned',
+  'I haven\'t seen one of those since... oh, a very long time.': 'ancient',
+  'That came west in my case. I never thought to see it on a board again.': 'ancient',
+  'The ninth night is the hard one. It was the hard one for us, too.': 'ancient',
+  'We used to say the ninth line is the one the other eight are waiting for.': 'ancient',
+  'I tended a fire once, on a ninth night. I let it go out. Don\'t you let yours.': 'ancient',
+  'They called me the Ninth, you know. I was the youngest, and the ninth fire was mine.': 'ancient',
+  'I carried an ember of it west, in that lamp. I have waited a long time for someone to finish the rite.': 'ancient',
+  'When all nine are lit again, I think I shall go home.': 'ancient',
+  'Is it very different, out there?': 'curious',
+  // Omens
+  'Here, have a look at this.': 'curious',
+  'I think I\'ve a manuscript concerning that one.': 'proud',
+  'Take your time with the arrangement.': 'concerned',
+  'I should very much like to hear what happens.': 'curious',
+  // Lost in thought
+  'Three within three within three...': 'amused',
+  'One, two, three. One, two, three.': 'amused',
+  'Round and round and round!': 'delighted',
+  'No, no. The other way.': 'offended',
+  'Not yet. It isn\'t time yet.': 'suspicious',
+  'Where have I put the little one?': 'curious',
+  'It was here a moment ago.': 'curious',
+  'Oh, I\'ve forgotten what I was saying.': 'curious',
+  'Nine little stones...': 'amused',
+  'I must write that down.': 'delighted',
+  'Madame Blavatsky smoked in here. I never minded.': 'ancient',
+  'Dr. Dee asked for a mirror. I gave him the black one.': 'ancient',
+  'Mr. Crowley climbed the stair two at a time. He climbed everything that way.': 'amused',
+  'Pythagoras would not eat beans in here, either.': 'amused',
+  'Mr. Gurdjieff drew nine points on my counter in chalk. It never quite came off.': 'offended',
+  'Signor Ficino read to me once, all night. Hermes, in Latin.': 'ancient',
+  'Three wheels, and the little one always slips first.': 'amused',
+  'Maria? No. That was a long time ago.': 'ancient',
+  'Was it the Golden Dawn who taught you, or the Theosophists? No, no. You\'re the new one.': 'suspicious',
+  'It was all mountains, when I was a boy. Or was it?': 'ancient',
+  'Ostanes walked too fast. He always walked too fast.': 'ancient',
+  'Which century is it? Never mind. It doesn\'t matter.': 'ancient',
+  'Nine fires, and only the one left.': 'ancient',
+  'It doesn\'t want to be read, you know. Nothing worth reading does.': 'suspicious',
+  // Things of his you take up
+  'I\'ve read that one nine times. It ends differently every time.': 'amused',
+  'Signor Ficino wrote in the margins of that one. In ink!': 'offended',
+  'If it hums, put it down.': 'concerned',
+  'That one isn\'t for sale. Nor for shaking.': 'offended',
+  'I label everything. Everything. Except that one.': 'suspicious',
+  'He was like that when I found him.': 'amused',
+  'Mind the glass. It remembers fingers.': 'suspicious',
+  'He was a customer, once. He paid in full.': 'amused',
+  'Careful. He still has opinions.': 'suspicious',
+  'His name is Ptolemy. Don\'t set him swinging; he sulks.': 'offended',
+  'I didn\'t stuff him. I only sewed him up again, afterwards.': 'proud',
+  'It burns a little lower every time you come. I\'ve noticed.': 'ancient',
+  'It stopped the day I opened. Or started. I forget which.': 'ancient',
+  'Hush, hush. It\'s only the practitioner.': 'concerned',
+  'It came with the case. I never asked from where.': 'ancient',
+  'There\'s a star on that one nobody has found yet. Keep it to yourself.': 'suspicious',
+  'Lovely, isn\'t it? I polish it every century.': 'proud',
+  'Mind the rings. They are older than the stars they carry.': 'ancient',
+  'Everything has a drawer. Everything.': 'proud',
+  'That\'s where the little ones go. Gently, now.': 'concerned',
+  'Not quite ready. Another century or so.': 'amused',
+  'I write down every visit. Every one.': 'proud',
+  'My notes. Don\'t read them. Well. You can read them.': 'amused',
+  'He flew in one night and never left. I respect that.': 'proud',
+  'Rue, mostly. And something I don\'t remember picking.': 'curious',
+};
+
+/** Which face goes with each line, found by the line itself so every caller gets it for free. */
+const MOOD_OF_LINE: ReadonlyMap<string, Mood> = (() => {
+  const out = new Map<string, Mood>();
+  for (const occasion of Object.keys(LINES) as Occasion[]) for (const line of LINES[occasion]) if (!out.has(line)) out.set(line, OCCASION_MOOD[occasion]);
+  for (const thing of Object.keys(TOUCH_LINES) as Touch[]) for (const line of TOUCH_LINES[thing]) if (!out.has(line)) out.set(line, TOUCH_MOOD[thing]);
+  for (const [line, mood] of Object.entries(LINE_MOOD)) out.set(line, mood);
+  return out;
+})();
+
+/** The lines named in LINE_MOOD, for the tests: each must be a line he can actually say. */
+export const MOOD_LINES: readonly string[] = Object.keys(LINE_MOOD);
+
+/** His face for a line. Anything he says that is not in his lines (a room's welcome) he says proudly. */
+export function moodFor(line: string): Mood {
+  return MOOD_OF_LINE.get(line) ?? 'proud';
 }

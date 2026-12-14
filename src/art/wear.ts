@@ -1,4 +1,5 @@
 import type { BoardGeometry } from '../game/boards';
+import { LAB, bookRow, bookStack, curio, herbs, shelfRoom, type Curio } from './lab';
 import { INK } from './palette';
 import { hash, jit, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
@@ -7,12 +8,13 @@ import { hash, jit, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, 
  *
  * Through the first nine the board is handled: scuffs gather beside its points where stones are
  * slid, fingers rub the face, the grooves darken as the gilt is worn from their edges, a tally is
- * scratched into the brass and verdigris creeps over it. The Workshop is lived in: a note is pinned
- * to the wall after each visit, dust settles on the shelves, the torches burn lower and soot the
- * wall above them, and tallow runs from their sconces.
+ * scratched into the brass and verdigris creeps over it. The Workshop fills up: after each visit he
+ * shelves more books in the gaps, sets more things out along the shelves' edges, stacks tomes on the
+ * floor and hangs more up to dry; a note is tied to a shelf, dust settles and webs are spun, and his
+ * lamps burn lower.
  *
  * Beyond the Ninth nothing more wears. Instead, faint marks in ash begin to appear that nobody made:
- * on the face, in the tally, on the Workshop wall and on the notes pinned there.
+ * on the face, in the tally, over the Workshop's shelves and on the notes tied there.
  *
  * Every mark is seeded by the Attempt and the Measure that laid it, so an Attempt keeps its own
  * marks, and each Measure only adds to what was there. Nothing here touches a rule.
@@ -216,27 +218,43 @@ export function frameWear(seed: number, done: number): string {
 
 /* ───────────── the Workshop ───────────── */
 
-/** Where notes are pinned on the Workshop wall, in the scene's units: clear of shelves, torches and the Shopkeeper. */
+/** Where notes are tied to the shelves' edges, in the scene's units: where a wide window shows them first. */
 const NOTE_SPOTS: readonly Pt[] = [
-  { x: 500, y: 82 }, { x: 1000, y: 84 }, { x: 568, y: 136 }, { x: 1068, y: 138 },
-  { x: 634, y: 70 }, { x: 1130, y: 74 }, { x: 476, y: 168 }, { x: 990, y: 170 },
-  { x: 560, y: 52 }, { x: 1066, y: 52 }, { x: 620, y: 176 }, { x: 1118, y: 166 },
+  { x: 870, y: 262 }, { x: 604, y: 262 }, { x: 1000, y: 262 }, { x: 742, y: 370 },
+  { x: 700, y: 262 }, { x: 884, y: 370 }, { x: 590, y: 370 }, { x: 1012, y: 370 },
+  { x: 586, y: 478 }, { x: 1016, y: 478 }, { x: 586, y: 586 }, { x: 1016, y: 586 },
 ];
 
-/** The two shelves on each side; nothing stands on the wall behind the counter's trays. */
+/** Every shelf in the room, [x0, x1, y], for the dust. */
 const SHELVES: readonly [number, number, number][] = [
-  [40, 440, 230], [60, 470, 400], [1150, 1560, 220], [1130, 1550, 390],
+  ...LAB.case.shelves.map((y) => [LAB.case.x0 + 20, LAB.case.x1 - 20, y] as [number, number, number]),
+  ...LAB.walls.map(([x0, x1, y]) => [x0 + 6, x1 - 6, y] as [number, number, number]),
 ];
 
-const TORCHES: readonly Pt[] = [{ x: 610, y: 330 }, { x: 990, y: 330 }];
+/**
+ * Where something more is set out after a Measure, along the front of a shelf and over what is shelved
+ * there: on the bookcase's upper shelves first, clear of his lamps.
+ */
+const FRONT_SPOTS: readonly Pt[] = [
+  { x: 590, y: 234 }, { x: 850, y: 342 }, { x: 760, y: 234 }, { x: 700, y: 450 },
+  { x: 1012, y: 342 }, { x: 576, y: 558 }, { x: 930, y: 234 }, { x: 860, y: 450 },
+];
+/** What can be set out along a shelf's front, small. */
+const FRONT: readonly Curio[] = ['candle', 'skull', 'hourglass', 'jar', 'scrolls', 'crystals', 'stack', 'bottle', 'flask', 'mortar', 'orb', 'chest'];
+/** What can stand in a gap among new books. */
+const SHELVED: readonly Curio[] = ['jar', 'specimen', 'flask', 'skull', 'powders', 'crystals', 'bottle', 'eyejar', 'clock', 'belljar', 'orb', 'mandrake'];
+/** Piles on the floor, beside the furniture: [x, y]. */
+const PILES: readonly Pt[] = [{ x: 520, y: LAB.floor }, { x: 1078, y: LAB.floor }, { x: 60, y: LAB.floor }, { x: 1560, y: LAB.floor }];
+/** Where more is hung to dry from the bookcase's cornice and the beam. */
+const HANGS: readonly Pt[] = [{ x: 598, y: 122 }, { x: 1000, y: 122 }, { x: 330, y: 38 }, { x: 1420, y: 38 }];
 
-/** A note pinned after one visit: a scrap of paper, a few lines in a hurried hand, a pin. */
+/** A note tied to a shelf after one visit: a scrap of paper, a few lines in a hurried hand, a pin. */
 function note(seed: number, k: number, at: Pt): string {
   const r = stream(seed, 'note', k);
   const ink = k > 9 ? INK.ash : INK.umber;
   const w = 30 + r() * 8;
   const h = 38 + r() * 8;
-  const turn = jit(r) * 11;
+  const turn = jit(r) * 9;
   const x = at.x - w / 2;
   const y = at.y - h / 2;
   const paper = roughPoly([{ x, y }, { x: x + w, y: y + jit(r) }, { x: x + w + jit(r), y: y + h }, { x: x + jit(r), y: y + h + jit(r) }], r, 0.9);
@@ -249,13 +267,14 @@ function note(seed: number, k: number, at: Pt): string {
   }
   // Now and then a little diagram instead of a line: a ring and a cross, as if working something out.
   const sketch = r() < 0.35 ? `<path d="${roughCircle(x + w * 0.7, y + h * 0.62, 4.5, r, 0.4, 9)}${roughLine(x + w * 0.7 - 6, y + h * 0.62, x + w * 0.7 + 6, y + h * 0.62, r, 0.3, 2)}" fill="none" stroke="${ink}" stroke-width="1" opacity="0.7"/>` : '';
-  return `<g class="den-note" transform="rotate(${f(turn)} ${f(at.x)} ${f(at.y)})">
+  return `<g data-toy="note" style="transform-box:view-box;transform-origin:${f(at.x)}px ${f(y - 22)}px"><g class="den-note" transform="rotate(${f(turn)} ${f(at.x)} ${f(y)})">
+    <path d="M${f(at.x)} ${f(y - 22)}L${f(at.x)} ${f(y + 3)}" stroke="${INK.vellum}" stroke-width="1" opacity="0.7"/>
     <path d="${paper}" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.4"/>
     <path d="${fold}" fill="${INK.umber}" opacity="0.45"/>
     <path d="${lines}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
     ${sketch}
     <circle cx="${f(at.x + jit(r) * 3)}" cy="${f(y + 4)}" r="3.2" fill="${k > 9 ? INK.ash : INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1"/>
-  </g>`;
+  </g></g>`;
 }
 
 /** Dust settling on the shelves, a little more each visit. */
@@ -263,7 +282,7 @@ function dust(seed: number, k: number): string {
   const r = stream(seed, 'dust', k);
   let d = '';
   for (const [x0, x1, y] of SHELVES) {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       const x = x0 + 10 + r() * (x1 - x0 - 20);
       d += `M${f(x)} ${f(y + 1 + r() * 2)}h${f(1.5 + r() * 4)}`;
     }
@@ -271,7 +290,7 @@ function dust(seed: number, k: number): string {
   return `<path class="den-dust" d="${d}" stroke="${INK.vellum}" stroke-width="2" stroke-linecap="round" opacity="0.35"/>`;
 }
 
-/** A small web strung into the angle of a shelf bracket. */
+/** A small web strung into the corner of a shelf. */
 function smallWeb(x: number, y: number, sx: 1 | -1, size: number, r: Rand): string {
   let d = '';
   const spokes = 4;
@@ -286,25 +305,47 @@ function smallWeb(x: number, y: number, sx: 1 | -1, size: number, r: Rand): stri
   return `<path d="${d}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.3"/>`;
 }
 
-/** Soot gathering on the wall above a torch, and tallow run down from its sconce. */
-function soot(seed: number, k: number): string {
-  const r = stream(seed, 'soot', k);
-  return TORCHES.map(({ x, y }) => {
-    const sx = x + jit(r) * 10;
-    const sy = y - 120 - r() * 30;
-    const cloud = roughCircle(sx, sy, 22 + r() * 14, r, 6, 12);
-    const drip = x + jit(r) * 12;
-    const len = 6 + r() * 10;
-    return `<path d="${cloud}" fill="${INK.lacquer}" opacity="0.07"/><path d="M${f(drip)} ${f(y + 83)} q${f(jit(r) * 1.5)} ${f(len * 0.6)} 0 ${f(len)}" stroke="${INK.bone}" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7"/>`;
-  }).join('');
+/** One gap on the shelves filled: with books, mostly, and now and then a thing among them. */
+function shelveGap(seed: number, i: number): string {
+  const gap = LAB.gaps[i];
+  if (!gap) return '';
+  const [x0, x1, y] = gap;
+  const r = stream(seed, 'gap', i);
+  const room = shelfRoom(y);
+  const roll = r();
+  if (roll < 0.55 || x1 - x0 < 60) return bookRow(x0, x1, y, room, r);
+  const kind = SHELVED[Math.floor(r() * SHELVED.length)];
+  const scale = y === 234 || y === 342 ? 1.1 : 1;
+  const at = roll < 0.8 ? x0 + 30 : x1 - 30;
+  const half = 24 * scale;
+  return (at - half - x0 > 16 ? bookRow(x0, at - half, y, room, r) : '') + curio(kind, at, y, scale, r) + (x1 - at - half > 16 ? bookRow(at + half, x1, y, room, r, false) : '');
 }
 
-/** A mark in ash on the wall, Beyond the Ninth: a smeared hand, or a sign half rubbed out. */
+/** What one Measure adds to the room: two gaps shelved, something set out, and on some visits a pile, a bundle or a web. */
+function crowd(seed: number, k: number): string {
+  const r = stream(seed, 'crowd', k);
+  let out = shelveGap(seed, (k - 1) * 2) + shelveGap(seed, (k - 1) * 2 + 1);
+  const front = FRONT_SPOTS[k - 1];
+  if (front) out += curio(FRONT[Math.floor(r() * FRONT.length)], front.x + jit(r) * 8, front.y, 0.72, r);
+  if (k % 2 === 1) {
+    const pile = PILES[(k - 1) / 2];
+    if (pile) out += bookStack(pile.x, pile.y, 3 + Math.floor(r() * 4), r, 0.85);
+  } else {
+    const hang = HANGS[k / 2 - 1];
+    if (hang) out += `<path d="M${hang.x} ${hang.y}v${f(10 + r() * 14)}" stroke="${INK.vellum}" stroke-width="1.2" opacity="0.6"/>` + herbs(hang.x, hang.y + 10, 0.8, r);
+  }
+  if (k === 3) out += smallWeb(LAB.case.x0 + 18, LAB.case.top + 22, 1, 40, stream(seed, 'web', k));
+  if (k === 6) out += smallWeb(LAB.case.x1 - 18, LAB.case.shelves[0] + 12, -1, 34, stream(seed, 'web', k));
+  if (k === 8) out += smallWeb(LAB.case.x0 + 18, LAB.case.shelves[1] + 12, 1, 30, stream(seed, 'web', k));
+  return out;
+}
+
+/** A mark in ash over the shelves, Beyond the Ninth: a smeared hand, or a sign half rubbed out. */
 function wallAsh(seed: number, k: number): string {
   const r = stream(seed, 'wall-ash', k);
   const left = r() < 0.5;
-  const x = left ? 380 + r() * 280 : 940 + r() * 300;
-  const y = 40 + r() * 170;
+  const x = left ? 580 + r() * 160 : 860 + r() * 160;
+  const y = 130 + r() * 250;
   if (r() < 0.5) {
     const palm = roughCircle(x, y, 11 + r() * 4, r, 2.5, 10);
     let fingers = '';
@@ -312,32 +353,27 @@ function wallAsh(seed: number, k: number): string {
       const a = -Math.PI / 2 + (i - 1.5) * 0.32 + jit(r) * 0.08;
       fingers += roughLine(x + Math.cos(a) * 12, y + Math.sin(a) * 12, x + Math.cos(a) * (26 + r() * 6), y + Math.sin(a) * (26 + r() * 6), r, 1, 3);
     }
-    return `<g opacity="0.22" transform="rotate(${f(jit(r) * 30)} ${f(x)} ${f(y)})"><path d="${palm}" fill="${INK.ash}"/><path d="${fingers}" stroke="${INK.ash}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`;
+    return `<g opacity="0.3" transform="rotate(${f(jit(r) * 30)} ${f(x)} ${f(y)})"><path d="${palm}" fill="${INK.ash}"/><path d="${fingers}" stroke="${INK.ash}" stroke-width="6" stroke-linecap="round" fill="none"/></g>`;
   }
   const rad = 14 + r() * 8;
   const start = r() * 360;
   const ring = roughArc(x, y, rad, start, start + 215 + r() * 90, r, 1);
   const tri = roughPoly([{ x, y: y - rad * 0.7 }, { x: x + rad * 0.6, y: y + rad * 0.4 }, { x: x - rad * 0.6, y: y + rad * 0.4 }], r, 1, false);
-  return `<path d="${ring}${tri}" fill="none" stroke="${INK.ash}" stroke-width="2.2" stroke-linecap="round" opacity="0.3"/>`;
+  return `<path d="${ring}${tri}" fill="none" stroke="${INK.ash}" stroke-width="2.6" stroke-linecap="round" opacity="0.4"/>`;
 }
 
 /**
- * The Workshop's wear, drawn in the den scene's 1600×900 units: one note pinned for each completed
- * Measure, dust, small webs, soot and tallow through the first nine, ash on the wall beyond them.
+ * The Workshop's wear, drawn in the den scene's 1600×900 units: through the first nine, after each
+ * completed Measure, two of the shelves' gaps filled, something set out along a shelf, a pile of books
+ * or a bundle hung to dry, dust, and now and then a web; Beyond them, ash over the shelves. A note is tied
+ * to a shelf after every visit until there is nowhere left to tie one.
  */
 export function denWear(seed: number, done: number): string {
   const wear = wearOf(done);
   let back = '';
   let notes = '';
   for (let k = 1; k <= Math.min(wear.done, WEAR_FULL + ASH_MAX); k++) {
-    if (k <= WEAR_FULL) {
-      back += soot(seed, k) + dust(seed, k);
-      if (k === 3) back += smallWeb(442, 244, -1, 34, stream(seed, 'web', k));
-      if (k === 6) back += smallWeb(1130, 404, 1, 38, stream(seed, 'web', k));
-      if (k === 8) back += smallWeb(450, 414, -1, 30, stream(seed, 'web', k));
-    } else {
-      back += wallAsh(seed, k);
-    }
+    back += k <= WEAR_FULL ? crowd(seed, k) + dust(seed, k) : wallAsh(seed, k);
     if (k <= NOTE_MAX) notes += note(seed, k, NOTE_SPOTS[k - 1]);
   }
   return `<g class="den-wear-back">${back}</g><g class="den-notes">${notes}</g>`;

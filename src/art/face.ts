@@ -250,20 +250,167 @@ export function boardDecor(geometry: BoardGeometry, seed = 3): string {
   }
 }
 
-/** The static engraving behind everything: border, sunburst, the nine-ray heart. */
+/** A spot that is clear of every groove and point by `gap`, for something `radius` across: tried from many starts. */
+function clearSpot(geometry: BoardGeometry, segments: Segment[], r: Rand, box: [number, number, number, number], radius: number, gap: number): Pt | null {
+  const [x0, y0, x1, y1] = box;
+  // The heart at the centre is the board's own medallion: nothing has happened to it.
+  const heart = heartRoom(geometry).radius + 2.5 + radius;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const c = { x: x0 + r() * (x1 - x0), y: y0 + r() * (y1 - y0) };
+    if (Math.hypot(c.x - 50, c.y - 50) < heart) continue;
+    const ring = Array.from({ length: 12 }, (_, i) => ({ x: c.x + Math.cos((i / 12) * Math.PI * 2) * radius, y: c.y + Math.sin((i / 12) * Math.PI * 2) * radius }));
+    if (clear([c, ...ring, ring[0]], geometry, segments, gap)) return c;
+  }
+  return null;
+}
+
+/** An irregular closed shape about a centre: a stain, a drop, a scorch. */
+function splotch(c: Pt, radius: number, r: Rand, lumps = 9, rough = 0.28): string {
+  const pts = Array.from({ length: lumps }, (_, i) => {
+    const a = (i / lumps) * Math.PI * 2;
+    const k = radius * (1 - rough / 2 + r() * rough);
+    return { x: c.x + Math.cos(a) * k, y: c.y + Math.sin(a) * k };
+  });
+  let d = `M${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[(i + 1) % pts.length];
+    const m = { x: (pts[i].x + p1.x) / 2, y: (pts[i].y + p1.y) / 2 };
+    d += `Q${pts[i].x.toFixed(2)} ${pts[i].y.toFixed(2)} ${m.x.toFixed(2)} ${m.y.toFixed(2)}`;
+  }
+  return `${d}Z`;
+}
+
+/**
+ * What has happened to each board on this table, as against what it was made to be (boardDecor):
+ * wax from the candle, which stands to the left of the case; a drop of ink from the quill, which lies
+ * to its right; spilt wine on the Classic; a scorch on the Nexus; a tide mark on the
+ * Labyrinth; a loose thread on the Weaver; the brass staples of an old repair across the Fractured
+ * face. Faint and small, and like the ornament clear of every groove and point, so none of it is a
+ * line, a mark at a point or anything a rule could mean. The Ascetic has been looked after.
+ */
+export function boardHistory(geometry: BoardGeometry, seed = 3): string {
+  if (geometry.id === 'ascetic') return '';
+  const r = rand(hash(`history-${geometry.id}`) + seed);
+  const segments = drawnSegments(geometry);
+  let out = '';
+  // Candle wax: drops shed by a candle carried across the board, the first the largest. Each is raised:
+  // its shadow falls to the lower right and its near edge catches the light.
+  const wax = clearSpot(geometry, segments, r, [4, 16, 34, 90], 2.2, 1.3);
+  if (wax) {
+    const heading = (r() - 0.5) * 1.2 + (r() < 0.5 ? 0 : Math.PI);
+    let drops = splotch(wax, 1.35, r, 9, 0.3);
+    let gleams = `M${(wax.x - 0.8).toFixed(2)} ${(wax.y + 0.1).toFixed(2)}q0.2 -0.75 0.95 -0.85`;
+    let at = wax;
+    for (let i = 0; i < 3; i++) {
+      const next = { x: at.x + Math.cos(heading) * (2 + i * 0.7) + jit(r) * 0.4, y: at.y + Math.sin(heading) * (2 + i * 0.7) + jit(r) * 0.4 };
+      const size = 0.62 - i * 0.14;
+      if (!clear([next], geometry, segments, 1.3 + size)) break;
+      drops += splotch(next, size, r, 7, 0.3);
+      gleams += `M${(next.x - size * 0.6).toFixed(2)} ${(next.y).toFixed(2)}q0.1 -${(size * 0.5).toFixed(2)} ${(size * 0.6).toFixed(2)} -${(size * 0.6).toFixed(2)}`;
+      at = next;
+    }
+    out += `<path class="h-wax-shade" d="${drops}" transform="translate(0.24 0.3)"/><path class="h-wax" d="${drops}"/><path class="h-wax-gleam" d="${gleams}"/>`;
+  }
+  // Ink from the quill, dried brown: a blot, and the spatter it threw one way.
+  const ink = clearSpot(geometry, segments, r, [66, 62, 96, 96], 2, 1.3);
+  if (ink) {
+    let spatter = splotch(ink, 0.78, r, 8, 0.45);
+    const heading = r() * Math.PI * 2;
+    for (let i = 0; i < 5; i++) {
+      const a = heading + jit(r) * 0.5;
+      const d = 1.1 + r() * 0.8;
+      const p = { x: ink.x + Math.cos(a) * d, y: ink.y + Math.sin(a) * d };
+      if (clear([p], geometry, segments, 1.6)) spatter += splotch(p, 0.09 + r() * 0.13, r, 5, 0.2);
+    }
+    out += `<path class="h-ink" d="${spatter}"/>`;
+  }
+  switch (geometry.id) {
+    case 'classic': {
+      // A glass of wine went over at some point: a pale stain with a darker rim where it dried, and the
+      // drops it threw. Never a ring, which could be taken for a lost point.
+      const at = clearSpot(geometry, segments, r, [8, 8, 92, 92], 3.4, 1.3);
+      if (at) {
+        let spill = splotch(at, 2.5, r, 11, 0.5);
+        for (let i = 0; i < 3; i++) {
+          const a = r() * Math.PI * 2;
+          const p = { x: at.x + Math.cos(a) * (3.4 + r()), y: at.y + Math.sin(a) * (3.4 + r()) };
+          if (clear([p], geometry, segments, 1.7)) spill += splotch(p, 0.22 + r() * 0.2, r, 6, 0.3);
+        }
+        out += `<path class="h-wine" d="${spill}"/>`;
+      }
+      break;
+    }
+    case 'nexus': {
+      // Somebody held a lens over it.
+      const at = clearSpot(geometry, segments, r, [6, 6, 94, 94], 2.4, 1.4);
+      if (at) out += `<path class="h-scorch" d="${splotch(at, 1.9, r, 10, 0.4)}"/><path class="h-scorch-core" d="${splotch(at, 0.75, r, 7, 0.4)}"/>`;
+      break;
+    }
+    case 'labyrinth': {
+      // Water stood in one of its tiers and dried: a pale tide mark with a darker edge.
+      const at = clearSpot(geometry, segments, r, [6, 6, 94, 94], 3.2, 1.3);
+      if (at) out += `<path class="h-stain" d="${splotch(at, 2.6, r, 11, 0.32)}"/>`;
+      break;
+    }
+    case 'weaver': {
+      // A thread come loose from the binding, left lying where it fell.
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const line = wander(geometry, segments, r, () => ({ x: 8 + r() * 84, y: 8 + r() * 84 }), 6, 1.5, 1.3);
+        if (!line) break;
+        let d = `M${line[0].x.toFixed(2)} ${line[0].y.toFixed(2)}`;
+        for (let i = 1; i < line.length - 1; i++) {
+          const m = { x: (line[i].x + line[i + 1].x) / 2, y: (line[i].y + line[i + 1].y) / 2 };
+          d += `Q${line[i].x.toFixed(2)} ${line[i].y.toFixed(2)} ${m.x.toFixed(2)} ${m.y.toFixed(2)}`;
+        }
+        out += `<path class="h-thread" d="${d}"/>`;
+        break;
+      }
+      break;
+    }
+    case 'fractured': {
+      // An old repair: two brass staples, each set across a crack in the glaze, their ends sunk in.
+      let staples = '';
+      let found = 0;
+      for (let attempt = 0; attempt < 60 && found < 2; attempt++) {
+        const at = clearSpot(geometry, segments, r, [6, 6, 94, 94], 1.9, 1.3);
+        if (!at) break;
+        const a = r() * Math.PI;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const half = 1.35;
+        const ends = [{ x: at.x - ux * half, y: at.y - uy * half }, { x: at.x + ux * half, y: at.y + uy * half }];
+        if (!clear(ends, geometry, segments, 1.3)) continue;
+        const crack = [{ x: at.x - uy * 1.6, y: at.y + ux * 1.6 }, { x: at.x + jit(r) * 0.2, y: at.y + jit(r) * 0.2 }, { x: at.x + uy * 1.7, y: at.y - ux * 1.7 }];
+        if (!clear(crack, geometry, segments, 1.3)) continue;
+        staples += `<path class="h-staple-crack" d="M${crack.map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('L')}"/>`
+          + `<path class="h-staple" d="M${ends[0].x.toFixed(2)} ${ends[0].y.toFixed(2)}L${ends[1].x.toFixed(2)} ${ends[1].y.toFixed(2)}"/>`
+          + ends.map((p) => `<path class="h-staple-end" d="${roughCircle(p.x, p.y, 0.32, r, 0.02, 6)}"/>`).join('');
+        found++;
+      }
+      out += staples;
+      break;
+    }
+    default:
+      break;
+  }
+  return out ? `<g class="history">${out}</g>` : '';
+}
+
+/** The static engraving behind everything: its border, the board's character and history, the nine-ray heart. */
 export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
   const r = rand(seed);
   const room = heartRoom(geometry);
   // With a point at the centre, the medallion becomes a collar around that point.
   const halo = room.occupied ? Math.min(11.5, room.radius) : room.radius;
   const scale = halo / 9.2;
-  let burst = '';
+  // The face once had a sunburst of ninety-six rays cut across it; the face is plain ivory now, so
+  // its history and its grooves are what the eye finds. The draws it made are kept, so every seeded
+  // line after it falls exactly where it did.
   const austere = geometry.id === 'ascetic';
   for (let i = 0; i < (austere ? 0 : 96); i++) {
-    const a = (i / 96) * Math.PI * 2 + jit(r) * 0.004;
-    const inner = halo + 0.3 + r() * 0.8;
-    const outer = 70;
-    burst += roughLine(50 + Math.cos(a) * inner, 50 + Math.sin(a) * inner, 50 + Math.cos(a) * outer, 50 + Math.sin(a) * outer, r, 0.12, 6);
+    jit(r);
+    r();
+    roughLine(0, 0, 1, 1, r, 0.12, 6);
   }
   const rule = (inset: number) => roughPoly([
     { x: inset, y: inset }, { x: 100 - inset, y: inset }, { x: 100 - inset, y: 100 - inset }, { x: inset, y: 100 - inset },
@@ -285,11 +432,10 @@ export function faceArt(geometry: BoardGeometry = CLASSIC, seed = 3): string {
   const gem = room.occupied ? '' : `<path class="gem" d="${roughCircle(50, 50, 2.5 * Math.max(0.6, scale), r, 0.1, 14)}"/>
       <path class="gem-glint" d="M${50 - 1.1 * scale} ${49 - 0.1 * scale} Q${50 - 0.6 * scale} ${48.3} ${50 + 0.2 * scale} ${48.2}"/>`;
   return `
-    <path class="burst" d="${burst}"/>
     <path class="rule" d="${rule(2.1)}"/>
-    <path class="rule thin" d="${rule(3.2)}"/>
     <path class="rule thin" d="${steps}"/>
     ${boardDecor(geometry, seed)}
+    ${boardHistory(geometry, seed)}
     <g class="heart${room.occupied ? ' collar' : ''}">
       <path class="halo" d="${ring}"/>
       <path class="halo-notch" d="${notches}"/>

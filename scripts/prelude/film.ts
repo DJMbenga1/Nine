@@ -5,6 +5,7 @@
  */
 import { INK } from '../../src/art/palette';
 import { denScene, trader } from '../../src/art/den';
+import { LAB } from '../../src/art/lab';
 import { stoneSvg } from '../../src/art/stones';
 import { relicMedallion } from '../../src/art/sigils';
 import { wordmark } from '../../src/art/lettering';
@@ -60,7 +61,8 @@ const SHAKES = [
 const flare = (t: number) => FLARES.reduce((s, f) => s + (t >= f.t ? f.a * (1 - seg(t, f.t, f.t + f.d)) ** 2 : 0), 0);
 
 // ───────── the stage ─────────
-const TORCHES = [[560, 330], [1040, 330]] as const;
+/** Where the den's two lamp flames stand, in the scene's units. */
+const TORCHES = LAB.lamps;
 /** The Shopkeeper's art is 320 × 380 from y = −20; here it is scaled and centred above the counter. */
 const KS = 1.35;
 const KX = 800 - 160 * KS;
@@ -412,7 +414,7 @@ function render(t: number): void {
 
   // Torches: flames catch with an overshoot, then flicker in steps.
   const fl = flare(t);
-  document.querySelectorAll('#room .torch').forEach((torch, i) => {
+  document.querySelectorAll('#room .lamp').forEach((torch, i) => {
     const [x, y] = TORCHES[i];
     const lit = t < IGNITE[i] ? 0 : outBack(seg(t, IGNITE[i], IGNITE[i] + 0.3), 2.6);
     const fx = lit * (1 + 0.35 * fl) * (1 + 0.07 * flick(i + 1, t, 10));

@@ -535,13 +535,21 @@ export type ServiceSound = 'inscribe' | 'carve' | 'dye' | 'replicate' | 'polish'
  * set back, or knocked against a point already taken, a mill made there, a letter of the sign lit and
  * the sign put out, a book drawn up and let back, the leaning book stood up or let fall, the hourglass
  * turned, the armillary set spinning, and the jar of stones shaken.
+ *
+ * And the laboratory's, pressed behind the Shopkeeper: a tincture slopping in its jar, a flask
+ * bubbling, the eye in its jar turning, a bell jar lifted and set down, a puff of powder, a skull's
+ * teeth, a cord or a chain creaking under what swings on it, a clock's hands run round, a mandrake's
+ * small scream, the idol's hum, crystals ringing, a drawer drawn out and pushed home, the pestle
+ * ground, a page turned, a note fluttering on its pin, dry herbs rustling, and the bat.
  */
 export type StudyToy =
   | 'star' | 'breath' | 'gutter'
   | 'lift' | 'set' | 'return' | 'refuse' | 'mill'
   | 'letter' | 'unlit'
   | 'book' | 'shelve' | 'lean'
-  | 'hourglass' | 'armillary' | 'jar';
+  | 'hourglass' | 'armillary' | 'jar'
+  | 'slosh' | 'bubble' | 'squelch' | 'glass' | 'puff' | 'chatter' | 'creak' | 'clink' | 'tick'
+  | 'shriek' | 'hum' | 'chime' | 'drawer' | 'grind' | 'leaf' | 'paper' | 'rustle' | 'squeak';
 
 export interface Sounds {
   place(tier?: Tier, feel?: Feel): void;
@@ -970,6 +978,105 @@ export function createSounds(muted: () => boolean): Sounds {
             for (let i = 0; i < 7; i++) noise(ctx, 0.02 + i * (0.03 + Math.random() * 0.03), 0.012, 0.06, 'bandpass', 2200 + Math.random() * 1800, 2200, 3);
             tine(ctx, 2349 * vary(0.03), 0.02, { gain: 0.008, decay: 0.3 });
             tine(ctx, 3136 * vary(0.03), 0.1, { gain: 0.006, decay: 0.25 });
+            break;
+          case 'slosh':
+            // Something thick tipping one way in its glass and back, and the glass knocking its shelf.
+            noise(ctx, 0, 0.2, 0.034, 'bandpass', 520 * vary(0.08), 1250, 2.2);
+            noise(ctx, 0.17, 0.22, 0.026, 'bandpass', 1100 * vary(0.08), 480, 2.2);
+            thunk(ctx, 0.02, 230 * vary(0.05), 0.016);
+            tine(ctx, 2637 * vary(0.03), 0.03, { gain: 0.005, decay: 0.22 });
+            break;
+          case 'bubble':
+            // Bubbles rising through it and breaking at the top, each a small rising bloop.
+            for (let i = 0; i < 6; i++) tine(ctx, (360 + Math.random() * 380) * (1 + i * 0.05), 0.04 + i * (0.06 + Math.random() * 0.07), { gain: 0.011, decay: 0.09, sag: 900 });
+            noise(ctx, 0.5, 0.05, 0.01, 'highpass', 3800, 3800, 0.8);
+            break;
+          case 'squelch':
+            // Wet, and close to the glass.
+            noise(ctx, 0, 0.14, 0.05, 'lowpass', 260, 900, 3);
+            thunk(ctx, 0.02, 92, 0.04);
+            noise(ctx, 0.18, 0.08, 0.02, 'lowpass', 700, 300, 3);
+            break;
+          case 'glass':
+            // The dome lifted, and set down ringing on its base.
+            noise(ctx, 0, 0.06, 0.012, 'bandpass', 2400, 2600, 2);
+            thunk(ctx, 0.36, 260, 0.03);
+            tine(ctx, 1760 * vary(0.01), 0.36, { gain: 0.012, decay: 1.4 });
+            tine(ctx, 2637 * vary(0.01), 0.37, { gain: 0.007, decay: 1.1 });
+            break;
+          case 'puff':
+            noise(ctx, 0, 0.32, 0.04, 'lowpass', 1400, 260, 0.7);
+            thunk(ctx, 0, 180, 0.014);
+            break;
+          case 'chatter':
+            // Bone on bone, quick.
+            for (let i = 0; i < 6; i++) noise(ctx, i * (0.055 + Math.random() * 0.02), 0.012, 0.05, 'bandpass', 1700 * vary(0.08), 1500, 4);
+            break;
+          case 'creak':
+            // A cord taking the weight as it swings out, and again as it swings back.
+            noise(ctx, 0, 0.42, 0.03, 'bandpass', 320, 470, 9);
+            noise(ctx, 0.75, 0.36, 0.022, 'bandpass', 440, 300, 9);
+            noise(ctx, 1.4, 0.26, 0.012, 'bandpass', 330, 420, 9);
+            break;
+          case 'clink':
+            // Brass links shifting on their hook, and the oil moving in the font.
+            for (let i = 0; i < 4; i++) tine(ctx, (2900 + Math.random() * 900), 0.02 + i * (0.05 + Math.random() * 0.05), { gain: 0.006, decay: 0.16 });
+            noise(ctx, 0.08, 0.3, 0.018, 'bandpass', 420, 360, 7);
+            noise(ctx, 0.1, 0.2, 0.012, 'lowpass', 700, 300, 1);
+            break;
+          case 'tick': {
+            // The hands run round, the escapement chattering, and the hour struck once, wrongly.
+            let at = 0;
+            for (let i = 0; i < 12; i++) {
+              noise(ctx, at, 0.006, 0.04, 'highpass', i % 2 ? 4600 : 3900, i % 2 ? 4600 : 3900, 1);
+              at += 0.045 + i * 0.008;
+            }
+            tine(ctx, pitch(4, -1), at + 0.05, { gain: 0.014, decay: 1.2 });
+            tine(ctx, pitch(4, -1) * 2.76, at + 0.05, { gain: 0.004, decay: 0.5 });
+            break;
+          }
+          case 'shriek':
+            // A very small scream, from the pot.
+            tine(ctx, 1900 * vary(0.05), 0, { gain: 0.011, decay: 0.42, warble: 90, sag: 320 });
+            tine(ctx, 2520 * vary(0.05), 0.03, { gain: 0.006, decay: 0.36, warble: 120, sag: 260 });
+            noise(ctx, 0, 0.3, 0.012, 'bandpass', 2600, 3200, 3);
+            break;
+          case 'hum':
+            // The idol, or the orb: a low note that should not be there, and a fifth over it.
+            tine(ctx, pitch(0, -2), 0, { gain: 0.016, decay: 1.6, warble: 14 });
+            tine(ctx, pitch(4, -2), 0.12, { gain: 0.009, decay: 1.4, warble: 18 });
+            break;
+          case 'chime':
+            // Crystal, struck.
+            [9, 12, 14].forEach((n, i) => tine(ctx, pitch(n) * vary(0.004), i * 0.07, { gain: 0.009 - i * 0.002, decay: 1.3 }));
+            break;
+          case 'drawer':
+            // Out on its runners, a moment, and home with a knock.
+            noise(ctx, 0, 0.2, 0.03, 'bandpass', 520, 760, 1.6);
+            noise(ctx, 0.52, 0.16, 0.026, 'bandpass', 760, 520, 1.6);
+            thunk(ctx, 0.68, 150 * vary(0.05), 0.05);
+            break;
+          case 'grind':
+            // The pestle round the bowl.
+            for (let i = 0; i < 5; i++) noise(ctx, i * 0.12 + Math.random() * 0.03, 0.09, 0.03, 'bandpass', 900 + Math.random() * 600, 1300, 1.4);
+            thunk(ctx, 0.62, 200, 0.02);
+            break;
+          case 'leaf':
+            // A page lifted, turned over and laid down.
+            noise(ctx, 0, 0.26, 0.02, 'highpass', 2200, 5200, 0.7);
+            noise(ctx, 0.3, 0.07, 0.016, 'bandpass', 1800, 1400, 1);
+            break;
+          case 'paper':
+            for (let i = 0; i < 3; i++) noise(ctx, i * 0.09, 0.06, 0.016 - i * 0.004, 'bandpass', 3200 * vary(0.1), 2600, 1.2);
+            break;
+          case 'rustle':
+            for (let i = 0; i < 7; i++) noise(ctx, i * (0.04 + Math.random() * 0.04), 0.05, 0.012, 'highpass', 3600 + Math.random() * 2000, 3000, 0.8);
+            break;
+          case 'squeak':
+            // Dry leather wings, opened and shut: they were never going to fly.
+            noise(ctx, 0, 0.09, 0.022, 'bandpass', 1300, 900, 1.5);
+            noise(ctx, 0.2, 0.09, 0.016, 'bandpass', 1200, 800, 1.5);
+            tine(ctx, 3400 * vary(0.04), 0.1, { gain: 0.004, decay: 0.08, sag: 400 });
             break;
         }
       });

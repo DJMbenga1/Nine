@@ -35,6 +35,9 @@
   --label: 'IM Fell English SC', 'IM Fell English', Palatino, serif;
   --figure: 'Bodoni Moda', 'Didot', Georgia, serif;
   --hand: 'Caveat', 'Bradley Hand', cursive;
+  /* The Shopkeeper's lettering, for the names of what he sells and the heads of the Workshop: a gothic of his own. */
+  --ornate: 'Grenze Gotisch', 'IM Fell English SC', Palatino, serif;
+  --ornate-weight: 600;
 
   --strain: 0;
   font-family: var(--text);
@@ -1611,7 +1614,7 @@ svg.tally { height: 20px; }
 
 .den {
   /*
-   * The room is laid out in two over his counter: to the left him, under his two torches; to the
+   * The room is laid out in two over his counter: to the left him, under his two lamps; to the
    * right his stand, where everything for sale is set out. What you carry runs along the top.
    */
   --gap: clamp(10px, 1.4vw, 22px);
@@ -1620,7 +1623,7 @@ svg.tally { height: 20px; }
   --till: clamp(68px, 9.5vh, 84px);
   --trader-h: min(52vh, calc(var(--keep) * 1.25));
   --trader-w: calc(var(--trader-h) * 320 / 380);
-  /* His centre across the room: the scene is drawn about it, his torches either side of him. */
+  /* His centre across the room: the scene is drawn about it, his lamps either side of him. */
   --kx: calc(var(--gap) + var(--keep) / 2);
   /* The ceiling beam, as deep as the scene draws its own. */
   --beam: max(calc(var(--kx) / 20), 4.45vh);
@@ -1630,8 +1633,6 @@ svg.tally { height: 20px; }
   background-color: var(--lacquer);
   color: var(--bone);
 }
-/* The shelves and the things on them are kept dim: the room is behind him, and the stand leads. */
-.den .shelves, .den .cage, .den .den-wear { opacity: 0.38; }
 /* The scene is drawn twice his centre wide, so its middle stands behind him; beyond that, the room is dark. */
 .den-scene { position: absolute; top: 0; left: 0; width: calc(2 * var(--kx)); height: 100%; display: block; overflow: hidden; }
 /* The beam runs the room's whole width, over the scene's own. */
@@ -1648,10 +1649,10 @@ svg.tally { height: 20px; }
   border-bottom: 3px solid var(--lacquer);
   box-shadow: inset 0 -3px 0 rgba(236, 208, 138, 0.16);
 }
-/* The torches burn a little lower with each visit (--burn, set from the Attempt's wear). */
+/* The lamps burn a little lower with each visit (--burn, set from the Attempt's wear). */
 .den .burn { transform: scale(var(--burn, 1)); }
 /*
- * The bright core of each torch's pool is its own small layer, so its breathing costs the compositor
+ * The bright core of each lamp's pool is its own small layer, so its breathing costs the compositor
  * and nothing else. The scene is sliced to cover the den (xMidYMax), so a scene unit is --s pixels and
  * each core is placed with the same mapping: centred across, pinned to the floor.
  */
@@ -1683,17 +1684,30 @@ svg.tally { height: 20px; }
   box-shadow: inset 0 2px 0 rgba(236, 208, 138, 0.3), inset 0 -4px 0 rgba(23, 18, 13, 0.6);
 }
 
-/* Torchlight: posterised bands that breathe, flames that lick, embers that rise. */
+/* Lamplight: posterised bands that breathe, flames that lick. */
 .den .flame { animation: lick 0.9s ease-in-out infinite calc(var(--n) * -0.37s); }
 .den .flame .f2 { animation: lick-inner 0.62s ease-in-out infinite calc(var(--n) * -0.2s); transform-box: fill-box; transform-origin: 50% 100%; }
 .den .flame .f3 { animation: lick-inner 0.44s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 100%; }
 .den .ember { animation: ember 2.6s linear infinite calc(var(--e) * -0.65s + var(--n) * -0.3s); opacity: 0; }
 .den .jar-eye { transform-box: fill-box; transform-origin: center; }
 .den .idol-eye { opacity: 0.3; }
-.den .cage { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+.den .swing { animation: sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
 
 /*
- * Dust in the torchlight. Each mote is its own tiny layer drifting on the compositor, placed in
+ * The laboratory answers the hand (lab-toys.ts), as the study does behind the main menu: only its
+ * things take a press. The dark laid over the room, the lamplight and the walls let it through, and so
+ * does everything about him that is not him.
+ */
+.den-scene * { pointer-events: none; }
+.den-scene [data-toy], .den-scene [data-toy] * { pointer-events: visiblePainted; }
+.den-scene [data-toy] { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
+.den-scene .arm-rings, .den-scene .astro-rings { transform-box: fill-box; transform-origin: center; }
+.den-scene .bat-wings { transform-box: fill-box; transform-origin: 50% 0; }
+.trader, .trader-art { pointer-events: none; }
+.trader-art * { pointer-events: visiblePainted; }
+
+/*
+ * Dust in the lamplight. Each mote is its own tiny layer drifting on the compositor, placed in
  * scene units like the breathing cores above.
  */
 .mote {
@@ -1721,9 +1735,9 @@ svg.tally { height: 20px; }
  */
 .den[data-eerie="jar"] .jar-eye { animation: jar-look 2.6s ease-in-out 1; }
 .den[data-eerie="idol"] .idol-eye { animation: idol-wake 2.6s ease-in-out 1; }
-.den[data-eerie="dim"] .torch + .torch .flame { animation: lick 0.9s ease-in-out infinite calc(var(--n) * -0.37s), gutter 2.6s ease-in-out 1; }
+.den[data-eerie="dim"] .lamp + .lamp .flame { animation: lick 0.9s ease-in-out infinite calc(var(--n) * -0.37s), gutter 2.6s ease-in-out 1; }
 .den[data-eerie="dim"] .den-light + .den-light { animation: gutter 2.6s ease-in-out 1; }
-.den[data-eerie="cage"] .cage { animation: stir 2.6s ease-out 1; }
+.den[data-eerie="swing"] .swing { animation: stir 2.6s ease-out 1; }
 @keyframes jar-look {
   0%, 100% { transform: translate(0, 0); }
   20%, 70% { transform: translate(-3.5px, 1.5px); }
@@ -1748,10 +1762,10 @@ svg.tally { height: 20px; }
   100% { transform: rotate(-2deg); }
 }
 
-/* The instrument below stirs, and his den quickens with it: the cage, the flame, the torchlight. */
-.den[data-strain="3"] .cage { animation-duration: 2.4s; }
+/* The instrument below stirs, and his den quickens with it: the crocodile, the flames, the lamplight. */
+.den[data-strain="3"] .swing { animation-duration: 2.4s; }
 .den[data-strain="3"] .flame { animation-duration: 0.5s; }
-.den[data-strain="4"] .cage { animation-duration: 1.1s; }
+.den[data-strain="4"] .swing { animation-duration: 1.1s; }
 .den[data-strain="4"] .flame { animation-duration: 0.32s; }
 .den[data-strain="4"] .torchlight { animation-duration: 0.9s; }
 .den[data-strain="4"] .jar-eye { animation: jar-eye 2.2s steps(1) infinite; }
@@ -1830,6 +1844,91 @@ svg.tally { height: 20px; }
   97% { transform: scaleY(1); }
 }
 @keyframes nod { 0%, 100% { translate: 0 0; } 50% { translate: 0 7px; } }
+
+/*
+ * The new look's Shopkeeper (art/shopkeeper.ts) and his moods. `data-mood` is set on `.trader` while
+ * he speaks (moodFor in shopkeeper.ts says which face goes with which line) and while he points at a
+ * ware you have picked out. A mood is a few small changes made together, the way a face changes:
+ * brows, lids, the size of the iris, a mouth, the set of the head. Mouths change at once, like a
+ * puppet's; the rest eases. Nothing but him moves, and with motion stilled the faces still change.
+ */
+.look-new .trader-art .mien { transform-origin: 160px 250px; transition: rotate 380ms ease, translate 380ms ease; }
+.look-new .trader-art .m-smirk, .look-new .trader-art .m-flat, .look-new .trader-art .m-o { display: none; }
+.look-new .trader-art .iris { transform-box: fill-box; transform-origin: center; transition: scale 260ms ease; }
+.look-new .trader-art .lid { transition: transform 180ms ease; }
+/* The lower lids rest low; a smile pushes them up. */
+.look-new .trader-art .lid-low { transform: scaleY(0.45); transition: transform 220ms ease; }
+.look-new .trader.pleased .lid-low, .look-new .trader[data-mood="delighted"] .lid-low { transform: scaleY(1); }
+.look-new .trader.pleased .lid { transform: scaleY(0.14); }
+.look-new .trader-art .ancient, .look-new .trader-art .iris-rim { opacity: 0; transition: opacity 700ms ease; }
+.look-new .trader-art .glint { transition: opacity 500ms ease; }
+.look-new .trader-art .brow { transform-box: fill-box; transform-origin: center; }
+.look-new .trader-art .needle { transition: rotate 1.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+/* His keys swing with him; his hands never take a press meant for the counter. */
+.look-new .trader-art .keys { transform-origin: 196px 252px; animation: keys 3.8s ease-in-out infinite; }
+.look-new .trader-art .trader-hands, .look-new .trader-art .trader-hands * { pointer-events: none; }
+/* The raised hand turns at the elbow toward what you have picked out (view.ts sets --aim). */
+.look-new .trader-art .arm-point { transform-origin: 292px 272px; rotate: var(--aim, 0deg); transition: rotate 460ms cubic-bezier(0.3, 1.35, 0.5, 1); }
+/* While his other arm reaches for the coins, this one is that arm. */
+.look-new .den.grabbing .trader-art .arm-point { visibility: hidden; }
+@keyframes keys { 0%, 100% { rotate: 3deg; } 50% { rotate: -5deg; } }
+
+.look-new .trader:is([data-mood="curious"], [data-mood="concerned"]) .m-grin,
+.look-new .trader:is([data-mood="amused"], [data-mood="suspicious"]) .m-grin,
+.look-new .trader:is([data-mood="offended"], [data-mood="ancient"]) .m-grin { display: none; }
+.look-new .trader:is([data-mood="curious"], [data-mood="concerned"]) .m-o,
+.look-new .trader:is([data-mood="amused"], [data-mood="suspicious"]) .m-smirk,
+.look-new .trader:is([data-mood="offended"], [data-mood="ancient"]) .m-flat { display: inline; }
+
+/* Curious: brows up, the iris wide, the head tipped toward it. */
+.look-new .trader[data-mood="curious"] .brow.left { transform: translateY(-7px) rotate(-5deg); }
+.look-new .trader[data-mood="curious"] .brow.right { transform: translateY(-4px) rotate(3deg); }
+.look-new .trader[data-mood="curious"] .iris { scale: 1.16; }
+.look-new .trader[data-mood="curious"] .mien { rotate: 4deg; }
+/* Delighted: brows high, eyes creased, the iris wide. */
+.look-new .trader[data-mood="delighted"] .brow.left { transform: translateY(-6px) rotate(-4deg); }
+.look-new .trader[data-mood="delighted"] .brow.right { transform: translateY(-5px) rotate(5deg); }
+.look-new .trader[data-mood="delighted"] .lid { animation: none; transform: scaleY(0.12); }
+.look-new .trader[data-mood="delighted"] .iris { scale: 1.2; }
+.look-new .trader[data-mood="delighted"] .mien { translate: 0 -3px; }
+/* Secretly amused: one brow up, the other eye half shut, a smirk he thinks you cannot see. */
+.look-new .trader[data-mood="amused"] .brow.right { transform: translateY(-6px) rotate(7deg); }
+.look-new .trader[data-mood="amused"] .eye.left .lid { animation: none; transform: scaleY(0.44); }
+.look-new .trader[data-mood="amused"] .eye.left .lid-low { transform: scaleY(0.85); }
+.look-new .trader[data-mood="amused"] .mien { rotate: -3deg; }
+/* Mildly offended: chin up, looking down the nose, brows drawn in, mouth pursed. */
+.look-new .trader[data-mood="offended"] .brow.left { transform: translateY(4px) rotate(9deg); }
+.look-new .trader[data-mood="offended"] .brow.right { transform: translateY(4px) rotate(-10deg); }
+.look-new .trader[data-mood="offended"] .lid { animation: none; transform: scaleY(0.5); }
+.look-new .trader[data-mood="offended"] .iris { scale: 0.84; }
+.look-new .trader[data-mood="offended"] .mien { rotate: -5deg; translate: 0 -4px; }
+/* Suspicious: a squint, one brow down and one up, leaning in. */
+.look-new .trader[data-mood="suspicious"] .brow.left { transform: translateY(6px) rotate(7deg); }
+.look-new .trader[data-mood="suspicious"] .brow.right { transform: translateY(-5px) rotate(-5deg); }
+.look-new .trader[data-mood="suspicious"] .eye.left .lid { animation: none; transform: scaleY(0.62); }
+.look-new .trader[data-mood="suspicious"] .eye.right .lid { animation: none; transform: scaleY(0.3); }
+.look-new .trader[data-mood="suspicious"] .iris { scale: 0.8; }
+.look-new .trader[data-mood="suspicious"] .lid-low { transform: scaleY(0.75); }
+.look-new .trader[data-mood="suspicious"] .mien { rotate: 3deg; translate: 0 4px; }
+/* Momentarily ancient: the light goes out of his eyes, a ring of old fire shows, and the years show. */
+.look-new .trader[data-mood="ancient"] .ancient { opacity: 1; }
+.look-new .trader[data-mood="ancient"] .glint { opacity: 0; }
+.look-new .trader[data-mood="ancient"] .iris-rim { opacity: 0.9; }
+.look-new .trader[data-mood="ancient"] .lid { animation: none; transform: scaleY(0.46); }
+.look-new .trader[data-mood="ancient"] .brow { transform: translateY(4px); }
+.look-new .trader[data-mood="ancient"] .mien { translate: 0 5px; rotate: 1deg; }
+/* Proud of something nobody else would be: chin up, eyes half shut, the whole grin. */
+.look-new .trader[data-mood="proud"] .brow.left { transform: translateY(-4px) rotate(-3deg); }
+.look-new .trader[data-mood="proud"] .brow.right { transform: translateY(-7px) rotate(5deg); }
+.look-new .trader[data-mood="proud"] .lid { animation: none; transform: scaleY(0.4); }
+.look-new .trader[data-mood="proud"] .lid-low { transform: scaleY(0.8); }
+.look-new .trader[data-mood="proud"] .mien { rotate: -4deg; translate: 0 -5px; }
+/* Concerned about something unseen: brows up in the middle, and the needle swings round to it. */
+.look-new .trader[data-mood="concerned"] .brow.left { transform: translateY(-3px) rotate(11deg); }
+.look-new .trader[data-mood="concerned"] .brow.right { transform: translateY(-3px) rotate(-13deg); }
+.look-new .trader[data-mood="concerned"] .iris { scale: 0.9; }
+.look-new .trader[data-mood="concerned"] .needle { rotate: 118deg; }
+.look-new .trader[data-mood="concerned"] .mien { rotate: 2deg; }
 
 /* His words, scrawled on a torn slip pinned to the dark: the one place his hand is used. */
 .speech {
@@ -1972,7 +2071,7 @@ svg.tally { height: 20px; }
 .notice-icons { display: flex; gap: 3px; flex: none; }
 .notice-icons .aff-icon, .notice-kinds .aff-icon { width: 24px; height: 24px; padding: 2px; border-radius: 50%; background-color: var(--bone); box-shadow: 0 0 0 1px var(--brass); }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
-.notice-head b { font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice-head b { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 21px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice-head i { font-family: var(--text); font-style: normal; font-size: 15px; color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice-more {
   display: inline-flex;
@@ -2030,13 +2129,14 @@ svg.tally { height: 20px; }
 .key.notice-key { justify-self: center; padding: 7px 16px 6px; font-size: 14px; letter-spacing: 0.06em; }
 
 /*
- * The four wares, large and alike, in a row. A card is the thing itself drawn big, its name, its kind
- * with its rarity in rarity's ink, and its price in the house numerals; nothing on it is turned askew.
- * The ware picked out is ringed in gilt.
+ * The four wares, large and alike, in a row, each mounted the way he mounts everything he sells: the
+ * thing itself pinned out on velvet in its rarity's ink (black for what has none), in a walnut frame, over
+ * a label of toned card with his catalogue number, its name in his lettering, its kind and rarity, and its
+ * price in the house numerals. Nothing on it is turned askew. The ware picked out is ringed in gilt.
  */
 .wares {
   /* The art as large as the window's height allows, leaving room beneath for the ware picked out. */
-  --art: clamp(84px, calc(100vh - 610px), 196px);
+  --art: clamp(84px, calc(100vh - 640px), 184px);
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2048,61 +2148,93 @@ svg.tally { height: 20px; }
 .wares-empty { margin: 30px auto; font-family: var(--text); font-style: italic; font-size: 17px; color: var(--vellum); }
 
 .ware {
+  --lining: var(--lacquer);
+  --ruby: var(--umber);
   position: relative;
   min-width: 0;
   display: flex;
-  background-color: var(--bone);
+  padding: 5px;
+  background-color: var(--umber);
+  background-image: var(--tex-walnut);
   color: var(--lacquer);
-  box-shadow: 4px 5px 0 var(--shade);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.35), 4px 5px 0 var(--shade);
   transition: translate 160ms ease, box-shadow 160ms ease;
 }
+.ware[data-rarity="common"] { --lining: var(--umber); --ruby: var(--umber); }
+.ware[data-rarity="uncommon"] { --lining: var(--verdigris); --ruby: var(--verdigris); }
+.ware[data-rarity="rare"] { --lining: var(--lapis); --ruby: var(--lapis); }
+.ware[data-rarity="legendary"] { --lining: var(--oxblood); --ruby: var(--oxblood); }
 .ware-pick {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 14px 12px 12px;
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
   text-align: center;
 }
-.ware-pick:focus-visible { outline: 1.5px dashed rgba(23, 18, 13, 0.55); outline-offset: -7px; }
+.ware-pick:focus-visible { outline: 1.5px dashed var(--gilt); outline-offset: -9px; }
 .ware.picked .ware-pick:focus-visible { outline: none; }
 .ware.picked:has(.ware-pick:focus-visible) { outline-style: double; outline-width: 4px; }
-.ware:hover:not(.picked) { translate: 0 -2px; box-shadow: 4px 7px 0 var(--shade); }
+.ware:hover:not(.picked) { translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.35), 4px 7px 0 var(--shade); }
 .ware.picked { outline: 2px solid var(--gilt); outline-offset: 3px; }
-.ware-art { display: grid; place-items: center; width: 100%; height: var(--art); margin-bottom: 4px; }
+/* The velvet, sunk a little into the frame behind a hairline of brass. */
+.ware-mount {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: calc(var(--art) + 26px);
+  background-color: var(--lining);
+  background-image: var(--tex-velvet);
+  box-shadow: inset 0 0 0 1px rgba(179, 138, 62, 0.6), inset 3px 4px 0 rgba(23, 18, 13, 0.42);
+}
 .ware .object {
   position: relative;
   display: block;
   width: var(--art);
   height: var(--art);
-  filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.35));
+  filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.5));
 }
 .ware .object svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .mastery-ware .object { width: calc(var(--art) * 1.2); height: calc(var(--art) * 0.92); }
 .ware .ticket { transform: none; }
-.ware-words { display: grid; gap: 4px; width: 100%; }
-.ware-name { font-family: var(--display); font-weight: 400; font-size: clamp(17px, 2.3vh, 21px); line-height: 1.08; text-wrap: balance; }
-.ware-kind { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-family: var(--label); font-size: 12.5px; letter-spacing: 0.08em; line-height: 1.25; color: var(--umber); }
-.ware-kind > * + *::before { content: "·"; margin-right: 6px; color: var(--umber); }
-.ware-badge { color: var(--lapis); }
-.breakthrough-ware .ware-badge { color: var(--oxblood); }
-/* A study's change, said large on its card: the bonus from and to, or the multiplier. */
+/* The label, under a dark line where the velvet ends. */
+.ware-label {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 10px 10px;
+  border-top: 2px solid var(--lacquer);
+  background-color: var(--vellum);
+  background-image: var(--tex-label);
+  box-shadow: inset 0 0 0 4px var(--vellum), inset 0 0 0 5px rgba(59, 42, 29, 0.45);
+}
+.ware-lot { font-family: var(--figure); font-weight: 500; font-size: 11px; letter-spacing: 0.12em; line-height: 1; color: var(--umber); opacity: 0.85; }
+.ware-name { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: clamp(19px, 2.5vh, 23px); line-height: 1.05; color: var(--lacquer); text-wrap: balance; }
+.ware-kind { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 6px; font-family: var(--label); font-size: 12.5px; letter-spacing: 0.08em; line-height: 1.25; color: var(--umber); }
+/* Rarity on a tab of its own ink, the ink of the velvet above. */
+.ware-kind .rarity.rarity, .ware-badge { padding: 1px 7px 2px; background-color: var(--ruby); color: var(--bone); font-size: 11.5px; letter-spacing: 0.1em; line-height: 1.2; }
+.ware-badge { background-color: var(--lapis); }
+.breakthrough-ware .ware-badge { background-color: var(--oxblood); }
+/* A study's change, said large on its label: the bonus from and to, or the multiplier. */
 .ware-gain { display: grid; gap: 1px; line-height: 1.1; }
 .ware-gain b { font-family: var(--figure); font-weight: 700; font-size: clamp(19px, 2.5vh, 24px); color: var(--oxblood); white-space: nowrap; }
 .breakthrough-ware .ware-gain b { color: var(--lapis); }
 .ware-gain i { font-family: var(--label); font-style: normal; font-size: 12px; letter-spacing: 0.08em; color: var(--umber); }
-.ware-price { margin-top: auto; padding-top: 6px; font-family: var(--figure); font-weight: 700; font-size: clamp(24px, 3.4vh, 32px); line-height: 1; }
+.ware-price { margin-top: auto; padding: 6px 12px 0; border-top: 1px solid rgba(59, 42, 29, 0.35); font-family: var(--figure); font-weight: 700; font-size: clamp(24px, 3.4vh, 32px); line-height: 1; color: var(--lacquer); }
 .ware-price.free { font-family: var(--label); font-weight: 400; font-size: clamp(19px, 2.6vh, 24px); letter-spacing: 0.08em; color: var(--verdigris); }
-.ware.cannot .ware-price { color: var(--umber); opacity: 0.55; }
-/* A sold card keeps its place until the stand is filled again: the thing faded, and the word Sold. */
-.ware.sold { background-color: rgba(232, 219, 189, 0.72); box-shadow: 2px 3px 0 var(--shade); }
-.ware.sold .object { opacity: 0.22; filter: grayscale(1); }
-.ware.sold .ware-words { opacity: 0.6; }
+.ware.cannot .ware-price { color: var(--umber); opacity: 0.6; }
+/* A sold card keeps its place until the stand is filled again: the velvet bare but for a shadow, and the word Sold. */
+.ware.sold { box-shadow: inset 0 0 0 1px var(--lacquer), 2px 3px 0 var(--shade); }
+.ware.sold .ware-mount { filter: saturate(0.4) brightness(0.8); }
+.ware.sold .object { opacity: 0.2; filter: grayscale(1); }
+.ware.sold .ware-label > :not(.ware-sold) { opacity: 0.55; }
 .ware-sold { margin-top: auto; padding: 5px 14px 4px; border: 1.5px solid var(--oxblood); color: var(--oxblood); font-family: var(--label); font-size: 15px; letter-spacing: 0.2em; line-height: 1; }
 .ware.just-sold .ware-sold { animation: sold-stamp 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 380ms both; }
 @keyframes sold-stamp { from { opacity: 0; scale: 1.7; } }
@@ -2110,15 +2242,20 @@ svg.tally { height: 20px; }
 /* Under the wares, the one picked out, in full; any extra relic earned stands apart at its side. */
 .stand-foot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 1.2vw, 16px); }
 .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr) clamp(220px, 22vw, 300px); }
+/* The panel is the same card as the labels, larger, in the same walnut. */
 .ware-detail {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 22px;
-  padding: 16px 20px 16px 22px;
-  background-color: var(--bone);
+  padding: 18px 22px 18px 24px;
+  border: 5px solid transparent;
+  background-color: var(--umber);
+  background-image: var(--tex-label), var(--tex-walnut);
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
   color: var(--lacquer);
-  box-shadow: 4px 5px 0 var(--shade);
+  box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 5px var(--vellum), inset 0 0 0 6px rgba(59, 42, 29, 0.45), 0 0 0 1px var(--lacquer), 4px 5px 0 var(--shade);
 }
 .ware-detail.empty { grid-template-columns: 1fr; }
 .detail-words { min-width: 0; }
@@ -2126,14 +2263,14 @@ svg.tally { height: 20px; }
 .detail-kind > * + *::before { content: "·"; margin-right: 8px; color: var(--umber); }
 .detail-kind .rarity { display: inline-flex; align-items: center; gap: 5px; }
 .detail-kind .rarity-mark { width: 16px; height: 16px; display: block; overflow: visible; }
-.detail-name { margin: 4px 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 3vh, 28px); line-height: 1.05; }
+.detail-name { margin: 4px 0 6px; font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: clamp(25px, 3.3vh, 31px); line-height: 1.05; }
 .detail-rule { font-family: var(--text); font-size: clamp(15.5px, 2vh, 17px); line-height: 1.35; text-wrap: pretty; }
 .detail-rule .swatch { font-style: normal; }
 .detail-rule .study-card { gap: 3px; }
 .detail-rule .study-head { font-size: 14px; }
 .detail-rule .study-gain { font-size: 24px; }
 .ware-detail .ware-kin { margin-top: 10px; }
-.detail-buy { display: grid; align-content: center; justify-items: stretch; gap: 8px; min-width: 250px; padding-left: 22px; border-left: 1px solid rgba(59, 42, 29, 0.25); }
+.detail-buy { display: grid; align-content: center; justify-items: stretch; gap: 8px; min-width: 250px; padding-left: 22px; border-left: 1px solid rgba(59, 42, 29, 0.35); }
 .key.ware-buy { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 26px 12px; font-size: 19px; letter-spacing: 0.06em; }
 .key.ware-buy b { font-family: var(--figure); font-weight: 700; font-size: 22px; letter-spacing: 0; }
 .key.ware-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.82); }
@@ -2155,13 +2292,16 @@ svg.tally { height: 20px; }
 .bonus-head { margin: 0; font-family: var(--label); font-size: 13px; letter-spacing: 0.1em; color: var(--gilt); }
 .bonus-head span { color: var(--vellum); }
 .bonus-wares { display: grid; gap: 8px; }
-.ware.small { --art: 46px; box-shadow: 3px 4px 0 var(--shade); }
-.ware.small .ware-pick { display: grid; grid-template-columns: var(--art) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; text-align: left; }
-.ware.small .ware-art { margin: 0; height: var(--art); }
-.ware.small .ware-name { font-size: 16px; }
-.ware.small .ware-kind { justify-content: flex-start; font-size: 11.5px; }
-.ware.small .ware-price, .ware.small .ware-sold { margin: 0; padding-top: 0; font-size: 21px; }
-.ware.small .ware-sold { font-size: 12px; padding: 4px 8px 3px; }
+.ware.small { --art: 44px; padding: 4px; box-shadow: inset 0 0 0 1px var(--lacquer), 3px 4px 0 var(--shade); }
+.ware.small .ware-pick { flex-direction: row; text-align: left; }
+.ware.small .ware-mount { width: calc(var(--art) + 16px); height: auto; min-height: calc(var(--art) + 14px); }
+.ware.small .ware-label { flex-direction: row; align-items: center; gap: 10px; padding: 7px 12px 7px 10px; border-top: 0; border-left: 2px solid var(--lacquer); }
+.ware.small .ware-lot { display: none; }
+.ware.small .ware-name { font-size: 17px; }
+.ware.small .ware-label > .ware-name { flex: 1 1 auto; min-width: 0; }
+.ware.small .ware-kind { display: none; }
+.ware.small .ware-price, .ware.small .ware-sold { margin: 0; padding: 0; border: 0; font-size: 21px; }
+.ware.small .ware-sold { font-size: 12px; padding: 4px 8px 3px; border: 1.5px solid var(--oxblood); }
 .ware.small.picked { outline-offset: 2px; }
 
 /* A study is a page torn from the Ledger: bone paper, squared, with the blue spine still down one edge. */
@@ -2450,13 +2590,13 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .notice-rules { grid-template-columns: minmax(0, 1fr); }
   .notice-board { grid-template-columns: minmax(0, 200px); justify-content: center; }
   .ware-detail { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .detail-buy { min-width: 0; padding: 14px 0 0; border-left: 0; border-top: 1px solid rgba(59, 42, 29, 0.25); }
+  .detail-buy { min-width: 0; padding: 14px 0 0; border-left: 0; border-top: 1px solid rgba(59, 42, 29, 0.35); }
 }
 @media (max-width: 560px) {
   .tool { min-height: 36px; padding: 4px 11px 3px; font-size: 14px; }
   .wares { gap: 10px; }
-  .ware-pick { padding: 10px 8px 10px; }
-  .ware-name { font-size: 16px; }
+  .ware-label { padding: 8px 6px 9px; }
+  .ware-name { font-size: 17px; }
   .till { flex-wrap: wrap; }
   .den-purse { flex: 1 1 auto; justify-content: flex-start; }
   .den-purse span { display: none; }
@@ -2794,6 +2934,44 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .omen-page .fine { margin: 10px 0 0; color: var(--umber); font-style: italic; }
 .omen-board-note { margin-top: 10px; text-align: left; }
 
+/* An engraved Omen opens as a spread: its plate tipped in on the left leaf, the page of rules on the right.
+   The plate is sized to the window's height so the whole spread is seen at once. */
+.omen-page.with-plate {
+  width: auto;
+  max-width: min(1060px, 100%);
+  display: grid;
+  grid-template-columns: auto minmax(280px, 420px);
+  gap: 34px;
+  align-items: center;
+  padding: 26px 34px 24px 26px;
+  text-align: left;
+}
+.omen-leaf { display: flex; gap: 14px; justify-content: center; }
+.omen-leaf .omen-plate {
+  display: block;
+  height: min(calc(100vh - 120px), 600px);
+  width: auto;
+  aspect-ratio: 200 / 262;
+  rotate: -0.7deg;
+  box-shadow: 3px 4px 0 var(--shade-soft);
+}
+.omen-page.with-plate.together .omen-plate { height: min(calc(100vh - 160px), 440px); }
+.omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
+.omen-page.with-plate .omen-observation { margin-left: 0; }
+.omen-page.with-plate .omen-board-note { margin-top: 12px; }
+/* The print comes up out of the paper, and the pencil goes in last. */
+.omen-leaf .omen-plate .picture { animation: plate-ink 1500ms ease-out both 300ms; }
+.omen-leaf .omen-plate .plate-note { animation: plate-ink 900ms ease-out both 1500ms; }
+@keyframes plate-ink { from { opacity: 0; } }
+@media (max-width: 860px) {
+  .omen-page.with-plate { grid-template-columns: 1fr; gap: 16px; padding: 20px 20px 22px; text-align: center; }
+  .omen-leaf .omen-plate { height: auto; width: min(100%, 340px); }
+  .omen-page.with-plate.together .omen-plate { height: auto; width: min(48%, 240px); }
+  .omen-page.with-plate .omen-observation { margin-left: auto; }
+}
+.inspect-plates { display: flex; gap: 10px; margin: 10px 0; }
+.inspect-plates .omen-plate { display: block; width: 132px; height: auto; rotate: -0.6deg; box-shadow: 2px 3px 0 var(--shade-soft); }
+
 /* ───────────── the inspection sheet ───────────── */
 
 .overlay.sheet-mode { z-index: 22; }
@@ -2836,7 +3014,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 
 /* ───────────── the Workshop: what is recorded for the next Measure ───────────── */
 
-/* Before an Omen the Workshop's torches burn a touch lower, as before the Ninth. */
+/* Before an Omen the Workshop's lamps burn a touch lower, as before the Ninth. */
 .den[data-omen] .flame { animation-duration: 1.5s; }
 .den[data-omen="final"] .mote:nth-child(3n) { display: none; }
 
@@ -3599,11 +3777,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .table.beyond .prop-candle .f2 { fill: var(--bone); }
 .table.beyond .prop-glow path { fill: var(--ash); }
 
-/* Before the Ninth the Workshop is quieter: the torches burn slow and low, and fewer motes drift. */
+/* Before the Ninth the Workshop is quieter: the lamps burn slow and low, and fewer motes drift. */
 .den.hush .flame { animation-duration: 1.7s; }
 .den.hush .flame .f2, .den.hush .flame .f3 { animation-duration: 1.1s; }
 .den.hush .mote:nth-child(even) { display: none; }
-/* Beyond the Ninth the outer tongues of the torches burn in ash. */
+/* Beyond the Ninth the outer tongues of every flame in the room burn in ash. */
 .den.beyond .flame .f1 { fill: var(--ash); }
 
 /* The Reckoner's idle: now and then its brass counter slips one notch, then is set back. */
@@ -4385,6 +4563,199 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .look-new .hand { grid-auto-rows: 90px; }
 }
 
+/*
+ * The case as a working instrument (the art direction of December 2026). Gilt is kept for what matters
+ * now; the rest of the case is the materials it is made of. The lid loses its brass rings; the marquee
+ * becomes the maker's plaque, old ivory screwed to the walnut; the board's bezel is brass that has gone
+ * brown with keeping except where hands rub it; the hand lies in a felt tray with walnut walls; the
+ * relics sit in fitted hollows in a dark velvet drawer; the quiet keys are walnut, and only the key
+ * that ends a Measure is gilt.
+ */
+.look-new .instrument {
+  box-shadow: inset 0 0 0 2px var(--lacquer), inset 3px 3px 0 2px rgba(236, 208, 138, 0.07);
+}
+
+/* The maker's plaque. Drawn in its own units (src/art/case.ts), so it keeps its shape at every size. */
+.plaque-art { display: none; }
+.look-new .crest {
+  display: block;
+  align-self: center;
+  width: 316px;
+  height: auto;
+  aspect-ratio: 316 / 98;
+  margin-top: 0;
+  padding: 0;
+  clip-path: none;
+  background: none;
+}
+.look-new .crest::before { display: none; }
+.look-new .crest .plaque-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.look-new .crest .wordmark { position: absolute; left: 16.5%; top: 24%; width: 67%; }
+/* The face of the board in finer ivory than the papers. */
+.look-new .face { background-image: var(--tex-ivory); }
+/* Cut into the ivory and filled with black wax; the far wall of each cut catches the candle. */
+.look-new .crest .wordmark .wm-heavy, .look-new .crest .wordmark .wm-light { stroke: var(--lacquer); }
+.look-new .crest .wordmark .wm-inline { stroke: var(--bone); opacity: 0.7; }
+.look-new .crest .wordmark .wm-shadow path { stroke: var(--vellum); opacity: 0.9; }
+.look-new .sun-ray { fill: var(--umber); opacity: 0.16; }
+.look-new .sun-ray.lit { fill: var(--brass); opacity: 0.8; }
+.look-new .crest .maker {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--umber);
+  background: none;
+  box-shadow: none;
+}
+.look-new .crest .maker::before, .look-new .crest .maker::after { content: ""; width: 20px; height: 1px; background: var(--umber); opacity: 0.55; }
+.look-new .table[data-strain="4"] .crest .maker { color: var(--bone); background-color: var(--oxblood); }
+/* The grille is a row of slots pierced through the ivory over the name: the notes still rise from it. */
+.look-new .grille { top: 6%; width: 13%; margin-left: -6.5%; height: 9%; }
+.look-new .grille::before { display: none; }
+.look-new .grille-art path { stroke: var(--lacquer); stroke-width: 3.6; }
+@media (max-height: 760px) and (min-width: 1061px) {
+  .look-new .crest { width: 286px; }
+}
+@media (max-width: 560px) {
+  .look-new .crest { width: min(316px, calc(100vw - 56px)); height: auto; margin-top: 0; padding: 0; }
+  .look-new .crest .wordmark { width: 67%; }
+}
+
+/* The score in an ivory window, black figures on bone, as a counting machine shows them. */
+.look-new .odometer #score {
+  justify-self: start;
+  min-width: 2.4em;
+  padding: 1px 8px 0;
+  font-size: 36px;
+  line-height: 40px;
+  text-align: right;
+  color: var(--lacquer);
+  background-color: var(--bone);
+  background-image: var(--tex-bone);
+  box-shadow: inset 2px 3px 0 rgba(23, 18, 13, 0.3), 0 0 0 1px var(--lacquer), 1px 2px 0 1px rgba(236, 208, 138, 0.12);
+}
+.look-new .odometer #score.bump { animation-name: bump-ink; }
+@keyframes bump-ink {
+  40% { transform: translateY(-2px) scale(1.04); color: var(--oxblood); }
+}
+
+/* The bezel: tarnished brass in one bevel, worn bright where hands rest; no second rule inside it. */
+.look-new .frame {
+  padding: 16px;
+  background-color: var(--brass);
+  background-image: var(--tex-tarnish);
+  outline: 0;
+  box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.3), inset 0 -2px 0 rgba(23, 18, 13, 0.5);
+}
+.bezel-rub { display: none; }
+.look-new .bezel-rub { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.look-new .rivet.nw, .look-new .rivet.n, .look-new .rivet.ne { top: 2.5px; }
+.look-new .rivet.sw, .look-new .rivet.s, .look-new .rivet.se { bottom: 2.5px; }
+.look-new .rivet.nw, .look-new .rivet.w, .look-new .rivet.sw { left: 2.5px; }
+.look-new .rivet.ne, .look-new .rivet.e, .look-new .rivet.se { right: 2.5px; }
+
+/* The board's history (boardHistory in src/art/face.ts): faint, small, never near a groove. */
+.history path { stroke-linecap: round; stroke-linejoin: round; }
+.history .h-wax { fill: var(--bone); stroke: var(--vellum); stroke-width: 0.14; }
+.history .h-wax-shade { fill: var(--umber); opacity: 0.28; }
+.history .h-wax-gleam { fill: none; stroke: var(--gilt); stroke-width: 0.2; opacity: 0.9; }
+.history .h-ink { fill: var(--umber); opacity: 0.72; }
+.history .h-wine { fill: var(--oxblood); fill-opacity: 0.1; stroke: var(--oxblood); stroke-width: 0.2; stroke-opacity: 0.22; }
+.history .h-scorch { fill: var(--umber); opacity: 0.14; }
+.history .h-scorch-core { fill: var(--umber); opacity: 0.26; }
+.history .h-stain { fill: var(--vellum); fill-opacity: 0.32; stroke: var(--umber); stroke-width: 0.14; stroke-opacity: 0.32; }
+.history .h-thread { fill: none; stroke: var(--oxblood); stroke-width: 0.26; opacity: 0.85; }
+.history .h-staple-crack { fill: none; stroke: var(--umber); stroke-width: 0.13; opacity: 0.6; }
+.history .h-staple { fill: none; stroke: var(--brass); stroke-width: 0.5; stroke-linecap: square; }
+.history .h-staple-end { fill: var(--lacquer); opacity: 0.75; }
+.board-plate .history { display: none; }
+
+/* The purse: leather, by how full it is (purseArt in src/art/case.ts). */
+.look-new .coin-pile { width: 76px; height: 76px; }
+.look-new .coin-pile .purse-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.purse-moth { transform-box: fill-box; transform-origin: 50% 90%; animation: moth-flit 2.4s steps(2) infinite; }
+@keyframes moth-flit {
+  50% { transform: translate(1.5px, -2px) rotate(-8deg); }
+}
+@media (min-width: 1061px) and (max-height: 820px) {
+  .look-new .well-means .coin-pile { width: 48px; height: 48px; }
+}
+/* On a tall window the purse and the bag fill more of their compartment. */
+@media (min-width: 1061px) and (min-height: 1000px) {
+  .look-new .coin-pile { width: 96px; height: 96px; }
+  .look-new .bag-key .pouch { width: 46px; height: 61px; }
+}
+
+/* The hand lies in a felt tray with walnut walls; each stone's name is lettered on the felt beneath it. */
+.look-new .trough {
+  box-shadow: inset 4px 6px 0 rgba(23, 18, 13, 0.55), 0 0 0 5px var(--umber), 0 0 0 6px var(--lacquer);
+  --cast-inset: -6px;
+}
+.look-new .card .name {
+  padding: 0 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--vellum);
+  background: none;
+  border: 0;
+}
+
+/* The relics sit in a drawer lined with dark velvet, each in a hollow fitted to it; an empty hollow waits. */
+@media (min-width: 1061px) {
+  .look-new .well-relics { background-color: var(--lacquer); background-image: var(--tex-velvet); }
+}
+.look-new .medal { isolation: isolate; }
+.look-new .medal::before {
+  inset: -3px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  z-index: -1;
+  background: rgba(23, 18, 13, 0.6);
+  box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(236, 208, 138, 0.1);
+}
+.look-new .medal.empty {
+  background: rgba(23, 18, 13, 0.6);
+  box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(236, 208, 138, 0.1);
+  outline: 0;
+}
+.look-new .medal.empty::before { display: none; }
+.look-new #rack-starter {
+  padding: 2px 9px 3px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--text);
+  color: var(--lacquer);
+  background-color: var(--bone);
+  background-image: var(--tex-label);
+  box-shadow: 1px 2px 0 var(--shade);
+  rotate: -1deg;
+}
+.look-new #rack-starter:hover, .look-new #rack-starter:focus-visible { color: var(--oxblood); }
+/* On a short window the relics need the room more than the label: the starting relic keeps its gilt ring. */
+@media (min-width: 1061px) and (max-height: 780px) {
+  .look-new #rack-starter { display: none; }
+}
+
+/* The quiet keys are walnut with brass pins; gilt is left to the key that ends a Measure. */
+.look-new .flank-keys .key:not(.gilt), .look-new .drawer > .key {
+  color: var(--vellum);
+  background-color: var(--umber);
+  background-image: var(--tex-wood);
+  box-shadow: inset 0 1px 0 rgba(236, 208, 138, 0.16), inset 0 -2px 0 rgba(23, 18, 13, 0.5), 0 3px 0 var(--lacquer), 3px 6px 0 var(--shade);
+}
+.look-new .flank-keys .key:not(.gilt):hover:not(:disabled), .look-new .drawer > .key:hover:not(:disabled) { color: var(--bone); background-color: var(--umber); background-image: var(--tex-walnut); }
+.look-new .flank-keys .key:not(.gilt)::before, .look-new .flank-keys .key:not(.gilt)::after,
+.look-new .drawer > .key::before, .look-new .drawer > .key::after { background: var(--brass); box-shadow: inset 1px 1px 0 var(--umber); }
+
 /* Keep the preview cut visible beside the wax on the Workshop board. */
 .engrave-tray .install-face { margin-bottom: 18px; }
 .install-face:has(.challenge-layer) .pick-seat.chosen { outline: 2px solid var(--oxblood); outline-offset: 2px; border-radius: 50%; }
@@ -4725,6 +5096,8 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 /* Moonstone: its charges, small moons at its foot. */
 .moon-charge { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none; }
 .moon-charge b { width: 6px; height: 6px; border-radius: 50%; background: #eef3ff; box-shadow: inset -2px 0 0 #8ea3c9, 0 0 4px #d5e3ff; }
+/* New look: the charges are small bone moons shaded with lapis, printed, not glowing. */
+.look-new .moon-charge b { background: #e8dbbd; box-shadow: inset -2px 0 0 #24466f, 0 0 0 1px #17120d; }
 .invert-ghosts[hidden] { display: none; }
 .invert-ghost {
   position: absolute;

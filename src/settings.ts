@@ -1,3 +1,5 @@
+import { WORKSHOP_THEMES, type WorkshopTheme } from './themes';
+
 /**
  * The practitioner's preferences, kept in this browser. None of them touch the rules or the seed.
  * Mute predates this file and keeps its own flag.
@@ -19,12 +21,14 @@ export interface Settings {
   /** Still the room's ornamental motion, whatever the system asks. */
   still: boolean;
   tempo: Tempo;
+  /** The room the Workshop is set out in, once earned (themes.ts). */
+  workshop: WorkshopTheme;
 }
 
 const KEY = 'ninefold-settings';
 
 /** A practitioner who has never chosen a tempo plays Brisk. A saved choice is always kept. */
-export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'brisk' };
+export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'brisk', workshop: 'lab' };
 
 /**
  * Tempo was once a single on/off flag for Brisk; an old choice carries over, off as well as on. With
@@ -48,6 +52,7 @@ export function loadSettings(): Settings {
       effects: unit(raw.effects, DEFAULT_SETTINGS.effects),
       still: raw.still === true,
       tempo: TEMPOS.includes(raw.tempo as Tempo) ? (raw.tempo as Tempo) : oldTempo(),
+      workshop: WORKSHOP_THEMES.includes(raw.workshop as WorkshopTheme) ? (raw.workshop as WorkshopTheme) : DEFAULT_SETTINGS.workshop,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

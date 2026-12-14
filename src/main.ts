@@ -8,6 +8,7 @@ import '@fontsource/bodoni-moda/500.css';
 import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
+import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { createSounds, liveVoices, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
@@ -101,6 +102,7 @@ import { ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, type Tier } from './strain';
 import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
+import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
@@ -204,6 +206,8 @@ interface Session {
   remarked: Set<string>;
   /** When he last remarked on a ware the practitioner was looking at. */
   lastExamined: number;
+  /** His remarks this visit on things of his the practitioner has handled. */
+  fiddles: number;
   /** When he last answered a price the purse could not meet. */
   lastShort: number;
   /** A point engraved this visit: it catches the light when the table comes back into view. */
@@ -295,6 +299,7 @@ const session: Session = {
   peculiar: 0,
   remarked: new Set(),
   lastExamined: 0,
+  fiddles: 0,
   lastShort: 0,
   freshMark: null,
   cutting: false,
@@ -309,6 +314,12 @@ const session: Session = {
   sigilFrom: null,
   sigilOpen: false,
 };
+
+/** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
+const earnedRooms = loadEarned();
+const askedRoom = askedTheme(location.search);
+/** A room earned since he last greeted the practitioner: he says so at the next visit. */
+let freshRoom: WorkshopTheme | null = null;
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
 const voice = createVoice();
@@ -397,6 +408,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   setTempo(tempo) {
     if (tempo !== session.settings.tempo) sound.flick();
     setTempo(tempo);
+  },
+  setWorkshop(theme) {
+    if (!earnedRooms.has(theme) && askedRoom !== theme) return;
+    if (theme !== session.settings.workshop) sound.flick();
+    session.settings = { ...session.settings, workshop: theme };
+    saveSettings(session.settings);
+    paint();
   },
   hurry() {
     hurry();
@@ -806,6 +824,14 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   toy(kind, step) {
     sound.toy(kind, step);
+  },
+  fiddle(thing) {
+    // The first thing of his you take up, he always has something to say about, if he is not already
+    // talking; after that, now and then, and not more than four times a visit.
+    if (session.game?.phase !== 'shop' || session.record || session.leaving || session.animating) return;
+    if (session.fiddles >= 4 || !quiet(5000) || (session.fiddles > 0 && Math.random() > 0.35)) return;
+    session.fiddles += 1;
+    speak(voice.about(thing), 2800);
   },
   cue(kind) {
     if (kind === 'arrive') sound.bell();
@@ -1337,6 +1363,15 @@ function startRun() {
 /** The board's lines as this Measure reads them: The Crooked Rule's included while it answers. */
 function geometry(): BoardGeometry {
   return session.game ? playGeometry(session.game) : boardOf(session.choice.board);
+}
+
+/** Keep any room the Attempt has just earned. */
+function noteEarned(game: GameState) {
+  const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
+  if (!fresh.length) return;
+  for (const id of fresh) earnedRooms.add(id);
+  saveEarned(earnedRooms);
+  freshRoom = fresh[fresh.length - 1];
 }
 
 function adopt(next: GameState) {
@@ -2480,6 +2515,7 @@ function animateScore(target: bigint, last = false): Promise<void> {
 }
 
 function paint() {
+  if (session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   view.paint(present());
@@ -2651,10 +2687,12 @@ function arrive(game: GameState): string {
   const visit = visitOf(game);
   session.visitKey = key;
   session.peculiar = 0;
+  session.fiddles = 0;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.caseOpen = false;
-  session.greeting = voice.line(arrivalOccasion(visit));
+  session.greeting = freshRoom ? THEME_INFO[freshRoom].line : voice.line(arrivalOccasion(visit));
+  freshRoom = null;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
   for (const stone of allStones(game)) {
@@ -2693,6 +2731,8 @@ function present(): Model {
     screen: session.screen,
     muted: session.muted,
     settings: session.settings,
+    workshop: themeShown(session.settings.workshop, earnedRooms, askedRoom),
+    workshops: WORKSHOP_THEMES.map((id) => ({ id, earned: earnedRooms.has(id) || askedRoom === id })),
     musicSupplied: session.musicSupplied,
     debug: session.debug,
     playlogShown: balanceChoice !== null || session.debug,

@@ -13,8 +13,11 @@ import '@fontsource/bodoni-moda/500.css';
 import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
+import '@fontsource/grenze-gotisch/600.css';
 import './style.css';
 import './bible.css';
+import { stageBack, workshopRoom } from './art/workshops';
+import { THEME_INFO, WORKSHOP_THEMES, type WorkshopTheme } from './themes';
 import {
   INK,
   INK_NOTES,
@@ -27,6 +30,7 @@ import {
   musicNote,
   boardPlate,
   cushion,
+  denScene,
   instrumentArt,
   peg,
   pouch,
@@ -80,6 +84,7 @@ const TYPE: [string, string, string, string][] = [
   ['IM Fell English italic', 'flavor', 'Its origins are unknown.', 'Flavor and historical notes, one sentence below a rule. Never carries a rule.'],
   ['Bodoni Moda', 'figure', '0 1 2 3 4 5 6 7 8 9 · $56 · +120', 'Every number the board counts: score, purse, floats.'],
   ['Caveat', 'hand', 'Lift the middle stone, set it back.', 'Anything a person wrote: the Formation Ledger, receipts, margin remarks, the Shopkeeper\'s speech.'],
+  ['Grenze Gotisch', 'ornate', 'Crown of Rings · The Crooked Rule', 'The Shopkeeper\'s lettering, in the Workshop only: the names of what he sells, on his labels and in the panel under them, and the name of what lies ahead. Never a numeral: a Measure\'s number stays in the display face.'],
 ];
 
 function section(id: string, numeral: string, title: string, lede: string, body: string): string {
@@ -115,7 +120,7 @@ function stones(): string {
     stoneSvg({ id: 'rich-3', color: 'green', type: 'sapphire', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
   ].join('');
   const inks = ['red', 'blue', 'green'] as const;
-  const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id })}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
+  const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id }, 'stone-art', true)}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
   const prisms = [
     stoneSvg({ id: 'prism-1', color: 'prismatic', type: 'ordinary', intrinsic: 'stone' }),
     stoneSvg({ id: 'prism-2', color: 'prismatic', type: 'ordinary', intrinsic: 'mirror' }),
@@ -192,12 +197,13 @@ function den(): string {
   return `<div class="pair den-pair">
     <div class="den-plate"><div class="den-trader">${trader()}</div></div>
     <div class="den-notes">
-      <p>When a Measure is completed, the table darkens to lacquer and the light comes up again in the Workshop upstairs: stone walls, two torches, shelves of curiosities, dust turning in the light. The Shopkeeper is small, his hat is too tall, and his eyes follow the cursor.</p>
-      <p>His counter is laid out in two wings, each under a painted sign with a brass bracket reaching to its ends. For your bag, on the left: Stones that join it, Services for one job on one stone (a cull to remove a stone is always among them), and Inscriptions cut into a stone. For your board, on the right: Relics that hang on the rack beside it, Engravings cut into a point, and Studies that deepen a formation, one a visit. Each tray stands under a brass placard giving its name and, below it, those few words. A ware and its tag are one thing to press. The tag gives only the name and the price, and says “short $2” rather than going gray when the purse cannot cover it.</p>
-      <p>Between his paws lies the showing card, a sheet of bone paper on the counter. Until something is chosen it is the Measure's receipt: what was scored against what, what it earned, and how the counter works. Pressing a ware lays it there: drawn large, with its family and rarity, what it does in the plain face, where it goes and what is asked next, and a line of flavor when there is room. Pointing at another ware shows it in its place for a moment, marked “looking”. Under the card is the one brass key that buys (“Buy · $5”, or “Choose a stone · $3” when a choice comes before the price), with the purse beside it. Nothing is paid until that key, or the choice after it, is pressed; Escape puts the ware back.</p>
-      <p>Pay him and his arm reaches out for the coins in the purse, he nods, pleased, and the ware drops from the card through the floor to the table.</p>
+      <p>When a Measure is completed, the table darkens to lacquer and the light comes up again in the Workshop upstairs: his laboratory. Behind him a bookcase to the ceiling, every shelf full and every gap in it taken by something in a jar; a stuffed crocodile on cords over his head and his two oil lamps either side of him. To his left the bench, with the still on its furnace, a retort, the mortar and the open book; to his right a cabinet of labelled drawers with a globe and an armillary sphere on top. The dark lies over it all in three flat layers that open about every flame. The Shopkeeper is small, his hat is too tall, and his eyes follow the cursor.</p>
+      <p>His stand is set out to his right. Along its head, the next Measure: its number, its target, and in brief what is recorded for it, with a key that folds out its rules and its board. Under that the four wares, each mounted the way he mounts everything he sells: the thing itself pinned out on velvet in its rarity's ink (black for what has none), in a walnut frame, over a label of toned card with his catalogue number, its name in his own gothic lettering, its kind and rarity on a tab of the same ink, and its price in the house numerals. The ware picked out is ringed in gilt, and laid out in full beneath on a larger card of the same stock: what it does in the rules' own words, and beside it the one key that buys it, with the purse as it will be once it is paid. An inscription, an engraving or a service goes on to its choice first.</p>
+      <p>What you carry runs along the top of the room in one bar: the bag, the relics, the studies and the cull. The counter runs along its foot: the purse, the restock and the key to go on.</p>
+      <p>Pay him and his arm reaches out for the coins in the purse, he nods, pleased, and the ware is stamped Sold where it stood until the stand is filled again.</p>
       <p>He is warm, curious and delighted by the practice. He speaks only about what has really happened: his greeting looks at the Measure just finished, a remarkable score or a new legendary stone before anything else. He does not remark on every purchase, he drifts into a peculiar thought at most twice a visit, and no line repeats until the others in its pool have been heard. None of it touches the Attempt's seed.</p>
-      <p>Now and then the room does something it should not: an eye in a jar looks round, the idol's eyes kindle, a torch gutters, the cage stirs, or he looks at the floor for a moment. Nothing startles and nothing makes a sound.</p>
+      <p>The laboratory answers the hand, as the study does: every book, jar, glass and instrument in it, the lamps, the crocodile, the drawers, the herbs and his notes each do something small with a sound of their own when pressed, and the first thing of his you take up in a visit he always remarks on. None of it touches the Attempt.</p>
+      <p>Now and then the room does something it should not: an eye in a jar looks round, the idol's eyes kindle, a lamp gutters, the crocodile stirs on its cords, or he looks at the floor for a moment. Nothing startles and nothing makes a sound.</p>
       <ul class="lines">${lines}</ul>
     </div>
   </div>
@@ -210,6 +216,9 @@ function den(): string {
     <figure class="ticket-card">${stencilPlate('royal', 3)}<figcaption><b>Engraving</b><span>a square brass stencil</span></figcaption></figure>
     <figure class="ticket-card study-card"><span class="page-scrap">${formationSketch('linked', 6)}</span><figcaption><b>Study</b><span>a page from the Ledger</span></figcaption></figure>
   </div>
+  <h3>The other rooms, each earned</h3>
+  <p class="memo dark">The laboratory is the first of five rooms. The other four are earned once, in any Attempt, and chosen in Settings; he says so on the visit after. Each sets the Workshop out in its own way, as its own picture: the wares as planets on the rings of an orrery, round a sun that reads the next Measure; behind the numbered glass of the Mechanical Magus's cabinet, with a lever to pull for the Measure, a crank to turn for fresh stock and the purse on drums; as stations on a talking board, the planchette sliding to the one picked out while he watches from his portrait; or listed in his catalogue, the one picked out illuminated on the facing leaf. In every room the same things are there to be found: the next Measure and its target, the purse, a key to restock and a key to leave, each rarity in its own ink, and his hand kept for what he says. On a narrow window each falls back to the laboratory's stand, dressed in the room's colours.</p>
+  <div class="omen-signs wear-figs room-figs">${ROOM_IDS.map((id) => `<figure class="omen-card wear-card">${roomBody(id)}<figcaption><b>${THEME_INFO[id].name}</b><span>${THEME_INFO[id].earn}</span></figcaption></figure>`).join('')}</div>
   <h3>Services: tickets of pale wood, the tool burnt in</h3>
   <div class="bench-row">
     <figure class="ticket-card stock-card"><div class="cushioned">${cushion(2)}${stoneSvg({ id: 'stock-1', color: 'blue', type: 'ordinary', intrinsic: 'crown' })}</div><figcaption><b>Stock</b><span>A stone for sale sits on a worn velvet cushion.</span></figcaption></figure>
@@ -276,13 +285,22 @@ function wear(): string {
       </div>
       <figcaption><b>${label}</b><span>${note}</span></figcaption>
     </figure>`;
+  // The bookcase behind him, which is what a wide window shows of the room, with the wear of so many Measures.
+  const room = denScene().split('<div class="den-lights"')[0];
   const wall = (done: number, label: string) => `<figure class="omen-card wear-card wide">
-      <svg class="wear-wall" viewBox="380 20 900 200" aria-hidden="true"><rect x="380" y="20" width="900" height="200" fill="${INK.lacquer}"/>${denWear(21, done)}</svg>
+      ${room.replace('class="den-scene"', 'class="wear-wall"').replace('viewBox="0 0 1600 900"', 'viewBox="530 96 540 330"').replace('<g class="den-wear" id="den-wear"></g>', `<g class="den-wear">${denWear(21, done)}</g>`)}
       <figcaption><b>${label}</b></figcaption>
     </figure>`;
-  return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so that each Attempt wears its own way. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop is lived in: a note pinned after each visit, dust, small webs, soot over lower-burning torches. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
+  return `<p class="memo dark">Every completed Measure leaves a mark, seeded by the Attempt so that each Attempt wears its own way. Through the first nine the board is handled: worn arcs beside its points, the gilt rubbed from its grooves, a tally scratched into the brass, verdigris from the third. The Workshop fills up: after each visit two gaps in the shelves are filled, something more is set out along a shelf, a pile of books goes on the floor or a bundle is hung to dry, a note is tied to a shelf, dust settles and webs are spun, and the lamps burn lower. Beyond the Ninth nothing more wears; marks in ash appear instead, which nobody made. None of it is ever a rule, and none of it covers a point.</p>
     <div class="omen-signs wear-figs">${face(0, 'Measure I', 'As it came from the maker.')}${face(8, 'The Ninth', 'Eight Measures of handling.')}${face(17, 'Measure XVIII', 'Ash, and the tally scratched in it.')}</div>
-    <div class="omen-signs wear-figs">${wall(8, 'The Workshop wall before the Ninth')}${wall(16, 'The same wall, far beyond it')}</div>`;
+    <div class="omen-signs wear-figs">${wall(0, 'The bookcase on the first visit')}${wall(8, 'The same before the Ninth')}${wall(16, 'And far beyond it')}</div>`;
+}
+
+/** The rooms besides the laboratory, each as a wide window shows it: its backdrop, and the room's own picture over it. */
+const ROOM_IDS = WORKSHOP_THEMES.filter((id): id is Exclude<WorkshopTheme, 'lab'> => id !== 'lab');
+function roomBody(id: Exclude<WorkshopTheme, 'lab'>): string {
+  const back = workshopRoom(id).match(/<svg class="theme-back"[\s\S]*?<\/svg>/)?.[0] ?? '';
+  return `<div class="wear-stage">${back}${stageBack(id)}</div>`;
 }
 
 const root = document.querySelector('#bible') as HTMLElement;

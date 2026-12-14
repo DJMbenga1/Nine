@@ -1,185 +1,63 @@
-import { INK } from './palette';
-import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
+import { INK } from './palette';
+import { shopkeeper } from './shopkeeper';
+import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
+import {
+  LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, toy, type Curio,
+} from './lab';
 
 /**
- * The trader's den, up in the dark above the instrument.
+ * The trader's den, up in the dark above the instrument: his laboratory.
  *
- * Torchlight is posterised, the way a woodcut would show it: three or four
- * flat bands of gilt laid thinly over the wall, flickering as a whole rather
- * than as a smooth glow. The shelves are full of things nobody should own.
+ * Behind him a bookcase to the ceiling, every shelf full and every gap in it taken by something in a jar;
+ * a stuffed crocodile on cords over his head and his two oil lamps either side of him. To his left the
+ * bench, with the still on its furnace, the retort, the mortar and the open book; to his right a cabinet
+ * of a hundred labelled drawers with the globe and the sphere on top. The lamplight is posterised, the
+ * way a woodcut would show it: the room is laid over with flat bands of dark that open about each flame.
  * The trader himself is small, top-heavy, and very interested in you.
  */
 
 const W = 1600;
 const H = 900;
 
-function trinket(kind: number, x: number, base: number, s: number, r: Rand, lit: 1 | -1): string {
-  const rim = (d: string) => `<path d="${d}" fill="none" stroke="${INK.gilt}" stroke-width="1.6" opacity="0.55" transform="translate(${lit * 1.5} 0)"/>`;
-  const shape = (d: string, fill: string = INK.umber) => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="2"/>`;
-  const p = (pts: [number, number][]) => roughPoly(pts.map(([dx, dy]) => ({ x: x + dx * s, y: base - dy * s })), r, 1.2);
-  switch (kind % 12) {
-    case 0: { // bottle
-      const d = p([[-14, 0], [14, 0], [16, 34], [6, 44], [6, 64], [-6, 64], [-6, 44], [-16, 34]]);
-      return shape(d, INK.verdigris) + rim(p([[16, 34], [6, 44], [6, 62]])) + `<path d="${p([[-6, 64], [6, 64], [5, 70], [-5, 70]])}" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="1.5"/>`;
-    }
-    case 1: { // a jar with something looking out of it
-      const d = p([[-22, 0], [22, 0], [24, 44], [18, 52], [-18, 52], [-24, 44]]);
-      const eye = roughCircle(x + 2 * s, base - 24 * s, 9 * s, r, 0.6, 12);
-      return shape(d, INK.verdigris) + `<path d="${eye}" fill="${INK.bone}" opacity="0.8"/><path d="${roughCircle(x + 4 * s, base - 24 * s, 4 * s, r, 0.3, 10)}" fill="${INK.lacquer}" class="jar-eye"/>` + `<path d="${p([[-20, 52], [20, 52], [20, 58], [-20, 58]])}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.5"/>` + rim(p([[24, 44], [22, 4]]));
-    }
-    case 2: { // stacked books, none of them straight
-      let out = '';
-      let y = 0;
-      for (let i = 0; i < 3 + Math.floor(r() * 2); i++) {
-        const w = 40 + r() * 22;
-        const h = 9 + r() * 6;
-        const off = jit(r) * 6;
-        const tone = [INK.oxblood, INK.lapis, INK.umber, INK.verdigris][Math.floor(r() * 4)];
-        out += `<path d="${p([[-w / 2 + off, y], [w / 2 + off, y], [w / 2 + off, y + h], [-w / 2 + off, y + h]])}" fill="${tone}" stroke="${INK.lacquer}" stroke-width="1.5"/>`;
-        y += h;
-      }
-      return out;
-    }
-    case 3: { // skull, grinning back at the trader
-      const head = roughCircle(x, base - 30 * s, 20 * s, r, 1, 14);
-      const jaw = p([[-12, 0], [12, 0], [13, 14], [-13, 14]]);
-      return shape(jaw, INK.vellum) + shape(head, INK.vellum)
-        + `<path d="${roughCircle(x - 7 * s, base - 30 * s, 5.5 * s, r, 0.4, 8)}" fill="${INK.lacquer}"/><path d="${roughCircle(x + 7 * s, base - 30 * s, 5.5 * s, r, 0.4, 8)}" fill="${INK.lacquer}"/>`
-        + `<path d="M${x - 8 * s} ${base - 6 * s} V${base - 1 * s} M${x - 3 * s} ${base - 6 * s} V${base - 1 * s} M${x + 2 * s} ${base - 6 * s} V${base - 1 * s} M${x + 7 * s} ${base - 6 * s} V${base - 1 * s}" stroke="${INK.lacquer}" stroke-width="1.4"/>`;
-    }
-    case 4: { // crystal orb on a stand
-      const orb = roughCircle(x, base - 30 * s, 18 * s, r, 0.6, 16);
-      return shape(p([[-14, 0], [14, 0], [8, 12], [-8, 12]]), INK.brass) + shape(orb, INK.lapis) + `<path d="M${x - 9 * s} ${base - 38 * s} q4 -6 10 -6" stroke="${INK.bone}" stroke-width="2" fill="none" opacity="0.6"/>`;
-    }
-    case 5: { // stopped clock
-      const face = roughCircle(x, base - 28 * s, 20 * s, r, 0.6, 16);
-      return shape(p([[-20, 0], [20, 0], [18, 10], [-18, 10]]), INK.umber) + shape(face, INK.brass)
-        + `<path d="${roughCircle(x, base - 28 * s, 15 * s, r, 0.4, 14)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.2"/>`
-        + `<path d="M${x} ${base - 28 * s} L${x - 2 * s} ${base - 39 * s} M${x} ${base - 28 * s} L${x + 8 * s} ${base - 24 * s}" stroke="${INK.lacquer}" stroke-width="1.6"/>`;
-    }
-    case 6: { // a mask that has seen things
-      const m = p([[-18, 6], [18, 6], [20, 34], [12, 50], [-12, 50], [-20, 34]]);
-      return shape(m, INK.bone) + `<path d="${p([[-12, 32], [-4, 30], [-5, 36], [-12, 36]])}" fill="${INK.lacquer}"/><path d="${p([[4, 30], [12, 32], [12, 36], [5, 36]])}" fill="${INK.lacquer}"/><path d="M${x - 8 * s} ${base - 16 * s} q8 6 16 0" stroke="${INK.lacquer}" stroke-width="2" fill="none"/>` + rim(p([[20, 34], [12, 50]]));
-    }
-    case 7: { // candle stub, unlit, dripping
-      return shape(p([[-8, 0], [8, 0], [8, 30], [3, 33], [-8, 30]]), INK.bone) + `<path d="M${x - 8 * s} ${base - 24 * s} q-2 10 1 14" stroke="${INK.bone}" stroke-width="3" fill="none"/>` + `<path d="M${x} ${base - 33 * s} v-6" stroke="${INK.lacquer}" stroke-width="1.5"/>` + shape(p([[-14, 0], [14, 0], [12, 4], [-12, 4]]), INK.brass);
-    }
-    case 8: { // hourglass, stuck
-      return shape(p([[-14, 0], [14, 0], [14, 4], [-14, 4]]), INK.umber) + shape(p([[-14, 48], [14, 48], [14, 52], [-14, 52]]), INK.umber)
-        + `<path d="${p([[-10, 4], [10, 4], [2, 26], [10, 48], [-10, 48], [-2, 26]])}" fill="${INK.bone}" opacity="0.35" stroke="${INK.lacquer}" stroke-width="1.5"/>`
-        + `<path d="${p([[-8, 4], [8, 4], [0, 14]])}" fill="${INK.vellum}"/>`;
-    }
-    case 9: { // a little idol
-      return shape(p([[-12, 0], [12, 0], [10, 20], [14, 30], [8, 44], [-8, 44], [-14, 30], [-10, 20]]), INK.verdigris)
-        + `<path d="${roughCircle(x - 4 * s, base - 34 * s, 2.4 * s, r, 0.2, 6)}" fill="${INK.gilt}" class="idol-eye"/><path d="${roughCircle(x + 4 * s, base - 34 * s, 2.4 * s, r, 0.2, 6)}" fill="${INK.gilt}" class="idol-eye"/>`;
-    }
-    case 10: { // brass astrolabe ring
-      const ring = roughCircle(x, base - 30 * s, 22 * s, r, 0.6, 18);
-      const inner = roughCircle(x, base - 30 * s, 14 * s, r, 0.5, 14);
-      return `<path d="${ring}" fill="none" stroke="${INK.brass}" stroke-width="${5 * s}"/><path d="${inner}" fill="none" stroke="${INK.brass}" stroke-width="${2.5 * s}" transform="rotate(30 ${x} ${base - 30 * s})"/>` + shape(p([[-10, 0], [10, 0], [4, 8], [-4, 8]]), INK.umber);
-    }
-    default: { // a tiny Nine Men's Morris board, abandoned
-      const b = p([[-22, 0], [22, 0], [22, 40], [-22, 40]]);
-      return shape(b, INK.vellum) + `<path d="${roughPoly([{ x: x - 16 * s, y: base - 34 * s }, { x: x + 16 * s, y: base - 34 * s }, { x: x + 16 * s, y: base - 6 * s }, { x: x - 16 * s, y: base - 6 * s }], r, 0.6)}${roughPoly([{ x: x - 8 * s, y: base - 27 * s }, { x: x + 8 * s, y: base - 27 * s }, { x: x + 8 * s, y: base - 13 * s }, { x: x - 8 * s, y: base - 13 * s }], r, 0.5)}" fill="none" stroke="${INK.lacquer}" stroke-width="1.2"/>`;
-    }
-  }
-}
-
-/**
- * The new look: the shelves' things are dealt from a shuffled hand of every kind, so each kind turns up
- * as often as the next and never twice side by side.
- */
-function dealer(r: Rand): () => number {
-  let hand: number[] = [];
-  let last = -1;
-  return () => {
-    if (!hand.length) {
-      hand = Array.from({ length: 12 }, (_, i) => i);
-      for (let i = hand.length - 1; i > 0; i--) {
-        const j = Math.floor(r() * (i + 1));
-        [hand[i], hand[j]] = [hand[j], hand[i]];
-      }
-      if (hand[hand.length - 1] === last) hand.unshift(hand.pop() as number);
-    }
-    last = hand.pop() as number;
-    return last;
-  };
-}
-
-function shelf(x0: number, x1: number, y: number, r: Rand, lit: 1 | -1, deal?: () => number): string {
-  const plank = roughPoly([{ x: x0, y }, { x: x1, y }, { x: x1, y: y + 14 }, { x: x0, y: y + 14 }], r, 1.4);
-  let items = '';
-  let x = x0 + 26;
-  while (x < x1 - 30) {
-    const kind = deal ? deal() : Math.floor(r() * 12);
-    const s = 0.9 + r() * 0.5;
-    items += trinket(kind, x, y + 1, s, r, lit);
-    x += 40 + r() * 50;
-  }
-  const bracket = (bx: number) => `<path d="${roughPoly([{ x: bx, y: y + 14 }, { x: bx + 14, y: y + 14 }, { x: bx, y: y + 44 }], r, 0.8)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>`;
-  return `${items}<path d="${plank}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.4"/><path d="${roughLine(x0 + 4, y + 2, x1 - 4, y + 2, r, 0.8)}" stroke="${INK.gilt}" stroke-width="1.5" opacity="0.45"/>${bracket(x0 + 30)}${bracket(x1 - 44)}`;
-}
-
-function torch(x: number, y: number, r: Rand, n: number): string {
-  const stick = roughPoly([{ x: x - 9, y: y }, { x: x + 9, y: y }, { x: x + 5, y: y + 110 }, { x: x - 5, y: y + 110 }], r, 0.8);
-  const sconce = roughPoly([{ x: x - 22, y: y + 70 }, { x: x + 22, y: y + 70 }, { x: x + 14, y: y + 84 }, { x: x - 14, y: y + 84 }], r, 0.6);
-  const flame = (h: number, w: number) => `M${x} ${y - h} C${x + w * 0.9} ${y - h * 0.55} ${x + w} ${y - 4} ${x} ${y + 6} C${x - w} ${y - 4} ${x - w * 0.8} ${y - h * 0.6} ${x} ${y - h} Z`;
-  return `<g class="torch" style="--n:${n}">
-    <path d="${stick}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${sconce}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${roughPoly([{ x: x - 15, y: y - 2 }, { x: x + 15, y: y - 2 }, { x: x + 11, y: y + 12 }, { x: x - 11, y: y + 12 }], r, 0.8)}" fill="${INK.lacquer}"/>
-    <g class="burn" style="transform-origin:${x}px ${y + 6}px"><g class="flame" style="transform-origin:${x}px ${y + 6}px">
-      <path class="f1" d="${flame(92, 30)}" fill="${INK.oxblood}"/>
-      <path class="f2" d="${flame(70, 22)}" fill="${INK.brass}"/>
-      <path class="f3" d="${flame(44, 12)}" fill="${INK.gilt}"/>
-      <path class="f4" d="${flame(20, 5)}" fill="${INK.bone}"/>
-    </g></g>
-    ${[0, 1, 2, 3].map((i) => `<circle class="ember" cx="${x + jit(r) * 10}" cy="${y - 40}" r="${1.4 + r() * 1.4}" fill="${INK.gilt}" style="--e:${i}"/>`).join('')}
-  </g>`;
-}
-
-/** Gilt bands of torchlight, each a rough disc. */
+/** Gilt bands of lamplight, each a rough disc. */
 function lightPool(x: number, y: number, n: number, bands: readonly (readonly [number, number])[]): string {
   const r = rand(300 + n);
   return bands.map(([rad, a]) => `<path d="${roughCircle(x, y, rad, r, 10, 28)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
 }
 
-/** The wide, faint bands: painted once into the scene, as breathing would shift them by a hundredth. */
-const STILL_BANDS: readonly (readonly [number, number])[] = LOOK_NEW ? [] : [[430, 0.035], [300, 0.045]];
-/** The bright core of each pool, which breathes on its own small layer. In the new look only a small warm core. */
-const BREATHING_BANDS: readonly (readonly [number, number])[] = LOOK_NEW ? [[70, 0.06]] : [[190, 0.06], [110, 0.08]];
-
-/**
- * The new look: the torchlight scratched into the dark wall the way a white-line engraving shows it.
- * Three layers of gilt strokes, each kept only within a rough ring about each torch, the rings drawn
- * in: the strokes gather toward the flame and thin out into the dark, with no flat band of color.
- */
-function denShade(r: Rand): string {
-  const layers = [
-    { angle: -38, gap: 9, reach: 330, a: 0.065 },
-    { angle: 52, gap: 9, reach: 230, a: 0.11 },
-    { angle: 6, gap: 7, reach: 140, a: 0.13 },
-  ];
-  return layers.map((layer, i) => `<mask id="den-shade-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
-      ${TORCHES.map(([x, y]) => `<path d="${roughCircle(x, y - 10, layer.reach, r, 22, 34)}" fill="#fff"/>`).join('')}</mask>
-    <path d="${hatch(0, 0, W, H, layer.angle, layer.gap, r, 0.6)}" mask="url(#den-shade-${i})" fill="none" stroke="${INK.gilt}" stroke-width="1.5" opacity="${layer.a}"/>`).join('');
-}
-
+/** The faint bands, painted once into the scene. */
+const STILL_BANDS: readonly (readonly [number, number])[] = [[250, 0.03], [150, 0.04]];
+/** The bright core of each lamp's pool, which breathes on its own small layer. */
+const BREATHING_BANDS: readonly (readonly [number, number])[] = [[70, 0.06]];
 /** Half the side of a breathing layer, in scene units: the largest band plus its roughness. */
 const POOL_REACH = 205;
-/** His two torches, either side of him close enough to light his face. */
-const TORCHES = [[610, 330], [990, 330]] as const;
 
-function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
+/**
+ * The dark, in three flat layers of lacquer over the whole room, each opened about every flame a little
+ * wider than the last: what is far from a flame lies under all three, what is beside one under none.
+ */
+function veil(r: Rand): string {
+  const lights = [...LAB.lamps, ...LAB.flames];
+  const layers = [
+    { reach: [520, 300], a: 0.3 },
+    { reach: [340, 200], a: 0.2 },
+    { reach: [200, 120], a: 0.14 },
+  ];
+  return layers.map((layer, i) => `<mask id="lab-veil-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect width="${W}" height="${H}" fill="#fff"/>${lights.map(([x, y], k) => `<path d="${roughCircle(x, y, layer.reach[k < LAB.lamps.length ? 0 : 1], r, 14, 30)}" fill="#000"/>`).join('')}</mask>
+    <rect width="${W}" height="${H}" fill="${INK.lacquer}" opacity="${layer.a}" mask="url(#lab-veil-${i})"/>`).join('');
+}
+
+function cobweb(x: number, y: number, sx: 1 | -1, r: Rand, size = 150): string {
   let d = '';
   const spokes = 6;
   for (let i = 0; i < spokes; i++) {
     const a = (i / (spokes - 1)) * (Math.PI / 2);
-    d += roughLine(x, y, x + Math.cos(a) * 150 * sx, y + Math.sin(a) * 150, r, 2, 6);
+    d += roughLine(x, y, x + Math.cos(a) * size * sx, y + Math.sin(a) * size, r, 2, 6);
   }
   for (let k = 1; k <= 4; k++) {
-    const rad = k * 34;
+    const rad = (k * size) / 4.4;
     let ring = '';
     for (let i = 0; i < spokes; i++) {
       const a = (i / (spokes - 1)) * (Math.PI / 2);
@@ -190,10 +68,10 @@ function cobweb(x: number, y: number, sx: 1 | -1, r: Rand): string {
   return `<path d="${d}" fill="none" stroke="${INK.vellum}" stroke-width="1" opacity="0.28"/>`;
 }
 
-/** Dust turning in each torch's light: a few specks, each drifting its own slow way. */
+/** Dust turning in each lamp's light: a few specks, each drifting its own slow way. */
 function motes(r: Rand): string {
   let out = '';
-  TORCHES.forEach(([tx, ty]) => {
+  LAB.lamps.forEach(([tx, ty]) => {
     for (let i = 0; i < 7; i++) {
       const a = r() * Math.PI * 2;
       const d = 30 + r() * 150;
@@ -206,11 +84,90 @@ function motes(r: Rand): string {
   return out;
 }
 
+/** A plank from x0 to x1 with its top at y, a line of gilt along its edge, and brackets if it hangs on a wall. */
+function plank(x0: number, x1: number, y: number, r: Rand, brackets = false): string {
+  const board = roughPoly([{ x: x0, y }, { x: x1, y }, { x: x1, y: y + 12 }, { x: x0, y: y + 12 }], r, 1.2);
+  const bracket = (bx: number) => `<path d="${roughPoly([{ x: bx, y: y + 12 }, { x: bx + 14, y: y + 12 }, { x: bx, y: y + 40 }], r, 0.8)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2"/>`;
+  return `<path d="${board}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.4"/><path d="${roughLine(x0 + 4, y + 2, x1 - 4, y + 2, r, 0.6)}" stroke="${INK.gilt}" stroke-width="1.4" opacity="0.4"/>${brackets ? bracket(x0 + 30) + bracket(x1 - 44) : ''}`;
+}
+
+/** What stands on each shelf of the bookcase besides books: [x, curio, scale]. */
+const CASE_LOAD: readonly (readonly (readonly [number, Curio, number?])[])[] = [
+  [[664, 'specimen', 1.2], [806, 'eyejar', 1.2], [872, 'flask', 1.15], [1010, 'hourglass', 1.1]],
+  [[600, 'jar', 1.1], [722, 'idol', 1.3], [856, 'skull', 1.15], [1002, 'crystals', 1]],
+  [[610, 'orb', 1.1], [760, 'powders', 1], [900, 'belljar', 1], [1012, 'clock', 1]],
+  [[700, 'flask', 1.1], [800, 'astrolabe', 1.1], [900, 'jar', 1.1]],
+  [[800, 'mandrake', 1], [1010, 'specimen', 1.1]],
+  [[600, 'scrolls', 0.8], [1004, 'chest', 0.9]],
+];
+
+/** The bookcase behind him, full. */
+function bookcase(r: Rand): string {
+  const { x0, x1, top, shelves, base } = LAB.case;
+  const inner0 = x0 + 18;
+  const inner1 = x1 - 18;
+  const panel = roughPoly([{ x: inner0, y: top + 20 }, { x: inner1, y: top + 20 }, { x: inner1, y: H }, { x: inner0, y: H }], r, 1);
+  let back = `<path d="${panel}" fill="${INK.lacquer}"/><path d="${panel}" fill="${INK.umber}" opacity="0.55"/>`;
+  for (let bx = inner0 + 60; bx < inner1; bx += 62) back += `<path d="${roughLine(bx, top + 22, bx, H, r, 0.8, 6)}" stroke="${INK.lacquer}" stroke-width="2" opacity="0.5"/>`;
+  let load = '';
+  shelves.forEach((y, i) => {
+    load += shelfLoad(inner0, inner1, y, shelfRoom(y), rand(700 + i * 13), CASE_LOAD[i] ?? [], gapsOn(y, inner0, inner1));
+  });
+  const planks = shelves.map((y) => plank(inner0 - 2, inner1 + 2, y, r)).join('');
+  const side = (sx: number) => `<path d="${roughPoly([{ x: sx, y: top + 8 }, { x: sx + 18, y: top + 8 }, { x: sx + 18, y: H }, { x: sx, y: H }], r, 0.8)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.6"/><path d="${roughLine(sx + (sx < 800 ? 15 : 3), top + 12, sx + (sx < 800 ? 15 : 3), H, r, 0.5, 8)}" stroke="${INK.gilt}" stroke-width="1.3" opacity="0.35"/>`;
+  const cornice = `<path d="${roughPoly([{ x: x0 - 12, y: top }, { x: x1 + 12, y: top }, { x: x1 + 6, y: top + 22 }, { x: x0 - 6, y: top + 22 }], r, 1)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.6"/><path d="${roughLine(x0 - 6, top + 6, x1 + 6, top + 6, r, 0.6)}" stroke="${INK.gilt}" stroke-width="1.4" opacity="0.45"/>`;
+  // Its base: two doors, shut, with brass escutcheons.
+  const doors = [0, 1].map((k) => {
+    const dx = inner0 + k * (inner1 - inner0) / 2;
+    const dw = (inner1 - inner0) / 2;
+    return solid(roughPoly([{ x: dx + 4, y: base + 14 }, { x: dx + dw - 4, y: base + 14 }, { x: dx + dw - 4, y: H }, { x: dx + 4, y: H }], r, 0.8), INK.umber, 2.2)
+      + solid(roughCircle(dx + (k ? 14 : dw - 14), base + 50, 4, r, 0.3, 8), INK.brass, 1.2);
+  }).join('');
+  return `<g class="case">${back}${load}${planks}${doors}${side(x0)}${side(x1 - 18)}${cornice}</g>`;
+}
+
+/** The shelves on the walls either side: jars, glass and odd books. */
+function wallShelves(r: Rand): string {
+  const loads: readonly (readonly (readonly [number, Curio, number?])[])[] = [
+    [[60, 'jar', 1], [110, 'jar', 0.9], [300, 'powders', 1], [400, 'skull', 1], [466, 'bottle', 1]],
+    [[70, 'flask', 1], [240, 'mandrake', 1], [330, 'crystals', 1], [440, 'jar', 1]],
+    [[1140, 'bottle', 1], [1210, 'eyejar', 1], [1360, 'jar', 1], [1410, 'jar', 1], [1520, 'specimen', 1]],
+    [[1150, 'clock', 1], [1260, 'powders', 1], [1440, 'telescope', 1], [1530, 'flask', 1]],
+  ];
+  return LAB.walls.map(([x0, x1, y], i) => `<g class="shelves">${shelfLoad(x0 + 10, x1 - 10, y, shelfRoom(y), rand(760 + i * 7), loads[i], gapsOn(y, x0, x1))}${plank(x0, x1, y, r, true)}</g>`).join('');
+}
+
+/** The bench to his left: the still on its furnace, a retort, the mortar, the open book, and what is kept under it. */
+function bench(r: Rand): string {
+  const { x0, x1, top, under } = LAB.bench;
+  const legs = [x0 + 18, x1 - 34].map((lx) => solid(roughPoly([{ x: lx, y: top + 10 }, { x: lx + 16, y: top + 10 }, { x: lx + 16, y: LAB.floor }, { x: lx, y: LAB.floor }], r, 0.6), INK.umber, 2.2)).join('');
+  const below = plank(x0 + 14, x1 - 14, under, r) + bookStack(90, under, 4, rand(811), 1.1) + curio('chest', 270, under, 1.1, rand(812)) + curio('scrolls', 420, under, 1, rand(813));
+  const slab = solid(roughPoly([{ x: x0, y: top }, { x: x1, y: top }, { x: x1, y: top + 14 }, { x: x0, y: top + 14 }], r, 1), INK.umber, 2.6)
+    + `<path d="${roughLine(x0 + 4, top + 3, x1 - 4, top + 3, r, 0.6)}" stroke="${INK.gilt}" stroke-width="1.4" opacity="0.4"/>`;
+  const things = alembic(150, top, 1, rand(820), 2) + toy('retort', retort(372, top, 1, rand(821), INK.oxblood)) + curio('mortar', 436, top, 1, rand(822)) + lectern(484, top, rand(823), 0.8);
+  return `<g class="bench">${legs}${below}${slab}${things}</g>`;
+}
+
+/** The cabinet of drawers to his right, and what stands on it. */
+function cabinet(r: Rand): string {
+  const { x0, x1, top, stand } = LAB.drawers;
+  const on = curio('globe', 1150, stand, 1.1, rand(830)) + bookStack(1238, stand, 3, rand(831), 1) + curio('armillary', 1330, stand, 1, rand(832))
+    + candle(1416, stand, 1.1, rand(833), 3) + curio('belljar', 1498, stand, 1, rand(834)) + curio('eyejar', 1556, stand, 0.8, rand(835));
+  return `<g class="cabinet">${drawers(x0, top, x1, LAB.floor, r)}${on}</g>`;
+}
+
+/** What hangs from the beam: herbs drying, a bat, the crocodile, the lamps' chains. */
+function hangings(r: Rand): string {
+  let out = '';
+  for (const [x, len] of [[70, 60], [150, 90], [230, 50], [420, 80], [1170, 70], [1250, 96], [1340, 54]] as const) out += stroke(`M${x} 38v${len}`, INK.vellum, 1.2, ' opacity="0.6"') + herbs(x, 38 + len, 1, rand(840 + x));
+  out += bat(1500, 150, 1.1, rand(851)) + stroke('M1500 38v102', INK.vellum, 1.2, ' opacity="0.6"');
+  return out;
+}
+
 export function denScene(seed = 5): string {
   const r = rand(seed);
-  const deal = LOOK_NEW ? dealer(rand(seed + 20)) : undefined;
   let blocks = '';
-  for (let row = 0; row < 9; row++) {
+  for (let row = 0; row < 14; row++) {
     const y = row * 64;
     const off = row % 2 ? 70 : 0;
     for (let x = -off; x < W; x += 140) {
@@ -218,32 +175,28 @@ export function denScene(seed = 5): string {
       blocks += roughPoly([{ x, y }, { x: x + w, y }, { x: x + w, y: y + 58 }, { x, y: y + 58 }], r, 2);
     }
   }
-  // The cage sways on its own layer. It is drawn last: anything painted after a moving part that
-  // overlaps it has to be lifted onto a layer of its own, and the light pools and shelves are large.
-  const chain = `<path d="${roughLine(300, 0, 300, 120, r, 1)}" stroke="${INK.umber}" stroke-width="3"/>`;
-  const cage = `<g class="cage"><path d="${roughPoly([{ x: 270, y: 120 }, { x: 330, y: 120 }, { x: 336, y: 196 }, { x: 264, y: 196 }], r, 1)}" fill="none" stroke="${INK.brass}" stroke-width="3"/>
-    ${[282, 294, 306, 318].map((bx) => `<path d="${roughLine(bx, 122, bx + (bx - 300) * 0.2, 196, r, 0.6)}" stroke="${INK.brass}" stroke-width="1.6"/>`).join('')}
-    <path d="M270 120 Q300 92 330 120" fill="none" stroke="${INK.brass}" stroke-width="3"/>
-    <path d="${roughCircle(300, 178, 10, r, 1, 10)}" fill="${INK.umber}"/><path d="M296 186 l-3 8 M304 186 l3 8" stroke="${INK.umber}" stroke-width="1.5"/></g>`;
-  const hangers = `${chain}
-    <path d="${roughLine(1290, 0, 1290, 80, r, 1)}" stroke="${INK.umber}" stroke-width="3"/>
-    ${[0, 1, 2, 3, 4].map((i) => `<path d="${roughLine(1290, 80, 1270 + i * 10, 150 + r() * 30, r, 3)}" stroke="${INK.verdigris}" stroke-width="3" stroke-linecap="round"/>`).join('')}
-  `;
+  // The chains first, so the lamps stand side by side: the second gutters on its own now and then.
+  const lamps = LAB.lamps.map(([x, y]) => chain(x, 34, y - 78)).join('') + LAB.lamps.map(([x, y], n) => lamp(x, y, rand(860 + n), n)).join('');
   return `<svg class="den-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <rect width="${W}" height="${H}" fill="${INK.lacquer}"/>
-    <path d="${blocks}" fill="${INK.umber}" fill-opacity="0.18" stroke="${INK.lacquer}" stroke-width="3"/>
+    <path d="${blocks}" fill="${INK.umber}" fill-opacity="0.16" stroke="${INK.lacquer}" stroke-width="3"/>
     <path d="${roughPoly([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: 34 }, { x: 0, y: 40 }], r, 2)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="3"/>
     ${cobweb(0, 38, 1, r)}${cobweb(W, 34, -1, r)}
-    ${hangers}
-    <g class="shelves left">${shelf(40, 440, 230, r, 1, deal)}${shelf(60, 470, 400, r, 1, deal)}</g>
-    <g class="shelves right">${shelf(1150, 1560, 220, r, -1, deal)}${shelf(1130, 1550, 390, r, -1, deal)}</g>
+    ${hangings(r)}
+    ${wallShelves(r)}
+    ${bookcase(r)}
+    ${bench(r)}
+    ${cabinet(r)}
+    <rect x="0" y="${LAB.floor}" width="${W}" height="${H - LAB.floor}" fill="${INK.umber}"/>
     <g class="den-wear" id="den-wear"></g>
-    ${TORCHES.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
-    ${LOOK_NEW ? denShade(rand(seed + 40)) : ''}
-    ${TORCHES.map(([x, y], n) => torch(x, y, r, n)).join('')}
-    ${cage}
+    ${LAB.lamps.map(([x, y], n) => lightPool(x, y, n, STILL_BANDS)).join('')}
+    ${LAB.flames.map(([x, y], n) => lightPool(x, y, n + 4, [[110, 0.04]])).join('')}
+    ${veil(rand(seed + 40))}
+    ${lamps}
+    ${crocodile(650, 950, 150, 38, rand(seed + 50))}
+    <g class="lab-fx"></g>
   </svg>
-  <div class="den-lights" aria-hidden="true">${TORCHES.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
+  <div class="den-lights" aria-hidden="true">${LAB.lamps.map(([x, y], n) => `<svg class="den-light" style="--n:${n};--x:${x};--y:${y}" viewBox="${x - POOL_REACH} ${y - POOL_REACH} ${POOL_REACH * 2} ${POOL_REACH * 2}">${lightPool(x, y, n + 2, BREATHING_BANDS)}</svg>`).join('')}${motes(r)}</div>`;
 }
 
 /**
@@ -252,6 +205,8 @@ export function denScene(seed = 5): string {
  * they can follow the cursor; the lids are separate so he can blink.
  */
 export function trader(seed = 8): string {
+  // The new look draws him again, with his moods, his hands and his things (shopkeeper.ts).
+  if (LOOK_NEW) return shopkeeper(seed);
   const r = rand(seed);
   const skin = INK.vellum;
   const coat = roughPoly([{ x: 50, y: 360 }, { x: 62, y: 262 }, { x: 96, y: 224 }, { x: 160, y: 214 }, { x: 224, y: 224 }, { x: 262, y: 258 }, { x: 274, y: 360 }], r, 3);

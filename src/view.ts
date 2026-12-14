@@ -41,15 +41,19 @@ import {
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
+import { wireLab } from './lab-toys';
+import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
+import { THEME_INFO, type WorkshopTheme } from './themes';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
+import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from './lore';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
@@ -62,7 +66,8 @@ import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, 
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
-import type { Gaze } from './shopkeeper';
+import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
+import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
@@ -106,6 +111,9 @@ export interface Model {
   settings: Settings;
   /** How a scoring action is played out: Measured, Brisk or Immediate. */
   tempo: Tempo;
+  /** The room the Workshop is set out in, and every room with whether it has been earned (themes.ts). */
+  workshop: WorkshopTheme;
+  workshops: { id: WorkshopTheme; earned: boolean }[];
   /** A long action is playing out: a quiet line says it can be hurried. */
   hurryHint: boolean;
   /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
@@ -326,6 +334,8 @@ export interface Hooks {
   toggleMute(): void;
   togglePace(): void;
   setTempo(tempo: Tempo): void;
+  /** Set the Workshop out in another room, one already earned. */
+  setWorkshop(theme: WorkshopTheme): void;
   /** Resolve the rest of the action being played out at once. */
   hurry(): void;
   /** The reckoning sheet: how the last scoring action was reached. */
@@ -373,8 +383,10 @@ export interface Hooks {
   idle(): void;
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
-  /** One of the study's small things behind the main menu, pressed: its sound (`step` counts the sign's letters). */
+  /** One of the small things of the study behind the main menu, or of the laboratory behind the Shopkeeper, pressed: its sound (`step` counts the sign's letters). */
   toy(kind: StudyToy, step?: number): void;
+  /** Something of his in the laboratory has been handled: he may have something to say about it. */
+  fiddle(thing: Touch): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -621,6 +633,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tierKey = -1;
   let spinning = false;
   let denKey = '';
+  /** Watches the den's size, to fit a room's picture to it; and the den it watches. */
+  let stageFit: ResizeObserver | null = null;
+  let stageDen: HTMLElement | null = null;
   /** The visit the case was last drawn for, and how often it had been restocked by then. */
   let denVisit = '';
   let denRestocks = 0;
@@ -656,6 +671,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lastAct = '';
   let gazeTimer = 0;
   let gazeUntil = 0;
+  /** Bumped by every change of his face, so an older one does not clear a newer. */
+  let moodToken = 0;
+  let pointTimer = 0;
   let idleTimer = 0;
   let eerieTimer = 0;
   let eerieEnd = 0;
@@ -717,6 +735,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
+    else if (act === 'set-workshop') hooks.setWorkshop((actEl.dataset.workshop ?? 'lab') as WorkshopTheme);
     else if (act === 'reckoning') hooks.openReckoning();
     else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'case') hooks.openCase();
@@ -1130,7 +1149,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
         ambience(false);
@@ -1186,6 +1205,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
+        if (next.workshop === 'lab') wireLab(screen, hooks.toy, hooks.fiddle);
         millEls = geometry.mills.map((_, id) => root.querySelector(`#mill-${id}`) as SVGGElement);
         millClass = millEls.map(() => 'mill');
         // The Workshop starts out of view, upstairs: its loops wait until you go there.
@@ -1330,6 +1350,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
     updateMeasure(next);
+    updateRoom(next);
     updateWear(next);
     updateOmens(next);
     updateReckoning(next);
@@ -1459,6 +1480,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const detail = host.querySelector('#ware-detail');
     if (detail && changed) detail.outerHTML = detailFor(model, chosen);
+    if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (focus) (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
     // On a narrow screen the panel is under the cards: it is brought up into view, clear of the counter.
     const panel = host.querySelector('#ware-detail') as HTMLElement | null;
@@ -1745,12 +1767,59 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     speech.textContent = line;
     speech.hidden = false;
     restart(speech, 'speak');
-    // He tilts his head while he talks.
+    // He tilts his head while he talks, and his face goes with what he says.
     trader?.classList.add('speaking');
+    wear(moodFor(line), hold);
     speechTimer = window.setTimeout(() => {
       speech.hidden = true;
       trader?.classList.remove('speaking');
     }, hold);
+  }
+
+  /** His face for a while (shopkeeper.ts names the moods; the new look draws them). */
+  function wear(mood: Mood, hold: number) {
+    const trader = root.querySelector('.trader') as HTMLElement | null;
+    if (!trader) return;
+    const token = ++moodToken;
+    trader.dataset.mood = mood;
+    window.setTimeout(() => {
+      if (token === moodToken) delete trader.dataset.mood;
+    }, hold);
+  }
+
+  /**
+   * A ware picked out: he looks at it and points at it with the hand he was holding up, for a moment,
+   * and if he is not already talking his face says what he thinks of it. Only the new look's drawing
+   * has the arm; the old one only looks.
+   */
+  function regard(card: HTMLElement | null) {
+    const trader = root.querySelector('.trader') as HTMLElement | null;
+    const art = trader?.querySelector('.trader-art') as SVGSVGElement | null;
+    if (!trader || !art || !card || !atDen) return;
+    const rect = art.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    if (!rect.width || !box.width) return;
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height * 0.4;
+    gazeUntil = performance.now() + 1500;
+    lookAt(cx, cy);
+    if (!trader.classList.contains('speaking')) {
+      const rarity = card.dataset.rarity;
+      wear(rarity === 'legendary' ? 'delighted' : rarity === 'rare' || rarity === 'uncommon' ? 'curious' : 'proud', 1700);
+    }
+    if (!art.querySelector('.arm-point')) return;
+    const scale = rect.width / 320;
+    const ex = rect.left + ELBOW.x * scale;
+    const ey = rect.top + (ELBOW.y + 20) * scale;
+    // At rest his finger points up and a little back (about -99 degrees); the arm leans from there
+    // toward the ware, but only so far: the hand stays over his own side of the counter, never over
+    // a ware or the words about it, and his eyes do the rest.
+    const toward = (Math.atan2(cy - ey, cx - ex) * 180) / Math.PI;
+    let aim = toward + 99;
+    if (aim > 180) aim -= 360;
+    trader.style.setProperty('--aim', `${Math.max(-12, Math.min(26, aim)).toFixed(1)}deg`);
+    window.clearTimeout(pointTimer);
+    pointTimer = window.setTimeout(() => trader.style.removeProperty('--aim'), 2200);
   }
 
   /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */
@@ -2323,10 +2392,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       money.textContent = purse;
       restart(money, 'bump');
     }
-    const key = String(Math.min(14, next.money));
+    // The new look's purse swells by steps; the old stack gains a coin a dollar, up to fourteen.
+    const key = LOOK_NEW ? `purse${purseFill(next.money)}` : String(Math.min(14, next.money));
     if (key !== purseKey) {
       purseKey = key;
-      (root.querySelector('#coins') as HTMLElement).innerHTML = coinStack(next.money, 3);
+      (root.querySelector('#coins') as HTMLElement).innerHTML = LOOK_NEW ? purseArt(next.money) : coinStack(next.money, 3);
     }
   }
 
@@ -2812,7 +2882,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -2826,7 +2896,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
     const pressed = samePage
-      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : `[data-act="${lastAct}"]`)
+      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : lastAct === 'set-workshop' ? `[data-workshop="${next.workshop}"]` : `[data-act="${lastAct}"]`)
       : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
@@ -2955,7 +3025,38 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key) restart(key, 'flare');
   }
 
-  /** The Measure disc: the numeral, the nine sockets, and the passage beyond them. */
+  /** A room chosen in Settings mid-Attempt: the Workshop is set out in it at once, its stand dressed again. */
+  function updateRoom(next: Model) {
+    const den = root.querySelector<HTMLElement>('.den');
+    if (!den) return;
+    if (den.dataset.theme !== next.workshop) {
+      den.dataset.theme = next.workshop;
+      den.classList.toggle('staged', next.workshop !== 'lab');
+      const room = den.querySelector('#den-room');
+      if (room) room.innerHTML = denRoom(next.workshop);
+      const stage = den.querySelector('#stage-back');
+      if (stage) stage.innerHTML = stageBack(next.workshop);
+      wearStamp = '';
+      denKey = '';
+      if (next.workshop === 'lab') wireLab(den, hooks.toy, hooks.fiddle);
+    }
+    if (stageDen !== den) {
+      stageFit?.disconnect();
+      stageDen = den;
+      fitStage(den);
+      stageFit = new ResizeObserver(() => fitStage(den));
+      stageFit.observe(den);
+    }
+    // The orrery's planets ride on SVG's own animation, which the stylesheet's stillness cannot reach.
+    const still = prefersStill();
+    for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep, .stage-back')) {
+      if (svg.animationsPaused() !== still) {
+        if (still) svg.pauseAnimations();
+        else svg.unpauseAnimations();
+      }
+    }
+  }
+
   /** The board, its frame and the Workshop grow a little older with each completed Measure. */
   function updateWear(next: Model) {
     const done = next.phase === 'playing' || next.phase === 'none' ? next.round - 1 : next.round;
@@ -4075,7 +4176,27 @@ function settingsControls(model: Model): string {
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
       <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
     </div>
-    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}`;
+    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
+    ${workshopSetting(model)}`;
+}
+
+/**
+ * Which room the Workshop is set out in: the laboratory, and each room earned since, by what it survived.
+ * A room not yet earned is shown, closed, with what earns it.
+ */
+function workshopSetting(model: Model): string {
+  const rooms = model.workshops.map(({ id, earned }) => {
+    const info = THEME_INFO[id];
+    const on = model.workshop === id;
+    return earned
+      ? `<button type="button" class="room-choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="set-workshop" data-workshop="${id}"><b>${info.name}</b><span>${info.place}</span></button>`
+      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" disabled><b>${info.name}</b><span>${info.earn}</span></button>`;
+  }).join('');
+  return `<div class="setting workshop-setting">
+      <span class="setting-label" id="workshop-label">Workshop</span>
+      <div class="room-choices" role="radiogroup" aria-labelledby="workshop-label">${rooms}</div>
+      <p class="setting-note">The same Shopkeeper and the same wares, set out in another room. Each room is earned once, in any Attempt, and kept.</p>
+    </div>`;
 }
 
 function playMarkup(model: Model): string {
@@ -4085,7 +4206,7 @@ function playMarkup(model: Model): string {
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
   return `<div class="world" id="world" data-at="table"><div class="track">
-  ${denMarkup()}
+  ${denMarkup(model.workshop)}
   <div class="table" data-strain="0">
     ${tableProps(12, LOOK_NEW)}
     ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
@@ -4098,7 +4219,7 @@ function playMarkup(model: Model): string {
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
-          ${sunburst()}
+          ${LOOK_NEW ? plaqueArt() : sunburst()}
           ${wordmark()}
           <p class="maker" id="maker">${geometry.name}</p>
           <div class="grille" id="grille">${grilleArt()}</div>
@@ -4115,13 +4236,14 @@ function playMarkup(model: Model): string {
           <button type="button" class="challenge-plate" id="challenge-plate" data-act="inspect" data-tip="challenge" hidden></button>
           <div class="pegboard"><span class="label">Actions <b id="actions" class="actions">${actionsForRound(1)}</b></span><div class="pegs" id="pegs"></div></div>`)}
           ${well('means', `<div class="purse"><span class="label">Purse</span><div class="purse-row"><div class="coin-pile" id="coins"></div><b id="money" class="money">$6</b></div></div>
-          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
+          <button type="button" class="bag-key" id="bag-btn" data-act="bag" aria-label="Inspect the bag">${LOOK_NEW ? stoneBag() : pouch()}<span><b id="bag-count">11</b> in the bag</span></button>`)}
           ${well('tool', `<div class="fitting-mount" id="fitting" data-tip="instrument"></div>
           <div class="cog" id="cog">${cog()}</div>`)}
         </aside>
         <div class="stage">
           <div class="frame">
             <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
+            ${LOOK_NEW ? bezelRub() : ''}
             ${crackArt()}
             ${rivets}
             ${bridgeMarkup()}
@@ -4278,7 +4400,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
     <h2 class="hand-title">The bag, opened${underline(31)}</h2>
     <div class="opening-deal"><div class="opening-bag">
     <div class="spill">
-      <div class="upended">${pouch(9)}</div>
+      <div class="upended">${LOOK_NEW ? stoneBag(9) : pouch(9)}</div>
       ${chips}
       ${counts}
     </div>
@@ -4904,7 +5026,7 @@ function tilt(seed: number, spread = 2.4): string {
 }
 
 /** The room's rare unaccountable moments. None of them startle; all of them pass. */
-const EERIE = ['jar', 'idol', 'dim', 'cage', 'floor'] as const;
+const EERIE = ['jar', 'idol', 'dim', 'swing', 'floor'] as const;
 
 /** One ware in the case, and everything its bay and its label say about it. */
 interface WareFacts {
@@ -4933,6 +5055,8 @@ interface WareFacts {
   badge?: string;
   /** A study's change, large on its card: the bonus from and to, or the breakthrough's multiplier. */
   gain?: { head: string; figure: string };
+  /** His catalogue number for it, unique on the stand. */
+  lot?: number;
 }
 
 /**
@@ -5005,7 +5129,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
-      art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone)}</span>`,
+      art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
       kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
@@ -5155,10 +5279,17 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
-  return {
-    bays: baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known),
-    bonus: (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known),
-  };
+  const bays = baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
+  const bonus = (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known);
+  // No two things on his stand ever share a number.
+  const used = new Set<number>();
+  for (const facts of [...bays, ...bonus]) {
+    let lot = lotNumber(facts);
+    while (used.has(lot)) lot = lot >= 999 ? 101 : lot + 1;
+    used.add(lot);
+    facts.lot = lot;
+  }
+  return { bays, bonus };
 }
 
 /** What is picked out when a stand is first seen: the first ware that can be bought, else the first unsold. */
@@ -5180,8 +5311,17 @@ const pickedOut = (pick: WarePick | null, facts: WareFacts) => !!pick && pick.ki
 const priceWords = (price: number) => (price === 0 ? 'free' : `$${price}`);
 
 /**
- * One ware on the stand: the thing itself, drawn large, its name, its kind (and rarity, in rarity's ink),
- * and its price in the house numerals. A study shows what it changes instead of a rarity: the bonus from
+ * The number he gives a ware in his catalogue: the same for the same thing every time it comes round,
+ * as a dealer who keeps such books would have it.
+ */
+function lotNumber(facts: WareFacts): number {
+  return 101 + (hash(`lot:${facts.kind === 'bonus' ? 'relic' : facts.kind}:${facts.name}`) % 899);
+}
+
+/**
+ * One ware on the stand, mounted as he mounts everything he sells: the thing itself drawn large on velvet
+ * in its rarity's ink, over a label with his catalogue number, its name, its kind (and rarity, on a tab of
+ * rarity's ink), and its price in the house numerals. A study shows what it changes instead of a rarity: the bonus from
  * and to, or the breakthrough's multiplier. The whole card picks the ware out; its words and its key are
  * in the panel beneath. A sold card keeps its place, faded, until the stand is filled again.
  */
@@ -5199,10 +5339,14 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}`;
   return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-art"><span class="object" aria-hidden="true">${facts.art}</span></span>
-        <span class="ware-words"><span class="ware-name">${facts.name}</span><span class="ware-kind"><span>${plate.title}</span>${rarity}</span></span>
-        ${gain}
-        ${price}
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span></span>
+        <span class="ware-label">
+          <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
+          <span class="ware-name">${facts.name}</span>
+          <span class="ware-kind"><span>${plate.title}</span>${rarity}<span class="ware-where">${plate.sub}</span></span>
+          ${gain}
+          ${price}
+        </span>
       </button>
     </article>`;
 }
@@ -5237,6 +5381,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
     ? '<p class="detail-sold">Sold</p>'
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
+      <span class="detail-art" aria-hidden="true">${facts.art}</span>
       <div class="detail-words">
         <p class="detail-kind"><span>${plate.title}</span>${rarity}<span class="detail-where">${plate.sub}</span></p>
         <h2 class="detail-name">${facts.name}</h2>
@@ -5297,14 +5442,34 @@ function cullOffer(model: Model): { offer: number; price: number; sold: boolean;
   return { offer, price, sold: shop.services[offer].sold, why };
 }
 
-/** The restock key, with the fee for the next one on it. */
+/**
+ * What the two keys on the counter are called in each room: everywhere they restock and go on, and are
+ * named so to a screen reader, but each room says it in its own words.
+ */
+const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
+  lab: { restock: 'Restock', leave: 'Start' },
+  orrery: { restock: 'Turn the heavens', leave: 'Set out for' },
+  automaton: { restock: 'Turn for fresh stock', leave: 'Pull for' },
+  seance: { restock: 'Ask again', leave: 'Good bye, until' },
+  grimoire: { restock: 'Turn the page', leave: 'Close the book:' },
+};
+
+/** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 function restockMarkup(model: Model): string {
   const cost = restockCost(model.shop, model.relics);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
+  const art = model.workshop === 'automaton' ? crankArt() : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, $${cost}${short ? `, ${short}` : ''}">
-      <span>Restock</span><b class="restock-fee">$${cost}</b>
+      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee">$${cost}</b>
     </button>`;
+}
+
+/** The gilt key that starts the next Measure. The Magus's is the lever at his other side. */
+function leaveMarkup(model: Model): string {
+  const measure = `Measure ${roman(model.round + 1)}`;
+  const art = model.workshop === 'automaton' ? leverArt() : '';
+  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>${KEY_WORDS[model.workshop].leave} <span class="lever-measure">${measure}</span></span></button>`;
 }
 
 /**
@@ -5312,11 +5477,13 @@ function restockMarkup(model: Model): string {
  * for it), and at the far end the restock key and the gilt key that starts the next Measure.
  */
 function tillMarkup(model: Model): string {
+  // The Magus counts your purse on a row of drums.
+  const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
-      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p></div>
+      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
       <div class="till-keys">
         ${restockMarkup(model)}
-        ${keyButton('leave', `Start <span class="lever-measure">Measure ${roman(model.round + 1)}</span>`, 'gilt lever')}
+        ${leaveMarkup(model)}
       </div>
     </div>`;
 }
@@ -5354,6 +5521,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
     : '';
   return `${toolsMarkup(model, seed)}
     <section class="stand" aria-label="The stand">
+      ${standDress(model.workshop)}
       ${nextMeasureMarkup(model, rulesOpen)}
       <div class="wares cols-${Math.max(1, bays.length)}" role="list" aria-label="For sale">
         ${cards.join('') || '<p class="wares-empty">Nothing today.</p>'}
@@ -5364,7 +5532,25 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
       </div>
       ${denRelicsMarkup(model)}
     </section>
-    ${tillMarkup(model)}`;
+    ${tillMarkup(model)}
+    ${roomExtras(model)}`;
+}
+
+/**
+ * What a room sets out besides the stand, on a wide window: the orrery's sun, with the coming Measure
+ * written on it, the arm that reaches from it to the planet picked out and the rail he stands behind; the
+ * face of the Magus's cabinet, below the booth he stands in; the séance's planchette, which glides to the
+ * ware picked out. Each is only a picture of what the stand already says.
+ */
+function roomExtras(model: Model): string {
+  if (model.workshop === 'orrery') {
+    const upcoming = model.challenge.upcoming;
+    const face = upcoming ? `<div class="orrery-face"><small>Measure</small><b>${roman(upcoming.round)}</b><span>${measureHeading(upcoming)}</span></div>` : '';
+    return `<div class="room-extra" aria-hidden="true"><div class="orrery-floor"></div><i class="orrery-arm"></i>${face}</div>`;
+  }
+  if (model.workshop === 'automaton') return '<div class="room-extra" aria-hidden="true"><div class="magus-face"></div></div>';
+  if (model.workshop === 'seance') return `<div class="room-extra" aria-hidden="true"><div class="planchette">${planchetteArt()}</div></div>`;
+  return '';
 }
 
 /** The panel under the stand for one pick, drawn again on its own when another ware is picked out. */
@@ -5374,12 +5560,40 @@ export function detailFor(model: Model, pick: WarePick | null): string {
   return wareDetail(model, facts, model.round * 97 + (shop?.visit?.restocks ?? 0) * 31);
 }
 
-function denMarkup(): string {
-  return `<section class="den offstage" inert data-strain="0" aria-label="The Workshop">
-    ${denScene()}
-    <div class="trader" id="trader">${trader()}</div>
-    <p class="speech" id="speech" hidden></p>
-    <div class="den-wares" id="den-wares"></div>
+/** The room behind him: his laboratory, or another room earned (themes.ts). */
+function denRoom(theme: WorkshopTheme): string {
+  return theme === 'lab' ? denScene() : workshopRoom(theme);
+}
+
+/**
+ * The den. In the laboratory, and on a narrow window, the stage is no box at all and everything in it is
+ * laid out about the room; in the other rooms on a wide window it is the room's picture, scaled to fit
+ * (fitStage), with him, his words and the stand set into it.
+ */
+/** The room's picture is drawn 1440 by 900 and scaled to fit the den, above the joist along its foot. */
+const STAGE_W = 1440;
+const STAGE_H = 900;
+const STAGE_FLOOR = 22;
+
+function fitStage(den: HTMLElement): void {
+  const w = den.clientWidth;
+  const h = den.clientHeight - STAGE_FLOOR;
+  if (w <= 0 || h <= 0) return;
+  const k = Math.min(w / STAGE_W, h / STAGE_H);
+  den.style.setProperty('--zk', k.toFixed(4));
+  den.style.setProperty('--zx', `${((w - STAGE_W * k) / 2).toFixed(1)}px`);
+  den.style.setProperty('--zy', `${((h - STAGE_H * k) / 2).toFixed(1)}px`);
+}
+
+function denMarkup(theme: WorkshopTheme): string {
+  return `<section class="den${theme === 'lab' ? '' : ' staged'} offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
+    <div class="den-room" id="den-room">${denRoom(theme)}</div>
+    <div class="den-stage" id="den-stage">
+      <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
+      <div class="trader" id="trader">${trader()}</div>
+      <p class="speech" id="speech" hidden></p>
+      <div class="den-wares" id="den-wares"></div>
+    </div>
     <svg class="snatch" id="snatch" aria-hidden="true"></svg>
     <div class="drops" id="drops" aria-hidden="true"></div>
   </section>`;
@@ -5502,7 +5716,7 @@ function bagMarkup(model: Model): string {
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet">
     <header class="tray-head">
-      <div class="tray-die">${pouch(4)}</div>
+      <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
       <h2 class="hand-title">${model.stones.length} stones</h2>
       <p class="hand-note">${tally}</p></div>

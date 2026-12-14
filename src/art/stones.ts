@@ -1,6 +1,7 @@
 import { enhancementsOf } from '../game/defs';
 import { intrinsicOf, rarityOf } from '../game/intrinsic';
 import type { Color, IntrinsicId, Rarity, StoneType } from '../game/types';
+import { LOOK_NEW } from '../look';
 import { INK, STONE_INK } from './palette';
 import { hash, hatch, jit, nextId, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { INTRINSIC_SIGILS, STONE_SIGILS, drawSigil } from './sigils';
@@ -58,6 +59,32 @@ function reuleaux(scale: number): Pt[] {
     }
   }
   return pts;
+}
+
+/** A run along the prismatic stone's edge, between two bearings seen from its middle, in degrees. */
+function reuleauxArc(scale: number, from: number, to: number): string {
+  const R = 24.5 * scale;
+  const corners = polygon(32, 33.5, R, 3, -90);
+  const side = R * Math.sqrt(3);
+  const pts: Pt[] = [];
+  for (let i = 0; i < 3; i++) {
+    const a = corners[i];
+    const b = corners[(i + 1) % 3];
+    const c = corners[(i + 2) % 3];
+    const a0 = Math.atan2(a.y - c.y, a.x - c.x);
+    let span = Math.atan2(b.y - c.y, b.x - c.x) - a0;
+    if (span > Math.PI) span -= Math.PI * 2;
+    if (span < -Math.PI) span += Math.PI * 2;
+    for (let k = 0; k <= 40; k++) {
+      const t = a0 + (span * k) / 40;
+      const p = { x: c.x + Math.cos(t) * side, y: c.y + Math.sin(t) * side };
+      let bearing = (Math.atan2(p.y - 33.5, p.x - 32) * 180) / Math.PI;
+      if (bearing < 0) bearing += 360;
+      if (bearing >= from && bearing <= to) pts.push(p);
+    }
+  }
+  pts.sort((p, q) => Math.atan2(p.y - 33.5, p.x - 32) - Math.atan2(q.y - 33.5, q.x - 32));
+  return pts.length > 1 ? `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}` : '';
 }
 
 function outline(color: Color, scale: number, r: Rand, amp: number): string {
@@ -271,7 +298,16 @@ function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
   return '';
 }
 
-export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
+/**
+ * A stone, as the table, the hand and the Workshop show it. `near` is for a stone seen large (the
+ * Workshop's cushion, the Codex, the art bible): the same stone, with what only a close look finds.
+ */
+export function stoneSvg(stone: StoneLike, className = 'stone-art', near = false): string {
+  return LOOK_NEW ? gemSvg(stone, className, near) : oldStoneSvg(stone, className);
+}
+
+/** The stone as it was drawn before the new look: every nature the same badge with its sign inlaid. */
+function oldStoneSvg(stone: StoneLike, className: string): string {
   const innate = intrinsicOf(stone);
   const rarity = stone.rarity ?? rarityOf(innate);
   const seed = hash(stone.id ?? `${stone.color}:${stone.type}:${innate}`);
@@ -285,7 +321,7 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
 
   const shading = hatch(8, 8, 48, 48, 38 + jit(r) * 6, 2.3, r, 0.35);
   const glint = roughArc(32, 32, 15.5, 196 + jit(r) * 6, 246 + jit(r) * 6, r, 0.3);
-  const rimGlint = roughArc(32, 32, stone.color === 'red' ? 23.4 : stone.color === 'blue' ? 21.6 : 21, 204, 236, r, 0.3);
+  const rimGlint = prismatic ? reuleauxArc(0.9, 196, 232) : roughArc(32, 32, stone.color === 'red' ? 23.4 : stone.color === 'blue' ? 21.6 : 21, 204, 236, r, 0.3);
   const br = bezelRadius(stone.color);
 
   const cuts = enhancementsOf(stone);
@@ -298,7 +334,8 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
     const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
     face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
       const spot = spots[i];
-      const s = spot.s;
+      // Uncut, the stone's own small mark sits quietly in the agate; inscriptions take the face.
+      const s = cuts.length ? spot.s : 0.74;
       const body = drawSigil(STONE_SIGILS[type], {
         seed: seed + i * 31,
         weight: type === 'ordinary' ? 1.4 : 1.9 / Math.max(0.75, s),
@@ -364,6 +401,528 @@ export function stoneSvg(stone: StoneLike, className = 'stone-art'): string {
       </g>
       ${material}
       <path d="${inlay}" fill="none" stroke="${INK.lacquer}" stroke-width="1.2" opacity="0.75"/>
+      ${face}
+      ${hallmarks}
+      ${wild}
+    </g>
+  </svg>`;
+}
+
+/* ───────────── the new look: every nature its own material ───────────── */
+
+/**
+ * In the new look a stone's nature is not only a sign inlaid on the same badge: it is what the stone
+ * is made of, and the sign is made of that too.
+ *
+ *   Stone      banded like agate, quiet; its inscriptions take the centre in gold, as they always did
+ *   Gold       gilding begun and never finished, leaf laid on in torn patches; an ingot in the middle
+ *   Pearl      nacre laid down in rings around a pearl, one more ring for every layer it has grown;
+ *              close to, four claws hold it
+ *   Ember      charred dark, cracked through, lit from inside, a coal at its heart
+ *   Trickster  harlequin lozenges, and the comedy trickster's half-mask, its ties flying two ways
+ *   Mirror     a hand-glass let into the enamel
+ *   Crown      a coronet sitting on top of the stone, and a cut jewel in the middle
+ *   Void       a hole through it, its far wall catching the light
+ *   Moonstone  milky, a sheen floating across it, the crescent with the almanac's face on it
+ *   Eternal    a serpent round it with its tail in its mouth, and the two rings that cannot be parted
+ *   Phantom    pale, and a ghost of its outline a little way off, the one it leaves behind it
+ *   Eclipse    the dark disk, the corona round it and the one bright bead of light at its edge
+ *
+ * The body's shape still tells the color, the bezel still tells the rarity, and inscriptions are
+ * still struck as hallmarks into the bezel of a stone with a nature. Only the nine inks; ash is not
+ * a stone's.
+ *
+ * Two distances: the table's, and close to (`near`), for a stone on a shop cushion or a page of
+ * its own, where the agate's finer bands, the gold leaf's crinkles, the mask's cheeks, the moon's
+ * face and the bezel's scratches show.
+ */
+
+/** Where the top of the rim is, for the coronet to sit on. */
+function rimTop(color: Color): number {
+  if (color === 'red') return 7;
+  if (color === 'blue') return 8;
+  if (color === 'prismatic') return 9;
+  return 5.5;
+}
+
+const f1 = (n: number) => n.toFixed(1);
+
+/** A crack or a vein: a walk from the rim inward, turning a little at each step. */
+function walk(r: Rand, a: number, from: number, steps: number, step: number, wander: number): { d: string; end: Pt } {
+  let x = 32 + Math.cos(a) * from;
+  let y = 32 + Math.sin(a) * from;
+  let d = `M${f1(x)} ${f1(y)}`;
+  let heading = a + Math.PI;
+  for (let k = 0; k < steps; k++) {
+    heading += jit(r) * wander;
+    x += Math.cos(heading) * step * (0.8 + r() * 0.4);
+    y += Math.sin(heading) * step * (0.8 + r() * 0.4);
+    d += `L${f1(x)} ${f1(y)}`;
+  }
+  return { d, end: { x, y } };
+}
+
+/** A crescent: the circle at (cx, cy) less the circle offset by (ox, oy). */
+function crescentPath(cx: number, cy: number, radius: number, ox: number, oy: number, inner: number): string {
+  // The two circles cross where both distances hold; found by sampling the outer circle.
+  const outer: Pt[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = (i / 48) * Math.PI * 2;
+    const p = { x: cx + Math.cos(t) * radius, y: cy + Math.sin(t) * radius };
+    if (Math.hypot(p.x - (cx + ox), p.y - (cy + oy)) > inner) outer.push(p);
+  }
+  if (outer.length < 3) return '';
+  // Rotate the run so it starts where it leaves the inner circle.
+  let start = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i];
+    const b = outer[(i + 1) % outer.length];
+    if (Math.hypot(a.x - b.x, a.y - b.y) > (Math.PI * 2 * radius) / 40) start = (i + 1) % outer.length;
+  }
+  const run = [...outer.slice(start), ...outer.slice(0, start)];
+  const first = run[0];
+  const last = run[run.length - 1];
+  const a0 = Math.atan2(last.y - (cy + oy), last.x - (cx + ox));
+  const a1 = Math.atan2(first.y - (cy + oy), first.x - (cx + ox));
+  let span = a1 - a0;
+  while (span > 0) span -= Math.PI * 2;
+  const back: Pt[] = [];
+  for (let i = 1; i < 16; i++) {
+    const t = a0 + (span * i) / 16;
+    back.push({ x: cx + ox + Math.cos(t) * inner, y: cy + oy + Math.sin(t) * inner });
+  }
+  return `M${[...run, ...back].map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L')}Z`;
+}
+
+const signAt = (innate: IntrinsicId, x: number, y: number, s: number, body: string, extra = '') =>
+  `<g class="innate innate-${innate}"${extra}><g transform="translate(${f1(x - 12 * s)} ${f1(y - 12 * s)}) scale(${s})">${body}</g></g>`;
+
+interface Nature {
+  /** Drawn inside the enamel, over its colour and shading. */
+  inside: string;
+  /** Drawn over the enamel's edge: the sign, and anything that stands proud of the stone. */
+  over: string;
+}
+
+function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, near: boolean): Nature {
+  const color = stone.color;
+  const lines = (d: string, color2: string, width: number, opacity = 1, more = '') =>
+    d ? `<path d="${d}" fill="none" stroke="${color2}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"${more}/>` : '';
+
+  if (innate === 'stone') {
+    // Agate: bands laid down one inside another, each a little off the last.
+    const scales = near ? [0.68, 0.6, 0.52, 0.44, 0.36, 0.28, 0.2] : [0.66, 0.52, 0.38, 0.24];
+    const bands = scales.map((k, i) => {
+      const d = outline(color, k, r, 0.9 + r() * 0.5);
+      const dx = 0.8 + i * 0.35 + jit(r) * 0.4;
+      const dy = 1.2 + i * 0.45 + jit(r) * 0.4;
+      return i % 2
+        ? `<path d="${d}" transform="translate(${f1(dx)} ${f1(dy)})" fill="none" stroke="${INK.bone}" stroke-width="${near ? 0.5 : 0.7}" opacity="0.16"/>`
+        : `<path d="${d}" transform="translate(${f1(dx)} ${f1(dy)})" fill="none" stroke="${INK.lacquer}" stroke-width="${near ? 0.9 : 1.3}" opacity="0.2"/>`;
+    }).join('');
+    let flecks = '';
+    if (near) for (let i = 0; i < 14; i++) flecks += `M${f1(14 + r() * 36)} ${f1(14 + r() * 36)}h0.01`;
+    return { inside: bands + lines(flecks, INK.lacquer, 0.9, 0.35), over: '' };
+  }
+
+  if (innate === 'gold') {
+    // Gilding begun and never finished: leaf laid on in torn patches, an ingot set in the middle.
+    const patch = (cx: number, cy: number, rad: number) => {
+      const n = 7 + Math.floor(r() * 3);
+      const turn = r() * Math.PI * 2;
+      const pts: Pt[] = [];
+      for (let k = 0; k < n; k++) {
+        const a = turn + (k / n) * Math.PI * 2 + jit(r) * 0.25;
+        const rr = rad * (0.62 + r() * 0.5);
+        pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * 0.82 });
+      }
+      return `M${pts.map((p) => `${f1(p.x)} ${f1(p.y)}`).join('L')}Z`;
+    };
+    let leaf = '';
+    let crinkle = '';
+    const n = near ? 4 : 3;
+    const base = r() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const a = base + (i / n) * Math.PI * 2 + jit(r) * 0.4;
+      const d = 14.5 + r() * 4;
+      const cx = 32 + Math.cos(a) * d;
+      const cy = 32 + Math.sin(a) * d;
+      leaf += patch(cx, cy, 4.6 + r() * 2.2);
+      if (near) crinkle += `M${f1(cx - 2 + jit(r))} ${f1(cy + jit(r))}l${f1(1.4 + r())} ${f1(jit(r) * 1.4)}l${f1(1.2 + r())} ${f1(jit(r) * 1.4)}`;
+    }
+    if (near) for (let i = 0; i < 5; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 9 + r() * 12;
+      leaf += patch(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, 0.9 + r() * 0.8);
+    }
+    const ingot = `<path d="M24.6 36.4 L39.4 36.4 L36.9 30.2 L27.1 30.2 Z" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M27.1 30.2 L36.9 30.2 L35.5 26.6 L28.5 26.6 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M26.3 35.2 L37.7 35.2" stroke="${INK.brass}" stroke-width="0.8" opacity="0.8"/>
+      <circle cx="32" cy="33.1" r="1.15" fill="none" stroke="${INK.lacquer}" stroke-width="0.6" opacity="0.7"/>`;
+    return {
+      inside: `<path d="${leaf}" transform="translate(0.5 0.8)" fill="${INK.lacquer}" opacity="0.3"/>
+        <path d="${leaf}" fill="${INK.gilt}" stroke="${INK.brass}" stroke-width="0.6" stroke-linejoin="round"/>
+        ${lines(crinkle, INK.brass, 0.5, 0.9)}`,
+      over: `<g class="innate innate-gold">${ingot}</g>`,
+    };
+  }
+
+  if (innate === 'ruby') {
+    // The Pearl: nacre laid in rings, one ring more for every five it has grown, round a pearl.
+    const grown = Math.max(0, Math.min(5, Math.floor(((stone.baseValue ?? 10) - 10) / 5)));
+    const rings = 2 + grown;
+    let nacre = '';
+    for (let i = 0; i < rings; i++) {
+      const k = 0.7 - (i * 0.3) / Math.max(1, rings - 1);
+      nacre += `<path d="${outline(color, k, r, 0.5)}" fill="none" stroke="${INK.bone}" stroke-width="${i === 0 ? 1.1 : 0.75}" opacity="${0.18 + i * 0.03}"/>`;
+    }
+    const cx = 32;
+    const cy = 31.4;
+    const pearl = `<path d="${roughCircle(cx + 0.6, cy + 1.2, 7.3, r, 0.15, 16)}" fill="${INK.lacquer}" opacity="0.45"/>
+      <path d="${roughCircle(cx, cy, 7.2, r, 0.12, 18)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.95"/>
+      <path d="${crescentPath(cx, cy, 6.7, -2.2, -2.2, 6.9)}" fill="${INK.vellum}" opacity="0.95"/>
+      ${near ? `<path d="${roughArc(cx, cy, 5.6, 20, 110, r, 0.1)}" fill="none" stroke="${INK.lapis}" stroke-width="0.6" opacity="0.4"/><path d="${roughArc(cx, cy, 5.2, 115, 160, r, 0.1)}" fill="none" stroke="${INK.oxblood}" stroke-width="0.5" opacity="0.35"/>` : ''}
+      <circle cx="${cx - 2.4}" cy="${cy - 2.6}" r="${near ? 1.3 : 1.6}" fill="${INK.bone}" stroke="${INK.vellum}" stroke-width="0.4"/>
+      ${near ? [45, 135, 225, 315].map((deg) => {
+        const a = (deg * Math.PI) / 180;
+        const d = `M${f1(cx + Math.cos(a) * 9.3)} ${f1(cy + Math.sin(a) * 9.3)}L${f1(cx + Math.cos(a) * 6.7)} ${f1(cy + Math.sin(a) * 6.7)}`;
+        return `<path d="${d}" stroke="${INK.lacquer}" stroke-width="2.6" stroke-linecap="round"/><path d="${d}" stroke="${INK.brass}" stroke-width="1.5" stroke-linecap="round"/>`;
+      }).join('') : ''}`;
+    return { inside: nacre, over: `<g class="innate innate-ruby">${pearl}</g>` };
+  }
+
+  if (innate === 'ember') {
+    // Charred, cracked through, lit from inside; a coal at the heart.
+    let cracks = '';
+    for (let i = 0; i < (near ? 6 : 4); i++) {
+      const a = (i / (near ? 6 : 4)) * Math.PI * 2 + jit(r) * 0.5;
+      let x = 32 + Math.cos(a) * 6;
+      let y = 32 + Math.sin(a) * 6;
+      let d = `M${f1(x)} ${f1(y)}`;
+      for (let k = 0; k < 4; k++) {
+        const heading = a + jit(r) * 0.9;
+        x += Math.cos(heading) * (4 + r() * 2.4);
+        y += Math.sin(heading) * (4 + r() * 2.4);
+        d += `L${f1(x)} ${f1(y)}`;
+      }
+      cracks += d;
+    }
+    let ash = '';
+    if (near) for (let i = 0; i < 18; i++) ash += `M${f1(12 + r() * 40)} ${f1(12 + r() * 40)}h0.01`;
+    const coal = drawSigil(INTRINSIC_SIGILS.ember, { seed: seed + 5, weight: 2.3, amp: 0.2, ink: INK.gilt, cut: INK.oxblood, depth: 0.9 });
+    return {
+      inside: `<path d="${outline(color, 0.8, r, 0.3)}" fill="${INK.lacquer}" opacity="0.42"/>
+        <path d="${roughCircle(32, 32, 9.5, r, 0.6, 14)}" fill="${INK.oxblood}" opacity="0.55"/>
+        <g class="ember-cracks">
+          <path d="${cracks}" fill="none" stroke="${INK.lacquer}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="${cracks}" fill="none" stroke="${INK.oxblood}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <path class="ember-light" d="${cracks}" fill="none" stroke="${INK.gilt}" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>${lines(ash, INK.bone, 0.8, 0.35)}`,
+      over: signAt('ember', 32, 31.6, 0.66, coal),
+    };
+  }
+
+  if (innate === 'trickster') {
+    // Harlequin lozenges, every other one dark, and the two arrows of the swap.
+    let dark = '';
+    let grid = '';
+    const step = 6.2;
+    for (let i = -5; i <= 5; i++) {
+      for (let j = -5; j <= 5; j++) {
+        const x = 32 + (i - j) * step;
+        const y = 32 + (i + j) * step;
+        if (Math.abs(x - 32) > 30 || Math.abs(y - 32) > 30) continue;
+        const d = `M${f1(x)} ${f1(y - step)}L${f1(x + step)} ${f1(y)}L${f1(x)} ${f1(y + step)}L${f1(x - step)} ${f1(y)}Z`;
+        if ((i + j + 100) % 2 === 0) dark += d;
+        else grid += d;
+      }
+    }
+    // The trickster of the old comedies wears a black half-mask; this one is ivory, and its ties
+    // fly off in opposite directions, the one way the stone can travel.
+    const mask = 'M0.8 6.8 C2.6 8.2 5.6 8.6 8.6 7.8 C10.2 7.4 11.2 9.2 12 9.2 C12.8 9.2 13.8 7.4 15.4 7.8 C18.4 8.6 21.4 8.2 23.2 6.8 C23.4 10.6 21.6 14.8 17.6 16.2 C15.4 16.8 13.4 15.2 12 13.6 C10.6 15.2 8.6 16.8 6.4 16.2 C2.4 14.8 0.6 10.6 0.8 6.8 Z';
+    const eyes = 'M5.2 11.7 C6.1 10.3 8.5 10.2 9.7 11.4 C8.8 12.7 6.3 12.9 5.2 11.7 Z M18.8 11.7 C17.9 10.3 15.5 10.2 14.3 11.4 C15.2 12.7 17.7 12.9 18.8 11.7 Z';
+    const ties = 'M1.1 8.2 C-0.8 10.6 -1.1 13.6 0.3 17.4 M22.9 7.6 C24.6 5.6 24.9 3.2 23.6 0.4';
+    const face = `<path d="${ties}" fill="none" stroke="${INK.lacquer}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="${ties}" fill="none" stroke="${INK.bone}" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="${mask}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${mask}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="${eyes}" fill="${INK.lacquer}"/>
+      ${near ? `<path d="M3.2 13.6 C4.8 15.4 7.4 15.6 9.4 14.6 M20.8 13.6 C19.2 15.4 16.6 15.6 14.6 14.6" fill="none" stroke="${INK.vellum}" stroke-width="0.7" stroke-linecap="round"/><path d="M4.6 9.6 C6.4 9 8.4 9 9.8 9.8 M19.4 9.6 C17.6 9 15.6 9 14.2 9.8" fill="none" stroke="${INK.lacquer}" stroke-width="0.45" opacity="0.7"/>` : ''}`;
+    return {
+      inside: `<path d="${dark}" fill="${INK.lacquer}" opacity="0.26"/>${near ? lines(grid, INK.bone, 0.4, 0.3) : ''}`,
+      over: signAt('trickster', 32, 32, 0.92, face),
+    };
+  }
+
+  if (innate === 'mirror') {
+    // A hand-glass let into the enamel: its glass catching the light, its handle in brass.
+    const glass = 'M32 18.6 C37.2 18.6 40.4 23.4 40.4 29 C40.4 34.6 37.2 39.2 32 39.2 C26.8 39.2 23.6 34.6 23.6 29 C23.6 23.4 26.8 18.6 32 18.6 Z';
+    const clip = nextId('mg');
+    const handle = `<path d="M30.4 38.6 L33.6 38.6 L33.2 46.6 L30.8 46.6 Z" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8" stroke-linejoin="round"/>
+      <circle cx="32" cy="47.4" r="1.7" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.8"/>`;
+    const reflection = near
+      ? `<path d="M27.4 30.6 L29.6 26.4 L29.6 34.8 Z" fill="${INK.lacquer}" opacity="0.45"/><path d="M36.6 30.6 L34.4 26.4 L34.4 34.8 Z" fill="none" stroke="${INK.lacquer}" stroke-width="0.5" opacity="0.4"/><path d="M32 21 L32 37" stroke="${INK.lacquer}" stroke-width="0.35" opacity="0.4" stroke-dasharray="1 1"/>`
+      : '';
+    return {
+      inside: '',
+      over: `<g class="innate innate-mirror">
+        <clipPath id="${clip}"><path d="${glass}"/></clipPath>
+        ${handle}
+        <path d="${glass}" transform="translate(0.6 1.1)" fill="${INK.lacquer}" opacity="0.45"/>
+        <path d="${glass}" fill="${INK.bone}"/>
+        <g clip-path="url(#${clip})">
+          <path d="M18 40 L44 14" stroke="${INK.vellum}" stroke-width="5.4"/>
+          <path d="M22 46 L48 20" stroke="${INK.vellum}" stroke-width="1.6"/>
+          ${reflection}
+        </g>
+        <path d="${glass}" fill="none" stroke="${INK.gilt}" stroke-width="1.7"/>
+        <path d="${glass}" fill="none" stroke="${INK.lacquer}" stroke-width="0.6"/>
+      </g>`,
+    };
+  }
+
+  if (innate === 'crown') {
+    // A coronet sitting on top of the stone, and a jewel cut with a table in the middle.
+    const top = rimTop(color);
+    const b = top + 5.4;
+    const coronet = `M21.6 ${f1(b)} L21.2 ${f1(b - 6.4)} L25.6 ${f1(b - 3.4)} L28.2 ${f1(b - 8.6)} L32 ${f1(b - 4.4)} L35.8 ${f1(b - 8.6)} L38.4 ${f1(b - 3.4)} L42.8 ${f1(b - 6.4)} L42.4 ${f1(b)} Z`;
+    const band = `M21.4 ${f1(b)} L42.6 ${f1(b)} L42.2 ${f1(b + 2.8)} L21.8 ${f1(b + 2.8)} Z`;
+    const pearls = [[21.2, b - 6.4], [28.2, b - 8.6], [35.8, b - 8.6], [42.8, b - 6.4]]
+      .map(([x, y]) => `<circle cx="${f1(x)}" cy="${f1(y - 0.6)}" r="1.25" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.6"/>`).join('');
+    const oct = polygon(32, 32, 7.2, 8, -67.5);
+    const table = polygon(32, 32, 3.9, 8, -67.5);
+    const facets = oct.map((p, i) => `M${f1(p.x)} ${f1(p.y)}L${f1(table[i].x)} ${f1(table[i].y)}`).join('');
+    const jewel = `<path d="${roughPoly(oct, r, 0.1)}" transform="translate(0.5 1)" fill="${INK.lacquer}" opacity="0.45"/>
+      <path d="${roughPoly(oct, r, 0.1)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.9"/>
+      <path d="${roughPoly(table, r, 0.05)}" fill="${STONE_INK[color === 'prismatic' ? 'red' : color]}" opacity="0.55" stroke="${INK.lacquer}" stroke-width="0.6"/>
+      <path d="${facets}" stroke="${INK.lacquer}" stroke-width="0.5" opacity="0.8"/>
+      <path d="M28.6 29.2 L30.6 28.2" stroke="${INK.bone}" stroke-width="0.9" stroke-linecap="round"/>`;
+    return {
+      inside: '',
+      over: `<g class="innate innate-crown">
+        <path d="${coronet}" transform="translate(0.6 1)" fill="${INK.lacquer}" opacity="0.5"/>
+        <path d="${coronet}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="${band}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+        <circle cx="32" cy="${f1(b + 1.4)}" r="1.15" fill="${INK.oxblood}" stroke="${INK.lacquer}" stroke-width="0.5"/>
+        ${near ? `<path d="M24 ${f1(b + 1.4)} h4 M36 ${f1(b + 1.4)} h4" stroke="${INK.lacquer}" stroke-width="0.4" stroke-dasharray="0.6 0.8"/>` : ''}
+        ${pearls}${jewel}
+      </g>`,
+    };
+  }
+
+  if (innate === 'void') {
+    // A hole through the stone. Its far wall catches the light; something may be down there.
+    const hollow = roughCircle(32, 32, 12.8, r, 0.3, 18);
+    return {
+      inside: `<path d="${hatch(8, 8, 48, 48, -40, near ? 1.2 : 1.6, r, 0.3)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.7" opacity="0.45"/>`,
+      over: `<g class="innate innate-void">
+        <path d="${roughCircle(32, 32, 14.6, r, 0.25, 20)}" fill="none" stroke="${INK.lacquer}" stroke-width="2.6" opacity="0.45"/>
+        <path d="${hollow}" fill="${INK.lacquer}"/>
+        <path d="${roughArc(32, 32, 11.4, 25, 115, r, 0.2)}" fill="none" stroke="${INK.vellum}" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+        <path d="${roughArc(32, 32, 13.9, 205, 255, r, 0.2)}" fill="none" stroke="${INK.bone}" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+        ${near ? `<circle cx="33.6" cy="33.2" r="0.55" fill="${INK.bone}" opacity="0.8"/><path d="${roughArc(32, 32, 9.6, 40, 100, r, 0.2)}" fill="none" stroke="${INK.umber}" stroke-width="1" opacity="0.8"/>` : ''}
+      </g>`,
+    };
+  }
+
+  if (innate === 'moonstone') {
+    // Milky, a sheen floating over it the way moonlight lies on water, and the crescent.
+    const sheen = roughArc(30, 35, 15, 200, 330, r, 0.25);
+    // The crescent, with the face the old almanacs gave it on its inner edge.
+    const crescent = 'M15.6 3.4 A9.1 9.1 0 1 0 15.6 20.6 Q13.4 19.4 12.9 17.6 Q12.3 16.6 12.9 16 L12.3 15.3 Q13.2 15 13.1 14.3 Q15.1 13.1 14.3 12.2 Q12.5 11.7 12.1 10.6 Q11.5 9 12.5 7.8 Q12.6 5.4 15.6 3.4 Z';
+    const moon = `<path d="${crescent}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${crescent}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M9.6 10.2 Q10.6 11 11.4 10.2" fill="none" stroke="${INK.lacquer}" stroke-width="0.75" stroke-linecap="round"/>
+      ${near ? `<path d="M5 7.4 A7.2 7.2 0 0 0 5.4 17.2" fill="none" stroke="${INK.vellum}" stroke-width="1.1" stroke-linecap="round"/><circle cx="10.6" cy="13.4" r="0.8" fill="${INK.oxblood}" opacity="0.35"/><path d="M9.2 9.2 Q10.4 8.6 11.6 9.2" fill="none" stroke="${INK.lacquer}" stroke-width="0.4" opacity="0.7"/>` : ''}`;
+    return {
+      inside: `<path d="${outline(color, 0.8, r, 0.3)}" fill="${INK.bone}" opacity="0.28"/>
+        <g class="moon-sheen">
+          <path d="${sheen}" fill="none" stroke="${INK.bone}" stroke-width="5" stroke-linecap="round" opacity="0.3"/>
+          <path d="${sheen}" fill="none" stroke="${INK.bone}" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+          ${near ? `<path d="${roughArc(33, 30, 17, 120, 190, r, 0.25)}" fill="none" stroke="${INK.lapis}" stroke-width="1.2" stroke-linecap="round" opacity="0.4"/>` : ''}
+        </g>`,
+      over: signAt('moonstone', 33, 32, 0.9, moon),
+    };
+  }
+
+  if (innate === 'eternal') {
+    // A serpent round the stone, its tail in its mouth, and the two rings that cannot be parted.
+    const R = 16.4;
+    const from = -72;
+    const to = 250;
+    const body = roughArc(32, 32, R, from, to, r, 0.12);
+    let scales = '';
+    const count = near ? 30 : 16;
+    for (let i = 0; i <= count; i++) {
+      const a = ((from + ((to - from) * i) / count) * Math.PI) / 180;
+      scales += `M${f1(32 + Math.cos(a) * (R - 1.3))} ${f1(32 + Math.sin(a) * (R - 1.3))}L${f1(32 + Math.cos(a + 0.06) * (R + 1.3))} ${f1(32 + Math.sin(a + 0.06) * (R + 1.3))}`;
+    }
+    // The head, seen from above, its jaws closed on the tip of its own tail.
+    const ha = (-86 * Math.PI) / 180;
+    const hx = 32 + Math.cos(ha) * R;
+    const hy = 32 + Math.sin(ha) * R;
+    const along = (-86 + 90) * 1;
+    const skull = 'M-4.4 0 C-4.2 -2.4 -1.6 -3.2 0.8 -2.8 C2.8 -2.4 4.4 -1.2 4.8 0 C4.4 1.2 2.8 2.4 0.8 2.8 C-1.6 3.2 -4.2 2.4 -4.4 0 Z';
+    const head = `<g transform="translate(${f1(hx)} ${f1(hy)}) rotate(${f1(along)})">
+        <path d="${skull}" transform="translate(0.4 0.8)" fill="${INK.lacquer}" opacity="0.5"/>
+        <path d="${skull}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.8" stroke-linejoin="round"/>
+        <path d="M-2.6 -1.4 C-1 -2 1 -2 2.4 -1.2 M-2.6 1.4 C-1 2 1 2 2.4 1.2" fill="none" stroke="${INK.brass}" stroke-width="0.5"/>
+        <circle cx="0.9" cy="-1.5" r="0.62" fill="${INK.lacquer}"/><circle cx="0.9" cy="1.5" r="0.62" fill="${INK.lacquer}"/>
+        ${near ? `<path d="M3.6 -0.5 h0.6 M3.6 0.5 h0.6" stroke="${INK.lacquer}" stroke-width="0.4"/><path d="M-3.4 -0.9 C-2.2 -0.3 -2.2 0.3 -3.4 0.9" fill="none" stroke="${INK.lacquer}" stroke-width="0.35" opacity="0.6"/>` : ''}
+      </g>`;
+    const rings = drawSigil(INTRINSIC_SIGILS.eternal, { seed: seed + 5, weight: 2.2, amp: 0.15, ink: INK.gilt, cut: INK.lacquer, depth: 0.85 });
+    return {
+      inside: '',
+      over: `<g class="eternal-band">
+          <path d="${body}" fill="none" stroke="${INK.lacquer}" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="${body}" fill="none" stroke="${INK.gilt}" stroke-width="3" stroke-linecap="round"/>
+          <path d="${scales}" stroke="${INK.lacquer}" stroke-width="0.5" opacity="0.6"/>
+          ${head}
+        </g>${signAt('eternal', 32, 32, 0.74, rings)}`,
+    };
+  }
+
+  if (innate === 'phantom') {
+    // Pale, half there, and its own outline a little way off: the ghost it leaves when it goes.
+    const ghost = drawSigil(INTRINSIC_SIGILS.phantom, { seed: seed + 5, weight: 2, amp: 0.2, ink: INK.bone, cut: INK.lacquer, depth: 0.7 });
+    return {
+      inside: `<path d="${outline(color, 0.8, r, 0.3)}" fill="${INK.bone}" opacity="0.3"/>`,
+      over: `<path class="phantom-after" d="${outline(color, 1, r, 0.5)}" transform="translate(-3.4 -2.8)" fill="none" stroke="${INK.bone}" stroke-width="1" stroke-dasharray="2.2 1.8" opacity="0.65"/>
+        ${signAt('phantom', 32, 32, 0.82, ghost, ' opacity="0.92"')}`,
+    };
+  }
+
+  if (innate === 'eclipse') {
+    // The dark disk, its corona, and the one bright bead of light at its edge.
+    let streamers = '';
+    const n = near ? 16 : 10;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + r() * 0.5) / n) * Math.PI * 2;
+      const len = 13 + r() * (near ? 7 : 5);
+      streamers += `M${f1(32 + Math.cos(a) * 12.4)} ${f1(32 + Math.sin(a) * 12.4)}L${f1(32 + Math.cos(a) * len)} ${f1(32 + Math.sin(a) * len)}`;
+    }
+    const ba = (-38 * Math.PI) / 180;
+    const bx = 32 + Math.cos(ba) * 11.8;
+    const by = 32 + Math.sin(ba) * 11.8;
+    return {
+      inside: '',
+      over: `<g class="innate innate-eclipse"><g class="eclipse-disk">
+        <path d="${streamers}" stroke="${INK.gilt}" stroke-width="0.6" stroke-linecap="round" opacity="0.75"/>
+        <path d="${roughCircle(32, 32, 12, r, 0.2, 20)}" fill="none" stroke="${INK.gilt}" stroke-width="1.5" opacity="0.9"/>
+        <path d="${roughCircle(32, 32, 11.2, r, 0.2, 20)}" fill="${INK.lacquer}"/>
+        <circle cx="${f1(bx)}" cy="${f1(by)}" r="1.8" fill="${INK.gilt}" stroke="${INK.bone}" stroke-width="0.5"/>
+        <path d="M${f1(bx - 3.2)} ${f1(by)}H${f1(bx + 3.2)}M${f1(bx)} ${f1(by - 3.2)}V${f1(by + 3.2)}" stroke="${INK.bone}" stroke-width="0.45" stroke-linecap="round"/>
+      </g></g>`,
+    };
+  }
+  return { inside: '', over: '' };
+}
+
+function gemSvg(stone: StoneLike, className: string, near: boolean): string {
+  const innate = intrinsicOf(stone);
+  const rarity = stone.rarity ?? rarityOf(innate);
+  const seed = hash(stone.id ?? `${stone.color}:${stone.type}:${innate}`);
+  const r = rand(seed);
+  const prismatic = stone.color === 'prismatic';
+  const tilt = prismatic ? jit(r) * 2 : jit(r) * 3.5;
+  const rim = outline(stone.color, 1, r, 0.55);
+  const inlay = outline(stone.color, 0.78, r, 0.45);
+  const clip = nextId('sc');
+  const shade = nextId('ss');
+
+  const shading = hatch(8, 8, 48, 48, 38 + jit(r) * 6, near ? 1.6 : 2.3, r, 0.35);
+  const glint = roughArc(32, 32, 15.5, 196 + jit(r) * 6, 246 + jit(r) * 6, r, 0.3);
+  const rimGlint = prismatic ? reuleauxArc(0.9, 196, 232) : roughArc(32, 32, stone.color === 'red' ? 23.4 : stone.color === 'blue' ? 21.6 : 21, 204, 236, r, 0.3);
+  const br = bezelRadius(stone.color);
+
+  const cuts = enhancementsOf(stone);
+  let face = '';
+  let hallmarks = '';
+  if (innate === 'stone') {
+    // A plain Stone: its inscriptions take the centre, in gold.
+    const marks = cuts.length ? cuts : ['ordinary' as StoneType];
+    const spots = layout(marks.length);
+    const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
+    face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
+      const spot = spots[i];
+      // Uncut, the stone's own small mark sits quietly in the agate; inscriptions take the face.
+      const s = cuts.length ? spot.s : 0.74;
+      const body = drawSigil(STONE_SIGILS[type], {
+        seed: seed + i * 31,
+        weight: type === 'ordinary' ? 1.7 : 1.9 / Math.max(0.75, s),
+        amp: 0.24,
+        ink: INK.gilt,
+        cut: INK.lacquer,
+        depth: 0.8,
+      });
+      return `<g class="cut-mark" transform="translate(${spot.x - 12 * s} ${spot.y - 12 * s}) scale(${s})">${body}</g>`;
+    }).join('');
+    if (more) face += moreMark(spots[SHOWN - 1].x, spots[SHOWN - 1].y, 10.5, more, r, false);
+  } else {
+    const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
+    const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
+    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], br, seed + i * 17, r)}</g>`).join('');
+    if (more) {
+      const a = (angles[SHOWN - 1] * Math.PI) / 180;
+      hallmarks += moreMark(32 + Math.cos(a) * (br + 0.8), 32 + Math.sin(a) * (br + 0.8), 7.6, more, r, true);
+    }
+  }
+  const made = nature(innate, stone, seed, r, near);
+
+  let notches = '';
+  const grown = Math.max(0, Math.min(14, Math.floor(((stone.baseValue ?? 10) - 10) / 2)));
+  for (let i = 0; i < grown; i++) {
+    const a = ((-150 + (120 * (i + 0.5)) / 14) * Math.PI) / 180;
+    notches += roughLine(32 + Math.cos(a) * 19.8, 32 + Math.sin(a) * 19.8, 32 + Math.cos(a) * 22.6, 32 + Math.sin(a) * 22.6, r, 0.1, 1);
+  }
+
+  const wild = cuts.includes('prism')
+    ? `<path d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
+    : '';
+  // A Crown's coronet sits where a rare stone's bezel jewel would: the jewel goes underneath instead.
+  let marks = rarityMarks(stone.color, rarity, r);
+  if (innate === 'crown' && rarity === 'rare') marks = { under: marks.under, over: marks.over.replace(/<path d="[^"]*" fill="#e8dbbd"[^>]*\/>/, '') };
+  const bezel = rarity === 'legendary' || innate === 'gold' ? INK.gilt : INK.brass;
+  const bezelLight = rarity === 'legendary' || innate === 'gold' ? INK.bone : INK.gilt;
+  const enamel = prismatic
+    ? `<path d="${inlay}" fill="${INK.lacquer}"/>${prismaticEnamel(clip)}`
+    : `<path d="${inlay}" fill="${STONE_INK[stone.color]}"/>`;
+  // Close to, the bezel shows the rule engraved round it and the scratches of being handled.
+  let wear = '';
+  if (near) {
+    let scratches = '';
+    for (let i = 0; i < 7; i++) {
+      const a = ((30 + r() * 120) * Math.PI) / 180;
+      const rr = br - 1 + r() * 2.4;
+      scratches += `M${f1(32 + Math.cos(a) * rr)} ${f1(32 + Math.sin(a) * rr)}l${f1(jit(r) * 2.6)} ${f1(jit(r) * 1.4)}`;
+    }
+    wear = `<path d="${outline(stone.color, 0.89, r, 0.3)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.45" opacity="0.5"/>
+      <path d="${scratches}" stroke="${INK.lacquer}" stroke-width="0.3" opacity="0.55"/>`;
+  }
+
+  const mark = (cuts.length ? cuts : [stone.type]).join(' ');
+  return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true">
+    <defs>
+      <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
+      <clipPath id="${shade}"><circle cx="${45 + jit(r)}" cy="${46 + jit(r)}" r="25"/></clipPath>
+    </defs>
+    <path class="stone-shadow" d="${rim}" transform="translate(2 5)" fill="${INK.lacquer}" opacity="0.5"/>
+    <g transform="rotate(${tilt.toFixed(2)} 32 32)">
+      ${marks.under}
+      <path d="${rim}" transform="translate(0 2.4)" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
+      <path d="${rim}" fill="${bezel}" stroke="${INK.lacquer}" stroke-width="1"/>
+      <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+      ${wear}
+      ${marks.over}
+      <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+      ${enamel}
+      <g clip-path="url(#${clip})">
+        ${made.inside}
+        <g clip-path="url(#${shade})"><path d="${shading}" fill="none" stroke="${INK.lacquer}" stroke-width="${near ? 0.55 : 0.8}" opacity="0.5"/></g>
+        <path d="${glint}" fill="none" stroke="${INK.bone}" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+      </g>
+      <path d="${inlay}" fill="none" stroke="${INK.lacquer}" stroke-width="1.2" opacity="0.75"/>
+      ${made.over}
       ${face}
       ${hallmarks}
       ${wild}
