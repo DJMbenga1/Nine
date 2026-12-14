@@ -1569,6 +1569,8 @@ svg.tally { height: 20px; }
   writing-mode: vertical-rl;
 }
 .ribbon:hover { background: #a33a2e; }
+/* The ribbon is cut to its notch, which would cut away a ring drawn round it, so its ring is drawn inside it. */
+.ribbon:focus-visible { outline-offset: -5px; }
 
 /*
  * The Ledger opens out: a third page folds out from the second, one row of formations to a page.

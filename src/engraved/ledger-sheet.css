@@ -14,19 +14,24 @@
  */
 @supports (--engraved: 1) {
   :root.edition-engraved .ledger-leaf,
-  :root.edition-engraved .case-leaf,
-  :root.edition-engraved .gatefold > .ledger-omen { display: none; }
+  :root.edition-engraved .case-leaf { display: none; }
 
-  /* Off the sheet the ribbons are printed in red, their words left in the paper, so they can be read. */
+  /*
+   * Off the sheet the ribbons are printed in red, their words left in the paper, so they can be read: the
+   * Ledger's, the case's and the reckoning's, which is the same sheet as the case's.
+   */
   :root.edition-engraved .overlay .gatefold .ribbon,
-  :root.edition-engraved .overlay .case-sheet .ribbon {
+  :root.edition-engraved .overlay .reckon-sheet .ribbon {
     color: var(--leaf);
     background: var(--rubric);
     font-family: var(--label);
     letter-spacing: 0.06em;
   }
   :root.edition-engraved .overlay .gatefold .ribbon:hover,
-  :root.edition-engraved .overlay .case-sheet .ribbon:hover { background: var(--print); }
+  :root.edition-engraved .overlay .reckon-sheet .ribbon:hover { background: var(--print); }
+  /* Cut to its notch, a ribbon has its ring drawn inside it, in the paper. */
+  :root.edition-engraved .overlay .gatefold .ribbon:focus-visible,
+  :root.edition-engraved .overlay .reckon-sheet .ribbon:focus-visible { outline-color: var(--leaf); outline-offset: -5px; }
   :root.edition-engraved .overlay .gatefold .level-ring { color: var(--rubric); border-color: var(--rubric); }
   /* The turned corner of the last page shows its underside hatched, not blacked out. */
   :root.edition-engraved .overlay .gatefold .page.right::before {
@@ -263,19 +268,27 @@
       transform: rotate(-2deg);
       transform-origin: left center;
     }
-    /* An Omen's word on mastery is said once for the whole Ledger, at the foot of the page turned out. */
-    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note { display: none; }
-    :root.edition-engraved .overlay .gatefold > .ledger-omen {
-      display: block;
+    /*
+     * An Omen's word on a formation's mastery, written in the hand under its count, in the room above the
+     * rule. Where it falls on the formation furthest developed, "most developed" moves up to the count's
+     * line, at its right.
+     */
+    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note {
       position: absolute;
-      left: calc(327 * var(--pu));
-      top: calc(262 * var(--pu));
-      width: calc(125 * var(--pu));
+      left: 0;
+      top: calc(30.4 * var(--pu));
+      width: calc(73 * var(--pu));
       margin: 0;
-      font: 400 calc(6.2 * var(--pu)) / calc(6.4 * var(--pu)) var(--f-hand);
+      font: 400 calc(4.6 * var(--pu)) / calc(4.7 * var(--pu)) var(--f-hand);
       color: var(--hand-ink);
-      transform: rotate(-1deg);
-      transform-origin: left top;
+    }
+    /* Under a note, the rule stands a little lower in its column. */
+    :root.edition-engraved .overlay .gatefold .entry-text:has(> p.omen-note) > p.rule { top: calc(51.6 * var(--pu)); }
+    :root.edition-engraved .overlay .gatefold .entry-text:has(> p.omen-note) > p.foremost-note {
+      left: auto;
+      right: 0;
+      top: calc((28.8 - 1.98) * var(--pu));
+      transform-origin: right center;
     }
     /* The rule, set under the figure across the whole column. */
     :root.edition-engraved .overlay .gatefold .entry-text p.rule {
@@ -525,6 +538,21 @@
 
     /* ───────────── the keys: printed slips ───────────── */
 
+    /*
+     * The reckoning is not laid on a leaf of its own: its key is a slip in its top corner, where the ribbon
+     * hung. Its sheet is the page's own size at every window, so the slip is measured as the plate
+     * measures it at a window of 1440, where the plate's unit is 3 pixels.
+     */
+    :root.edition-engraved .overlay .reckon-sheet:not(.case-sheet) .ribbon {
+      --pu: 3px;
+      left: auto;
+      right: calc(8 * var(--pu));
+      top: calc(8 * var(--pu));
+      bottom: auto;
+      width: calc(70 * var(--pu));
+      height: calc(14 * var(--pu));
+      min-height: 0;
+    }
     :root.edition-engraved .overlay .case-sheet .ribbon {
       left: calc(348 * var(--pu));
       top: calc(48 * var(--pu));
@@ -535,7 +563,7 @@
       min-height: 0;
     }
     :root.edition-engraved .overlay .gatefold .ribbon,
-    :root.edition-engraved .overlay .case-sheet .ribbon {
+    :root.edition-engraved .overlay .reckon-sheet .ribbon {
       position: absolute;
       margin: 0;
       padding: 0 calc(6.4 * var(--pu));
@@ -552,23 +580,26 @@
       box-shadow: none;
       clip-path: none;
       transform: none;
-      font: 400 calc(5.6 * var(--pu)) / calc(14.84 * var(--pu)) var(--f-sc);
-      letter-spacing: calc(0.3 * var(--pu));
+      font: 400 calc(5.8 * var(--pu)) / calc(14.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.4 * var(--pu));
       text-transform: none;
       text-align: center;
       white-space: nowrap;
       color: var(--print);
     }
+    /* The ribbon's words are written all in small letters; set as a key, they take a capital, as every key does. */
+    :root.edition-engraved .overlay .gatefold .ribbon::first-letter,
+    :root.edition-engraved .overlay .reckon-sheet .ribbon::first-letter { text-transform: uppercase; }
     :root.edition-engraved .overlay .gatefold .ribbon:hover,
     :root.edition-engraved .overlay .gatefold .ribbon:focus-visible,
-    :root.edition-engraved .overlay .case-sheet .ribbon:hover,
-    :root.edition-engraved .overlay .case-sheet .ribbon:focus-visible { background: none; border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .overlay .reckon-sheet .ribbon:hover,
+    :root.edition-engraved .overlay .reckon-sheet .ribbon:focus-visible { background: none; border-image-source: var(--eg-slip-lit); outline-color: var(--print); outline-offset: 4px; }
     :root.edition-engraved .overlay .gatefold .ribbon:active,
-    :root.edition-engraved .overlay .case-sheet .ribbon:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .overlay .reckon-sheet .ribbon:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
     :root.edition-engraved .overlay .gatefold .ribbon::before,
     :root.edition-engraved .overlay .gatefold .ribbon::after,
-    :root.edition-engraved .overlay .case-sheet .ribbon::before,
-    :root.edition-engraved .overlay .case-sheet .ribbon::after {
+    :root.edition-engraved .overlay .reckon-sheet .ribbon::before,
+    :root.edition-engraved .overlay .reckon-sheet .ribbon::after {
       content: "";
       position: absolute;
       top: 50%;
@@ -583,8 +614,8 @@
       transform: rotate(45deg);
     }
     :root.edition-engraved .overlay .gatefold .ribbon::before,
-    :root.edition-engraved .overlay .case-sheet .ribbon::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .overlay .reckon-sheet .ribbon::before { left: calc(3.42 * var(--pu)); right: auto; }
     :root.edition-engraved .overlay .gatefold .ribbon::after,
-    :root.edition-engraved .overlay .case-sheet .ribbon::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .overlay .reckon-sheet .ribbon::after { right: calc(3.42 * var(--pu)); left: auto; }
   }
 }

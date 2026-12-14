@@ -1,7 +1,7 @@
 import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, SWELL, TAPER, curve, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines, unique } from '../../ink';
 import { book, sub } from '../../motifs';
-import { FONT, LEAF, MARK, PIGMENT, PRINT, foxing, marginNote, seeded, txt } from '../kit';
+import { FONT, LEAF, MARK, PIGMENT, PRINT, marginNote, plateLeaf, seeded, txt } from '../kit';
 import { ruled } from './proto';
 
 /**
@@ -19,9 +19,6 @@ import { ruled } from './proto';
  * eyes and their lids, his brows, his mouths, his hat, his pointing hand) and set in the measure the
  * page's Shopkeeper is drawn in, 320 across (`egKeeper`).
  */
-
-const SW = 480;
-const SH = 300;
 
 /** His room's picture on the plate. */
 export const SHOP_PANEL = { x: 14, y: 17, w: 168, h: 263 } as const;
@@ -219,13 +216,8 @@ function draw(): Drawn {
   // are the page's from here on; none of the leaf after this point draws from the plate's seed.
 
   const foot = marginNote('He has ~~two~~ the one crocodile.', 182, 291, rand(29), { anchor: 'end', size: 6.6, rotate: 0.5 });
-  const lr = rand(8);
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. III.', { italic: true, size: 6.2, anchor: 'end' });
   drawn = {
-    leaf: unique(`<svg class="workshop-plate" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${leaf}<g color="${PRINT}">${out}</g>${number}${foot}</svg>`),
+    leaf: plateLeaf('workshop-plate', 'Pl. III.', out, foot, rand(8)),
     keeper: k,
   };
   return drawn;

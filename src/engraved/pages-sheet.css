@@ -1,12 +1,13 @@
 /*
- * The engraved edition: the opening, the page after the Ninth and the question before leaving, as plates.
- * See ./index.css, and src/art/engraved/plates/pages.ts for the leaves and where `PAGES` puts their parts.
+ * The engraved edition: the opening, the page after the Ninth, the pause and the question before
+ * leaving, as plates. See ./index.css, and src/art/engraved/plates/pages.ts for the leaves and where
+ * `PAGES` puts their parts.
  *
  * The opening is the book's frontispiece with its title page facing: the leaf draws the frontispiece, its
  * tissue, the gutter and the title page's rules; the running head, the title, the lines, the device and
  * the key are set here, on the right page. The page after the Ninth is plate IX: its figure is drawn,
- * and its type is set on the left of it. The question before leaving is a small leaf laid over plate II,
- * as the bag opened is. Every part's place is in the plate's units (--pu), and a line's place is given
+ * and its type is set on the left of it. The pause, and the question before leaving opened from it, are
+ * small leaves laid over plate II, as the bag opened is. Every part's place is in the plate's units (--pu), and a line's place is given
  * by its baseline: with a line as high as 0, a face's top lies K x size above it (K is 0.27 for IM Fell,
  * 0.35 for EB Garamond).
  *
@@ -17,7 +18,7 @@
   :root.edition-engraved #app:has(.screen.desk > .page.single.beyond-page) { --plate-no: "Pl. IX."; }
 
   /* Off the sheet the leaves are not shown. */
-  :root.edition-engraved :is(.opening-leaf, .beyond-leaf, .leave-leaf) { display: none; }
+  :root.edition-engraved :is(.opening-leaf, .beyond-leaf, .pause-leaf, .leave-leaf) { display: none; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved {
@@ -180,7 +181,8 @@
       width: calc(120 * var(--pu));
     }
     :root.edition-engraved .page.single.opening > .menu .key,
-    :root.edition-engraved .page.single.pause-leave > .menu .key {
+    :root.edition-engraved .page.single.pause-leave > .menu .key,
+    :root.edition-engraved .page.single.pause-main > .menu .key {
       position: relative;
       display: block;
       width: 100%;
@@ -212,13 +214,19 @@
     :root.edition-engraved .page.single.opening > .menu .key:focus-visible,
     :root.edition-engraved .page.single.pause-leave > .menu .key.gilt,
     :root.edition-engraved .page.single.pause-leave > .menu .key:hover,
-    :root.edition-engraved .page.single.pause-leave > .menu .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .page.single.pause-leave > .menu .key:focus-visible,
+    :root.edition-engraved .page.single.pause-main > .menu .key.gilt,
+    :root.edition-engraved .page.single.pause-main > .menu .key:hover,
+    :root.edition-engraved .page.single.pause-main > .menu .key:focus-visible { border-image-source: var(--eg-slip-lit); }
     :root.edition-engraved .page.single.opening > .menu .key:active,
-    :root.edition-engraved .page.single.pause-leave > .menu .key:active { transform: none; translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .page.single.pause-leave > .menu .key:active,
+    :root.edition-engraved .page.single.pause-main > .menu .key:active { transform: none; translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
     :root.edition-engraved .page.single.opening > .menu .key::before,
     :root.edition-engraved .page.single.opening > .menu .key::after,
     :root.edition-engraved .page.single.pause-leave > .menu .key::before,
-    :root.edition-engraved .page.single.pause-leave > .menu .key::after {
+    :root.edition-engraved .page.single.pause-leave > .menu .key::after,
+    :root.edition-engraved .page.single.pause-main > .menu .key::before,
+    :root.edition-engraved .page.single.pause-main > .menu .key::after {
       content: "";
       position: absolute;
       top: 50%;
@@ -232,14 +240,18 @@
       transform: rotate(45deg);
     }
     :root.edition-engraved .page.single.opening > .menu .key::before,
-    :root.edition-engraved .page.single.pause-leave > .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .page.single.pause-leave > .menu .key::before,
+    :root.edition-engraved .page.single.pause-main > .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
     :root.edition-engraved .page.single.opening > .menu .key::after,
-    :root.edition-engraved .page.single.pause-leave > .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .page.single.pause-leave > .menu .key::after,
+    :root.edition-engraved .page.single.pause-main > .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
     :root.edition-engraved .page.single.opening > .menu .key span,
-    :root.edition-engraved .page.single.pause-leave > .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+    :root.edition-engraved .page.single.pause-leave > .menu .key span,
+    :root.edition-engraved .page.single.pause-main > .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
 
-    /* ───────────── the question before leaving: a leaf over plate II ───────────── */
+    /* ───────────── the pause and the question before leaving: leaves over plate II ───────────── */
 
+    :root.edition-engraved .overlay .page.single.pause-page.pause-main,
     :root.edition-engraved .overlay .page.single.pause-page.pause-leave {
       position: relative;
       width: calc(236 * var(--pu));
@@ -256,7 +268,9 @@
       color: var(--print);
     }
     /* The leaf draws its own rules and its own shadow. */
+    :root.edition-engraved .overlay .page.single.pause-page.pause-main::after,
     :root.edition-engraved .overlay .page.single.pause-page.pause-leave::after { content: none; }
+    :root.edition-engraved .page.single.pause-main > .pause-leaf,
     :root.edition-engraved .page.single.pause-leave > .leave-leaf {
       display: block;
       position: absolute;
@@ -267,8 +281,40 @@
       z-index: 0;
       pointer-events: none;
     }
+    :root.edition-engraved .page.single.pause-main > .pause-leaf svg,
     :root.edition-engraved .page.single.pause-leave > .leave-leaf svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .page.single.pause-main > :not(.pause-leaf),
     :root.edition-engraved .page.single.pause-leave > :not(.leave-leaf) { position: absolute; z-index: 1; margin: 0; text-shadow: none; }
+    /* The pause's title is the leaf's running head, where the other leaves the pause opens print "Paused". */
+    :root.edition-engraved .page.single.pause-main > .manuscript-title {
+      left: calc(14 * var(--pu));
+      top: calc(13.542 * var(--pu));
+      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.5 * var(--pu));
+      text-transform: none;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    /* Its three keys one under another, left of the figure; the fist at the first. */
+    :root.edition-engraved .page.single.pause-main > .menu {
+      display: block;
+      left: calc(30 * var(--pu));
+      top: calc(30 * var(--pu));
+      width: calc(112 * var(--pu));
+      height: calc(60 * var(--pu));
+      padding: 0;
+    }
+    :root.edition-engraved .page.single.pause-main > .menu .key {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: calc(16 * var(--pu));
+      font-size: calc(5.8 * var(--pu));
+      line-height: calc(16.84 * var(--pu));
+    }
+    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(2) { top: calc(22 * var(--pu)); }
+    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(3) { top: calc(44 * var(--pu)); }
     /* The question under the leaf's own running head, and the line under it. */
     :root.edition-engraved .page.single.pause-leave > .manuscript-title {
       left: calc(14 * var(--pu));

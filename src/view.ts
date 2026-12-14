@@ -39,7 +39,7 @@ import {
   wordmark,
 } from './art';
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
-import { egBeyondPlate, egLeaveLeaf, egOpeningPlate } from './art/engraved/plates/pages';
+import { egBeyondPlate, egLeaveLeaf, egOpeningPlate, egPauseLeaf } from './art/engraved/plates/pages';
 import type { StudyToy } from './audio';
 import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { wireLab, wireOddities } from './lab-toys';
@@ -70,7 +70,7 @@ import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryEffect, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
@@ -492,6 +492,11 @@ export interface Tally {
 export interface View {
   cancelDrag(): boolean;
   paint(model: Model): void;
+  /**
+   * In the engraved edition, on the sheet: a key that reads a page down, given to the frame the text is
+   * read through (the Codex's page, the case's list), since the window there never scrolls.
+   */
+  readOn(event: KeyboardEvent): void;
   /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
   roll(shown: string): void;
   /** A figure or word over the board. `life` is how long it stays, in milliseconds. */
@@ -1172,9 +1177,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * reached, show no running head of their own until they are. Only on the sheet; off it the window is
    * read down instead, nothing is marked, and the frame, which is then no frame, is not a stop for the
    * keyboard.
+   *
+   * The reader's place is noted as they read, in whichever of the two is read down, as the passage at the
+   * reading line and how far down it the line falls. A window turned or narrowed from the sheet to the
+   * page (or back) opens the Codex at the same passage, as the painted page does.
    */
   let followReading: (() => void) | null = null;
   let followWatch = false;
+  /** The passage last read on the sheet and off it, and how far down it the reader was. */
+  let codexPlace: Record<'sheet' | 'page', { unit: Element; at: number } | null> = { sheet: null, page: null };
+  let notePlace: (() => void) | null = null;
+  let findPlace: (() => void) | null = null;
   function followCodex(host: HTMLElement) {
     const frame = host.querySelector('.codex-reading') as HTMLElement | null;
     const leaf = host.querySelector('.page.single.codex') as HTMLElement | null;
@@ -1182,13 +1195,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const sheet = window.matchMedia(SHEET);
     const links = [...host.querySelectorAll<HTMLElement>('.codex-link')];
     const parts = [...frame.querySelectorAll<HTMLElement>('.codex-page')];
+    codexPlace = { sheet: null, page: null };
     let pending = 0;
+    // The running head stands 17 of the plate's 300 deep at the top of the frame; off the sheet the line is the window's top.
+    const readingLine = () => (sheet.matches ? frame.getBoundingClientRect().top + (leaf.getBoundingClientRect().height / 300) * 17 : 0);
     const follow = () => {
       pending = 0;
       if (!frame.isConnected) return;
       frame.tabIndex = sheet.matches ? 0 : -1;
-      // The running head stands 17 of the plate's 300 deep at the top of the frame.
-      const line = frame.getBoundingClientRect().top + (leaf.getBoundingClientRect().height / 300) * 17;
+      const line = readingLine();
       let reading = -1;
       parts.forEach((part, i) => {
         const reached = sheet.matches && part.getClientRects().length > 0 && part.getBoundingClientRect().top <= line + 0.5;
@@ -1200,13 +1215,129 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
       });
     };
-    frame.addEventListener('scroll', () => { pending ||= requestAnimationFrame(follow); }, { passive: true });
+    /** The passage at the reading line, and how far down it the line falls. */
+    const place = (): { unit: Element; at: number } | null => {
+      const line = readingLine();
+      const down = (el: Element) => {
+        const box = el.getBoundingClientRect();
+        return box.height ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
+      };
+      for (const part of parts) {
+        if (!part.getClientRects().length || part.getBoundingClientRect().bottom <= line) continue;
+        for (const unit of part.querySelectorAll(CODEX_UNITS)) {
+          if (unit.getClientRects().length && unit.getBoundingClientRect().bottom > line) return { unit, at: down(unit) };
+        }
+        return { unit: part, at: down(part) };
+      }
+      return null;
+    };
+    let noting = 0;
+    notePlace = () => {
+      noting ||= requestAnimationFrame(() => {
+        noting = 0;
+        if (frame.isConnected) codexPlace[sheet.matches ? 'sheet' : 'page'] = place();
+      });
+    };
+    // The layout has changed under the reader: the place last noted in the other layout is found in this one.
+    findPlace = () => {
+      if (!frame.isConnected) return;
+      const was = codexPlace[sheet.matches ? 'page' : 'sheet'];
+      if (!was?.unit.isConnected || !was.unit.getClientRects().length) return;
+      const box = was.unit.getBoundingClientRect();
+      const off = box.top + was.at * box.height - readingLine();
+      if (sheet.matches) frame.scrollTop += off;
+      else window.scrollBy(0, off);
+    };
+    frame.addEventListener('scroll', () => {
+      pending ||= requestAnimationFrame(follow);
+      notePlace?.();
+    }, { passive: true });
     if (!followWatch) {
       followWatch = true;
-      sheet.addEventListener('change', () => followReading?.());
+      window.addEventListener('scroll', () => notePlace?.(), { passive: true });
+      sheet.addEventListener('change', () => {
+        findPlace?.();
+        followReading?.();
+      });
     }
     followReading = follow;
     follow();
+  }
+
+  /**
+   * The frame a long text is read through on the engraved sheet, where the window never scrolls: the
+   * case's list of specimens, or the Codex's page. None off the sheet, where the window is read down as
+   * in the painted edition, and none where everything already shows.
+   */
+  function readingFrame(): HTMLElement | null {
+    if (!ENGRAVED || !window.matchMedia(SHEET).matches) return null;
+    const overlay = root.querySelector<HTMLElement>('#overlay');
+    const frame = overlay && !overlay.hidden
+      ? overlay.querySelector<HTMLElement>('.case-sheet .case-list')
+      : pause.hidden ? screen.querySelector<HTMLElement>('.codex .codex-reading') : null;
+    return frame && frame.scrollHeight > frame.clientHeight + 1 ? frame : null;
+  }
+
+  /**
+   * The keys that read a page down read the frame down instead, wherever the focus is on the sheet, as
+   * they read the window down in the painted edition: Page Up and Page Down, the arrows, Home and End,
+   * and Space where it presses nothing. Called after the game's own keys have had their say.
+   */
+  function readOn(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const frame = readingFrame();
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (!frame || (target && frame.contains(target))) return;
+    const typing = !!target?.closest('input, textarea, select, [contenteditable]');
+    const pressable = !!target?.closest('button, a[href], summary, input, select, textarea, [role="button"]');
+    const page = Math.max(frame.clientHeight * 0.875, frame.clientHeight - 40);
+    let top: number;
+    if (event.key === 'PageDown') top = frame.scrollTop + page;
+    else if (event.key === 'PageUp') top = frame.scrollTop - page;
+    else if (event.key === ' ' && !pressable) top = frame.scrollTop + (event.shiftKey ? -page : page);
+    else if (typing) return;
+    else if (event.key === 'ArrowDown') top = frame.scrollTop + 40;
+    else if (event.key === 'ArrowUp') top = frame.scrollTop - 40;
+    else if (event.key === 'Home') top = 0;
+    else if (event.key === 'End') top = frame.scrollHeight;
+    else return;
+    event.preventDefault();
+    frame.scrollTo({ top, behavior: motionStill() ? 'auto' : 'smooth' });
+  }
+
+  // The wheel turned anywhere on the leaf reads its frame down, as it reads the painted page down from anywhere.
+  if (ENGRAVED) {
+    root.addEventListener('wheel', (event) => {
+      if (event.ctrlKey) return;
+      const frame = readingFrame();
+      const target = event.target instanceof Element ? event.target : null;
+      if (!frame || !target || frame.contains(target)) return;
+      if (!target.closest(frame.classList.contains('case-list') ? '.case-sheet' : '#screen')) return;
+      const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? frame.clientHeight : 1;
+      frame.scrollBy({ top: event.deltaY * step, behavior: 'auto' });
+    }, { passive: true });
+  }
+
+  /**
+   * The case's list is a stop for the keyboard only while it has more to show than its frame shows, and
+   * is measured again whenever its frame changes size.
+   */
+  let caseFit: ResizeObserver | null = null;
+  function fitCaseList(): void {
+    caseFit?.disconnect();
+    caseFit = null;
+    const list = root.querySelector<HTMLElement>('#overlay .case-sheet .case-list');
+    if (!ENGRAVED || !list) return;
+    const fit = () => {
+      if (list.scrollHeight > list.clientHeight + 1) list.tabIndex = 0;
+      else list.removeAttribute('tabindex');
+    };
+    fit();
+    if (typeof ResizeObserver !== 'undefined') {
+      // The frame, and each specimen in it, whose type and medallion may arrive after the list is drawn.
+      caseFit = new ResizeObserver(fit);
+      for (const el of [list, ...list.children]) caseFit.observe(el);
+    }
   }
 
   /** Entering a different ware on the counter: he may say something about it. */
@@ -2997,6 +3128,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ].join('#');
     if (key === overlayKey) return;
     overlayKey = key;
+    caseFit?.disconnect();
+    caseFit = null;
     // Removing a hovered chip can skip pointerout and focusout. Retire its tip before
     // replacing the tray, so a newly focused control can immediately show its own.
     if (!overlay.hidden) {
@@ -3025,7 +3158,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       sheet.focus({ preventScroll: true });
     };
     if (next.sheetOpen && next.reckoning) return page('book-mode reckon-mode', reckoningMarkup(next.reckoning));
-    if (next.caseOpen) return page('book-mode reckon-mode case-mode', caseMarkup(next));
+    if (next.caseOpen) {
+      page('book-mode reckon-mode case-mode', caseMarkup(next));
+      fitCaseList();
+      return;
+    }
     const inspected = next.challenge.inspect;
     if (inspected) {
       const live = inspected === next.challenge.measure;
@@ -3828,7 +3965,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
-    cancelDrag, paint, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
@@ -4643,7 +4780,7 @@ export function pauseMarkup(model: Model): string {
     return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
     <div class="menu">${keyButton('menu-main', 'Back', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
   }
-  return page('pause-main', 'Paused', `<div class="menu">
+  return page('pause-main', 'Paused', `${ENGRAVED ? `<div class="pause-leaf" aria-hidden="true">${egPauseLeaf()}</div>` : ''}<div class="menu">
       ${keyButton('menu-resume', 'Resume', 'gilt')}
       ${keyButton('menu-settings', 'Settings')}
       ${keyButton('menu-leave', 'Return to the study')}
@@ -5194,7 +5331,7 @@ export function caseMarkup(model: Model): string {
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
-    ${count ? `<ol class="case-list"${ENGRAVED ? ' tabindex="0" aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
 }
@@ -5544,14 +5681,7 @@ function foremostOf(model: Model): FormationId | null {
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
   const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
-  // The engraved edition lays the Ledger on a folding plate of its own, over plate II, and says an Omen's
-  // word on mastery once for the whole plate, as it bears on the furthest formation: each entry's own note
-  // is that word with its level, which the entry's ring and struck worth already show.
-  const highest = (of: (id: FormationId) => number) => Math.max(...FORMATION_IDS.map(of));
-  const effect = ENGRAVED && model.phase === 'playing'
-    ? masteryEffect(model.challenge.measure, highest((id) => model.mastery[id]), highest((id) => standingOf(model, id).factor))
-    : null;
-  const omen = effect ? `${effect} Practice is still earned.` : null;
+  // The engraved edition lays the Ledger on a folding plate of its own, over plate II.
   return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
@@ -5566,7 +5696,7 @@ function ledgerMarkup(model: Model): string {
     <div class="page right">
       ${board}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
-    </div>${omen ? `<p class="ledger-omen">${omen}</p>` : ''}
+    </div>
   </div>`;
 }
 

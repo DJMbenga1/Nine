@@ -1,7 +1,7 @@
 import { hash, rand, type Rand } from '../../rough';
-import { EVEN, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines, unique } from '../../ink';
+import { EVEN, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
-import { FONT, LEAF, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, stoneFace, txt } from '../kit';
+import { FONT, MARK, PRINT, figLabel, hatchShadow, manicule, marginNote, plateLeaf, ruled, stoneFace, txt } from '../kit';
 
 /**
  * The preparation, as plate V: drawn after the prototype's four plates (concepts/plate-world.ts), in
@@ -14,7 +14,6 @@ import { FONT, LEAF, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, margi
  * units (src/engraved/preparation-sheet.css), where `PREP` puts them.
  */
 
-const SW = 480;
 const SH = 300;
 
 /** Where the page's parts lie on the plate. */
@@ -99,11 +98,6 @@ export function egPreparationPlate(): string {
   out += manicule(k.first.x - 4, k.y + k.h / 2, 11, sub(r));
 
   const foot = marginNote('I have tried them all. ~~Twice.~~ Most of them twice.', 30, SH - 18, rand(hash('pw-preparation-note')), { size: 7, rotate: -1 });
-  const lr = rand(hash('pw-preparation-leaf'));
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. V.', { italic: true, size: 6.2, anchor: 'end' });
-  drawn = unique(`<svg class="preparation-plate" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${leaf}<g color="${PRINT}">${out}</g>${number}${foot}</svg>`);
+  drawn = plateLeaf('preparation-plate', 'Pl. V.', out, foot, rand(hash('pw-preparation-leaf')));
   return drawn;
 }

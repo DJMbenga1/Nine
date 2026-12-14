@@ -1,7 +1,7 @@
 import { hash, rand } from '../../rough';
-import { lines, unique } from '../../ink';
+import { lines } from '../../ink';
 import { sub } from '../../motifs';
-import { LEAF, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, txt } from '../kit';
+import { LEAF, MARK, PRINT, figLabel, hatchShadow, manicule, marginNote, plateLeaf, ruled } from '../kit';
 
 /**
  * The record of an Attempt, as plate VI: drawn after the prototype's four plates (concepts/plate-world.ts)
@@ -15,7 +15,6 @@ import { LEAF, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, marginNote,
  * it, in the plate's units (src/engraved/record-sheet.css), where `RECORD` puts them.
  */
 
-const SW = 480;
 const SH = 300;
 
 /** Where the record's parts lie on the plate. */
@@ -57,12 +56,7 @@ export function egRecordPlate(victory: boolean): string {
 
   const note = victory ? 'The lamp is ~~still~~ brighter. I went up to look.' : 'Set them out again ~~tomorrow~~ tonight.';
   const foot = marginNote(note, 30, SH - 16, rand(hash(`pw-record-note-${key}`)), { size: 7, rotate: -1 });
-  const lr = rand(hash('pw-record-leaf'));
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. VI.', { italic: true, size: 6.2, anchor: 'end' });
-  const svg = unique(`<svg class="record-plate" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${leaf}<g color="${PRINT}">${out}</g>${number}${foot}</svg>`);
+  const svg = plateLeaf('record-plate', 'Pl. VI.', out, foot, rand(hash('pw-record-leaf')));
   drawn.set(key, svg);
   return svg;
 }

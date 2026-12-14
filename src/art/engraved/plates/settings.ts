@@ -1,7 +1,7 @@
 import { hash, rand, type Pt, type Rand } from '../../rough';
-import { EVEN, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines, unique } from '../../ink';
+import { EVEN, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, quad, seg, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
-import { FONT, LEAF, MARK, PIGMENT, PRINT, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, txt } from '../kit';
+import { FONT, LEAF, MARK, PIGMENT, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, plateLeaf, ruled, txt } from '../kit';
 
 /**
  * Settings, as plate VII: drawn after the prototype's four plates (concepts/plate-world.ts), in their
@@ -18,7 +18,6 @@ import { FONT, LEAF, MARK, PIGMENT, PRINT, figLabel, foxing, hatchShadow, manicu
  * over it, in the plate's units (src/engraved/settings-sheet.css), where `SETTINGS` puts them.
  */
 
-const SW = 480;
 const SH = 300;
 
 /** One panel of the form: its figure's number, and where it lies from the form's corner. */
@@ -49,13 +48,6 @@ export const SETTINGS = {
 
 /* ───────────── the five figures ───────────── */
 
-const seg = (a: Pt, b: Pt) => `M${n2(a.x)} ${n2(a.y)}L${n2(b.x)} ${n2(b.y)}`;
-/** A point in a four-sided face: u along its first edge, v from that edge toward the far one. */
-function quad(q: readonly Pt[], u: number, v: number): Pt {
-  const a = pt(q[0].x + (q[1].x - q[0].x) * u, q[0].y + (q[1].y - q[0].y) * u);
-  const b = pt(q[3].x + (q[2].x - q[3].x) * u, q[3].y + (q[2].y - q[3].y) * u);
-  return pt(a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v);
-}
 const outline = (pts: readonly Pt[], w: number, r: Rand, straight = true) => solid(pen([...pts, pts[0], pts[1]], w, { profile: EVEN, straight, min: 0.75, r }), PRINT);
 
 /** The ledge a figure stands on: a rule and a fine one, and the ground's shadow to the right of it. */
@@ -383,14 +375,6 @@ function form(ox: number, oy: number, music: boolean, r: Rand): string {
 
 const leafCache = new Map<string, string>();
 
-/** The paper and the plate's impression under a whole plate. */
-function paper(seed: string): string {
-  const lr = rand(hash(seed));
-  return `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-}
-
 /** The running head's own words, on the right of the double rule. */
 const HEAD = 'The Apparatus, in Five Figures';
 
@@ -411,8 +395,7 @@ export function egSettingsPlate(music: boolean): string {
   const k = plate.key;
   out += manicule(k.x - 4, k.y + k.h / 2, 11, sub(r));
   const foot = marginNote('The candle ought to be out. It ~~is not~~ never is.', 30, SH - 16, rand(hash('pw-settings-note')), { size: 7, rotate: -1 });
-  const number = txt(SW - 14, 13.4, 'Pl. VII.', { italic: true, size: 6.2, anchor: 'end' });
-  const svg = unique(`<svg class="settings-plate" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${paper('pw-settings-leaf')}<g color="${PRINT}">${out}</g>${number}${foot}</svg>`);
+  const svg = plateLeaf('settings-plate', 'Pl. VII.', out, foot, rand(hash('pw-settings-leaf')));
   leafCache.set(id, svg);
   return svg;
 }
@@ -426,10 +409,7 @@ export function egPauseSettingsLeaf(music: boolean): string {
   const W = leaf.w;
   const H = leaf.h;
   const r = rand(hash('pw-settings-pause'));
-  let out = hatchShadow(0, 0, W, H, r, 2.2);
-  out += `<rect width="${W}" height="${H}" fill="${MARK}"/>${foxing(rand(hash('pw-settings-pause-leaf')), W, H, 5)}`;
-  out += ruled(0, 0, W, H, { width: 0.8 });
-  out += ruled(3, 3, W - 6, H - 6, { width: 0.3 });
+  let out = looseLeaf(0, 0, W, H, r, rand(hash('pw-settings-pause-leaf')));
   // The running head: the pause on the left, the leaf's own words on the right.
   out += txt(14, 15, 'Paused', { font: FONT.fellSc, size: 5.4, ls: 0.5 });
   out += txt(W - 14, 15, HEAD, { font: FONT.fellSc, size: 5.4, ls: 0.5, anchor: 'end' });
@@ -438,7 +418,7 @@ export function egPauseSettingsLeaf(music: boolean): string {
   const k = leaf.key;
   out += manicule(k.x - 4, k.y + k.h / 2, 10, sub(r));
   out += marginNote('The snail is still on the weight. ~~Asleep.~~ Thinking.', 14, H - 16, rand(hash('pw-settings-pause-note')), { size: 6.6, rotate: -1 });
-  const svg = unique(`<svg class="settings-pause-plate" viewBox="0 0 ${W + 4} ${H + 4}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${out}</svg>`);
+  const svg = plate(W + 4, H + 4, out, { className: 'settings-pause-plate', preserve: 'none' });
   leafCache.set(id, svg);
   return svg;
 }

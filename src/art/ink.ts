@@ -23,6 +23,16 @@ export const n2 = (n: number) => (Math.round(n * 100) / 100).toString();
 
 export const pt = (x: number, y: number): Pt => ({ x, y });
 
+/** A straight line from a to b, as a path. */
+export const seg = (a: Pt, b: Pt) => `M${n2(a.x)} ${n2(a.y)}L${n2(b.x)} ${n2(b.y)}`;
+
+/** A point in a four-sided face: u along its first edge, v from that edge toward the far one. */
+export function quad(q: readonly Pt[], u: number, v: number): Pt {
+  const a = pt(q[0].x + (q[1].x - q[0].x) * u, q[0].y + (q[1].y - q[0].y) * u);
+  const b = pt(q[3].x + (q[2].x - q[3].x) * u, q[3].y + (q[2].y - q[3].y) * u);
+  return pt(a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v);
+}
+
 /* ───────────── curves ───────────── */
 
 /** Catmull-Rom through open points, sampled: every segment gives `steps` points, the ends included. */

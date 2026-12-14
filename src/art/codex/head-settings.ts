@@ -1,6 +1,6 @@
 import { type CodexArt, CX, INK, PIGMENT, letter } from './frame';
 import type { Pt, Rand } from '../rough';
-import { arcPts, blob, curve, fill, inPoly, lines, n2, poly, pt, solid, toneLines, wash } from '../ink';
+import { arcPts, blob, curve, fill, inPoly, lines, n2, poly, pt, quad, seg, solid, toneLines, wash } from '../ink';
 
 /**
  * The study's Settings, its headpiece: the apparatus for the room, set out on a shelf and numbered as
@@ -23,14 +23,7 @@ const MX = 280;
 const JX = 385;
 const KX = 490;
 
-const seg = (a: Pt, b: Pt) => `M${n2(a.x)} ${n2(a.y)}L${n2(b.x)} ${n2(b.y)}`;
 const add = (a: Pt, b: Pt, k = 1) => pt(a.x + b.x * k, a.y + b.y * k);
-/** A point in a four-sided face: u along its top edge, v down from it. */
-function quad(q: readonly Pt[], u: number, v: number): Pt {
-  const top = pt(q[0].x + (q[1].x - q[0].x) * u, q[0].y + (q[1].y - q[0].y) * u);
-  const bot = pt(q[3].x + (q[2].x - q[3].x) * u, q[3].y + (q[2].y - q[3].y) * u);
-  return pt(top.x + (bot.x - top.x) * v, top.y + (bot.y - top.y) * v);
-}
 const face = (d: string, color: string, opacity: number, r: Rand) => wash(d, color, opacity, r, 0.6);
 
 /** A shadow thrown along the shelf to the right, away from the light, hatched. */
