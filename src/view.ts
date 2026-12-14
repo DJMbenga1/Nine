@@ -4778,9 +4778,12 @@ export function reckoningMarkup(record: Reckoned): string {
   const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
   const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
   // A Looking Glass's reflection scores as a stone but never stands on the board: it is named from its touch.
+  const glass = ENGRAVING_DEFS['looking-glass'].name;
   const touchName = (touch: Extract<Beat, { kind: 'mill' }>['touches'][number]) => (!stoneAt(touch.position) && touch.stoneId.startsWith('glass-')
-    ? `the ${colorName(touch.color)} reflection in the ${ENGRAVING_DEFS['looking-glass'].name}`
+    ? `the ${colorName(touch.color)} reflection in the ${glass}`
     : stoneName(stoneAt(touch.position)));
+  // The Returning Note plays a stone the scorer read there; an empty point on the board kept can only be a reflection.
+  const playedName = (pos: number) => (stoneAt(pos) ? stoneName(stoneAt(pos)) : `the reflection in the ${glass}`);
   const rows: string[] = [];
   const kept: string[] = [];
   const purse: string[] = [];
@@ -4813,7 +4816,7 @@ export function reckoningMarkup(record: Reckoned): string {
         rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
       case 'bonus':
-        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${stoneName(stoneAt(beat.position))} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${playedName(beat.position)} plays once more` : ''}</span>${figure(beat.points)}</li>`);
         break;
       case 'instrument':
         rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);

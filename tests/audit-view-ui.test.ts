@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, emptyBoard, emptyEngravings } from '../src/game/board';
 import { allStones, createRun, forceChallenge, grantEngraving, measureOf, placeStone, standingLineColors } from '../src/game/game';
+import { ENGRAVING_DEFS } from '../src/game/defs';
 import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
+import { RELIC_DEFS } from '../src/game/relics';
 import type { Color, GameState, RelicId, Stone } from '../src/game/types';
 import { reckon, type Reckoned } from '../src/reckoning';
 import {
@@ -301,6 +303,24 @@ describe('K128: a Looking Glass reflection on the reckoning sheet', () => {
     expect(who).not.toContain('a stone');
     expect(who.filter((name) => name === 'the red reflection in the Looking Glass')).toHaveLength(1);
     expect(who.filter((name) => name === 'red Stone')).toHaveLength(2);
+  });
+
+  it('is named as the reflection when The Returning Note plays it once more', () => {
+    // A standing red line [0, 1, 2] through the glass at 1 (opposite 5); placing at 7 forms [6, 7, 0], whose
+    // resonance reaches it, and The Returning Note plays its highest stone: the reflection, first of the tie.
+    const laid = grantEngraving({ ...lay({ board: { 0: 'red', 2: 'red', 5: 'red', 6: 'red' }, hand: ['red'] }), relics: ['the-returning-note'] }, 1, 'looking-glass');
+    const state: GameState = { ...laid, completedMills: standingLineColors(laid).map((line) => line.millId) };
+    expect(state.completedMills).toContain(0);
+    const result = placeStone(state, 0, 7);
+    expect(result.ok).toBe(true);
+    expect(result.score?.returning?.stoneId).toBe('glass-1');
+    const record: Reckoned = {
+      beats: reckon(result), board: result.snapshot!.board, before: '0', after: String(result.score!.points), total: result.score!.exact,
+      round: result.state.round, action: 1, motion: result.motion!, mastery: { ...result.state.mastery },
+    };
+    const sheet = text(parse(reckoningMarkup(record)));
+    expect(sheet).toContain(`${RELIC_DEFS['the-returning-note'].name}: the reflection in the ${ENGRAVING_DEFS['looking-glass'].name} plays once more`);
+    expect(sheet).not.toContain('a stone plays once more');
   });
 });
 
