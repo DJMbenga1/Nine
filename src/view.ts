@@ -66,7 +66,8 @@ import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, 
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
-import type { Gaze, Touch } from './shopkeeper';
+import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
+import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, ratioExact, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
@@ -670,6 +671,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lastAct = '';
   let gazeTimer = 0;
   let gazeUntil = 0;
+  /** Bumped by every change of his face, so an older one does not clear a newer. */
+  let moodToken = 0;
+  let pointTimer = 0;
   let idleTimer = 0;
   let eerieTimer = 0;
   let eerieEnd = 0;
@@ -1474,6 +1478,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const detail = host.querySelector('#ware-detail');
     if (detail && changed) detail.outerHTML = detailFor(model, chosen);
+    if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (focus) (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
     // On a narrow screen the panel is under the cards: it is brought up into view, clear of the counter.
     const panel = host.querySelector('#ware-detail') as HTMLElement | null;
@@ -1760,12 +1765,59 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     speech.textContent = line;
     speech.hidden = false;
     restart(speech, 'speak');
-    // He tilts his head while he talks.
+    // He tilts his head while he talks, and his face goes with what he says.
     trader?.classList.add('speaking');
+    wear(moodFor(line), hold);
     speechTimer = window.setTimeout(() => {
       speech.hidden = true;
       trader?.classList.remove('speaking');
     }, hold);
+  }
+
+  /** His face for a while (shopkeeper.ts names the moods; the new look draws them). */
+  function wear(mood: Mood, hold: number) {
+    const trader = root.querySelector('.trader') as HTMLElement | null;
+    if (!trader) return;
+    const token = ++moodToken;
+    trader.dataset.mood = mood;
+    window.setTimeout(() => {
+      if (token === moodToken) delete trader.dataset.mood;
+    }, hold);
+  }
+
+  /**
+   * A ware picked out: he looks at it and points at it with the hand he was holding up, for a moment,
+   * and if he is not already talking his face says what he thinks of it. Only the new look's drawing
+   * has the arm; the old one only looks.
+   */
+  function regard(card: HTMLElement | null) {
+    const trader = root.querySelector('.trader') as HTMLElement | null;
+    const art = trader?.querySelector('.trader-art') as SVGSVGElement | null;
+    if (!trader || !art || !card || !atDen) return;
+    const rect = art.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    if (!rect.width || !box.width) return;
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height * 0.4;
+    gazeUntil = performance.now() + 1500;
+    lookAt(cx, cy);
+    if (!trader.classList.contains('speaking')) {
+      const rarity = card.dataset.rarity;
+      wear(rarity === 'legendary' ? 'delighted' : rarity === 'rare' || rarity === 'uncommon' ? 'curious' : 'proud', 1700);
+    }
+    if (!art.querySelector('.arm-point')) return;
+    const scale = rect.width / 320;
+    const ex = rect.left + ELBOW.x * scale;
+    const ey = rect.top + (ELBOW.y + 20) * scale;
+    // At rest his finger points up and a little back (about -99 degrees); the arm leans from there
+    // toward the ware, but only so far: the hand stays over his own side of the counter, never over
+    // a ware or the words about it, and his eyes do the rest.
+    const toward = (Math.atan2(cy - ey, cx - ex) * 180) / Math.PI;
+    let aim = toward + 99;
+    if (aim > 180) aim -= 360;
+    trader.style.setProperty('--aim', `${Math.max(-12, Math.min(26, aim)).toFixed(1)}deg`);
+    window.clearTimeout(pointTimer);
+    pointTimer = window.setTimeout(() => trader.style.removeProperty('--aim'), 2200);
   }
 
   /** Send his eyes somewhere for a while: a shelf, the floor, the ceiling, or back to you. */

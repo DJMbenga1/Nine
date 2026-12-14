@@ -1839,6 +1839,91 @@ svg.tally { height: 20px; }
 }
 @keyframes nod { 0%, 100% { translate: 0 0; } 50% { translate: 0 7px; } }
 
+/*
+ * The new look's Shopkeeper (art/shopkeeper.ts) and his moods. `data-mood` is set on `.trader` while
+ * he speaks (moodFor in shopkeeper.ts says which face goes with which line) and while he points at a
+ * ware you have picked out. A mood is a few small changes made together, the way a face changes:
+ * brows, lids, the size of the iris, a mouth, the set of the head. Mouths change at once, like a
+ * puppet's; the rest eases. Nothing but him moves, and with motion stilled the faces still change.
+ */
+.look-new .trader-art .mien { transform-origin: 160px 250px; transition: rotate 380ms ease, translate 380ms ease; }
+.look-new .trader-art .m-smirk, .look-new .trader-art .m-flat, .look-new .trader-art .m-o { display: none; }
+.look-new .trader-art .iris { transform-box: fill-box; transform-origin: center; transition: scale 260ms ease; }
+.look-new .trader-art .lid { transition: transform 180ms ease; }
+/* The lower lids rest low; a smile pushes them up. */
+.look-new .trader-art .lid-low { transform: scaleY(0.45); transition: transform 220ms ease; }
+.look-new .trader.pleased .lid-low, .look-new .trader[data-mood="delighted"] .lid-low { transform: scaleY(1); }
+.look-new .trader.pleased .lid { transform: scaleY(0.14); }
+.look-new .trader-art .ancient, .look-new .trader-art .iris-rim { opacity: 0; transition: opacity 700ms ease; }
+.look-new .trader-art .glint { transition: opacity 500ms ease; }
+.look-new .trader-art .brow { transform-box: fill-box; transform-origin: center; }
+.look-new .trader-art .needle { transition: rotate 1.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+/* His keys swing with him; his hands never take a press meant for the counter. */
+.look-new .trader-art .keys { transform-origin: 196px 252px; animation: keys 3.8s ease-in-out infinite; }
+.look-new .trader-art .trader-hands, .look-new .trader-art .trader-hands * { pointer-events: none; }
+/* The raised hand turns at the elbow toward what you have picked out (view.ts sets --aim). */
+.look-new .trader-art .arm-point { transform-origin: 292px 272px; rotate: var(--aim, 0deg); transition: rotate 460ms cubic-bezier(0.3, 1.35, 0.5, 1); }
+/* While his other arm reaches for the coins, this one is that arm. */
+.look-new .den.grabbing .trader-art .arm-point { visibility: hidden; }
+@keyframes keys { 0%, 100% { rotate: 3deg; } 50% { rotate: -5deg; } }
+
+.look-new .trader:is([data-mood="curious"], [data-mood="concerned"]) .m-grin,
+.look-new .trader:is([data-mood="amused"], [data-mood="suspicious"]) .m-grin,
+.look-new .trader:is([data-mood="offended"], [data-mood="ancient"]) .m-grin { display: none; }
+.look-new .trader:is([data-mood="curious"], [data-mood="concerned"]) .m-o,
+.look-new .trader:is([data-mood="amused"], [data-mood="suspicious"]) .m-smirk,
+.look-new .trader:is([data-mood="offended"], [data-mood="ancient"]) .m-flat { display: inline; }
+
+/* Curious: brows up, the iris wide, the head tipped toward it. */
+.look-new .trader[data-mood="curious"] .brow.left { transform: translateY(-7px) rotate(-5deg); }
+.look-new .trader[data-mood="curious"] .brow.right { transform: translateY(-4px) rotate(3deg); }
+.look-new .trader[data-mood="curious"] .iris { scale: 1.16; }
+.look-new .trader[data-mood="curious"] .mien { rotate: 4deg; }
+/* Delighted: brows high, eyes creased, the iris wide. */
+.look-new .trader[data-mood="delighted"] .brow.left { transform: translateY(-6px) rotate(-4deg); }
+.look-new .trader[data-mood="delighted"] .brow.right { transform: translateY(-5px) rotate(5deg); }
+.look-new .trader[data-mood="delighted"] .lid { animation: none; transform: scaleY(0.12); }
+.look-new .trader[data-mood="delighted"] .iris { scale: 1.2; }
+.look-new .trader[data-mood="delighted"] .mien { translate: 0 -3px; }
+/* Secretly amused: one brow up, the other eye half shut, a smirk he thinks you cannot see. */
+.look-new .trader[data-mood="amused"] .brow.right { transform: translateY(-6px) rotate(7deg); }
+.look-new .trader[data-mood="amused"] .eye.left .lid { animation: none; transform: scaleY(0.44); }
+.look-new .trader[data-mood="amused"] .eye.left .lid-low { transform: scaleY(0.85); }
+.look-new .trader[data-mood="amused"] .mien { rotate: -3deg; }
+/* Mildly offended: chin up, looking down the nose, brows drawn in, mouth pursed. */
+.look-new .trader[data-mood="offended"] .brow.left { transform: translateY(4px) rotate(9deg); }
+.look-new .trader[data-mood="offended"] .brow.right { transform: translateY(4px) rotate(-10deg); }
+.look-new .trader[data-mood="offended"] .lid { animation: none; transform: scaleY(0.5); }
+.look-new .trader[data-mood="offended"] .iris { scale: 0.84; }
+.look-new .trader[data-mood="offended"] .mien { rotate: -5deg; translate: 0 -4px; }
+/* Suspicious: a squint, one brow down and one up, leaning in. */
+.look-new .trader[data-mood="suspicious"] .brow.left { transform: translateY(6px) rotate(7deg); }
+.look-new .trader[data-mood="suspicious"] .brow.right { transform: translateY(-5px) rotate(-5deg); }
+.look-new .trader[data-mood="suspicious"] .eye.left .lid { animation: none; transform: scaleY(0.62); }
+.look-new .trader[data-mood="suspicious"] .eye.right .lid { animation: none; transform: scaleY(0.3); }
+.look-new .trader[data-mood="suspicious"] .iris { scale: 0.8; }
+.look-new .trader[data-mood="suspicious"] .lid-low { transform: scaleY(0.75); }
+.look-new .trader[data-mood="suspicious"] .mien { rotate: 3deg; translate: 0 4px; }
+/* Momentarily ancient: the light goes out of his eyes, a ring of old fire shows, and the years show. */
+.look-new .trader[data-mood="ancient"] .ancient { opacity: 1; }
+.look-new .trader[data-mood="ancient"] .glint { opacity: 0; }
+.look-new .trader[data-mood="ancient"] .iris-rim { opacity: 0.9; }
+.look-new .trader[data-mood="ancient"] .lid { animation: none; transform: scaleY(0.46); }
+.look-new .trader[data-mood="ancient"] .brow { transform: translateY(4px); }
+.look-new .trader[data-mood="ancient"] .mien { translate: 0 5px; rotate: 1deg; }
+/* Proud of something nobody else would be: chin up, eyes half shut, the whole grin. */
+.look-new .trader[data-mood="proud"] .brow.left { transform: translateY(-4px) rotate(-3deg); }
+.look-new .trader[data-mood="proud"] .brow.right { transform: translateY(-7px) rotate(5deg); }
+.look-new .trader[data-mood="proud"] .lid { animation: none; transform: scaleY(0.4); }
+.look-new .trader[data-mood="proud"] .lid-low { transform: scaleY(0.8); }
+.look-new .trader[data-mood="proud"] .mien { rotate: -4deg; translate: 0 -5px; }
+/* Concerned about something unseen: brows up in the middle, and the needle swings round to it. */
+.look-new .trader[data-mood="concerned"] .brow.left { transform: translateY(-3px) rotate(11deg); }
+.look-new .trader[data-mood="concerned"] .brow.right { transform: translateY(-3px) rotate(-13deg); }
+.look-new .trader[data-mood="concerned"] .iris { scale: 0.9; }
+.look-new .trader[data-mood="concerned"] .needle { rotate: 118deg; }
+.look-new .trader[data-mood="concerned"] .mien { rotate: 2deg; }
+
 /* His words, scrawled on a torn slip pinned to the dark: the one place his hand is used. */
 .speech {
   position: absolute;

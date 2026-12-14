@@ -1,4 +1,6 @@
+import { LOOK_NEW } from '../look';
 import { INK } from './palette';
+import { shopkeeper } from './shopkeeper';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
 import {
   LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, toy, type Curio,
@@ -203,6 +205,8 @@ export function denScene(seed = 5): string {
  * they can follow the cursor; the lids are separate so he can blink.
  */
 export function trader(seed = 8): string {
+  // The new look draws him again, with his moods, his hands and his things (shopkeeper.ts).
+  if (LOOK_NEW) return shopkeeper(seed);
   const r = rand(seed);
   const skin = INK.vellum;
   const coat = roughPoly([{ x: 50, y: 360 }, { x: 62, y: 262 }, { x: 96, y: 224 }, { x: 160, y: 214 }, { x: 224, y: 224 }, { x: 262, y: 258 }, { x: 274, y: 360 }], r, 3);
