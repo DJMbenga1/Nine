@@ -9,7 +9,7 @@ import { linesAt, useCssTokens } from './svg';
  * paper, ink or lines. Lines are read through custom properties that ./svg.ts sets on each drawing for
  * its own spacing, with a middling spacing behind them for a drawing not yet printed.
  *
- * The edition's own stylesheet (src/engraved.css) is set inside `@supports (--engraved: 1)` so that it
+ * The edition's own stylesheet (src/engraved/index.css) is set inside `@supports (--engraved: 1)` so that it
  * can be told apart here and is left as written. It is read after this has run, and wins.
  */
 

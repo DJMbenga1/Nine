@@ -154,21 +154,16 @@ These are the prototype's own pictures, drawn by the same code from the same see
 | Pl. VI. | The record of an Attempt, lost or with the Ninth complete | `src/art/engraved/plates/record.ts` (`RECORD`) | `src/engraved/record-sheet.css` |
 | A leaf over Pl. II. | The bag opened, before the First Measure | `src/art/engraved/plates/reveal.ts` (`REVEAL`) | `src/engraved/reveal-sheet.css` |
 | Leaves over the plates | The trays (the bag, a stone to choose, an engraving to cut) and the pause, in plain CSS | none | `src/engraved/overlays.css` |
+| Pl. VII. | Settings: five figures of the study's apparatus, each with its control | `src/art/engraved/plates/settings.ts` (`SETTINGS`) | `src/engraved/settings-sheet.css` |
+| A leaf over Pl. II. | Settings opened from the pause | `src/art/engraved/plates/settings.ts` (`egPauseSettingsLeaf`) | `src/engraved/settings-sheet.css` |
+| Pl. VIII. | The Codex: an open book, the contents and the find on the left page, the text in a frame on the right | `src/art/engraved/plates/codex.ts` (`CODEX`) | `src/engraved/codex-sheet.css` |
+| A leaf over Pl. II. | The Formation Ledger, a gatefold | `src/art/engraved/plates/ledger.ts` (`LEDGER`) | `src/engraved/ledger-sheet.css` |
+| A leaf over Pl. II. | The relic case, a catalog of the relics | `src/art/engraved/plates/ledger.ts` (`CASE`) | `src/engraved/ledger-sheet.css` |
+| Frontispiece. | The opening, before a first Attempt | `src/art/engraved/plates/pages.ts` (`PAGES`, `egOpeningPlate`) | `src/engraved/pages-sheet.css` |
+| Pl. IX. | The page after the Ninth | `src/art/engraved/plates/pages.ts` (`egBeyondPlate`) | `src/engraved/pages-sheet.css` |
+| A leaf over Pl. II. | The question before leaving an Attempt | `src/art/engraved/plates/pages.ts` (`egLeaveLeaf`) | `src/engraved/pages-sheet.css` |
 
-### Being drawn now
-
-<!-- This list grows as each plate is finished. Move a row up to "Drawn after the four" with its files when it lands. -->
-
-| Plate | Screen | Drawing | Sheet |
-|---|---|---|---|
-| Pl. VII. | Settings | *being drawn* | *being drawn* |
-| Pl. VIII. | The Codex | *being drawn* | *being drawn* |
-| A leaf over Pl. II. | The Formation Ledger | *being drawn* | *being drawn* |
-| A leaf over Pl. II. | The relic case | *being drawn* | *being drawn* |
-| *to be numbered* | The opening, before a first Attempt | *being drawn* | *being drawn* |
-| *to be numbered* | The page after the Ninth | *being drawn* | *being drawn* |
-
-The rest of the game (the Codex's inner pages, the Workshop's four other rooms, the inspect sheet, tips and notices) is printed by the press and restyled by `src/engraved/base.css`, `book.css`, `study.css`, `table.css`, `board.css` and `workshop.css` until it is drawn.
+The rest of the game (the Workshop's four other rooms, the inspect sheet, tips and notices) is printed by the press and restyled by `src/engraved/base.css`, `book.css`, `study.css`, `table.css`, `board.css` and `workshop.css` until it is drawn.
 
 ## Drawing a new plate
 
