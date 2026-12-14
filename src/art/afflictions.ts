@@ -307,13 +307,13 @@ export function fractureMark(x: number, y: number, state: { cracked?: boolean; c
   if (!state.cracked && !state.closed) {
     const d = arms.map((pts) => pen(pts, 0.32, { profile: TAPER, straight: true, min: 0.2, r })).join('')
       + spurs.map((pts) => pen(pts, 0.18, { profile: TAPER, straight: true, min: 0.2, r })).join('');
-    return `<g class="aff fracture">${F(d, INK.lacquer, op(0.8))}</g>`;
+    return `<g class="aff fracture">${F(d, INK.lacquer, `${op(0.8)} class="fault"`)}</g>`;
   }
   // Opened: a heavier taper, and on the side toward the candle the broken edge catches the light.
   const gap = arms.map((pts) => pen(pts, 0.82, { profile: TAPER, straight: true, min: 0.12, r })).join('')
     + spurs.map((pts) => pen(pts, 0.4, { profile: TAPER, straight: true, min: 0.15, r })).join('');
   const lip = arms.map((pts) => poly(pts.slice(0, -2).map((p) => P(p.x + 0.3, p.y + 0.34)))).join('');
-  const crack = S(lip, INK.bone, 0.16, op(0.65)) + F(gap, INK.lacquer);
+  const crack = S(lip, INK.bone, 0.16, op(0.65)) + F(gap, INK.lacquer, ' class="fault"');
   if (state.closed) {
     const wax = waxPool(x, y, 3.0, r, INK.lacquer, false);
     const through = run(main, 0.3, 2.4, 3);
@@ -541,7 +541,7 @@ export function severanceMark(ax: number, ay: number, bx: number, by: number, se
   return `<g class="aff severance"><path d="${gap}" style="fill:none;stroke:${INK.bone};stroke-width:1.25;stroke-linecap:butt"/>`
     + S(ends, INK.lacquer, 0.2)
     + S(bars, INK.umber, 0.9, ` opacity="0.45" transform="translate(0.2 0.3)"`)
-    + S(bars, INK.lacquer, 0.85) + S(bars, INK.ash, 0.5)
+    + S(bars, INK.lacquer, 0.85) + S(bars, INK.ash, 0.5, ' class="staple"')
     + F(s.map((k) => k.heads).join(''), INK.lacquer) + F(s.map((k) => k.glint).join(''), INK.bone, op(0.7))
     + '</g>';
 }
