@@ -4,7 +4,8 @@ import { DIRECT_FORMATIONS } from '../src/game/defs';
 import { chooseLiving, createRun, leaveShop, moveStone, placeStone, setTarget } from '../src/game/game';
 import { suppressionOf } from '../src/game/omens';
 import { actionFormationName, evaluateTransition, type ScoreQuery } from '../src/game/scoring';
-import type { Color, GameState, OmenId, RelicId, Stone } from '../src/game/types';
+import type { ActionResult, Color, GameState, OmenId, RelicId, Stone } from '../src/game/types';
+import { emptyStats, tally } from '../scripts/balance/simulate';
 import { asOrdinary, stone } from './helpers';
 
 /** Score a board laid by point, every line on it new, under the Omens given. */
@@ -97,6 +98,14 @@ describe('scoring audit fixes', () => {
       expect(actionFormationName(triple.mills, mill.formation)).toBe('Triple Mill');
       expect(mill.flats.some((flat) => flat.label === 'Triple Mill')).toBe(true);
     }
+  });
+
+  it('the balance lab counts a Double Mill\'s bonus beside a crooked mill', () => {
+    const result = score({ 0: 'red', 1: 'red', 2: 'red', 6: 'red', 7: 'red' }, { relics: ['the-crooked-rule'] });
+    const stats = emptyStats();
+    tally(stats, {}, { motion: { kind: 'place' }, score: result } as unknown as ActionResult);
+    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 100 });
+    expect(stats.formations.simple).toMatchObject({ count: 1, bonus: 0 });
   });
 
   it('a slide that scores only The Broken Circle\'s points is counted as the largest action', () => {
