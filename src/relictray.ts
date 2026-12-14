@@ -221,7 +221,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     const lines = selected != null ? altarTargets(state, selected) : [];
     keys.push({ relic: 'the-sacrificial-altar', arg: 'mode', label: name('the-sacrificial-altar'), on: mode?.kind === 'altar', disabled: !lines.length, title: lines.length ? 'Give up the selected stone to score a standing mill of its color again.' : 'Select a stone in hand that matches a standing mill.' });
   }
-  if (relicReady(state, 'the-inverted-world') && state.board.some(Boolean) && state.actions > 0) {
+  // A Phantom's ghost does not turn: a board that holds only ghosts has nothing to show turned.
+  if (relicReady(state, 'the-inverted-world') && state.board.some((stone) => stone && !stone.spectral) && state.actions > 0) {
     keys.push({ relic: 'the-inverted-world', arg: 'mode', label: 'Invert', on: mode?.kind === 'invert', title: 'See the board turned half a circle, and what it would score.' });
   }
   const pages = openPages(state);
