@@ -49,9 +49,10 @@ describe('the Shopkeeper chooses what to say', () => {
   it('speaks of an Omen before it and is delighted after it', () => {
     expect(arrivalOccasion(visit({ measure: 2, omen: 'lesser-omen' }))).toBe('lesser-omen');
     expect(arrivalOccasion(visit({ measure: 5, omen: 'greater-omen' }))).toBe('greater-omen');
-    expect(arrivalOccasion(visit({ measure: 8, omen: 'final-omen' }))).toBe('final-omen');
-    expect(arrivalOccasion(visit({ measure: 3, overcame: true }))).toBe('overcome');
-    expect(arrivalOccasion(visit({ measure: 6, overcame: true, scored: 9999 }))).toBe('overcome');
+    // The Third, the Sixth and the eve of the Ninth share these visits with the Omen lines.
+    expect(arrivalOccasion(visit({ measure: 8, omen: 'final-omen' }), () => 0.9)).toBe('final-omen');
+    expect(arrivalOccasion(visit({ measure: 3, overcame: true }), () => 0.9)).toBe('overcome');
+    expect(arrivalOccasion(visit({ measure: 6, overcame: true, scored: 9999 }), () => 0.9)).toBe('overcome');
     expect(arrivalOccasion(visit({ measure: 3, overcame: true, newLegendary: true }))).toBe('legendary');
     expect(departureOccasion({ measure: 8, beyond: false, omen: 'final-omen' })).toBe('final-omen');
     expect(departureOccasion({ measure: 5, beyond: false, omen: 'greater-omen' })).toBe('greater-omen');

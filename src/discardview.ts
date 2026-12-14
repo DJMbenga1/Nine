@@ -119,8 +119,10 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker;
-    // After the Phoenix, if it rises: the pile it takes back no longer counts.
-    lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * result.state.discard.length} a mill`, tone: 'pile', relic: 'the-undertaker' });
+    // The pile as the discard leaves it, before the Measure ends and returns it to the bag; after the
+    // Phoenix, if it rises, the pile it takes back no longer counts.
+    const after = result.phoenix ? 0 : outcome.pile;
+    lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * after} a mill`, tone: 'pile', relic: 'the-undertaker' });
   }
 
   // The bag.

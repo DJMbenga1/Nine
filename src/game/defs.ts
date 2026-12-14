@@ -426,7 +426,8 @@ export let balanceId = DEFAULT_BALANCE;
  */
 export function useBalance(choice: string | Partial<BalanceConfig>): boolean {
   if (typeof choice === 'string') {
-    const preset = BALANCE_PRESETS[choice];
+    // Only a preset of its own: 'constructor' or '__proto__' in the address is unknown, not a preset.
+    const preset = Object.hasOwn(BALANCE_PRESETS, choice) ? BALANCE_PRESETS[choice] : undefined;
     if (!preset) return false;
     replaceBalance(copyBalance(preset));
     balanceId = choice;

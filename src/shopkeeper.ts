@@ -460,8 +460,14 @@ export function isRemarkable(visit: Pick<Visit, 'scored' | 'target'>): boolean {
 export function arrivalOccasion(visit: Visit, random: () => number = Math.random): Occasion {
   if (!visit.met) return 'first';
   if (visit.newLegendary) return 'legendary';
-  // An Omen overcome comes first; an Omen on the counter next. He is sincere about both.
-  if (visit.overcame) return 'overcome';
+  // An Omen overcome comes first; an Omen on the counter next. He is sincere about both. The Omens fall
+  // on the Third, the Sixth and the Ninth, so on those visits he speaks to the night as often as to the Omen.
+  if (visit.overcame) {
+    if (visit.measure === 3 && random() < 0.5) return 'third';
+    if (visit.measure === 6 && random() < 0.5) return 'sixth';
+    return 'overcome';
+  }
+  if (!visit.beyond && visit.measure === 8 && visit.omen === 'final-omen' && random() < 0.5) return 'ninth';
   if (visit.omen) return visit.omen;
   if (isRemarkable(visit)) return 'big';
   if (visit.beyond) return 'beyond';
@@ -509,6 +515,10 @@ export function createVoice(random: () => number = Math.random, memory = 5): Voi
     }
     let index = bag.length - 1;
     while (index > 0 && recent.includes(bag[index])) index--;
+    // A small pool can be all recent: then the line said longest ago, so never the one just said.
+    if (recent.includes(bag[index])) {
+      index = bag.reduce((best, line, at) => (recent.lastIndexOf(line) < recent.lastIndexOf(bag[best]) ? at : best), 0);
+    }
     const [chosen] = bag.splice(index, 1);
     recent.push(chosen);
     if (recent.length > memory) recent.shift();
