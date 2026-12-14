@@ -29,9 +29,9 @@ import {
   buyStock,
   buyStone,
   challengeFor,
+  chooseCrucible,
   closedNow,
   continueEndless,
-  crucibleTargets,
   createRun,
   debugLayout,
   discardStone,
@@ -561,18 +561,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     else if (playing()) relicKey(game, relic, arg);
   },
   crucible(kind, value) {
+    const game = session.game;
     const picking = session.picking;
-    if (picking?.kind !== 'service') return;
-    const crucible = picking.crucible ?? { inscription: null, to: null };
+    if (!game || picking?.kind !== 'service') return;
     // Another inscription keeps the heir only while the heir still lacks it.
-    const keeps = (inscription: StoneType) => !!crucible.to && !!session.game && !!picking.stoneId
-      && crucibleTargets(session.game, picking.stoneId, inscription).includes(crucible.to);
-    session.picking = {
-      ...picking,
-      crucible: kind === 'type'
-        ? { inscription: value as StoneType, to: keeps(value as StoneType) ? crucible.to : null }
-        : { ...crucible, to: crucible.to === value ? null : value },
-    };
+    session.picking = { ...picking, crucible: chooseCrucible(game, picking.stoneId, picking.crucible ?? { inscription: null, to: null }, kind, value) };
     paint();
   },
   endRound() {

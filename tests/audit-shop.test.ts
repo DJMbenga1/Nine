@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
-import { allStones, buyService, buyStock, buyStone, createRun, crucibleTargets, setTarget } from '../src/game/game';
+import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
 import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
@@ -108,6 +108,27 @@ describe('K32: The Copper Alembic never promises a transfer the cull refuses', (
     expect(tray('golden')).not.toContain('passes to');
     // A cull with no heir goes through, the Gilded going with the stone.
     expect(buyService(marked, cull, victim.id, null).ok).toBe(true);
+  });
+
+  it('lets the heir go when the tray switches to an inscription it already carries, and keeps one that lacks it', () => {
+    const game = workshop(['the-copper-crucible'], 50);
+    const [victim, heir, plain] = game.bag;
+    const bag = game.bag.map((entry) => (entry.id === victim.id ? { ...entry, type: 'ruby' as const, enhancements: ['golden' as const] }
+      : entry.id === heir.id ? { ...entry, type: 'golden' as const } : entry));
+    const marked: GameState = { ...game, bag };
+    const cull = marked.shop!.services.findIndex((offer) => offer.id === 'cull');
+    // The tray opens on the culled stone's first inscription, with no heir; the Gilded stone is chosen for Growth.
+    const forGrowth = chooseCrucible(marked, victim.id, { inscription: 'ruby', to: null }, 'heir', heir.id);
+    expect(forGrowth).toEqual({ inscription: 'ruby', to: heir.id });
+    // Switching to Gilded lets it go, and the job then goes through.
+    const forGilded = chooseCrucible(marked, victim.id, forGrowth, 'type', 'golden');
+    expect(forGilded).toEqual({ inscription: 'golden', to: null });
+    expect(buyService(marked, cull, victim.id, null).ok).toBe(true);
+    // A plain heir can take either, and stays through the switch; pressed again, it is let go.
+    const plainHeir = chooseCrucible(marked, victim.id, { inscription: 'ruby', to: plain.id }, 'type', 'golden');
+    expect(plainHeir).toEqual({ inscription: 'golden', to: plain.id });
+    expect(buyService(marked, cull, victim.id, null, { inscription: 'golden', to: plain.id }).ok).toBe(true);
+    expect(chooseCrucible(marked, victim.id, plainHeir, 'heir', plain.id)).toEqual({ inscription: 'golden', to: null });
   });
 });
 

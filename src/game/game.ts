@@ -1029,6 +1029,24 @@ export function crucibleTargets(state: GameState, culledId: string, inscription:
   return allStones(state).filter((stone) => stone.id !== culledId && !hasEnhancement(stone, inscription)).map((stone) => stone.id);
 }
 
+/**
+ * The Copper Alembic's choice on the cull tray after a press. An inscription pressed becomes the one to
+ * move, and the heir already chosen stays only while it can still take it, so the tray never promises a
+ * transfer `buyService` would refuse. A stone pressed becomes the heir, or, pressed again, lets it go.
+ */
+export function chooseCrucible(
+  state: GameState,
+  culledId: string | null,
+  choice: { inscription: StoneType | null; to: string | null },
+  kind: 'type' | 'heir',
+  value: string,
+): { inscription: StoneType | null; to: string | null } {
+  if (kind === 'heir') return { ...choice, to: choice.to === value ? null : value };
+  const inscription = value as StoneType;
+  const keeps = !!choice.to && !!culledId && crucibleTargets(state, culledId, inscription).includes(choice.to);
+  return { inscription, to: keeps ? choice.to : null };
+}
+
 export function buyService(state: GameState, offerIndex: number, stoneId: string | null, color: Color | null, crucible?: CrucibleTransfer): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.services[offerIndex];

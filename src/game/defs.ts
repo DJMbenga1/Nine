@@ -778,7 +778,7 @@ export function measureTargetExact(round: number, omens: readonly OmenId[] = [])
   return targetExactForRound(round);
 }
 
-/** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions, at most `cap` ($6, plus $1 for each action left, up to $3, in the default balance). */
+/** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions (two when unset), that extra at most `cap` ($6, plus $1 for each action left up to $3, in the default balance). */
 export function clearReward(actionsLeft: number): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
