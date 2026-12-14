@@ -2816,6 +2816,12 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .aff.unstable.closed .tri { animation: none; opacity: 0.5; }
 .aff.unstable.pending .tri { stroke-dasharray: 0.8 0.6; stroke: var(--oxblood); }
 @keyframes unstable-a { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+/* Instability, drawn as an iris: between clicks it twitches back a few degrees, as if wound too tight. Shut or straining, it holds still. */
+.look-new .aff.unstable .iris { animation: iris-tick 2.4s steps(1) infinite; }
+.look-new .aff.unstable.closed .iris, .look-new .aff.unstable.pending .iris { animation: none; }
+@keyframes iris-tick { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .look-new .aff.unstable .iris { animation: none; } }
+:root[data-motion="still"] .aff.unstable .iris { animation: none; }
 .aff-count { font-family: var(--figure); font-weight: 700; font-size: 3.4px; fill: var(--bone); stroke: var(--lacquer); stroke-width: 0.6; paint-order: stroke; text-anchor: middle; }
 /* A Severance: the groove is interrupted and two ash bars stand across it. Never the board's own old crack. */
 .aff.severance .gap { stroke: var(--bone); stroke-width: 1.3; stroke-linecap: butt; }

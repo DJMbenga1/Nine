@@ -1,4 +1,6 @@
 import type { AfflictionKind, OmenId, OrdinaryColor, SealKind } from '../game/types';
+import { LOOK_NEW } from '../look';
+import * as Drawn from './afflictions';
 import { hash, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, hatch, type Rand } from './rough';
 
 /**
@@ -230,6 +232,11 @@ const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   resonant: (r) => `${roughCircle(0, 0, 1.3, r, 0.05, 6)}${roughArc(0, 0, 3, 210, 330, r, 0.05)}${roughArc(0, 0, 3, 30, 150, r, 0.05)}${roughArc(0, 0, 4.6, 220, 320, r, 0.05)}${roughArc(0, 0, 4.6, 40, 140, r, 0.05)}`,
 };
 
+/** A Seal's sign as a bare path, centred on 0 0, the same line `sealGlyph` draws. */
+export function sealShape(kind: SealKind): string {
+  return SEAL_SHAPE[kind](rand(hash(`seal${kind}`)));
+}
+
 export function sealGlyph(kind: SealKind, x: number, y: number, open = false, className = 'seal-glyph'): string {
   const r = rand(hash(`seal${kind}`));
   return `<g class="${className} ${kind}${open ? ' open' : ''}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><path d="${SEAL_SHAPE[kind](r)}"/></g>`;
@@ -274,6 +281,7 @@ function polyPath(points: { x: number; y: number }[]): string {
  * sits outside the stone, so it stays in view while a stone stands on it.
  */
 export function stainedMark(color: OrdinaryColor, x: number, y: number, seed = 1): string {
+  if (LOOK_NEW) return Drawn.stainedMark(color, x, y, seed);
   const r = rand(hash(`glass${color}${seed}`));
   const outer = colorShapePath(color, x, y, 5.6, r);
   const inner = circlePath(x, y, 3.5);
@@ -286,6 +294,7 @@ export function stainedMark(color: OrdinaryColor, x: number, y: number, seed = 1
 
 /** Color Lock: a small enamel padlock on the point's rim, its keyhole in the color's shape, and a thin ring of the color. */
 export function lockMark(color: OrdinaryColor, x: number, y: number, seed = 1): string {
+  if (LOOK_NEW) return Drawn.lockMark(color, x, y, seed);
   const r = rand(hash(`lock${color}${seed}`));
   const lx = x + 4.3;
   const ly = y - 4.3;
@@ -300,6 +309,7 @@ export function lockMark(color: OrdinaryColor, x: number, y: number, seed = 1): 
  * pointer marks the color asked for now; a notch marks the next. It turns one step per action.
  */
 export function alternationMark(x: number, y: number, steps: number, seed = 1): string {
+  if (LOOK_NEW) return Drawn.alternationMark(x, y, steps, seed);
   const r = rand(hash(`alt${seed}`));
   const dx = x + 4.4;
   const dy = y + 4.4;
@@ -329,6 +339,7 @@ export function alternationMark(x: number, y: number, steps: number, seed = 1): 
  * other. The groove stays whole, so it never reads as a Severance.
  */
 export function discordMark(ax: number, ay: number, bx: number, by: number, seed = 1): string {
+  if (LOOK_NEW) return Drawn.discordMark(ax, ay, bx, by, seed);
   const r = rand(hash(`dis${seed}`));
   const mx = (ax + bx) / 2;
   const my = (ay + by) / 2;
@@ -350,7 +361,8 @@ export function discordMark(ax: number, ay: number, bx: number, by: number, seed
   return `<g class="aff discord"><path class="lozenge" d="${lozenge}"/><path class="crescents" d="${crescent(-1)}${crescent(1)}"/></g>`;
 }
 
-export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
+export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; occupied?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
+  if (LOOK_NEW) return drawnMark(kind, x, y, state, seed);
   if (kind === 'stained') return stainedMark(state.color ?? 'red', x, y, seed);
   if (kind === 'locked') return lockMark(state.color ?? 'green', x, y, seed);
   if (kind === 'alternating') return alternationMark(x, y, state.steps ?? 0, seed);
@@ -385,8 +397,27 @@ export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: 
   return '';
 }
 
+/** The new look's marks: each Affliction as a thing done to the board (see afflictions.ts). */
+function drawnMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { cracked?: boolean; closed?: boolean; pending?: boolean; occupied?: boolean; color?: OrdinaryColor; steps?: number }, seed: number): string {
+  switch (kind) {
+    case 'stained': return Drawn.stainedMark(state.color ?? 'red', x, y, seed);
+    case 'locked': return Drawn.lockMark(state.color ?? 'green', x, y, seed);
+    case 'alternating': return Drawn.alternationMark(x, y, state.steps ?? 0, seed);
+    case 'discord': return Drawn.discordMark(x - 5, y, x + 5, y, seed);
+    case 'sealed': return Drawn.sealedMark(x, y, seed);
+    case 'vanished': return Drawn.vanishedMark(x, y, seed);
+    case 'dormant': return Drawn.dormantMark(x, y, seed);
+    case 'binding': return Drawn.bindingMark(x, y, seed);
+    case 'insulated': return Drawn.insulatedMark(x, y, seed);
+    case 'fracture': return Drawn.fractureMark(x, y, state, seed);
+    case 'unstable': return Drawn.unstableMark(x, y, state, seed);
+    default: return '';
+  }
+}
+
 /** A severed connection: the groove interrupted by two ash bars, unlike the Fractured board's old breaks. */
 export function severanceMark(ax: number, ay: number, bx: number, by: number, seed = 1): string {
+  if (LOOK_NEW) return Drawn.severanceMark(ax, ay, bx, by, seed);
   const r = rand(hash(`sev${seed}`));
   const mx = (ax + bx) / 2;
   const my = (ay + by) / 2;

@@ -1,5 +1,7 @@
 import { faceArt, millLines, roman } from './art';
-import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, severanceMark, stainedMark, unknownSign } from './art/omens';
+import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, sealShape, severanceMark, stainedMark, unknownSign } from './art/omens';
+import { sealMark as drawnSeal } from './art/afflictions';
+import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
@@ -72,6 +74,7 @@ export const NO_CHALLENGE: ChallengeModel = {
 /* ───────────── marks on the board ───────────── */
 
 function sealMark(kind: SealKind, x: number, y: number, open: boolean, seed: number): string {
+  if (LOOK_NEW) return drawnSeal(kind, x, y, open, seed, sealShape(kind));
   if (open) {
     // An opened Seal leaves only its outline, small, at the edge of the point.
     return `<g class="aff seal ${kind} open"><g transform="translate(${(x + 3.9).toFixed(2)} ${(y + 3.9).toFixed(2)}) scale(0.42)">${sealGlyph(kind, 0, 0, true)}</g></g>`;
@@ -107,7 +110,7 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
     if (measure.insulated.includes(pos)) parts.push(afflictionMark('insulated', x, y, {}, pos));
     if (measure.fracture.includes(pos)) {
       const cracked = measure.cracked.includes(pos);
-      parts.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied }, pos));
+      parts.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied, occupied }, pos));
     }
     const glass = measure.stained?.find((point) => point.pos === pos);
     if (glass) parts.push(stainedMark(glass.color, x, y, pos));
