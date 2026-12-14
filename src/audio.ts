@@ -18,10 +18,29 @@ let bus: GainNode | null = null;
 let effectsLevel = 1;
 const BUS_GAIN = 0.9;
 
+/** Sound is off: nothing new is played, and what was already under way is hushed with it. */
+let hushed = false;
+
 /** Set the sound effects volume. Music has its own. */
 export function setEffectsVolume(level: number): void {
   effectsLevel = Math.min(1, Math.max(0, level));
-  if (bus && context) bus.gain.setTargetAtTime(BUS_GAIN * effectsLevel, context.currentTime, 0.02);
+  if (bus && context && !hushed) bus.gain.setTargetAtTime(BUS_GAIN * effectsLevel, context.currentTime, 0.02);
+}
+
+/**
+ * Sound turned off or on. Off, the effects already scheduled (a figure, a cadence, the strings' ringing
+ * room) are put away quickly, as the music is, rather than left to play out. On, the bus is back at its
+ * level at once, so the switch's own click is heard.
+ */
+export function setEffectsMuted(on: boolean): void {
+  hushed = on;
+  if (!bus || !context) return;
+  const now = context.currentTime;
+  bus.gain.cancelScheduledValues(now);
+  if (on) {
+    bus.gain.setValueAtTime(bus.gain.value, now);
+    bus.gain.setTargetAtTime(0, now, 0.03);
+  } else bus.gain.setValueAtTime(BUS_GAIN * effectsLevel, now);
 }
 
 /** The shared context, for the music to play through. */
@@ -48,7 +67,7 @@ function audio(): AudioContext | null {
     comp.threshold.value = -16;
     comp.ratio.value = 4;
     bus = context.createGain();
-    bus.gain.value = BUS_GAIN * effectsLevel;
+    bus.gain.value = hushed ? 0 : BUS_GAIN * effectsLevel;
     bus.connect(comp);
     comp.connect(context.destination);
   }
@@ -132,11 +151,12 @@ function warm(ctx: AudioContext): void {
   idle(next);
 }
 
-/** D major, with a raised fourth for a little mischief. Semitones above D5. */
-const SCALE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24];
+/** D major, with a raised fourth for a little mischief. Semitones above D5: one octave, repeated up the comb. */
+const SCALE = [0, 2, 4, 6, 7, 9, 11];
 const D5 = 587.33;
 
-function pitch(step: number, octave = 0): number {
+/** The frequency of a step up the comb from D5, every seventh an octave higher. */
+export function pitch(step: number, octave = 0): number {
   const i = ((step % SCALE.length) + SCALE.length) % SCALE.length;
   const extra = Math.floor(step / SCALE.length);
   return D5 * 2 ** ((SCALE[i] + 12 * (octave + extra)) / 12);
@@ -275,7 +295,18 @@ interface StringBus {
 }
 
 let strings: StringBus | null = null;
+/*
+ * The rendered notes are kept, but not all of them: a long session would hold a hundred megabytes of
+ * strings. The notes heard least lately are let go first, so the Crescendo's opening links, played at
+ * the start of every chain, stay.
+ */
 const plucks = new Map<string, { buffer: AudioBuffer; actual: number }>();
+const PLUCKS_KEPT = 96;
+
+/** How many rendered notes are kept, for the checks. */
+export function keptPlucks(): number {
+  return plucks.size;
+}
 
 function impulse(ctx: AudioContext, seconds: number): AudioBuffer {
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -335,7 +366,12 @@ function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: 
   const actual = fs / (period + 0.5);
   const key = `${period}|${bright.toFixed(2)}|${t60.toFixed(2)}|${variant}`;
   const cached = plucks.get(key);
-  if (cached) return cached;
+  if (cached) {
+    // Heard again: it goes to the back of the queue to be let go.
+    plucks.delete(key);
+    plucks.set(key, cached);
+    return cached;
+  }
 
   const seconds = Math.min(4.5, t60 + 0.25);
   const length = Math.ceil(fs * seconds);
@@ -369,6 +405,10 @@ function pluckBuffer(ctx: AudioContext, frequency: number, bright: number, t60: 
 
   const made = { buffer, actual };
   plucks.set(key, made);
+  for (const old of plucks.keys()) {
+    if (plucks.size <= PLUCKS_KEPT) break;
+    plucks.delete(old);
+  }
   return made;
 }
 
@@ -394,10 +434,17 @@ function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: 
   const { buffer, actual } = pluckBuffer(ctx, frequency, opts.bright ?? 0.6, opts.t60 ?? 2.4);
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.playbackRate.value = frequency / actual;
+  const rate = frequency / actual;
+  source.playbackRate.value = rate;
   const detune = opts.detune ?? 0;
-  source.detune.setValueAtTime(detune, t);
-  if (opts.bend) source.detune.linearRampToValueAtTime(detune + opts.bend, t + 0.7);
+  if (source.detune) {
+    source.detune.setValueAtTime(detune, t);
+    if (opts.bend) source.detune.linearRampToValueAtTime(detune + opts.bend, t + 0.7);
+  } else if (detune || opts.bend) {
+    // An older engine (webkitAudioContext) has no detune on a buffer: the cents go into its rate instead.
+    source.playbackRate.setValueAtTime(rate * 2 ** (detune / 1200), t);
+    if (opts.bend) source.playbackRate.linearRampToValueAtTime(rate * 2 ** ((detune + opts.bend) / 1200), t + 0.7);
+  }
   const amp = ctx.createGain();
   amp.gain.value = (opts.gain ?? 0.3) * (opts.lead ? Math.max(0.8, crowd()) : crowd());
   let node: AudioNode = source;
@@ -419,7 +466,7 @@ function pluckString(ctx: AudioContext, frequency: number, delay: number, opts: 
   node.connect(stringBus(ctx));
   hold(source);
   source.start(t);
-  source.stop(t + buffer.duration / source.playbackRate.value + 0.05);
+  source.stop(t + buffer.duration / rate + 0.05);
 }
 
 /** A natural harmonic: a finger barely touching the string over the fret. A pure chime. */
@@ -491,6 +538,20 @@ function ladderVoice(link: number) {
     bright: Math.min(0.95, 0.55 + step * 0.026),
     t60: Math.max(1.3, 2.9 - step * 0.09),
   };
+}
+
+/**
+ * The notes (MIDI) of a milestone's run up the neck: In tune three, Ringing five, and so on to twelve for
+ * Never yet recorded. The run climbs the ladder and, past its top, carries on up the pentatonic an octave on.
+ */
+export function flourishRun(chain: number): number[] {
+  const index = Math.max(0, milestoneIndex(chain));
+  const length = [3, 5, 7, 9, 10, 12][index] ?? 7;
+  const from = Math.max(1, Math.min(chain, LADDER_TOP + 1) - Math.min(length - 1, 6));
+  return Array.from({ length }, (_, i) => {
+    const octaves = Math.max(0, Math.ceil((from + i - LADDER_TOP - 1) / 5));
+    return D3 + ladderStep(from + i - 5 * octaves) + 12 * octaves;
+  });
 }
 
 function strum(ctx: AudioContext, notes: number[], delay: number, gain: number, down: boolean, spread = 0.016): void {
@@ -661,11 +722,19 @@ export interface Sounds {
 }
 
 export function createSounds(muted: () => boolean): Sounds {
+  /** Whether a sound has already failed: said once in the console, not on every press. */
+  let faulted = false;
   const play = (fn: (ctx: AudioContext) => void) => {
     if (muted()) return;
-    const ctx = audio();
-    if (!ctx) return;
-    fn(ctx);
+    // Sound is presentation only: a sound this browser cannot make is lost, never the action it goes with.
+    try {
+      const ctx = audio();
+      if (!ctx) return;
+      fn(ctx);
+    } catch (error) {
+      if (!faulted) console.warn('A sound could not be made:', error);
+      faulted = true;
+    }
   };
   let phrase = 0;
   /** The last few placements, so the same knock is never heard twice running. */
@@ -1223,14 +1292,12 @@ export function createSounds(muted: () => boolean): Sounds {
         // octaves over the bass; The room is listening swells under the run; Never yet recorded is all
         // of it, with the strings left singing.
         const index = Math.max(0, milestoneIndex(chain));
-        const length = [3, 5, 7, 9, 10, 12][index] ?? 7;
+        const run = flourishRun(chain);
+        const length = run.length;
         const spacing = [0.07, 0.06, 0.05, 0.042, 0.04, 0.036][index] ?? 0.05;
-        const from = Math.max(1, Math.min(chain, LADDER_TOP + 1) - Math.min(length - 1, 6));
-        for (let i = 0; i < length; i++) {
-          const link = Math.min(from + i, LADDER_TOP + 1);
-          const octave = from + i > LADDER_TOP + 1 ? 12 : 0;
-          pluckString(ctx, midi(D3 + ladderStep(link) + octave), 0.18 + i * spacing, { gain: 0.15, bright: 0.85, t60: 1.3, pan: -0.4 + (i / Math.max(1, length - 1)) * 0.8 });
-        }
+        run.forEach((note, i) => {
+          pluckString(ctx, midi(note), 0.18 + i * spacing, { gain: 0.15, bright: 0.85, t60: 1.3, pan: -0.4 + (i / Math.max(1, length - 1)) * 0.8 });
+        });
         const end = 0.18 + length * spacing;
         if (index >= 2) harmonic(ctx, midi(D3 + 36), end, 0.04, 2.4);
         if (index >= 3) pluckString(ctx, midi(CHORDS[0].bass), 0.16, { gain: 0.22, bright: 0.3, t60: 3.2, pan: -0.2 });
