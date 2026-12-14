@@ -580,7 +580,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'last-rites',
     name: 'Last Rites',
     rarity: 'legendary',
-    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Its score and practice are taken back, but not the money, base value or relic bonuses it brought. Inactive during The Hollow.',
+    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Its score and the practice and mastery levels it brought are taken back. The money and base value it brought are not, nor is what relics added to every later direct mill. Inactive during The Hollow.',
   },
   'glass-house': {
     id: 'glass-house',

@@ -110,7 +110,7 @@ describe('Last Rites begins the Measure again, and what the failed try brought s
   });
 
   it('says what is taken back and what is not', () => {
-    expect(RELIC_DEFS['last-rites'].effect).toContain('Its score and practice are taken back, but not the money, base value or relic bonuses it brought.');
+    expect(RELIC_DEFS['last-rites'].effect).toContain('Its score and the practice and mastery levels it brought are taken back. The money and base value it brought are not, nor is what relics added to every later direct mill.');
   });
 
   it('takes back the score but not the purse or a relic\'s growth', () => {
@@ -129,5 +129,22 @@ describe('Last Rites begins the Measure again, and what the failed try brought s
     // And the replay is a fresh Measure: its once-a-Measure memory starts again.
     expect(replayed.state.memory.seen).toEqual([]);
     expect(allStones(replayed.state).length).toBe(allStones(state).length);
+  });
+
+  it('takes back a mastery level a relic gave in the failed try, as it takes back practice', () => {
+    // The Keystone raises Bridge mastery after the Bridge scores: a relic's level, not a relic's growth.
+    const bridge = (...relics: RelicId[]) => ({
+      ...lay(run(...relics), Object.fromEntries([0, 1, 2, 4, 5, 6].map((pos) => [pos, stone({ id: `b${pos}` })]))),
+      actions: 1,
+    });
+    const lost = placeStone(bridge('the-keystone'), 0, 3);
+    expect(lost.score?.mills[0].formation).toBe('bridge');
+    expect(lost.granted).toEqual([{ id: 'bridge', from: 1, to: 2, relic: 'the-keystone' }]);
+    expect(lost.state.phase).toBe('defeat');
+    expect(lost.state.mastery.bridge).toBe(2);
+    const replayed = placeStone(bridge('the-keystone', 'last-rites'), 0, 3);
+    expect(replayed.replayed).toBe(true);
+    expect(replayed.state.mastery.bridge).toBe(1);
+    expect(replayed.state.progress?.granted.bridge ?? 0).toBe(0);
   });
 });
