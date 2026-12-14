@@ -54,6 +54,7 @@ import { ENGRAVED, otherEdition } from './edition';
 import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
+import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -4761,8 +4762,13 @@ function cabinetMarkup(model: Model): string {
       <b>${INSTRUMENT_DEFS[id].name}</b>
     </button>`;
   }).join('');
+  // The engraved edition lays the preparation on its plate V, the running head and the title set apart.
+  const head = ENGRAVED
+    ? '<span class="cabinet-run">Preparation:</span> <span class="cabinet-title">Pick a board and a device.</span>'
+    : '<span>Preparation:</span> Pick a board and a device.';
   return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
-    <h1 class="cabinet-head" id="cabinet-title"><span>Preparation:</span> Pick a board and a device.</h1>
+    ${ENGRAVED ? `<div class="prep-leaf" aria-hidden="true">${egPreparationPlate()}</div>` : ''}
+    <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates">${plates}</div>

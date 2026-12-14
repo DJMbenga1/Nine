@@ -1,0 +1,238 @@
+/*
+ * The engraved edition: the preparation as plate V, laid out on the plate itself. See ./index.css and
+ * ./table-sheet.css, whose measure it shares.
+ *
+ * The prototype never drew the preparation, so its leaf (src/art/engraved/plates/preparation.ts) is
+ * drawn after the four plates it did: a running head over a heavy rule and a fine one, the title, the
+ * bag shut with three stones let out of it, two ruled panels numbered as figures, each with a tray of six
+ * cells in dark felt like the hand's on plate II, a fine rule under each tray, a printer's fist at the
+ * first key and a note in the hand at the foot. The page's own parts lie over the leaf where `PREP` puts
+ * them, in the plate's units (--pu): the running head and the title, a board or a device in each cell,
+ * the note under each tray, and the two keys.
+ *
+ * A window too narrow or too tall for the leaf to be read keeps the cabinet as the page lays it out.
+ */
+@supports (--engraved: 1) {
+  :root.edition-engraved #app:has(.cabinet-screen) { --plate-no: "Pl. V."; }
+
+  /* Off the sheet the leaf is not shown, and the title reads as one line. */
+  :root.edition-engraved .prep-leaf { display: none; }
+  :root.edition-engraved .cabinet-head .cabinet-title { color: inherit; }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    /* The plate carries its own plate mark and number. */
+    :root.edition-engraved body:has(.cabinet-screen)::before { display: none; }
+    :root.edition-engraved #app:has(.cabinet-screen)::after { content: none; }
+
+    /* ───────────── the sheet ───────────── */
+
+    :root.edition-engraved .cabinet-screen { padding: 0; min-height: 100vh; }
+    :root.edition-engraved .cabinet {
+      position: fixed;
+      left: calc(50% - 240 * var(--pu));
+      top: calc(50% - 150 * var(--pu));
+      width: calc(480 * var(--pu));
+      height: calc(300 * var(--pu));
+      display: block;
+      gap: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      animation: none;
+    }
+    :root.edition-engraved .prep-leaf {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    :root.edition-engraved .prep-leaf svg { display: block; width: 100%; height: 100%; }
+
+    /* The running head on the left of the double rule; the title under it, set large. */
+    :root.edition-engraved .cabinet-head {
+      position: static;
+      margin: 0;
+      text-shadow: none;
+    }
+    :root.edition-engraved .cabinet-head .cabinet-run,
+    :root.edition-engraved .cabinet-head .cabinet-title {
+      position: absolute;
+      left: calc(30 * var(--pu));
+      white-space: nowrap;
+      text-align: left;
+      color: var(--print);
+      text-shadow: none;
+    }
+    :root.edition-engraved .cabinet-head .cabinet-run {
+      top: calc(38.38 * var(--pu));
+      font: 400 calc(6 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.6 * var(--pu));
+    }
+    :root.edition-engraved .cabinet-head .cabinet-title {
+      top: calc(68.06 * var(--pu));
+      font: 400 calc(22 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+    }
+
+    /* ───────────── the two panels and their trays ───────────── */
+
+    :root.edition-engraved .cabinet-bay { display: block; }
+    :root.edition-engraved .drawer-col {
+      position: absolute;
+      top: calc(90 * var(--pu));
+      width: calc(204 * var(--pu));
+      height: calc(154 * var(--pu));
+      display: block;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .drawer-col:first-child { left: calc(30 * var(--pu)); }
+    :root.edition-engraved .drawer-col:last-child { left: calc(246 * var(--pu)); }
+
+    /* Six cells, three across and two down, each a board or a device lying in it. */
+    :root.edition-engraved .cabinet .slots {
+      position: absolute;
+      left: calc(11.5 * var(--pu));
+      top: calc(21.5 * var(--pu));
+      width: calc(181 * var(--pu));
+      height: calc(97 * var(--pu));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: calc(2.6 * var(--pu));
+    }
+    :root.edition-engraved .cabinet .slot {
+      position: relative;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      justify-items: center;
+      align-items: center;
+      gap: 0;
+      min-width: 0;
+      padding: calc(2.4 * var(--pu)) calc(1 * var(--pu)) calc(2.6 * var(--pu));
+      border: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--print);
+      transform: none;
+      transition: none;
+      cursor: pointer;
+    }
+    :root.edition-engraved .cabinet .slot .slot-art {
+      width: calc(34 * var(--pu));
+      height: calc(34 * var(--pu));
+      filter: none;
+    }
+    :root.edition-engraved .cabinet .slot b {
+      font: 400 calc(4.6 * var(--pu)) / calc(5.2 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      white-space: nowrap;
+      color: var(--print);
+      text-shadow: none;
+    }
+    /* Pointed at: a fine rule round the cell. Chosen: the cell laid with a clean leaf and ruled twice. */
+    :root.edition-engraved .cabinet .slot:hover,
+    :root.edition-engraved .cabinet .slot:focus-visible {
+      transform: none;
+      outline: none;
+      box-shadow: inset 0 0 0 calc(0.5 * var(--pu)) var(--print);
+    }
+    :root.edition-engraved .cabinet .slot.chosen {
+      background: var(--leaf);
+      box-shadow:
+        inset 0 0 0 calc(1.1 * var(--pu)) var(--print),
+        inset 0 0 0 calc(1.8 * var(--pu)) var(--leaf),
+        inset 0 0 0 calc(2.1 * var(--pu)) var(--print);
+    }
+    :root.edition-engraved .cabinet .slot.chosen b { color: var(--rubric); }
+    /* A board lies on the leaf, chosen or not: no tint under its lines. */
+    :root.edition-engraved .cabinet .slot .board-plate .plate-rule { fill: var(--leaf); }
+
+    /* The note under each tray, under its fine rule: three lines at most, the longest device's rule. */
+    :root.edition-engraved .drawer-notes {
+      position: absolute;
+      left: calc(8 * var(--pu));
+      top: calc(129.5 * var(--pu));
+      width: calc(188 * var(--pu));
+      padding: 0;
+      border: 0;
+    }
+    :root.edition-engraved .drawer-note {
+      font: 400 calc(5.4 * var(--pu)) / calc(7 * var(--pu)) var(--f-gar);
+      text-align: center;
+      color: var(--print);
+      text-shadow: none;
+    }
+    :root.edition-engraved .drawer-note b {
+      margin-right: calc(1.2 * var(--pu));
+      font: 400 calc(5 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .drawer-note.looking { color: var(--print); font-style: italic; }
+
+    /* ───────────── the keys ───────────── */
+
+    :root.edition-engraved .cabinet .menu {
+      position: absolute;
+      left: calc(262 * var(--pu));
+      top: calc(256 * var(--pu));
+      width: calc(188 * var(--pu));
+      height: calc(18 * var(--pu));
+      display: flex;
+      gap: calc(8 * var(--pu));
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .cabinet .menu .key {
+      position: relative;
+      flex: 0 0 calc(90 * var(--pu));
+      width: calc(90 * var(--pu));
+      height: calc(18 * var(--pu));
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(6 * var(--pu)) / calc(18.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .cabinet .menu .key.gilt,
+    :root.edition-engraved .cabinet .menu .key:hover,
+    :root.edition-engraved .cabinet .menu .key:focus-visible { border-image-source: var(--eg-slip-lit); }
+    :root.edition-engraved .cabinet .menu .key:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .cabinet .menu .key::before,
+    :root.edition-engraved .cabinet .menu .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .cabinet .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .cabinet .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .cabinet .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+  }
+}

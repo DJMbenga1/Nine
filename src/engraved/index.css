@@ -14,6 +14,7 @@
  *   workshop-sheet  his own room laid out on the prototype's plate III, for a window wide enough to read it
  *   book       pages: the Omens, the Codex, the opening, Settings, the records of a Measure and an Attempt
  *   omen-sheet  an Omen announced, as the prototype's plate IV: its plate tipped into a book under tissue
+ *   preparation-sheet  the preparation, as plate V, drawn after the four for the screen they never drew
  *   overlays   what opens over the table: the bag, the ledger, the case, the discard, inspection, notices,
  *              the preparation, the pause
  */
@@ -26,4 +27,5 @@
 @import './workshop-sheet.css';
 @import './book.css';
 @import './omen-sheet.css';
+@import './preparation-sheet.css';
 @import './overlays.css';
