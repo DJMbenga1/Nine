@@ -503,6 +503,9 @@ export const BASE_VALUE = 10;
 /** Base value The Lapidary adds to a stone each time you buy it an inscription. */
 export const LAPIDARY_GROWTH = 15;
 
+/** Base value Whetstone adds to each new stone in the Workshop's case. */
+export const WHETSTONE_GROWTH = 8;
+
 export interface EngravingDef {
   id: EngravingId;
   name: string;
@@ -551,7 +554,7 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
   seed: {
     id: 'seed',
     name: 'Seed',
-    effect: 'The first mill formed through this point gives the stone on this point +15 base value.',
+    effect: 'The first mill formed through this point while a stone stands on it gives that stone +15 base value. A ghost or a reflection is not a stone.',
     short: '+15 base',
   },
   current: {
@@ -700,7 +703,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'looking-glass': {
     id: 'looking-glass',
     name: 'Looking Glass',
-    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here.',
+    effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed or closed, it shows nothing.',
     price: 6,
   },
 };
@@ -775,7 +778,7 @@ export function measureTargetExact(round: number, omens: readonly OmenId[] = [])
   return targetExactForRound(round);
 }
 
-/** The reward for completing a Measure: $7, plus $1 for every two unused actions, capped at $3 (in the default balance). */
+/** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions (two when unset), that extra at most `cap` ($6, plus $1 for each action left up to $3, in the default balance). */
 export function clearReward(actionsLeft: number): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));

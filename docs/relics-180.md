@@ -125,7 +125,7 @@ The scripted practitioners in `scripts/balance/bots.ts` now use most of the new 
 - They buy an action with The Silver Purse on the last action while short of the target.
 - They close a Measure The Unclosed Door holds open once three actions remain, the most the clear reward pays for.
 
-The Retort, The Living Board's choice (which defaults to the first standing mill) and The Wandering Sigil are left to people, because the habits would only guess.
+The Retort, The Living Board's choice (which defaults to the standing mill that last scored most) and The Wandering Sigil are left to people, because the habits would only guess.
 
 ## Names
 

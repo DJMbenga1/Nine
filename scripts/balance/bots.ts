@@ -12,7 +12,7 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, PRICES, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   actionPrice,
   activeRelics,
@@ -652,7 +652,7 @@ export function purchases(state: GameState): Purchase[] {
     const pool = stones.filter((stone) => !hasEnhancement(stone, offer.type) && stone.color !== 'prismatic');
     const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
     if (!target) return;
-    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: PRICES.stone, buy: (s) => buyStone(s, index, target.id) });
+    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, target.id) });
   });
   shop.stock.forEach((offer, index) => {
     if (offer.sold) return;

@@ -62,7 +62,7 @@ import { pointsOf, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
@@ -946,6 +946,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
+  const pressTold = swallowToldPress(root);
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null) ?? null;
   const hideTip = () => {
     tip.hidden = true;
@@ -1001,6 +1002,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
       showTip(press.host, press.x, press.y - 60);
       tipBy = 'touch';
+      pressTold();
       press = null;
     }, 420);
   });
@@ -1091,7 +1093,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       let any = false;
       page.querySelectorAll<HTMLElement>('.c-entry, .tradition, .codex-page > p').forEach((unit) => {
         const hit = query.length > 0 && (unit.textContent ?? '').toLowerCase().includes(query);
-        unit.classList.toggle('hit', hit);
+        unit.classList.toggle('found', hit);
         if (hit) {
           any = true;
           found += 1;
@@ -2377,10 +2379,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.innerHTML = Array.from({ length: total }, (_, i) => `<i class="peg" style="--i:${i}">${peg(i)}</i>`).join('');
     }
     host.querySelectorAll<HTMLElement>('.peg').forEach((node, i) => {
-      const spent = playing ? i >= next.actions : false;
-      if (spent && !node.classList.contains('spent')) restart(node, 'pull');
-      node.classList.toggle('spent', spent);
-      node.classList.toggle('last', playing && next.actions <= 3 && i < next.actions);
+      settlePeg(node, playing ? i >= next.actions : false, playing && next.actions <= 3 && i < next.actions);
     });
     const cogEl = root.querySelector('#cog') as HTMLElement | null;
     if (cogEl) cogEl.style.setProperty('--turn', `${Math.max(0, total - next.actions) * (360 / 14)}deg`);
@@ -2412,7 +2411,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       starter.hidden = !opening;
       starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${id === opening ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</span>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -2442,7 +2441,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const mark = next.relicMarks[id];
         chip.querySelector('.medal-mark')?.remove();
         if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
-        chip.setAttribute('aria-label', `${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${mark ? `. ${mark.note}` : ''}`);
+        chip.setAttribute('aria-label', medalLabel(id, id === next.startingRelic, mark?.note));
       });
     }
   }
@@ -2481,12 +2480,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (tray) fitTray(tray);
   });
 
-  /** The relic tray hangs below the board; on a short window it rises over the board's foot instead of leaving the screen. */
+  /**
+   * The relic tray hangs below the board; on a short window it rises over the board's foot instead of
+   * leaving the screen, but never over a point (trayFit). What still does not fit scrolls within the
+   * tray, unless the table scrolls with the page (a narrow window), where the page brings the rest into view.
+   */
   function fitTray(host: HTMLElement) {
     host.style.removeProperty('--tray-lift');
+    host.classList.remove('cramped');
     if (host.hidden) return;
-    const overflow = host.getBoundingClientRect().bottom - (window.innerHeight - 8);
-    if (overflow > 0) host.style.setProperty('--tray-lift', `${Math.ceil(overflow)}px`);
+    const box = host.getBoundingClientRect();
+    let foot = -Infinity;
+    root.querySelectorAll<HTMLElement>('.face > .seats > .seat').forEach((seat) => {
+      foot = Math.max(foot, seat.getBoundingClientRect().bottom);
+    });
+    const { lift, room } = trayFit(box.top, box.bottom, window.innerHeight - 8, foot + 4);
+    if (lift > 0) host.style.setProperty('--tray-lift', `${lift}px`);
+    const world = root.querySelector('#world') as HTMLElement | null;
+    if (room != null && world && getComputedStyle(world).overflowY === 'hidden') {
+      host.style.setProperty('--tray-room', `${room}px`);
+      host.classList.add('cramped');
+    }
   }
 
   function updateLines(next: Model) {
@@ -3542,6 +3556,68 @@ function restart(el: Element, className: string) {
   el.classList.remove(className);
   void (el as HTMLElement).offsetWidth;
   el.classList.add(className);
+}
+
+/**
+ * How far the relic tray rises (from its top and bottom as it hangs, the window's floor and the foot of
+ * the board's lowest point): by as much as it would leave the window, but never over a point, where it
+ * would take the clicks meant for the board. When that is not enough, `room` is the height it has left
+ * beneath the points, to scroll in.
+ */
+export function trayFit(top: number, bottom: number, floor: number, foot: number): { lift: number; room: number | null } {
+  const overflow = bottom - floor;
+  if (overflow <= 0) return { lift: 0, room: null };
+  const lift = Math.ceil(Math.max(0, Math.min(overflow, top - foot)));
+  return { lift, room: overflow - lift > 2 ? Math.floor(floor - (top - lift)) : null };
+}
+
+/**
+ * What a medallion on the rack is called. The starting relic says so whatever progress it reads out:
+ * on a short window the rack's label for it folds away, and this is then the rack's only word for it.
+ */
+export function medalLabel(id: RelicId, starting: boolean, note?: string): string {
+  return `${starting ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
+}
+
+/**
+ * One peg of the pegboard. A peg is pulled once, when its action is spent, and stays out; a peg
+ * that is not spent (a new Measure, the Workshop, an action given back) is back in its hole, so its
+ * pull is dropped with it: the pull holds the pin out of sight for as long as it stays.
+ */
+export function settlePeg(node: Element, spent: boolean, last: boolean) {
+  if (!spent) node.classList.remove('pull');
+  else if (!node.classList.contains('spent')) restart(node, 'pull');
+  node.classList.toggle('spent', spent);
+  node.classList.toggle('last', last);
+}
+
+/**
+ * A long press that has shown its tip has had its say: the click its release brings is not an
+ * order, so reading the Discard key's forecast never discards and reading a point never plays to it.
+ * The next press or key clears the mark, so a browser that ate that click itself leaves no dead tap
+ * behind. Returns what marks a press as told.
+ */
+export function swallowToldPress(root: EventTarget): () => void {
+  let told = false;
+  root.addEventListener('pointerdown', (event) => {
+    if ((event as PointerEvent).isPrimary) told = false;
+  }, true);
+  root.addEventListener('keydown', () => {
+    told = false;
+  }, true);
+  root.addEventListener('click', (event) => {
+    if (!told) return;
+    told = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  // Nor does the hold raise the browser's own menu over the tip.
+  root.addEventListener('contextmenu', (event) => {
+    if (told) event.preventDefault();
+  });
+  return () => {
+    told = true;
+  };
 }
 
 function readNumber(selector: string): number {
@@ -4718,7 +4794,7 @@ function reckoningMarkup(record: Reckoned): string {
  */
 const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times', 7: 'seven times', 8: 'eight times', 9: 'nine times' };
 
-function keptMarkup(record: RecordModel, boardName: string): string {
+export function keptMarkup(record: RecordModel, boardName: string): string {
   const kept = record.measure;
   const n = roman(kept.round);
   const onward = record.onward === 'victory' ? 'To the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
@@ -4747,8 +4823,9 @@ function keptMarkup(record: RecordModel, boardName: string): string {
   const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
     .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
   const chalice = kept.chalice ?? 0;
-  const earned = kept.reward + kept.omenMoney + chalice;
-  const parts = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0) + (chalice > 0 ? 1 : 0);
+  const interest = kept.interest ?? 0;
+  const earned = kept.reward + kept.omenMoney + chalice + interest;
+  const parts = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0) + (chalice > 0 ? 1 : 0) + (interest > 0 ? 1 : 0);
   const relics = kept.omenRelics === 1 ? 'one more relic' : `${kept.omenRelics} more relics`;
   return `<div class="kept-sheet page" role="dialog" aria-labelledby="kept-title">
     <div class="kept-body">
@@ -4768,6 +4845,7 @@ function keptMarkup(record: RecordModel, boardName: string): string {
         <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
         ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
         ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
+        ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
         ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
         ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
         <li class="now" style="--i:4"><span>In the purse now</span><b>$${record.purse}</b></li>
@@ -5045,10 +5123,14 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const innate = intrinsicOf(item.stone);
     const def = INTRINSIC_DEFS[innate];
     const color = item.stone.color;
+    // What the stone is worth once bought, as buyStock reckons it: Whetstone's edge, then The Inheritance.
+    const whet = model.relics.includes('whetstone') ? WHETSTONE_GROWTH : 0;
+    const inherited = inheritance(model);
+    const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + inheritance(model)}${inheritance(model) ? ` (${item.stone.baseValue} and ${inheritance(model)} from ${RELIC_DEFS['the-inheritance'].name})` : ''}. ${def.ability}`,
+      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
       kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };
@@ -5058,11 +5140,12 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     if (!item) return null;
     const def = STONE_DEFS[item.type];
     const noneLeft = model.stones.every((stone) => hasEnhancement(stone, item.type));
+    const price = inscriptionPrice(item.type);
     return {
       kind, offer, name: def.name, rarity: null,
       art: punchDie(item.type, offer),
       rule: def.ability,
-      price: PRICES.stone, sold: item.sold, why: noneLeft ? 'all cut' : short(PRICES.stone), verb: 'Choose a stone', placard: 'cut into a stone',
+      price, sold: item.sold, why: noneLeft ? 'all cut' : short(price), verb: 'Choose a stone', placard: 'cut into a stone',
       kin: kinOf(model, [def.name]),
     };
   }
@@ -5471,7 +5554,7 @@ function roomExtras(model: Model): string {
 }
 
 /** The panel under the stand for one pick, drawn again on its own when another ware is picked out. */
-function detailFor(model: Model, pick: WarePick | null): string {
+export function detailFor(model: Model, pick: WarePick | null): string {
   const shop = model.shop;
   const facts = shop && pick ? wareFacts(model, pick.kind, pick.offer) : null;
   return wareDetail(model, facts, model.round * 97 + (shop?.visit?.restocks ?? 0) * 31);
@@ -5516,7 +5599,7 @@ function denMarkup(theme: WorkshopTheme): string {
   </section>`;
 }
 
-function stonePickMarkup(model: Model): string {
+export function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)}>
     ${stoneSvg(stone)}
@@ -5525,7 +5608,7 @@ function stonePickMarkup(model: Model): string {
   return `<div class="tray" data-act="sheet">
     <header class="tray-head">
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
-      <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${PRICES.stone}</p>
+      <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${offer ? inscriptionPrice(offer.type) : PRICES.stone}</p>
       <h2 class="hand-title">Which stone takes the cut?</h2>
       <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
     </header>
@@ -5652,7 +5735,7 @@ function bagCullKey(model: Model): string {
 }
 
 /** The workshop: choose the stone (and the color, for dye and carve), then pay for the job. */
-function servicePickMarkup(model: Model): string {
+export function servicePickMarkup(model: Model): string {
   const picking = model.picking?.kind === 'service' ? model.picking : null;
   const offer = picking ? model.shop?.services[picking.offer] : null;
   if (!picking || !offer) return '';
@@ -5679,6 +5762,8 @@ function servicePickMarkup(model: Model): string {
   const heirs = kept.length && crucible?.inscription
     ? model.stones.filter((stone) => stone.id !== chosen?.id && !hasEnhancement(stone, crucible.inscription as StoneType))
     : [];
+  // The transfer is promised only to a stone that can still take it.
+  const heir = heirs.find((stone) => stone.id === crucible?.to) ?? null;
   const crucibleMarkup = kept.length
     ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
         <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
@@ -5697,7 +5782,7 @@ function servicePickMarkup(model: Model): string {
     ${offer.id === 'cull' ? `<p class="pile-label">In your bag <b>${model.stones.length}</b> <small>· never fewer than ${MIN_BAG}</small></p>` : ''}
     ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
     ${crucibleMarkup}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && crucible.to && kept.length ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(model.stones.find((stone) => stone.id === crucible.to) as Stone)}.` : ''}</p>
+    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && heir ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(heir)}.` : ''}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
       ${keyButton('cancel-pick', 'Not today')}

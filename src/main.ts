@@ -19,7 +19,7 @@ import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type Boar
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
-import { simultaneousName } from './game/scoring';
+import { actionFormationName } from './game/scoring';
 import {
   targetReached,
   allStones,
@@ -30,6 +30,7 @@ import {
   buyStock,
   buyStone,
   challengeFor,
+  chooseCrucible,
   closedNow,
   continueEndless,
   createRun,
@@ -578,13 +579,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     else if (playing()) relicKey(game, relic, arg);
   },
   crucible(kind, value) {
+    const game = session.game;
     const picking = session.picking;
-    if (picking?.kind !== 'service') return;
-    const crucible = picking.crucible ?? { inscription: null, to: null };
-    session.picking = {
-      ...picking,
-      crucible: kind === 'type' ? { inscription: value as StoneType, to: crucible.to } : { ...crucible, to: crucible.to === value ? null : value },
-    };
+    if (!game || picking?.kind !== 'service') return;
+    // Another inscription keeps the heir only while the heir still lacks it.
+    session.picking = { ...picking, crucible: chooseCrucible(game, picking.stoneId, picking.crucible ?? { inscription: null, to: null }, kind, value) };
     paint();
   },
   endRound() {
@@ -3247,7 +3246,7 @@ function forecastLabel(score: ActionScore, game: GameState): string {
   const named = new Set<string>();
   const names: string[] = [];
   for (const mill of score.mills) {
-    const name = mill.formation === 'double' ? simultaneousName(score.mills.length) : FORMATION_DEFS[mill.formation].name;
+    const name = actionFormationName(score.mills, mill.formation);
     if (named.has(name)) continue;
     named.add(name);
     const bonus = mill.flats.find((flat) => flat.label === name)?.amount ?? 0;

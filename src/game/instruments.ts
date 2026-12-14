@@ -48,7 +48,7 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'prism',
     name: 'The Prism',
     blurb: 'Color is merely a possibility.',
-    ability: 'Each direct mill makes one random stone in your hand wild until that stone is placed or the Measure ends.',
+    ability: 'Each direct mill makes one random stone in your hand wild until that stone is placed or discarded, or the Measure ends.',
   },
   reckoner: {
     id: 'reckoner',

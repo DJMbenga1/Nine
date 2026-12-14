@@ -617,7 +617,7 @@ export interface RoundMemory {
   charted?: number;
   /** Actions bought with The Silver Purse this Measure. */
   bought?: number;
-  /** Each line's last direct score this Measure, exact: The Broken Circle reads it. */
+  /** Each line's last direct score this Measure, exact: The Broken Circle and The Living Board read it. */
   lastDirect?: string[];
   /** Lines The Broken Circle has already paid for this Measure. */
   dismantled?: number[];
@@ -627,7 +627,10 @@ export interface RoundMemory {
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
   transmute?: TransmuteOffer[];
-  /** Stones The Great Work changed this Measure, with the color each returns to. */
+  /**
+   * Stones The Great Work changed this Measure, with the color each returns to. A stone given a new
+   * color for good since (turned prismatic, or dyed by The Painter) is dropped, and keeps that color.
+   */
   transmuted?: { id: string; color: Color }[];
   /** Moonstone: the charges each Moonstone has gathered this Measure, by stone id. At most 2 each. */
   moon?: Record<string, number>;
@@ -1219,7 +1222,7 @@ export interface ActionScore {
   aftershockExact?: string;
   /** Instrument contribution that is not folded into a mill total. */
   instrument: InstrumentPulse;
-  /** Ember, and mirrors that copied Ember, that actually leave the board. */
+  /** Stones that actually leave the board: Embers that burned out (`burnt`), and stones absorbed or shattered. */
   removed: string[];
   /** Destruction prevented by Sanctuary. The stone stays, and The Rekindling is not spent. */
   spared: string[];
@@ -1246,6 +1249,8 @@ export interface ActionScore {
   absorbed?: string[];
   /** Stones an Unstable stone's shattering took off the board, itself included. */
   shattered?: string[];
+  /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
+  burnt?: string[];
 }
 
 export interface Snapshot {

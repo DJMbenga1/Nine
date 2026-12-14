@@ -614,7 +614,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (query.relics.includes('corner-shop')) {
     for (const mill of mills) {
       const points = geometry.mills[mill.millId].map(pos => geometry.points[pos]);
-      if (!mill.reformed && points.every(p => p.ring === points[0].ring && p.ring >= 0)) {
+      // A crooked line bent round a corner lies on one ring, but along no side of it.
+      if (!mill.reformed && !mill.crooked && points.every(p => p.ring === points[0].ring && p.ring >= 0)) {
         pay('corner-shop', points.filter(p => p.slot % 2 === 0).length);
       }
     }
@@ -695,9 +696,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt);
-  // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its own.
+  // The Embers that burned out and are gone: those The Furnace and Bellows answer.
+  const burntOut = split.ashes.filter((id) => burnt.has(id));
+  // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its
+  // own, and an Ember The Rekindling sends back to the hand was never taken in.
   for (const entry of eaten) {
-    const gone = entry.ids.filter((id) => !split.spared.includes(id));
+    const gone = entry.ids.filter((id) => !split.spared.includes(id) && !split.returned.includes(id));
     const total = gone.reduce((sum, id) => sum + (query.board.find((stone) => stone?.id === id)?.baseValue ?? 0), 0);
     const gain = Math.floor(total / 2);
     if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
@@ -723,7 +727,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
   if (hasRelic(query.relics, 'furnace')) {
-    for (const id of split.ashes) {
+    for (const id of burntOut) {
       const ember = query.board.find(stone => stone?.id === id);
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
       const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
@@ -758,13 +762,15 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (ashen && !query.ashen) aftermath.ashen = true;
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
-  if (hasRelic(query.relics, 'the-broken-circle')) {
-    if (mills.length) {
-      const last = [...(query.lastDirect ?? [])];
-      for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
-      aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
-    }
-    if (dismantled.length) aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
+  // Each line's last direct score: The Broken Circle pays half of it, and The Living Board offers the
+  // strongest standing mill first by it.
+  if ((hasRelic(query.relics, 'the-broken-circle') || hasRelic(query.relics, 'the-living-board')) && mills.length) {
+    const last = [...(query.lastDirect ?? [])];
+    for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
+    aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
+  }
+  if (hasRelic(query.relics, 'the-broken-circle') && dismantled.length) {
+    aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
   }
   if (hasRelic(query.relics, 'the-palimpsest') && mills.some((mill) => isOrdinaryColor(mill.color))) {
     const record = (query.lineColors ?? []).map((colors) => [...(colors ?? [])]);
@@ -803,6 +809,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(held.length ? { held } : {}),
     ...(absorbed.length ? { absorbed } : {}),
     ...(shattered.length ? { shattered } : {}),
+    ...(burntOut.length ? { burnt: burntOut } : {}),
   };
 }
 
@@ -973,7 +980,8 @@ function auspiceBoons(query: ScoreQuery, eligible: readonly number[], geometry: 
         boon.money = AUSPICE_VALUES.purse;
         break;
       case 'seed':
-        if (!stone) continue;
+        // A ghost or a reflection is no stone to grow: the Seed waits for a real one.
+        if (!stone || stone.spectral) continue;
         boon.growth = AUSPICE_VALUES.seed;
         boon.stoneId = stone.id;
         break;
@@ -1123,6 +1131,14 @@ export function simultaneousShout(count: number): string {
 function formationName(id: DirectFormation, count = 2): string {
   if (id === 'double') return simultaneousName(count);
   return FORMATION_DEFS[id].name;
+}
+
+/**
+ * A mill's formation as its action names it, and as its bonus is labelled: a Double or Triple Mill is
+ * named for the straight mills formed together, and a crooked one beside them is not one of them.
+ */
+export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation'>[], id: DirectFormation): string {
+  return formationName(id, mills.filter((mill) => mill.formation === 'double').length);
 }
 
 /**
@@ -1312,7 +1328,8 @@ function boardAchievements(
     const place = order.length + 2;
     order.push(ring);
     const points = crowned ? base * place : base;
-    if (crowned) relics.add('crown-of-rings');
+    // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
+    if (crowned && points !== base) relics.add('crown-of-rings');
     awards.push(award('perfect-ring', points, { ring }));
   }
   return awards;
@@ -2000,7 +2017,8 @@ function flatBonuses(
       case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => query.board[pos]).length; break;
       case 'low-tide': if (formed.length === 2) amount = 35; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
-      case 'yardstick': amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
+      // It grows with mastery, so The Great Forgetting silences it.
+      case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
       case 'counterweight': {
         const values = collection.map(stone => stone.baseValue);
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
@@ -2023,7 +2041,8 @@ function flatBonuses(
     const amount = swapPartner(query) ? 60 : stones.some(s => intrinsicOf(s) === 'trickster') ? 30 : 0;
     if (amount) flats.push({ label: RELIC_DEFS['sleight-of-hand'].name, amount, relic: 'sleight-of-hand' });
   }
-  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral)) {
+  // A Looking Glass's reflection is spectral too, but it is no Phantom's ghost.
+  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral && !stone.reflection)) {
     flats.push({ label: RELIC_DEFS['spirit-lantern'].name, amount: 80, relic: 'spirit-lantern' });
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: RELIC_DEFS['traveler'].name, amount: 30, relic: 'traveler' });
