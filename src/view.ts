@@ -508,8 +508,11 @@ export interface View {
   touchLines(ids: number[]): void;
   /** Lines just brought within one stone of a mill. */
   forming(ids: number[]): void;
-  /** The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle. */
-  invert(): Promise<void>;
+  /**
+   * The Smaragdine Tablet: the stones lift, turn half a circle about the center, and settle, over `ms`.
+   * `done` resolves once they have settled; `finish` sets them down at once.
+   */
+  invert(ms: number): { done: Promise<void>; finish(): void };
   /**
    * A formation's own figure on the grooves as it scores: `lines` carry it, `from` are the lines it
    * draws on (the mills a Bridge joins, the line an Exchange left, the mills a Linked Mill touches).
@@ -3516,26 +3519,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * starts turned half a circle, so it shows them where they stood, lifts, turns back, and settles.
    * The turn is exact: each point's opposite is the point half a circle round the center.
    */
-  function invert(): Promise<void> {
+  function invert(ms: number): { done: Promise<void>; finish(): void } {
     inverting = true;
-    return new Promise((done) => {
+    let turn: Animation | null = null;
+    let cut = false;
+    const done = new Promise<void>((settled) => {
       requestAnimationFrame(() => {
         inverting = false;
         const layer = root.querySelector('.pieces') as HTMLElement | null;
-        if (!layer || prefersStill()) {
-          done();
+        if (!layer || cut || ms <= 0 || prefersStill()) {
+          settled();
           return;
         }
         layer.style.transformOrigin = '50% 50%';
-        const turn = layer.animate([
+        turn = layer.animate([
           { rotate: '180deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
           { rotate: '170deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.18 },
           { rotate: '10deg', scale: '1.07', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.35))', offset: 0.82 },
           { rotate: '0deg', scale: '1', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        ], { duration: 1150, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
-        turn.finished.then(() => done(), () => done());
+        ], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        turn.finished.then(() => settled(), () => settled());
       });
     });
+    // Hurried, or the Attempt left: the stones are set down where they belong, mid-turn or before it begins.
+    const finish = () => {
+      cut = true;
+      turn?.finish();
+    };
+    return { done, finish };
   }
 
   /** One frame of the score rolling up: only the figures and the needle move. */

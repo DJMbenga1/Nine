@@ -47,9 +47,9 @@ import {
   measureOf,
   moveStone,
   moveBlock,
-  glides,
   moveEntryBlock,
   moveTargets,
+  moveReach,
   placeStone,
   placeBlock,
   placementTargets,
@@ -95,7 +95,7 @@ import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TrayS
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, Rarity, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
-import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, isSevered, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { ruleContext } from './omens';
@@ -360,7 +360,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.choice = { ...session.choice, instrument: id };
     paint();
   },
-  beginRun() { startRun(); },
+  beginRun() {
+    startRun();
+    // Taken once the bag is drawn open, so a slow first paint does not use up the time the guard allows.
+    revealOpenedAt = performance.now();
+  },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
   settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
   beginStudies() {
@@ -591,6 +595,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!game || session.animating) return;
     const next = endRound(game);
     if (next === game) return;
+    // Ended by its key rather than by an action: the selection and any relic mode are set down here.
+    clearSelection();
     session.ledgerOpen = false;
     session.shownScore = next.scoreExact || String(next.score);
     session.game = next;
@@ -741,6 +747,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const [kind, raw] = token.split(':');
     const index = Number(raw);
     if (!Number.isInteger(index)) return;
+    // A carried stone is dropped as an ordinary placement or move: any relic mode is set aside, as a press would.
+    session.relicMode = null;
     session.selectedHand = kind === 'hand' ? index : null;
     session.selectedPos = kind === 'board' ? index : null;
     sound.lift(kind === 'board');
@@ -872,6 +880,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
         return;
       }
       session.inspect = null;
+      // Nothing chosen in the Workshop or at the last table is carried to the new Measure: no stone, no relic
+      // mode, no half-made move of The Wandering Sigil.
+      clearSelection();
+      session.sigilOpen = false;
+      session.sigilFrom = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       later(() => { session.freshMark = null; }, 4000);
       session.game = leaveShop(game);
@@ -964,6 +977,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   advanceReveal() {
+    // The bag opens under the press that opened it: the rest of a double or triple click is not a press on it.
+    if (performance.now() - revealOpenedAt < 400) return;
     advanceReveal();
   },
   dismissOmen() {
@@ -1060,6 +1075,9 @@ function closeSheets() {
   session.ledgerOpen = false;
   session.caseOpen = false;
   session.sheetOpen = false;
+  // The Wandering Sigil's map is folded too: out of sight, it would only take the next Escape.
+  session.sigilOpen = false;
+  session.sigilFrom = null;
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1190,6 +1208,8 @@ function endAttempt() {
   session.bagOpen = session.ledgerOpen = session.sheetOpen = session.caseOpen = false;
   session.inspect = null;
   session.inspected.clear();
+  session.sigilOpen = false;
+  session.sigilFrom = null;
   session.omenRead = '';
   session.record = null;
   session.backLine = null;
@@ -1273,6 +1293,8 @@ if (wantsPrelude(motionStill(), location.search)) {
 }
 
 let revealSerial = 0;
+/** When the bag was last opened, so the clicks that follow the one that opened it are not taken for presses on it. */
+let revealOpenedAt = -Infinity;
 const revealTimers: number[] = [];
 
 function clearRevealTimers(): void {
@@ -1406,6 +1428,7 @@ const CRESCENDO_HOLDS = new URLSearchParams(location.search).get('crescendo') !=
 
 async function playAction(result: ActionResult) {
   if (!result.ok || !result.snapshot || !result.motion) return;
+  const owner = attempt;
   const prior = session.game;
   session.game = result.state;
   session.animating = true;
@@ -1443,9 +1466,10 @@ async function playAction(result: ActionResult) {
   if (drawn) later(() => sound.draw(drawn), 150);
   if (kind === 'invert') {
     // The Smaragdine Tablet: the stones lift, turn half a circle and settle before anything scores.
-    const turning = view.invert();
+    // The turn is a hold like any stone's settling: the tempo shortens it, and a hurry sets the stones down.
+    const turning = view.invert(Math.round(1150 * holdScale()));
     paint();
-    await turning;
+    await outlast(turning.done, turning.finish);
     view.jolt(0.6);
   } else {
     paint();
@@ -1551,6 +1575,8 @@ async function playAction(result: ActionResult) {
     await holdVerdict(level);
   }
 
+  // An Attempt left while the action played out keeps nothing of it: no reckoning, no table brought back.
+  if (owner !== attempt) throw cancelled;
   if (score && beats.length > 0 && (score.mills.length > 0 || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix)) {
     session.reckoning = {
       beats,
@@ -2986,21 +3012,25 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
 function relicPiece(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
   if (!mode) return false;
+  // A stone the mode cannot use sets the mode aside, like any other mode below.
   if (mode.kind === 'retort') {
-    if (!retortTargets(game).includes(pos)) return false;
     session.relicMode = null;
+    if (!retortTargets(game).includes(pos)) return false;
     void resolve(retortStone(game, pos));
     return true;
   }
   if (mode.kind === 'lodestone' && session.selectedHand != null) {
-    if (!exchangeTargets(game, session.selectedHand).includes(pos)) return false;
     session.relicMode = null;
+    if (!exchangeTargets(game, session.selectedHand).includes(pos)) return false;
     void resolve(exchangeStone(game, session.selectedHand, pos));
     return true;
   }
   if (mode.kind === 'procession') {
     const leads = new Set(processionSteps(game).map((step) => step.lead));
-    if (!leads.has(pos)) return false;
+    if (!leads.has(pos)) {
+      session.relicMode = null;
+      return false;
+    }
     session.relicMode = { kind: 'procession', lead: mode.lead === pos ? null : pos };
     session.selectedPos = null;
     paint();
@@ -3108,9 +3138,8 @@ function blockedTargets(game: GameState | null, playingNow: boolean): { pos: num
     }
   } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
     const from = session.selectedPos;
-    const closed = closedNow(game);
-    const near = boardOf(game.boardId).neighbors[from].filter((pos) => !game.board[pos] && !closed.has(pos) && !isSevered(measureOf(game), from, pos));
-    for (const pos of [...near, ...glides(game, from).filter((pos) => !near.includes(pos))]) {
+    // The stone's whole reach, as the rules read it: neighbors, a Trickster's swaps, glides, a Wormhole, a passage.
+    for (const pos of moveReach(game, from)) {
       const block = moveEntryBlock(game, from, pos);
       if (block) out.push({ pos, text: block.text });
     }
@@ -3129,9 +3158,8 @@ function entryNoteOf(blocked: readonly { pos: number; text: string }[]): { pos: 
 
 /** A click or drop on a point a color rule refuses: say why beside it, for a moment. */
 function noteRefusal(game: GameState, pos: number) {
-  const block = session.selectedHand != null
-    ? placeBlock(game, session.selectedHand, pos)
-    : session.selectedPos != null ? moveEntryBlock(game, session.selectedPos, pos) : null;
+  // Only a point the stone could reach but for the rule: the knock and the note always come together.
+  const block = blockedTargets(game, true).find((entry) => entry.pos === pos);
   if (!block) return;
   const until = performance.now() + 1800;
   session.entryNote = { pos, text: block.text, until };
@@ -3688,8 +3716,32 @@ function pace(ms: number): Promise<void> {
 
 /** A hold that is not a beat: the stone settling, the Measure's last word. Shortened, never removed. */
 function hold(ms: number): Promise<void> {
-  const scale = session.hurry ? 0.25 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
-  return sleep(Math.round(ms * scale));
+  return sleep(Math.round(ms * holdScale()));
+}
+
+/** How much of a hold the tempo keeps: all of it Measured, less Brisk, least Immediate or hurried. */
+function holdScale(): number {
+  return session.hurry ? 0.25 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
+}
+
+/**
+ * A wait on a motion the view plays out (the Smaragdine Tablet's turn), held as a sleep is held: a hurry
+ * ends the motion at once, and an Attempt ended meanwhile cancels the sequence waiting on it.
+ */
+function outlast(done: Promise<void>, finish: () => void): Promise<void> {
+  const owner = attempt;
+  return new Promise((resolve, reject) => {
+    const wake = () => {
+      if (!sleepers.delete(wake)) return;
+      finish();
+      queueMicrotask(() => {
+        if (owner !== attempt) reject(cancelled);
+        else resolve();
+      });
+    };
+    sleepers.add(wake);
+    void done.then(wake);
+  });
 }
 
 /** Space, Enter or a press on the table while an action plays out: the rest resolves at once. */
