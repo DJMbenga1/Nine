@@ -53,6 +53,7 @@ import { LOOK_NEW } from './look';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
 import { codexArt, type CodexArtId } from './art/codex';
+import { readingSketch } from './art/reading';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { TERMS } from './terms';
@@ -4905,7 +4906,7 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       <p class="hand-eyebrow">${boardName} · the record</p>
       <h2 class="hand-title" id="kept-title">Measure ${n}, complete${underline(kept.round + 3)}</h2>
       ${recordChallengeMarkup(kept.measure)}
-      <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span></p>
+      <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
       <p class="kept-margin ${crossing}">${margin}</p>
       <dl class="kept-figures">
         <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>

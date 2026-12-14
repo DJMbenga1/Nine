@@ -3204,6 +3204,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-score i { font-family: var(--flavor); font-size: 18px; }
 .kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
+/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller. */
+.kept-score .kept-reading { flex: 0 1 132px; min-width: 64px; height: auto; margin: -8px -12px -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
 .kept-figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3265,6 +3267,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .kept-challenge { margin-bottom: 0; }
   .kept-score > b { font-size: 34px; }
   .kept-margin { margin-bottom: 4px; font-size: 17px; }
+  .kept-score .kept-reading { flex-basis: 94px; margin: -5px -8px -28px auto; }
   .kept-figures { padding: 4px 0 3px; }
   .kept-figures dd { font-size: 19px; }
   .kept-forms { margin-top: 6px; }
