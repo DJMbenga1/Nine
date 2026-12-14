@@ -105,7 +105,7 @@ import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { ruleContext } from './omens';
 import { quipFor, startingActions, strainOf, type Tier } from './strain';
-import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
+import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
@@ -1466,6 +1466,9 @@ async function playAction(result: ActionResult) {
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
   session.owedPluck = null;
   session.actionCount += 1;
+  // The last action's quip and surge were its own: an action that scores nothing does not carry them on.
+  session.quip = null;
+  session.surge = 0;
   clearSelection();
   const strain = strainOf(result.state, session.strainOverride);
   const tier = strain.tier;
@@ -1580,10 +1583,12 @@ async function playAction(result: ActionResult) {
     }
   }
   // The counter has been taking the points in as they arrived; it is let finish, or, played briefly or
-  // hurried, rolled once from wherever it stood. Either way it ends on the exact score.
-  await settleCounter(at.cursor, !!result.outcome);
+  // hurried, rolled once from wherever it stood. Either way it ends on the exact score. A Measure that
+  // Last Rites begins again waits for its count too: the failed figure is read before the score goes
+  // back to the fresh Measure's.
+  await settleCounter(at.cursor, !!result.outcome || !!result.replayed);
   music.duck(1);
-  if (at.cursor !== settled) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
+  if (at.cursor !== settled && !result.replayed) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
   if (taught) await playMastery(taught);
 
@@ -1662,6 +1667,15 @@ function settleAction(result: ActionResult, before?: number) {
   else if (session.game?.phase === 'defeat') session.screen = 'defeat';
   else session.screen = 'play';
   if (session.screen !== 'play') session.menu = null;
+  // Last Rites begins the Measure again from the start: like any fresh Measure, its count starts from
+  // the new score, and it has no last action and no crescendo yet.
+  if (result.replayed) {
+    counterStop();
+    session.reckoning = null;
+    session.sheetOpen = false;
+    session.chain = 0;
+    session.chainHeld = false;
+  }
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
   paint();
@@ -1755,13 +1769,17 @@ const counter = {
   due: 0,
   timers: [] as number[],
   watch: null as { at: bigint; fire: () => void } | null,
+  /** Where the action ends, while its last points are still coming in after control has returned. */
+  final: null as bigint | null,
 };
 
 function counterStart(value: bigint) {
+  // A target the last action crossed but the counter had not yet reached is still marked on the way up.
+  const owed = counter.watch;
   counterStop();
   counter.goal = value;
   counter.due = 0;
-  counter.watch = null;
+  counter.watch = owed && toBig(session.shownScore) < owed.at && value >= owed.at ? owed : null;
   // A counter overtaken while it was still rolling is brought to where the last action left it.
   if (toBig(session.shownScore) !== value) rollCounter(value, 140);
 }
@@ -1775,6 +1793,7 @@ function counterStop() {
   counter.timers = [];
   if (counter.frame) cancelAnimationFrame(counter.frame);
   counter.frame = 0;
+  counter.final = null;
 }
 
 function scheduleLanding(goal: bigint, travel: number, level: Level) {
@@ -1798,6 +1817,15 @@ function scheduleLanding(goal: bigint, travel: number, level: Level) {
 
 function rollCounter(goal: bigint, ms: number) {
   if (goal > counter.goal) counter.goal = goal;
+  // Under stilled motion the counter does not roll: it is set to the figure the points have reached.
+  if (motionStill()) {
+    if (counter.frame) cancelAnimationFrame(counter.frame);
+    counter.frame = 0;
+    session.shownScore = counter.goal.toString();
+    view.roll(session.shownScore);
+    watchCrossing(counter.goal);
+    return;
+  }
   counter.from = toBig(session.shownScore);
   counter.start = performance.now();
   counter.ms = Math.max(1, ms);
@@ -1806,9 +1834,8 @@ function rollCounter(goal: bigint, ms: number) {
 
 function counterStep(now: number) {
   counter.frame = 0;
-  const t = Math.min(1, (now - counter.start) / counter.ms);
-  const eased = 1 - (1 - t) ** 2;
-  const value = counter.from + ((counter.goal - counter.from) * BigInt(Math.round(eased * 1000))) / 1000n;
+  const t = (now - counter.start) / counter.ms;
+  const value = rolled(counter.from, counter.goal, t);
   session.shownScore = value.toString();
   view.roll(session.shownScore);
   watchCrossing(value);
@@ -1842,6 +1869,7 @@ async function settleCounter(goal: bigint, wait: boolean) {
         watchCrossing(goal);
       }, Math.max(0, left) + 30);
       counter.timers.push(handle);
+      counter.final = goal;
       return;
     }
     if (left > 0) await sleep(left);
@@ -2527,14 +2555,12 @@ function animateScore(target: bigint, last = false): Promise<void> {
     return Promise.resolve();
   }
   const start = performance.now();
-  const span = target - from;
   const owner = attempt;
   return new Promise((resolve, reject) => {
     const step = (now: number) => {
       if (owner !== attempt) return reject(cancelled);
-      const t = session.hurry && !last ? 1 : Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - t) ** 2;
-      session.shownScore = (from + (span * BigInt(Math.round(eased * 1000))) / 1000n).toString();
+      const t = session.hurry && !last ? 1 : (now - start) / duration;
+      session.shownScore = rolled(from, target, t).toString();
       session.scorePulse = false;
       if (t < 1) {
         view.roll(session.shownScore);
@@ -2774,6 +2800,8 @@ function present(): Model {
     beyond: !!game && (game.endless || game.round > 9),
     shownScore: session.shownScore,
     scoreExact: game?.scoreExact ?? session.shownScore,
+    // No count without a game (the study's first paint comes before the counter is set up).
+    counting: !!game && counterBusy(),
     target: game?.target ?? targetForRound(1),
     targetExact: game?.targetExact ?? String(game?.target ?? targetForRound(1)),
     actions: session.snap?.actions ?? game?.actions ?? 0,
@@ -3324,8 +3352,9 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');
   if (absorbed > 0) names.push(`${INTRINSIC_DEFS.eclipse.name} absorbs ${absorbed === 1 ? 'a stone' : `${absorbed} stones`}`);
   if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} shatters ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
-  const resonance = score.resonance.reduce((sum, award) => sum + award.points, 0) + score.aftershock;
-  if (resonance > 0) names.push(`Resonance +${resonance}`);
+  // Exact, as the reckoning will count it, and written like every other figure.
+  const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
+  if (resonance > 0n) names.push(`Resonance +${pts(resonance)}`);
   // A level this action would reach, from the next action on. Read only: nothing is practised yet.
   for (const gain of practiceFrom(game, score)) {
     if (gain.to > gain.from) names.push(`${FORMATION_DEFS[gain.id].name} mastery rises to ${roman(gain.to)}`);
@@ -3776,7 +3805,11 @@ function hurry() {
   if (!session.animating || session.hurry || session.screen !== 'play') return;
   session.hurry = true;
   session.hurryHint = false;
+  // A count still taking in the last points after the beats is not dropped: it rolls once to where the
+  // action ends, and a target it passes on the way is still marked.
+  const tail = counterBusy() ? counter.final : null;
   counterStop();
+  if (tail != null) rollCounter(tail, 140);
   for (const wake of [...sleepers]) wake();
   paint();
 }

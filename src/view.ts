@@ -142,6 +142,8 @@ export interface Model {
   shownScore: string;
   /** Exact totals, including amounts past the safe integer range. */
   scoreExact: string;
+  /** The counter is still taking in an action's last points after control has returned. */
+  counting: boolean;
   target: number;
   targetExact: string;
   actions: number;
@@ -1359,7 +1361,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updatePlay(next: Model) {
     const score = root.querySelector('#score') as HTMLElement;
-    const liveScore = next.animating ? next.shownScore : (next.scoreExact || next.shownScore);
+    const liveScore = liveFigure(next);
     const targetExact = next.targetExact || String(next.target);
     const shown = formatPoints(liveScore);
     const pulse = next.scorePulse && score.textContent !== shown;
@@ -3057,7 +3059,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function spin(turns: number) {
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (!needle || !model || prefersStill() || turns <= 0) return;
-    const ratio = needleRatio(model.animating ? model.shownScore : (model.scoreExact || model.shownScore), model.targetExact || model.target);
+    const ratio = needleRatio(liveFigure(model), model.targetExact || model.target);
     const end = tallyAngle(ratio);
     const start = needle.style.transform || `rotate(${end}deg)`;
     spinning = true;
@@ -3069,7 +3071,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ], { duration: 700 + turns * 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
     run.onfinish = () => {
       spinning = false;
-      needle.style.transform = `rotate(${end}deg)`;
+      // The figure may have rolled on while the needle spun: it comes to rest where the figure now stands.
+      const rest = model ? tallyAngle(needleRatio(liveFigure(model), model.targetExact || model.target)) : end;
+      needle.style.transform = `rotate(${rest.toFixed(1)}deg)`;
     };
   }
 
@@ -3669,9 +3673,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!score) return;
     const text = formatPoints(shown);
     if (score.textContent !== text) score.textContent = text;
+    const title = fullPoints(shown);
+    if (score.title !== title) score.title = title;
     const ratio = needleRatio(shown, model.targetExact || model.target);
     const needle = root.querySelector('.tally-dial .needle') as SVGGElement | null;
     if (needle && !spinning) needle.style.transform = `rotate(${tallyAngle(ratio).toFixed(1)}deg)`;
+    root.querySelector('.tally')?.classList.toggle('met', ratio >= 1);
   }
 
   return {
@@ -3682,6 +3689,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
 function prefersStill(): boolean {
   return motionStill();
+}
+
+/**
+ * The figure the score shows: the counter's own while an action plays out, and still while it takes in
+ * the last points after control has returned (a paint then must not run ahead of it, or the figure would
+ * jump up and roll again); the exact score once it rests.
+ */
+export function liveFigure(model: Pick<Model, 'animating' | 'counting' | 'shownScore' | 'scoreExact'>): string {
+  return model.animating || model.counting ? model.shownScore : (model.scoreExact || model.shownScore);
 }
 
 function restart(el: Element, className: string) {
