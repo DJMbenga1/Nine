@@ -31,6 +31,7 @@ import {
   challengeFor,
   closedNow,
   continueEndless,
+  crucibleTargets,
   createRun,
   debugLayout,
   discardStone,
@@ -563,9 +564,14 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const picking = session.picking;
     if (picking?.kind !== 'service') return;
     const crucible = picking.crucible ?? { inscription: null, to: null };
+    // Another inscription keeps the heir only while the heir still lacks it.
+    const keeps = (inscription: StoneType) => !!crucible.to && !!session.game && !!picking.stoneId
+      && crucibleTargets(session.game, picking.stoneId, inscription).includes(crucible.to);
     session.picking = {
       ...picking,
-      crucible: kind === 'type' ? { inscription: value as StoneType, to: crucible.to } : { ...crucible, to: crucible.to === value ? null : value },
+      crucible: kind === 'type'
+        ? { inscription: value as StoneType, to: keeps(value as StoneType) ? crucible.to : null }
+        : { ...crucible, to: crucible.to === value ? null : value },
     };
     paint();
   },

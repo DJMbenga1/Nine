@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
+import { allStones, buyService, buyStock, buyStone, createRun, crucibleTargets, setTarget } from '../src/game/game';
+import type { GameState, RelicId, Stone } from '../src/game/types';
+import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
+import { asOrdinary } from './helpers';
+
+/** A plain Attempt, its first Measure kept at once, standing in the Workshop. */
+function workshop(relics: RelicId[] = [], money = 50): GameState {
+  const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false }));
+  const kept = setTarget({ ...state, relics, relicsAcquired: relics, auspices: [] }, 0);
+  expect(kept.phase).toBe('shop');
+  return { ...kept, money };
+}
+
+/** The little of the view's model that the Workshop's panels read, taken from the game as the controller takes it. */
+function modelOf(game: GameState, extra: Partial<Model> = {}): Model {
+  return {
+    shop: game.shop, money: game.money, round: game.round, relics: game.relics, stones: allStones(game),
+    freeService: false, picking: null, eligible: game.bag, ...extra,
+  } as unknown as Model;
+}
+
+describe('K30: an inscription is shown at the price it is sold for', () => {
+  const magnetic = (money: number) => {
+    const game = workshop([], money);
+    return { ...game, shop: { ...game.shop!, stones: [{ type: 'magnetic' as const, sold: false }] } };
+  };
+
+  it('prices Magnetic at $5 on the stand, and says $4 is $1 short', () => {
+    expect(inscriptionPrice('magnetic')).toBeGreaterThan(PRICES.stone);
+    const price = inscriptionPrice('magnetic');
+    const poor = magnetic(price - 1);
+    const detail = detailFor(modelOf(poor), { kind: 'stone', offer: 0 });
+    expect(detail).toContain(`<b>$${price}</b></button>`);
+    expect(detail).toContain('aria-disabled="true" data-why="short $1"');
+    // The engine agrees: $4 does not buy it.
+    expect(buyStone(poor, 0, poor.bag[0].id)).toMatchObject({ ok: false, reason: 'funds' });
+  });
+
+  it('tells the purse after as the engine leaves it, and the tray names the same price', () => {
+    const game = magnetic(10);
+    const detail = detailFor(modelOf(game), { kind: 'stone', offer: 0 });
+    const bought = buyStone(game, 0, game.bag[0].id);
+    expect(bought.ok).toBe(true);
+    expect(detail).toContain(`will hold $${bought.state.money} after`);
+    const tray = stonePickMarkup(modelOf(game, { picking: { kind: 'stone', offer: 0 } }));
+    expect(tray).toContain(`Inscription · Magnetic · $${inscriptionPrice('magnetic')}</p>`);
+  });
+
+  it('keeps the usual inscriptions at the usual price', () => {
+    const game = workshop([], 10);
+    const shop = { ...game.shop!, stones: [{ type: 'golden' as const, sold: false }] };
+    const detail = detailFor(modelOf({ ...game, shop }), { kind: 'stone', offer: 0 });
+    expect(detail).toContain(`<b>$${PRICES.stone}</b></button>`);
+    expect(detail).toContain(`will hold $${10 - PRICES.stone} after`);
+  });
+});
+
+describe('K31: a new stone in the case shows Whetstone\'s edge', () => {
+  const offered = (relics: RelicId[]) => {
+    const game = workshop(relics, 50);
+    const stone: Stone = { id: 'case-stone', color: 'red', type: 'ordinary', intrinsic: 'stone', baseValue: 10 };
+    return { ...game, shop: { ...game.shop!, stock: [{ stone, price: 3, sold: false }] } };
+  };
+
+  it('says the base the stone will have once bought', () => {
+    const game = offered(['whetstone']);
+    const detail = detailFor(modelOf(game), { kind: 'stock', offer: 0 });
+    const bought = buyStock(game, 0);
+    const stone = allStones(bought.state).find((entry) => entry.id === bought.state.reserved?.[0]);
+    expect(stone?.baseValue).toBe(10 + WHETSTONE_GROWTH);
+    expect(detail).toContain(`base ${10 + WHETSTONE_GROWTH} (10 and ${WHETSTONE_GROWTH} from ${RELIC_DEFS.whetstone.name})`);
+  });
+
+  it('adds Whetstone and The Inheritance alike, as buyStock does', () => {
+    const game = offered(['whetstone', 'the-inheritance']);
+    const detail = detailFor(modelOf(game), { kind: 'stock', offer: 0 });
+    const bought = buyStock(game, 0);
+    const stone = allStones(bought.state).find((entry) => entry.id === bought.state.reserved?.[0]);
+    expect(stone!.baseValue).toBeGreaterThan(10 + WHETSTONE_GROWTH);
+    expect(detail).toContain(`base ${stone!.baseValue} (10, ${WHETSTONE_GROWTH} from ${RELIC_DEFS.whetstone.name} and `);
+  });
+
+  it('says nothing more without it', () => {
+    const detail = detailFor(modelOf(offered([])), { kind: 'stock', offer: 0 });
+    expect(detail).toMatch(/base 10\. /);
+  });
+});
+
+describe('K32: The Copper Alembic never promises a transfer the cull refuses', () => {
+  it('names no heir that already carries the inscription chosen', () => {
+    const game = workshop(['the-copper-crucible'], 50);
+    const [victim, heir] = game.bag;
+    const bag = game.bag.map((entry) => (entry.id === victim.id ? { ...entry, type: 'ruby' as const, enhancements: ['golden' as const] }
+      : entry.id === heir.id ? { ...entry, type: 'golden' as const } : entry));
+    const marked: GameState = { ...game, bag };
+    const cull = marked.shop!.services.findIndex((offer) => offer.id === 'cull');
+    expect(cull).toBeGreaterThanOrEqual(0);
+    // The heir may take Growth, but not the Gilded it already carries.
+    expect(crucibleTargets(marked, victim.id, 'ruby')).toContain(heir.id);
+    expect(crucibleTargets(marked, victim.id, 'golden')).not.toContain(heir.id);
+    expect(buyService(marked, cull, victim.id, null, { inscription: 'golden', to: heir.id })).toMatchObject({ ok: false, reason: 'bad-target' });
+    const tray = (inscription: 'ruby' | 'golden') => servicePickMarkup(modelOf(marked, {
+      picking: { kind: 'service', offer: cull, stoneId: victim.id, color: null, crucible: { inscription, to: heir.id } },
+    }));
+    expect(tray('ruby')).toContain('Its Growth passes to');
+    expect(tray('golden')).not.toContain('passes to');
+    // A cull with no heir goes through, the Gilded going with the stone.
+    expect(buyService(marked, cull, victim.id, null).ok).toBe(true);
+  });
+});
+
+describe('K34: the record of a kept Measure counts The Faithful Obol', () => {
+  it('lists the interest and adds it to what went to the purse', () => {
+    const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false }));
+    const before = { ...state, relics: ['merchants-coin' as RelicId], relicsAcquired: ['merchants-coin' as RelicId], auspices: [], money: 15 };
+    const kept = setTarget(before, 0);
+    const record = kept.lastMeasure!;
+    expect(record.interest).toBeGreaterThan(0);
+    const html = keptMarkup({ measure: record, folded: false, onward: 'workshop', purse: kept.money }, 'Classic');
+    const paid = kept.money - before.money;
+    expect(html).toContain(`To the purse<b>$${paid}</b>`);
+    expect(html).toContain(`<span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${record.interest}</b>`);
+  });
+
+  it('reads a record kept without it as before', () => {
+    const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false }));
+    const kept = setTarget({ ...state, relics: [], relicsAcquired: [], auspices: [], money: 15 }, 0);
+    const html = keptMarkup({ measure: kept.lastMeasure!, folded: false, onward: 'workshop', purse: kept.money }, 'Classic');
+    expect(html).not.toContain(RELIC_DEFS['merchants-coin'].name);
+  });
+});
+
+describe('K35: the documented payouts are the ones paid', () => {
+  it('pays $6 and $1 for each action left, up to $3, under the default balance', () => {
+    useBalance(DEFAULT_BALANCE);
+    expect(BALANCE_PRESETS[DEFAULT_BALANCE].clearReward).toMatchObject({ base: 6, cap: 3, step: 1 });
+    expect([0, 1, 2, 3, 4].map(clearReward)).toEqual([6, 7, 8, 9, 9]);
+  });
+
+  it('grows a replacement by the Inkwell\'s own figure', () => {
+    expect(RELIC_DEFS['the-inkwell'].effect).toContain(`+${DISCARD_VALUES.inkwell} base value`);
+  });
+});

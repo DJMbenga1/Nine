@@ -503,6 +503,9 @@ export const BASE_VALUE = 10;
 /** Base value The Lapidary adds to a stone each time you buy it an inscription. */
 export const LAPIDARY_GROWTH = 15;
 
+/** Base value Whetstone adds to each new stone in the Workshop's case. */
+export const WHETSTONE_GROWTH = 8;
+
 export interface EngravingDef {
   id: EngravingId;
   name: string;
@@ -775,7 +778,7 @@ export function measureTargetExact(round: number, omens: readonly OmenId[] = [])
   return targetExactForRound(round);
 }
 
-/** The reward for completing a Measure: $7, plus $1 for every two unused actions, capped at $3 (in the default balance). */
+/** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions, at most `cap` ($6, plus $1 for each action left, up to $3, in the default balance). */
 export function clearReward(actionsLeft: number): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
   return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
