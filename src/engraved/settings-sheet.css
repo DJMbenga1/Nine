@@ -55,7 +55,49 @@
     outline: 1.5px dashed var(--print);
     outline-offset: 3px;
   }
-  :root.edition-engraved .settings input[type="range"] { background: none; border: 0; accent-color: var(--print); }
+  /* A volume is a scale here too: a double rule, and a pointer cut to a point riding it. */
+  :root.edition-engraved .settings input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    background: none;
+    border: 0;
+    accent-color: var(--print);
+  }
+  :root.edition-engraved .settings input[type="range"]::-webkit-slider-runnable-track {
+    height: 14px;
+    background: none;
+    border: 0;
+    border-bottom: 3px double var(--print);
+  }
+  :root.edition-engraved .settings input[type="range"]::-moz-range-track {
+    height: 14px;
+    background: none;
+    border: 0;
+    border-bottom: 3px double var(--print);
+  }
+  :root.edition-engraved .settings input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 9px;
+    height: 14px;
+    background: var(--print);
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
+  }
+  :root.edition-engraved .settings input[type="range"]::-moz-range-thumb {
+    width: 9px;
+    height: 14px;
+    background: var(--print);
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
+  }
+  :root.edition-engraved .settings input[type="range"]:hover::-webkit-slider-thumb,
+  :root.edition-engraved .settings input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--rubric); }
+  :root.edition-engraved .settings input[type="range"]:hover::-moz-range-thumb,
+  :root.edition-engraved .settings input[type="range"]:focus-visible::-moz-range-thumb { background: var(--rubric); }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
@@ -326,7 +368,7 @@
       line-height: calc(10.8 * var(--pu));
     }
     :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) > .toggle { top: calc(0.5 * var(--pu)); }
-    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) > .toggle { top: calc(3 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) > .toggle { top: calc(3.65 * var(--pu)); }
 
     /* The three tempos, side by side under the name. */
     :root.edition-engraved .page.single.settings .tempo-choice {
@@ -440,6 +482,19 @@
       outline-offset: calc(1.6 * var(--pu));
     }
     :root.edition-engraved .page.single.settings .edition-setting .edition-link:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link::before,
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      background: var(--print);
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link::before { left: calc(3.42 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .edition-setting .edition-link::after { right: calc(3.42 * var(--pu)); }
 
     /* ───────────── the key ───────────── */
 

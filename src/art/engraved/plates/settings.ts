@@ -26,7 +26,6 @@ interface Panel { fig: string; x: number; y: number; w: number; h: number }
 
 /** Where the page's parts lie: the form's five panels from its own corner, and the form on each leaf. */
 export const SETTINGS = {
-  form: { w: 420, h: 170 },
   /** The music, the sounds and the tempo down the left; the stillness and the rooms down the right. */
   panels: [
     { fig: 'I', x: 0, y: 0, w: 206, h: 40 },
@@ -38,8 +37,8 @@ export const SETTINGS = {
   /** The figure's cell at a panel's left, and the form set beside it. */
   cell: 44,
   text: { dx: 49, w: 152 },
-  /** A scale's pointer rides from y 14 to the scale's rule at 23, below the line of its name. */
-  scale: { top: 14, rule: 23, pointer: 5 },
+  /** A scale's pointer, 5 wide, rides from y 14 down to the scale's rule at 23, below the line of its name. */
+  scale: { rule: 23, pointer: 5 },
   /** The rooms: one row a room, each beside its key. */
   rooms: { top: 14, h: 17, gap: 2 },
   /** The leaf of plate VII. */
@@ -259,7 +258,7 @@ function jar(h: number, r: Rand): string {
   const wick = pt(cx, g - 16.4);
   out += lines(seg(pt(cx, g - 15.2), wick), 0.35, PRINT);
   const flame = spline([pt(cx - 1, wick.y + 0.2), pt(cx - 1.3, wick.y - 1.8), pt(cx, wick.y - 5.4), pt(cx + 1.3, wick.y - 1.8), pt(cx + 1, wick.y + 0.2)], 4);
-  out += `<path d="${poly(flame, true)}" fill="${PIGMENT.gilt}" opacity="0.75"/>` + lines(curve(flame), 0.3, PRINT);
+  out += `<path d="${poly(flame, true)}" fill="${PIGMENT.gilt}" opacity="0.6"/>` + lines(curve(flame), 0.3, PRINT);
   // The plumb line, hung from the glass beside the flame, as straight as the flame.
   const px = cx + 5;
   out += lines(`M${px} ${n2(g - 25.6)}V${n2(wick.y - 2.2)}`, 0.2, PRINT);
@@ -431,6 +430,8 @@ export function egPauseSettingsLeaf(music: boolean): string {
   out += `<rect width="${W}" height="${H}" fill="${MARK}"/>${foxing(rand(hash('pw-settings-pause-leaf')), W, H, 5)}`;
   out += ruled(0, 0, W, H, { width: 0.8 });
   out += ruled(3, 3, W - 6, H - 6, { width: 0.3 });
+  // The running head: the pause on the left, the leaf's own words on the right.
+  out += txt(14, 15, 'Paused', { font: FONT.fellSc, size: 5.4, ls: 0.5 });
   out += txt(W - 14, 15, HEAD, { font: FONT.fellSc, size: 5.4, ls: 0.5, anchor: 'end' });
   out += lines(`M14 19H${W - 14}`, 0.8, PRINT) + lines(`M14 21H${W - 14}`, 0.3, PRINT);
   out += form(leaf.x, leaf.y, music, sub(r));
