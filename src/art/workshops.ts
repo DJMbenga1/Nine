@@ -595,8 +595,8 @@ function grimoireStage(): string {
  * joining up the sky by its numbers and left the pencil where they stopped; finished, the figure is his
  * hat. Over the Magus's shoulder a slack rope is strung across the tent, and a pair of buttoned boots
  * stands on it. In the séance a tambourine hangs in the air on a thread anyone can see, and the thread
- * runs up behind the card to the proprietor's own portrait. In the book's margin a hare is rolling a coin
- * off the bottom of the price list, toward the gutter.
+ * runs up behind the card to the proprietor's own portrait. In the book's head margin a hare is rolling a
+ * coin off toward the gutter.
  */
 
 /** A hat, by numbers: the crown and the brim's far side joined in pencil; the rest of the brim and the feather still to do. */
@@ -666,17 +666,20 @@ function boot(): string {
     ${buttons}`;
 }
 
-/** The slack rope across the tent's corner, its far end off past the picture, and the boots standing on it. */
+/**
+ * The slack rope across the tent's corner, its far end off past the picture, and the boots standing on
+ * it where it dips: between the cabinet and the ticket, over the crank, where no card or key comes.
+ */
 function tightrope(): string {
-  const left = { x: 930, y: 420 };
-  const at = { x: 1186, y: 464 };
+  const left = { x: 930, y: 436 };
+  const at = { x: 1013, y: 456 };
   const right = { x: 1800, y: 412 };
   const tilt = (a: { x: number; y: number }, b: { x: number; y: number }) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
   const back = tilt(left, at);
   const front = tilt(at, right);
   const on = (x: number, a: { x: number; y: number }, b: { x: number; y: number }) => a.y + ((x - a.x) * (b.y - a.y)) / (b.x - a.x);
-  const heel1 = 1148;
-  const heel2 = 1184;
+  const heel1 = 975;
+  const heel2 = 1011;
   return `<g class="stage-odd">
     ${rope(left.x, left.y, at.x, at.y)}${rope(at.x, at.y, right.x, right.y)}
     <g transform="translate(${heel1} ${n1(on(heel1, left, at) - 2.4)}) rotate(${n1(back)})">${boot()}</g>
@@ -747,29 +750,26 @@ function tambourine(from: { x: number; y: number }): string {
     ${shake}</g>`;
 }
 
-/** A drollery at the foot of the price list: a hare on the margin's vine, rolling a coin off like a hoop. */
+/**
+ * A drollery in the head margin of the right leaf, between the folio and him, where no card or key comes
+ * (the foot of the price list is where the extra relic and the trays are set out): a hare on the margin's
+ * vine, rolling a coin off like a hoop toward the gutter. It is drawn running right and turned about.
+ */
 function drollery(): string {
-  const r = rand(41);
-  const y = 786;
-  const x0 = 132;
-  const x1 = 652;
-  // The vine: a stem in gentle waves, leaves and gilt bezants along it, a curl at each end.
+  const y = 192;
+  const x0 = 316;
+  const x1 = 476;
+  /** Drawn at x, it stands at TURN - x on the page: the vine from 1024 to 1184, the coin nearest the gutter. */
+  const TURN = 1500;
+  // The vine: a stem in gentle waves under the hare, a curl at each end.
   let stem = `M${x0} ${y}`;
-  let leaves = '';
   for (let x = x0, i = 0; x < x1; x += 40, i++) {
     const s = i % 2 ? 1 : -1;
     stem += ` C${x + 13} ${n1(y + s * 4)} ${x + 27} ${n1(y + s * 4)} ${x + 40} ${y}`;
-    if (x + 40 < x1 && (x < 300 || x > 480)) {
-      const lx = x + 20;
-      const ly = y + s * 3;
-      const tone = [INK.verdigris, INK.oxblood, INK.lapis][i % 3];
-      leaves += `<path d="M${lx} ${n1(ly)} q${-6 + jit(r)} ${-s * 9} ${2} ${-s * 15} q${7} ${s * 6} ${-2} ${s * 15} Z" fill="${tone}" stroke="${INK.lacquer}" stroke-width="0.9"/>`;
-      leaves += `<circle cx="${lx + 12}" cy="${n1(ly - s * 9)}" r="2.3" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.8"/>`;
-    }
   }
   const curl = (x: number, s: number) => `M${x} ${y} c${s * -8} 0 ${s * -14} -6 ${s * -12} -12 c${s * 2} -5 ${s * 9} -5 ${s * 9} 1 c0 4 ${s * -5} 5 ${s * -6} 2`;
   // The hare, upright and running, the coin bowling on ahead of its stick.
-  const h = { x: 360, y: y - 1 };
+  const h = { x: 366, y: y - 1 };
   const coin = { x: h.x + 74, y: y - 24 };
   const spin = 24;
   const sq = (k: number) => `M${-k} ${-k}H${k}V${k}H${-k}Z`;
@@ -795,9 +795,9 @@ function drollery(): string {
       <path d="M17 -64 C25 -62 33 -59 39 -55 C41.5 -51 38 -49 35.5 -50.5 C29 -53 22 -55 15 -57 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.4" stroke-linejoin="round"/>
       <path d="M2 -38 C14 -39 20 -29 17 -19 C15 -13 13 -9 13 -5.5 C19 -4.5 30 -3.5 37 -1.5 C38.5 0.5 34 1 11 1 C7 -2 7 -8 8.5 -14 C2 -18 -4 -26 2 -38 Z" fill="${INK.vellum}" stroke="${INK.lacquer}" stroke-width="1.5" stroke-linejoin="round"/>
       <path d="M6 -33 C11 -30 13 -25 12.5 -20" fill="none" stroke="${INK.umber}" stroke-width="1" opacity="0.6"/></g>`;
-  return `<g class="stage-odd">
+  return `<g class="stage-odd"><g transform="matrix(-1 0 0 1 ${TURN} 0)">
     <path d="${stem}${curl(x0, -1)}${curl(x1, 1)}" fill="none" stroke="${INK.verdigris}" stroke-width="2.2" stroke-linecap="round"/>
-    ${leaves}${hare}${coinArt}</g>`;
+    ${hare}${coinArt}</g></g>`;
 }
 
 /** The picture a room is set out on, on a wide window (nothing for the laboratory, which is drawn about him). */

@@ -1157,12 +1157,12 @@ export const plate: PlateDef | null = {
     const gl0 = (lx: number, ly: number, s: number): [number, number, number] => [g(lx, ly).x, g(lx, ly).y, s];
     const lichG = washOf(lichen([gl0(0.05, -1.0, 1.8), gl0(0.03, -0.8, 1.6), gl0(0.27, -0.69, 1.3)], sub(r)));
     out += statue(gParts, lichG, sub(r), 84, 0.78);
-    const stream = [g(sTip[0], sTip[1]), g(sTip[0] + 0.07, sTip[1] - 0.006), g(sTip[0] + 0.14, sTip[1] + 0.028), g(0.735, -0.47), g(0.795, -0.375)];
+    // It stops short in the air above the roses: it never lands, so it has no splash.
+    const stream = [g(sTip[0], sTip[1]), g(sTip[0] + 0.07, sTip[1] - 0.006), g(sTip[0] + 0.14, sTip[1] + 0.028), g(0.735, -0.47), g(0.755, -0.44)];
     out += streams([stream], 0.026 * G.h, 0.017 * G.h, sub(r));
     // One drop that left the stream, and stayed.
     const dq = g(0.69, -0.555);
     out += `<path d="M${n1(dq.x)} ${n1(dq.y - 0.9)}q.75 .95 .55 1.35a.6 .6 0 0 1 -1.1 0q-.2 -.4 .55 -1.35Z" fill="${PAPER}" stroke="${LAC}" stroke-width="0.3"/>`;
-    out += crowns([[g(0.8, -0.37), 2.1]], sub(r));
     return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${out}</g>`;
   },
 };
