@@ -36,6 +36,16 @@ describe('K181: the balance lab plays the preset it names', () => {
     useBalance(id);
     expect(lab).toEqual(opening());
   });
+
+  // The cause, not only the opening: a field the default preset sets and the lab's config leaves out is
+  // lent by the default, as the redraw and the quiet keepsakes were, and the relic odds before them.
+  it('spells out every field the default preset sets, so the overlay lends none', () => {
+    for (const id of Object.keys(BALANCE_PRESETS)) {
+      const lab = structuredClone(buildBalance(id, []));
+      const missing = Object.keys(BALANCE_PRESETS[DEFAULT_BALANCE]).filter((key) => !(key in lab));
+      expect(missing, id).toEqual([]);
+    }
+  });
 });
 
 describe('K182: the engagement sim reads each option once', () => {
