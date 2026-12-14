@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { preludeFilms, preludeVolume, wantsPrelude } from '../src/prelude';
 
+// The films are served from public/; node's own file reading is reached without its types.
+const { existsSync, statSync } = await import('node:fs' as string);
+const served = (name: string): URL => new URL(`../public/${name}`, import.meta.url);
+
 describe('the prelude', () => {
   it('plays when the game is opened', () => {
     expect(wantsPrelude(false, '')).toBe(true);
@@ -25,5 +29,15 @@ describe('the prelude', () => {
   it('plays each edition its own film, and the painted edition only the painted one', () => {
     expect(preludeFilms('painted')).toEqual({ webm: 'prelude.webm', mp4: 'prelude.mp4' });
     expect(preludeFilms('engraved')).toEqual({ webm: 'prelude-engraved.webm', mp4: 'prelude-engraved.mp4' });
+  });
+
+  it("finds both recordings of each edition's film in public/, and neither is empty", () => {
+    // A missing file would not fail loudly: the page would go straight to the study without its film.
+    for (const edition of ['painted', 'engraved'] as const) {
+      for (const name of Object.values(preludeFilms(edition))) {
+        expect(existsSync(served(name)), name).toBe(true);
+        expect(statSync(served(name)).size, name).toBeGreaterThan(100_000);
+      }
+    }
   });
 });

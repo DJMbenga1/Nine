@@ -158,4 +158,18 @@
    */
   :root.edition-engraved .prelude { background-color: var(--leaf); }
   :root.edition-engraved .prelude-spark { background-color: var(--print); }
+  /*
+   * The key to skip it sits in the corner of the film's plate mark, under the picture's border and clear
+   * of the note, and is sized with the film: its 480 by 270 leaf puts the border's right edge 14 units
+   * in, and the strip under the border from 252 to 265.5 units down.
+   */
+  :root.edition-engraved .prelude-frame { container-type: inline-size; }
+  :root.edition-engraved .prelude-skip {
+    right: calc(100% * 14 / 480);
+    bottom: auto;
+    top: calc(100% * 258.75 / 270);
+    translate: 0 -50%;
+    font-size: max(8px, 0.84cqw);
+    padding: 0.33em 1.17em 0.25em;
+  }
 }

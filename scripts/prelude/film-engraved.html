@@ -10,22 +10,32 @@
 <style>
   html, body { margin: 0; background: #efe5ca; overflow: hidden; }
   #stage { display: block; width: 100vw; height: 100vh; }
-  /* Before the reveal he is solid ink, in a clearing of bare paper a little wider than he is. */
-  #rim * { fill: #e9ddbf !important; stroke: #e9ddbf !important; stroke-width: 6px; stroke-linejoin: round; }
+  /*
+   * Before the reveal he is solid ink. The dark's cuts stop short of him (film-engraved.ts), and a
+   * hairline of bare paper parts the room's own lines from his edge. Under his ink lies a copy with
+   * heavier outlines, so the seams between his parts (where an ear meets his head) close up.
+   */
+  #rim * { fill: #e9ddbf !important; stroke: #e9ddbf !important; stroke-width: 5px; stroke-linejoin: round; }
+  #seal * { fill: #1d1610 !important; stroke: #1d1610 !important; stroke-width: 3px; stroke-linejoin: round; }
   #sil * { fill: #1d1610 !important; stroke: #1d1610 !important; }
   /* His eyes stay paper, so they can open in the dark. */
   #sil .eye > :first-child *, #sil .glint { fill: #efe5ca !important; stroke: none !important; }
   /* His hand comes up with him at the reveal, not before. */
-  #sil .arm-point, #rim .arm-point { display: none; }
+  #sil .arm-point, #seal .arm-point, #rim .arm-point { display: none; }
   /* At the reveal his ink opens: crosshatch, then a single hatch, then his engraving. */
   #sil.cross * { fill: url(#cross) !important; stroke: url(#cross) !important; }
   #sil.single * { fill: url(#single) !important; stroke: url(#single) !important; }
   #sil.cross .eye > :first-child *, #sil.single .eye > :first-child * { fill: #efe5ca !important; stroke: none !important; }
   /* A ring stays a ring: the monocle must not cover his eye. */
   #sil [fill="none"], #sil.cross [fill="none"], #sil.single [fill="none"] { fill: none !important; }
+  /* Only his solid parts need their seams closed; his plume's barbs and his lines stay as they are. */
+  #seal [fill="none"] { display: none; }
   /* The relics are drawn as objects; the hollow they lie in belongs to the rack, not to the film. */
   .relic-object { overflow: visible; }
   .relic-object .hollow { display: none; }
+  /* Each relic lies on a ground of bare paper in its own shape, a little wider than it is. */
+  .relic-ground * { fill: #e9ddbf !important; stroke: #e9ddbf !important; stroke-width: 2.4px !important; stroke-linejoin: round; opacity: 1 !important; }
+  .relic-ground [fill="none"] { fill: none !important; }
 </style>
 </head>
 <body>

@@ -8,8 +8,9 @@
  * Reduced motion goes straight to the study, as it stills everything else, and so does a page opened
  * for checks (`?debug`). Its sound follows the effects volume and the mute key.
  *
- * A browser may refuse to start a film with sound before the page has been touched. Then it waits in
- * the dark, at the film's first spark, with a key to enter; Escape there goes straight to the study.
+ * A browser may refuse to start a film with sound before the page has been touched. Then it waits at
+ * the film's first spark, in the dark (in the engraved edition, on the blank plate), with a key to
+ * enter; Escape there goes straight to the study.
  */
 
 import { EDITION, type Edition } from './edition';

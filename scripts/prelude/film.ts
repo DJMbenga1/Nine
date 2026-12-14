@@ -14,7 +14,11 @@ import { layInRelicBook } from '../../src/art/relics/shelf';
 import { wordmark } from '../../src/art/lettering';
 import { texture } from '../../src/art/textures';
 import { hatch, rand, roughCircle, roughLine, roughPoly } from '../../src/art/rough';
-import { DURATION, EYES, ERUPT, FADE, GLINT, IGNITE, LAST_LETTER, LETTER0, LETTER_GAP, REVEAL, SLIP as SLIP_AT, TOOTH, WRITE, ambient, cameraPath, clamp, flare, flick, gaze, h1, inOutSine, lerp, lid, outBack, outCubic, riseY, seg, shake, stepT, torchLevel, wobble } from './beats';
+import {
+  DRIFT, DURATION, ERUPT, EYES, REVEAL, RISE, SLIP as SLIP_AT,
+  brow, burstMotes, cameraPath, clamp, driftMotes, emberMotes, fadeStep, flame, flare, flash, gaze, glintAt, GLINTS, grin, h1, hatStretch, hatTilt, headTilt,
+  lampLight, lerp, letterAt, letterDust, lidOf, raysOut, raysTurn, riseY, rock, seg, shake, silStep, slipAt, sway, wareAt, written,
+} from './beats';
 
 const W = 1600;
 const H = 900;
@@ -78,18 +82,19 @@ const star = (s: number) => {
   return `M0 ${-s} L${k} ${-k} L${s} 0 L${k} ${k} L0 ${s} L${-k} ${k} L${-s} 0 L${-k} ${-k} Z`;
 };
 
-type Ware = { svg: string; x: number; y: number; size: number; delay: number; dir: number };
+type Ware = { svg: string; size: number };
 // The game fetches the relics' drawings after it opens; the film lays them in before its wares are drawn.
 layInRelicBook(relicDrawings);
+/** The wares, in the order of beats.ts's WARES, which says where each hangs and when it flies. */
 const WARES: Ware[] = [
-  { svg: stoneSvg({ color: 'prismatic', type: 'ordinary', intrinsic: 'crown', rarity: 'legendary', id: 'film-prism' }), x: 800, y: 548, size: 136, delay: 0.0, dir: 1 },
-  { svg: stoneSvg({ color: 'red', type: 'ordinary', intrinsic: 'ruby', id: 'film-red' }), x: 600, y: 512, size: 96, delay: 0.05, dir: -1 },
-  { svg: stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'mirror', id: 'film-blue' }), x: 1000, y: 512, size: 96, delay: 0.05, dir: 1 },
-  { svg: stoneSvg({ color: 'green', type: 'ordinary', intrinsic: 'ember', id: 'film-green' }), x: 395, y: 462, size: 90, delay: 0.1, dir: -1 },
+  { svg: stoneSvg({ color: 'prismatic', type: 'ordinary', intrinsic: 'crown', rarity: 'legendary', id: 'film-prism' }), size: 136 },
+  { svg: stoneSvg({ color: 'red', type: 'ordinary', intrinsic: 'ruby', id: 'film-red' }), size: 96 },
+  { svg: stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'mirror', id: 'film-blue' }), size: 96 },
+  { svg: stoneSvg({ color: 'green', type: 'ordinary', intrinsic: 'ember', id: 'film-green' }), size: 90 },
   // The relics are drawn as objects, which fill less of their square than a medallion did, so they hang larger.
-  { svg: relicMedallion('the-ninth-bell'), x: 1215, y: 440, size: 128, delay: 0.1, dir: 1 },
-  { svg: relicMedallion('hourglass'), x: 220, y: 268, size: 118, delay: 0.16, dir: -1 },
-  { svg: relicMedallion('twin-crown'), x: 1380, y: 280, size: 118, delay: 0.16, dir: 1 },
+  { svg: relicMedallion('the-ninth-bell'), size: 128 },
+  { svg: relicMedallion('hourglass'), size: 118 },
+  { svg: relicMedallion('twin-crown'), size: 118 },
 ];
 
 const SLIP = { x: 1290, y: 160, w: 480, h: 132, rot: -3.5 };
@@ -223,73 +228,26 @@ function camera(t: number): { s: number; fx: number; fy: number } {
 
 function rigTransform(t: number): string {
   const dy = riseY(t);
-  const rock = t > REVEAL ? 1.3 * Math.sin(((t - REVEAL) / 3.8) * Math.PI * 2) : 0;
-  return `translate(${KX} ${KY + dy}) scale(${KS}) translate(0 20) rotate(${rock.toFixed(2)} 160 356)`;
+  return `translate(${KX} ${KY + dy}) scale(${KS}) translate(0 20) rotate(${rock(t).toFixed(2)} 160 356)`;
 }
 
 type Spark = { x: number; y: number; r: number; o: number; c: string };
 
+/** Where the bursts are thrown from, in the order of beats.ts's BURSTS: each lamp, both again a little higher, the counter. */
+const BURST_FROM = [[560, 300], [1040, 300], [560, 290], [1040, 290], [800, COUNTER]] as const;
+/** Where each lamp sheds its sparks from, above its flame. */
+const EMBERS_FROM = TORCHES.map(([x, y]) => [x, y - 46] as const);
+
 function sparks(t: number): Spark[] {
   const out: Spark[] = [];
   // The first spark, drifting up to the left torch.
-  if (t < IGNITE[0]) {
-    for (let k = 0; k < 5; k++) {
-      const tt = t - k * 0.03;
-      if (tt < 0.05) continue;
-      const u = seg(tt, 0.05, IGNITE[0]);
-      const e = inOutSine(u);
-      out.push({ x: lerp(470, 560, e) + 22 * Math.sin(tt * 13), y: lerp(820, 300, e), r: 6.5 - k * 1.1, o: 1 - k * 0.18, c: k ? INK.brass : INK.gilt });
-    }
+  for (const { e, sway: wave, n } of driftMotes(t)) {
+    out.push({ x: lerp(DRIFT.x, 560, e) + DRIFT.sway * wave, y: lerp(DRIFT.y, 300, e), r: 6.5 - n * 1.1, o: 1 - n * 0.18, c: n ? INK.brass : INK.gilt });
   }
   // Each torch sheds embers once it is lit.
-  TORCHES.forEach(([tx, ty], i) => {
-    const t0 = IGNITE[i];
-    if (t < t0) return;
-    const first = Math.max(0, Math.floor((t - t0 - 2) / 0.085));
-    const last = Math.floor((t - t0) / 0.085);
-    for (let k = first; k <= last; k++) {
-      const ts = t0 + k * 0.085;
-      const a = t - ts;
-      const seed = i * 7919 + k;
-      const life = 0.9 + h1(seed) * 0.9;
-      if (a < 0 || a > life) continue;
-      const vx = (h1(seed + 1) * 2 - 1) * 26;
-      const vy = -(70 + h1(seed + 2) * 90) * (1 + flare(ts));
-      out.push({
-        x: tx + (h1(seed + 3) * 2 - 1) * 14 + vx * a + 9 * Math.sin(a * 6 + seed),
-        y: ty - 46 + vy * a,
-        r: 1.4 + h1(seed + 4) * 1.8,
-        o: Math.round((1 - a / life) * 3) / 3,
-        c: h1(seed + 5) > 0.7 ? INK.bone : INK.gilt,
-      });
-    }
-  });
+  for (const m of emberMotes(t, EMBERS_FROM, 0.085)) out.push({ x: m.x, y: m.y, r: 1.4 + h1(m.seed + 4) * 1.8, o: m.o, c: h1(m.seed + 5) > 0.7 ? INK.bone : INK.gilt });
   // Bursts: each torch catching, the reveal, the wares.
-  const bursts: { t: number; x: number; y: number; n: number; v: number; up: number; seed: number }[] = [
-    { t: IGNITE[0], x: 560, y: 300, n: 18, v: 260, up: 0.6, seed: 1 },
-    { t: IGNITE[1], x: 1040, y: 300, n: 18, v: 260, up: 0.6, seed: 2 },
-    { t: REVEAL, x: 560, y: 290, n: 16, v: 300, up: 0.7, seed: 3 },
-    { t: REVEAL, x: 1040, y: 290, n: 16, v: 300, up: 0.7, seed: 4 },
-    { t: ERUPT, x: 800, y: COUNTER, n: 40, v: 520, up: 0.95, seed: 5 },
-  ];
-  bursts.forEach((b) => {
-    const a = t - b.t;
-    if (a < 0 || a > 1.6) return;
-    for (let k = 0; k < b.n; k++) {
-      const seed = b.seed * 1000 + k;
-      const life = 0.7 + h1(seed) * 0.8;
-      if (a > life) continue;
-      const ang = -Math.PI / 2 + (h1(seed + 1) * 2 - 1) * Math.PI * (1 - b.up * 0.6);
-      const v = b.v * (0.35 + h1(seed + 2) * 0.75);
-      out.push({
-        x: b.x + Math.cos(ang) * v * a,
-        y: b.y + Math.sin(ang) * v * a + 380 * a * a,
-        r: 1.8 + h1(seed + 3) * 2.4,
-        o: Math.round((1 - a / life) * 3) / 3,
-        c: h1(seed + 4) > 0.6 ? INK.bone : INK.gilt,
-      });
-    }
-  });
+  for (const m of burstMotes(t, BURST_FROM)) out.push({ x: m.x, y: m.y, r: 1.8 + h1(m.seed + 3) * 2.4, o: m.o, c: h1(m.seed + 4) > 0.6 ? INK.bone : INK.gilt });
   return out;
 }
 
@@ -302,23 +260,19 @@ function render(t: number): void {
   $('cam').setAttribute('transform', `translate(${800 + sx} ${450 + sy}) scale(${cam.s}) translate(${-cam.fx} ${-cam.fy})`);
 
   // Torches: flames catch with an overshoot, then flicker in steps.
-  const fl = flare(t);
   document.querySelectorAll('#room .lamp').forEach((torch, i) => {
     const [x, y] = TORCHES[i];
-    const lit = t < IGNITE[i] ? 0 : outBack(seg(t, IGNITE[i], IGNITE[i] + 0.3), 2.6);
-    const fx = lit * (1 + 0.35 * fl) * (1 + 0.07 * flick(i + 1, t, 10));
-    const fy = lit * (1 + 0.6 * fl) * (1 + 0.12 * flick(i + 5, t, 10));
+    const [fx, fy] = flame(t, i);
     torch.querySelector('.flame')!.setAttribute('transform', `translate(${x} ${y + 6}) scale(${fx.toFixed(3)} ${fy.toFixed(3)}) translate(${-x} ${-(y + 6)})`);
     torch.querySelectorAll('.ember').forEach((e) => e.setAttribute('opacity', '0'));
   });
 
   // Light: three woodcut bands about each torch.
-  const amb = ambient(t);
   const radii = [540, 340, 195];
   [1, 2, 3].forEach((k) => {
     let d = '';
     TORCHES.forEach(([x, y], i) => {
-      const L = torchLevel(t, i) * amb * (1 + 0.03 * flick(i + 9, t, 7)) + (t >= IGNITE[i] ? 0.22 * fl : 0);
+      const L = lampLight(t, i);
       const R = radii[k - 1] * L;
       if (R > 2) d += roughCircle(x, y - 10, R, rand(400 + k * 10 + i), Math.min(12, R * 0.05), 30);
     });
@@ -330,7 +284,7 @@ function render(t: number): void {
   $('band3r').setAttribute('opacity', '0.32');
 
   // The room's small lives: the cage sways, the idol's eyes wake at the reveal.
-  $('room').querySelector('.cage')?.setAttribute('transform', `rotate(${(2.2 * Math.sin(t * 1.7)).toFixed(2)} 300 120)`);
+  $('room').querySelector('.cage')?.setAttribute('transform', `rotate(${(2.2 * sway(t)).toFixed(2)} 300 120)`);
   const idolLit = t > REVEAL && t < REVEAL + 1.2 ? 1 : t > ERUPT && t < ERUPT + 1 ? 1 : 0.25;
   document.querySelectorAll('#room .idol-eye').forEach((e) => e.setAttribute('opacity', String(idolLit)));
   document.querySelectorAll('#room .jar-eye').forEach((e) => {
@@ -339,18 +293,18 @@ function render(t: number): void {
   });
 
   // Rays behind him, from the reveal on, turning in ticks.
-  const rayOn = t < REVEAL ? 0 : outCubic(seg(t, REVEAL, REVEAL + 0.25));
+  const rayOn = raysOut(t);
   const rayGlow = 0.07 + 0.08 * clamp(flare(t));
   $('raysWrap').setAttribute('opacity', (rayOn * rayGlow).toFixed(3));
-  $('rays').setAttribute('transform', `translate(800 ${riseY(t) + 345}) rotate(${(stepT(t, 4) * 3).toFixed(1)}) scale(${(0.2 + 0.8 * rayOn).toFixed(3)})`);
+  $('rays').setAttribute('transform', `translate(800 ${riseY(t) + 345}) rotate(${raysTurn(t).toFixed(1)}) scale(${(0.2 + 0.8 * rayOn).toFixed(3)})`);
 
   // The Shopkeeper.
   const rt = rigTransform(t);
   $('rig').setAttribute('transform', rt);
   $('rigTop').setAttribute('transform', rt);
-  const sil = t < REVEAL + 0.02 ? 1 : t < REVEAL + 0.09 ? 0.66 : t < REVEAL + 0.16 ? 0.33 : 0;
+  const sil = silStep(t);
   $('silUse').setAttribute('opacity', String(sil));
-  const rimO = t < 1.75 ? 0 : 0.95 * sil;
+  const rimO = t < RISE[0] ? 0 : 0.95 * sil;
   $('rimUse').setAttribute('opacity', '0');
   $('rimTop').setAttribute('opacity', String(rimO));
   $('eyesDark').setAttribute('opacity', t >= EYES && sil > 0 ? String(Math.min(1, sil * 1.5)) : '0');
@@ -361,64 +315,45 @@ function render(t: number): void {
     eye.querySelector('.pupil')!.setAttribute('transform', `translate(${(gx * reach).toFixed(2)} ${(gy * reach).toFixed(2)})`);
     const left = eye.classList.contains('left');
     const [ox, oy] = left ? [126, 112] : [196, 116];
-    const ls = lid(t - (left ? 0 : 0.03));
+    const ls = lidOf(t, left);
     eye.querySelector('.lid')!.setAttribute('transform', `translate(${ox} ${oy}) scale(1 ${ls}) translate(${-ox} ${-oy})`);
   });
 
   // Brows: up in delight at the reveal, arched at the grin.
-  const browUp = t < REVEAL ? 0 : lerp(0, -10, outBack(seg(t, REVEAL, REVEAL + 0.2), 3)) * (1 - 0.45 * seg(t, REVEAL + 0.3, REVEAL + 0.7));
-  const arch = t < 5.28 ? 0 : outBack(seg(t, 5.28, 5.45), 2.5) * (1 - seg(t, 6.6, 6.9) * 0.5);
-  const browL = $('rig').querySelector('.brow.left')!;
-  const browR = $('rig').querySelector('.brow.right')!;
-  browL.setAttribute('transform', `translate(0 ${(browUp - 6 * arch).toFixed(2)}) rotate(${(-5 * arch).toFixed(2)} 125 96)`);
-  browR.setAttribute('transform', `translate(0 ${(browUp - 4 * arch).toFixed(2)}) rotate(${(6 * arch).toFixed(2)} 198 97)`);
+  const bl = brow(t, true);
+  const br = brow(t, false);
+  $('rig').querySelector('.brow.left')!.setAttribute('transform', `translate(0 ${bl.dy.toFixed(2)}) rotate(${bl.deg.toFixed(2)} 125 96)`);
+  $('rig').querySelector('.brow.right')!.setAttribute('transform', `translate(0 ${br.dy.toFixed(2)}) rotate(${br.deg.toFixed(2)} 198 97)`);
 
   // The grin widens.
-  const grin = 1 + 0.16 * (t < 5.2 ? 0 : outBack(seg(t, 5.2, 5.42), 2.5));
-  $('rig').querySelector('.mouth')!.setAttribute('transform', `translate(160 206) scale(${grin.toFixed(3)}) translate(-160 -206)`);
+  $('rig').querySelector('.mouth')!.setAttribute('transform', `translate(160 206) scale(${grin(t).toFixed(3)}) translate(-160 -206)`);
 
   // The hat: stretched by the leap, tilting in ticks, hopping at the eruption and the title.
-  const hatStretch = 1 + 0.32 * wobble(t, REVEAL, 20, 5) + 0.18 * wobble(t, ERUPT, 24, 6) + 0.14 * wobble(t, LAST_LETTER + 0.05, 24, 6);
-  const hatTilt = -2.5 * (Math.floor(t / 1.27) % 2);
-  $('rig').querySelector('.hat')!.setAttribute('transform', `translate(160 98) scale(1 ${hatStretch.toFixed(3)}) rotate(${hatTilt}) translate(-160 -98)`);
+  $('rig').querySelector('.hat')!.setAttribute('transform', `translate(160 98) scale(1 ${hatStretch(t).toFixed(3)}) rotate(${hatTilt(t)}) translate(-160 -98)`);
 
   // The head bobs in ticks, and tilts as he speaks.
-  const bob = 1.3 * Math.sin((stepT(t, 4 / 3.8) / 3.8) * Math.PI * 2);
-  const speak = -3.5 * outCubic(seg(t, 8.65, 8.85));
-  $('rig').querySelector('.trader-head')!.setAttribute('transform', `rotate(${(bob + speak).toFixed(2)} 160 260)`);
-  $('rigTop').querySelector('#eyesDark')!.setAttribute('transform', `rotate(${(bob + speak).toFixed(2)} 160 260)`);
+  const tilt = headTilt(t);
+  $('rig').querySelector('.trader-head')!.setAttribute('transform', `rotate(${tilt.toFixed(2)} 160 260)`);
+  $('rigTop').querySelector('#eyesDark')!.setAttribute('transform', `rotate(${tilt.toFixed(2)} 160 260)`);
 
   // Glints: the monocle and the gold tooth, in his own coordinates.
   const glints: string[] = [];
-  const glint = (t0: number, x: number, y: number, size: number) => {
-    const u = seg(t, t0, t0 + 0.42);
-    if (u <= 0 || u >= 1) return;
-    const s = size * Math.sin(u * Math.PI);
-    glints.push(`<g transform="translate(${x} ${y}) rotate(${(u * 90).toFixed(1)})"><path d="${star(s)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1"/><path d="${star(s * 0.45)}" fill="${INK.gilt}" transform="rotate(45)"/></g>`);
-  };
-  glint(GLINT, 180, 118, 34);
-  glint(TOOTH, 170, 214, 16);
-  glint(ERUPT + 0.35, 180, 118, 22);
-  glint(LAST_LETTER + 0.1, 180, 118, 26);
-  $('glints').setAttribute('transform', `${rt} rotate(${(bob + speak).toFixed(2)} 160 260)`);
+  for (const g of GLINTS) {
+    const on = glintAt(t, g);
+    if (!on) continue;
+    const [x, y] = g.on === 'tooth' ? [170, 214] : [180, 118];
+    glints.push(`<g transform="translate(${x} ${y}) rotate(${on.deg.toFixed(1)})"><path d="${star(on.s)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1"/><path d="${star(on.s * 0.45)}" fill="${INK.gilt}" transform="rotate(45)"/></g>`);
+  }
+  $('glints').setAttribute('transform', `${rt} rotate(${tilt.toFixed(2)} 160 260)`);
   $('glints').innerHTML = glints.join('');
 
   // The wares burst from the counter and hang about him.
-  WARES.forEach((w, i) => {
-    const t0 = ERUPT + w.delay;
+  WARES.forEach((_w, i) => {
     const g = $(`ware${i}`);
-    if (t < t0) { g.setAttribute('opacity', '0'); return; }
-    const u = seg(t, t0, t0 + 0.55);
-    const e = outBack(u, 1.6);
-    const x0 = 800 + (w.x - 800) * 0.18;
-    const y0 = COUNTER + 10;
-    const bobY = 7 * Math.sin((stepT(t, 8) + i * 0.37) * Math.PI * 2 / 2.3);
-    const x = lerp(x0, w.x, e);
-    const y = lerp(y0, w.y, e) - 140 * Math.sin(Math.PI * u) * (1 - u) + (u >= 1 ? bobY : 0);
-    const s = lerp(0.25, 1, outCubic(seg(t, t0, t0 + 0.3)));
-    const rot = (1 - outCubic(u)) * 300 * w.dir + 4 * Math.sin(stepT(t, 8) * 2 + i);
+    const at = wareAt(t, i, COUNTER);
+    if (!at) { g.setAttribute('opacity', '0'); return; }
     g.setAttribute('opacity', '1');
-    g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})`);
+    g.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.rot.toFixed(1)}) scale(${at.s.toFixed(3)})`);
   });
 
   // Sparks.
@@ -427,24 +362,15 @@ function render(t: number): void {
   // The title, letter by letter.
   const dust: string[] = [];
   document.querySelectorAll<SVGGElement>('#title .letter').forEach((g, i) => {
-    const t0 = LETTER0 + i * LETTER_GAP;
-    const u = seg(t, t0, t0 + 0.12);
+    const l = letterAt(t, i, 14);
     const cx = Number(g.dataset.cx);
     const cy = Number(g.dataset.cy);
-    if (t < t0) { g.setAttribute('opacity', '0'); return; }
-    const s = lerp(2.4, 1, outCubic(u));
-    const dy = lerp(-14, 0, outCubic(u));
-    g.setAttribute('opacity', u < 0.34 ? '0.5' : '1');
-    g.setAttribute('transform', `translate(${cx} ${cy + dy}) scale(${s.toFixed(3)}) translate(${-cx} ${-cy})`);
+    if (!l) { g.setAttribute('opacity', '0'); return; }
+    g.setAttribute('opacity', l.landed ? '1' : '0.5');
+    g.setAttribute('transform', `translate(${cx} ${cy + l.dy}) scale(${l.scale.toFixed(3)}) translate(${-cx} ${-cy})`);
     // Dust kicked up where each letter lands.
-    const a = t - (t0 + 0.12);
-    if (a > 0 && a < 0.6) {
-      for (let k = 0; k < 6; k++) {
-        const seed = 9000 + i * 31 + k;
-        const dir = k % 2 ? 1 : -1;
-        const v = 120 + h1(seed) * 160;
-        dust.push(`<rect data-cx="${cx}" data-base="${g.dataset.base}" data-x="${(dir * v * a).toFixed(1)}" data-y="${(-60 * a + 140 * a * a - h1(seed + 1) * 30 * a).toFixed(1)}" data-o="${(Math.round((1 - a / 0.6) * 3) / 3).toFixed(2)}" data-r="${(2 + h1(seed + 2) * 2.5).toFixed(1)}"/>`);
-      }
+    for (const m of letterDust(i, l.since)) {
+      dust.push(`<rect data-cx="${cx}" data-base="${g.dataset.base}" data-x="${m.dx.toFixed(1)}" data-y="${m.dy.toFixed(1)}" data-o="${m.o.toFixed(2)}" data-r="${(2 + h1(m.seed + 2) * 2.5).toFixed(1)}"/>`);
     }
   });
   // The dust lives in screen space: carry each mote from the title's units.
@@ -463,18 +389,17 @@ function render(t: number): void {
   }).join('');
 
   // His words, pinned up and written out.
-  const su = seg(t, SLIP_AT, WRITE[0][0]);
-  $('slipWrap').setAttribute('opacity', t < SLIP_AT ? '0' : su < 0.34 ? '0.5' : '1');
-  $('slip').setAttribute('transform', `translate(${SLIP.x} ${SLIP.y}) rotate(${(SLIP.rot + (1 - outBack(su, 2)) * -8).toFixed(2)}) scale(${lerp(0.7, 1, outBack(su, 2.2)).toFixed(3)})`);
-  $('ink0r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, WRITE[0][0], WRITE[0][1]) * 0.62)));
-  $('ink1r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, WRITE[1][0], WRITE[1][1]))));
+  const sl = slipAt(t);
+  $('slipWrap').setAttribute('opacity', t < SLIP_AT ? '0' : sl.su < 0.34 ? '0.5' : '1');
+  $('slip').setAttribute('transform', `translate(${SLIP.x} ${SLIP.y}) rotate(${(SLIP.rot + sl.swing).toFixed(2)}) scale(${sl.scale.toFixed(3)})`);
+  $('ink0r').setAttribute('width', String(lerp(0, SLIP.w, written(t, 0))));
+  $('ink1r').setAttribute('width', String(lerp(0, SLIP.w, written(t, 1))));
 
   // Flashes and the fade.
-  const flashA = (t >= REVEAL && t < REVEAL + 0.034 ? 0.42 : t >= REVEAL && t < REVEAL + 0.1 ? 0.14 : 0) + (t >= LAST_LETTER + 0.1 && t < LAST_LETTER + 0.167 ? 0.16 : 0);
+  const flashA = [0.42, 0.14, 0.16][flash(t)] ?? 0;
   $('flash').setAttribute('opacity', String(flashA));
   const fadeIn = t < 0.03 ? 1 : 0;
-  const fadeOut = t < FADE ? 0 : t < 10.85 ? 0.33 : t < 10.95 ? 0.66 : 1;
-  $('fade').setAttribute('opacity', String(Math.max(fadeIn, fadeOut)));
+  $('fade').setAttribute('opacity', String(Math.max(fadeIn, fadeStep(t))));
 }
 
 declare global {

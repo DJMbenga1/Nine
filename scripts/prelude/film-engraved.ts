@@ -5,13 +5,14 @@
  * by plate III's own hands (src/art/engraved/plates/workshop.ts), and the same Shopkeeper (egKeeper),
  * on a leaf with its plate mark, its border and its caption.
  *
- * - The plate comes up under the press's roller: the dark in three passes of crosshatch, each a little
- *   behind the last, and the room under them with the last.
+ * - The plate comes up under the press's roller: the dark in two passes of open crosshatch, each a
+ *   little behind the last, and the room under a third.
  * - A spark drifts up; the lamps catch as gilt flames, and the hatching round each opens into bare paper.
- * - He comes up behind the counter in solid ink, a clearing of paper round him; his eyes open in it.
+ * - He comes up behind the counter in solid ink, the dark's lines stopping short of him; his eyes open.
  * - The reveal: the light floods the plate for a frame, his ink opens into crosshatch and then into his
- *   own engraving, and beams of bare paper turn behind him.
- * - The wares burst from the counter: the stones in their tinctures, the relics as the edition prints them.
+ *   own engraving, and beams of bare paper turn behind him, over the room and not over his counter.
+ * - The wares burst from the counter: the stones in their tinctures, the relics as the edition prints
+ *   them, each on a ground of paper in its own shape.
  * - NINEFOLD is struck letter by letter into the plate on his counter, set as the study's title is set.
  * - His words on a slip pinned up, as on plate III; then the impression fades to the bare leaf the study
  *   is printed on, and the film gives way to it.
@@ -30,8 +31,9 @@ import * as relicDrawings from '../../src/art/relics';
 import { layInRelicBook } from '../../src/art/relics/shelf';
 import { engraveSvg } from '../../src/art/engrave/svg';
 import {
-  DURATION, ERUPT, FADE, GLINT, IGNITE, LAST_LETTER, LETTER0, LETTER_GAP, REVEAL, RISE, SLIP as SLIP_AT, TOOTH, WRITE,
-  ambient, cameraPath, clamp, flare, flick, gaze, h1, inOutSine, lerp, lid, outBack, outCubic, riseY, seg, shake, stepT, torchLevel, wobble,
+  DRIFT, DURATION, ERUPT, GLINTS, REVEAL, RISE, SETTLED, SLIP as SLIP_AT,
+  brow, burstMotes, cameraPath, clamp, driftMotes, emberMotes, fadeStep, flame, flare, flash, flick, gaze, glintAt, grin, h1, hatStretch, hatTilt, headTilt,
+  lampLight, lerp, letterAt, letterDust, lidOf, outCubic, raysOut, raysTurn, riseY, rock, seg, shake, silStep, slipAt, sway, torchLevel, wareAt, written,
 } from './beats';
 
 // ───────── the leaf ─────────
@@ -100,8 +102,8 @@ function leaf(): { under: string; over: string } {
   const over = `<rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="none" stroke="${PRINT}" stroke-width="0.9"/>`
     + txt(W - 14, 13.4, 'Pl. III.', { italic: true, size: 6.2, anchor: 'end' })
     + txt(B.x + 2, BB + 9.6, 'The Workshop, after dark.', { italic: true, size: 5.6 })
-    // The note stops short of the corner, where the page sets its key to skip the film.
-    + marginNote('He was expecting ~~somebody~~ you.', BR - 44, BB + 10.2, rand(47), { anchor: 'end', rotate: 0.8, size: 7 });
+    // The note stops well short of the corner, where the page sets its key to skip the film (study.css).
+    + marginNote('He was expecting ~~somebody~~ you.', BR - 66, BB + 10.2, rand(47), { anchor: 'end', rotate: 0.8, size: 7 });
   return { under, over };
 }
 
@@ -194,18 +196,22 @@ function counter(): string {
 }
 
 // ───────── the wares ─────────
-type Ware = { tint?: Tint; relic?: string; x: number; y: number; size: number; delay: number; dir: number };
+/**
+ * The wares, in the order of beats.ts's WARES, which says when each flies and where it hangs on the
+ * painted stage; carried onto the plate, each hangs at the same place. `nudge` moves a relic a little
+ * off its place, in plate units, where a shelf of plate III would otherwise run through it.
+ */
+type Ware = { tint?: Tint; relic?: string; size: number; nudge?: readonly [number, number] };
 // The game fetches the relics' drawings after it opens; the film lays them in before its wares are drawn.
 layInRelicBook(relicDrawings);
-/** Where each ware hangs, in plate units: the painted film's places, carried onto the plate. */
 const WARES: Ware[] = [
-  { tint: 'gold', x: 240, y: 164.4, size: 15, delay: 0.0, dir: 1 },
-  { tint: 'red', x: 180, y: 153.6, size: 10.5, delay: 0.05, dir: -1 },
-  { tint: 'blue', x: 300, y: 153.6, size: 10.5, delay: 0.05, dir: 1 },
-  { tint: 'green', x: 118.5, y: 138.6, size: 10, delay: 0.1, dir: -1 },
-  { relic: 'the-ninth-bell', x: 364.5, y: 132, size: 38.4, delay: 0.1, dir: 1 },
-  { relic: 'hourglass', x: 66, y: 80.4, size: 35.4, delay: 0.16, dir: -1 },
-  { relic: 'twin-crown', x: 414, y: 84, size: 35.4, delay: 0.16, dir: 1 },
+  { tint: 'gold', size: 15 },
+  { tint: 'red', size: 10.5 },
+  { tint: 'blue', size: 10.5 },
+  { tint: 'green', size: 10 },
+  { relic: 'the-ninth-bell', size: 38.4, nudge: [0, 16] },
+  { relic: 'hourglass', size: 35.4 },
+  { relic: 'twin-crown', size: 35.4 },
 ];
 
 function wareArt(w: Ware, i: number): string {
@@ -248,33 +254,28 @@ const glintPath = (s: number) => {
   return `M0 ${n2(-s)}L${n2(k)} ${n2(-k)}L${n2(s)} 0L${n2(k)} ${n2(k)}L0 ${n2(s)}L${n2(-k)} ${n2(k)}L${n2(-s)} 0L${n2(-k)} ${n2(-k)}Z`;
 };
 
-/** How far the light floods the plate on a beat, lifting every line for a frame or two. */
-function flood(t: number): number {
-  if (t >= REVEAL && t < REVEAL + 0.034) return 1;
-  if (t >= REVEAL && t < REVEAL + 0.1) return 0.5;
-  if (t >= LAST_LETTER + 0.1 && t < LAST_LETTER + 0.167) return 0.4;
-  return 0;
-}
+/** How far the light floods the plate on beats.ts's flashes, lifting its lines for a frame or two. */
+const flood = (t: number) => [1, 0.5, 0.4][flash(t)] ?? 0;
 
 /** The lamps' reach at time t: the radius each lights, in plate units. */
-function reach(t: number): number[] {
-  const fl = flare(t);
-  const amb = ambient(t);
-  return FLAMES.map((_, i) => 165 * (torchLevel(t, i) * amb * (1 + 0.03 * flick(i + 9, t, 7)) + (t >= IGNITE[i] ? 0.22 * fl : 0)));
-}
+const reach = (t: number) => FLAMES.map((_, i) => 165 * lampLight(t, i));
+
+/** The paper the beams may open: the room above his counter, never the counter or its plate in front of him. */
+const BEAMS_BELOW = COUNTER - 6;
 
 /** Beams of bare paper turning behind him from the reveal on, in ticks: how much they thin the lines at (x, y). */
 function beams(t: number, dy: number): ((x: number, y: number) => number) | null {
   if (t < REVEAL) return null;
-  const on = outCubic(seg(t, REVEAL, REVEAL + 0.25));
+  const on = raysOut(t);
   const strength = on * (0.34 + 0.4 * clamp(flare(t)));
   const c = pt(HEAD.x, HEAD.y - 6 + dy);
-  const turn = (stepT(t, 4) * 3 * Math.PI) / 180;
+  const turn = (raysTurn(t) * Math.PI) / 180;
   const length = 390 * (0.2 + 0.8 * on);
   const n = 28;
   const step = (Math.PI * 2) / n;
   const half = (Math.PI / n) * 0.42;
   return (x, y) => {
+    if (y >= BEAMS_BELOW) return 0;
     const dx = x - c.x;
     const dyy = y - c.y;
     const d = Math.hypot(dx, dyy);
@@ -287,11 +288,21 @@ function beams(t: number, dy: number): ((x: number, y: number) => number) | null
   };
 }
 
+/**
+ * Round his figure while it is still the dark's (before the light breaks), the cuts stop short of him:
+ * the lines thin as they come near and end a little way off, so he stands clear of the dark the way an
+ * engraver leaves a figure clear of its ground. `near` is his distance at (x, y), in plate units.
+ */
+const CLEAR = [0.7, 7] as const;
+const clearing = (near: ((x: number, y: number) => number) | null) => (x: number, y: number) =>
+  (near && y < BEAMS_BELOW ? smooth(CLEAR[0], CLEAR[1], near(x, y)) : 1);
+
 /** How dark the room is at (x, y): 1 is the plate as inked, 0 bare. Every lamp opens it round itself. */
-function darkness(t: number, dy: number): (x: number, y: number) => number {
+function darkness(t: number, dy: number, near: ((x: number, y: number) => number) | null): (x: number, y: number) => number {
   const R = reach(t);
   const lift = flood(t);
   const ray = beams(t, dy);
+  const clear = clearing(near);
   // From the reveal on the room is printed: the dark draws back into the corners.
   const cap = t < REVEAL ? 1 : lerp(1, 0.46, outCubic(seg(t, REVEAL, REVEAL + 0.4)));
   return (x, y) => {
@@ -301,52 +312,144 @@ function darkness(t: number, dy: number): (x: number, y: number) => number {
       const dist = Math.hypot(x - FLAMES[i].x, (y - FLAMES[i].y) * 1.1);
       d = Math.min(d, smooth(0.3 * R[i], 1.05 * R[i], dist));
     }
-    return d * cap * (1 - lift) * (1 - (ray ? ray(x, y) : 0));
+    return d * cap * (1 - lift) * (1 - (ray ? ray(x, y) : 0)) * clear(x, y);
   };
 }
 
-/** How far the press's roller has come across the plate on its pass for the kth cut of the dark: the impression is up to here. */
+/** How far the press's roller has come across the plate on its kth pass (the two cuts of the dark, then the room): the impression is up to here. */
 const pressed = (t: number, k: number) => X0 + (X1 - X0 + 1) * outCubic(seg(t, k * 0.08, k * 0.08 + 0.26));
 
-/** The wall's lines at time t: its own tone, opened into bare paper round each flame that burns. */
-function wall(t: number, dy: number): string {
+/**
+ * The wall's lines at time t: its own tone, opened into bare paper round each flame that burns. Where
+ * the dark lies, the dark's cuts take the place of the wall's, so the two never pile into a screen of dots.
+ */
+function wall(t: number, dy: number, near: ((x: number, y: number) => number) | null): string {
   const fl = flare(t);
   const lit = FLAMES.map((_, i) => torchLevel(t, i) * (1 + 0.08 * flick(i + 5, t, 10)));
   const glow = 24 * (1 + 0.5 * fl);
   const lift = flood(t);
   const ray = beams(t, dy);
+  const clear = clearing(near);
   const front = pressed(t, 2);
+  const D = darkness(t, dy, near);
   const tone = (x: number, y: number) => {
+    if (x >= front) return 0;
     let open = 0;
     for (let i = 0; i < FLAMES.length; i++) if (lit[i] > 0) open = Math.max(open, lit[i] * (1 - smooth(5, glow, Math.hypot(x - FLAMES[i].x, (y - FLAMES[i].y) * 0.8))));
-    return x < front ? wallTone(x, y) * (1 - open) * (1 - lift) * (1 - (ray ? ray(x, y) : 0)) : 0;
+    return wallTone(x, y) * (1 - open) * (1 - lift) * (1 - (ray ? ray(x, y) : 0)) * clear(x, y) * (1 - D(x, y));
   };
   return toneLines([X0, Y0, X1 - X0, COUNTER - Y0], 90, 1.4 * CUT, tone, { r: rand(hash('film-wall')), wave: 0.16 });
 }
 
-/** The dark itself: three cuts of crosshatch, slanting, slanting across, then level, as the tone deepens. */
-function dark(t: number, dy: number): string {
-  const D = darkness(t, dy);
+/**
+ * The dark itself: two cuts of crosshatch, slanting and slanting across, the second coming in as the
+ * tone deepens. Even the deepest dark is open crosshatch: no cut swells past `DEEP` of its full
+ * weight, so its lines never close up into flat ink, and the paper between them stays open.
+ */
+const DEEP = 0.75;
+function dark(t: number, dy: number, near: ((x: number, y: number) => number) | null): string {
+  const D = darkness(t, dy, near);
   const box = [X0, Y0, X1 - X0, Y1 - Y0] as const;
   const cuts = [
-    { angle: 45, gap: 1.1, tone: (d: number) => d / 0.5 },
-    { angle: 135, gap: 1.1, tone: (d: number) => (d - 0.38) / 0.4 },
-    { angle: 0, gap: 1.25, tone: (d: number) => (d - 0.72) / 0.28 },
+    { angle: 45, tone: (d: number) => d / 0.55 },
+    { angle: 135, tone: (d: number) => (d - 0.38) / 0.62 },
   ];
   return cuts.map((c, k) => {
     const front = pressed(t, k);
     if (front <= X0) return '';
-    return toneLines(box, c.angle, c.gap * CUT, (x, y) => (x < front ? clamp(c.tone(D(x, y))) : 0), { r: rand(hash(`film-dark-${k + 1}`)), wave: 0.1 });
+    return toneLines(box, c.angle, 1.25 * CUT, (x, y) => (x < front ? DEEP * clamp(c.tone(D(x, y))) : 0), { r: rand(hash(`film-dark-${k + 1}`)), wave: 0.1 });
   }).join('');
 }
 
+/**
+ * How far each point of the plate is from his figure, for the clearing round him: his figure is laid
+ * on a fine grid of the plate as it stands this frame (hat, head and all), and the distance out from it
+ * is measured across the grid. Only what stands above the counter counts.
+ */
+const GRID = { x: 120, y: -10, w: 240, h: COUNTER - 6 + 10, k: 2 } as const;
+const gridCanvas = document.createElement('canvas');
+function nearFigure(): (x: number, y: number) => number {
+  const { x: gx, y: gy, w, h, k } = GRID;
+  const cw = w * k;
+  const ch = h * k;
+  gridCanvas.width = cw;
+  gridCanvas.height = ch;
+  const ctx = gridCanvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.clearRect(0, 0, cw, ch);
+  const cam = ($('cam') as unknown as SVGGraphicsElement).getCTM()!.inverse();
+  ctx.fillStyle = '#000';
+  ctx.strokeStyle = '#000';
+  ctx.lineJoin = 'round';
+  document.querySelectorAll<SVGGraphicsElement>('#seal path, #seal circle, #seal ellipse, #seal rect').forEach((el) => {
+    if (el.closest('clipPath, defs, .arm-point')) return;
+    const m = cam.multiply(el.getCTM()!);
+    ctx.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, (m.e - gx) * k, (m.f - gy) * k);
+    let path: Path2D;
+    if (el instanceof SVGPathElement) path = new Path2D(el.getAttribute('d') ?? '');
+    else {
+      path = new Path2D();
+      const n = (a: string) => Number(el.getAttribute(a) ?? 0);
+      if (el instanceof SVGCircleElement) path.arc(n('cx'), n('cy'), n('r'), 0, Math.PI * 2);
+      else if (el instanceof SVGEllipseElement) path.ellipse(n('cx'), n('cy'), n('rx'), n('ry'), 0, 0, Math.PI * 2);
+      else path.rect(n('x'), n('y'), n('width'), n('height'));
+    }
+    if (el.getAttribute('fill') !== 'none') ctx.fill(path);
+    ctx.lineWidth = parseFloat(getComputedStyle(el).strokeWidth) || 0;
+    if (ctx.lineWidth > 0) ctx.stroke(path);
+  });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const px = ctx.getImageData(0, 0, cw, ch).data;
+  // A two-pass chamfer distance, in grid cells: 0 on the figure, growing outward.
+  const far = 1e6;
+  const d = new Float32Array(cw * ch);
+  for (let i = 0; i < cw * ch; i++) d[i] = px[i * 4 + 3] > 96 ? 0 : far;
+  const a = 1;
+  const b = Math.SQRT2;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const i = y * cw + x;
+      if (d[i] === 0) continue;
+      let v = d[i];
+      if (x > 0) v = Math.min(v, d[i - 1] + a);
+      if (y > 0) {
+        v = Math.min(v, d[i - cw] + a);
+        if (x > 0) v = Math.min(v, d[i - cw - 1] + b);
+        if (x < cw - 1) v = Math.min(v, d[i - cw + 1] + b);
+      }
+      d[i] = v;
+    }
+  }
+  for (let y = ch - 1; y >= 0; y--) {
+    for (let x = cw - 1; x >= 0; x--) {
+      const i = y * cw + x;
+      let v = d[i];
+      if (x < cw - 1) v = Math.min(v, d[i + 1] + a);
+      if (y < ch - 1) {
+        v = Math.min(v, d[i + cw] + a);
+        if (x < cw - 1) v = Math.min(v, d[i + cw + 1] + b);
+        if (x > 0) v = Math.min(v, d[i + cw - 1] + b);
+      }
+      d[i] = v;
+    }
+  }
+  return (x, y) => {
+    const cx = Math.floor((x - gx) * k);
+    const cy = Math.floor((y - gy) * k);
+    if (cx < 0 || cy < 0 || cx >= cw || cy >= ch) return far;
+    return d[cy * cw + cx] / k;
+  };
+}
+
 // ───────── the stage ─────────
-/** His figure, three times: as engraved, as a clearing of paper round him, and in solid ink. */
-function keeperCopies(): { lit: string; rim: string; sil: string } {
+/**
+ * His figure, four times: as engraved; as a hairline of paper round him; in solid ink, its outlines
+ * a little heavier, so that no seam between his parts shows the paper through; and in solid ink.
+ */
+function keeperCopies(): { lit: string; rim: string; seal: string; sil: string } {
   const art = inner(egKeeper());
   const ids = [...art.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   const copy = (tag: string) => ids.reduce((s, id) => s.split(`id="${id}"`).join(`id="${tag}${id}"`).split(`url(#${id})`).join(`url(#${tag}${id})`), art);
-  return { lit: copy('lit-'), rim: copy('rim-'), sil: copy('sil-') };
+  return { lit: copy('lit-'), rim: copy('rim-'), seal: copy('seal-'), sil: copy('sil-') };
 }
 
 function build(): void {
@@ -388,7 +491,7 @@ function build(): void {
       <g id="wares">${WARES.map((w, i) => `<g class="ware" id="ware${i}" opacity="0">${wareArt(w, i)}</g>`).join('')}</g>
       <rect id="blank" x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="${MARK}"/>
       <g id="dark"></g>
-      <g clip-path="url(#aboveCounter)"><g id="rigTop"><g id="rim">${keeper.rim}</g><g id="sil">${keeper.sil}</g></g></g>
+      <g clip-path="url(#aboveCounter)"><g id="rigTop"><g id="rim">${keeper.rim}</g><g id="seal">${keeper.seal}</g><g id="sil">${keeper.sil}</g></g></g>
       <g id="glints"></g>
       <g id="sparks"></g>
       <g id="title">${letters.map((l, i) => `<g class="letter" id="letter${i}" data-cx="${n2(l.x + l.w / 2)}" data-base="${n2(baseline)}" data-w="${n2(l.w)}">${txt(l.x, baseline, l.ch, { font: FONT.fellSc, size, knock: 1.6 })}</g>`).join('')}</g>
@@ -417,21 +520,45 @@ function build(): void {
   iris.forEach((c) => pupil.appendChild(c));
 }
 
-/** The relics are printed by the edition's own press, once each hangs at its full size. */
+/**
+ * The relics are printed by the edition's own press, once each hangs at its full size. Each is then
+ * laid on a ground of its own shape in bare paper, a little wider than it is, so it stands in front of
+ * the shelves and their books rather than among them, and its glass is not ruled through by the wall.
+ */
 function printRelics(): void {
   render(ERUPT + 1.6);
-  document.querySelectorAll<SVGSVGElement>('#wares svg').forEach((svg) => engraveSvg(svg));
+  document.querySelectorAll<SVGSVGElement>('#wares svg').forEach((svg) => {
+    engraveSvg(svg);
+    const ground = svg.cloneNode(true) as SVGSVGElement;
+    // Its own definitions stay with the relic; the ground's clips still find them there.
+    ground.querySelectorAll('defs, pattern, clipPath, mask, title').forEach((el) => el.remove());
+    [ground, ...ground.querySelectorAll('*')].forEach((el) => el.removeAttribute('id'));
+    ground.classList.add('relic-ground');
+    svg.parentNode!.insertBefore(ground, svg);
+  });
 }
 
 // ───────── per frame ─────────
+/**
+ * The painted film's camera, carried onto the plate. Plate III's hat is far taller than the painted
+ * one, so the camera goes in less deep at its deepest (the zoom eases off above about 1.4), and it
+ * never looks so low that the crown of his hat leaves the picture: his whole hat and his chin stay in
+ * it, as they do in the painted film. Once it has come to rest after the whip it stays still: the
+ * painted film's slow drift would set every fine line of the plate crawling.
+ */
+const DEPTH = 0.93;
+/** The top of his hat's crown when he stands in his place, and the air the camera leaves over it. */
+const CROWN = 31;
+const AIR = 3;
+/** The lesser of a and b, rounded off over about k, so the camera never turns a corner. */
+const softMin = (a: number, b: number, k: number) => Math.min(a, b) - k * Math.log1p(Math.exp(-Math.abs(a - b) / k));
 function camera(t: number): { s: number; fx: number; fy: number } {
   const c = cameraPath(t);
-  const s = c.s;
-  // The painted film's camera, carried onto the plate: it looks a little lower at his face, which sits lower here.
-  let fx = B.x + B.w / 2 + (c.fx - 800) * PX;
-  let fy = B.y + B.h / 2 + (c.fy - 450) * (c.fy < 450 ? 0.22 : PX);
+  const s = t >= SETTLED ? 1 : 1 + DEPTH * Math.tanh((c.s - 1) / DEPTH);
   const hw = B.w / 2 / s;
   const hh = B.h / 2 / s;
+  let fx = B.x + B.w / 2 + (c.fx - 800) * PX;
+  let fy = softMin(B.y + B.h / 2 + (c.fy - 450) * PX, CROWN + riseY(t, HIDDEN, PEEK, 0.6) - AIR + hh, 2);
   fx = clamp(fx, B.x + hw, BR - hw);
   fy = clamp(fy, B.y + hh, BB - hh);
   return { s, fx, fy };
@@ -439,72 +566,32 @@ function camera(t: number): { s: number; fx: number; fy: number } {
 
 function rigTransform(t: number): string {
   const dy = riseY(t, HIDDEN, PEEK, 0.6);
-  const rock = t > REVEAL ? 1.3 * Math.sin(((t - REVEAL) / 3.8) * Math.PI * 2) : 0;
-  return `translate(${n2(KX)} ${n2(KY + dy)}) scale(${n2(KS)}) rotate(${rock.toFixed(2)} ${FEET.x} ${FEET.y})`;
+  return `translate(${n2(KX)} ${n2(KY + dy)}) scale(${n2(KS)}) rotate(${rock(t).toFixed(2)} ${FEET.x} ${FEET.y})`;
 }
 
 type Spark = { x: number; y: number; s: number; kind: 'star' | 'gilt' | 'dot' };
 
+/** Where the bursts are thrown from, in the order of beats.ts's BURSTS: each lamp, both again a little higher, the counter. */
+const BURST_FROM = [[FLAMES[0].x, FLAMES[0].y], [FLAMES[1].x, FLAMES[1].y], [FLAMES[0].x, FLAMES[0].y - 3], [FLAMES[1].x, FLAMES[1].y - 3], [240, COUNTER]] as const;
+/** Where each lamp sheds its sparks from, over its flame. */
+const EMBERS_FROM = FLAMES.map((f) => [f.x, f.y - 8] as const);
+
 function sparks(t: number): Spark[] {
   const out: Spark[] = [];
-  // The first spark, drifting up to the left lamp.
-  if (t < IGNITE[0]) {
-    for (let k = 0; k < 5; k++) {
-      const tt = t - k * 0.03;
-      if (tt < 0.05) continue;
-      const e = inOutSine(seg(tt, 0.05, IGNITE[0]));
-      out.push({ x: lerp(145, FLAMES[0].x, e) + 6.6 * Math.sin(tt * 13), y: lerp(246, FLAMES[0].y, e), s: 2.2 - k * 0.36, kind: k ? 'star' : 'gilt' });
-    }
+  // The first spark, drifting up to the left lamp from where the painted film's starts.
+  for (const { e, sway: wave, n } of driftMotes(t)) {
+    out.push({ x: lerp(DRIFT.x * PX, FLAMES[0].x, e) + DRIFT.sway * PX * wave, y: lerp(DRIFT.y * PX, FLAMES[0].y, e), s: 2.2 - n * 0.36, kind: n ? 'star' : 'gilt' });
   }
-  // Each lamp sheds sparks once it is lit.
-  FLAMES.forEach(({ x: tx, y: ty }, i) => {
-    const t0 = IGNITE[i];
-    if (t < t0) return;
-    const first = Math.max(0, Math.floor((t - t0 - 2) / 0.17));
-    const last = Math.floor((t - t0) / 0.17);
-    for (let k = first; k <= last; k++) {
-      const ts = t0 + k * 0.17;
-      const a = t - ts;
-      const seed = i * 7919 + k;
-      const life = 0.9 + h1(seed) * 0.9;
-      if (a < 0 || a > life) continue;
-      const o = Math.round((1 - a / life) * 3) / 3;
-      if (o <= 0) continue;
-      out.push({
-        x: tx + (h1(seed + 3) * 2 - 1) * 4 + (h1(seed + 1) * 2 - 1) * 8 * a + 2.7 * Math.sin(a * 6 + seed),
-        y: ty - 8 - (21 + h1(seed + 2) * 27) * (1 + flare(ts)) * a,
-        s: (0.5 + h1(seed + 4) * 0.5) * (0.5 + 0.5 * o),
-        kind: h1(seed + 5) > 0.55 ? 'dot' : 'star',
-      });
-    }
-  });
+  // Each lamp sheds sparks once it is lit: fewer than the painted film's, as each is a larger mark.
+  for (const m of emberMotes(t, EMBERS_FROM, 0.17, PX)) {
+    if (m.o <= 0) continue;
+    out.push({ x: m.x, y: m.y, s: (0.5 + h1(m.seed + 4) * 0.5) * (0.5 + 0.5 * m.o), kind: h1(m.seed + 5) > 0.55 ? 'dot' : 'star' });
+  }
   // Bursts: each lamp catching, the reveal, the wares.
-  const bursts = [
-    { t: IGNITE[0], x: FLAMES[0].x, y: FLAMES[0].y, n: 18, v: 78, up: 0.6, seed: 1 },
-    { t: IGNITE[1], x: FLAMES[1].x, y: FLAMES[1].y, n: 18, v: 78, up: 0.6, seed: 2 },
-    { t: REVEAL, x: FLAMES[0].x, y: FLAMES[0].y - 3, n: 16, v: 90, up: 0.7, seed: 3 },
-    { t: REVEAL, x: FLAMES[1].x, y: FLAMES[1].y - 3, n: 16, v: 90, up: 0.7, seed: 4 },
-    { t: ERUPT, x: 240, y: COUNTER, n: 40, v: 156, up: 0.95, seed: 5 },
-  ];
-  bursts.forEach((b) => {
-    const a = t - b.t;
-    if (a < 0 || a > 1.6) return;
-    for (let k = 0; k < b.n; k++) {
-      const seed = b.seed * 1000 + k;
-      const life = 0.7 + h1(seed) * 0.8;
-      if (a > life) continue;
-      const o = Math.round((1 - a / life) * 3) / 3;
-      if (o <= 0) continue;
-      const ang = -Math.PI / 2 + (h1(seed + 1) * 2 - 1) * Math.PI * (1 - b.up * 0.6);
-      const v = b.v * (0.35 + h1(seed + 2) * 0.75);
-      out.push({
-        x: b.x + Math.cos(ang) * v * a,
-        y: b.y + Math.sin(ang) * v * a + 114 * a * a,
-        s: (0.7 + h1(seed + 3) * 0.9) * (0.45 + 0.55 * o),
-        kind: h1(seed + 4) > 0.6 ? 'dot' : h1(seed + 6) > 0.7 ? 'gilt' : 'star',
-      });
-    }
-  });
+  for (const m of burstMotes(t, BURST_FROM, PX)) {
+    if (m.o <= 0) continue;
+    out.push({ x: m.x, y: m.y, s: (0.7 + h1(m.seed + 3) * 0.9) * (0.45 + 0.55 * m.o), kind: h1(m.seed + 4) > 0.6 ? 'dot' : h1(m.seed + 6) > 0.7 ? 'gilt' : 'star' });
+  }
   return out;
 }
 
@@ -523,101 +610,86 @@ function render(t: number): void {
   const [sx, sy] = shake(t);
   $('cam').setAttribute('transform', `translate(${n2(B.x + B.w / 2 + sx * PX)} ${n2(B.y + B.h / 2 + sy * PX)}) scale(${cam.s.toFixed(4)}) translate(${n2(-cam.fx)} ${n2(-cam.fy)})`);
 
-  // The impression comes up under the roller: the dark in three passes, the room under the last.
-  const front = pressed(t, 2);
-  $('blank').setAttribute('x', n2(front));
-  $('blank').setAttribute('display', front < X1 ? 'inline' : 'none');
-  $('wall').innerHTML = front <= X0 ? '' : wall(t, dy);
-  $('dark').innerHTML = dark(t, dy);
-
   // The lamps: their flames catch with an overshoot, then flicker in steps.
-  const fl = flare(t);
   document.querySelectorAll('#cam .lamp').forEach((lamp, i) => {
-    const lit = t < IGNITE[i] ? 0 : outBack(seg(t, IGNITE[i], IGNITE[i] + 0.3), 2.6);
-    const fx = lit * (1 + 0.35 * fl) * (1 + 0.07 * flick(i + 1, t, 10));
-    const fy = lit * (1 + 0.6 * fl) * (1 + 0.12 * flick(i + 5, t, 10));
+    const [fx, fy] = flame(t, i);
     lamp.querySelector('.eg-flame')!.setAttribute('transform', `scale(${fx.toFixed(3)} ${fy.toFixed(3)})`);
   });
 
   // The room's small lives: the crocodile turns a little on its cords, the cabinet's eye watches him.
-  $('croc').setAttribute('transform', `rotate(${(0.5 * Math.sin(t * 1.7)).toFixed(2)} 240 ${Y0})`);
+  $('croc').setAttribute('transform', `rotate(${(0.5 * sway(t)).toFixed(2)} 240 ${Y0})`);
   const [gx, gy] = gaze(t);
   $('cabinetEye').setAttribute('transform', `translate(${(gx * 1.4).toFixed(2)} ${(gy * 0.8).toFixed(2)})`);
 
-  // The Shopkeeper: in ink behind a clearing of paper until the reveal, then his ink opens into crosshatch and then into his engraving.
+  // The Shopkeeper: in ink in the dark until the reveal, then his ink opens into crosshatch and then into his engraving.
   const rt = rigTransform(t);
   $('rig').setAttribute('transform', rt);
   $('rigTop').setAttribute('transform', rt);
-  const solidInk = t < REVEAL + 0.02;
-  $('lit').setAttribute('display', solidInk ? 'none' : 'inline');
-  $('rim').setAttribute('display', t >= RISE[0] && solidInk ? 'inline' : 'none');
+  const step = silStep(t);
+  const inDark = t >= RISE[0] && step > 0;
+  $('lit').setAttribute('display', step === 1 ? 'none' : 'inline');
+  $('rim').setAttribute('display', inDark && step === 1 ? 'inline' : 'none');
+  $('seal').setAttribute('display', inDark && step === 1 ? 'inline' : 'none');
   const sil = $('sil');
-  sil.setAttribute('display', t < RISE[0] || t >= REVEAL + 0.16 ? 'none' : 'inline');
-  sil.setAttribute('class', solidInk ? '' : t < REVEAL + 0.09 ? 'cross' : 'single');
+  sil.setAttribute('display', inDark ? 'inline' : 'none');
+  sil.setAttribute('class', step === 1 ? '' : step > 0.5 ? 'cross' : 'single');
 
   document.querySelectorAll<SVGGElement>('#stage .eye').forEach((eye) => {
     const reachIn = Number(eye.dataset.reach ?? 4.5);
     eye.querySelector('.pupil')!.setAttribute('transform', `translate(${(gx * reachIn).toFixed(2)} ${(gy * reachIn).toFixed(2)})`);
-    const left = eye.classList.contains('left');
     const l = eye.querySelector<SVGGElement>('.lid')!;
     const ox = Number(l.dataset.ox);
     const oy = Number(l.dataset.oy);
-    const ls = lid(t - (left ? 0 : 0.03));
+    const ls = lidOf(t, eye.classList.contains('left'));
     l.setAttribute('transform', `translate(${ox} ${oy}) scale(1 ${ls}) translate(${-ox} ${-oy})`);
   });
 
   // Brows: up in delight at the reveal, arched at the grin.
-  const browUp = t < REVEAL ? 0 : lerp(0, -10, outBack(seg(t, REVEAL, REVEAL + 0.2), 3)) * (1 - 0.45 * seg(t, REVEAL + 0.3, REVEAL + 0.7));
-  const arch = t < 5.28 ? 0 : outBack(seg(t, 5.28, 5.45), 2.5) * (1 - seg(t, 6.6, 6.9) * 0.5);
-  document.querySelectorAll('#stage .brow.left').forEach((b) => b.setAttribute('transform', `translate(0 ${(browUp - 6 * arch).toFixed(2)}) rotate(${(-5 * arch).toFixed(2)} ${BROWS[0].x} ${BROWS[0].y})`));
-  document.querySelectorAll('#stage .brow.right').forEach((b) => b.setAttribute('transform', `translate(0 ${(browUp - 4 * arch).toFixed(2)}) rotate(${(6 * arch).toFixed(2)} ${BROWS[1].x} ${BROWS[1].y})`));
+  const bl = brow(t, true);
+  const br = brow(t, false);
+  document.querySelectorAll('#stage .brow.left').forEach((b) => b.setAttribute('transform', `translate(0 ${bl.dy.toFixed(2)}) rotate(${bl.deg.toFixed(2)} ${BROWS[0].x} ${BROWS[0].y})`));
+  document.querySelectorAll('#stage .brow.right').forEach((b) => b.setAttribute('transform', `translate(0 ${br.dy.toFixed(2)}) rotate(${br.deg.toFixed(2)} ${BROWS[1].x} ${BROWS[1].y})`));
 
   // The grin widens.
-  const grin = 1 + 0.16 * (t < 5.2 ? 0 : outBack(seg(t, 5.2, 5.42), 2.5));
-  document.querySelectorAll('#stage .mouth').forEach((m) => m.setAttribute('transform', `translate(${MOUTH.x} ${MOUTH.y}) scale(${grin.toFixed(3)}) translate(${-MOUTH.x} ${-MOUTH.y})`));
+  const wide = grin(t);
+  document.querySelectorAll('#stage .mouth').forEach((m) => m.setAttribute('transform', `translate(${MOUTH.x} ${MOUTH.y}) scale(${wide.toFixed(3)}) translate(${-MOUTH.x} ${-MOUTH.y})`));
 
   // The hat: stretched by the leap, tipping in ticks, hopping at the wares and the title.
-  const hatStretch = 1 + 0.32 * wobble(t, REVEAL, 20, 5) + 0.18 * wobble(t, ERUPT, 24, 6) + 0.14 * wobble(t, LAST_LETTER + 0.05, 24, 6);
-  const hatTilt = -2.5 * (Math.floor(t / 1.27) % 2);
-  document.querySelectorAll('#stage .hat').forEach((h) => h.setAttribute('transform', `translate(${HAT_HINGE.x} ${HAT_HINGE.y}) scale(1 ${hatStretch.toFixed(3)}) rotate(${hatTilt}) translate(${-HAT_HINGE.x} ${-HAT_HINGE.y})`));
+  const hat = `translate(${HAT_HINGE.x} ${HAT_HINGE.y}) scale(1 ${hatStretch(t).toFixed(3)}) rotate(${hatTilt(t)}) translate(${-HAT_HINGE.x} ${-HAT_HINGE.y})`;
+  document.querySelectorAll('#stage .hat').forEach((h) => h.setAttribute('transform', hat));
 
   // The head bobs in ticks, and tilts as he speaks.
-  const bob = 1.3 * Math.sin((stepT(t, 4 / 3.8) / 3.8) * Math.PI * 2);
-  const speak = -3.5 * outCubic(seg(t, 8.65, 8.85));
-  const tilt = `rotate(${(bob + speak).toFixed(2)} ${NECK.x} ${NECK.y})`;
+  const tilt = `rotate(${headTilt(t).toFixed(2)} ${NECK.x} ${NECK.y})`;
   document.querySelectorAll('#stage .trader-head').forEach((h) => h.setAttribute('transform', tilt));
+
+  // The impression comes up under the roller: the dark in two passes, the room under a third. While
+  // he is still the dark's, its cuts stop short of him, wherever his figure stands this frame.
+  const near = inDark && step === 1 ? nearFigure() : null;
+  const front = pressed(t, 2);
+  $('blank').setAttribute('x', n2(front));
+  $('blank').setAttribute('display', front < X1 ? 'inline' : 'none');
+  $('wall').innerHTML = front <= X0 ? '' : wall(t, dy, near);
+  $('dark').innerHTML = dark(t, dy, near);
 
   // Glints: on the monocle and the odd tooth, in his own measure.
   const glints: string[] = [];
-  const glint = (t0: number, at: Pt, size: number) => {
-    const u = seg(t, t0, t0 + 0.42);
-    if (u <= 0 || u >= 1) return;
-    const s = size * Math.sin(u * Math.PI);
-    glints.push(`<g transform="translate(${at.x} ${at.y}) rotate(${(u * 90).toFixed(1)})"><path d="${glintPath(s)}" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.4"/><path d="${glintPath(s * 0.45)}" fill="${PIGMENT.gilt}" opacity="0.6" transform="rotate(45)"/></g>`);
-  };
-  glint(GLINT, MONOCLE, 34);
-  glint(TOOTH, ODD_TOOTH, 16);
-  glint(ERUPT + 0.35, MONOCLE, 22);
-  glint(LAST_LETTER + 0.1, MONOCLE, 26);
+  for (const g of GLINTS) {
+    const on = glintAt(t, g);
+    if (!on) continue;
+    const at = g.on === 'tooth' ? ODD_TOOTH : MONOCLE;
+    glints.push(`<g transform="translate(${at.x} ${at.y}) rotate(${on.deg.toFixed(1)})"><path d="${glintPath(on.s)}" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.4"/><path d="${glintPath(on.s * 0.45)}" fill="${PIGMENT.gilt}" opacity="0.6" transform="rotate(45)"/></g>`);
+  }
   $('glints').setAttribute('transform', `${rt} ${tilt}`);
   $('glints').innerHTML = glints.join('');
 
-  // The wares burst from the counter and hang about him.
+  // The wares burst from the counter and hang about him, on the painted film's paths carried onto the plate.
   WARES.forEach((w, i) => {
-    const t0 = ERUPT + w.delay;
     const g = $(`ware${i}`);
-    if (t < t0) { g.setAttribute('opacity', '0'); return; }
-    const u = seg(t, t0, t0 + 0.55);
-    const e = outBack(u, 1.6);
-    const x0 = 240 + (w.x - 240) * 0.18;
-    const y0 = COUNTER + 3;
-    const bobY = 2.1 * Math.sin((stepT(t, 8) + i * 0.37) * Math.PI * 2 / 2.3);
-    const x = lerp(x0, w.x, e);
-    const y = lerp(y0, w.y, e) - 42 * Math.sin(Math.PI * u) * (1 - u) + (u >= 1 ? bobY : 0);
-    const s = lerp(0.25, 1, outCubic(seg(t, t0, t0 + 0.3)));
-    const rot = (1 - outCubic(u)) * 300 * w.dir + 4 * Math.sin(stepT(t, 8) * 2 + i);
+    const at = wareAt(t, i, COUNTER / PX);
+    if (!at) { g.setAttribute('opacity', '0'); return; }
+    const [nx, ny] = w.nudge ?? [0, 0];
     g.setAttribute('opacity', '1');
-    g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})`);
+    g.setAttribute('transform', `translate(${(at.x * PX + nx * at.e).toFixed(2)} ${(at.y * PX + ny * at.e).toFixed(2)}) rotate(${at.rot.toFixed(1)}) scale(${at.s.toFixed(3)})`);
   });
 
   // Sparks.
@@ -626,54 +698,38 @@ function render(t: number): void {
   // The title, struck letter by letter into the plate: the punch comes down, then the letter is in the metal.
   const strikes: string[] = [];
   document.querySelectorAll<SVGGElement>('#title .letter').forEach((g, i) => {
-    const t0 = LETTER0 + i * LETTER_GAP;
-    if (t < t0) { g.setAttribute('display', 'none'); return; }
-    const u = seg(t, t0, t0 + 0.12);
+    const l = letterAt(t, i, 14 * PX);
+    if (!l) { g.setAttribute('display', 'none'); return; }
     const cx = Number(g.dataset.cx);
     const base = Number(g.dataset.base);
     const cy = base - PLATE.h * 0.18;
-    const s = lerp(2.4, 1, outCubic(u));
-    const lift = lerp(-4.2, 0, outCubic(u));
     g.setAttribute('display', 'inline');
-    g.setAttribute('transform', `translate(${cx} ${n2(cy + lift)}) scale(${s.toFixed(3)}) translate(${-cx} ${-cy})`);
+    g.setAttribute('transform', `translate(${cx} ${n2(cy + l.dy)}) scale(${l.scale.toFixed(3)}) translate(${-cx} ${-cy})`);
     // Coming down it is only the punch's outline; once it lands it is cut.
     const text = g.querySelector('text')!;
-    if (u < 0.34) { text.setAttribute('fill', 'none'); text.setAttribute('stroke', PRINT); text.setAttribute('stroke-width', '0.3'); }
+    if (!l.landed) { text.setAttribute('fill', 'none'); text.setAttribute('stroke', PRINT); text.setAttribute('stroke-width', '0.3'); }
     else { text.setAttribute('fill', PRINT); text.setAttribute('stroke', MARK); text.setAttribute('stroke-width', '1.6'); }
     // Where it lands: a short stroke out to either side, and a little dust of stipple thrown up.
-    const a = t - (t0 + 0.12);
-    if (a > 0 && a < 0.6) {
+    const a = l.since;
+    if (a > 0 && a < 0.14) {
       const half = Number(g.dataset.w) / 2 + 1.5;
-      if (a < 0.14) {
-        const len = 1.5 + 14 * a;
-        for (const side of [-1, 1]) strikes.push(lines(`M${n2(cx + side * half)} ${n2(base - 2)}l${n2(side * len)} ${n2(-len * 0.45)}M${n2(cx + side * (half + 0.6))} ${n2(base - 6)}l${n2(side * len * 0.8)} ${n2(-len * 0.9)}`, 0.35, PRINT));
-      }
-      let dust = '';
-      for (let k = 0; k < 6; k++) {
-        const seed = 9000 + i * 31 + k;
-        const dir = k % 2 ? 1 : -1;
-        const v = 36 + h1(seed) * 48;
-        const o = Math.round((1 - a / 0.6) * 3) / 3;
-        if (o <= 0) continue;
-        const x = cx + dir * v * a * 0.5;
-        const y = base - 1.2 + (-18 * a + 42 * a * a - h1(seed + 1) * 9 * a);
-        dust += `M${n2(x)} ${n2(y)}h0.01`;
-      }
-      if (dust) strikes.push(`<path d="${dust}" stroke="${PRINT}" stroke-width="0.7" stroke-linecap="round"/>`);
+      const len = 1.5 + 14 * a;
+      for (const side of [-1, 1]) strikes.push(lines(`M${n2(cx + side * half)} ${n2(base - 2)}l${n2(side * len)} ${n2(-len * 0.45)}M${n2(cx + side * (half + 0.6))} ${n2(base - 6)}l${n2(side * len * 0.8)} ${n2(-len * 0.9)}`, 0.35, PRINT));
     }
+    const dust = letterDust(i, a, PX).filter((m) => m.o > 0).map((m) => `M${n2(cx + m.dx)} ${n2(base - 1.2 + m.dy)}h0.01`).join('');
+    if (dust) strikes.push(`<path d="${dust}" stroke="${PRINT}" stroke-width="0.7" stroke-linecap="round"/>`);
   });
   $('strikes').innerHTML = strikes.join('');
 
   // His words, pinned up and written out.
-  const su = seg(t, SLIP_AT, WRITE[0][0]);
+  const sl = slipAt(t);
   $('slipWrap').setAttribute('opacity', t < SLIP_AT ? '0' : '1');
-  $('slip').setAttribute('transform', `translate(${n2(SLIP.x)} ${SLIP.y}) rotate(${(SLIP.rot + (1 - outBack(su, 2)) * -6).toFixed(2)}) scale(${lerp(0.7, 1, outBack(su, 2.2)).toFixed(3)})`);
-  $('ink0r').setAttribute('width', n2(lerp(0, SLIP.w, seg(t, WRITE[0][0], WRITE[0][1]) * 0.62)));
-  $('ink1r').setAttribute('width', n2(lerp(0, SLIP.w, seg(t, WRITE[1][0], WRITE[1][1]))));
+  $('slip').setAttribute('transform', `translate(${n2(SLIP.x)} ${SLIP.y}) rotate(${(SLIP.rot + sl.swing).toFixed(2)}) scale(${sl.scale.toFixed(3)})`);
+  $('ink0r').setAttribute('width', n2(lerp(0, SLIP.w, written(t, 0))));
+  $('ink1r').setAttribute('width', n2(lerp(0, SLIP.w, written(t, 1))));
 
   // The impression fades to the bare leaf in three pulls, each fainter: the study is printed on the next.
-  const fade = t < FADE ? 0 : t < FADE + 0.1 ? 0.33 : t < FADE + 0.2 ? 0.66 : 1;
-  $('fade').setAttribute('opacity', String(fade));
+  $('fade').setAttribute('opacity', String(fadeStep(t)));
 }
 
 declare global {
