@@ -1,7 +1,8 @@
 /**
  * The prelude: a short film of the Shopkeeper, drawn from the game's own art and played frame by
  * frame. window.render(t) puts every element where it belongs at time t, so a capture is exact.
- * score.py keeps the same beats. See README.md beside this file.
+ * Its beats are in beats.ts, which the engraved edition's film (film-engraved.ts) follows too, and
+ * score.py copies. See README.md beside this file.
  */
 import { INK } from '../../src/art/palette';
 import { denScene, trader } from '../../src/art/den';
@@ -13,54 +14,11 @@ import { layInRelicBook } from '../../src/art/relics/shelf';
 import { wordmark } from '../../src/art/lettering';
 import { texture } from '../../src/art/textures';
 import { hatch, rand, roughCircle, roughLine, roughPoly } from '../../src/art/rough';
+import { DURATION, EYES, ERUPT, FADE, GLINT, IGNITE, LAST_LETTER, LETTER0, LETTER_GAP, REVEAL, SLIP as SLIP_AT, TOOTH, WRITE, ambient, cameraPath, clamp, flare, flick, gaze, h1, inOutSine, lerp, lid, outBack, outCubic, riseY, seg, shake, stepT, torchLevel, wobble } from './beats';
 
 const W = 1600;
 const H = 900;
-const DURATION = 11.2;
 const BAR = 54;
-
-// ───────── timing helpers ─────────
-const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
-const lerp = (a: number, b: number, x: number) => a + (b - a) * x;
-const outCubic = (x: number) => 1 - (1 - x) ** 3;
-const inOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-const inOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
-const outBack = (x: number, k = 1.70158) => 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2;
-const stepT = (t: number, hz: number) => Math.floor(t * hz) / hz;
-const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const noise = (seed: number, t: number) => {
-  const i = Math.floor(t);
-  const f = t - i;
-  const u = f * f * (3 - 2 * f);
-  return lerp(h1(seed * 57.3 + i), h1(seed * 57.3 + i + 1), u) * 2 - 1;
-};
-/** A stepped flicker in [-1, 1], changing hz times a second. */
-const flick = (seed: number, t: number, hz: number) => h1(seed * 1013 + Math.floor(t * hz)) * 2 - 1;
-/** A damped wobble that starts at t0. */
-const wobble = (t: number, t0: number, freq = 22, damp = 6) => (t < t0 ? 0 : Math.exp(-(t - t0) * damp) * Math.sin((t - t0) * freq));
-
-// ───────── the beats ─────────
-const IGNITE = [0.55, 1.05];
-const REVEAL = 4.12;
-const ERUPT = 6.78;
-const LETTER0 = 7.95;
-const LETTER_GAP = 0.075;
-const LAST_LETTER = LETTER0 + 7 * LETTER_GAP;
-const FLARES = [
-  { t: REVEAL, a: 0.6, d: 0.7 },
-  { t: ERUPT, a: 0.45, d: 0.6 },
-  { t: LAST_LETTER, a: 0.35, d: 0.6 },
-];
-const SHAKES = [
-  { t: IGNITE[0], a: 5, d: 0.3 },
-  { t: IGNITE[1], a: 5, d: 0.3 },
-  { t: REVEAL, a: 16, d: 0.5 },
-  { t: ERUPT, a: 9, d: 0.45 },
-  ...Array.from({ length: 7 }, (_, i) => ({ t: LETTER0 + i * LETTER_GAP + 0.1, a: 2.5, d: 0.15 })),
-  { t: LAST_LETTER + 0.1, a: 11, d: 0.45 },
-];
-const flare = (t: number) => FLARES.reduce((s, f) => s + (t >= f.t ? f.a * (1 - seg(t, f.t, f.t + f.d)) ** 2 : 0), 0);
 
 // ───────── the stage ─────────
 /** Where the den's two lamp flames stand, in the scene's units. */
@@ -253,88 +211,14 @@ function build(): void {
 }
 
 // ───────── per-frame ─────────
-function torchLevel(t: number, i: number): number {
-  return outCubic(seg(t, IGNITE[i], IGNITE[i] + 0.35));
-}
-function ambient(t: number): number {
-  if (t < REVEAL) return 1;
-  if (t < REVEAL + 0.07) return 1.22;
-  return 1.5;
-}
-
 function camera(t: number): { s: number; fx: number; fy: number } {
-  let s = 1;
-  let fx = 800;
-  let fy = 450;
-  if (t < 1.6) {
-    s = lerp(1, 1.06, seg(t, 0, 1.6));
-  } else if (t < REVEAL) {
-    const u = inOutSine(seg(t, 1.6, 4.0));
-    s = lerp(1.06, 1.4, u);
-    fy = lerp(450, 515, u);
-  } else if (t < 4.6) {
-    const u = outCubic(seg(t, REVEAL, REVEAL + 0.25));
-    s = lerp(1.4, 1.12, u);
-    fy = lerp(515, 430, u);
-  } else if (t < 6.5) {
-    const u = inOutCubic(seg(t, 4.6, 6.45));
-    s = lerp(1.12, 2.2, u);
-    fy = lerp(430, 338, u);
-  } else if (t < 6.86) {
-    const u = inOutCubic(seg(t, 6.5, 6.84));
-    s = lerp(2.2, 1.0, u);
-    fy = lerp(338, 450, u);
-  } else {
-    s = lerp(1.0, 1.035, seg(t, 6.86, DURATION));
-  }
+  let { s, fx, fy } = cameraPath(t);
   // Keep the view inside the room.
   const hw = W / 2 / s;
   const hh = H / 2 / s;
   fx = clamp(fx, hw, W - hw);
   fy = clamp(fy, hh, H - hh);
   return { s, fx, fy };
-}
-
-function shake(t: number): [number, number] {
-  let x = 0;
-  let y = 0;
-  SHAKES.forEach((k, i) => {
-    if (t < k.t || t > k.t + k.d) return;
-    const a = k.a * (1 - seg(t, k.t, k.t + k.d)) ** 2;
-    x += a * noise(i * 3 + 1, t * 38);
-    y += a * noise(i * 3 + 2, t * 38);
-  });
-  return [x, y];
-}
-
-function riseY(t: number): number {
-  if (t < 1.75) return 600;
-  if (t < 3.0) return lerp(600, 212, inOutSine(seg(stepT(t, 12), 1.75, 3.0)));
-  if (t < REVEAL) return 212 + 2 * Math.sin(t * 7);
-  return lerp(212, 0, outBack(seg(t, REVEAL, REVEAL + 0.3), 2.2));
-}
-
-type Gaze = [number, number, number];
-const GAZE: Gaze[] = [
-  [0, 0, 0.1], [3.28, -1, 0.15], [3.6, 1, 0.15], [3.97, 0, 0.25], [REVEAL, 0, -0.2], [4.6, 0, 0.15],
-  [7.05, -0.85, 0.45], [7.45, 0.85, 0.45], [7.85, 0, 0.95], [8.7, 0.1, 0.1],
-];
-function gaze(t: number): [number, number] {
-  let k = 0;
-  while (k + 1 < GAZE.length && GAZE[k + 1][0] <= t) k++;
-  const [t0, x, y] = GAZE[k];
-  const prev = GAZE[Math.max(0, k - 1)];
-  const u = outCubic(seg(t, t0, t0 + 0.12));
-  return [lerp(prev[1], x, u), lerp(prev[2], y, u)];
-}
-
-function lid(t: number): number {
-  if (t < 3.0) return 1;
-  if (t < 3.1) return [1, 0.5, 0.05][Math.min(2, Math.floor((t - 3.0) * 30))];
-  const blinks = [[3.8, 0.2], [7.0, 0.1], [10.3, 0.1]];
-  for (const [b, d] of blinks) if (t >= b && t < b + d) return 1;
-  if (t >= 5.28 && t < 6.5) return 0.36;
-  return 0.05;
 }
 
 function rigTransform(t: number): string {
@@ -469,7 +353,7 @@ function render(t: number): void {
   const rimO = t < 1.75 ? 0 : 0.95 * sil;
   $('rimUse').setAttribute('opacity', '0');
   $('rimTop').setAttribute('opacity', String(rimO));
-  $('eyesDark').setAttribute('opacity', t >= 3.0 && sil > 0 ? String(Math.min(1, sil * 1.5)) : '0');
+  $('eyesDark').setAttribute('opacity', t >= EYES && sil > 0 ? String(Math.min(1, sil * 1.5)) : '0');
 
   const [gx, gy] = gaze(t);
   document.querySelectorAll('#rig .eye, #rigTop .eye').forEach((eye) => {
@@ -512,8 +396,8 @@ function render(t: number): void {
     const s = size * Math.sin(u * Math.PI);
     glints.push(`<g transform="translate(${x} ${y}) rotate(${(u * 90).toFixed(1)})"><path d="${star(s)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1"/><path d="${star(s * 0.45)}" fill="${INK.gilt}" transform="rotate(45)"/></g>`);
   };
-  glint(5.62, 180, 118, 34);
-  glint(5.98, 170, 214, 16);
+  glint(GLINT, 180, 118, 34);
+  glint(TOOTH, 170, 214, 16);
   glint(ERUPT + 0.35, 180, 118, 22);
   glint(LAST_LETTER + 0.1, 180, 118, 26);
   $('glints').setAttribute('transform', `${rt} rotate(${(bob + speak).toFixed(2)} 160 260)`);
@@ -579,17 +463,17 @@ function render(t: number): void {
   }).join('');
 
   // His words, pinned up and written out.
-  const su = seg(t, 8.62, 8.8);
-  $('slipWrap').setAttribute('opacity', t < 8.62 ? '0' : su < 0.34 ? '0.5' : '1');
+  const su = seg(t, SLIP_AT, WRITE[0][0]);
+  $('slipWrap').setAttribute('opacity', t < SLIP_AT ? '0' : su < 0.34 ? '0.5' : '1');
   $('slip').setAttribute('transform', `translate(${SLIP.x} ${SLIP.y}) rotate(${(SLIP.rot + (1 - outBack(su, 2)) * -8).toFixed(2)}) scale(${lerp(0.7, 1, outBack(su, 2.2)).toFixed(3)})`);
-  $('ink0r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, 8.8, 9.1) * 0.62)));
-  $('ink1r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, 9.15, 9.72))));
+  $('ink0r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, WRITE[0][0], WRITE[0][1]) * 0.62)));
+  $('ink1r').setAttribute('width', String(lerp(0, SLIP.w, seg(t, WRITE[1][0], WRITE[1][1]))));
 
   // Flashes and the fade.
   const flashA = (t >= REVEAL && t < REVEAL + 0.034 ? 0.42 : t >= REVEAL && t < REVEAL + 0.1 ? 0.14 : 0) + (t >= LAST_LETTER + 0.1 && t < LAST_LETTER + 0.167 ? 0.16 : 0);
   $('flash').setAttribute('opacity', String(flashA));
   const fadeIn = t < 0.03 ? 1 : 0;
-  const fadeOut = t < 10.75 ? 0 : t < 10.85 ? 0.33 : t < 10.95 ? 0.66 : 1;
+  const fadeOut = t < FADE ? 0 : t < 10.85 ? 0.33 : t < 10.95 ? 0.66 : 1;
   $('fade').setAttribute('opacity', String(Math.max(fadeIn, fadeOut)));
 }
 

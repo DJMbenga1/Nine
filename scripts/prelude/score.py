@@ -1,4 +1,5 @@
-"""The prelude's sound, cut to the same beats as film.ts (change one, change the other).
+"""The prelude's sound, cut to the beats in beats.ts (change one, change the other).
+Both films, film.ts and film-engraved.ts, are cut to those beats, so this one score fits either.
 
 Peaceful turned dramatic, in the game's idiom: plucked nylon-like strings on D major
 pentatonic (the Crescendo's ladder from D3), a small bell, stone and wood, torches.
@@ -15,7 +16,7 @@ rng = np.random.default_rng(9)
 L = np.zeros(N)
 R = np.zeros(N)
 
-# Beats (seconds), mirrored from film.ts.
+# Beats (seconds), mirrored from beats.ts.
 IGNITE = [0.55, 1.05]
 RISE = (1.75, 3.0)
 EYES = 3.0

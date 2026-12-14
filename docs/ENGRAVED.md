@@ -18,7 +18,7 @@ The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/con
 - **On the dev server:** `npm run dev`, then http://localhost:5173/engraved.html.
 - **From the game:** Settings, in the study, ends with an **Edition** row whose link opens the other edition: "Open the painted edition" from the engraved one, "Open the engraved edition" from the painted one. The link is relative (`./index.html`, `./engraved.html`), so it works from any folder the game is served from. It is offered only from the study's Settings, not from the pause over the table, because changing edition opens the game afresh.
 
-Both pages are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened; a press or a key skips it.
+Both pages are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened (each edition plays its own; see [The prelude](#the-prelude)); a press or a key skips it.
 
 ## The edition flag
 
@@ -164,6 +164,10 @@ These are the prototype's own pictures, drawn by the same code from the same see
 | A leaf over Pl. II. | The question before leaving an Attempt | `src/art/engraved/plates/pages.ts` (`egLeaveLeaf`) | `src/engraved/pages-sheet.css` |
 
 The rest of the game (the Workshop's four other rooms, the inspect sheet, tips and notices) is printed by the press and restyled by `src/engraved/base.css`, `book.css`, `study.css`, `table.css`, `board.css` and `workshop.css` until it is drawn.
+
+### The prelude
+
+The film that opens the game is the engraved edition's own: `public/prelude-engraved.webm` and `public/prelude-engraved.mp4`, which `src/prelude.ts` plays when `EDITION` is `'engraved'` (`preludeFilms`, covered in `tests/prelude.test.ts`). The painted page asks only for `prelude.webm` and `prelude.mp4`. It is plate III opened out across a leaf and brought up under the press's roller: `scripts/prelude/film-engraved.ts` hangs the room's parts as the plate draws them (`egShelf`, `egBook`, `egJar`, `egCrystals`, `egCabinet`, `egSkull`, `egLamp` and `egCrocodile` in `src/art/engraved/plates/workshop.ts`) and moves `egKeeper` on the painted film's beats (`scripts/prelude/beats.ts`), so the one score fits both. It ends on bare paper, and `study.css` shows it on the leaf, so the study comes up through it. `bash scripts/prelude/make.sh engraved` makes it again; see `scripts/prelude/README.md`.
 
 ## Drawing a new plate
 

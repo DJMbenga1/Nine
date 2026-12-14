@@ -149,4 +149,13 @@
   :root.edition-engraved .study-scene .study-stone { cursor: grab; }
   :root.edition-engraved .study-scene .study-stone.in-hand,
   :root.edition-engraved .study-scene .study-stone.held { filter: none; }
+
+  /*
+   * The prelude before it (src/prelude.ts) is this edition's own film, the Workshop's plate printed
+   * and brought to life (scripts/prelude/film-engraved.ts). It ends on bare paper, so it is shown on
+   * the leaf and the study comes up through it. Where a browser waits for a touch before sound, the
+   * film's first spark is a printer's diamond on the blank plate.
+   */
+  :root.edition-engraved .prelude { background-color: var(--leaf); }
+  :root.edition-engraved .prelude-spark { background-color: var(--print); }
 }

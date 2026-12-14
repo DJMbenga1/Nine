@@ -2,13 +2,17 @@
  * The prelude: a short film of the Shopkeeper that plays when Ninefold is opened, before the study.
  *
  * It is a recording (public/prelude.webm, and public/prelude.mp4 for browsers without VP9), drawn
- * from the game's own art and scored in its own idiom by scripts/prelude/. A press or a key skips it.
+ * from the game's own art and scored in its own idiom by scripts/prelude/. The engraved edition has
+ * its own, drawn as a plate of the book on the same beats and to the same score
+ * (public/prelude-engraved.webm and .mp4). A press or a key skips it.
  * Reduced motion goes straight to the study, as it stills everything else, and so does a page opened
  * for checks (`?debug`). Its sound follows the effects volume and the mute key.
  *
  * A browser may refuse to start a film with sound before the page has been touched. Then it waits in
  * the dark, at the film's first spark, with a key to enter; Escape there goes straight to the study.
  */
+
+import { EDITION, type Edition } from './edition';
 
 /** Whether the prelude plays at all. */
 export function wantsPrelude(still: boolean, search: string): boolean {
@@ -19,6 +23,12 @@ export function wantsPrelude(still: boolean, search: string): boolean {
 export function preludeVolume(effects: number, muted: boolean): number {
   if (muted || !Number.isFinite(effects)) return 0;
   return Math.min(1, Math.max(0, effects));
+}
+
+/** The recordings of the film an edition plays, the one for browsers with VP9 first. */
+export function preludeFilms(edition: Edition): { webm: string; mp4: string } {
+  const name = edition === 'engraved' ? 'prelude-engraved' : 'prelude';
+  return { webm: `${name}.webm`, mp4: `${name}.mp4` };
 }
 
 export interface PreludeOptions {
@@ -41,14 +51,15 @@ const SETTLE_MS = 500;
 type State = 'starting' | 'waiting' | 'playing' | 'done';
 
 export function playPrelude({ app, muted, effects, onDone }: PreludeOptions): void {
+  const films = preludeFilms(EDITION);
   const root = document.createElement('div');
   root.className = 'prelude';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Prelude');
   root.innerHTML = `<div class="prelude-frame">
     <video class="prelude-film" playsinline preload="auto" disablepictureinpicture aria-hidden="true">
-      <source src="prelude.webm" type='video/webm; codecs="vp9, opus"'>
-      <source src="prelude.mp4" type="video/mp4">
+      <source src="${films.webm}" type='video/webm; codecs="vp9, opus"'>
+      <source src="${films.mp4}" type="video/mp4">
     </video>
     <i class="prelude-spark" hidden></i>
     <button type="button" class="key gilt prelude-enter" hidden><span>Enter</span></button>

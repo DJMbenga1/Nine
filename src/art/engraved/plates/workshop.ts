@@ -62,6 +62,102 @@ interface Drawn {
   keeper: Keeper;
 }
 
+/*
+ * His room's things, as plate III draws them and where it draws them, each in the plate's units. The
+ * plate calls them in its own order from its own seed; the prelude film (scripts/prelude/film-engraved.ts)
+ * hangs them in a wider room of his.
+ */
+
+/** A shelf board from `x`, `w` across, its top at `y`: its front in level lines, dark under the lip. */
+export function egShelf(x: number, w: number, y: number, r: Rand): string {
+  return `<rect x="${x}" y="${y}" width="${w}" height="4" fill="${MARK}"/>` + toneLines([x, y, w, 4], 0, 0.8, (_x, yy) => (yy > y + 1.8 ? 0.72 : 0.12), { r: sub(r) })
+    + lines(`M${x} ${y}H${x + w}M${x} ${y + 4}H${x + w}`, 0.6, PRINT);
+}
+
+/** A book standing on a shelf at `y`, `w` thick and `h` tall, leaning by `lean`. */
+export function egBook(x: number, y: number, w: number, h: number, r: Rand, bands = 2, lean = 0): string {
+  return `<path d="${poly([pt(x, y), pt(x + lean, y - h), pt(x + w + lean, y - h), pt(x + w, y)], true)}" fill="${MARK}"/>` + book(x, y, w, h, sub(r), { standing: true, bands, lean });
+}
+
+/** A glass jar standing at `y`, `w` × `h`, its lid sealed, with what is in it drawn first. */
+export function egJar(x: number, y: number, w: number, h: number, inside: string, r: Rand): string {
+  let j = `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="2.4" fill="${MARK}"/>` + inside;
+  j += solid(pen([pt(x + 1, y - h + 3), pt(x, y - 2), pt(x + 2.4, y), pt(x + w - 2.4, y), pt(x + w, y - 2), pt(x + w - 1, y - h + 3)], 0.6, { profile: EVEN, min: 0.8, r }), PRINT);
+  j += `<rect x="${x + 0.6}" y="${y - h - 3}" width="${w - 1.2}" height="3.6" fill="${PRINT}"/>`;
+  j += lines(curve([pt(x + 2.6, y - h + 4), pt(x + 2.2, y - h / 2), pt(x + 3, y - 4)]), 0.8, MARK);
+  return j;
+}
+
+/** Four crystals grown up off the top shelf. */
+export function egCrystals(): string {
+  const S1 = 70;
+  let out = '';
+  for (const [cx, h, a] of [[66, 18, -12], [70, 24, -2], [74, 16, 12], [78, 20, 22]] as const) {
+    const rad = ((a - 90) * Math.PI) / 180;
+    const tip = pt(cx + Math.cos(rad) * h, S1 + Math.sin(rad) * h);
+    const shard = [pt(cx - 1.6, S1), tip, pt(cx + 1.6, S1)];
+    out += `<path d="${poly(shard, true)}" fill="${MARK}"/>` + lines(poly([...shard, shard[0]]), 0.5, PRINT) + lines(`M${cx} ${S1}L${n2(tip.x)} ${n2(tip.y)}`, 0.3, PRINT);
+  }
+  return out;
+}
+
+/** The little cabinet on the top shelf, with an eye in its door that is not painted on. */
+export function egCabinet(r: Rand): string {
+  const S1 = 70;
+  return `<rect x="86" y="${S1 - 26}" width="22" height="26" fill="${MARK}"/>` + toneLines([86, S1 - 26, 22, 26], 90, 0.7, (x) => (x > 102 ? 0.6 : 0.2), { r: sub(r) })
+    + `<rect x="86" y="${S1 - 26}" width="22" height="26" fill="none" stroke="${PRINT}" stroke-width="0.8"/>` + `<ellipse cx="97" cy="${S1 - 13}" rx="6" ry="3.6" fill="${MARK}" stroke="${PRINT}" stroke-width="0.6"/><circle cx="97" cy="${S1 - 13}" r="2.2" fill="${PRINT}"/><circle cx="96.3" cy="${S1 - 13.8}" r="0.6" fill="${MARK}"/>`;
+}
+
+/** The skull on the second shelf, its far side in shade. */
+export function egSkull(r: Rand): string {
+  const S2 = 132;
+  const sk = pt(98, S2 - 9);
+  let out = `<path d="M${sk.x - 10} ${sk.y + 1}q0 -12 10 -12q10 0 10 12q0 3.4 -2.6 4.6v4.4h-14.8v-4.4q-2.6 -1.2 -2.6 -4.6z" fill="${MARK}"/>`;
+  out += toneLines([sk.x - 11, sk.y - 12, 22, 22], 90, 0.7, (x, y) => (inEllipse(sk.x, sk.y - 1, 10, 11)(x, y) && x > sk.x + 3 ? 0.42 : 0), { r: sub(r) });
+  out += lines(`M${sk.x - 10} ${sk.y + 1}q0 -12 10 -12q10 0 10 12q0 3.4 -2.6 4.6v4.4h-14.8v-4.4q-2.6 -1.2 -2.6 -4.6z`, 0.8, PRINT);
+  out += `<ellipse cx="${sk.x - 4}" cy="${sk.y}" rx="3.2" ry="3" fill="${PRINT}"/><ellipse cx="${sk.x + 4}" cy="${sk.y}" rx="3.2" ry="3" fill="${PRINT}"/><path d="M${sk.x} ${sk.y + 3}l-1.3 3h2.6z" fill="${PRINT}"/>`;
+  out += lines(`M${sk.x - 4.6} ${sk.y + 6.6}v3.6M${sk.x - 1.6} ${sk.y + 6.6}v3.6M${sk.x + 1.6} ${sk.y + 6.6}v3.6M${sk.x + 4.6} ${sk.y + 6.6}v3.6`, 0.4, PRINT);
+  out += `<circle cx="${sk.x - 4}" cy="${sk.y}" r="3.9" fill="none" stroke="${PRINT}" stroke-width="0.5"/><circle cx="${sk.x + 4}" cy="${sk.y}" r="3.9" fill="none" stroke="${PRINT}" stroke-width="0.5"/>`;
+  return out;
+}
+
+/**
+ * A lamp hung on a chain from `chainTop`, its bowl's rim at `l`: a gilt flame (`.eg-flame`, its foot at
+ * `l`) under a cone of glass.
+ */
+export function egLamp(l: Pt, r: Rand, chainTop = 136): string {
+  let out = '';
+  let ch = '';
+  for (let y = chainTop; y < l.y - 12; y += 3.2) ch += `M${l.x - 0.8} ${n2(y)}h1.6v2.4h-1.6z`;
+  out += lines(ch, 0.4, PRINT);
+  const bowl = [pt(l.x - 9, l.y), pt(l.x - 6, l.y + 7), pt(l.x + 6, l.y + 7), pt(l.x + 9, l.y)];
+  out += `<path d="M${l.x - 8} ${l.y}L${l.x} ${l.y - 13}L${l.x + 8} ${l.y}z" fill="${MARK}"/>`;
+  out += lines(`M${l.x - 8} ${l.y}L${l.x} ${l.y - 13}L${l.x + 8} ${l.y}`, 0.6, PRINT);
+  const fl = spline([pt(l.x - 2.4, l.y), pt(l.x - 2.6, l.y - 4), pt(l.x, l.y - 10), pt(l.x + 2.6, l.y - 4), pt(l.x + 2.4, l.y)], 4);
+  out += `<g class="eg-flame"><path d="${poly(fl, true)}" fill="${PIGMENT.gilt}" opacity="0.6"/>${lines(poly([...fl, fl[0]]), 0.4, PRINT)}</g>`;
+  out += `<path d="${poly(bowl, true)}" fill="${MARK}"/>` + toneLines([l.x - 9, l.y, 18, 7], 90, 0.6, (x, y) => (inPoly(bowl)(x, y) && x > l.x - 2 ? 0.66 : 0.1), { r: sub(r) }) + solid(pen([...bowl, bowl[0]], 0.7, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
+  out += lines(`M${l.x} ${l.y + 7}v3`, 0.8, PRINT);
+  return out;
+}
+
+/** The crocodile, stuffed, slung on two cords from `top`, in verdigris, with its label: not for sale. */
+export function egCrocodile(r: Rand, top: number = SHOP_PANEL.y): string {
+  let out = '';
+  const croc = spline([pt(16, 32), pt(26, 29), pt(40, 31), pt(60, 28), pt(84, 26), pt(110, 27), pt(132, 30), pt(150, 32), pt(166, 33), pt(178, 31), pt(166, 36), pt(150, 38), pt(132, 40), pt(110, 41), pt(84, 40), pt(60, 37), pt(40, 37), pt(26, 36), pt(16, 34)], 3);
+  out += `<path d="${poly(croc, true)}" fill="${MARK}"/><path d="${poly(croc, true)}" fill="${PIGMENT.verdigris}" opacity="0.5"/>`;
+  out += toneLines([14, 24, 168, 20], 90, 0.9, (x, y) => (inPoly(croc)(x, y) ? 0.2 + 0.55 * smooth(31, 40, y) : 0), { r: sub(r) });
+  let scutes = '';
+  for (let x = 30; x < 160; x += 4.4) scutes += `M${x} ${n2(29.4 - Math.sin((x - 16) / 52) * 3)}l1.6 -1.8l1.6 1.8`;
+  out += lines(scutes, 0.45, PRINT);
+  out += solid(pen([...croc, croc[0]], 0.8, { profile: EVEN, min: 0.8, r }), PRINT);
+  for (const [lx, ly] of [[62, 37.6], [74, 38.4], [118, 40.4], [130, 39.8]] as const) out += solid(pen([pt(lx, ly), pt(lx - 2, ly + 5), pt(lx - 5, ly + 6)], 1.4, { profile: TAPER, min: 0.3, r }), PRINT);
+  out += `<circle cx="160" cy="32" r="1.6" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5"/><circle cx="160.3" cy="32" r="0.7" fill="${PRINT}"/>`;
+  out += lines(`M168 34.6l9 -2M170 33.4v1.4M173 33v1.4`, 0.4, PRINT);
+  for (const hx of [52, 132]) out += lines(`M${hx} ${top}L${hx} 28`, 0.5, PRINT);
+  out += lines(`M22 35q-1 6 2 9`, 0.35, PRINT) + `<g transform="rotate(10 25 48)">${ruled(20, 44, 12, 7, { fill: LEAF, width: 0.4 })}${txt(26, 49.2, 'N.F.S.', { size: 3, anchor: 'middle', font: FONT.fellSc })}</g>`;
+  return out;
+}
+
 let drawn: Drawn | null = null;
 
 /** The prototype's plate III, drawn once: the leaf, and his parts set aside for the figure. */
@@ -70,7 +166,6 @@ function draw(): Drawn {
   const r = rand(hash('pw-workshop'));
   let out = '';
   const SP = SHOP_PANEL;
-  const SPR = SP.x + SP.w;
   const SPB = SP.y + SP.h;
   let pic = '';
 
@@ -79,69 +174,25 @@ function draw(): Drawn {
   const dim = (x: number, y: number) => Math.min(...lamps.map((l) => Math.hypot(x - l.x, (y - l.y) * 1.1)));
   pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 1.35, (x, y) => 0.32 + 0.48 * smooth(10, 90, dim(x, y)), { r: sub(r), wave: 0.15 });
   const shelfYs = [70, 132, 190];
-  for (const sy of shelfYs) {
-    pic += `<rect x="${SP.x}" y="${sy}" width="${SP.w}" height="4" fill="${MARK}"/>` + toneLines([SP.x, sy, SP.w, 4], 0, 0.8, (_x, y) => (y > sy + 1.8 ? 0.72 : 0.12), { r: sub(r) });
-    pic += lines(`M${SP.x} ${sy}H${SPR}M${SP.x} ${sy + 4}H${SPR}`, 0.6, PRINT);
-  }
+  for (const sy of shelfYs) pic += egShelf(SP.x, SP.w, sy, r);
   // On the top shelf: books, a jar with an S in it, crystals, a cabinet with an eye.
   const S1 = 70;
   for (const [x, w, h, lean] of [[18, 6, 30, 0], [24.5, 5, 26, 0], [30, 7, 32, 0], [116, 6, 28, 0], [122.5, 5, 24, 0], [128, 6.5, 31, 0], [135, 5, 22, -5]] as [number, number, number, number][]) {
-    pic += `<path d="${poly([pt(x, S1), pt(x + lean, S1 - h), pt(x + w + lean, S1 - h), pt(x + w, S1)], true)}" fill="${MARK}"/>` + book(x, S1, w, h, sub(r), { standing: true, bands: 2, lean });
+    pic += egBook(x, S1, w, h, r, 2, lean);
   }
-  const jar = (x: number, y: number, w: number, h: number, inside: string) => {
-    let j = `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="2.4" fill="${MARK}"/>` + inside;
-    j += solid(pen([pt(x + 1, y - h + 3), pt(x, y - 2), pt(x + 2.4, y), pt(x + w - 2.4, y), pt(x + w, y - 2), pt(x + w - 1, y - h + 3)], 0.6, { profile: EVEN, min: 0.8, r }), PRINT);
-    j += `<rect x="${x + 0.6}" y="${y - h - 3}" width="${w - 1.2}" height="3.6" fill="${PRINT}"/>`;
-    j += lines(curve([pt(x + 2.6, y - h + 4), pt(x + 2.2, y - h / 2), pt(x + 3, y - 4)]), 0.8, MARK);
-    return j;
-  };
-  pic += jar(42, S1, 16, 24, `<path d="M52 ${S1 - 18}q-5 0 -5 3.4q0 3 4.4 3.6q4.4 0.8 4 3.8q-0.4 3.4 -5.4 3" fill="none" stroke="${PRINT}" stroke-width="1.6"/>`);
-  for (const [cx, h, a] of [[66, 18, -12], [70, 24, -2], [74, 16, 12], [78, 20, 22]] as const) {
-    const rad = ((a - 90) * Math.PI) / 180;
-    const tip = pt(cx + Math.cos(rad) * h, S1 + Math.sin(rad) * h);
-    const shard = [pt(cx - 1.6, S1), tip, pt(cx + 1.6, S1)];
-    pic += `<path d="${poly(shard, true)}" fill="${MARK}"/>` + lines(poly([...shard, shard[0]]), 0.5, PRINT) + lines(`M${cx} ${S1}L${n2(tip.x)} ${n2(tip.y)}`, 0.3, PRINT);
-  }
-  pic += `<rect x="86" y="${S1 - 26}" width="22" height="26" fill="${MARK}"/>` + toneLines([86, S1 - 26, 22, 26], 90, 0.7, (x) => (x > 102 ? 0.6 : 0.2), { r: sub(r) });
-  pic += `<rect x="86" y="${S1 - 26}" width="22" height="26" fill="none" stroke="${PRINT}" stroke-width="0.8"/>` + `<ellipse cx="97" cy="${S1 - 13}" rx="6" ry="3.6" fill="${MARK}" stroke="${PRINT}" stroke-width="0.6"/><circle cx="97" cy="${S1 - 13}" r="2.2" fill="${PRINT}"/><circle cx="96.3" cy="${S1 - 13.8}" r="0.6" fill="${MARK}"/>`;
+  pic += egJar(42, S1, 16, 24, `<path d="M52 ${S1 - 18}q-5 0 -5 3.4q0 3 4.4 3.6q4.4 0.8 4 3.8q-0.4 3.4 -5.4 3" fill="none" stroke="${PRINT}" stroke-width="1.6"/>`, r);
+  pic += egCrystals();
+  pic += egCabinet(r);
   // The second shelf: a skull, books, bottles, a lamp each side.
   const S2 = 132;
-  const sk = pt(98, S2 - 9);
-  pic += `<path d="M${sk.x - 10} ${sk.y + 1}q0 -12 10 -12q10 0 10 12q0 3.4 -2.6 4.6v4.4h-14.8v-4.4q-2.6 -1.2 -2.6 -4.6z" fill="${MARK}"/>`;
-  pic += toneLines([sk.x - 11, sk.y - 12, 22, 22], 90, 0.7, (x, y) => (inEllipse(sk.x, sk.y - 1, 10, 11)(x, y) && x > sk.x + 3 ? 0.42 : 0), { r: sub(r) });
-  pic += lines(`M${sk.x - 10} ${sk.y + 1}q0 -12 10 -12q10 0 10 12q0 3.4 -2.6 4.6v4.4h-14.8v-4.4q-2.6 -1.2 -2.6 -4.6z`, 0.8, PRINT);
-  pic += `<ellipse cx="${sk.x - 4}" cy="${sk.y}" rx="3.2" ry="3" fill="${PRINT}"/><ellipse cx="${sk.x + 4}" cy="${sk.y}" rx="3.2" ry="3" fill="${PRINT}"/><path d="M${sk.x} ${sk.y + 3}l-1.3 3h2.6z" fill="${PRINT}"/>`;
-  pic += lines(`M${sk.x - 4.6} ${sk.y + 6.6}v3.6M${sk.x - 1.6} ${sk.y + 6.6}v3.6M${sk.x + 1.6} ${sk.y + 6.6}v3.6M${sk.x + 4.6} ${sk.y + 6.6}v3.6`, 0.4, PRINT);
-  pic += `<circle cx="${sk.x - 4}" cy="${sk.y}" r="3.9" fill="none" stroke="${PRINT}" stroke-width="0.5"/><circle cx="${sk.x + 4}" cy="${sk.y}" r="3.9" fill="none" stroke="${PRINT}" stroke-width="0.5"/>`;
-  for (const [x, w, h] of [[66, 7, 30], [73.5, 5, 26], [112, 6, 32], [118.5, 7, 28]] as [number, number, number][]) pic += `<path d="${poly([pt(x, S2), pt(x, S2 - h), pt(x + w, S2 - h), pt(x + w, S2)], true)}" fill="${MARK}"/>` + book(x, S2, w, h, sub(r), { standing: true, bands: 3 });
-  pic += jar(130, S2, 12, 18, `<circle cx="136" cy="${S2 - 7}" r="3" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`);
+  pic += egSkull(r);
+  for (const [x, w, h] of [[66, 7, 30], [73.5, 5, 26], [112, 6, 32], [118.5, 7, 28]] as [number, number, number][]) pic += egBook(x, S2, w, h, r, 3);
+  pic += egJar(130, S2, 12, 18, `<circle cx="136" cy="${S2 - 7}" r="3" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`, r);
   pic += `<g transform="rotate(-6 92 140)">${ruled(84, 135, 14, 12, { fill: LEAF, width: 0.4 })}${lines('M86 139h10M86 141.6h10M86 144.2h6', 0.3, PRINT)}<circle cx="91" cy="136.6" r="0.9" fill="${PRINT}"/></g>`;
-  for (const l of lamps) {
-    let ch = '';
-    for (let y = 136; y < l.y - 12; y += 3.2) ch += `M${l.x - 0.8} ${n2(y)}h1.6v2.4h-1.6z`;
-    pic += lines(ch, 0.4, PRINT);
-    const bowl = [pt(l.x - 9, l.y), pt(l.x - 6, l.y + 7), pt(l.x + 6, l.y + 7), pt(l.x + 9, l.y)];
-    pic += `<path d="M${l.x - 8} ${l.y}L${l.x} ${l.y - 13}L${l.x + 8} ${l.y}z" fill="${MARK}"/>`;
-    pic += lines(`M${l.x - 8} ${l.y}L${l.x} ${l.y - 13}L${l.x + 8} ${l.y}`, 0.6, PRINT);
-    const fl = spline([pt(l.x - 2.4, l.y), pt(l.x - 2.6, l.y - 4), pt(l.x, l.y - 10), pt(l.x + 2.6, l.y - 4), pt(l.x + 2.4, l.y)], 4);
-    pic += `<g class="eg-flame"><path d="${poly(fl, true)}" fill="${PIGMENT.gilt}" opacity="0.6"/>${lines(poly([...fl, fl[0]]), 0.4, PRINT)}</g>`;
-    pic += `<path d="${poly(bowl, true)}" fill="${MARK}"/>` + toneLines([l.x - 9, l.y, 18, 7], 90, 0.6, (x, y) => (inPoly(bowl)(x, y) && x > l.x - 2 ? 0.66 : 0.1), { r: sub(r) }) + solid(pen([...bowl, bowl[0]], 0.7, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
-    pic += lines(`M${l.x} ${l.y + 7}v3`, 0.8, PRINT);
-  }
+  for (const l of lamps) pic += egLamp(l, r);
 
   // ── The crocodile, stuffed, slung from the ceiling, in verdigris.
-  const croc = spline([pt(16, 32), pt(26, 29), pt(40, 31), pt(60, 28), pt(84, 26), pt(110, 27), pt(132, 30), pt(150, 32), pt(166, 33), pt(178, 31), pt(166, 36), pt(150, 38), pt(132, 40), pt(110, 41), pt(84, 40), pt(60, 37), pt(40, 37), pt(26, 36), pt(16, 34)], 3);
-  pic += `<path d="${poly(croc, true)}" fill="${MARK}"/><path d="${poly(croc, true)}" fill="${PIGMENT.verdigris}" opacity="0.5"/>`;
-  pic += toneLines([14, 24, 168, 20], 90, 0.9, (x, y) => (inPoly(croc)(x, y) ? 0.2 + 0.55 * smooth(31, 40, y) : 0), { r: sub(r) });
-  let scutes = '';
-  for (let x = 30; x < 160; x += 4.4) scutes += `M${x} ${n2(29.4 - Math.sin((x - 16) / 52) * 3)}l1.6 -1.8l1.6 1.8`;
-  pic += lines(scutes, 0.45, PRINT);
-  pic += solid(pen([...croc, croc[0]], 0.8, { profile: EVEN, min: 0.8, r }), PRINT);
-  for (const [lx, ly] of [[62, 37.6], [74, 38.4], [118, 40.4], [130, 39.8]] as const) pic += solid(pen([pt(lx, ly), pt(lx - 2, ly + 5), pt(lx - 5, ly + 6)], 1.4, { profile: TAPER, min: 0.3, r }), PRINT);
-  pic += `<circle cx="160" cy="32" r="1.6" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5"/><circle cx="160.3" cy="32" r="0.7" fill="${PRINT}"/>`;
-  pic += lines(`M168 34.6l9 -2M170 33.4v1.4M173 33v1.4`, 0.4, PRINT);
-  for (const hx of [52, 132]) pic += lines(`M${hx} ${SP.y}L${hx} 28`, 0.5, PRINT);
-  pic += lines(`M22 35q-1 6 2 9`, 0.35, PRINT) + `<g transform="rotate(10 25 48)">${ruled(20, 44, 12, 7, { fill: LEAF, width: 0.4 })}${txt(26, 49.2, 'N.F.S.', { size: 3, anchor: 'middle', font: FONT.fellSc })}</g>`;
+  pic += egCrocodile(r);
 
   // ── The Shopkeeper: drawn here in the prototype's order, each part set aside for the figure.
   const k: Keeper = { body: '', chain: '', ears: '', head: '', eyeL: '', pupilL: '', eyeR: '', pupilR: '', monocle: '', monocleCord: '', browL: '', browR: '', nose: '', grin: '', hat: '', hand: '' };

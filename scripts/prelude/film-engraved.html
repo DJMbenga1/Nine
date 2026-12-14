@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- make.sh copies this page beside film.js and fills in where the fonts live. -->
+<link rel="stylesheet" href="%FONTS%/@fontsource/caveat/400.css">
+<link rel="stylesheet" href="%FONTS%/@fontsource/im-fell-english/400.css">
+<link rel="stylesheet" href="%FONTS%/@fontsource/im-fell-english/400-italic.css">
+<link rel="stylesheet" href="%FONTS%/@fontsource/im-fell-english-sc/400.css">
+<style>
+  html, body { margin: 0; background: #efe5ca; overflow: hidden; }
+  #stage { display: block; width: 100vw; height: 100vh; }
+  /* Before the reveal he is solid ink, in a clearing of bare paper a little wider than he is. */
+  #rim * { fill: #e9ddbf !important; stroke: #e9ddbf !important; stroke-width: 6px; stroke-linejoin: round; }
+  #sil * { fill: #1d1610 !important; stroke: #1d1610 !important; }
+  /* His eyes stay paper, so they can open in the dark. */
+  #sil .eye > :first-child *, #sil .glint { fill: #efe5ca !important; stroke: none !important; }
+  /* His hand comes up with him at the reveal, not before. */
+  #sil .arm-point, #rim .arm-point { display: none; }
+  /* At the reveal his ink opens: crosshatch, then a single hatch, then his engraving. */
+  #sil.cross * { fill: url(#cross) !important; stroke: url(#cross) !important; }
+  #sil.single * { fill: url(#single) !important; stroke: url(#single) !important; }
+  #sil.cross .eye > :first-child *, #sil.single .eye > :first-child * { fill: #efe5ca !important; stroke: none !important; }
+  /* A ring stays a ring: the monocle must not cover his eye. */
+  #sil [fill="none"], #sil.cross [fill="none"], #sil.single [fill="none"] { fill: none !important; }
+  /* The relics are drawn as objects; the hollow they lie in belongs to the rack, not to the film. */
+  .relic-object { overflow: visible; }
+  .relic-object .hollow { display: none; }
+</style>
+</head>
+<body>
+<script src="film.js"></script>
+</body>
+</html>
