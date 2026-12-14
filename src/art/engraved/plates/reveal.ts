@@ -1,7 +1,7 @@
 import { hash, rand } from '../../rough';
-import { lines, unique } from '../../ink';
+import { lines } from '../../ink';
 import { sub } from '../../motifs';
-import { FONT, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, ruled, txt } from '../kit';
+import { FONT, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, plate, ruled, txt } from '../kit';
 
 /**
  * The bag opened, drawn after the prototype's four plates for the moment they never drew: a leaf laid
@@ -31,10 +31,7 @@ export function egRevealLeaf(relic: boolean): string {
   if (cached) return cached;
   const { w: W, h: H } = REVEAL;
   const r = rand(hash('pw-reveal'));
-  let out = hatchShadow(0, 0, W, H, r, 2.2);
-  out += `<rect width="${W}" height="${H}" fill="${MARK}"/>${foxing(rand(hash('pw-reveal-leaf')), W, H, 5)}`;
-  out += ruled(0, 0, W, H, { width: 0.8 });
-  out += ruled(3, 3, W - 6, H - 6, { width: 0.3 });
+  let out = looseLeaf(0, 0, W, H, r, rand(hash('pw-reveal-leaf')));
   // The running head: the page's board and device on the left, the leaf's own words on the right.
   out += txt(W - 14, 15, 'Before the First Measure', { font: FONT.fellSc, size: 5.4, ls: 0.5, anchor: 'end' });
   out += lines(`M14 19H${W - 14}`, 0.8, PRINT) + lines(`M14 21H${W - 14}`, 0.3, PRINT);
@@ -47,7 +44,7 @@ export function egRevealLeaf(relic: boolean): string {
   }
   const k = REVEAL.key;
   out += `<g class="reveal-later">${manicule(k.x - 4, k.y + k.h / 2, 10, sub(r))}</g>`;
-  const svg = unique(`<svg class="reveal-plate" viewBox="0 0 ${W + 4} ${H + 4}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${out}</svg>`);
+  const svg = plate(W + 4, H + 4, out, { className: 'reveal-plate', preserve: 'none' });
   drawn.set(key, svg);
   return svg;
 }

@@ -1,9 +1,9 @@
 import { hash, rand, type Pt, type Rand } from '../../rough';
-import { EVEN, inPoly, lines, n2, pen, poly, pt, smooth, solid, toneLines, unique } from '../../ink';
+import { EVEN, inPoly, lines, n2, pen, poly, pt, smooth, solid, toneLines } from '../../ink';
 import { sub } from '../../motifs';
 import type { FormationId } from '../../../game/types';
 import { FORMATION_ROWS } from '../../../game/defs';
-import { FONT, HAND, MARK, PRINT, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, stoneFace, txt, type Tint } from '../kit';
+import { FONT, HAND, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, txt, type Tint } from '../kit';
 
 /**
  * The Formation Ledger and the relic case, drawn after the prototype's four plates for two books they
@@ -230,17 +230,9 @@ function dividers(cx: number, base: number, r: Rand): string {
 /* ───────────── the leaves ───────────── */
 
 /** The leaf laid on plate II: its shadow, the paper, its edge, and a few spots of age. */
-function looseLeaf(x: number, y: number, w: number, h: number, seed: string): string {
-  const r = rand(hash(seed));
-  let out = hatchShadow(x, y, w, h, r, 2.2);
-  out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${MARK}"/>`;
-  out += `<g transform="translate(${x} ${y})">${foxing(rand(hash(`${seed}-spots`)), w, h, 5)}</g>`;
-  out += ruled(x, y, w, h, { width: 0.8 });
-  out += ruled(x + 3, y + 3, w - 6, h - 6, { width: 0.3 });
-  return out;
-}
+const leafOn = (x: number, y: number, w: number, h: number, seed: string) => looseLeaf(x, y, w, h, rand(hash(seed)), rand(hash(`${seed}-spots`)));
 
-const svgOf = (cls: string, body: string) => unique(`<svg class="${cls}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${body}</svg>`);
+const svgOf = (className: string, body: string) => plate(SW, SH, body, { className, preserve: 'none' });
 
 let ledgerDrawn = '';
 
@@ -248,10 +240,10 @@ let ledgerDrawn = '';
 export function egLedgerLeaf(): string {
   if (ledgerDrawn) return ledgerDrawn;
   const r = rand(hash('pw-ledger'));
-  const { leaf: L, cols, colW, rows, rowH, cell, key } = LEDGER;
+  const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
   const page = L.w / 3;
   const folds = [L.x + page, L.x + 2 * page];
-  let out = looseLeaf(L.x, L.y, L.w, L.h, 'pw-ledger-leaf');
+  let out = leafOn(L.x, L.y, L.w, L.h, 'pw-ledger-leaf');
   // The first fold is bound: the paper darkens into it from both sides, in upright lines.
   out += toneLines([folds[0] - 8, L.y + 1, 16, L.h - 2], 90, 1.2, (px) => 0.24 * (1 - smooth(0, 7.5, Math.abs(px - folds[0]))), { r: sub(r) });
   out += lines(`M${n2(folds[0])} ${L.y}V${L.y + L.h}`, 0.5, PRINT);
@@ -295,7 +287,7 @@ export function egCaseLeaf(): string {
   if (caseDrawn) return caseDrawn;
   const r = rand(hash('pw-case'));
   const { leaf: L, frame: F, key } = CASE;
-  let out = looseLeaf(L.x, L.y, L.w, L.h, 'pw-case-leaf');
+  let out = leafOn(L.x, L.y, L.w, L.h, 'pw-case-leaf');
   const right = F.x + F.w;
   out += txt(right, 34, 'A Catalog of the Case', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
   out += lines(`M${F.x} 39H${right}`, 0.8, PRINT) + lines(`M${F.x} 41H${right}`, 0.3, PRINT);
@@ -303,7 +295,7 @@ export function egCaseLeaf(): string {
   out += hatchShadow(F.x, F.y, F.w, F.h, sub(r), 1.6);
   out += ruled(F.x, F.y, F.w, F.h, { width: 0.8, double: true, fill: MARK });
   out += manicule(key.x - 4, key.y + key.h / 2, 10, sub(r));
-  const note = marginNote('~~Dusted weekly.~~ Dusted when I remember.', F.x, 279, rand(hash('pw-case-note')), { size: 7, rotate: -1 });
+  const note = marginNote('Cataloged in ~~ink~~ pencil, just in case.', F.x, 279, rand(hash('pw-case-note')), { size: 7, rotate: -1 });
   caseDrawn = svgOf('case-plate', `<g color="${PRINT}">${out}</g>${note}`);
   return caseDrawn;
 }

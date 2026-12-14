@@ -147,6 +147,11 @@
         inset 0 0 0 calc(2.1 * var(--pu)) var(--print);
     }
     :root.edition-engraved .cabinet .slot.chosen b { color: var(--rubric); }
+    /* Under the keyboard, chosen or not, a dashed rule inside the cell as well, as every focused key on the plates shows. */
+    :root.edition-engraved .cabinet .slot:focus-visible {
+      outline: calc(0.4 * var(--pu)) dashed var(--print);
+      outline-offset: calc(-3.2 * var(--pu));
+    }
     /* A board lies on the leaf, chosen or not: no tint under its lines. */
     :root.edition-engraved .cabinet .slot .board-plate .plate-rule { fill: var(--leaf); }
 

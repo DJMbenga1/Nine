@@ -1,9 +1,9 @@
-import { rand, hash, type Pt } from '../../rough';
-import { fill, inPoly, lines, n2, poly, pt, smooth, toneLines, unique } from '../../ink';
+import { rand, hash } from '../../rough';
+import { n2, unique } from '../../ink';
 import { sub } from '../../motifs';
 import type { OmenId } from '../../../game/types';
 import { OMEN_DEFS } from '../../../game/omens';
-import { FONT, LEAF, MARK, PRINT, foxing, manicule, marginNote, para, txt } from '../kit';
+import { FONT, PRINT, manicule, marginNote, openBook, para, plate, plateLeaf, tissueGuard } from '../kit';
 import { hatchShadow } from './proto';
 
 /**
@@ -54,8 +54,7 @@ export function egOmenSpread(ids: readonly OmenId[]): Spread {
   let under = '';
   let over = '';
   // The book open across the leaf: the gutter down the middle.
-  under += toneLines([G - 22, 8, 44, SH - 16], 90, 1.3, (x) => 0.38 * (1 - smooth(0, 20, Math.abs(x - G))), { r: sub(r) });
-  under += lines(`M${G} 8V${SH - 8}`, 0.6, PRINT);
+  under += openBook(G, r);
   // The left page's type, its box and its key are the page's. The key's shadow and the fist are cut
   // where the prototype cut them for the Black Sun, whose observation sets how far down they fall.
   const obs = para(X0, 101, OMEN_DEFS['black-sun'].observation, 64, { font: FONT.garamond, italic: true, size: 6.6, lead: 9 });
@@ -71,29 +70,14 @@ export function egOmenSpread(ids: readonly OmenId[]): Spread {
   const { x: px, y: py, w: pw, h: ph } = boxes[0];
   // The tissue: thin paper bound in at the gutter side, lying over the left of the plate, its free
   // edge lifted and curling back so the picture can be seen.
-  const edge = (t: number) => pt(px + pw * 0.2 + Math.sin(t * Math.PI) * 6 + t * 4, py - 2 + t * (ph + 4));
-  const tissue: Pt[] = [pt(px - 3, py - 2), ...Array.from({ length: 13 }, (_, i) => edge(i / 12)), pt(px - 3, py + ph + 2)];
-  over += `<path d="${poly(tissue, true)}" fill="#f6efdc" opacity="0.74"/>`;
-  // Its free edge, turned back on itself along the top: the underside shows, a little darker.
-  const curl: Pt[] = [edge(0), pt(edge(0).x + 14, py - 2), edge(0.16)];
-  over += `<path d="${poly(curl, true)}" fill="#f8f2e2"/>` + toneLines([edge(0).x - 2, py - 3, 20, ph * 0.2], 60, 1, (x, yy) => (inPoly(curl)(x, yy) ? 0.22 : 0), { r: sub(r) });
-  over += lines(poly([...curl, curl[0]]), 0.4, PRINT, ' opacity="0.7"');
-  over += lines(poly(Array.from({ length: 13 }, (_, i) => edge(i / 12))), 0.4, PRINT, ' opacity="0.5"');
-  // The edge's shadow on the plate, in a few short lines.
-  over += lines(fill((x, yy) => { const e = edge((yy - py + 2) / (ph + 4)); return x > e.x && x < e.x + 2.2; }, [px + pw * 0.2, py, 16, ph], 80, 0.9, { r }), 0.3, PRINT, ' opacity="0.5"');
+  over += tissueGuard(boxes[0], 'left', r, { at: 0.2, bow: 6 });
   // Through the tissue, the caption printed on its other side, backwards.
   over += `<text transform="translate(${n2(px + pw * 0.1)} ${n2(py + ph * 0.5)}) rotate(-90) scale(-1 1)" font-family="${FONT.fell}" font-style="italic" font-size="${n2(5.4 * (pw / 196))}" fill="${PRINT}" opacity="0.32" text-anchor="middle">${OMEN_DEFS[ids[0]].name}, as it was painted.</text>`;
 
   const foot = marginNote('Do not lift the tissue ~~at night~~ at all.', X0, SH - 18, rand(31), { size: 7, rotate: -1 });
-  const lr = rand(9);
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. IV.', { italic: true, size: 6.2, anchor: 'end' });
-  const open = (cls: string) => `<svg class="${cls}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">`;
   const spread = {
-    under: unique(`${open('omen-under')}${leaf}<g color="${PRINT}">${under}</g>${number}${foot}</svg>`),
-    over: unique(`${open('omen-over')}<g color="${PRINT}">${over}</g></svg>`),
+    under: plateLeaf('omen-under', 'Pl. IV.', under, foot, rand(9)),
+    over: plate(SW, SH, `<g color="${PRINT}">${over}</g>`, { className: 'omen-over', preserve: 'none' }),
     fist: unique(fist),
   };
   cache.set(key, spread);

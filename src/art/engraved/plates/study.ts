@@ -3,7 +3,7 @@ import { EVEN, TAPER, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, po
 import { book, candle, candlestick, hourglass, millBoard, smoke, star, sub } from '../../motifs';
 import { CLASSIC } from '../../../game/board';
 import type { Color } from '../../../game/types';
-import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, foxing, hatchShadow, manicule, marginNote, seeded, stoneFace, txt, type Tint } from '../kit';
+import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, hatchShadow, leafPaper, manicule, marginNote, plateNumber, seeded, stoneFace, txt, type Tint } from '../kit';
 
 /**
  * The study, as the engraved edition shows it: plate I of the prototype (concepts/plate-world.ts,
@@ -487,11 +487,8 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   const pencil = lines(curve([pt(330, 16), pt(336, 24), pt(338, 32)]), 0.45, HAND) + lines(`M338 32l-2.2 -2.4M338 32l1.2 -3`, 0.45, HAND);
 
   // ── The leaf: paper, the impression of the plate, the picture and its number.
-  const lr = rand(5);
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. I.', { italic: true, size: 6.2, anchor: 'end' });
+  const leaf = leafPaper(rand(5));
+  const number = plateNumber('Pl. I.');
   const defs = `<defs><clipPath id="§study"><rect x="${k(B.x)}" y="${k(B.y)}" width="${k(B.w)}" height="${k(B.h)}"/></clipPath><clipPath id="§sky"><path d="${poly(winShape.map((p) => pt(p.x * K, p.y * K)), true)}"/></clipPath></defs>`;
   return unique(`<svg class="study-scene" viewBox="0 0 ${SW * K} ${SH * K}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-engraved="" color="${PRINT}">${defs}${scaled(leaf)}<g clip-path="url(#§study)">${out}</g>${scaled(marks + pencil + number + foot)}</svg>`);
 }

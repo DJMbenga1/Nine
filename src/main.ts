@@ -1194,6 +1194,10 @@ window.addEventListener('keydown', (event) => {
   advanceReveal();
 });
 
+// In the engraved edition the keys that read a page down, where the game had no use for them, read down the
+// frame a long text is set in on the sheet (src/view.ts, readOn).
+if (ENGRAVED) window.addEventListener('keydown', (event) => view.readOn(event));
+
 /** Escape with nothing open over the table: an action playing out resolves at once, and the menu comes up. */
 function openMenu(): void {
   if (session.animating) hurry();

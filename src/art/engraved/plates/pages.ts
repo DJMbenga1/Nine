@@ -1,10 +1,11 @@
 import { hash, rand, type Pt, type Rand } from '../../rough';
-import { EVEN, TAPER, arcPts, curve, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, rowsBetween, smooth, solid, stipple, toneLines, toneRows, unique } from '../../ink';
+import { EVEN, TAPER, arcPts, curve, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, quad, rowsBetween, smooth, solid, stipple, toneLines, toneRows } from '../../ink';
+import { roman } from '../../notebook';
 import { book, candle, millBoard, posed, smoke, sub } from '../../motifs';
-import { FONT, LEAF, MARK, PIGMENT, PRINT, diamond, figLabel, foxing, hatchShadow, manicule, marginNote, ruled, txt } from '../kit';
+import { FONT, LEAF, MARK, PIGMENT, PLATE_EDGE, PRINT, diamond, figLabel, hatchShadow, looseLeaf, manicule, marginNote, openBook, plate, plateLeaf, ruled, tissueGuard, txt } from '../kit';
 
 /**
- * Three pages the prototype's plates never drew, drawn after them (concepts/plate-world.ts) in their
+ * Pages the prototype's plates never drew, drawn after them (concepts/plate-world.ts) in their
  * vocabulary.
  *
  * The opening is the book's frontispiece with its title page facing, a book open across the leaf as
@@ -18,15 +19,15 @@ import { FONT, LEAF, MARK, PIGMENT, PRINT, diamond, figLabel, foxing, hatchShado
  * nine steps numbered, the last manuscript left open on the ninth, and the stair going on above it into
  * the lamp's light, its steps no longer numbered. A fist at the key; a note in the hand.
  *
- * The question before leaving is a loose leaf laid over plate II, as the bag opened is: a ruled leaf
- * raised by its hatched shadow, a running head, a figure of a candle with the snuffer raised over it, a
- * fist at the key that stays, and a note in the hand.
+ * The pause is a loose leaf laid over plate II, as the bag opened is: a ruled leaf raised by its hatched
+ * shadow, a running head, a figure of a candle with its snuffer set down beside it, a fist at the key that
+ * resumes, and a note in the hand. The question before leaving is a leaf the same, its candle with the
+ * snuffer raised over it, its fist at the key that stays.
  *
  * Each leaf is the picture; the page sets its type, its emblem and its keys over it, in the plate's units
  * (src/engraved/pages-sheet.css), where `PAGES` puts them.
  */
 
-const SW = 480;
 const SH = 300;
 
 /** Where the pages' parts lie, in plate units. */
@@ -50,17 +51,17 @@ export const PAGES = {
     figure: { x: 176, y: 30, w: 46, h: 60 },
     keys: { y: 76, h: 16, first: { x: 30, w: 54 }, second: { x: 92, w: 74 } },
   },
+  /** The pause itself, the leaf the other two are opened from: as wide and as deep, its three keys one under another. */
+  pause: {
+    w: 236,
+    h: 118,
+    figure: { x: 176, y: 30, w: 46, h: 60 },
+    keys: { x: 30, w: 112, h: 16, y: [30, 52, 74] },
+  },
 } as const;
 
 /** The leaf every plate is printed on: the paper, its spots, the plate's impression and its number. */
-function leafOf(className: string, number: string, body: string, foot: string, seed: string): string {
-  const lr = rand(hash(seed));
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const no = txt(SW - 14, 13.4, number, { italic: true, size: 6.2, anchor: 'end' });
-  return unique(`<svg class="${className}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${leaf}<g color="${PRINT}">${body}</g>${no}${foot}</svg>`);
-}
+const leafOf = (className: string, number: string, body: string, foot: string, seed: string) => plateLeaf(className, number, body, foot, rand(hash(seed)));
 
 /* ───────────── the frontispiece ───────────── */
 
@@ -152,7 +153,8 @@ function arrival(r: Rand): string {
   const moonAt = pt(WIN.cx + 6, WIN.top + 16);
   out += toneRows(rowsBetween(WIN.top - 1, WIN.bottom, 1.05, 1.5, sub(r)), WIN.cx - WIN.w / 2, WIN.cx + WIN.w / 2, (x, y) => (inPoly(arch)(x, y) && Math.hypot(x - moonAt.x, y - moonAt.y) > 5.6 ? 0.92 - 0.2 * smooth(WIN.top, WIN.bottom, y) : 0), { r: sub(r), step: 0.6 });
   out += solid(pen(arcPts(moonAt.x, moonAt.y, 4.4, 4.4, 0, 360, 24), 0.45, { profile: EVEN, min: 0.8, r }), PRINT);
-  out += solid(`M${n2(moonAt.x - 1.2)} ${n2(moonAt.y - 4.3)}a4.4 4.4 0 1 0 0 8.6a3.4 3.4 0 1 1 0 -8.6z`, PRINT, ' opacity="0.55"');
+  // Its dark side in close level lines, as the night is; the lit side bare.
+  out += toneRows(rowsBetween(moonAt.y - 4, moonAt.y + 4, 0.72, 0.72), moonAt.x - 4.2, moonAt.x + 4.2, (x, y) => (Math.hypot(x - moonAt.x, y - moonAt.y) < 3.9 && Math.hypot(x - moonAt.x - 1.7, y - moonAt.y) > 3.7 ? 0.85 : 0), { r: rand(hash('pw-moon')), step: 0.3 });
   for (const [sx, sy, ss] of [[WIN.cx - 8, WIN.top + 10, 1.4], [WIN.cx - 4, WIN.top + 30, 1.1], [WIN.cx + 9, WIN.top + 38, 1.2]] as const) {
     out += solid(`M${sx} ${sy - ss}L${sx + ss * 0.3} ${sy}L${sx} ${sy + ss}L${sx - ss * 0.3} ${sy}zM${sx - ss} ${sy}L${sx} ${sy + ss * 0.3}L${sx + ss} ${sy}L${sx} ${sy - ss * 0.3}z`, MARK);
   }
@@ -247,7 +249,7 @@ function arrival(r: Rand): string {
   let planks = '';
   for (const py of [C.y + 12.5, C.y + 25, C.y + 37.5]) planks += `M${C.x} ${py}H${C.x + C.w}M${C.x + C.w} ${py}l${C.dx} ${C.dy}`;
   out += lines(planks, 0.45, PRINT);
-  for (const bx of [C.x + 1.6, C.x + C.w - 1.6]) out += solid(pen([pt(bx, C.y + 0.5), pt(bx, C.y + C.h - 0.5)], 3, { profile: EVEN, straight: true, min: 0.9, r }), PRINT).replace(`fill="${PRINT}"`, `fill="${PRINT}" opacity="0.85"`);
+  for (const bx of [C.x + 1.6, C.x + C.w - 1.6]) out += solid(pen([pt(bx, C.y + 0.5), pt(bx, C.y + C.h - 0.5)], 3, { profile: EVEN, straight: true, min: 0.9, r }), PRINT);
   out += `<rect x="${C.x + 3.4}" y="${C.y + 0.5}" width="0.9" height="${C.h - 1}" fill="${MARK}"/><rect x="${C.x + C.w - 4.3}" y="${C.y + 0.5}" width="0.9" height="${C.h - 1}" fill="${MARK}"/>`;
   // The stencil, and its arrow pointing up the stair.
   out += txt(C.x + C.w / 2, C.y + 21, 'THIS WAY UP', { font: FONT.fellSc, size: 5.2, anchor: 'middle', ls: 0.3, knock: 1.2 });
@@ -296,11 +298,7 @@ function arrival(r: Rand): string {
   out += `<path d="M${n2(FLAME.x - 4)} ${n2(C.y + 0.4)}q4 -2.2 8 0q-1 1.6 -4 1.4q-3 0.2 -4 -1.4z" fill="${MARK}" stroke="${PRINT}" stroke-width="0.4"/>`;
 
   // ── The board, leaning on the crate: its three squares cut into it, seen at a slant.
-  const inner = (u: number, v: number) => {
-    const top0 = pt(B[0].x + (B[1].x - B[0].x) * u, B[0].y + (B[1].y - B[0].y) * u);
-    const bot0 = pt(B[3].x + (B[2].x - B[3].x) * u, B[3].y + (B[2].y - B[3].y) * u);
-    return pt(top0.x + (bot0.x - top0.x) * v, top0.y + (bot0.y - top0.y) * v);
-  };
+  const inner = (u: number, v: number) => quad(B, u, v);
   out += lines(fill((x, y) => inPoly([pt(B[1].x, B[1].y), pt(B[1].x + 6, B[1].y + 6), pt(B[2].x + 7, B[2].y + 2), pt(B[2].x, B[2].y)])(x, y), [B[1].x - 2, B[1].y - 2, 16, 44], 45, 0.62, { r }), 0.3, PRINT);
   out += `<path d="${poly(B, true)}" fill="${MARK}"/>`;
   out += toneLines([B[3].x - 1, B[0].y - 1, B[1].x - B[3].x + 3, B[2].y - B[0].y + 3], 0, 0.85, (x, y) => {
@@ -328,7 +326,7 @@ function frontispiece(r: Rand): string {
   for (let i = 0; i < 3; i++) spots += stipple(paper() < 0.5 ? 4 + paper() * 8 : 188 + paper() * 8, 10 + paper() * 240, 1.2 + paper() * 2, 1 + paper() * 2, 6 + Math.floor(paper() * 8), paper, 1.8);
   return `<rect width="200" height="262" fill="${LEAF}"/>${dots(spots, 0.55, '#a9824f', ' opacity="0.35"')}
 <g transform="rotate(-0.12 100 131)">
-<rect x="6" y="6" width="188" height="250" rx="2.4" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>
+<rect x="6" y="6" width="188" height="250" rx="2.4" fill="${MARK}" stroke="${PLATE_EDGE}" stroke-width="0.55"/>
 <path d="M7.2 254.6V8.6Q7.2 7.2 8.6 7.2H192.6" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>
 <defs><clipPath id="§front"><rect x="${IMG.x}" y="${IMG.y}" width="${IMG.w}" height="${IMG.h}"/></clipPath></defs>
 <g clip-path="url(#§front)" color="${PRINT}">${arrival(r)}</g>
@@ -349,8 +347,7 @@ export function egOpeningPlate(): string {
   const { gutter: G, front: F, column: col, key } = PAGES.opening;
   let out = '';
   // The book open across the leaf: the gutter down the middle.
-  out += toneLines([G - 22, 8, 44, SH - 16], 90, 1.3, (x) => 0.38 * (1 - smooth(0, 20, Math.abs(x - G))), { r: sub(r) });
-  out += lines(`M${G} 8V${SH - 8}`, 0.6, PRINT);
+  out += openBook(G, r);
 
   // The left page: the frontispiece tipped in, raised a little off the page by its shadow.
   const pw = 200 * F.s;
@@ -358,14 +355,7 @@ export function egOpeningPlate(): string {
   out += hatchShadow(F.x, F.y, pw, ph, r, 1.4);
   out += `<svg x="${F.x}" y="${F.y}" width="${n2(pw)}" height="${n2(ph)}" viewBox="0 0 200 262">${frontispiece(sub(r))}</svg>`;
   // Its tissue guard, bound in at the gutter, lying over the right of the plate, its free edge curling back.
-  const edge = (t: number) => pt(F.x + pw * 0.9 - Math.sin(t * Math.PI) * 5 - t * 4, F.y - 2 + t * (ph + 4));
-  const tissue: Pt[] = [pt(F.x + pw + 3, F.y - 2), ...Array.from({ length: 13 }, (_, i) => edge(i / 12)), pt(F.x + pw + 3, F.y + ph + 2)];
-  out += `<path d="${poly(tissue, true)}" fill="#f6efdc" opacity="0.74"/>`;
-  const curl: Pt[] = [edge(0), pt(edge(0).x - 14, F.y - 2), edge(0.16)];
-  out += `<path d="${poly(curl, true)}" fill="#f8f2e2"/>` + toneLines([edge(0).x - 18, F.y - 3, 20, ph * 0.2], 120, 1, (x, y) => (inPoly(curl)(x, y) ? 0.22 : 0), { r: sub(r) });
-  out += lines(poly([...curl, curl[0]]), 0.4, PRINT, ' opacity="0.7"');
-  out += lines(poly(Array.from({ length: 13 }, (_, i) => edge(i / 12))), 0.4, PRINT, ' opacity="0.5"');
-  out += lines(fill((x, y) => { const e = edge((y - F.y + 2) / (ph + 4)); return x < e.x && x > e.x - 2.2; }, [F.x + pw * 0.6, F.y, 20, ph], 100, 0.9, { r }), 0.3, PRINT, ' opacity="0.5"');
+  out += tissueGuard({ x: F.x, y: F.y, w: pw, h: ph }, 'right', r, { at: 0.9, bow: 5 });
   // Through the tissue, the line printed on its other side, backwards.
   out += `<text transform="translate(${n2(F.x + pw * 0.95)} ${n2(F.y + ph * 0.5)}) rotate(90) scale(-1 1)" font-family="${FONT.fell}" font-style="italic" font-size="5" fill="${PRINT}" opacity="0.32" text-anchor="middle">The last school, as it was left.</text>`;
 
@@ -468,11 +458,10 @@ function beyondStair(r: Rand, W: number, H: number): string {
   out += solid(pen([pt(newel, H + 2), rail(newel)], 2.4, { profile: EVEN, straight: true, r }), PRINT);
   out += `<circle cx="${n2(newel)}" cy="${n2(rail(newel).y - 2.4)}" r="2.4" fill="${PRINT}"/>`;
   // Each of the nine risers numbered, as the Measures are.
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-  ROMAN.forEach((n, i) => {
+  for (let i = 0; i < 9; i++) {
     const s = stepAt(i);
-    out += txt(s.x + 3.4, s.y - rise * 0.32, n, { font: FONT.fellSc, size: 5, knock: 1.4 });
-  });
+    out += txt(s.x + 3.4, s.y - rise * 0.32, roman(i + 1), { font: FONT.fellSc, size: 5, knock: 1.4 });
+  }
   // Somebody on the seventh step, going up, a candle carried before them.
   const s7 = stepAt(6);
   const climber = posed({ x: s7.x + run * 0.55, y: s7.y - rise, h: 34, face: 1, lean: 8, stance: 'walk', hat: 'brim', coat: 'long', light: 1, near: [pt(0.12, 0.1), pt(0.22, 0.06)], far: [pt(0.04, 0.16), pt(0.1, 0.28)] }, sub(r));
@@ -520,10 +509,13 @@ export function egBeyondPlate(): string {
   return beyondDrawn;
 }
 
-/* ───────────── the question before leaving ───────────── */
+/* ───────────── the pause, and the question before leaving ───────────── */
 
-/** A candle in its stick, still lit, and the snuffer raised over it on its long handle, not yet lowered. */
-function snuffer(x: number, y: number, w: number, h: number, r: Rand): string {
+/**
+ * A candle in its stick, still lit, and its snuffer: raised over the flame on its long handle, not yet
+ * lowered, or set down in the dish beside it, its handle leaning up to the right.
+ */
+function snuffer(x: number, y: number, w: number, h: number, r: Rand, raised = true): string {
   const cx = x + w * 0.42;
   const base = y + h - 6;
   let out = '';
@@ -536,16 +528,41 @@ function snuffer(x: number, y: number, w: number, h: number, r: Rand): string {
   const cnd = candle(cx, base - 0.6, 22, 4.6, sub(r), { flame: true, drips: 2 });
   out += `<path d="M${n2(cx - 2.3)} ${n2(base - 0.6)}V${n2(base - 23)}h4.6V${n2(base - 0.6)}z" fill="${MARK}"/>` + cnd.ink;
   out += `<path d="${cnd.flame}" fill="${PIGMENT.gilt}" opacity="0.55"/>`;
-  // The snuffer: a little cone on a long handle, raised over the flame.
-  const tip = pt(cx + 1, y + 8);
-  const cone = [pt(tip.x - 3.6, tip.y + 7.4), pt(tip.x, tip.y), pt(tip.x + 3.6, tip.y + 7.4)];
+  // The snuffer: a little cone on a long handle, raised over the flame, or standing on its mouth in the dish.
+  const tip = raised ? pt(cx + 1, y + 8) : pt(cx + 5.8, base - 7);
+  const cone = raised
+    ? [pt(tip.x - 3.6, tip.y + 7.4), pt(tip.x, tip.y), pt(tip.x + 3.6, tip.y + 7.4)]
+    : [pt(tip.x - 3.1, base - 0.2), pt(tip.x, tip.y), pt(tip.x + 3.1, base - 0.2)];
+  const end = raised ? pt(x + w - 2, y + 2.4) : pt(x + w - 3, base - 24);
   out += `<path d="${poly(cone, true)}" fill="${MARK}"/>`;
   out += toneLines([tip.x - 4, tip.y - 1, 8, 9], 90, 0.6, (px, py) => (inPoly(cone)(px, py) && px > tip.x - 0.6 ? 0.7 : 0), { r: sub(r) });
   out += solid(pen([...cone, cone[0]], 0.6, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
-  out += solid(pen([pt(tip.x + 2, tip.y + 4), pt(x + w - 2, y + 2.4)], 0.9, { profile: EVEN, straight: true, min: 0.7, r }), PRINT);
-  out += `<circle cx="${n2(x + w - 2)}" cy="${n2(y + 2.4)}" r="1.4" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`;
+  out += solid(pen([raised ? pt(tip.x + 2, tip.y + 4) : pt(tip.x + 1.4, tip.y + 2.6), end], 0.9, { profile: EVEN, straight: true, min: 0.7, r }), PRINT);
+  out += `<circle cx="${n2(end.x)}" cy="${n2(end.y)}" r="1.4" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`;
   out += smoke(cx + 0.4, base - 30, 3.4, sub(r), 0.3).replace(/fill="[^"]+"/, `fill="${PRINT}" opacity="0.5"`);
   return out;
+}
+
+let pauseDrawn = '';
+
+/**
+ * The loose leaf the pause is printed on, the leaf the question before leaving and Settings are opened
+ * from: a running head the page sets ("Paused"), the candle lit with its snuffer set down beside it, a
+ * fist at the key that resumes, and a note in the hand. The page sets its three keys.
+ */
+export function egPauseLeaf(): string {
+  if (pauseDrawn) return pauseDrawn;
+  const { w: W, h: H, figure: f, keys: k } = PAGES.pause;
+  const r = rand(hash('pw-pause'));
+  let out = looseLeaf(0, 0, W, H, r, rand(hash('pw-pause-leaf')), 4);
+  out += lines(`M14 19H${W - 14}`, 0.8, PRINT) + lines(`M14 21H${W - 14}`, 0.3, PRINT);
+  out += ruled(f.x, f.y, f.w, f.h, { width: 0.7, fill: LEAF });
+  out += `<svg x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" viewBox="0 0 ${f.w} ${f.h}">${snuffer(0, 0, f.w, f.h, sub(r), false)}</svg>`;
+  out += figLabel(f.x + f.w - 2, f.y - 2, '1', 4.4);
+  out += manicule(k.x - 4, k.y[0] + k.h / 2, 10, sub(r));
+  out += marginNote('The wick needs ~~trimming~~ admiring.', 14, H - 12, rand(hash('pw-pause-note')), { size: 6.6, rotate: -1 });
+  pauseDrawn = plate(W + 4, H + 4, out, { className: 'pause-plate', preserve: 'none' });
+  return pauseDrawn;
 }
 
 let leaveDrawn = '';
@@ -555,11 +572,9 @@ export function egLeaveLeaf(): string {
   if (leaveDrawn) return leaveDrawn;
   const { w: W, h: H, figure: f, keys: k } = PAGES.leave;
   const r = rand(hash('pw-leave'));
-  let out = hatchShadow(0, 0, W, H, r, 2.2);
-  out += `<rect width="${W}" height="${H}" fill="${MARK}"/>${foxing(rand(hash('pw-leave-leaf')), W, H, 4)}`;
-  out += ruled(0, 0, W, H, { width: 0.8 });
-  out += ruled(3, 3, W - 6, H - 6, { width: 0.3 });
-  out += txt(W - 14, 15, 'Paused', { font: FONT.fellSc, size: 5.4, ls: 0.5, anchor: 'end' });
+  let out = looseLeaf(0, 0, W, H, r, rand(hash('pw-leave-leaf')), 4);
+  // The running head: the pause on the left, as on the other leaves the pause opens.
+  out += txt(14, 15, 'Paused', { font: FONT.fellSc, size: 5.4, ls: 0.5 });
   out += lines(`M14 19H${W - 14}`, 0.8, PRINT) + lines(`M14 21H${W - 14}`, 0.3, PRINT);
   // The figure: the candle and the snuffer, in a ruled box.
   out += ruled(f.x, f.y, f.w, f.h, { width: 0.7, fill: LEAF });
@@ -568,7 +583,7 @@ export function egLeaveLeaf(): string {
   // A fine rule over the keys; the fist at the one that stays.
   out += lines(`M14 ${k.y - 9.5}H${f.x - 10}`, 0.3, PRINT);
   out += manicule(k.first.x - 4, k.y + k.h / 2, 10, sub(r));
-  out += marginNote('Down to the study ~~for good~~ for now.', 14, H - 12, rand(hash('pw-leave-note')), { size: 6.6, rotate: -1 });
-  leaveDrawn = unique(`<svg class="leave-plate" viewBox="0 0 ${W + 4} ${H + 4}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${out}</svg>`);
+  out += marginNote('The snuffer is ~~brass~~ mostly brass.', 14, H - 12, rand(hash('pw-leave-note')), { size: 6.6, rotate: -1 });
+  leaveDrawn = plate(W + 4, H + 4, out, { className: 'leave-plate', preserve: 'none' });
   return leaveDrawn;
 }

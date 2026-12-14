@@ -1,7 +1,7 @@
 import { rand, hash, type Rand } from '../../rough';
-import { EVEN, arcPts, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, stipple, toneLines, unique } from '../../ink';
+import { EVEN, arcPts, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, stipple, toneLines } from '../../ink';
 import { millBoard, sub } from '../../motifs';
-import { FONT, LEAF, MARK, PIGMENT, PRINT, foxing, stoneFace, txt, type Tint } from '../kit';
+import { FONT, MARK, PIGMENT, PRINT, plateLeaf, stoneFace, txt, type Tint } from '../kit';
 import { hatchShadow, ruled } from './proto';
 
 /**
@@ -19,9 +19,6 @@ import { hatchShadow, ruled } from './proto';
  * The board's frame is drawn here and its face is not: `TABLE_FACE` is where the page's board face lies,
  * so the Classic board's points fall where the prototype drilled them.
  */
-
-const SW = 480;
-const SH = 300;
 
 /** The board's figure on the plate, and its frame's width. */
 export const TABLE_BOARD = { x: 127, y: 60, w: 226, h: 220, frame: 8 } as const;
@@ -219,10 +216,5 @@ export function egTablePlate(): string {
   void live;
 
   // ── The leaf: paper, the impression of the plate, the picture and its number.
-  const lr = rand(6);
-  const leaf = `<rect width="${SW}" height="${SH}" fill="${LEAF}"/>${foxing(lr, SW, SH)}`
-    + `<rect x="4.5" y="4.5" width="${SW - 9}" height="${SH - 9}" rx="3" fill="${MARK}" stroke="#b9a274" stroke-width="0.55"/>`
-    + `<path d="M5.7 ${SH - 6}V7.4Q5.7 5.7 7.4 5.7H${SW - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
-  const number = txt(SW - 14, 13.4, 'Pl. II.', { italic: true, size: 6.2, anchor: 'end' });
-  return unique(`<svg class="table-plate" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true" data-engraved="" color="${PRINT}">${leaf}<g color="${PRINT}">${out}</g>${number}</svg>`);
+  return plateLeaf('table-plate', 'Pl. II.', out, '', rand(6));
 }

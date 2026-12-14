@@ -24,6 +24,15 @@
   :root.edition-engraved .codex .cx-run { display: none; }
   /* An Omen not yet met: its question pencilled in the copyists' ink, at full strength, and not faded. */
   :root.edition-engraved .codex .c-art .codex-omen.unknown :is(.o-line, .o-faint, .o-dark) { opacity: 1; }
+  /* The find's mark that clears it is a small cross in the ink, on the sheet and off it, not the browser's own. */
+  :root.edition-engraved .codex .codex-find input::-webkit-search-cancel-button {
+    appearance: none;
+    width: 0.6em;
+    height: 0.6em;
+    margin: 0 0.15em 0 0.3em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.6 1.6L8.4 8.4M8.4 1.6L1.6 8.4' fill='none' stroke='%231d1610' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    cursor: pointer;
+  }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved {
@@ -206,7 +215,6 @@
       color: var(--print);
       opacity: 1;
     }
-    :root.edition-engraved .codex .codex-find input::-webkit-search-cancel-button { appearance: none; display: none; }
     :root.edition-engraved .codex .codex-find input:focus-visible { outline: calc(0.4 * var(--pu)) dashed var(--print); outline-offset: calc(1 * var(--pu)); background: none; }
     :root.edition-engraved .codex .codex-found {
       position: absolute;
@@ -469,7 +477,7 @@
     :root.edition-engraved .codex .c-rule { margin: 0; font: 400 calc(5.5 * var(--rp)) / calc(7.4 * var(--rp)) var(--f-gar); color: var(--print); }
     :root.edition-engraved .codex .c-entry .flavor { margin: calc(1.6 * var(--rp)) 0 0; font: italic 400 calc(5.2 * var(--rp)) / calc(7 * var(--rp)) var(--f-gar); color: var(--print); }
     :root.edition-engraved .codex .c-art { width: calc(17 * var(--rp)); height: calc(17 * var(--rp)); }
-    :root.edition-engraved .codex .c-art .stone { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }
+    :root.edition-engraved .codex .c-art .stone-art { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }
     :root.edition-engraved .codex .c-art .sketch { width: calc(19 * var(--rp)); height: calc(12 * var(--rp)); }
     :root.edition-engraved .codex .c-art .codex-sigil { width: calc(13 * var(--rp)); height: calc(13 * var(--rp)); color: var(--print); }
     :root.edition-engraved .codex .c-art .codex-omen { width: calc(15 * var(--rp)); height: calc(15 * var(--rp)); }

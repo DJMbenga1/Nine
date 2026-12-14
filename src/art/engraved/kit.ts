@@ -170,6 +170,67 @@ export function foxing(r: Rand, w: number, h: number, count = 6): string {
   return dots(d, 0.6, '#a9824f', ' opacity="0.35"');
 }
 
+/* ───────────── leaves ───────────── */
+
+/** The paper a whole plate is printed on, `w` × `h`: the leaf and its spots, the plate's impression with its mark, and the light along the bevel. */
+export function leafPaper(r: Rand, w = 480, h = 300): string {
+  return `<rect width="${w}" height="${h}" fill="${LEAF}"/>${foxing(r, w, h)}`
+    + `<rect x="4.5" y="4.5" width="${w - 9}" height="${h - 9}" rx="3" fill="${MARK}" stroke="${PLATE_EDGE}" stroke-width="0.55"/>`
+    + `<path d="M5.7 ${h - 6}V7.4Q5.7 5.7 7.4 5.7H${w - 6}" fill="none" stroke="#f8f1de" stroke-width="0.7" opacity="0.9"/>`;
+}
+
+/** A plate's number, at the head of the leaf on the right: "Pl. II." */
+export const plateNumber = (n: string, w = 480) => txt(w - 14, 13.4, n, { italic: true, size: 6.2, anchor: 'end' });
+
+/** A whole plate on its leaf, as one drawing: the paper (spotted from `r`), the picture, the plate's number and the note at its foot. */
+export function plateLeaf(className: string, number: string, body: string, foot: string, r: Rand, w = 480, h = 300): string {
+  return plate(w, h, `${leafPaper(r, w, h)}<g color="${PRINT}">${body}</g>${plateNumber(number, w)}${foot}`, { className, preserve: 'none' });
+}
+
+/**
+ * A loose leaf laid on a plate, `w` × `h` at (x, y): its shadow cut in hatching (from `r`), the paper,
+ * `count` spots of age (from `spots`), and a heavy rule with a fine one inside it.
+ */
+export function looseLeaf(x: number, y: number, w: number, h: number, r: Rand, spots: Rand, count = 5): string {
+  const at = x || y ? ` x="${x}" y="${y}"` : '';
+  const age = foxing(spots, w, h, count);
+  return hatchShadow(x, y, w, h, r, 2.2)
+    + `<rect${at} width="${w}" height="${h}" fill="${MARK}"/>`
+    + (at ? `<g transform="translate(${x} ${y})">${age}</g>` : age)
+    + ruled(x, y, w, h, { width: 0.8 })
+    + ruled(x + 3, y + 3, w - 6, h - 6, { width: 0.3 });
+}
+
+/** A book open across a leaf `h` high: the gutter down the middle at `g`, darkening into the fold. */
+export function openBook(g: number, r: Rand, h = 300): string {
+  return toneLines([g - 22, 8, 44, h - 16], 90, 1.3, (x) => 0.38 * (1 - smooth(0, 20, Math.abs(x - g))), { r: sub(r) })
+    + lines(`M${g} 8V${h - 8}`, 0.6, PRINT);
+}
+
+/**
+ * The tissue guard bound in beside a plate tipped into a book, lying over the `side` of the plate the
+ * gutter is on: thin paper, its free edge at `at` of the plate's width, bowed `bow` and lifted, curling
+ * back along the top, and the edge's shadow on the plate in a few short lines.
+ */
+export function tissueGuard(box: { x: number; y: number; w: number; h: number }, side: 'left' | 'right', r: Rand, o: { at: number; bow: number }): string {
+  const { x, y, w, h } = box;
+  const k = side === 'left' ? 1 : -1;
+  const free = x + w * o.at;
+  const edge = (t: number) => pt(k > 0 ? free + Math.sin(t * Math.PI) * o.bow + t * 4 : free - Math.sin(t * Math.PI) * o.bow - t * 4, y - 2 + t * (h + 4));
+  const bound = side === 'left' ? x - 3 : x + w + 3;
+  const tissue: Pt[] = [pt(bound, y - 2), ...Array.from({ length: 13 }, (_, i) => edge(i / 12)), pt(bound, y + h + 2)];
+  let out = `<path d="${poly(tissue, true)}" fill="#f6efdc" opacity="0.74"/>`;
+  // Its free edge, turned back on itself along the top: the underside shows, a little darker.
+  const curl: Pt[] = [edge(0), pt(edge(0).x + k * 14, y - 2), edge(0.16)];
+  out += `<path d="${poly(curl, true)}" fill="#f8f2e2"/>` + toneLines([edge(0).x - (k > 0 ? 2 : 18), y - 3, 20, h * 0.2], 90 - k * 30, 1, (px, py) => (inPoly(curl)(px, py) ? 0.22 : 0), { r: sub(r) });
+  out += lines(poly([...curl, curl[0]]), 0.4, PRINT, ' opacity="0.7"');
+  out += lines(poly(Array.from({ length: 13 }, (_, i) => edge(i / 12))), 0.4, PRINT, ' opacity="0.5"');
+  // The edge's shadow on the plate, on the side away from the gutter.
+  const shade = (px: number, py: number) => { const e = edge((py - y + 2) / (h + 4)); return k > 0 ? px > e.x && px < e.x + 2.2 : px < e.x && px > e.x - 2.2; };
+  out += lines(fill(shade, [k > 0 ? free : free - 16, y, 16, h], 90 - k * 10, 0.9, { r }), 0.3, PRINT, ' opacity="0.5"');
+  return out;
+}
+
 /* ───────────── stones ───────────── */
 
 /** The four stones' tinctures. Gold is the prismatic stone's own (or): it counts as every color. */
