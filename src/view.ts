@@ -3080,7 +3080,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!disc) return;
     const live = next.challenge.measure;
     const omenTier = live?.kind === 'omen' ? live.tier ?? 'final' : null;
-    const key = `${next.round}:${next.roundsKept}:${omenTier ?? ''}`;
+    const key = `${next.round}:${next.roundsKept}:${omenTier ?? ''}:${live?.kind === 'omen' ? live.omens.join('+') : ''}`;
     if (disc.dataset.key === key) return;
     const turned = !!disc.dataset.key && disc.dataset.round !== String(next.round);
     disc.dataset.key = key;
@@ -3116,6 +3116,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         table.dataset.measure = String(round);
         if (omenTier) table.dataset.omen = omenTier;
         else delete table.dataset.omen;
+        // Which Omens, by name: each has its own small answer on the table (see style.css).
+        if (live?.kind === 'omen') table.dataset.omens = live.omens.join(' ');
+        else delete table.dataset.omens;
         table.classList.toggle('beyond', beyond);
       };
       if (turned) window.setTimeout(keep, PAN_MS + 150);

@@ -5133,3 +5133,89 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .den-relic .tray-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .crucible-pick { margin: 8px 0; }
 .crucible-pick .tray-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+
+/*
+ * Under each Omen the table answers it in some small way, never in a rule's place: the candle, its
+ * light, the shadows, the medallion at the board's heart, and the things lying on the case. Each
+ * change comes on slowly as the Measure begins and goes when it ends; none stands in a hand's way,
+ * none moves on its own, and none touches a stone's color, a number or a mark.
+ */
+.look-new .prop-candle .flame path, .look-new .prop-candle .dish, .look-new .prop-candle .handle,
+.look-new .case-props path, .look-new .case-props ellipse, .look-new .case-props .feather,
+.look-new .heart .gem, .look-new .heart .halo, .look-new .face .rule, .look-new .seat-glint, .look-new .seat-wall,
+.look-new .prop-glow path, .look-new .case-light circle[fill], .look-new .mill .lamp {
+  transition: fill 2.4s ease, stroke 2.4s ease, opacity 2.4s ease, translate 2.4s ease;
+}
+/* The Short Night: the candle has burned further than it had any right to. */
+.look-new .table[data-omens~="short-measure"] .prop-candle .wax { scale: 1 calc(var(--wax, 1) * 0.8); }
+.look-new .table[data-omens~="short-measure"] .prop-candle .wick { translate: 0 calc((1 - var(--wax, 1) * 0.8) * 100px); }
+/* The Unlit Points: the lamp goes out in every socket's brass. */
+.look-new .table[data-omens~="missing-points"] .seat-glint { opacity: 0.2; }
+.look-new .table[data-omens~="missing-points"] .seat-wall { opacity: 0.06; }
+/* The Empty Hand: someone has taken the pen. */
+.look-new .table[data-omens~="empty-hand"] .case-props .feather { opacity: 0; translate: -18px -26px; }
+/* The Snapped Threads: the grooves lose their shine. */
+.look-new .table[data-omens~="severance"] .mill .lamp { opacity: 0.25; }
+/* The Thinning Smoke: the book's writing has gone thin. */
+.look-new .table[data-omens~="fading"] .case-props .script { opacity: 0.32; }
+/* The Still Air: the flame stands perfectly upright and does not move. */
+.look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame,
+.look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame path,
+.look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-glow { animation-play-state: paused; }
+/* The Waning Moon: the light is thinner and paler, as by a moon going out. */
+.look-new .table[data-omens~="waning"] .case-light circle[fill] { fill: var(--vellum); }
+.look-new .table[data-omens~="waning"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.88); }
+/* The Pale Stone: the two stones by the inkwell have lost their color. */
+.look-new .table[data-omens~="pale-stone"] .case-props .loose { fill: var(--vellum); }
+/* The Tarnish: the device's brass goes dull. */
+.look-new .table[data-omens~="dimmed-instrument"] .instrument-art { filter: sepia(0.35) saturate(0.6); transition: filter 2.4s ease; }
+/* The Broken Serpent: the ring round the board's heart no longer closes. */
+.look-new .table:is([data-omens~="broken-serpent"], [data-omens~="unchanging"]) .heart .halo { stroke-dasharray: 50 6; }
+/* The Great Silence: the figure on the pinned note fades, the bell in it with the rest. */
+.look-new .table:is([data-omens~="great-silence"], [data-omens~="dissonance"]) .case-props .note-figure { opacity: 0.22; }
+/* The Unread Marks: the book's writing is gone; its diagram stays. */
+.look-new .table[data-omens~="erasure"] .case-props .script { opacity: 0.08; }
+/* The Closed Eye: the candle's glow narrows, as a room does through lids nearly shut. */
+.look-new .table[data-omens~="closed-eye"] .prop-glow path { opacity: 0.03; }
+.look-new .table[data-omens~="closed-eye"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.8); }
+/* The Fixed Stars: the case's rivets catch the light like stars that will not move. */
+.look-new .table:is([data-omens~="fixed-form"], [data-omens~="unchanging"]) .rivet-art path:nth-child(2) { fill: var(--gilt); }
+/* The False Geometry: the medallion at the board's heart is a degree or two out of true. */
+.look-new .table[data-omens~="false-geometry"] .heart { transform: skewX(3.5deg) rotate(-1.5deg); transform-origin: 50px 50px; transition: transform 2.4s ease; }
+/* The Unison: the green stone by the inkwell has gone the color of the red. */
+.look-new .table[data-omens~="unison"] .case-props .loose.green { fill: var(--oxblood); }
+/* The Unclosed Ring: the board's border no longer meets itself. */
+.look-new .table[data-omens~="broken-circle"] .face .rule:not(.thin) { stroke-dasharray: 330 14; }
+/* The Narrow Door: the candle's light comes through a narrower gap. */
+.look-new .table[data-omens~="division"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.7); }
+/* The Guttering Fire: the flame is low and quick. */
+.look-new .table[data-omens~="extinguished"] .prop-candle .flame { scale: 0.72; animation-duration: 0.5s; }
+/* The Black Sun: the gem at the heart goes black in a gilt ring, the flame burns dark, the light
+   turns cold, and the stones' shadows fall the wrong way. */
+.look-new .table[data-omens~="black-sun"] .heart .gem { fill: var(--lacquer); stroke: var(--gilt); stroke-width: 0.7; }
+.look-new .table[data-omens~="black-sun"] .heart .gem-glint { opacity: 0; }
+.look-new .table[data-omens~="black-sun"] .prop-candle .f1 { fill: var(--lacquer); }
+.look-new .table[data-omens~="black-sun"] .prop-candle .f2 { fill: var(--umber); }
+.look-new .table[data-omens~="black-sun"] .prop-candle .f3 { fill: var(--oxblood); }
+.look-new .table[data-omens~="black-sun"] .prop-candle .f4 { fill: var(--gilt); }
+.look-new .table[data-omens~="black-sun"] .prop-glow path,
+.look-new .table[data-omens~="black-sun"] .case-light circle[fill] { fill: var(--ash); }
+.look-new .table[data-omens~="black-sun"] .piece:not(.lift) .stone-shadow { transform: translate(-3px, 3px); }
+/* The Hollow: the relics' hooks are only dull iron. */
+.look-new .table[data-omens~="hollow"] .medal::before { background-color: var(--umber); }
+/* The Unwritten: the pinned note is blank. */
+.look-new .table[data-omens~="unwritten"] .case-props :is(.note-lines, .note-figure) { opacity: 0.06; }
+/* The Great Forgetting: the whole book has faded, its diagram too. */
+.look-new .table[data-omens~="great-forgetting"] .case-props :is(.script, .diagram) { opacity: 0.12; }
+/* The Vanishing: the board's border is going the way of its points. */
+.look-new .table[data-omens~="vanishing"] .face .rule { opacity: 0.3; }
+/* The Ninth Seal: the case's rivets have been sealed over in red wax. */
+.look-new .table[data-omens~="ninth-seal"] .rivet-art path:nth-child(2) { fill: var(--oxblood); }
+/* The Long Shadow: every shadow on the table is longer. */
+.look-new .table[data-omens~="eclipse"] .piece:not(.lift) .stone-shadow { transform: translate(4px, 11px); }
+.look-new .table[data-omens~="eclipse"] .instrument { --cast-x: 26px; --cast-y: 20px; }
+/* The Dissonance: the flame flickers out of time. */
+.look-new .table[data-omens~="dissonance"] .prop-candle .flame { animation-duration: 0.37s; animation-timing-function: steps(3); }
+/* The Alchemist's Folly: the candlestick and the inkwell's collar were only lead after all. */
+.look-new .table[data-omens~="alchemists-folly"] :is(.prop-candle .dish, .prop-candle .handle, .case-props .collar) { fill: var(--ash); stroke: var(--lacquer); }
+.look-new .table[data-omens~="alchemists-folly"] .prop-candle .handle { fill: none; stroke: var(--ash); }

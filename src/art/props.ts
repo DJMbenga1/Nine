@@ -40,8 +40,8 @@ function candle(r: Rand): string {
   const flame = (h: number, w: number) => `M40 ${58 - h} C${40 + w * 0.9} ${58 - h * 0.55} ${40 + w} 54 40 64 C${40 - w} 54 ${40 - w * 0.8} ${58 - h * 0.6} 40 ${58 - h} Z`;
   return `<svg class="prop prop-candle" viewBox="0 0 80 200" aria-hidden="true">
     <ellipse cx="44" cy="190" rx="38" ry="7" fill="${INK.lacquer}" opacity="0.5"/>
-    <path d="${roughPoly([{ x: 6, y: 170 }, { x: 74, y: 170 }, { x: 66, y: 186 }, { x: 14, y: 186 }], r, 0.8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M74 174 C88 168 92 182 80 188" stroke="${INK.brass}" stroke-width="3.4" fill="none"/>
+    <path class="dish" d="${roughPoly([{ x: 6, y: 170 }, { x: 74, y: 170 }, { x: 66, y: 186 }, { x: 14, y: 186 }], r, 0.8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path class="handle" d="M74 174 C88 168 92 182 80 188" stroke="${INK.brass}" stroke-width="3.4" fill="none"/>
     <g class="wax">
       <path d="${wax}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2" vector-effect="non-scaling-stroke"/>
       <path d="M30 70 C28 88 33 96 31 108 C35 100 37 84 38 70 Z M48 70 C52 78 49 90 52 98 C55 88 54 78 54 70 Z" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
@@ -77,9 +77,9 @@ function book(r: Rand): string {
     <path d="${cover}" fill="${INK.lapis}" stroke="${INK.lacquer}" stroke-width="2.4"/>
     <path d="${left}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="${right}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="${script}" stroke="${INK.umber}" stroke-width="1.6" fill="none" opacity="0.75"/>
-    <path d="${sq(30)}${sq(19)}${sq(8)}${cross}" stroke="${INK.umber}" stroke-width="1.8" fill="none"/>
-    <path d="${roughLine(54, 46, 114, 46, r, 0.3)}" stroke="${INK.oxblood}" stroke-width="2.6" fill="none"/>
+    <path class="script" d="${script}" stroke="${INK.umber}" stroke-width="1.6" fill="none" opacity="0.75"/>
+    <path class="diagram" d="${sq(30)}${sq(19)}${sq(8)}${cross}" stroke="${INK.umber}" stroke-width="1.8" fill="none"/>
+    <path class="diagram rubric" d="${roughLine(54, 46, 114, 46, r, 0.3)}" stroke="${INK.oxblood}" stroke-width="2.6" fill="none"/>
     <path d="M151 22 C150 90 156 150 148 222" stroke="${INK.oxblood}" stroke-width="4" fill="none" stroke-linecap="round"/>
   </svg>`;
 }
@@ -90,11 +90,11 @@ function quill(r: Rand): string {
   return `<svg class="prop prop-quill" viewBox="0 0 160 216" aria-hidden="true">
     <ellipse cx="88" cy="203" rx="50" ry="9" fill="${INK.lacquer}" opacity="0.5"/>
     <path d="${pot}" fill="${INK.lacquer}" stroke="${INK.umber}" stroke-width="2"/>
-    <path d="${roughPoly([{ x: 60, y: 150 }, { x: 108, y: 150 }, { x: 106, y: 140 }, { x: 62, y: 140 }], r, 0.4)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.6"/>
+    <path class="collar" d="${roughPoly([{ x: 60, y: 150 }, { x: 108, y: 150 }, { x: 106, y: 140 }, { x: 62, y: 140 }], r, 0.4)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.6"/>
     <path d="M62 160 L66 194" stroke="${INK.bone}" stroke-width="2.4" opacity="0.25"/>
-    <path d="${feather}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
-    <path d="M82 142 C64 96 40 52 18 12" stroke="${INK.vellum}" stroke-width="1.6" fill="none"/>
-    ${[[136, 186, 'red'], [22, 196, 'green']].map(([x, y, color]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="9" fill="${STONE_INK[color as 'red' | 'green']}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M${(x as number) - 6} ${(y as number) - 3} q3 -3 8 -2" stroke="${INK.bone}" stroke-width="1.6" fill="none" opacity="0.5"/>`).join('')}
+    <g class="feather"><path d="${feather}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
+    <path d="M82 142 C64 96 40 52 18 12" stroke="${INK.vellum}" stroke-width="1.6" fill="none"/></g>
+    ${[[136, 186, 'red'], [22, 196, 'green']].map(([x, y, color]) => `<ellipse class="loose ${color}" cx="${x}" cy="${y}" rx="13" ry="9" fill="${STONE_INK[color as 'red' | 'green']}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M${(x as number) - 6} ${(y as number) - 3} q3 -3 8 -2" stroke="${INK.bone}" stroke-width="1.6" fill="none" opacity="0.5"/>`).join('')}
   </svg>`;
 }
 
@@ -109,8 +109,8 @@ function note(r: Rand): string {
     <clipPath id="prop-note-clip"><path d="${sheet}"/></clipPath>
     <path d="${sheet}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="${hatch(6, 4, 132, 152, 60, 12, r, 0.4)}" stroke="${INK.vellum}" stroke-width="0.8" fill="none" opacity="0.4" clip-path="url(#prop-note-clip)"/>
-    <path d="${ring}${tri}" stroke="${INK.lapis}" stroke-width="1.8" fill="none"/>
-    <path d="${lines}" stroke="${INK.umber}" stroke-width="1.4" fill="none" opacity="0.7"/>
+    <path class="note-figure" d="${ring}${tri}" stroke="${INK.lapis}" stroke-width="1.8" fill="none"/>
+    <path class="note-lines" d="${lines}" stroke="${INK.umber}" stroke-width="1.4" fill="none" opacity="0.7"/>
     <path d="${roughCircle(70, 10, 5, r, 0.3, 8)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.4"/>
   </svg>`;
 }
