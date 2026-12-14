@@ -15,6 +15,7 @@
  *   book       pages: the Omens, the Codex, the opening, Settings, the records of a Measure and an Attempt
  *   omen-sheet  an Omen announced, as the prototype's plate IV: its plate tipped into a book under tissue
  *   preparation-sheet  the preparation, as plate V, drawn after the four for the screen they never drew
+ *   reveal-sheet  the bag opened, on a leaf of its own laid over plate II
  *   overlays   what opens over the table: the bag, the ledger, the case, the discard, inspection, notices,
  *              the preparation, the pause
  */
@@ -28,4 +29,5 @@
 @import './book.css';
 @import './omen-sheet.css';
 @import './preparation-sheet.css';
+@import './reveal-sheet.css';
 @import './overlays.css';

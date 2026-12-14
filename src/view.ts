@@ -55,6 +55,7 @@ import { egTablePlate } from './art/engraved/plates/table';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
+import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -4830,7 +4831,9 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   const notable = rare.length
     ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
     : 'Nothing rare in this bag. Most practitioners begin with plain stones.';
+  // The engraved edition lays the bag opened on a leaf of its own, over plate II.
   return `<div class="baize">
+    ${ENGRAVED ? `<div class="reveal-leaf" aria-hidden="true">${egRevealLeaf(Boolean(keepsake))}</div>` : ''}
     <p class="hand-eyebrow">${boardOf(boardId).name} · ${INSTRUMENT_DEFS[instrumentId].name}</p>
     <h2 class="hand-title">The bag, opened${underline(31)}</h2>
     <div class="opening-deal"><div class="opening-bag">

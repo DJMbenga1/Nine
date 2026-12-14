@@ -1,0 +1,231 @@
+/*
+ * The engraved edition: the bag opened, on a leaf of its own laid over plate II. See ./index.css and
+ * ./table-sheet.css, whose measure it shares.
+ *
+ * The prototype never drew the reveal, so its leaf (src/art/engraved/plates/reveal.ts) is drawn after the
+ * four plates: a ruled panel raised by its hatched shadow, a running head over a double rule, the starting
+ * relic as a ruled figure and a printer's fist at the key. The page's own parts lie over it where `REVEAL`
+ * puts them, in the plate's units (--pu): the board and device in the running head, the title, the stones
+ * poured out in heaps with their counts, the note in the hand, the relic, the Afflictions and the key.
+ *
+ * A window too narrow or too tall for the leaf keeps the reveal as the page lays it out, the relic's card
+ * printed on the leaf.
+ */
+@supports (--engraved: 1) {
+  :root.edition-engraved .reveal-leaf { display: none; }
+
+  /* The starting relic's card, off the sheet: on the leaf, ruled, in ink. */
+  :root.edition-engraved .keepsakes {
+    color: var(--print);
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    box-shadow: inset 0 0 0 3px var(--leaf), inset 0 0 0 4px var(--print);
+  }
+  :root.edition-engraved .keepsakes small { color: var(--rubric); }
+  :root.edition-engraved .keepsakes b { color: var(--print); }
+  :root.edition-engraved .keepsake-medal { filter: none; }
+  :root.edition-engraved .opening-puzzle,
+  :root.edition-engraved .opening-puzzle b { color: var(--print); }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .baize {
+      position: relative;
+      width: calc(320 * var(--pu));
+      height: calc(200 * var(--pu));
+      padding: 0;
+      text-align: left;
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    :root.edition-engraved .reveal-leaf {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: calc(324 * var(--pu));
+      height: calc(204 * var(--pu));
+      pointer-events: none;
+    }
+    :root.edition-engraved .reveal-leaf svg { display: block; width: 100%; height: 100%; }
+    :root.edition-engraved .reveal-leaf .reveal-later { opacity: 0; transition: opacity 400ms ease; }
+    :root.edition-engraved .reveal.settled .reveal-leaf .reveal-later { opacity: 1; }
+
+    /* The running head and the title. */
+    :root.edition-engraved .baize .hand-eyebrow,
+    :root.edition-engraved .baize .hand-title {
+      position: absolute;
+      left: calc(14 * var(--pu));
+      margin: 0;
+      white-space: nowrap;
+      color: var(--print);
+      text-shadow: none;
+    }
+    :root.edition-engraved .baize .hand-eyebrow {
+      top: calc(13.54 * var(--pu));
+      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.5 * var(--pu));
+    }
+    :root.edition-engraved .baize .hand-title {
+      top: calc(35.68 * var(--pu));
+      font: 400 calc(16 * var(--pu)) / 0 var(--f-fell);
+      letter-spacing: 0;
+    }
+    :root.edition-engraved .baize .hand-title .underline { display: none; }
+
+    /* The heaps, poured out on the leaf, and what each comes to under it. */
+    :root.edition-engraved .opening-deal,
+    :root.edition-engraved .opening-bag,
+    :root.edition-engraved .opening-info { display: block; }
+    :root.edition-engraved .baize .spill {
+      position: absolute;
+      left: calc(14 * var(--pu));
+      top: calc(56 * var(--pu));
+      width: calc(182 * var(--pu));
+      height: calc(80 * var(--pu));
+      margin: 0;
+    }
+    :root.edition-engraved .opening-bag .spilled { width: calc(14.5 * var(--pu)); }
+    :root.edition-engraved .baize .upended { width: calc(22 * var(--pu)); margin-left: calc(-11 * var(--pu)); }
+    :root.edition-engraved .baize .heap-count {
+      top: calc(77 * var(--pu));
+      bottom: auto;
+      white-space: nowrap;
+      color: var(--print);
+      line-height: 1;
+    }
+    :root.edition-engraved .baize .heap-count b {
+      margin-right: calc(1.2 * var(--pu));
+      font: 500 calc(9 * var(--pu)) / 1 var(--f-bod);
+      color: var(--print);
+    }
+    :root.edition-engraved .baize .heap-count span { font: italic 400 calc(5.6 * var(--pu)) / 1 var(--f-fell); }
+    :root.edition-engraved .opening-bag .hand-note {
+      position: absolute;
+      left: calc(14 * var(--pu));
+      top: calc(149 * var(--pu));
+      width: calc(182 * var(--pu));
+      margin: 0;
+      font: 400 calc(6.4 * var(--pu)) / calc(7.4 * var(--pu)) var(--f-hand);
+      text-align: left;
+      color: var(--hand-ink);
+    }
+
+    /* The starting relic, in its figure. */
+    :root.edition-engraved .opening-info .keepsakes {
+      position: absolute;
+      left: calc(206 * var(--pu));
+      top: calc(50 * var(--pu));
+      width: calc(100 * var(--pu));
+      height: calc(80 * var(--pu));
+      max-width: none;
+      box-sizing: border-box;
+      margin: 0;
+      display: grid;
+      grid-template-columns: calc(17 * var(--pu)) 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-items: center;
+      gap: calc(0.8 * var(--pu)) calc(4 * var(--pu));
+      padding: calc(6 * var(--pu)) calc(6 * var(--pu)) calc(4 * var(--pu));
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    :root.edition-engraved .opening-info .keepsake-medal { grid-row: span 2; width: calc(17 * var(--pu)); }
+    :root.edition-engraved .opening-info .keepsakes small {
+      align-self: end;
+      font: 400 calc(4.2 * var(--pu)) / 1.1 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      color: var(--rubric);
+    }
+    :root.edition-engraved .opening-info .keepsakes b {
+      align-self: start;
+      font: 400 calc(7.6 * var(--pu)) / calc(8.4 * var(--pu)) var(--f-fell);
+      color: var(--print);
+    }
+    :root.edition-engraved .opening-info .keepsakes > span:last-child {
+      grid-column: 1 / -1;
+      align-self: start;
+      margin-top: calc(3 * var(--pu));
+      font: 400 calc(4.8 * var(--pu)) / calc(6.1 * var(--pu)) var(--f-gar);
+      color: var(--print);
+    }
+
+    /* The Afflictions of the first Measure, under the figure. */
+    :root.edition-engraved .opening-puzzle {
+      position: absolute;
+      left: calc(206 * var(--pu));
+      top: calc(137 * var(--pu));
+      width: calc(100 * var(--pu));
+      margin: 0;
+      font: 400 calc(5.4 * var(--pu)) / calc(6.6 * var(--pu)) var(--f-gar);
+      color: var(--print);
+    }
+    :root.edition-engraved .opening-info:not(:has(.keepsakes)) .opening-puzzle { top: calc(50 * var(--pu)); }
+    :root.edition-engraved .opening-puzzle b {
+      margin-bottom: calc(1 * var(--pu));
+      font: 400 calc(4.4 * var(--pu)) / 1.2 var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      color: var(--print);
+    }
+
+    /* The key, with the fist at it. */
+    :root.edition-engraved .baize .menu {
+      position: absolute;
+      left: calc(216 * var(--pu));
+      top: calc(172 * var(--pu));
+      width: calc(90 * var(--pu));
+      height: calc(16 * var(--pu));
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
+    :root.edition-engraved .baize .menu .key {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 0 calc(6.4 * var(--pu));
+      box-sizing: border-box;
+      border: 0;
+      border-image-source: var(--eg-slip-lit);
+      border-image-slice: 6 10 10 6 fill;
+      border-image-width: calc(3.4 * var(--pu)) calc(5.67 * var(--pu)) calc(5.67 * var(--pu)) calc(3.4 * var(--pu));
+      border-image-outset: 0 calc(2.27 * var(--pu)) calc(2.27 * var(--pu)) 0;
+      border-image-repeat: stretch;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      clip-path: none;
+      transform: none;
+      font: 400 calc(6 * var(--pu)) / calc(16.84 * var(--pu)) var(--f-sc);
+      letter-spacing: calc(0.3 * var(--pu));
+      text-transform: none;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--print);
+    }
+    :root.edition-engraved .baize .menu .key:active { translate: calc(1 * var(--pu)) calc(1 * var(--pu)); }
+    :root.edition-engraved .baize .menu .key::before,
+    :root.edition-engraved .baize .menu .key::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(1.556 * var(--pu));
+      height: calc(1.556 * var(--pu));
+      margin-top: calc(-0.778 * var(--pu));
+      border: 0;
+      border-radius: 0;
+      background: var(--print);
+      box-shadow: none;
+      transform: rotate(45deg);
+    }
+    :root.edition-engraved .baize .menu .key::before { left: calc(3.42 * var(--pu)); right: auto; }
+    :root.edition-engraved .baize .menu .key::after { right: calc(3.42 * var(--pu)); left: auto; }
+    :root.edition-engraved .baize .menu .key span { font: inherit; letter-spacing: inherit; color: inherit; }
+  }
+}
