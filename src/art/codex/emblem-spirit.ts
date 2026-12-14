@@ -196,7 +196,7 @@ function earring(): string {
  * (lower) billow rises in front of a farther one, its bare top meets the other's strokes, and that
  * is all the line the inside of a cloud needs.
  */
-function cloud(billows: readonly Billow[], r: Rand, keep: (p: Pt) => boolean): string {
+function cloud(billows: readonly Billow[], r: Rand, allow: (p: Pt) => boolean): string {
   let edge = '';
   let under = '';
   billows.forEach(([x, y, rx, ry], i) => {
@@ -206,20 +206,20 @@ function cloud(billows: readonly Billow[], r: Rand, keep: (p: Pt) => boolean): s
       const a = Math.atan2((p.y - y) / ry, (p.x - x) / rx);
       return !inside(billows, pt(p.x + Math.cos(a) * 3, p.y + Math.sin(a) * 3), 0);
     };
-    for (const [a0, a1] of spans(x, y, rx, ry, 4, (p) => !inside(others, p, 0.1) && keep(p) && open(p))) {
+    for (const [a0, a1] of spans(x, y, rx, ry, 4, (p) => !inside(others, p, 0.1) && allow(p) && open(p))) {
       if (((a1 - a0) * Math.PI * (rx + ry)) / 360 < 3.5) continue;
       edge += arc(x, y, rx, ry, a0, a1);
       for (const [b0, b1] of clipSpan(a0, a1, -30, 150)) under += arc(x - 0.22, y - 0.28, rx - 0.12, ry - 0.16, b0, b1);
     }
   });
-  return levels(billows, r, keep, 1.4, 0.72, [0.22, 0.32, 0.44]) + lines(edge, 0.58, P) + lines(under, 0.45, P);
+  return levels(billows, r, allow, 1.4, 0.72, [0.22, 0.32, 0.44]) + lines(edge, 0.58, P) + lines(under, 0.45, P);
 }
 
 /**
  * Level strokes across the shadowed side of each rounded form, the nearest form in front: the
  * engraver's way with a cloud, a stone, anything round under a light from the upper left.
  */
-function levels(forms: readonly Billow[], r: Rand, keep: (p: Pt) => boolean, gap: number, reach: number, widths: readonly number[]): string {
+function levels(forms: readonly Billow[], r: Rand, allow: (p: Pt) => boolean, gap: number, reach: number, widths: readonly number[]): string {
   const rows = widths.map(() => '');
   const near = (b: Billow) => b[1] + b[3];
   for (const b of forms) {
@@ -243,7 +243,7 @@ function levels(forms: readonly Billow[], r: Rand, keep: (p: Pt) => boolean, gap
       for (let xx = x - rx; xx <= x + rx; xx += 0.5) {
         const p = pt(xx, yy);
         const d = Math.hypot((xx - cx) / rx, (yy - cy) / ry);
-        if (inside([b], p, 0.55) && !inside(front, p, -0.35) && keep(p) && d > reach + jit(r) * 0.03) run.push(xx);
+        if (inside([b], p, 0.55) && !inside(front, p, -0.35) && allow(p) && d > reach + jit(r) * 0.03) run.push(xx);
         else flush();
       }
       flush();
@@ -293,7 +293,7 @@ function arc(x: number, y: number, rx: number, ry: number, a0: number, a1: numbe
   return `M${p(a0)}A${f1(rx)} ${f1(ry)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}`;
 }
 
-/* ───────────── the pen, kept short ───────────── */
+/* ───────────── the pen, trimmed ───────────── */
 
 /** A ribbon along points, its width following a profile. */
 function stroke(pts: readonly Pt[], w: number, profile: (t: number) => number, min: number): string {

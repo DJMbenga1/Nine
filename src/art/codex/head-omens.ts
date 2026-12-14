@@ -12,41 +12,35 @@ import { lines, pt } from '../ink';
 const P = CX.print;
 const L = INK.lapis;
 
-/* ── the floor in perspective: plan (X across, Z away from us) to the page ── */
-const VX = 280;
-const VY = 24;
-const DEPTH = 79;
-const SPREAD = 200;
-const at = (X: number, Z: number): Pt => pt(VX + (SPREAD * X) / Z, VY + DEPTH / Z);
-const ZFAR = 1.681;
-const ZNEAR = 0.92;
-const TILE = 0.15;
-const BACK = VY + DEPTH / ZFAR;
+/* ── the temple floor: a long dais two steps high, seen from just above its top ── */
+const EYE = pt(280, 86);
+const TOP_BACK = 93;
+const TOP_FRONT = 100;
+const STEP = 4.2;
+const DAIS = [52, 508];
 
-/** The nine fires, on an arc that comes forward at its ends; the ninth, at the right, has gone out. */
+/** The nine fires, in a shallow arc on the dais, nearer at its ends; the ninth, at the right, has gone out. */
 const FIRES = Array.from({ length: 9 }, (_, i) => {
-  const phi = Math.PI - (i * Math.PI) / 8;
-  const X = 0.95 * Math.cos(phi);
-  const Z = 1.1 + 0.36 * Math.sin(phi);
-  return { ...at(X, Z), X, Z, s: 1.36 / Z, lit: i < 8 };
+  const x = 92 + i * 47;
+  const t = ((x - EYE.x) / 188) ** 2;
+  const y = 94.6 + 4.2 * t;
+  return { x, y, s: 1.06 + 0.26 * t, lit: i < 8 };
 });
 
-/** The floor is seen only where the fires light it: a round of it about each burning fire. */
-const POOLS = FIRES.filter((f) => f.lit).map((f, i) => [f.X, f.Z, 0.3 + ((i * 7) % 5) * 0.012] as const);
-const lit = (X: number, Z: number) => POOLS.some(([x, z, rad]) => (X - x) ** 2 + (Z - z) ** 2 < rad * rad);
-
-/** The vault of the night, standing on the far edge of the floor, and the sun in it. */
+/** The vault of the night, standing behind the dais, and the sun in it. */
+const VX = 280;
+const BACK = TOP_BACK;
 const VAULT = pt(VX, BACK);
-const VAULT_R = 64;
-const SUN = pt(VX, 30);
-const SUN_R = 10;
+const VAULT_R = 78;
+const SUN = pt(VX, 40);
+const SUN_R = 11;
 
 export const art: CodexArt | null = {
   kind: 'head',
   manner: 'spirit',
   label: 'the night of the black sun: nine fires on a temple floor, the ninth gone out',
   draw: (r) => {
-    let out = night(r) + corona(r) + floor(r);
+    let out = night(r) + corona(r) + floor();
     for (const f of [...FIRES].sort((a, b) => a.y - b.y)) out += brazier(f.x, f.y, f.s, f.lit, r);
     const dead = FIRES[8];
     out += stair(dead.x, dead.y, dead.s, r);
@@ -119,46 +113,25 @@ function corona(r: Rand): string {
 
 /* ───────────── the floor ───────────── */
 
-/** The pavement, seen only where the fires light it: squares ruled toward the eye's point, every other one shaded. */
-function floor(r: Rand): string {
-  const out = { grid: '', edge: '', tone: '' };
-  // A line on the floor, given in plan, kept where it lies in the light. A ruled line stops a little
-  // short of the dark, as a burin stops; the shading stops where the light does.
-  const rule = (plan: (t: number) => [number, number], n: number, sink: keyof typeof out) => {
-    let run = -1;
-    for (let k = 0; k <= n + 1; k++) {
-      const t = k / n;
-      const on = k <= n && lit(...plan(t));
-      if (on && run < 0) run = sink === 'tone' ? t : t + (r() * 0.5) / n;
-      if (!on && run >= 0) {
-        const e = sink === 'tone' ? (k - 1) / n : t - (1 + r() * 0.8) / n;
-        if (e - run > (sink === 'tone' ? 0.5 : 2) / n) {
-          const p = at(...plan(run));
-          const q = at(...plan(e));
-          out[sink] += Math.abs(p.y - q.y) < 0.05 ? `M${f1(p.x)} ${f1(p.y)}H${f1(q.x)}` : `M${f1(p.x)} ${f1(p.y)}L${f1(q.x)} ${f1(q.y)}`;
-        }
-        run = -1;
-      }
-    }
-  };
-  const xs: number[] = [];
-  for (let k = -12; k <= 11; k++) xs.push((k + 0.5) * TILE);
-  const zs: number[] = [];
-  for (let z = 1 - TILE; z < ZFAR; z += TILE) zs.push(z);
-  for (const x of xs) rule((t) => [x, ZFAR + (ZNEAR - ZFAR) * t], 90, 'grid');
-  for (const z of zs) if (z > ZNEAR) rule((t) => [-1.8 + 3.6 * t, z], 240, 'grid');
-  rule((t) => [-1.8 + 3.6 * t, ZFAR - 0.001], 240, 'edge');
-  // Every other square shaded with three level strokes.
-  xs.forEach((x0, i) => {
-    zs.forEach((z0, j) => {
-      if ((i + j) % 2 || i === xs.length - 1) return;
-      for (let k = 0; k < 3; k++) {
-        const z = z0 + (TILE * (k + 0.5)) / 3;
-        if (z > ZNEAR && z < ZFAR) rule((t) => [x0 + TILE * t, z], 10, 'tone');
-      }
-    });
-  });
-  return lines(out.tone, 0.3, P) + lines(out.grid, 0.28, P) + lines(out.edge, 0.45, P);
+/** The dais: its top running back toward the eye's level, and two steps down at the front, their faces shaded. */
+function floor(): string {
+  const [x0, x1] = DAIS;
+  // The top's sides run back toward the eye's point.
+  const back = (x: number) => x + ((EYE.x - x) * (TOP_FRONT - TOP_BACK)) / (TOP_FRONT - EYE.y);
+  const b0 = back(x0);
+  const b1 = back(x1);
+  const y1 = TOP_FRONT + STEP;
+  const y2 = y1 + 1.6;
+  const y3 = y2 + STEP;
+  let out = lines(`M${f1(b0)} ${TOP_BACK}H${f1(b1)}`, 0.42, P);
+  out += lines(`M${x0} ${TOP_FRONT}L${f1(b0)} ${TOP_BACK}M${x1} ${TOP_FRONT}L${f1(b1)} ${TOP_BACK}`, 0.36, P);
+  // The faces of the steps take a level tone; the treads are left bare.
+  let face = '';
+  for (const k of [0.36, 0.68]) face += `M${x0} ${f1(TOP_FRONT + STEP * k)}H${x1}M${x0 - 6} ${f1(y2 + STEP * k)}H${x1 + 6}`;
+  out += lines(face, 0.3, P);
+  out += lines(`M${x0} ${TOP_FRONT}V${y1}H${x1}V${TOP_FRONT}M${x0} ${y1}L${x0 - 6} ${y2}H${x1 + 6}L${x1} ${y1}M${x0 - 6} ${y2}V${y3}H${x1 + 6}V${y2}`, 0.42, P);
+  out += lines(`M${x0} ${TOP_FRONT}H${x1}`, 0.62, P);
+  return out;
 }
 
 /* ───────────── the fires ───────────── */
@@ -238,7 +211,7 @@ function stair(x: number, y: number, s: number, r: Rand): string {
   // A short thread first, wandering as smoke should.
   const thread: Pt[] = [];
   for (let k = 0; k <= 8; k++) thread.push(pt(x + 0.4 * s + Math.sin(k * 0.95) * 1.1 * s, lip - 1 - k * 1.25 * s));
-  let d = thread.map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('');
+  const d = thread.map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('');
   let p = thread[thread.length - 1];
   // Then the steps, tread and riser, each a little smaller than the one below it.
   let tread = 5.6 * s;
@@ -252,12 +225,11 @@ function stair(x: number, y: number, s: number, r: Rand): string {
     tread *= 0.92;
     rise *= 0.92;
   }
-  let out = lines(d, 0.42, P);
+  let out = lines(d, 0.46, P);
   steps.forEach((st, k) => {
-    out += lines(st, Math.max(0.22, 0.42 - k * 0.025), P, k > 4 ? ` opacity="${f1(1 - (k - 4) * 0.2)}"` : '');
+    out += lines(st, Math.max(0.26, 0.5 - k * 0.03), P, k > 4 ? ` opacity="${f1(1 - (k - 4) * 0.2)}"` : '');
   });
-  d = '';
-  return out + d;
+  return out;
 }
 
 /* ───────────── small things ───────────── */
