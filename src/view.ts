@@ -1185,11 +1185,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         hushed.clear();
         panUntil = 0;
         lastWare = null;
+        // The Workshop's type is the page's while up there: the study, and the next Attempt's table, are not in it.
+        document.body.classList.remove('at-den');
       }
       const fresh = mounted !== next.screen;
       mounted = next.screen;
       mountKey = key;
+      // Every host is drawn again empty, so nothing remembered of what the last one showed still holds: an
+      // Attempt's stone ids, Auspices and stand repeat in the next, and would be taken as drawn already.
       handKey = '';
+      handIds = [];
       relicKey = '-';
       overlayKey = '';
       socketStamp = '';
@@ -1201,7 +1206,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       relicMarkKey = '';
       pegKey = '';
       purseKey = '';
+      recordKey = '';
+      auspiceKey = '';
+      trayKey = '';
+      relicLinesKey = '';
+      inversionKey = '';
+      reflectionKey = '';
+      looking = '';
       denKey = '';
+      // The stand of a new Attempt's first visit is a fresh one: dealt out, its first ware picked, its rules folded.
+      denVisit = '';
+      denRestocks = 0;
+      pick = null;
+      pickStand = '';
+      rulesOpen = false;
+      justSold = null;
       revealKey = '';
       wearStamp = '';
       instrumentKey = '';
@@ -1951,6 +1970,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.setTimeout(() => slip.remove(), prefersStill() ? 2600 : 2900);
   }
 
+  /** Bumped by every purchase's reach, so an arm overtaken by the next does not take that one away as it ends. */
+  let snatchSerial = 0;
   function snatch(kind: WareKind, offer: number) {
     const den = root.querySelector('.den') as HTMLElement | null;
     const svg = root.querySelector('#snatch') as SVGSVGElement | null;
@@ -1972,6 +1993,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     traderEl.classList.add('pleased');
     window.setTimeout(() => traderEl.classList.remove('pleased'), 1300);
     if (prefersStill()) return;
+    const mine = ++snatchSerial;
     const rect = art.getBoundingClientRect();
     const scale = rect.width / 320;
     const shoulder = { x: rect.left - box.left + 238 * scale, y: rect.top - box.top + 250 * scale };
@@ -2005,6 +2027,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const hand = svg.querySelector('.grab-hand') as SVGGElement;
     let closed = false;
     const frame = (now: number) => {
+      if (mine !== snatchSerial) return;
       // The first frame's time can fall before the press was handled; before it, the arm has not set out
       // (counted back, the hand would be flung behind his shoulder for a frame).
       const t = Math.min(1, Math.max(0, (now - start) / duration));
@@ -2958,9 +2981,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.hidden = false;
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
-    const pressed = samePage
-      ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next))
-      : null;
+    const pressed = samePage ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next)) : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
 
@@ -3736,6 +3757,14 @@ export function medalLabel(id: RelicId, starting: boolean, note?: string): strin
 }
 
 /**
+ * The key just pressed on a settings page, found again once the page is drawn afresh. The three tempos
+ * share one act, and so do the rooms: of those, the one pressed is the one now chosen.
+ */
+export function pressedSelector(act: string, model: Pick<Model, 'tempo' | 'workshop'>): string {
+  return act === 'set-tempo' ? `[data-tempo="${model.tempo}"]` : act === 'set-workshop' ? `[data-workshop="${model.workshop}"]` : `[data-act="${act}"]`;
+}
+
+/**
  * One peg of the pegboard. A peg is pulled once, when its action is spent, and stays out; a peg
  * that is not spent (a new Measure, the Workshop, an action given back) is back in its hole, so its
  * pull is dropped with it: the pull holds the pin out of sight for as long as it stays.
@@ -3774,17 +3803,6 @@ export function swallowToldPress(root: EventTarget): () => void {
   return () => {
     told = true;
   };
-}
-
-/**
- * The key that keeps the focus when a page of settings is drawn afresh after a press. The keys of a row
- * of choices (the tempos, the Workshop's rooms) share one `data-act`, so there it is the choice now
- * made, not the first of the row; any other key is found by its own.
- */
-export function pressedSelector(act: string, model: Pick<Model, 'tempo' | 'workshop'>): string {
-  if (act === 'set-tempo') return `[data-tempo="${model.tempo}"]`;
-  if (act === 'set-workshop') return `[data-workshop="${model.workshop}"]`;
-  return `[data-act="${act}"]`;
 }
 
 /**
