@@ -65,13 +65,15 @@ export const CHALLENGE_CONFIG = {
     severe: [0.15, 0.2],
     final: [0.2, 0.3],
   } as Record<'minor' | 'moderate' | 'severe' | 'final', readonly [number, number]>,
-  /** Beyond the Ninth, physical challenges grow with the Measure. */
+  /** Beyond the Ninth, physical challenges grow with the Measure, starting from the Ninth's own range. */
   endless: [
-    { from: 10, range: [0.15, 0.2] },
-    { from: 16, range: [0.2, 0.25] },
-    { from: 22, range: [0.25, 0.3] },
-    { from: 28, range: [0.3, 0.35] },
+    { from: 10, range: [0.29, 0.36] },
+    { from: 16, range: [0.32, 0.39] },
+    { from: 22, range: [0.35, 0.42] },
+    { from: 28, range: [0.38, 0.45] },
   ] as { from: number; range: readonly [number, number] }[],
+  /** Beyond the Ninth, the chance a physical challenge draws three kinds instead of two, as on the Ninth. */
+  endlessTriple: 0.8,
   /** Chance a physical challenge pairs two compatible Affliction kinds under one budget. */
   pairChance: { minor: 0, moderate: 0.3, severe: 0.6, final: 0.6, endless: 0.7 } as Record<Severity, number>,
   /** Lines that must stay usable from the first action, as a share of the board's lines. */
@@ -395,7 +397,8 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
   const roll = nextRng(rng);
   let cursor = roll.rng;
   const pairChance = round === null ? CHALLENGE_CONFIG.pairChance[severity] : 1;
-  const count = Math.min(budget, roll.value < (step?.tripleChance ?? 0) ? 3 : roll.value < pairChance ? 2 : 1);
+  const tripleChance = step?.tripleChance ?? (round !== null && severity === 'endless' ? CHALLENGE_CONFIG.endlessTriple : 0);
+  const count = Math.min(budget, roll.value < tripleChance ? 3 : roll.value < pairChance ? 2 : 1);
   const kinds: AfflictionKind[] = [];
   for (let index = 0; index < count && pool.length > 0; index++) {
     // Start with a rule that changes where, when or what to play even without a slide or resonance.
@@ -406,7 +409,9 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
     const chosen = pickWeighted(cursor, spatial.length ? spatial : pool, weightOf);
     cursor = chosen.rng;
     kinds.push(chosen.item);
+    // Discord and Severance both mark connections: whichever comes first keeps the other out.
     if (round !== null && chosen.item === 'discord') pool = pool.filter(kind => kind !== 'severance');
+    if (round !== null && chosen.item === 'severance') pool = pool.filter(kind => kind !== 'discord');
     // Keep one color rule per Measure so the board stays readable.
     pool = COLOR_KINDS.includes(chosen.item)
       ? pool.filter((kind) => !COLOR_KINDS.includes(kind))
