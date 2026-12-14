@@ -4114,7 +4114,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-page h3 { margin: 2px 0 10px; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: 0.03em; color: var(--oxblood); }
 
 /* Codex entries: a drawing in the margin, the rule in the text face, flavor set apart in italic. */
-.codex-page > p { max-width: 38em; line-height: 1.5; }
+/* A passage kept with its margin note is still one of the page's paragraphs. */
+:is(.codex-page, .noted) > p { max-width: 38em; line-height: 1.5; }
 .codex-sub { margin: 22px 0 6px; font-family: var(--display); font-size: 19px; font-weight: 400; letter-spacing: 0.04em; color: var(--lacquer); }
 .codex-find { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 4px 0 10px; }
 .codex-find label { font-family: var(--label); font-size: 14px; letter-spacing: 0.08em; color: var(--oxblood); }
@@ -4133,7 +4134,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 /* While finding: only what holds the words, and the page titles above them. */
 .codex.searching .codex-page:not(.has-hit) { display: none; }
-.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions):not(.resistance) { display: none; }
+.codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions):not(.resistance):not(.noted) { display: none; }
+.codex.searching .noted > :not(.found):not(.c-entries):not(.resistance), .codex.searching .noted:not(:has(.found)) { display: none; }
 .codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found), .codex.searching .resistance > p:not(.found) { display: none; }
 .codex.searching .c-entries:not(:has(.found)), .codex.searching .traditions:not(:has(.found)), .codex.searching .resistance:not(:has(.found)) { display: none; }
 .c-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 26px; margin: 8px 0 4px; }
@@ -5433,8 +5435,8 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
  * copied it out, and its picture is printed under the title in that tradition's manner. Three hands
  * wrote in the margins (a careful brown, a quick red, a later blue pencil that answers the others), and
  * the Shopkeeper pinned in cards of his own. On a wide screen the notes stand in a margin of their own
- * beside the rules; on a narrow one they fall in between the paragraphs; while finding, they step back
- * with everything else.
+ * beside the rules; on a narrow one each falls in under the passage it answers, and the pasted slips,
+ * which need the wide margin, are left out; while finding, they step back with everything else.
  */
 .look-new .codex-page h3 .cx-mark { width: 1.02em; height: 1.02em; margin-right: 0.36em; vertical-align: -0.14em; }
 .look-new .codex .cx-headpiece { display: block; width: min(100%, 560px); height: auto; margin: 0 auto 16px; overflow: visible; }
@@ -5462,8 +5464,8 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 @media (min-width: 1200px) {
   /* A margin of its own: the parchment widens to the right and the rules keep their column. */
   .look-new .page.single.codex { width: min(1030px, 100%); padding-right: 306px; }
-  .look-new .codex .codex-page > .margin { float: right; clear: right; width: 204px; margin: 6px -262px 18px 0; }
-  .look-new .codex .codex-page > .margin.keeper { width: 190px; margin-right: -256px; }
+  .look-new .codex :is(.codex-page, .noted) > .margin { float: right; clear: right; width: 204px; margin: 6px -262px 18px 0; }
+  .look-new .codex :is(.codex-page, .noted) > .margin.keeper { width: 190px; margin-right: -256px; }
   .look-new .codex .codex-page > .slip { width: 212px; margin-right: -270px; }
   /* Beside a school of the Lineage, the note stands out in the margin by its box. */
   .look-new .codex .lineage .tradition > .margin { position: absolute; top: 12px; right: -262px; width: 204px; margin: 0; }
@@ -5473,11 +5475,17 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
   .look-new .page.single.codex::after { content: ''; position: absolute; top: 30px; bottom: 30px; right: 288px; border-left: 1px solid rgba(142, 44, 34, 0.28); pointer-events: none; }
 }
 @media (max-width: 1199.98px) {
-  .look-new .codex .codex-page > .margin { display: block; max-width: 24em; margin: 2px 0 14px 1.4em; }
-  .look-new .codex .codex-page > .margin.keeper { width: fit-content; max-width: min(22em, 86%); }
-  .look-new .codex .codex-page > .slip { float: right; width: min(40%, 190px); margin: 2px 0 10px 16px; }
-  .look-new .codex .codex-page > :is(.c-entries, .traditions, .resistance, .codex-sub) { clear: both; }
-}
-@media (max-width: 620px) {
+  /* The note is written before its passage, for the float; here it is laid after it, under the words it answers. */
+  .look-new .codex .noted { display: flex; flex-direction: column; margin-bottom: 14px; }
+  .look-new .codex .noted > .margin { order: 1; display: block; max-width: 24em; margin: -4px 0 0 1.4em; }
+  .look-new .codex .noted > .margin.keeper { width: fit-content; max-width: min(22em, 86%); margin-top: 2px; }
+  .look-new .codex .noted:has(> .c-entries) > .margin { margin-top: 12px; }
+  /* In a flex box margins add where elsewhere they meet. The space before the passage and after its note
+   * are the box's own, so they meet the neighbours' as they always have; inside, the Omens' tiers keep the
+   * spacing they have everywhere else. */
+  .look-new .codex .noted > .margin + :not(.margin) { margin-top: 0; }
+  .look-new .codex .noted:has(> .margin + .codex-sub) { margin-top: 22px; }
+  .look-new .codex .noted > .codex-sub + .c-entries { margin-top: 2px; }
+  .look-new .codex .noted > .c-entries + .codex-sub { margin-top: 18px; }
   .look-new .codex .codex-page > .slip { display: none; }
 }
