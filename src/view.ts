@@ -1234,7 +1234,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       cabinetKey = next.screen === 'select' ? `${next.choice.board}:${next.choice.instrument}` : '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
-        (screen.querySelector(`[data-act="${lastAct}"]`) as HTMLElement | null)?.focus();
+        screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
       }
     }
     screen.inert = !!next.menu;
@@ -1972,7 +1972,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // The coins, or the purse itself when a narrow card has put the coins away.
     const coins = purse.querySelector('.coins');
     const pr = (coins && coins.getBoundingClientRect().width > 0 ? coins : purse).getBoundingClientRect();
-    const reach = { x: pr.left - box.left + pr.width / 2, y: pr.top - box.top + pr.height * 0.45 };
+    const at = { x: pr.left - box.left + pr.width / 2, y: pr.top - box.top + pr.height * 0.45 };
+    // A room's picture may hang him far from the purse (the Séance's portrait, the Grimoire's margin):
+    // there his arm comes out toward it no further than it reaches in the other rooms, and is never
+    // stretched across the board or the book. The width is workshops.css's, where the rooms are staged.
+    const staged = den.classList.contains('staged') && window.matchMedia('(min-width: 1061px)').matches;
+    const reach = staged ? reachToward(shoulder, at, ARM_REACH * scale) : at;
     svg.setAttribute('viewBox', `0 0 ${box.width.toFixed(0)} ${box.height.toFixed(0)}`);
     const handScale = scale * 1.25;
     const start = performance.now();
@@ -1994,7 +1999,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const hand = svg.querySelector('.grab-hand') as SVGGElement;
     let closed = false;
     const frame = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      // The first frame's time can fall before the press was handled; before it, the arm has not set out
+      // (counted back, the hand would be flung behind his shoulder for a frame).
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       let k: number;
       if (t < 0.36) k = 1 - (1 - t / 0.36) ** 3;
       else if (t < 0.52) k = 1;
@@ -2949,7 +2956,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
     const pressed = samePage
-      ? pause.querySelector<HTMLElement>(lastAct === 'set-tempo' ? `[data-tempo="${next.tempo}"]` : lastAct === 'set-workshop' ? `[data-workshop="${next.workshop}"]` : `[data-act="${lastAct}"]`)
+      ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next))
       : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
@@ -3736,6 +3743,27 @@ export function swallowToldPress(root: EventTarget): () => void {
   return () => {
     told = true;
   };
+}
+
+/**
+ * The key that keeps the focus when a page of settings is drawn afresh after a press. The keys of a row
+ * of choices (the tempos, the Workshop's rooms) share one `data-act`, so there it is the choice now
+ * made, not the first of the row; any other key is found by its own.
+ */
+export function pressedSelector(act: string, model: Pick<Model, 'tempo' | 'workshop'>): string {
+  if (act === 'set-tempo') return `[data-tempo="${model.tempo}"]`;
+  if (act === 'set-workshop') return `[data-workshop="${model.workshop}"]`;
+  return `[data-act="${act}"]`;
+}
+
+/**
+ * Where his hand gets to when he reaches from `from` for the purse at `to`: the purse, or, when it lies
+ * further off than `most`, that far toward it and no further.
+ */
+export function reachToward(from: { x: number; y: number }, to: { x: number; y: number }, most: number): { x: number; y: number } {
+  const far = Math.hypot(to.x - from.x, to.y - from.y);
+  if (far <= most) return to;
+  return { x: from.x + ((to.x - from.x) * most) / far, y: from.y + ((to.y - from.y) * most) / far };
 }
 
 function readNumber(selector: string): number {
@@ -5794,6 +5822,11 @@ function denRoom(theme: WorkshopTheme): string {
 const STAGE_W = 1440;
 const STAGE_H = 900;
 const STAGE_FLOOR = 22;
+/**
+ * How far his arm reaches for the purse, in the measure of his figure (320 across): a little past the
+ * longest reach any room's picture asks of it (the Orrery's).
+ */
+const ARM_REACH = 240;
 
 function fitStage(den: HTMLElement): void {
   const w = den.clientWidth;
