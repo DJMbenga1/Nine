@@ -50,6 +50,8 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
+import { ENGRAVED, otherEdition } from './edition';
+import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
 import type { CodexArtId } from './art/codex';
@@ -84,6 +86,14 @@ import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
+
+/**
+ * The inks the canvas draws with, which the engraved edition's press cannot reach: the painted inks,
+ * or in the engraved edition the printing ink, the paper, and the stones' pigments.
+ */
+const CANVAS_INK = ENGRAVED
+  ? { gilt: PRINT, lacquer: PRINT, bone: LEAF, oxblood: PIGMENT_LINE.red, lapis: PIGMENT_LINE.blue, verdigris: PIGMENT_LINE.green }
+  : { gilt: INK.gilt, lacquer: INK.lacquer, bone: INK.bone, oxblood: INK.oxblood, lapis: INK.lapis, verdigris: INK.verdigris };
 
 export interface RunStats {
   round: number;
@@ -2233,24 +2243,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const fade = Math.min(1, 3.2 * (1 - elapsed / w.life));
       const thin = w.sympathetic;
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      if (envelope > 0.05) {
+      // The wire's blur of travel is a wash; a print has none.
+      if (envelope > 0.05 && !ENGRAVED) {
         ctx.globalAlpha = fade * (thin ? 0.12 : 0.24);
-        ctx.fillStyle = INK.gilt;
+        ctx.fillStyle = CANVAS_INK.gilt;
         ctx.fill(ghost);
       }
       // The shadow falls a hair down and to the right of the wire.
       ctx.setTransform(k, 0, 0, k, 0.35 * k, 0.55 * k);
       ctx.globalAlpha = fade * (thin ? 0.3 : 0.45);
-      ctx.strokeStyle = INK.lacquer;
+      ctx.strokeStyle = CANVAS_INK.lacquer;
       ctx.lineWidth = thin ? 0.9 : 1.5;
       ctx.stroke(wire);
       ctx.setTransform(k, 0, 0, k, 0, 0);
       ctx.globalAlpha = fade;
-      ctx.strokeStyle = INK.gilt;
+      ctx.strokeStyle = CANVAS_INK.gilt;
       ctx.lineWidth = thin ? 0.45 : 0.78;
       ctx.stroke(wire);
       ctx.globalAlpha = fade * 0.9;
-      ctx.strokeStyle = INK.bone;
+      ctx.strokeStyle = CANVAS_INK.bone;
       ctx.lineWidth = 0.22;
       ctx.stroke(wire);
     }
@@ -2316,7 +2327,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const count = Math.min(5, 1 + grade + (milestone ? 1 : 0));
     // The loudest rings reach the frame's far side from any line; the canvas ends at the frame.
     const size = fr.width * Math.min(1.5, 0.55 + grade * 0.28 + (milestone ? 0.4 : 0));
-    const inks = grade >= 4 || milestone ? [INK.gilt, INK.oxblood, INK.lapis, INK.verdigris] : [INK.gilt];
+    const inks = grade >= 4 || milestone ? [CANVAS_INK.gilt, CANVAS_INK.oxblood, CANVAS_INK.lapis, CANVAS_INK.verdigris] : [CANVAS_INK.gilt];
     const now = performance.now();
     for (let i = 0; i < count; i++) {
       rings.push({
@@ -4477,8 +4488,26 @@ function settingsMarkup(model: Model): string {
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
+    ${editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;
+}
+
+/**
+ * The other edition: the same game, its pictures painted or printed as engravings. Offered from the
+ * study only, as changing it opens the game afresh. Settings, the rooms earned and the Omens met are
+ * read from the same place by both.
+ */
+function editionSetting(): string {
+  const other = otherEdition();
+  const note = ENGRAVED
+    ? 'This is the engraved edition, every picture printed in ink. The painted edition is the same game in color. Settings, rooms and Omens met carry over.'
+    : 'The same game, with every picture printed in ink as an engraving. Settings, rooms and Omens met carry over.';
+  return `<div class="setting edition-setting">
+      <span class="setting-label">Edition</span>
+      <a class="toggle edition-link" href="${other.href}">Open ${other.name}</a>
+      <p class="setting-note">${note}</p>
+    </div>`;
 }
 
 /** The menu raised with Escape over the table: resume, settings, or leave for the study. */

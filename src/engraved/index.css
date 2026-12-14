@@ -1,0 +1,23 @@
+/*
+ * The engraved edition's stylesheet (engraved.html). The painted edition's stylesheets load first and
+ * are printed in ink by src/art/engrave/css.ts; these come after and restyle every screen as leaves of
+ * an engraved book. Each file wraps its rules in `@supports (--engraved: 1)`, which is how the press
+ * knows to leave them as written, and scopes them under `.edition-engraved`.
+ *
+ * One file to each part of the game, so the parts can be drawn apart:
+ *   base       the leaf, the plate mark, type, keys as printed slips, focus, tooltips
+ *   study      the title: the study after dark, the contents of the book
+ *   table      the case and its flanks: gauges, the Measure, actions, purse, device, hand, relics, keys
+ *   board      the board, its points and grooves, the stones on it, Afflictions, scoring
+ *   workshop   the Workshop: the Shopkeeper, his room, the wares, the counter
+ *   book       pages: the Omens, the Codex, the opening, Settings, the records of a Measure and an Attempt
+ *   overlays   what opens over the table: the bag, the ledger, the case, the discard, inspection, notices,
+ *              the preparation, the pause
+ */
+@import './base.css';
+@import './study.css';
+@import './table.css';
+@import './board.css';
+@import './workshop.css';
+@import './book.css';
+@import './overlays.css';

@@ -1,0 +1,3 @@
+/* The engraved edition: the board. See ./index.css. */
+@supports (--engraved: 1) {
+}

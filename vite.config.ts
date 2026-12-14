@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
+        engraved: 'engraved.html',
         bible: 'bible.html',
         press: 'press.html',
       },

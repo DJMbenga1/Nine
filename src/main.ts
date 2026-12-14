@@ -11,6 +11,8 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
+import { ENGRAVED } from './edition';
+import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
 import { fetchRelicArt } from './art/sigils';
@@ -338,6 +340,8 @@ const voice = createVoice();
 installTextures();
 // The table's look (src/look.ts): the new one unless `?look=old` asked for the earlier.
 if (LOOK_NEW) document.documentElement.classList.add('look-new');
+// The engraved edition (src/edition.ts) prints every surface, rule and drawing as an engraving.
+if (ENGRAVED) installEngraving();
 
 const sound = createSounds(() => session.muted);
 const music = createMusic(() => session.muted);

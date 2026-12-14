@@ -1,0 +1,3 @@
+/* The engraved edition: the study. See ./index.css. */
+@supports (--engraved: 1) {
+}

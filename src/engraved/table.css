@@ -1,0 +1,11 @@
+/* The engraved edition: the table. See ./index.css. */
+@supports (--engraved: 1) {
+  /* The candle's light across the case is shading laid over a surface the engraved edition does not have. */
+  .edition-engraved .case-light { display: none; }
+
+  /* An Omen's sign not yet revealed is pencilled in, in the margin hand's brown. */
+  .edition-engraved .omen-sign.unknown .o-line,
+  .edition-engraved .omen-sign.unknown .o-dark,
+  .edition-engraved .omen-sign.unknown .o-faint { stroke: var(--hand-ink); }
+  .edition-engraved .omen-sign.unknown .o-dark { fill: var(--hand-ink); }
+}

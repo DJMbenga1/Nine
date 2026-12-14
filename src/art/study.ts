@@ -98,7 +98,7 @@ function tableStone(color: Color, x: number, y: number, s: number, bezel = true)
   return `<path d="${ellipse(x - 7 * s, y + 3 * s, 15 * s, 7.5 * s)}" fill="${K}" opacity="0.45"/>
     ${bezel ? `<path d="${ellipse(x, y - 1.5 * s, 15 * s, 10 * s)}" fill="${E.gold}" stroke="${K}" stroke-width="1.6"/>` : ''}
     <g transform="${at}">
-      <path d="${body}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${body}" fill="${STONE_INK[color]}" data-tint="${color}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>
       <path d="${jewelPath(shape, 0, -2.2, 7.4)}" fill="${lit}" opacity="0.55"/>
       <path d="${ellipse(-3.6, -4.4, 3.2, 2.6)}" fill="${E.light}" opacity="0.85"/>
     </g>`;
@@ -865,7 +865,7 @@ export function plateArt(w: number, h: number, tone: PlateTone, seed: number, wi
     <path d="${body}" fill="${E.gold}" stroke="${K}" stroke-width="2.2"/>
     <path d="${roughLine(c + 1, 3.6, w - c - 1, 3.6, r, 0.3, 8)}" stroke="${E.light}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <path d="${roughLine(c + 1, h - 3.6, w - c - 1, h - 3.6, r, 0.3, 8)}" stroke="${E.rim}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path d="${field}" fill="${E[tone]}" stroke="${K}" stroke-width="1.5"/>
+    <path d="${field}" fill="${E[tone]}" data-eg-ground="paper" stroke="${K}" stroke-width="1.5"/>
     <clipPath id="${id}"><path d="${field}"/></clipPath>
     <path d="${hatch(0, h * 0.5, w, h * 0.6, 32, 3.6, r, 0.3)}" clip-path="url(#${id})" fill="none" stroke="${K}" stroke-width="0.8" opacity="0.5"/>
     <path d="${rule}" fill="none" stroke="${E.gold}" stroke-width="1.1" opacity="0.62"/>
@@ -887,9 +887,9 @@ export function plateJewel(color: Color, seed: number): string {
     <path d="${roughArc(20, 20, 14.6, 200, 290, r, 0.2)}" fill="none" stroke="${E.light}" stroke-width="1.6" stroke-linecap="round"/>
     <circle cx="20" cy="20" r="12.4" fill="none" stroke="${E.rim}" stroke-width="2"/>
     <circle cx="20" cy="20" r="10.8" fill="${K}"/>
-    <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${STONE_INK[color]}" data-tint="${color}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
     <g class="gem-lit">
-      <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${lit}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="${jewelPath(shape, 20, 20, 7.4)}" fill="${lit}" data-tint="${color}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>
       <circle cx="17.6" cy="17.3" r="2.3" fill="${E.light}" opacity="0.92"/>
     </g>
   </svg>`;

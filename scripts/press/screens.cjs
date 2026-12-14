@@ -44,13 +44,15 @@ const CHOOSE = async () => {
   return pick ?? top;
 };
 
-async function open(browser, { query = '', tempo = 'brisk', cosmetic = 1 } = {}) {
+async function open(browser, { query = '', tempo = 'brisk', cosmetic = 1, room = process.env.NINEFOLD_ROOM } = {}) {
   const page = await browser.newPage({ viewport: SIZE, deviceScaleFactor: SCALE });
   page.errors = [];
   page.on('pageerror', (error) => page.errors.push(String(error)));
-  await page.addInitScript(([t, c]) => {
+  await page.addInitScript(([t, c, w]) => {
     localStorage.setItem('ninefold-opened', '1');
-    localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: false, tempo: t }));
+    localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: false, tempo: t, ...(w ? { workshop: w } : {}) }));
+    // A room other than the first is shown only once it has been earned.
+    if (w) localStorage.setItem('ninefold-workshops', JSON.stringify(['lab', w]));
     // The game's cosmetic randomness (his lines, the room's small motions) comes from Math.random and
     // never from the seed; it is seeded here too, so a scene is taken the same way each time.
     let a = c >>> 0;
@@ -60,7 +62,7 @@ async function open(browser, { query = '', tempo = 'brisk', cosmetic = 1 } = {})
       x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
-  }, [tempo, cosmetic]);
+  }, [tempo, cosmetic, room]);
   await page.goto(`${BASE}?debug=1${query}`);
   await page.waitForFunction('window.__ninefold');
   await page.evaluate(() => document.fonts.ready);
@@ -329,7 +331,9 @@ const SCENES = {
   },
 };
 
-(async () => {
+module.exports = { SIZE, SCALE, OUT, CHOOSE, RELICS, SCENES, open, debug, click, begin, idle, step, grant, shoot, burst, moment, midway };
+
+if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   let failed = false;

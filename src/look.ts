@@ -1,3 +1,5 @@
+import { ENGRAVED } from './edition';
+
 /**
  * The table's look. The new look is the default: the case in walnut with lacquer only as trim, the
  * candle's light falling across it in engraved shade, the study's things lying over its edges, and the
@@ -6,6 +8,8 @@
  */
 function chosen(): boolean {
   if (typeof location === 'undefined') return true;
+  // The engraved edition is drawn over the new look only.
+  if (ENGRAVED) return true;
   const asked = new URLSearchParams(location.search).get('look');
   try {
     if (asked === 'old') localStorage.setItem('ninefold-look', 'old');

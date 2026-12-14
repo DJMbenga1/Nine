@@ -1,0 +1,147 @@
+/*
+ * The engraved edition: the leaf every screen is printed on, its type, its keys and its marks. The
+ * vocabulary is the prototype's (concepts/plate-world.ts), and every screen's own file builds on it:
+ *
+ * - One leaf of paper (--leaf), the plate's impression a shade deeper (--mark), one ink (--print), and a
+ *   brown hand for notes (--hand-ink). No wood, no brass, no lacquer: those were the painted case's.
+ * - The window is the plate: a faint plate mark runs round it, and each screen is numbered "Pl. I.",
+ *   "Pl. II." in its top corner.
+ * - Panels are ruled boxes, once or twice; a figure inside one is numbered "Fig. 3." at its corner.
+ * - A key is a printed slip: ruled twice, a diamond at each end, raised off the leaf by a shadow cut in
+ *   slanting lines. Under the hand its outer rule is cut heavier; pressed, it sits down into its shadow.
+ * - There are no drop shadows, glows, gradients or blurs. A shadow is hatching.
+ */
+@supports (--engraved: 1) {
+  :root.edition-engraved {
+    color-scheme: light;
+    --print: #1d1610;
+    --leaf: #efe5ca;
+    --mark: #e9ddbf;
+    --hand-ink: #5a3d26;
+    --rubric: #93321f;
+    --plate-edge: #b9a274;
+    --pigment-red: #c4492d;
+    --pigment-blue: #3f6c9b;
+    --pigment-green: #3f8268;
+    --pigment-gold: #d2aa4d;
+    /* How a slip and a moulded frame are cut (src/art/engraved/frames.ts, SLICES). */
+    --eg-slip-cut: 6 10 10 6 fill / 6px 10px 10px 6px / 0 4px 4px 0 round;
+    --eg-moulding-cut: 12 fill / 12px / 0 round;
+  }
+
+  .edition-engraved body {
+    color: var(--print);
+    background-color: var(--leaf);
+    background-image: var(--eg-paper);
+    text-shadow: none;
+  }
+
+  /* The plate mark: the bevel of the copper pressed into the paper, a little in from the window's edge. */
+  .edition-engraved body::before {
+    content: "";
+    position: fixed;
+    inset: 7px;
+    border: 1px solid var(--plate-edge);
+    border-radius: 6px;
+    box-shadow: inset 1px 1px 0 rgba(248, 241, 222, 0.9);
+    pointer-events: none;
+    z-index: 2147483000;
+  }
+
+  /* The plate's number, top right, set in italic as a plate is numbered. Each screen's file names its own. */
+  .edition-engraved #app::after {
+    content: var(--plate-no, "");
+    position: fixed;
+    top: 13px;
+    right: 26px;
+    font-family: var(--flavor);
+    font-style: italic;
+    font-size: 17px;
+    color: var(--print);
+    pointer-events: none;
+    z-index: 2147483001;
+  }
+  .edition-engraved #app:has(.screen.study) { --plate-no: "Pl. I."; }
+  .edition-engraved #app:has(#world[data-at="table"]) { --plate-no: "Pl. II."; }
+  .edition-engraved #app:has(#world[data-at="den"]) { --plate-no: "Pl. III."; }
+
+  /* ───────────── type ───────────── */
+
+  .edition-engraved .hand-eyebrow { color: var(--hand-ink); }
+  .edition-engraved .eyebrow { color: var(--rubric); }
+  .edition-engraved .quiet, .edition-engraved .fine { color: var(--print); }
+  .edition-engraved ::selection { background: rgba(196, 73, 45, 0.25); }
+
+  /* ───────────── keys: printed slips ───────────── */
+
+  .edition-engraved .key,
+  .edition-engraved .btn {
+    color: var(--print);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 0;
+    border-image: var(--eg-slip) var(--eg-slip-cut);
+    box-shadow: none;
+    text-shadow: none;
+    filter: none;
+    transition: transform 70ms ease;
+  }
+  .edition-engraved .key::before,
+  .edition-engraved .key::after {
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 0;
+    background: var(--print);
+    box-shadow: none;
+    transform: rotate(45deg);
+  }
+  .edition-engraved .key:hover:not(:disabled),
+  .edition-engraved .btn:hover:not(:disabled),
+  .edition-engraved .key:focus-visible,
+  .edition-engraved .key.gilt {
+    background: none;
+    border-image-source: var(--eg-slip-lit);
+    filter: none;
+  }
+  .edition-engraved .key:active:not(:disabled),
+  .edition-engraved .btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+  /* A key that cannot be pressed is printed faint, as a proof pulled light. */
+  .edition-engraved .key:disabled,
+  .edition-engraved .btn:disabled,
+  .edition-engraved .key.cannot {
+    filter: none;
+    opacity: 0.45;
+  }
+
+  /* ───────────── the hand's marks ───────────── */
+
+  .edition-engraved button:focus-visible,
+  .edition-engraved select:focus-visible,
+  .edition-engraved input:focus-visible {
+    outline: 1.5px dashed var(--print);
+    outline-offset: 4px;
+  }
+  .edition-engraved input,
+  .edition-engraved select {
+    color: var(--print);
+    background: var(--leaf);
+    border: 1px solid var(--print);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* A tooltip is a slip of paper laid over the plate, ruled twice, with a shadow cut in lines. */
+  .edition-engraved .tip {
+    color: var(--print);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 0;
+    border-image: var(--eg-slip) var(--eg-slip-cut);
+    box-shadow: none;
+    text-shadow: none;
+  }
+}

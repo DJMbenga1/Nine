@@ -633,9 +633,9 @@ export function deskStone(color: Color, x: number, y: number, s: number, bezel =
     + (bezel ? `<path d="${ell(x, y - 1.5 * s, 14.6 * s, 9.6 * s)}" fill="${INK.brass}" stroke="${K}" stroke-width="1.3"/>`
       + `<path d="${curve(arcPts(x, y - 1.5 * s, 13 * s, 8.4 * s, -60, 40, 8))}" fill="none" stroke="${INK.gilt}" stroke-width="${n2(1.2 * s)}" opacity="0.8"/>` : '')
     + `<g transform="${tf}">`
-    + `<path d="${gemPath(cut, 0, 0, 11)}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="2.3" stroke-linejoin="round"/>`
+    + `<path d="${gemPath(cut, 0, 0, 11)}" fill="${STONE_INK[color]}" data-tint="${color}" stroke="${K}" stroke-width="2.3" stroke-linejoin="round"/>`
     + `<path d="${gemPath(cut, -1.6, 2.2, 8.6)}" fill="${K}" opacity="0.3"/>`
-    + `<path d="${gemPath(cut, 1, -1.2, 7.4)}" fill="${STONE_INK[color]}"/>`
+    + `<path d="${gemPath(cut, 1, -1.2, 7.4)}" fill="${STONE_INK[color]}" data-tint="${color}"/>`
     + `<path d="${gemPath(cut, 1.4, -2.6, 4.6)}" fill="${INK.bone}" opacity="0.16"/>`
     + `<path d="${ell(3.8, -4.6, 2.8, 2.2)}" fill="${INK.bone}" opacity="0.85"/>`
     + `</g>`;
@@ -808,7 +808,7 @@ export function deskPouch(r: Rand): string {
 
 /** A stone peeping out of the bag's mouth: only its top showing. */
 function deskStoneFlat(color: Color, x: number, y: number, s: number): string {
-  return `<g transform="translate(${n2(x)} ${n2(y)}) scale(${n2(s)} ${n2(s * 0.7)})"><path d="${gemPath(GEM_OF[color], 0, 0, 11)}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="3"/><path d="${ell(3.8, -4.6, 2.8, 2.2)}" fill="${INK.bone}" opacity="0.8"/></g>`;
+  return `<g transform="translate(${n2(x)} ${n2(y)}) scale(${n2(s)} ${n2(s * 0.7)})"><path d="${gemPath(GEM_OF[color], 0, 0, 11)}" fill="${STONE_INK[color]}" data-tint="${color}" stroke="${K}" stroke-width="3"/><path d="${ell(3.8, -4.6, 2.8, 2.2)}" fill="${INK.bone}" opacity="0.8"/></g>`;
 }
 
 /** Papers: a letter under the bag, folded in three, its seal broken; a loose sheet at the far left. */

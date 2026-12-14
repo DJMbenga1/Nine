@@ -165,9 +165,9 @@ export function gem(color: Color, x: number, y: number, size: number, light = 0.
   const shapeOf = GEM_OF[color];
   const body = gemPath(shapeOf, x, y, size);
   const lit = away(x, y, -size * 0.38);
-  return `<path d="${body}" fill="${STONE_INK[color]}" stroke="${K}" stroke-width="${n2(Math.max(0.7, size * 0.22))}" stroke-linejoin="round"/>
+  return `<path d="${body}" fill="${STONE_INK[color]}" data-tint="${color}" stroke="${K}" stroke-width="${n2(Math.max(0.7, size * 0.22))}" stroke-linejoin="round"/>
     <path d="${gemPath(shapeOf, x - lit.x * 0.5, y - lit.y * 0.5 + size * 0.1, size * 0.74)}" fill="${K}" opacity="0.32"/>
-    <path d="${gemPath(shapeOf, x + lit.x * 0.2, y + lit.y * 0.2 - size * 0.08, size * 0.6)}" fill="${STONE_INK[color]}"/>
+    <path d="${gemPath(shapeOf, x + lit.x * 0.2, y + lit.y * 0.2 - size * 0.08, size * 0.6)}" fill="${STONE_INK[color]}" data-tint="${color}"/>
     <circle cx="${n2(x + lit.x)}" cy="${n2(y + lit.y - size * 0.18)}" r="${n2(size * 0.24)}" fill="${INK.bone}" opacity="${n2(0.45 + light * 0.45)}"/>`;
 }
 

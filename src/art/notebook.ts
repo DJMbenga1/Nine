@@ -40,7 +40,7 @@ export function penStone(x: number, y: number, color: Color, r: Rand, size = 4.6
     ];
     shape = roughPoly(pts, r, 0.3);
   } else shape = roughPoly(polygon(x, y, size * 1.04, 6, -90), r, 0.3);
-  return `<path d="${scribble(x + jit(r) * 0.6, y + jit(r) * 0.6, size * 0.86, r)}" fill="none" stroke="${STONE_INK[color]}" stroke-width="1.15" stroke-linejoin="round" opacity="0.72"/>
+  return `<path d="${scribble(x + jit(r) * 0.6, y + jit(r) * 0.6, size * 0.86, r)}" fill="none" stroke="${STONE_INK[color]}" data-tint="${color}" stroke-width="1.15" stroke-linejoin="round" opacity="0.72"/>
     <path d="${shape}" fill="none" stroke="${PEN}" stroke-width="0.85"/>`;
 }
 

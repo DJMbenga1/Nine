@@ -170,9 +170,9 @@ function prismaticEnamel(clip: string): string {
   };
   const seams = [-90, 30, 150].map((a) => `M${c.x} ${c.y}L${(c.x + Math.cos((a * Math.PI) / 180) * far).toFixed(1)} ${(c.y + Math.sin((a * Math.PI) / 180) * far).toFixed(1)}`).join('');
   return `<g clip-path="url(#${clip})">
-      <path d="${wedge(150, 270)}" fill="${INK.oxblood}"/>
-      <path d="${wedge(-90, 30)}" fill="${INK.lapis}"/>
-      <path d="${wedge(30, 150)}" fill="${INK.verdigris}"/>
+      <path d="${wedge(150, 270)}" fill="${INK.oxblood}" data-tint="red"/>
+      <path d="${wedge(-90, 30)}" fill="${INK.lapis}" data-tint="blue"/>
+      <path d="${wedge(30, 150)}" fill="${INK.verdigris}" data-tint="green"/>
       <path d="${seams}" stroke="${INK.gilt}" stroke-width="1.1" fill="none"/>
     </g>`;
 }
@@ -419,7 +419,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   const bezelLight = rarity === 'legendary' || innate === 'gold' ? INK.bone : INK.gilt;
   const enamel = prismatic
     ? `<path d="${inlay}" fill="${INK.lacquer}"/>${prismaticEnamel(clip)}`
-    : `<path d="${inlay}" fill="${STONE_INK[stone.color]}"/>`;
+    : `<path d="${inlay}" fill="${STONE_INK[stone.color]}" data-tint="${stone.color}"/>`;
   const material = natureMaterial(innate, clip, r);
 
   const mark = (cuts.length ? cuts : [stone.type]).join(' ');
@@ -736,7 +736,7 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
     const facets = oct.map((p, i) => `M${f1(p.x)} ${f1(p.y)}L${f1(table[i].x)} ${f1(table[i].y)}`).join('');
     const jewel = `<path d="${roughPoly(oct, r, 0.1)}" transform="translate(0.5 1)" fill="${INK.lacquer}" opacity="0.45"/>
       <path d="${roughPoly(oct, r, 0.1)}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.9"/>
-      <path d="${roughPoly(table, r, 0.05)}" fill="${STONE_INK[color === 'prismatic' ? 'red' : color]}" opacity="0.55" stroke="${INK.lacquer}" stroke-width="0.6"/>
+      <path d="${roughPoly(table, r, 0.05)}" fill="${STONE_INK[color === 'prismatic' ? 'red' : color]}" data-tint="${color === 'prismatic' ? 'red' : color}" opacity="0.55" stroke="${INK.lacquer}" stroke-width="0.6"/>
       <path d="${facets}" stroke="${INK.lacquer}" stroke-width="0.5" opacity="0.8"/>
       <path d="M28.6 29.2 L30.6 28.2" stroke="${INK.bone}" stroke-width="0.9" stroke-linecap="round"/>`;
     return {
@@ -931,7 +931,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean): string {
   const bezelLight = rarity === 'legendary' || innate === 'gold' ? INK.bone : INK.gilt;
   const enamel = prismatic
     ? `<path d="${inlay}" fill="${INK.lacquer}"/>${prismaticEnamel(clip)}`
-    : `<path d="${inlay}" fill="${STONE_INK[stone.color]}"/>`;
+    : `<path d="${inlay}" fill="${STONE_INK[stone.color]}" data-tint="${stone.color}"/>`;
   // Close to, the bezel shows the rule engraved round it and the scratches of being handled.
   let wear = '';
   if (near) {

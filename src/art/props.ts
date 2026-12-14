@@ -94,7 +94,7 @@ function quill(r: Rand): string {
     <path d="M62 160 L66 194" stroke="${INK.bone}" stroke-width="2.4" opacity="0.25"/>
     <g class="feather"><path d="${feather}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="2"/>
     <path d="M82 142 C64 96 40 52 18 12" stroke="${INK.vellum}" stroke-width="1.6" fill="none"/></g>
-    ${[[136, 186, 'red'], [22, 196, 'green']].map(([x, y, color]) => `<ellipse class="loose ${color}" cx="${x}" cy="${y}" rx="13" ry="9" fill="${STONE_INK[color as 'red' | 'green']}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M${(x as number) - 6} ${(y as number) - 3} q3 -3 8 -2" stroke="${INK.bone}" stroke-width="1.6" fill="none" opacity="0.5"/>`).join('')}
+    ${[[136, 186, 'red'], [22, 196, 'green']].map(([x, y, color]) => `<ellipse class="loose ${color}" cx="${x}" cy="${y}" rx="13" ry="9" fill="${STONE_INK[color as 'red' | 'green']}" data-tint="${color as 'red' | 'green'}" stroke="${INK.lacquer}" stroke-width="2"/><path d="M${(x as number) - 6} ${(y as number) - 3} q3 -3 8 -2" stroke="${INK.bone}" stroke-width="1.6" fill="none" opacity="0.5"/>`).join('')}
   </svg>`;
 }
 
