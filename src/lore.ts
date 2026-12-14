@@ -529,6 +529,8 @@ export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
   'unwritten': 'Fourth state. Same as the first.',
   'great-forgetting': 'All out on loan. Due back 1463.',
   'vanishing': '~~Not to scale.~~ Not for long.',
+  'unchanging': '~~Change~~ Set fair, indefinitely.',
+  'dissonance': '~~An echo.~~ It started it.',
 };
 
 /** Whose hand a note in the Codex's margin is in. Three unsigned copyists, each in an ink of their own, and the Shopkeeper. */

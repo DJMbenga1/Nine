@@ -307,7 +307,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     effect: 'Stones cannot be moved once placed, and each line can score as a direct mill only once this Measure.',
     affects: ['Movement', 'Exchange', 'Restoration'],
     observation: 'I asked the board to let things stay as they were. Nothing I had set down could be taken back, and nothing could be done twice.',
-    motif: 'A solidified geometrical arrangement.',
+    motif: 'A formal garden laid out as the board and turned to stone: the fountain set solid, a gardener whose stream never lands, and clouds carved and propped on columns.',
     rules: { fixed: true, once: true },
   }),
   eclipse: omen({
@@ -327,7 +327,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     effect: 'Resonance, your device and every second scoring of a stone are inactive together. Natures, inscriptions, engravings and relics still work.',
     affects: ['Resonance', 'Device', 'Scoring again'],
     observation: 'Every note I struck was answered by another, a little wrong. I struck harder, in anger, and it answered louder. Anger is one of the twelve tormentors in the Hermetic books, and the loudest.',
-    motif: 'An interrupted, irregular musical pattern.',
+    motif: 'A harpsichordist striking his keys in anger, and at the far end of the instrument a larger player made of the sound coming back, striking it in return.',
     rules: { resonance: true, instrument: 'closed', retriggers: true },
   }),
   'alchemists-folly': omen({
