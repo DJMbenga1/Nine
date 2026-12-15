@@ -148,9 +148,9 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   const wallTone = (x: number, y: number) => {
     if (inCart(x, y) || inWinOuter(x, y)) return 0;
     const v = 0.52 + 0.22 * (1 - smooth(B.y, B.y + 40, y)) + 0.16 * (1 - smooth(B.x, B.x + 70, x));
-    return v * light(x, y);
+    return v * light(x, y) * (0.45 + 0.55 * smooth(40, 180, Math.abs(x - 245)));
   };
-  buf += toneLines([B.x - 1, B.y - 1, B.w + 2, DADO - B.y + 1], 90, 1.45, wallTone, { r: sub(r), wave: 0.12 });
+  buf += toneLines([B.x - 1, B.y - 1, B.w + 2, DADO - B.y + 1], 90, 2.35, wallTone, { r: sub(r), max: .88, wave: 0.12 });
   let moths = '';
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 20; col++) {
@@ -165,7 +165,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   buf += lines(`M${B.x} ${B.y + 5}H${BR}`, 0.5, PRINT);
 
   // ── The dado: panelled wood below the rail, darker, its panels moulded.
-  buf += toneLines([B.x - 1, DADO, B.w + 2, TABLE - DADO], 90, 1.15, (x, y) => 0.8 * light(x, y) + 0.1, { r: sub(r), wave: 0.3 });
+  buf += toneLines([B.x - 1, DADO, B.w + 2, TABLE - DADO], 90, 2.04, (x, y) => light(x, y) * smooth(0.28, 0.76, light(x, y)), { r: sub(r), max: .62, wave: 0.38 });
   buf += solid(pen([pt(B.x - 1, DADO), pt(BR + 1, DADO)], 2.2, { profile: EVEN, straight: true, r }), PRINT);
   buf += lines(`M${B.x} ${DADO + 3}H${BR}`, 0.45, PRINT);
   for (let px = B.x + 8; px < BR - 30; px += 58) {
@@ -184,7 +184,8 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
     if (Math.hypot(x - 392, y - 85) < 8.5) return 0;
     return 0.95 - 0.25 * smooth(winC.y - winR, winBottom, y);
   };
-  win += toneRows(rowsBetween(winC.y - winR, winBottom, 1.05, 1.5, sub(r)), winC.x - winR, winC.x + winR, skyTone, { r: sub(r), step: 0.6 });
+  win += `<path d="${poly(winShape, true)}" fill="#34475d"/><circle cx="392" cy="85" r="8.5" fill="${LEAF}"/>`;
+  win += toneRows(rowsBetween(winC.y - winR, winBottom, 1.75, 2.45, sub(r)), winC.x - winR, winC.x + winR, skyTone, { r: sub(r), step: 0.6, max: .9 });
   win += solid(pen(arcPts(392, 85, 6.6, 6.6, 0, 360, 30), 0.5, { profile: EVEN, min: 0.8, r }), PRINT);
   win += lines(curve(arcPts(394, 83, 2, 1.4, 0, 360, 10)), 0.3, PRINT);
   for (const [sx, sy, ss] of [[392, 48, 1.8], [438, 66, 1.4], [400, 62, 1.2], [426, 46, 1.6], [420, 84, 1.1], [404, 40, 1.3]] as const) win += star(sx, sy, ss, sub(r), 4, MARK);
@@ -193,7 +194,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   // The falling star crosses the sky behind the roofs and the glazing.
   const sky = `<g class="sky-fx" clip-path="url(#§sky)"></g>`;
   let front = `<path d="${poly(roofs, true)}" fill="${PRINT}"/>`;
-  front += `<rect x="415.5" y="${ib - 12}" width="3.2" height="4" fill="${MARK}"/>`;
+  front += `<rect x="415.5" y="${ib - 12}" width="3.2" height="4" fill="${PIGMENT.gilt}"/>`;
   front += smoke(435.5, ib - 23, 14, sub(r), 0.7).replace(/fill="[^"]+"/, `fill="${MARK}"`);
   let bars = `M${winC.x} ${winC.y - winR}V${ib}M${winC.x - winR} ${winC.y + 8}H${winC.x + winR}`;
   for (const a of [210, 240, 300, 330]) {
@@ -327,16 +328,18 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   buf += txt(240, 77, 'being a solitaire of mills, in nine Measures', { italic: true, size: 5.6, anchor: 'middle', knock: 2 });
   buf += lines(`M${C.x + 32} 82.4H${240 - 5}M${240 + 5} 82.4H${C.x + C.w - 32}`, 0.4, PRINT) + `<path d="M240 80.4l2 2l-2 2l-2 -2z" fill="${PRINT}"/>`;
   // The menu, set as a table of contents; a printer's fist points at the line about to be chosen.
-  const entry = (y: number, label: string, page: string, size: number, x0: number) => {
-    let e = txt(x0, y, label, { font: FELL_SC, size, ls: 0.3 });
-    e += txt(C.x + C.w - 14, y, page, { font: FELL, size: size * 0.9, anchor: 'end', italic: true });
+  const entry = (y: number, label: string, page: string, size: number, x0: number, fill = PRINT) => {
+    let e = txt(x0, y, label, { font: FELL_SC, size, ls: 0.3, fill });
+    e += txt(C.x + C.w - 14, y, page, { font: FELL, size: size * 0.9, anchor: 'end', italic: true, fill });
     const w = label.length * size * 0.56;
     let leaders = '';
     for (let x = x0 + w + 3; x < C.x + C.w - 14 - page.length * size * 0.5 - 2; x += 2.2) leaders += `M${n2(x)} ${n2(y - 0.6)}h0.01`;
-    e += lines(leaders, 0.55, PRINT);
+    e += lines(leaders, 0.55, fill);
     return e;
   };
-  buf += entry(95, 'A New Attempt', 'I.', 8.4, C.x + 24);
+  buf += `<path class="attempt-tab" d="M178 85H314L311 91.6L314 98H178L181 91.6Z" fill="#842e24" stroke="${PRINT}" stroke-width=".6"/>`;
+  buf += lines('M182 86.4H311M182 96.6H311', .36, LEAF);
+  buf += entry(95, 'A New Attempt', 'I.', 8.4, C.x + 26, LEAF);
   buf += `<g class="toc-fist" data-entry="new-run">${manicule(C.x + 14.5, 92.2, 8.6, sub(r))}</g>`;
   buf += entry(107.5, 'The Codex', 'II.', 6.8, C.x + 24);
   buf += `<g class="toc-fist" data-entry="codex">${manicule(C.x + 15.6, 105.2, 7.2, seeded('eg-fist', 2))}</g>`;
@@ -344,7 +347,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   buf += `<g class="toc-fist" data-entry="settings">${manicule(C.x + 15.6, 116.2, 7.2, seeded('eg-fist', 3))}</g>`;
 
   // ── The table: boards running across, darker away from the candle.
-  buf += toneRows(rowsBetween(TABLE + 1, BB + 1, 1.0, 1.7, sub(r)), B.x - 1, BR + 1, (x, y) => (0.24 + 0.62 * smooth(30, 210, Math.hypot((x - flame.x) * 0.7, (y - 236) * 1.4))) * (0.82 + 0.18 * smooth(TABLE, BB, y)), { r: sub(r), step: 0.8, wave: 0.5 });
+  buf += toneRows(rowsBetween(TABLE + 1, BB + 1, 1.6, 2.8, sub(r)), B.x - 1, BR + 1, (x, y) => (0.24 + 0.62 * smooth(30, 210, Math.hypot((x - flame.x) * 0.7, (y - 236) * 1.4))) * (0.82 + 0.18 * smooth(TABLE, BB, y)), { r: sub(r), step: 0.8, max: 1.05, wave: 0.65 });
   buf += solid(pen([pt(B.x - 1, TABLE), pt(BR + 1, TABLE)], 1.6, { profile: EVEN, straight: true, r }), PRINT);
   let seams = '';
   for (const sy of [208, 246]) seams += `M${B.x} ${sy}H${BR}`;
@@ -361,7 +364,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   const baize: Pt[] = [pt(166, 186), pt(314, 186), pt(338, 284), pt(142, 284)];
   let boardArt = `<path d="${poly(baize, true)}" fill="${MARK}"/>`;
   boardArt += `<path d="${poly(baize, true)}" fill="${PIGMENT.verdigris}" opacity="0.5"/>`;
-  boardArt += toneLines([140, 186, 200, 100], 60, 1.1, (x, y) => (inPoly(baize)(x, y) ? 0.22 + 0.2 * smooth(186, 280, y) : 0), { r: sub(r) });
+  boardArt += toneLines([140, 186, 200, 100], 60, 1.75, (x, y) => (inPoly(baize)(x, y) ? 0.22 + 0.2 * smooth(186, 280, y) : 0), { r: sub(r) });
   boardArt += lines(poly([baize[0], baize[1], baize[2]]) + poly([baize[0], baize[3]]), 0.6, PRINT);
   const o = 1.13;
   const frame: Pt[] = [proj(-o, -o), proj(o, -o), proj(o, o), proj(-o, o)];
@@ -411,12 +414,12 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   const dg = millBoard(60, 219, 12, -0.04);
   let dl = '';
   for (const [a, b] of dg.lines) dl += `M${n2(dg.points[a].x)} ${n2(dg.points[a].y)}L${n2(dg.points[b].x)} ${n2(dg.points[b].y)}`;
-  buf += lines(dl, 0.35, PRINT);
+  buf += lines(dl, 0.46, PIGMENT.lapis, ' class="folio-plan"');
   buf += `<circle cx="${n2(dg.points[0].x)}" cy="${n2(dg.points[0].y)}" r="1.2" fill="${PRINT}"/><circle cx="${n2(dg.points[1].x)}" cy="${n2(dg.points[1].y)}" r="1.2" fill="${PRINT}"/><circle cx="${n2(dg.points[2].x)}" cy="${n2(dg.points[2].y)}" r="1.2" fill="${PRINT}"/>`;
   buf += lines(`M${n2(dg.points[0].x - 2)} ${n2(dg.points[0].y - 2.4)}H${n2(dg.points[2].x + 2)}`, 0.5, HAND);
-  buf += lines(`M106 244L112 241L118 242L124 236L130 237L136 229L139 236L143 232`, 0.45, PRINT);
+  buf += lines(`M106 244L112 241L118 242L124 236L130 237L136 229L139 236L143 232`, 0.65, HAND, ' class="folio-trace"');
   buf += lines(`M106 228V246H146`, 0.35, PRINT);
-  buf += solid(poly([pt(94, 262), pt(97, 262), pt(98.5, 282), pt(96, 279), pt(93.5, 282)], true), PRINT);
+  buf += solid(poly([pt(94, 262), pt(97, 262), pt(98.5, 282), pt(96, 279), pt(93.5, 282)], true), PIGMENT.vermilion);
   buf += `<path d="M160 197q-1 -7 2 -8h8q3 1 2 8z" fill="${PRINT}"/>` + `<ellipse cx="166" cy="189" rx="3.8" ry="1.2" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5"/>`;
   const quill = [pt(166, 189), pt(150, 160), pt(134, 140)];
   let barbs = '';
@@ -457,9 +460,12 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
     ticks += `M${n2(ins.x + Math.cos(a) * 13)} ${n2(ins.y + Math.sin(a) * 10)}L${n2(ins.x + Math.cos(a) * (s % 3 ? 11.8 : 10.8))} ${n2(ins.y + Math.sin(a) * (s % 3 ? 9.1 : 8.3))}`;
   }
   buf += lines(ticks, 0.3, PRINT);
+  buf += `<g transform="translate(352 232) scale(1 .78)"><g class="folio-pointer"><path d="M-2 1L-1 -10L1 1L0 4Z" fill="${PIGMENT.vermilion}" stroke="${PRINT}" stroke-width=".4"/></g></g>`;
   for (const [a, l] of [[-60, 11], [200, 8], [100, 9], [20, 6]] as const) {
     const rad = (a * Math.PI) / 180;
-    buf += solid(pen([pt(ins.x, ins.y), pt(ins.x + Math.cos(rad) * l, ins.y + Math.sin(rad) * l * 0.78)], 0.9, { profile: (t) => 1 - t * 0.7, straight: true, min: 0.2, r }), PRINT);
+    const hand = solid(pen([pt(ins.x, ins.y), pt(ins.x + Math.cos(rad) * l, ins.y + Math.sin(rad) * l * 0.78)], 0.9, { profile: (t) => 1 - t * 0.7, straight: true, min: 0.2, r }), PRINT);
+    // Keep the seeded pen sequence intact when the moving needle replaces the first hand.
+    if (a !== -60) buf += hand;
   }
   buf += `<circle cx="${ins.x}" cy="${ins.y}" r="1.2" fill="${PRINT}"/>`;
   buf += `<path d="M${ins.x - 2.4} ${ins.y - 12.2}q2.4 -4 4.8 0" fill="none" stroke="${PRINT}" stroke-width="1"/>`;

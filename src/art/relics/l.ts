@@ -20,7 +20,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       // The wrist thong, through a hole under the knob.
       k.part('M44.6 15.9C49.6 17 57.4 22.8 57 27.4C56.6 30 53.6 29.6 51.6 27C49.2 24 46.2 20.2 43.6 18.4Z M47.8 19.4C49.8 22 51.6 24.4 53 26C54.2 27.2 55.2 27.2 55.3 26.4C55.5 24.4 51.4 20.8 47.8 19.4Z', INK.oxblood, 1),
       k.glint('M50 19.2C53 21 55.6 23.6 56 26', 0.5),
-      k.part(staff, INK.umber),
+      k.part(staff, k.finish(INK.umber, 'wood')),
       k.shade('M22.3 45.3L29 37.8L35.8 30.4L39.9 25.4L44.6 19.9L49.3 15.4L47.4 13.7L20.8 43.9Z', -49, 1.1, 0.65),
       k.tone('M40 25.5L44.8 20L40.7 16.4L35.9 21.9Z', INK.vellum, 0.45),
       k.fine(k.line('M22.5 43.3L29.5 35.5M30.9 33.5L37.3 26.3', 0.4, INK.lacquer, 0.6)),

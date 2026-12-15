@@ -1,3 +1,4 @@
+import { illumination, pigmentBlocks, type Material } from '../engraved/finishes';
 import type { Rarity } from '../../game/types';
 import { unique } from '../ink';
 import { ENGRAVED } from '../../edition';
@@ -17,6 +18,8 @@ import { hatch, rand, type Rand } from '../rough';
  * collar, a faceted lapis, a gilt star with an oxblood heart.
  */
 export interface RelicKit {
+  /** A material whose painted ink is shared by several different surfaces. */
+  finish(ink: string, material: Material): string;
   /** Seeded by the relic's id: the same object every time. */
   readonly r: Rand;
   /** A solid part: fill and lacquer outline. Its outline also casts the shadow and cuts the hollow. */
@@ -78,22 +81,11 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
   let clips = 0;
   let odd = 0;
   let pinAt: { x: number; y: number } | null = null;
-  // Wash the object's materials before hatching. The drawing seed belongs
-  // to the relic, independent of its position, tilt or rarity setting.
-  const hue = (seed % 360000) / 1000;
-  const wash = (ink: string) => {
-    if (!ENGRAVED) return ink;
-    switch (ink) {
-      case INK.lapis: return `hsl(${205 + hue / 12} 52% 36%)`;
-      case INK.umber: return `hsl(${hue} 34% 27%)`;
-      case INK.brass: return `hsl(${hue} 50% 48%)`;
-      case INK.vellum: return `hsl(${hue} 44% 72%)`;
-      case INK.bone: return `hsl(${hue} 50% 85%)`;
-      default: return ink;
-    }
-  };
+  const plate = ENGRAVED ? pigmentBlocks(seed) : null;
+  const wash = (ink: string) => plate?.wash(ink) ?? ink;
   const k: RelicKit = {
     r,
+    finish: (ink, material) => plate?.finish(material) ?? ink,
     part(d, fill, w = 1.3) {
       solids.push(d);
       return `<path d="${d}" fill="${wash(fill)}" stroke="${INK.lacquer}" stroke-width="${w}" stroke-linejoin="round"/>`;
@@ -109,7 +101,7 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
       return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`;
     },
     tone(d, ink, opacity = 0.35) {
-      return `<path d="${d}" fill="${wash(ink)}" opacity="${opacity}"/>`;
+      return `<path d="${d}" fill="${wash(ink)}" opacity="${plate?.opacity(ink, opacity) ?? opacity}"/>`;
     },
     glint(d, w = 1.1) {
       return `<path d="${d}" fill="none" stroke="${INK.bone}" stroke-width="${w}" stroke-linecap="round" opacity="0.85"/>`;
@@ -136,7 +128,9 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
   // which is what lets a dark thing show against dark velvet.
   const hollow = `<g class="hollow"><path d="${all}" transform="translate(-0.7 -0.9)" fill="none" stroke="${INK.brass}" stroke-width="5.6" stroke-linejoin="round" opacity="0.4"/><path d="${all}" transform="translate(0.5 0.8)" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="4.4" stroke-linejoin="round"/></g>`;
   const shadow = `<path class="relic-shadow" d="${all}" transform="translate(1.6 2.4)" fill="${INK.lacquer}" opacity="0.5"/>`;
-  return `${hollow}${shadow}<g class="obj"${odd === 1 ? '' : ` data-odd="${odd}"`}>${body}</g>${pinHead(rarity, at.x, at.y)}`;
+  const defs = plate?.defs() ?? '';
+  const gilt = plate ? illumination(rarity) : '';
+  return `${defs}${hollow}${gilt}${shadow}<g class="obj"${odd === 1 ? '' : ` data-odd="${odd}"`}>${body}</g>${pinHead(rarity, at.x, at.y)}`;
 }
 
 /** A finished relic's markup, with fresh ids for this copy. */

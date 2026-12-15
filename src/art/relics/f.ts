@@ -360,7 +360,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(oval(41, 27, 10.4, 8.2), INK.brass, 1),
       k.shade('M51.4 27A10.4 8.2 0 0 1 41 35.2A9.2 7.2 0 0 0 50.2 27Z', 40, 1, 0.5),
       k.glint('M31.6 25A9.6 7.4 0 0 1 37 19.6', 0.8),
-      k.inlay(lens, INK.lapis, 0.8),
+      k.inlay(lens, k.finish(INK.lapis, 'sapphire'), 0.8),
       k.shade(lens, 60, 2.6, 0.4),
       // The flea, magnified.
       k.odd(k.moves([
@@ -374,7 +374,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.fine(k.line('M45.8 22.4L46.6 21.4M47.2 24L48.2 23.4M47.6 26.4L48.8 26.4M47.2 28.4L48.2 28.8M43.4 21.8L43.6 20.8', 0.4)),
         k.glint('M38.6 24.6C39.6 23 41.2 22.4 42.6 22.4', 0.6),
       ].join(''), 41, 27)),
-      k.tone(lens, INK.bone, 0.14),
+      k.tone(lens, k.finish(INK.bone, 'glass'), 0.14),
       k.glint('M34.2 24.6C35 22.6 37 21.2 39.6 20.8', 0.9),
       k.pin(11.6, 45.2),
     ].join('');

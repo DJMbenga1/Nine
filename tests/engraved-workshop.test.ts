@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
+import { stoneSvg } from '../src/art/stones';
+import { RELIC_DEFS } from '../src/game/relics';
 import { RELIC_IDS } from '../src/game/defs';
 
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
@@ -15,11 +17,31 @@ describe('the engraved Workshop', () => {
     }
   });
 
+  it('keeps engraved stones in color with original inlays and marks of rarity', () => {
+    const art = stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'mirror', enhancements: ['ruby'], rarity: 'legendary' });
+    for (const detail of ['data-engraved', 'innate-mirror', 'class="hallmark"', 'legend-rays']) {
+      expect(art).toContain(detail);
+    }
+  });
+
+  it('separates materials even on the same relic, with fresh pattern ids for each impression', () => {
+    const glass = relicObject('hourglass');
+    for (const material of ['wood', 'glass', 'brass']) expect(glass).toContain(`data-material="${material}"`);
+    expect(relicObject('merchants-coin')).toContain('data-material="silver"');
+    expect(relicObject('redoubled')).toContain('data-material="ruby"');
+    const copy = relicObject('hourglass');
+    for (const [, id] of glass.matchAll(/<pattern id="([^"]+)"/g)) {
+      expect(glass).toContain(`url(#${id})`);
+      expect(copy).not.toContain(`id="${id}"`);
+    }
+  });
+
   it('gives every relic a stable wash independent of its tilt', () => {
     const hues = new Set<string>();
     for (const id of RELIC_IDS) {
       const art = relicObject(id);
       expect(art).toContain('data-engraved');
+      expect(art.includes('class="illumination"')).toBe(['rare', 'legendary'].includes(RELIC_DEFS[id].rarity));
       const pigment = art.match(/hsl\([\d.]+ /)?.[0];
       expect(pigment, id).toBeDefined();
       expect(relicObject(id, 4)).toContain(pigment);

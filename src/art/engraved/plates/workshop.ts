@@ -169,7 +169,12 @@ function draw(): Drawn {
   // ── The shop: a dim room of shelves, a crocodile under the ceiling, two lamps.
   const lamps = [pt(36, 166), pt(160, 166)];
   const dim = (x: number, y: number) => Math.min(...lamps.map((l) => Math.hypot(x - l.x, (y - l.y) * 1.1)));
-  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 1.35, (x, y) => 0.32 + 0.48 * smooth(10, 90, dim(x, y)), { r: sub(r), wave: 0.15 });
+  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 2.25, (x, y) => .75 * smooth(16, 84, dim(x, y)), { r: sub(r), max: 1, wave: .22 });
+  // Cross the deep shelf shadows only. Leave uncut paper around each lamp.
+  for (const y of [74, 136, 194]) {
+    pic += toneLines([SP.x, y, SP.w, 10], 38, 2.6, (x, v) =>
+      .65 * smooth(18, 58, dim(x, v)) * smooth(y + 10, y, v), { r: seeded('shelf-shade', y), max: .76 });
+  }
   const shelfYs = [70, 132, 190];
   for (const sy of shelfYs) pic += egShelf(SP.x, SP.w, sy, r);
   // On the top shelf: books, a jar with an S in it, crystals, a cabinet with an eye.

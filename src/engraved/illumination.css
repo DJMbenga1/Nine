@@ -1,0 +1,126 @@
+/* The rubric is reserved for actions that move play forward. Gilt marks value. */
+@supports (--engraved: 1) {
+  :root.edition-engraved .den { --room-ink: #82301e; }
+  :root.edition-engraved .den[data-theme="orrery"] { --room-ink: #233f65; }
+  :root.edition-engraved .den[data-theme="automaton"] { --room-ink: #81331e; }
+  :root.edition-engraved .den[data-theme="seance"] { --room-ink: #483452; }
+  :root.edition-engraved .den[data-theme="grimoire"] { --room-ink: #235244; }
+
+  :root.edition-engraved #app .key:is([data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"], .ware-buy, .lever):not(:disabled, [aria-disabled="true"]) {
+    color: #fff5d8;
+    background: var(--room-ink, #842e24);
+    border-image: none;
+    box-shadow: inset 0 0 0 1px var(--print), inset 0 0 0 3px var(--room-ink, #842e24),
+      inset 0 0 0 4px #e6bf76, 1px 3px 0 var(--print);
+    text-shadow: none;
+  }
+  :root.edition-engraved #app .key:is(.ware-buy, .lever, [data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"]):not(:disabled, [aria-disabled="true"]) :is(b,span) {
+    color: inherit;
+    text-shadow: none;
+  }
+  :root.edition-engraved #app .key:is(.ware-buy, .lever, [data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"]):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+    outline: 2px solid var(--room-ink, var(--rubric));
+    outline-offset: 3px;
+    --room-ink: #552215;
+  }
+  :root.edition-engraved .screen.study:has([data-act="new-run"]:is(:hover,:focus-visible)) .attempt-tab { fill: #581e17; }
+  :root.edition-engraved #app .den .ware-buy:not(.cannot) b { color: #ffe5a1; }
+  :root.edition-engraved #app .den .ware-buy.cannot { color: #564837; background-color: var(--mark); }
+  :root.edition-engraved #app .den .ware.picked .ware-name { color: var(--room-ink); }
+  :root.edition-engraved #app .den .ware:not(.sold) .ware-price { color: #792819; }
+  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity:is(.rare,.legendary,.uncommon) {
+    font-weight: 700;
+    color: #235244;
+  }
+  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity.rare { color: #193e77; }
+  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity.legendary {
+    color: #81251b;
+    text-decoration: underline double #a37220;
+    text-underline-offset: .13em;
+  }
+
+  /* Hand-color only the defining details in each room. */
+  :root.edition-engraved .den[data-theme="orrery"] .stage-rays path { fill: #cf922c; }
+  :root.edition-engraved .den[data-theme="orrery"] .stage-rays + circle { fill: var(--room-ink); stroke: #f5cd77; }
+  :root.edition-engraved .den[data-theme="orrery"] .twinkle { fill: #f9dc8e; }
+  :root.edition-engraved .den[data-theme="automaton"] .bulb { fill: #efbd53; }
+  :root.edition-engraved .den[data-theme="automaton"] .bulb:nth-child(3n) { fill: #c75435; }
+  :root.edition-engraved .den[data-theme="seance"] .wisp { fill: #695681; }
+  :root.edition-engraved .den[data-theme="grimoire"] .stage-back > rect:first-child { fill: #633024; }
+  :root.edition-engraved .den[data-theme="grimoire"] .stage-back > rect:nth-of-type(2) { stroke: #e9c875; }
+  :root.edition-engraved .den .ware-pick:focus-visible { outline: 3px double var(--room-ink); outline-offset: 2px; }
+  :root.edition-engraved .cabinet .slot.chosen .board-plate .groove { stroke: #8c2b1e; }
+  :root.edition-engraved .cabinet .slot.chosen .board-plate .dot { fill: #1d4c63; }
+  :root.edition-engraved .eg-device .alidade > path:first-child { fill: #d6a543; }
+
+  :root.edition-engraved .den[data-theme="orrery"] .orrery-face :is(small,b,span) { color: #fff0bf; }
+  :root.edition-engraved .den[data-theme="seance"] .ware.picked .ware-label { background: var(--leaf); }
+  @media (max-width: 1060px) {
+    /* Leave a column for his words. Keep his face and the next offer clear. */
+    :root.edition-engraved .den .trader {
+      --trader-h: clamp(150px, min(25vh, 52vw), 228px);
+      width: calc(var(--trader-h) * .842);
+      margin: 18px auto -8px max(4vw, calc(50% - 244px));
+    }
+    :root.edition-engraved .den .speech {
+      width: min(45vw, 260px);
+      right: max(3vw, calc(50% - 244px));
+      padding: 12px;
+      font-size: clamp(18px, 5.2vw, 24px);
+      line-height: 1.08;
+    }
+    :root.edition-engraved .den .till {
+      position: relative;
+      background: var(--leaf);
+      border-top: 3px double var(--room-ink);
+    }
+    :root.edition-engraved .den .ware.picked .ware-label {
+      background: #fff2d0;
+      box-shadow: inset 0 3px var(--room-ink);
+    }
+  }
+  @media (min-width: 1061px) {
+    :root.edition-engraved .den[data-theme="grimoire"] .detail-rule { display: flow-root; }
+    :root.edition-engraved .den[data-theme="grimoire"] .detail-rule::first-letter { background: var(--room-ink); color: #ffedbd; }
+    /* The Magus' handle occupies most of the button. Only paint the paper tag. */
+    :root.edition-engraved #app .den[data-theme="automaton"] .till .key.lever:not(:disabled) {
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved #app .den[data-theme="automaton"] .till .key.lever::before {
+      background: var(--room-ink);
+      box-shadow: inset 0 0 0 2px var(--print), inset 0 0 0 4px #ebb954;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .den:not(.offstage) .eg-flame,
+    :root.edition-engraved:not([data-motion="still"]) .study-candle .scene-light {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: eg-wick 3.7s ease-in-out infinite;
+    }
+    :root.edition-engraved:not([data-motion="still"]) .den .eg-flame ~ .eg-flame { animation-delay: -1.3s; }
+    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-pointer { animation: eg-turn 72s linear infinite; }
+    :root.edition-engraved:not([data-motion="still"]) .eg-device .rete { animation: eg-turn 110s linear infinite; }
+    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-plan { animation: eg-write .85s ease-out; }
+    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-trace {
+      animation: eg-write 1.3s .2s ease-out backwards, eg-ink 9s 1.5s ease-in-out infinite;
+    }
+    :root.edition-engraved:not([data-motion="still"]) .cabinet .slot.chosen .board-plate .mill .groove {
+      animation: eg-write .46s ease-out backwards;
+    }
+    :root.edition-engraved:not([data-motion="still"]) .ware.picked .illumination {
+      animation: eg-unseal .42s ease-out;
+      transform-origin: 32px 32px;
+    }
+  }
+  @keyframes eg-wick {
+    0%,100% { transform: scaleY(1); opacity: .95; }
+    28%,68% { transform: skewX(4deg) scaleY(.91); opacity: .78; }
+    46%,79% { transform: skewX(-3deg) scaleY(1.06); opacity: 1; }
+  }
+  @keyframes eg-turn { to { transform: rotate(360deg); } }
+  @keyframes eg-write { from { stroke-dasharray: 120; stroke-dashoffset: 120; } to { stroke-dasharray: 120; stroke-dashoffset: 0; } }
+  @keyframes eg-ink { 0%,100% { stroke: var(--hand-ink); } 50% { stroke: var(--rubric); } }
+  @keyframes eg-unseal { from { scale: .86; opacity: .4; } }
+}

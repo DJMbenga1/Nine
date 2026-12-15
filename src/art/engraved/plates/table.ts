@@ -152,15 +152,15 @@ export function egTablePlate(): string {
   out += fig(BD.x + BD.w - 2, BD.y - 2.4, '5');
   const fw = BD.frame;
   const inner = { x: BD.x + fw, y: BD.y + fw, w: BD.w - fw * 2, h: BD.h - fw * 2 };
-  out += toneLines([BD.x, BD.y, BD.w, BD.h], 0, 0.9, (x, y) => {
+  out += toneLines([BD.x, BD.y, BD.w, BD.h], 0, 1.45, (x, y) => {
     const inFrame = !(x > inner.x && x < inner.x + inner.w && y > inner.y && y < inner.y + inner.h);
     if (!inFrame) return 0;
     return y < inner.y ? 0.35 : x < inner.x ? 0.5 : x > inner.x + inner.w ? 0.75 : 0.82;
-  }, { r: sub(r), wave: 0.35 });
-  out += toneLines([BD.x, BD.y, BD.w, BD.h], 90, 0.9, (x, y) => {
+  }, { r: sub(r), max: .7, wave: 0.35 });
+  out += toneLines([BD.x, BD.y, BD.w, BD.h], 90, 1.45, (x, y) => {
     const side = (x < inner.x || x > inner.x + inner.w) && y > inner.y && y < inner.y + inner.h;
     return side ? (x < inner.x ? 0.5 : 0.75) : 0;
-  }, { r: sub(r), wave: 0.35 });
+  }, { r: sub(r), max: .7, wave: 0.35 });
   out += `<rect x="${inner.x}" y="${inner.y}" width="${inner.w}" height="${inner.h}" fill="${MARK}" stroke="${PRINT}" stroke-width="0.8"/>`;
   out += lines(`M${BD.x} ${BD.y}L${inner.x} ${inner.y}M${BD.x + BD.w} ${BD.y}L${inner.x + inner.w} ${inner.y}M${BD.x} ${BD.y + BD.h}L${inner.x} ${inner.y + inner.h}M${BD.x + BD.w} ${BD.y + BD.h}L${inner.x + inner.w} ${inner.y + inner.h}`, 0.5, PRINT);
   out += dots(stipple(BD.x + BD.w / 2, BD.y + BD.h / 2, 80, 80, 260, sub(r), 0.9), 0.32, PRINT, ' opacity="0.3"');

@@ -54,10 +54,10 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const dark = 'M39.8 37.6 C39.6 43.6 37.6 48.6 34 52.2 C31.6 54.6 28.6 55.8 25.6 55.6 C21 55.2 17.2 52.6 15 48.8 C19 51.6 25 52.2 29.6 49.6 C34.4 46.8 37 40.6 36.6 33 C38.6 34 39.8 35.6 39.8 37.6 Z';
     const end = 'M33.6 18.6 C34.4 15 34.6 12 34.2 9.2';
     return [
-      k.part(coin, INK.vellum),
+      k.part(coin, k.finish(INK.vellum, 'silver')),
       k.tone(coin, INK.lacquer, 0.35),
       k.shade(coin, 90, 1, 0.55),
-      k.inlay(`${rim} C20.4 55.2 16 51.6 13.8 46.6 C12.4 43.4 12 39.6 12.4 35.8 C13 27.4 18.4 19 25.4 18.6 Z`, INK.bone, 1),
+      k.inlay(`${rim} C20.4 55.2 16 51.6 13.8 46.6 C12.4 43.4 12 39.6 12.4 35.8 C13 27.4 18.4 19 25.4 18.6 Z`, k.finish(INK.bone, 'silver'), 1),
       k.tone(dark, INK.vellum, 0.9),
       k.shade(dark, 45, 1.5, 0.4),
       k.line(oval(25.9, 37, 11.2, 15.8, 6), 0.6, INK.lacquer, 0.55),
@@ -211,7 +211,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.shade('M33 14.2 C35 13.6 37.4 14.6 38.2 15.2 C40.4 14.6 41.4 16.2 43.2 15.8 C42 18.8 39.6 21.2 38.6 23.6 H33 Z', 80, 1.4, 0.4),
       k.inlay('M24.6 16.6 C27 15.4 35 15.2 37.6 16.4 C35 18.2 27 18.4 24.6 16.6 Z', INK.lacquer, 0.5),
       k.odd([
-        k.tone(glass, INK.bone, 0.4),
+        k.tone(glass, k.finish(INK.bone, 'glass'), 0.4),
         k.line(glass, 0.8),
         k.line('M31.4 16 L45.6 8.9', 1.1, INK.oxblood),
         k.line(ticks, 0.4, INK.lacquer, 0.85),
@@ -236,8 +236,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     return [
       k.line(chain, 1.8),
       `<path d="${chain}" fill="none" stroke="${INK.bone}" stroke-width="0.9" stroke-dasharray="1.3 0.7"/>`,
-      k.part(`${disc(30, 7.4, 3)}${disc(30, 7.4, 1.7, 1)}`, INK.bone, 1),
-      k.part(body, INK.bone),
+      k.part(`${disc(30, 7.4, 3)}${disc(30, 7.4, 1.7, 1)}`, k.finish(INK.bone, 'silver'), 1),
+      k.part(body, k.finish(INK.bone, 'silver')),
       k.shade(body, 60, 1.8, 0.42),
       k.shade(body, 120, 1.8, 0.42),
       k.tone('M45 24 C46.8 30 45.6 37.8 41.2 43.8 C37.8 48.4 33.6 51.4 30 53.8 C34 49 38 44 39.6 37 C40.6 32.4 40.6 28 39.4 25 Z', INK.lacquer, 0.3),

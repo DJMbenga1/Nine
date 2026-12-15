@@ -368,18 +368,8 @@ function bodyPts(color: Color, scale: number): Pt[] {
 
 const TINT_OF: Record<Color, Tint> = { red: 'red', blue: 'blue', green: 'green', prismatic: 'gold' };
 
-/**
- * The engraved stone's body, as the prototype's plates cut a stone (concepts/plate-world.ts, stone()):
- * the whole body knocked out of what is behind it, washed thin with its color and cut in its
- * tincture's hatching, which swells toward the shadowed side and leaves a lit spot bare; a cut stone
- * (blue, green) has a fine bevel inside its edge; a firm outline; and its shadow falls down and to the
- * right in close slanting lines. It is drawn as the prototype draws a stone 9 units across on the
- * table's plate, scaled into the stone's 64 box, so its lines weigh what the plate's do; seen close to
- * (`near`), it is drawn as a larger stone, its lines finer. A prismatic stone's body is three wedges,
- * each in its own color and hatching. Everything the stone tells (its nature, inscriptions, rarity,
- * grown value) is drawn over this as in the painted stone, and printed by the press.
- */
-function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean): { shadow: string; bezel: string; enamel: string; rule: string } {
+/** Cut the sides of the setting in relief. Keep the face free for its original inlays. */
+function engravedBody(stone: StoneLike, r: Rand, near: boolean, rich: boolean) {
   const color = stone.color;
   const tint = TINT_OF[color];
   const R = 25;
@@ -394,7 +384,7 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
   const tone = (within: (x: number, y: number) => boolean) => (x: number, y: number) => {
     if (!within(x, y) || lit(x, y)) return 0;
     const d = ((x - 32) / R + (y - 32) / R) * 0.5;
-    return 0.32 + 0.5 * smooth(-0.8, 0.9, d);
+    return 0.52 * smooth(-0.45, 0.95, d);
   };
   const gap = Math.max(0.62, rad * 0.16) * k;
   const box: [number, number, number, number] = [32 - R - 1, 32 - R - 1, R * 2 + 2, R * 2 + 2];
@@ -404,10 +394,12 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
       const pts = stipple(32 + R * 0.2, 32 + R * 0.2, R * 0.85, R * 0.85, Math.round(rad * rad * 1.4), r, 1.1);
       return inkDots(pts, Math.max(0.35, rad * 0.06) * k, EG_PRINT);
     }
-    return toneLines(box, hatch, gap, tone(within), { r, max: gap * 0.62, min: 0.16 * k, wave: 0.04 });
+    return toneLines(box, hatch, gap, tone(within), { r, max: gap * 0.48, min: 0.16 * k, wave: 0.04 });
   };
   const body = inkPoly(shape, true);
-  const bezel = `<path d="${body}" fill="${EG_MARK}"/>`;
+  const metal = rich ? '#ffce61' : '#c29149';
+  const bezel = `<path d="${body}" transform="translate(0 3.2)" fill="#663d21" stroke="${EG_PRINT}" stroke-width="1.8"/>
+    <path d="${body}" fill="${EG_MARK}"/>`;
   let enamel = '';
   if (color === 'prismatic') {
     const c = { x: 32, y: 33 };
@@ -423,19 +415,30 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
         return { x: c.x + Math.cos(a) * 40, y: c.y + Math.sin(a) * 40 };
       })];
       enamel += `<clipPath id="§w${t}"><path d="${inkPoly(wedge, true)}"/></clipPath>`;
-      enamel += `<path d="${body}" clip-path="url(#§w${t})" fill="${TINT_WASH[t]}" opacity="0.6"/>`;
+      enamel += `<path d="${body}" clip-path="url(#§w${t})" fill="${TINT_WASH[t]}" opacity=".93"/>`;
       enamel += `<g color="${EG_PRINT}">${cut(t, sector(a0, a1))}</g>`;
     }
     const seams = [-90, 30, 150].map((a) => `M${c.x} ${c.y}L${n2(c.x + Math.cos((a * Math.PI) / 180) * R)} ${n2(c.y + Math.sin((a * Math.PI) / 180) * R)}`).join('');
     enamel += inkLines(seams, 0.35 * k, EG_PRINT);
   } else {
-    enamel = `<path d="${body}" fill="${TINT_WASH[tint]}" opacity="0.62"/><g color="${EG_PRINT}">${cut(tint, inside)}</g>`;
+    enamel = `<path d="${body}" fill="${TINT_WASH[tint]}" opacity=".94"/><g color="${EG_PRINT}">${cut(tint, inside)}</g>`;
   }
+  const inset = (scale: number) => shape.map(p => ({ x: 32 + (p.x - 32) * scale, y: 32 + (p.y - 32) * scale }));
+  // Facet the octagon and hexagon. Round agates take two curved graver cuts.
   if (color === 'blue' || color === 'green') {
-    const inner = shape.map((p) => ({ x: 32 + (p.x - 32) * 0.7, y: 32 + (p.y - 32) * 0.7 }));
-    enamel += inkLines(inkPoly([...inner, inner[0]]), Math.max(0.22, rad * 0.035) * k, EG_PRINT);
+    const inner = inset(.69);
+    shape.forEach((p, i) => {
+      const j = (i + 1) % shape.length;
+      const light = p.x + p.y + shape[j].x + shape[j].y < 128;
+      enamel += `<path d="${inkPoly([p, shape[j], inner[j], inner[i]], true)}" fill="${light ? '#ffefca' : EG_PRINT}" opacity=".29"/>`;
+    });
+    enamel += inkLines(inkPoly(inner, true), .65, EG_PRINT);
+  } else if (color === 'red') {
+    enamel += inkLines('M14 30Q16 16 30 14M17 26Q20 19 25 18', 1.2, '#ffdfae');
   }
-  const rule = inkSolid(pen([...shape, shape[0], shape[1]], Math.max(0.6, rad * 0.13) * k, { profile: EVEN, straight: color === 'blue' || color === 'green', min: 0.6, r }), EG_PRINT);
+  const rail = inkPoly(inset(.905), true);
+  const rule = inkLines(rail, 4.3, EG_PRINT) + inkLines(rail, 2.7, metal)
+    + inkSolid(pen([...shape, shape[0], shape[1]], near ? 1 : 1.45, { profile: EVEN, straight: color === 'blue' || color === 'green', min: 0.6, r }), EG_PRINT);
   return { shadow, bezel, enamel, rule };
 }
 
@@ -954,19 +957,6 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
   return { inside: '', over: '' };
 }
 
-/** The marks the prototype's plates cut into a stone's face, by nature ('' for none: the Phantom is left plain). */
-const PLATE_MARKS: Partial<Record<IntrinsicId, 'ring' | 'glass' | 'mask' | ''>> = { gold: 'ring', mirror: 'glass', trickster: 'mask', phantom: '' };
-
-/** A prototype mark on a stone of radius 25 at the centre of its 64 box: paper, edged in ink. */
-function plateMark(m: 'dots' | 'ring' | 'glass' | 'mask'): string {
-  const c = 32;
-  const R = 25;
-  if (m === 'dots') return [-0.32, 0, 0.32].map((dx) => `<circle cx="${n2(c + dx * R)}" cy="${c}" r="${n2(R * 0.1)}" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.03)}"/>`).join('');
-  if (m === 'ring') return `<circle cx="${c}" cy="${c}" r="${n2(R * 0.34)}" fill="none" stroke="${EG_MARK}" stroke-width="${n2(R * 0.16)}"/><circle cx="${c}" cy="${c}" r="${n2(R * 0.34)}" fill="none" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.04)}"/>`;
-  if (m === 'glass') return `<ellipse cx="${c}" cy="${n2(c - R * 0.12)}" rx="${n2(R * 0.26)}" ry="${n2(R * 0.34)}" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.05)}"/><path d="M${c} ${n2(c + R * 0.22)}v${n2(R * 0.36)}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.09)}"/>`;
-  return `<path d="M${n2(c - R * 0.48)} ${n2(c - R * 0.1)}q${n2(R * 0.48)} ${n2(-R * 0.22)} ${n2(R * 0.96)} 0q${n2(-R * 0.1)} ${n2(R * 0.42)} ${n2(-R * 0.48)} ${n2(R * 0.2)}q${n2(-R * 0.38)} ${n2(R * 0.22)} ${n2(-R * 0.48)} ${n2(-R * 0.2)}z" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.04)}"/><circle cx="${n2(c - R * 0.22)}" cy="${n2(c - R * 0.02)}" r="${n2(R * 0.08)}" fill="${EG_PRINT}"/><circle cx="${n2(c + R * 0.22)}" cy="${n2(c - R * 0.02)}" r="${n2(R * 0.08)}" fill="${EG_PRINT}"/>`;
-}
-
 function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = false): string {
   const innate = intrinsicOf(stone);
   const rarity = stone.rarity ?? rarityOf(innate);
@@ -1054,33 +1044,28 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
 
   const mark = (cuts.length ? cuts : [stone.type]).join(' ');
   if (engraved) {
-    // The engraved edition: the body cut in lines and washed by hand (kept as drawn), and what the
-    // stone tells laid over it as the painted stone lays it, for the press to print in ink and paper.
-    // The natures the prototype's plates drew have its marks, cut into the face and filled with paper.
+    // This SVG is already engraved. A second press would bleach the jewels and hallmarks.
     const body = engravedBody(stone, r, near, rarity === 'legendary' || innate === 'gold');
-    const own = PLATE_MARKS[innate];
-    if (own !== undefined) {
-      made.inside = '';
-      made.over = own ? `<g data-eg-keep="">${plateMark(own)}</g>` : '';
+    if (innate === 'stone' && !cuts.length) {
+      face = [24, 32, 40].map(x => `<circle cx="${x}" cy="32" r="2.5" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width=".8"/>`).join('');
     }
-    if (innate === 'stone' && !cuts.length) face = `<g data-eg-keep="">${plateMark('dots')}</g>`;
-    const ring = cuts.includes('prism') ? `<path d="${roughCircle(32, 32, 28.8, r, 0.3, 30)}" fill="none" stroke="${EG_PRINT}" stroke-width="1" stroke-dasharray="2.4 2"/>` : '';
-    return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true" color="${EG_PRINT}">
+    return `<svg data-engraved="" viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true" color="${EG_PRINT}">
     <defs>
       <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
     </defs>
-    <g class="stone-shadow" data-eg-keep="">${body.shadow}</g>
+    <g class="stone-shadow">${body.shadow}</g>
     <g transform="rotate(${tilt.toFixed(2)} 32 32)">
       ${marks.under}
-      <g data-eg-keep="">${body.bezel}${body.enamel.replace(/§inlay/g, clip).replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
-      ${marks.over}
+      <g>${body.bezel}${body.enamel.replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
       <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round"/>
       <g clip-path="url(#${clip})">${made.inside}</g>
-      <g data-eg-keep="">${body.rule}</g>
+      ${body.rule}
+      <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round"/>
+      ${wear}${marks.over}
       ${made.over}
       ${face}
       ${hallmarks}
-      <g data-eg-keep="">${ring}</g>
+      ${wild}
     </g>
   </svg>`;
   }

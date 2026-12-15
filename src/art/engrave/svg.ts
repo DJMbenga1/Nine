@@ -157,7 +157,7 @@ function tintOf(el: Element, c: Rgba): Tint | null {
 }
 
 /** Prints one element's fill and stroke, from its original colors. */
-function cutElement(el: Element, gi: number) {
+function cutElement(el: Element, gi: number, scenery = false) {
   const tag = el.tagName.toLowerCase();
   if (!SHAPES.has(tag)) return;
   // A mask or a clipping path is read for its shape and its lightness, not its color: left as painted.
@@ -187,7 +187,11 @@ function cutElement(el: Element, gi: number) {
     else if (tint && prop === 'fill' && !TEXTS.has(tag) && c.a * alpha > 0.3) cut = cutTint(tint);
     else if (tint && (prop === 'stroke' || TEXTS.has(tag)) && colored(c)) cut = { kind: 'solid', color: PIGMENT_LINE[tint], alpha: Math.min(1, c.a * alpha + 0.2) };
     else cut = prop === 'stroke' ? cutStroke(c, alpha) : TEXTS.has(tag) ? cutText(c, alpha) : cutFill(c, alpha);
-    apply(el, prop, cut, gi);
+    // Space background cuts about 1.68 times farther apart and reduce their
+    // weight. Leave the outlines, lettering and the merchant at full strength.
+    if (scenery && cut.kind === 'lines' && !cut.tint) {
+      apply(el, prop, { ...cut, tone: Math.max(0, cut.tone - 1) }, gi + 3);
+    } else apply(el, prop, cut, gi);
   }
 }
 
@@ -217,6 +221,7 @@ export function engraveSvg(svg: SVGSVGElement, recut = false): void {
   const scale = exact || guessScale(svg);
   const gi = gapIndex(scale);
   if (recut && svg.getAttribute('data-eg') === String(gi)) return;
+  const scenery = svg.matches('.theme-back, .stage-back, .theme-keep');
   setCssLines(svg, gi);
   for (const el of [svg, ...svg.querySelectorAll('*')]) {
     if (el !== svg && el.tagName.toLowerCase() === 'svg') {
@@ -230,7 +235,7 @@ export function engraveSvg(svg: SVGSVGElement, recut = false): void {
       const s = scaleOf(el);
       if (s && Math.abs(Math.log2(s / exact)) > 0.4) own = gapIndex(s);
     }
-    cutElement(el, own);
+    cutElement(el, own, scenery);
   }
   for (const inner of svg.querySelectorAll('svg')) if (!inner.hasAttribute('data-eg')) inner.setAttribute('data-eg', String(gi));
   svg.setAttribute('data-eg', String(gi));

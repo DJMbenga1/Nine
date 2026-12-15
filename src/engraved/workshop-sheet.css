@@ -413,9 +413,9 @@
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      border: calc(0.7 * var(--pu)) solid var(--print);
+      border: calc(0.7 * var(--pu)) solid transparent;
       border-radius: 0;
-      background: var(--mark);
+      background: transparent;
       box-shadow: none;
       clip-path: none;
       transform: none;
@@ -427,8 +427,13 @@
     :root.edition-engraved .den[data-theme="lab"] .wares .ware::after { content: none; }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked {
       border-width: calc(1.2 * var(--pu));
-      outline: calc(0.3 * var(--pu)) solid var(--print);
-      outline-offset: calc(-2.45 * var(--pu));
+      border-color: var(--rubric);
+      background: #faf0d4;
+      box-shadow: 0 calc(1.1 * var(--pu)) var(--pigment-gold);
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware:not(.picked):hover {
+      background: var(--leaf);
+      border-bottom-color: var(--rubric);
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware.sold { opacity: 0.55; }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-pick {
@@ -631,12 +636,12 @@
       padding: 0 calc(7.6 * var(--pu)) 0 calc(8 * var(--pu));
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       font-size: calc(6.4 * var(--pu));
-      line-height: calc(16.9 * var(--pu));
+      line-height: 1.15;
       text-align: left;
     }
-    :root.edition-engraved .den[data-theme="lab"] .ware-buy b { font: 500 calc(8 * var(--pu)) / calc(16.9 * var(--pu)) var(--f-bod); letter-spacing: 0; }
+    :root.edition-engraved .den[data-theme="lab"] .ware-buy b { font: 500 calc(8 * var(--pu)) / 1.15 var(--f-bod); letter-spacing: 0; }
     /* A longer verb, "Choose a stone", sets smaller so the price still fits. */
     :root.edition-engraved .den[data-theme="lab"] .ware-buy.long { padding: 0 calc(6.4 * var(--pu)) 0 calc(7 * var(--pu)); font-size: calc(5.1 * var(--pu)); letter-spacing: calc(0.1 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .ware-buy.long b { font-size: calc(7 * var(--pu)); }

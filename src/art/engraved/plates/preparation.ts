@@ -42,12 +42,12 @@ function tray(panel: number, r: Rand): string {
   const cells = Array.from({ length: 6 }, (_, i) => prepCell(panel, i));
   const inCell = (px: number, py: number) => cells.find((c) => px > c.x && px < c.x + c.w && py > c.y && py < c.y + c.h);
   let out = `<rect x="${x}" y="${y}" width="${t.w}" height="${t.h}" fill="${MARK}"/>`;
-  out += toneLines([x, y, t.w, t.h], 0, 0.75, (px, py) => {
+  out += toneLines([x, y, t.w, t.h], 0, 1.2, (px, py) => {
     const c = inCell(px, py);
     if (!c) return 0.62;
     // Each cell is sunk a little: its top and left edges in shadow.
-    return px - c.x < 2.6 || py - c.y < 2.6 ? 0.4 : 0.03;
-  }, { r: sub(r) });
+    return px - c.x < 2.6 || py - c.y < 2.6 ? 0.4 : 0;
+  }, { r: sub(r), max: .6 });
   out += `<rect x="${x}" y="${y}" width="${t.w}" height="${t.h}" fill="none" stroke="${PRINT}" stroke-width="0.9"/>`;
   for (const c of cells) out += `<rect x="${n2(c.x)}" y="${n2(c.y)}" width="${n2(c.w)}" height="${n2(c.h)}" fill="none" stroke="${PRINT}" stroke-width="0.3"/>`;
   return out;
