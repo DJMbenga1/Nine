@@ -1,4 +1,4 @@
-import { illumination, pigmentBlocks, type Material } from '../engraved/finishes';
+import { rarityBookmark, pigmentBlocks, type Material } from '../engraved/finishes';
 import type { Rarity } from '../../game/types';
 import { unique } from '../ink';
 import { ENGRAVED } from '../../edition';
@@ -129,11 +129,10 @@ export function drawRelic(draw: RelicDraw, seed: number, rarity: Rarity): string
   const hollow = `<g class="hollow"><path d="${all}" transform="translate(-0.7 -0.9)" fill="none" stroke="${INK.brass}" stroke-width="5.6" stroke-linejoin="round" opacity="0.4"/><path d="${all}" transform="translate(0.5 0.8)" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="4.4" stroke-linejoin="round"/></g>`;
   const shadow = `<path class="relic-shadow" d="${all}" transform="translate(1.6 2.4)" fill="${INK.lacquer}" opacity="0.5"/>`;
   const defs = plate?.defs() ?? '';
-  const gilt = plate ? illumination(rarity) : '';
-  return `${defs}${hollow}${gilt}${shadow}<g class="obj"${odd === 1 ? '' : ` data-odd="${odd}"`}>${body}</g>${pinHead(rarity, at.x, at.y)}`;
+  return `${defs}${hollow}${shadow}<g class="obj"${odd === 1 ? '' : ` data-odd="${odd}"`}>${body}</g>${pinHead(rarity, at.x, at.y)}`;
 }
 
 /** A finished relic's markup, with fresh ids for this copy. */
 export function relicMarkup(inner: string, rarity: Rarity, tilt: number, id: string): string {
-  return unique(`<svg class="medallion relic-object rarity-${rarity}" viewBox="0 0 64 64" data-relic-art="${id}"${ENGRAVED ? ' data-engraved=""' : ''} aria-hidden="true"><g transform="rotate(${f(tilt)} 32 32)">${inner}</g></svg>`);
+  return unique(`<svg class="medallion relic-object rarity-${rarity}" viewBox="0 0 64 64" data-relic-art="${id}"${ENGRAVED ? ' data-engraved=""' : ''} aria-hidden="true"><g transform="rotate(${f(tilt)} 32 32)">${inner}</g>${ENGRAVED ? rarityBookmark(rarity) : ''}</svg>`);
 }

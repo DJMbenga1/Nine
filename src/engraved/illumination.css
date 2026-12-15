@@ -28,15 +28,49 @@
   :root.edition-engraved #app .den .ware-buy.cannot { color: #564837; background-color: var(--mark); }
   :root.edition-engraved #app .den .ware.picked .ware-name { color: var(--room-ink); }
   :root.edition-engraved #app .den .ware:not(.sold) .ware-price { color: #792819; }
-  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity:is(.rare,.legendary,.uncommon) {
+  /* Use the same inks on the bookmark, catalogue label and inspection slip. */
+  :root.edition-engraved :is(.rarity.uncommon, [data-rarity="uncommon"], .c-entry:has(.rarity-uncommon), .keepsakes:has(.rarity-uncommon)) { --rank-ink: #21614e; }
+  :root.edition-engraved :is(.rarity.rare, [data-rarity="rare"], .c-entry:has(.rarity-rare), .keepsakes:has(.rarity-rare)) { --rank-ink: #214880; }
+  :root.edition-engraved :is(.rarity.legendary, [data-rarity="legendary"], .c-entry:has(.rarity-legendary), .keepsakes:has(.rarity-legendary)) { --rank-ink: #942c22; }
+  :root.edition-engraved #app :is(.detail-kind, .case-entry, .case-tally, .meta) .rarity:is(.uncommon,.rare,.legendary) {
+    color: var(--rank-ink);
     font-weight: 700;
-    color: #235244;
   }
-  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity.rare { color: #193e77; }
-  :root.edition-engraved #app :is(.ware, .ware-detail, .case-list, .tray, .baize) .rarity.legendary {
-    color: #81251b;
-    text-decoration: underline double #a37220;
-    text-underline-offset: .13em;
+  :root.edition-engraved #app :is(.c-entry h4, .keepsakes) small { color: var(--rank-ink, var(--print)); }
+  :root.edition-engraved .detail-kind .rarity-mark { display: none; }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity {
+    background: none;
+    color: var(--print);
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity:not(.common) {
+    background: var(--rank-ink);
+    color: #fff6dc;
+    padding: .03em .52em .12em;
+    letter-spacing: .06em;
+  }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity.legendary {
+    box-shadow: inset 0 0 0 1px #e1a840, 0 0 0 1px #6b3119;
+    color: #ffebac;
+  }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    /* Hang the tabs from the shelf, clear of the silhouette. */
+    :root.edition-engraved .den[data-theme="lab"] .wares .object svg:has(.rarity-bookmark) { overflow: visible; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .rarity-bookmark { transform: translate(-1px,-18px); }
+    :root.edition-engraved #app .den[data-theme="lab"] .wares .ware-kind .rarity {
+      font-size: calc(4.75 * var(--pu));
+      margin-left: .45em;
+    }
+    :root.edition-engraved #app .den[data-theme="lab"] .wares .ware-kind .rarity::before { content: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware[data-rarity] .ware-label::after {
+      border-color: var(--rank-ink, var(--print));
+    }
+  }
+
+  @media (min-width: 1061px) {
+    :root.edition-engraved .den[data-theme="automaton"] .wares > .ware[data-rarity] .ware-label { padding-right: 16px; }
+    :root.edition-engraved .den[data-theme="automaton"] .wares > .ware.long-name .ware-name { font-size: 17px; }
   }
 
   /* Hand-color only the defining details in each room. */
@@ -112,9 +146,10 @@
     :root.edition-engraved:not([data-motion="still"]) .cabinet .slot.chosen .board-plate .mill .groove {
       animation: eg-write .46s ease-out backwards;
     }
-    :root.edition-engraved:not([data-motion="still"]) .ware.picked .illumination {
+    :root.edition-engraved:not([data-motion="still"]) .ware.picked .rarity-bookmark {
       animation: eg-unseal .42s ease-out;
-      transform-origin: 32px 32px;
+      transform-box: fill-box;
+      transform-origin: center top;
     }
   }
   @keyframes eg-wick {

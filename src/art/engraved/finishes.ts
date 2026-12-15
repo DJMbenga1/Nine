@@ -55,20 +55,21 @@ export function pigmentBlocks(seed: number) {
   };
 }
 
-// These marks sit behind the silhouette. Blue compass points distinguish a
-// rare find. Legendary pieces have an extra ring of gilded foliate rays.
-export function illumination(rarity: Rarity): string {
-  if (rarity !== 'rare' && rarity !== 'legendary') return '';
-  const gold = rarity === 'legendary';
-  const pigment = gold ? '#922c20' : '#27527d';
-  const rays = Array.from({ length: gold ? 16 : 8 }, (_, i) => {
-    const leaf = gold && i % 2;
-    const cut = leaf ? 'M32 10Q25 6 32 2Q39 6 32 10Z' : 'M29 10L32 1L35 10L32 8Z';
-    return `<path transform="rotate(${i * (gold ? 22.5 : 45)} 32 32)" d="${cut}" fill="${leaf ? '#efbc50' : pigment}"/>`;
-  }).join('');
-  return `<g class="illumination" stroke="#362214" stroke-width=".55">
-    <circle cx="32" cy="32" r="24" fill="none" stroke="${pigment}" stroke-width=".85"/>
-    ${gold ? '<circle cx="32" cy="32" r="26" fill="none" stroke="#a77016" stroke-width="1.4" stroke-dasharray="1 2"/>' : ''}
-    ${rays}
+// A small bookmark in the upper left of a 64-unit drawing. Keep it upright
+// when the object turns. Leaf, star and crown remain distinct without color.
+export function rarityBookmark(rarity: Rarity): string {
+  if (rarity === 'common') return '';
+  const cloth = { uncommon: '#21614e', rare: '#214880', legendary: '#942c22' }[rarity];
+  const sign = {
+    uncommon: '<path d="M4 11Q2 5 11 3Q12 11 4 11Z" fill="#e3efc1"/><path d="M3 12L9 6" stroke="#174332" stroke-width=".85"/>',
+    rare: '<path d="M7 2.7L8.3 6L11.7 7.4L8.3 8.7L7 12.5L5.7 8.7L2.3 7.4L5.7 6Z" fill="#fff8dc"/><path d="M7 5L7 9.5" stroke="#91bee3" stroke-width=".7"/>',
+    legendary: '<path d="M2 5L5 7L7 3L9 7L12 5L10.5 10H3.5Z" fill="#ffda68" stroke="#4a2311" stroke-width=".45"/><path d="M3.5 11H10.5" stroke="#ffe494" stroke-width="1.2"/>',
+  }[rarity];
+  const trim = rarity === 'legendary' ? '#ffd05a' : '#f1dfb0';
+  return `<g class="rarity-bookmark" data-rank="${rarity}" stroke-linejoin="round" pointer-events="none">
+    <path d="M1 1H13V17L7 14L1 17Z" fill="${cloth}" stroke="#2c2016" stroke-width=".8"/>
+    <path d="M2 2V15.2L7 12.9L12 15.2V2" stroke="${trim}" stroke-width=".5" fill="none"/>
+    ${sign}
+    <path d="M.5 .5H13.5V2H.5Z" fill="${trim}" stroke="#342315" stroke-width=".65"/>
   </g>`;
 }

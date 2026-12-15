@@ -3,6 +3,7 @@ import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
 import { stoneSvg } from '../src/art/stones';
 import { RELIC_DEFS } from '../src/game/relics';
+import { INTRINSIC_DEFS, INTRINSIC_IDS } from '../src/game/intrinsic';
 import { RELIC_IDS } from '../src/game/defs';
 
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
@@ -24,6 +25,27 @@ describe('the engraved Workshop', () => {
     }
   });
 
+  it('uses the same corner bookmark for stones and relics without surrounding the art', () => {
+    const tab = (svg: string) => svg.match(/<g class="rarity-bookmark".*?<\/g>/s)?.[0];
+    const samples = new Map<string, string>();
+    for (const intrinsic of INTRINSIC_IDS) {
+      const rarity = INTRINSIC_DEFS[intrinsic].rarity;
+      const mark = tab(stoneSvg({ color: 'green', type: 'ordinary', intrinsic }));
+      if (rarity === 'common') expect(mark).toBeUndefined();
+      else {
+        expect(mark).toContain(`data-rank="${rarity}"`);
+        expect(mark).not.toContain('<circle');
+        samples.set(rarity, mark!);
+      }
+    }
+    expect(samples.size).toBe(3);
+    for (const id of RELIC_IDS) {
+      const art = relicObject(id);
+      expect(art).not.toContain('class="illumination"');
+      expect(tab(art), id).toBe(samples.get(RELIC_DEFS[id].rarity));
+    }
+  });
+
   it('separates materials even on the same relic, with fresh pattern ids for each impression', () => {
     const glass = relicObject('hourglass');
     for (const material of ['wood', 'glass', 'brass']) expect(glass).toContain(`data-material="${material}"`);
@@ -41,7 +63,6 @@ describe('the engraved Workshop', () => {
     for (const id of RELIC_IDS) {
       const art = relicObject(id);
       expect(art).toContain('data-engraved');
-      expect(art.includes('class="illumination"')).toBe(['rare', 'legendary'].includes(RELIC_DEFS[id].rarity));
       const pigment = art.match(/hsl\([\d.]+ /)?.[0];
       expect(pigment, id).toBeDefined();
       expect(relicObject(id, 4)).toContain(pigment);

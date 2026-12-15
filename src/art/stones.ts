@@ -2,6 +2,7 @@ import { enhancementsOf } from '../game/defs';
 import { intrinsicOf, rarityOf } from '../game/intrinsic';
 import type { Color, IntrinsicId, Rarity, StoneType } from '../game/types';
 import { LOOK_NEW } from '../look';
+import { rarityBookmark } from './engraved/finishes';
 import { ENGRAVED } from '../edition';
 import { INK, STONE_INK } from './palette';
 import { fill as hatchFill, inPoly, lines as inkLines, pen, solid as inkSolid, stipple, dots as inkDots, toneLines, smooth, EVEN, poly as inkPoly, n2 } from './ink';
@@ -1067,6 +1068,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
       ${hallmarks}
       ${wild}
     </g>
+    ${rarityBookmark(rarity)}
   </svg>`;
   }
   return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true">
