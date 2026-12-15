@@ -24,3 +24,7 @@ Without `GAME=1` a piece writes a preview with a fade into `out/` (the table and
 The Engraved Workshop adds a paired-string part to the painted room recording.
 Run `python3 engraved_workshop.py` with NumPy, SciPy and ffmpeg after copying the
 room into public/music. Both editions loop at 180 seconds with a seven-second tail.
+
+Run `python3 workshop_parts.py` to render the five mono accompaniments.
+It uses curl to download the licensed instrument recordings listed in
+`public/music/CREDITS.txt`. Only the current room’s part plays with the base.

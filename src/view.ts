@@ -433,6 +433,7 @@ export interface Hooks {
   fiddle(thing: Touch): void;
   wareArrival(rank: Rarity, index: number, voice: WareVoice): void;
   inspectWare(voice: WareVoice): void;
+  brushWare(voice: WareVoice): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -1349,10 +1350,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** Entering a different ware on the counter: he may say something about it. */
+  let nextBrush = 0;
   function noticeWare(target: HTMLElement) {
     const ware = target.closest?.('.den .ware') as HTMLElement | null;
     if (!ware || ware === lastWare) return;
     lastWare = ware;
+    if (ENGRAVED && !ware.matches('.sold,.dealing') && performance.now() >= nextBrush) {
+      hooks.brushWare(wareVoice(ware));
+      nextBrush = performance.now() + 210;
+    }
     const kind = ware.dataset.kind as WareKind | undefined;
     if (kind) hooks.examine(kind);
   }
@@ -1362,6 +1368,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!atDen) return;
     lookX = event.clientX;
     lookY = event.clientY;
+    if (ENGRAVED && event.pointerType !== 'touch' && !prefersStill()) {
+      const mount = (event.target as Element)?.closest?.('.ware:not(.sold,.dealing) .ware-mount');
+      const light = mount?.querySelector<HTMLElement>('.ware-reflection');
+      if (mount && light) {
+        const rect = mount.getBoundingClientRect();
+        light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
+        light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
+      }
+    }
     if (lookFrame || performance.now() < gazeUntil) return;
     lookFrame = requestAnimationFrame(() => {
       lookFrame = 0;
@@ -1833,7 +1848,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function revealStand(stand: HTMLElement, after: number) {
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
     if (ENGRAVED && !prefersStill()) {
-      dealWares(cards, after, hooks.wareArrival);
+      dealWares(cards, after, (rank, index, voice, card) => {
+        hooks.wareArrival(rank, index, voice);
+        glanceAt(card, rank === 'legendary' ? 1550 : 385);
+        if (rank === 'legendary') {
+          root.querySelectorAll('.eg-keeper .brow').forEach((brow, i) => {
+            brow.animate([{ translate: '0 0' }, { translate: '0 -5px', offset: .24 },
+              { translate: '0 -3px', offset: .66 }, { translate: '0 0' }],
+              { duration: 920, delay: 440 + i * 80, easing: 'ease-in-out' });
+          });
+        }
+      });
       return;
     }
     const rank = (card: HTMLElement) => (card.dataset.rarity === 'legendary' ? 2 : card.dataset.rarity === 'rare' ? 1 : 0);
@@ -2138,6 +2163,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     seat.insertAdjacentHTML('beforeend', `<span class="burr" aria-hidden="true">${sparks}<b class="curl"></b></span>`);
   }
 
+  function glanceAt(subject: Element, hold: number) {
+    const rect = subject.getBoundingClientRect();
+    if (!atDen || !rect.width || prefersStill()) return;
+    gaze('you', hold);
+    lookAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
   function gaze(where: Gaze, hold = 2600) {
     const art = root.querySelector('.trader-art') as SVGSVGElement | null;
     const trader = root.querySelector('.trader') as HTMLElement | null;
@@ -2175,7 +2207,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (den) delete den.dataset.eerie;
     if (!on) return;
     const idle = () => {
-      hooks.idle();
+      const watch = ENGRAVED && den?.querySelector('.eg-keeper .pocket-dial');
+      if (watch && !document.hidden && !prefersStill() && performance.now() > gazeUntil && Math.random() < .4) {
+        glanceAt(watch, 1680);
+        watch.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '0deg' }]
+          .map(frame => ({ ...frame, transformOrigin: '62px 266px' })), { duration: 1420, easing: 'ease-in-out' });
+      } else hooks.idle();
       idleTimer = window.setTimeout(idle, 15000 + Math.random() * 12000);
     };
     idleTimer = window.setTimeout(idle, 17000 + Math.random() * 9000);
@@ -2229,7 +2266,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       receipt(den, ware, purse, box);
       // It falls from its place on the stand.
       const source = ware.querySelector('.object') as HTMLElement | null;
-      if (source) drop(source, box);
+      if (source) drop(source, box, kind);
+      if (ENGRAVED && !prefersStill() && Number(ware.dataset.price?.slice(1)) >= 8) {
+        glanceAt(purse, 850);
+        art.querySelector('.mien')?.animate([
+          { translate: '0 0' }, { translate: '0 -3px' }, { translate: '0 6px' }, { translate: '0 0' },
+        ], { duration: 680, delay: 210, easing: 'ease-in-out' });
+      }
     }
     const traderEl = root.querySelector('.trader') as HTMLElement;
     traderEl.classList.remove('pleased');
@@ -2314,7 +2357,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     frame(start);
   }
 
-  function drop(source: HTMLElement, box: DOMRect) {
+  function drop(source: HTMLElement, box: DOMRect, kind: WareKind) {
     const layer = root.querySelector('#drops') as HTMLElement | null;
     if (!layer) return;
     const rect = source.getBoundingClientRect();
@@ -2327,6 +2370,35 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ghost.style.height = `${rect.height}px`;
     layer.appendChild(ghost);
     if (prefersStill()) { ghost.remove(); return; }
+    if (ENGRAVED) {
+      if (kind === 'engraving' || kind === 'service') {
+        ghost.animate([{ opacity: 1 }, { scale: '.86', opacity: 0 }], { duration: 280 }).onfinish = () => ghost.remove();
+        return;
+      }
+      const destination = kind === 'relic' || kind === 'bonus' ? 'case' : kind === 'mastery' ? 'ledger' : 'bag';
+      // The sale repaints the toolbar. Measure the new button after that paint.
+      requestAnimationFrame(() => {
+        const key = root.querySelector<HTMLElement>(`.den:not(.offstage) .den-tools [data-act="${destination}"]`);
+        if (!key || !key.offsetWidth || !ghost.isConnected || prefersStill()) { ghost.remove(); return; }
+        const end = key.getBoundingClientRect();
+        const x = end.left + end.width / 2 - (rect.left + rect.width / 2);
+        const y = end.top + end.height / 2 - (rect.top + rect.height / 2);
+        const flight = ghost.animate([
+          { transform: 'none', easing: 'ease-out' },
+          { transform: 'translateY(-14px) rotate(-5deg) scale(1.07)', offset: .23, easing: 'ease-in' },
+          { transform: `translate(${x*.64}px,${y*.64-30}px) rotate(9deg) scale(.54)`, offset: .72 },
+          { transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 0 },
+        ], { duration: 625, fill: 'both' });
+        flight.oncancel = () => ghost.remove();
+        flight.onfinish = () => {
+          ghost.remove();
+          if (key.isConnected && !prefersStill()) key.animate([
+            { scale: '1' }, { scale: '1.065', filter: 'brightness(1.38)' }, { scale: '1' },
+          ], { duration: 320, easing: 'ease-out' });
+        };
+      });
+      return;
+    }
     const fall = box.height - (rect.top - box.top) + 60;
     ghost.animate([
       { transform: 'translate(0, 0) rotate(0)', offset: 0 },
@@ -6052,7 +6124,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
   return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(facts.rarity) + shelfBookmark(facts.rarity) : ''}</span>
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(facts.rarity) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
         <span class="ware-label">
           <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
           <span class="ware-name">${facts.name}</span>

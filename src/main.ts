@@ -346,7 +346,8 @@ if (LOOK_NEW) document.documentElement.classList.add('look-new');
 if (ENGRAVED) installEngraving();
 
 const sound = createSounds(() => session.muted);
-const music = createMusic(() => session.muted);
+const music = createMusic(() => session.muted, Math.random,
+  () => themeShown(session.settings.workshop, earnedRooms, askedRoom));
 // The practitioner's settings apply before anything is drawn or heard.
 applyMotion(session.settings.still);
 setEffectsVolume(session.settings.effects);
@@ -866,7 +867,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.fiddles += 1;
     speak(voice.about(thing), 2800);
   },
-  wareArrival: (rank, index, voice) => sound.wareArrival(rank, index, voice),
+  wareArrival(rank, index, voice) {
+    if (rank === 'legendary') music.reveal();
+    sound.wareArrival(rank, index, voice);
+  },
+  brushWare: voice => sound.inspectWare(voice, true),
   inspectWare: voice => sound.inspectWare(voice),
   cue(kind) {
     if (kind === 'arrive') sound.bell();
@@ -2840,7 +2845,7 @@ function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
   if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
   view.snatch(kind, offer);
-  sound.buy();
+  sound.buy(ENGRAVED);
   paint();
   const game = session.game;
   const stone = kind === 'stock' ? game?.shop?.stock?.[offer]?.stone : null;

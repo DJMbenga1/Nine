@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -106,8 +107,10 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.line('M28.1 28.6 L28.4 27.5 M33.3 31.9 L34.2 31.1 M36 43.5 L37.1 43.8 M32.7 48.7 L33.5 49.6 M21.1 51.4 L20.8 52.5 M15.9 48.1 L15 48.9 M13.2 36.5 L12.1 36.2 M16.5 31.3 L15.7 30.4', 0.6),
       k.line('M22.2 29.7 L21.7 27.2 M34.9 37.6 L37.4 37.1 M14.3 42.4 L11.8 42.9 M26.9 50.3 L27.4 52.8', 1),
       k.fine(k.line('M22.8 46.2 A3.2 3.2 0 1 1 29.3 46.2 A3.2 3.2 0 1 1 22.8 46.2 Z M26 46.2 L25.7 48.8', 0.4)),
+      ENGRAVED ? '<g class="watch-hands">' : '',
       k.line('M24.6 40 L17.3 37.5 M24.6 40 L32.4 32.2', 0.9),
       k.inlay('M17.5 38 A1.2 1.2 0 1 1 19.9 38 A1.2 1.2 0 1 1 17.5 38 Z M29.9 33.6 A1 1 0 1 1 31.9 33.6 A1 1 0 1 1 29.9 33.6 Z', INK.bone, 0.6),
+      ENGRAVED ? '</g>' : '',
       `<circle cx="24.6" cy="40" r="1.1" fill="${INK.lacquer}"/>`,
       k.glint('M10.1 36.1 A15 15 0 0 1 18.3 26.4', 1.3),
       // The collar and lead.

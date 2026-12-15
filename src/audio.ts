@@ -660,7 +660,7 @@ export interface Sounds {
   acquire(rarity: Rarity): void;
   /** One short note per arrival on the Engraved stand. */
   wareArrival(rank: Rarity, index: number, voice?: WareVoice): void;
-  inspectWare(voice: WareVoice): void;
+  inspectWare(voice: WareVoice, brush?: boolean): void;
   /** A Workshop service done to a stone or a study learned. */
   service(kind: ServiceSound): void;
   mill(opts: MillSound): void;
@@ -682,7 +682,7 @@ export interface Sounds {
   /** A burin biting into a point of the board. */
   engrave(): void;
   /** Coins set down on the counter. */
-  buy(): void;
+  buy(engraved?: boolean): void;
   /** The small bell over the Workshop door. */
   bell(): void;
   /** A leaf of paper turned or unfolded. */
@@ -1227,8 +1227,8 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, n * 0.08, 190, 0.04);
       });
     },
-    inspectWare(voice) {
-      play(ctx => touchWare(ctx, voice, 0, .76));
+    inspectWare(voice, brush) {
+      play(ctx => touchWare(ctx, voice, 0, brush ? .21 : .76));
     },
     wareArrival(rank, index, voice) {
       play((ctx) => {
@@ -1271,6 +1271,11 @@ export function createSounds(muted: () => boolean): Sounds {
             // the chord clear until the reflection crosses the object.
             pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.062, bright: 0.26, t60: 1.2 });
             feedback(ctx, pitch(4, -2), 0.03, 0.042);
+            // Brass partials gather toward the pitch of the latch.
+            noise(ctx, .17, .42, .016, 'bandpass', 640, 2350, 8);
+            harmonic(ctx, 864, .24, .007, .31);
+            harmonic(ctx, 877, .34, .012, .23);
+            harmonic(ctx, 1760, .426, .017, .18);
             // Let the swell die back for a beat before the latch catches.
             thunk(ctx, 0.66, 670, 0.036);
             noise(ctx, 0.675, 0.054, 0.055, 'bandpass', 3200, 1450, 2);
@@ -1484,8 +1489,15 @@ export function createSounds(muted: () => boolean): Sounds {
         tine(ctx, 1568, 0.27, { gain: 0.02, decay: 0.35 });
       });
     },
-    buy() {
+    buy(engraved) {
       play((ctx) => {
+        if (engraved) {
+          // The seal hits the paper, then the piece meets its tray.
+          noise(ctx, .447, .078, .033, 'bandpass', 1450, 490);
+          thunk(ctx, .46, 142, .073);
+          thunk(ctx, .636, 328, .038);
+          harmonic(ctx, 880 * vary(.003), .655, .014, .36);
+        }
         // Two or three coins set down on wood: a dull knock, then small inharmonic clinks that settle.
         thunk(ctx, 0, 190, 0.05);
         const clinks = [[3520, 4870], [3150, 4410], [3790, 5230]];

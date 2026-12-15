@@ -18,6 +18,8 @@ describe('the engraved Workshop', () => {
   });
 
   it('keeps moving parts separately addressable in the Workshop', () => {
+    expect(relicObject('pocket-watch')).toContain('class="watch-hands"');
+    expect(relicObject('the-open-book')).toContain('class="book-leaf"');
     const pair = relicObject('twin-crown');
     for (const side of ['left', 'right']) expect(pair).toContain(`class="${side}-crown"`);
     expect(relicObject('perpetuity')).toContain('class="moves"');

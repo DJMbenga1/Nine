@@ -69,6 +69,31 @@ describe('the music', () => {
   const sounding = () => ctx.sources.filter((s) => !s.stopped).map((s) => s.started);
   const fetched = () => (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[0]);
 
+  it('starts each engraved room in sync and restores both layers after a reveal', async () => {
+    vi.resetModules();
+    vi.doMock('../src/edition', () => ({ ENGRAVED: true }));
+    try {
+      const engraved = await import('../src/music');
+      for (const room of ['lab', 'orrery', 'automaton', 'seance', 'grimoire'] as const) {
+        audio.context = ctx = new FakeContext();
+        const music = engraved.createMusic(() => false, steady, () => room);
+        music.scene('workshop');
+        await flush();
+        expect(fetched().slice(-2)).toEqual(['music/workshop-engraved.mp3', `music/workshop-${room}.mp3`]);
+        expect(sounding()).toHaveLength(2);
+        expect(sounding()[0]).toEqual(sounding()[1]);
+        music.reveal();
+        const envelopes = ctx.gains.filter(g => g.gain.targets.length);
+        expect(envelopes).toHaveLength(2);
+        for (const layer of envelopes) expect(layer.gain.targets.map(t => t.to)).toEqual([.49, 1]);
+        music.scene(null);
+      }
+    } finally {
+      vi.doUnmock('../src/edition');
+      vi.resetModules();
+    }
+  });
+
   it('knows where it is as it goes round its loop', () => {
     const track = { loopStart: 2, loopEnd: 12 };
     expect(positionAfter(track, 0, 5)).toBe(5);

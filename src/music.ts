@@ -1,4 +1,5 @@
 import { existingContext } from './audio';
+import type { WorkshopTheme } from './themes';
 import { ENGRAVED } from './edition';
 
 /**
@@ -169,7 +170,8 @@ interface Piece {
   stopper: number;
 }
 
-export function createMusic(muted: () => boolean, random: () => number = Math.random) {
+export function createMusic(muted: () => boolean, random: () => number = Math.random,
+  room: () => WorkshopTheme = () => 'lab') {
   /** The music volume chosen in Settings, 0 to 1. */
   let level = 1;
   let wanted: MusicScene | null = null;
@@ -429,7 +431,10 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     if (loading === wanted || failed === wanted) return;
     const scene = wanted;
     loading = scene;
-    void load(ctx, track).then((buffers) => {
+    // Share the same transport, including the resume offset and tail. If the
+    // optional answer fails to decode, the original accompaniment still plays.
+    const part = ENGRAVED && scene === 'workshop' ? 'music/workshop-' + room() + '.mp3' : null;
+    void Promise.all([load(ctx, track), part ? loadLayer(ctx, part).catch(() => null) : null]).then(([buffers, answer]) => {
       if (loading === scene) loading = null;
       if (!buffers && wanted === scene) failed = scene;
       if (!buffers || wanted !== scene || !audible() || current?.scene === scene) return;
@@ -439,7 +444,8 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       const now = ctx.currentTime;
       // Once the piece before has died away, a moment of silence; the first piece of all begins at once.
       const at = Math.max(now + 0.05 + track.delay, hush + track.gap);
-      current = begin(ctx, scene, track, buffers, from, at);
+      const arrangement = part && answer ? { ...track, layers: [...track.layers, ...whole(part)] } : track;
+      current = begin(ctx, scene, arrangement, answer ? [...buffers, answer] : buffers, from, at);
       keepTime();
     });
   }
@@ -471,6 +477,16 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
         p.track.layers.forEach((layer, i) => {
           if (layer.calm !== layer.tense) p.layers[i].gain.setTargetAtTime(mixOf(layer), now, DRIFT);
         });
+      }
+    },
+    // Keep this swell local to the Workshop. The scoring bus has its own envelope.
+    reveal() {
+      if (current?.scene !== 'workshop') return;
+      for (const layer of current.layers) {
+        const now = layer.context.currentTime;
+        layer.gain.cancelScheduledValues(now);
+        layer.gain.setTargetAtTime(.49, now, .14);
+        layer.gain.setTargetAtTime(1, now + 1.04, .44);
       }
     },
     /** Draw the music back under an action: 1 for not at all, less for further. */

@@ -35,11 +35,11 @@ export function dealPrint(rank: Rarity | null): string {
       <path fill="#fff9c4" d="M50 129L54 135L50 139L46 135Z M50 1L53 4L50 9L47 4Z"/>
     </g>
     ${gold ? `<g class="deal-sheen" fill="#fffbe0">
-      <path opacity=".18" d="M0 0H22L-34 140H-56Z"/>
+      <path opacity=".09" d="M6 0H22L-34 140H-50Z"/>
       <path opacity=".32" d="M12 0H22L-34 140H-44Z"/>
       <path opacity=".62" d="M19 0H22L-34 140H-37Z"/>
       <path opacity=".42" d="M27 0H31L-25 140H-29Z"/>
-      <path opacity=".14" d="M31 0H47L-9 140H-25Z"/>
+      <path opacity=".08" d="M31 0H39L-17 140H-25Z"/>
     </g>` : ''}
     </svg>`;
 }
@@ -72,7 +72,7 @@ export function gildedDoors(): string {
   </span>`;
 }
 
-export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rarity, index: number, voice: WareVoice) => void) {
+export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rarity, index: number, voice: WareVoice, card: HTMLElement) => void) {
   // Desktop Orrery bays orbit the dial in DOM order. Read their horizontal
   // positions without changing focus order or moving bonus stock ahead of them.
   if (cards[0]?.closest('.den[data-theme="orrery"]') && matchMedia('(min-width: 1061px)').matches) {
@@ -94,7 +94,7 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
     const start = (event: AnimationEvent) => {
       if (event.target !== card || event.animationName !== 'eg-deal') return;
       card.removeEventListener('animationstart', start);
-      if (card.isConnected && !card.closest('[inert],.offstage')) sound(rank, index, voice);
+      if (card.isConnected && !card.closest('[inert],.offstage')) sound(rank, index, voice, card);
     };
     card.addEventListener('animationstart', start);
     const finish = (event: AnimationEvent) => {

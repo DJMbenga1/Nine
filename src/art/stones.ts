@@ -1059,7 +1059,9 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
       ${marks.under}
       <g>${body.bezel}${body.enamel.replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
       <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round"/>
-      <g clip-path="url(#${clip})">${made.inside}</g>
+      <g clip-path="url(#${clip})">${made.inside}
+        <path class="facet-light" opacity="0" fill="#fff9df" d="M38 0h6L22 64h-3Z M48 0h1L27 64h-1Z"/>
+      </g>
       ${body.rule}
       <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round"/>
       ${wear}${marks.over}
