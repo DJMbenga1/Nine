@@ -177,7 +177,6 @@
       color: var(--print);
     }
     :root.edition-engraved .drawer-note.looking { color: var(--print); }
-    :root.edition-engraved #board-note .drawer-note.looking { font-style: italic; }
 
     /* ───────────── the keys ───────────── */
 

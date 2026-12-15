@@ -1094,6 +1094,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     press = null;
   });
 
+  // Let the pointer cross other cards on its way to Buy without changing the order.
+  let hoverPick = 0;
   root.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
@@ -1106,6 +1108,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (atDen) {
       noticeWare(event.target as HTMLElement);
+      if (ENGRAVED && !event.buttons) {
+        const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
+        if (card && !card.contains(event.relatedTarget as Node | null)) {
+          window.clearTimeout(hoverPick);
+          hoverPick = window.setTimeout(() => {
+            if (!atDen || !card.isConnected || !card.matches(':hover') || card.closest('[inert], .offstage, .picked, .sold')) return;
+            pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
+          }, 120);
+        }
+      }
       return;
     }
     const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
@@ -1771,7 +1783,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * Picks out a ware on the stand: its card is ringed and the panel beneath tells it in full, with the
    * key that buys it. Nothing else on the stand is drawn again.
    */
-  function pickWare(chosen: WarePick, focus = false) {
+  function pickWare(chosen: WarePick, source: 'click' | 'keyboard' | 'hover' = 'click') {
+    window.clearTimeout(hoverPick);
     if (!model?.shop) return;
     const host = root.querySelector('#den-wares') as HTMLElement | null;
     if (!host) return;
@@ -1792,14 +1805,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
               { id: 'paper-flex', duration: 360, easing: 'ease-out' });
           }
         }
-        hooks.inspectWare(voice, card.dataset.motionId as MotionId);
+        // Hover already played the lighter brush sound.
+        if (source !== 'hover') hooks.inspectWare(voice, card.dataset.motionId as MotionId);
       }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
     const detail = host.querySelector('#ware-detail');
     if (detail && changed) detail.outerHTML = detailFor(model, chosen);
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
-    if (focus) (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
+    if (source === 'hover') return;
+    if (source === 'keyboard') (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
     // On a narrow screen the panel is under the cards: it is brought up into view, clear of the counter.
     const panel = host.querySelector('#ware-detail') as HTMLElement | null;
     const till = host.querySelector('.till') as HTMLElement | null;
@@ -1848,7 +1863,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const choose = (card: HTMLElement | undefined) => {
       if (!card) return;
       event.preventDefault();
-      pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, true);
+      pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'keyboard');
     };
     if (/^[1-9]$/.test(event.key)) choose(cards[Number(event.key) - 1]);
     else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && (event.target as HTMLElement | null)?.closest?.('.ware-pick')) {
