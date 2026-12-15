@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { rarityBookmark, shelfBookmark } from '../src/art/engraved/finishes';
 import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
 import { stoneSvg } from '../src/art/stones';
@@ -22,6 +23,16 @@ describe('the engraved Workshop', () => {
     const art = stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'mirror', enhancements: ['ruby'], rarity: 'legendary' });
     for (const detail of ['data-engraved', 'innate-mirror', 'class="hallmark"', 'legend-rays']) {
       expect(art).toContain(detail);
+    }
+  });
+
+  it('gives every shelf mark the same bounds and leaves unranked and common wares plain', () => {
+    expect(shelfBookmark(null)).toBe('');
+    expect(shelfBookmark('common')).toBe('');
+    for (const rank of ['uncommon', 'rare', 'legendary'] as const) {
+      const mark = shelfBookmark(rank);
+      expect(mark).toContain('viewBox="0 0 14 18"');
+      expect(mark).toContain(rarityBookmark(rank));
     }
   });
 

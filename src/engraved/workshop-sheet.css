@@ -426,10 +426,10 @@
     :root.edition-engraved .den[data-theme="lab"] .wares .ware::before,
     :root.edition-engraved .den[data-theme="lab"] .wares .ware::after { content: none; }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked {
-      border-width: calc(1.2 * var(--pu));
+      /* Thicken the inner rule without moving the shelf or its label. */
       border-color: var(--rubric);
       background: #faf0d4;
-      box-shadow: 0 calc(1.1 * var(--pu)) var(--pigment-gold);
+      box-shadow: inset 0 0 0 calc(.5 * var(--pu)) var(--rubric), 0 calc(1.1 * var(--pu)) var(--pigment-gold);
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware:not(.picked):hover {
       background: var(--leaf);
@@ -452,7 +452,6 @@
       cursor: pointer;
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-pick:focus-visible { outline: calc(0.5 * var(--pu)) dashed var(--hand-ink); outline-offset: calc(1 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked .ware-pick { inset: calc(-0.5 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount {
       position: absolute;
       left: calc(3.65 * var(--pu));
@@ -467,7 +466,6 @@
       box-shadow: none;
       overflow: visible;
     }
-    :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked .ware-mount { left: calc(3.15 * var(--pu)); top: calc(3.15 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount::before,
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount::after { content: none; }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount .object {

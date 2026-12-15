@@ -54,6 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
+import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
@@ -6035,7 +6036,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
   return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span></span>
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? shelfBookmark(facts.rarity) : ''}</span>
         <span class="ware-label">
           <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
           <span class="ware-name">${facts.name}</span>

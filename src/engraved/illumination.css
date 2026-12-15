@@ -54,10 +54,22 @@
     box-shadow: inset 0 0 0 1px #e1a840, 0 0 0 1px #6b3119;
     color: #ffebac;
   }
+  :root.edition-engraved .ware-mount .object .rarity-bookmark { display: none; }
+  :root.edition-engraved .ware-mount > .shelf-bookmark {
+    position: absolute;
+    top: 4%;
+    left: 5%;
+    width: min(19%, 24px);
+    height: auto;
+    pointer-events: none;
+    overflow: visible;
+  }
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
-    /* Hang the tabs from the shelf, clear of the silhouette. */
-    :root.edition-engraved .den[data-theme="lab"] .wares .object svg:has(.rarity-bookmark) { overflow: visible; }
-    :root.edition-engraved .den[data-theme="lab"] .wares .rarity-bookmark { transform: translate(-1px,-18px); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .shelf-bookmark {
+      top: 0;
+      left: 5%;
+      width: 19%;
+    }
     :root.edition-engraved #app .den[data-theme="lab"] .wares .ware-kind .rarity {
       font-size: calc(4.75 * var(--pu));
       margin-left: .45em;
@@ -146,10 +158,8 @@
     :root.edition-engraved:not([data-motion="still"]) .cabinet .slot.chosen .board-plate .mill .groove {
       animation: eg-write .46s ease-out backwards;
     }
-    :root.edition-engraved:not([data-motion="still"]) .ware.picked .rarity-bookmark {
+    :root.edition-engraved:not([data-motion="still"]) .ware.picked .shelf-bookmark {
       animation: eg-unseal .42s ease-out;
-      transform-box: fill-box;
-      transform-origin: center top;
     }
   }
   @keyframes eg-wick {
@@ -160,7 +170,7 @@
   @keyframes eg-turn { to { transform: rotate(360deg); } }
   @keyframes eg-write { from { stroke-dasharray: 120; stroke-dashoffset: 120; } to { stroke-dasharray: 120; stroke-dashoffset: 0; } }
   @keyframes eg-ink { 0%,100% { stroke: var(--hand-ink); } 50% { stroke: var(--rubric); } }
-  @keyframes eg-unseal { from { scale: .86; opacity: .4; } }
+  @keyframes eg-unseal { from { opacity: .55; } }
 
   /* Leave clear pigment under the orbital lines and alternate uncut tent
      stripes with printed ones. The margins still carry the original cuts. */

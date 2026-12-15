@@ -56,12 +56,12 @@ export function pigmentBlocks(seed: number) {
 }
 
 // A small bookmark in the upper left of a 64-unit drawing. Keep it upright
-// when the object turns. Leaf, star and crown remain distinct without color.
+// when the object turns. Diamond, star and crown remain distinct without color.
 export function rarityBookmark(rarity: Rarity): string {
   if (rarity === 'common') return '';
   const cloth = { uncommon: '#21614e', rare: '#214880', legendary: '#942c22' }[rarity];
   const sign = {
-    uncommon: '<path d="M4 11Q2 5 11 3Q12 11 4 11Z" fill="#e3efc1"/><path d="M3 12L9 6" stroke="#174332" stroke-width=".85"/>',
+    uncommon: '<path d="M2 6.2L4.6 3.5H9.4L12 6.2L7 12.2Z" fill="#fff4cf"/><path d="M2.6 6.3H11.4M4.8 3.7L5.6 6.3L7 11.5L8.4 6.3L9.2 3.7M5.6 6.3L7 3.8L8.4 6.3" fill="none" stroke="#165240" stroke-width=".55"/>',
     rare: '<path d="M7 2.7L8.3 6L11.7 7.4L8.3 8.7L7 12.5L5.7 8.7L2.3 7.4L5.7 6Z" fill="#fff8dc"/><path d="M7 5L7 9.5" stroke="#91bee3" stroke-width=".7"/>',
     legendary: '<path d="M2 5L5 7L7 3L9 7L12 5L10.5 10H3.5Z" fill="#ffda68" stroke="#4a2311" stroke-width=".45"/><path d="M3.5 11H10.5" stroke="#ffe494" stroke-width="1.2"/>',
   }[rarity];
@@ -72,4 +72,11 @@ export function rarityBookmark(rarity: Rarity): string {
     ${sign}
     <path d="M.5 .5H13.5V2H.5Z" fill="${trim}" stroke="#342315" stroke-width=".65"/>
   </g>`;
+}
+
+// The shelf owns its bookmark so the cushion, tilt and glint of the ware
+// cannot move it. Other views keep the bookmark on the drawing itself.
+export function shelfBookmark(rarity: Rarity | null): string {
+  if (!rarity || rarity === 'common') return '';
+  return `<svg class="shelf-bookmark" data-engraved="" viewBox="0 0 14 18" aria-hidden="true">${rarityBookmark(rarity)}</svg>`;
 }
