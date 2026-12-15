@@ -20,3 +20,7 @@ sh scripts/music/make.sh
 ```
 
 Without `GAME=1` a piece writes a preview with a fade into `out/` (the table and the Omen write their game files and previews either way). Rendering needs Python 3 with mido, numpy, scipy and soundfile; FluidSynth with the FluidR3 General MIDI soundfont at `/usr/share/sounds/sf2/FluidR3_GM.sf2` (Debian and Ubuntu: `fluidsynth fluid-soundfont-gm`); and ffmpeg with libmp3lame.
+
+The Engraved Workshop adds a paired-string part to the painted room recording.
+Run `python3 engraved_workshop.py` with NumPy, SciPy and ffmpeg after copying the
+room into public/music. Both editions loop at 180 seconds with a seven-second tail.

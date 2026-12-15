@@ -1,4 +1,5 @@
 import { existingContext } from './audio';
+import { ENGRAVED } from './edition';
 
 /**
  * The music: a recorded piece for each place, in public/music, made by scripts/music. The study has a nocturne
@@ -88,7 +89,8 @@ export const TRACKS: Partial<Record<MusicScene, Track>> = {
   },
   // A room more than a piece, made 4 dB quieter than the others; it fades in and out as a room does.
   workshop: {
-    layers: whole('music/workshop.mp3'), loopStart: 0, loopEnd: 180, level: 1, resume: true,
+    layers: whole(ENGRAVED ? 'music/workshop-engraved.mp3' : 'music/workshop.mp3'),
+    loopStart: 0, loopEnd: 180, level: ENGRAVED ? 0.8 : 1, resume: true,
     leave: 2.5, gap: 0.5, rise: 3.5, delay: 0, rest: null,
   },
   defeat: {

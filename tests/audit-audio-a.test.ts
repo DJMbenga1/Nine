@@ -190,6 +190,23 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(pitch(0, -1)).toBeCloseTo(D5 / 2, 6);
   });
 
+  it('sounds both the material and the musical cue across Workshop restocks', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.inspectWare('silver');
+    const ctx = context();
+    expect(ctx.oscillators.length).toBeGreaterThan(0);
+    for (let visit = 0; visit < 4; visit++) {
+      ctx.finish();
+      ctx.sources = [];
+      sound.wareArrival('common', 0, 'silver');
+      sound.wareArrival('legendary', 1, 'lamp');
+      expect(ctx.sources.length).toBeGreaterThan(1);
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('lets the star fall, runs the comb upward and trills a step at the top of a strained mill', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);

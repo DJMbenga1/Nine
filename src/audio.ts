@@ -738,10 +738,15 @@ export interface Sounds {
   toy(kind: StudyToy, step?: number): void;
 }
 
+const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
+
 /** A short physical contact sound shared by landing and inspection. */
 function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number) {
+  // The same strike excites every partial, with a little variation in damping.
+  const tuning = vary(.003);
+  gain *= vary(.09);
   const ring = (hz: number, offset: number, strength: number, decay: number) =>
-    harmonic(ctx, hz, at + offset, strength * gain, decay);
+    harmonic(ctx, hz * tuning, at + offset, strength * gain, decay * vary(.06));
   switch (voice) {
     case 'silver':
       ring(1760, 0, .026, .47);
@@ -777,6 +782,9 @@ function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number
 export function createSounds(muted: () => boolean): Sounds {
   /** Whether a sound has already failed: said once in the console, not on every press. */
   let faulted = false;
+  // Alternate the direction of the little D-major figure between restocks.
+  const figures = [[0, 4, 2, 7, 4, 9], [4, 2, 0, 4, 7, 2], [-3, 0, 4, 2, 7, 4]];
+  let figure = -1;
   const play = (fn: (ctx: AudioContext) => void) => {
     if (muted()) return;
     // Sound is presentation only: a sound this browser cannot make is lost, never the action it goes with.
@@ -792,7 +800,6 @@ export function createSounds(muted: () => boolean): Sounds {
   let phrase = 0;
   /** The last few placements, so the same knock is never heard twice running. */
   let knock = 0;
-  const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
   /**
    * The stone's own voice over the knock of wood: each nature sounds like what it is made of. Rarer
    * stones sit heavier. Restrained: a plain stone is a plain knock.
@@ -1226,7 +1233,9 @@ export function createSounds(muted: () => boolean): Sounds {
     wareArrival(rank, index, voice) {
       play((ctx) => {
         if (voice) touchWare(ctx, voice, rank === 'legendary' ? .95 : rank === 'rare' ? .29 : .15, .86);
-        const step = [0, 2, 4, 7, 9, 11][index % 6];
+        if (index === 0 || figure < 0) figure = (figure + 1) % figures.length;
+        const line = figures[figure];
+        const step = line[index % line.length];
         // Keep contact times fixed. Vary the player's touch, not the beat.
         const touch = vary(0.075);
         const pan = Math.min(0.24, index * 0.16 - 0.24);

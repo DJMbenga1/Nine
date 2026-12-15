@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { TRACKS } from '../src/music';
 import { dealGap, dealPrint, gildedDoors } from '../src/art/engraved/deal';
 import { rarityBookmark, shelfBookmark } from '../src/art/engraved/finishes';
 import { egKeeper } from '../src/art/engraved/plates/workshop';
@@ -11,6 +12,11 @@ import { RELIC_IDS } from '../src/game/defs';
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
+  it('uses the string arrangement with the original room loop length', () => {
+    expect(TRACKS.workshop?.layers[0].src).toBe('music/workshop-engraved.mp3');
+    expect(TRACKS.workshop?.loopEnd).toBe(180);
+  });
+
   it('keeps moving parts separately addressable in the Workshop', () => {
     const pair = relicObject('twin-crown');
     for (const side of ['left', 'right']) expect(pair).toContain(`class="${side}-crown"`);
