@@ -21,7 +21,7 @@ describe('hand-colored devices in the Engraved edition', () => {
       astrolabe: [INK.lapis, ENAMEL.gold],
       carillon: [INK.verdigris, INK.oxblood],
       balance: [INK.lapis, INK.bone],
-      automaton: [INK.brass, ENAMEL.garnet],
+      automaton: [INK.brass, ENAMEL.garnet, INK.bone, INK.oxblood],
       prism: [ENAMEL.ruby, ENAMEL.jade, ENAMEL.sapphire],
       reckoner: [INK.umber, INK.vellum],
     };

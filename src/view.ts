@@ -1870,6 +1870,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const again = keySelector(had) ?? (host.inert ? null : heldFocus);
         if (!host.inert) heldFocus = null;
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
+        const restocked = visit === denVisit && restocks > denRestocks;
+        if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
+          const room = host.closest('.den');
+          if (room) restart(room, 'ink-stirred');
+        }
         if (justSold) {
           const [kind, offer] = justSold.split(':');
           host.querySelector(`.ware.sold[data-kind="${kind}"][data-offer="${offer}"]`)?.classList.add('just-sold');
@@ -1879,7 +1884,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // far below the cards, so the cards are brought back into view.
         let shown = false;
         const wares = host.querySelector('.wares') as HTMLElement | null;
-        const restocked = visit === denVisit && restocks > denRestocks;
         if (wares && restocked) {
           if (wares.getBoundingClientRect().top < 0) {
             wares.scrollIntoView({ block: 'start', behavior: prefersStill() ? 'auto' : 'smooth' });

@@ -190,7 +190,7 @@ function cutElement(el: Element, gi: number, scenery = false) {
     // Space background cuts about 1.68 times farther apart and reduce their
     // weight. Leave the outlines, lettering and the merchant at full strength.
     if (scenery && cut.kind === 'lines' && !cut.tint) {
-      apply(el, prop, { ...cut, tone: Math.max(0, cut.tone - 1) }, gi + 3);
+      apply(el, prop, { ...cut, tone: Math.floor(cut.tone * .38) }, gi + 3);
     } else apply(el, prop, cut, gi);
   }
 }

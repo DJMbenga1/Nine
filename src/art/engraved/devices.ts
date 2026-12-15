@@ -22,14 +22,16 @@ const shade = (box: [number, number, number, number], inside: (x: number, y: num
 function carillon(r: Rand): string {
   const cf = { x: 2, y: 2 };
   let out = firm([pt(cf.x, cf.y + 18), pt(cf.x, cf.y + 2), pt(cf.x + 26, cf.y + 2), pt(cf.x + 26, cf.y + 18)], 0.9, r);
-  out += lines(`M${cf.x - 2} ${cf.y + 18}h30M${cf.x} ${cf.y + 2}l13 -3l13 3`, 0.6, PRINT);
-  out += `<path d="M2 4L15 1L28 4Z" fill="${INK.verdigris}" stroke="${PRINT}" stroke-width=".5"/>
+  out += lines(`M${cf.x - 2} ${cf.y + 18}h30M${cf.x} ${cf.y + 2}h26`, 0.6, PRINT);
+  out += `<path d="M2 4V3h9Q15 -2 19 3H28V4Z" fill="${INK.verdigris}" stroke="${PRINT}" stroke-width=".5"/>
     <path d="M1.6 4h.8v16h-.8zm26 0h.8v16h-.8z" fill="${INK.umber}"/>
     <path d="M1 18h28v2H1z" fill="${INK.oxblood}" stroke="${PRINT}" stroke-width=".45"/>`;
+  out += lines('M1 3H29M1 18H29M1 20H29', .42, INK.brass);
+  out += `<ellipse cx="15" cy="3.5" rx="2.1" ry=".67" fill="${ENAMEL.gold}" stroke="${PRINT}" stroke-width=".36"/>`;
   for (let k = 0; k < 4; k++) {
     const bx = cf.x + 4.4 + k * 5.8;
-    const bh = 5 + (k % 2) * 1.6;
-    const bell = [pt(bx - 2.2, cf.y + 4 + bh), pt(bx - 1.6, cf.y + 5), pt(bx, cf.y + 4), pt(bx + 1.6, cf.y + 5), pt(bx + 2.2, cf.y + 4 + bh)];
+    const bh = 8 - k * 1.3;
+    const bell = [pt(bx - 2.2, cf.y + 4 + bh), pt(bx - 1.6, cf.y + 3 + bh), pt(bx - 1.25, cf.y + 5), pt(bx, cf.y + 4), pt(bx + 1.25, cf.y + 5), pt(bx + 1.6, cf.y + 3 + bh), pt(bx + 2.2, cf.y + 4 + bh)];
     out += `<g class="bell b${k}" style="transform-origin:${n2(bx)}px ${cf.y + 2}px">`
       + lines(`M${n2(bx)} ${cf.y + 2}v2`, 0.45, PRINT)
       + `<path d="${poly(bell, true)}" fill="${ENAMEL.gold}"/>`
@@ -58,6 +60,10 @@ function astrolabe(r: Rand): string {
     ticks += `M${n2(c.x + Math.cos(a) * R)} ${n2(c.y + Math.sin(a) * R)}L${n2(c.x + Math.cos(a) * (R - l))} ${n2(c.y + Math.sin(a) * (R - l))}`;
   }
   out += lines(ticks, 0.28, PRINT);
+  out += lines('M7 9.4Q10 2 18 4.6', .34, ENAMEL.light);
+  for (const [x, y] of [[6.9, 9.4], [23.1, 9.4], [15, 21]]) {
+    out += `<path d="M${x} ${y - .92}l.72 .92-.72 .92-.72-.92Z" fill="${INK.gilt}" stroke="${PRINT}" stroke-width=".3"/>`;
+  }
   // The throne and shackle it hangs by.
   out += `<path d="M${c.x - 2} ${n2(c.y - R + 0.4)}q2 -2.6 4 0z" fill="${INK.brass}" stroke="${PRINT}" stroke-width="0.45"/>`;
   out += lines(poly(arcPts(c.x, c.y - R - 1.9, 1.1, 1.1, 0, 360, 14), true), 0.45, PRINT);
@@ -87,7 +93,10 @@ function balance(r: Rand): string {
   out += firm([pt(15, 17.6), pt(15, top.y + 0.6)], 1, r);
   out += `<path d="M${top.x - 1.1} ${top.y + 1.4}L${top.x} ${top.y - 1.6}L${top.x + 1.1} ${top.y + 1.4}z" fill="${PRINT}"/>`;
   out += lines('M15 7V17.5M12.3 18.5H17.7', .48, ENAMEL.gold);
+  out += `<path d="M5 20Q8 19.5 10 17H20Q22 19.5 25 20H21L18 18.6H12L9 20Z" fill="${INK.brass}" stroke="${PRINT}" stroke-width=".4"/>
+    <path d="M14 17L15 6L16 17Z" fill="${INK.gilt}" stroke="${PRINT}" stroke-width=".36"/>`;
   let beam = firm([pt(3.4, top.y), pt(26.6, top.y)], 0.8, r);
+  beam += `<path d="M3.4 5.2L15 3.5L26.6 5.2L15 6.6Z" fill="${INK.brass}" stroke="${PRINT}" stroke-width=".42"/>`;
   beam += lines('M3.6 5.2H26.4', .4, INK.brass);
   beam += `<circle cx="${top.x}" cy="${top.y}" r="0.8" fill="${ENAMEL.sapphire}" stroke="${PRINT}" stroke-width="0.4"/>`;
   for (const x of [4.4, 25.6]) {
@@ -95,7 +104,11 @@ function balance(r: Rand): string {
     const pan = [...arcPts(x, panY, 3.6, 1.8, 0, 180, 10)];
     beam += `<g class="pan" style="transform-origin:${x}px ${top.y}px">`
       + lines(`M${x} ${top.y}L${n2(x - 3.4)} ${panY}M${x} ${top.y}L${n2(x + 3.4)} ${panY}`, 0.3, PRINT)
-      + `<ellipse cx="${x}" cy="13.65" rx="1.35" ry="1.15" fill="${x < 15 ? INK.bone : INK.lapis}" stroke="${PRINT}" stroke-width=".38"/>`
+      + (x < 15
+        ? `<circle cx="4.4" cy="10.5" r=".72" fill="${INK.gilt}" stroke="${PRINT}" stroke-width=".4"/>
+           <path d="M2.7 14L3.2 11H5.6L6.1 14Z" fill="${INK.umber}" stroke="${PRINT}" stroke-width=".4"/>`
+        : `<path d="M25.6 14C22.4 13 26.4 11 25.3 9Q29 12 25.6 14Z" fill="${INK.bone}" stroke="${PRINT}" stroke-width=".35"/>
+           <ellipse cx="25.6" cy="13.4" rx=".63" ry=".7" fill="${INK.lapis}"/>`)
       + `<path d="${poly(pan, true)}" fill="${ENAMEL.gold}"/>`
       + toneLines([x - 3.6, panY, 7.2, 2], 90, 0.5, (px, py) => (inPoly(pan)(px, py) && px > x - 0.6 ? 0.5 : 0), { r: sub(r) })
       + lines(poly([...pan, pan[0]]), 0.45, PRINT) + `</g>`;
@@ -104,15 +117,26 @@ function balance(r: Rand): string {
   return out;
 }
 
-/** The automaton: a small cabinet with a gear seen through its door and a key wound on its top. */
+/** A brass oracle in profile. The gear turns in the temple, behind the ear and quill. */
 function automaton(r: Rand): string {
-  const box = [pt(6, 6), pt(24, 6), pt(24, 20), pt(6, 20)];
-  let out = lines(`M3 20.4h24`, 0.6, PRINT);
-  out += `<path d="${poly(box, true)}" fill="${INK.brass}"/>` + shade([6, 6, 18, 14], (x, y) => inPoly(box)(x, y) && !inEllipse(15, 13, 5.2, 5.2)(x, y), 12, 24, r);
-  out += firm([...box, box[0]], 0.8, r) + lines(`M5 6h20M7.4 18.6h15.2`, 0.45, PRINT);
-  out += `<path d="M6.6 17.8H23.4V19.6H6.6Z" fill="${INK.oxblood}"/>`;
-  out += lines('M7 6.9H23M7.1 7V17M7 18.5H23', .47, ENAMEL.gold);
-  out += `<circle cx="15" cy="13" r="5.2" fill="${ENAMEL.garnet}"/>` + lines(poly(arcPts(15, 13, 5.2, 5.2, 0, 360, 32), true), 0.5, PRINT);
+  const dome = [pt(6.4, 9), pt(8, 5), pt(13, 3), pt(19, 4), pt(21, 9), pt(19, 14), pt(12, 16)];
+  let out = `<g stroke="${PRINT}" stroke-width=".48">
+    <path fill="${INK.umber}" d="M5 21v-1.6h20V21Z"/>
+    <path fill="${INK.brass}" d="M7 19.4v-1.3h3l2-1.6h6l2 1.6h3v1.3Z"/>
+    <path fill="${INK.oxblood}" d="M11 16.6v-4h8v4Z"/>
+    <path fill="${INK.brass}" d="M7 8.5C7 1 20.5 1 20.5 8.5L19 14l-9 2-3-2 .3-2H5L7 9Z"/>
+    <path fill="${ENAMEL.gold}" d="M7.1 8.6Q8 2 16 3.4Q10 4.2 10 8Z" stroke="none"/>
+    <path fill="${INK.bone}" d="M7.2 9Q9 7.8 11.2 9Q9.1 11.5 7.2 9Z"/>
+    <circle cx="8.5" cy="9.4" r=".53" fill="${PRINT}"/>
+    <path fill="${INK.gilt}" d="M7.2 12.3l6-1.5 2.5 2-7 4.7-1.5-1.4Z"/>
+    <path d="M7.2 13.5l4-1M8.5 14.5l.2 1.9m1-2.5.3 1.8m1-2.6.3 1.8m1-2.5.4 1.6" fill="none"/>
+    <path fill="${INK.bone}" d="M19 12Q19 6 26 1L24 6l-1.7 1.2 1.1.1Q22 11 19 12Z"/>
+    <path d="M17 15l7-11" fill="none"/>
+    <circle cx="17.5" cy="11.2" r="1.6" fill="${ENAMEL.gold}"/>
+    <circle cx="17.5" cy="11.2" r=".57" fill="${INK.oxblood}"/>
+    </g>`;
+  out += shade([16, 4, 4, 6], inPoly(dome), 16, 20, r, 56, .62);
+  out += `<g transform="translate(5.55 -1.1) scale(.63)"><circle cx="15" cy="13" r="5.2" fill="${ENAMEL.garnet}" stroke="${PRINT}" stroke-width=".8"/>`;
   // The gear: twelve teeth on a pierced wheel.
   const c = pt(15, 13);
   const teeth: Pt[] = [];
@@ -130,32 +154,35 @@ function automaton(r: Rand): string {
   }
   gear += `<circle cx="${c.x}" cy="${c.y}" r="0.8" fill="${ENAMEL.ruby}" stroke="${PRINT}" stroke-width=".3"/>`;
   out += `<g class="gear" style="transform-origin:${c.x}px ${c.y}px">${gear}</g>`;
-  // The key, its bow two loops on a stem.
-  out += `<g class="wind-key" style="transform-origin:15px 3px">`
-    + lines(`M15 6V3.4`, 0.6, PRINT)
-    + `<path d="M15 3.2C12.4 0.6 10.6 2.6 12 3.6C13 4.3 14.2 3.6 15 3.2C15.8 3.6 17 4.3 18 3.6C19.4 2.6 17.6 0.6 15 3.2Z" fill="${ENAMEL.gold}" stroke="${PRINT}" stroke-width="0.45"/></g>`;
+  out += `</g><g class="wind-key" style="transform-origin:14px 1.6px" stroke="${PRINT}" stroke-width=".42">
+    <path d="M14 3V1.4M11 1.4h6" fill="none"/>
+    <circle cx="11" cy="1.4" r=".8" fill="${INK.brass}"/><circle cx="17" cy="1.4" r=".8" fill="${ENAMEL.gold}"/></g>`;
   return out;
 }
 
 /** The prism: a glass on a small stand, a ray let in at its left and three let out at its right. */
 function prism(r: Rand): string {
-  const g = [pt(7, 17.6), pt(12, 6), pt(17, 17.6)];
-  let out = lines(`M2 20.4h26M8.6 17.6l-0.8 2.8M15.4 17.6l0.8 2.8`, 0.6, PRINT);
-  out += lines(`M0.6 13.4L9.4 11.6`, 0.6, PRINT);
-  out += `<path d="M7.2 20L8 17.6H16L16.8 20Z" stroke="${PRINT}" stroke-width=".4" fill="${INK.brass}"/>`;
+  const g = [pt(2, 13), pt(8, 1.5), pt(14, 13)];
+  let out = `<g stroke="${PRINT}" stroke-width=".45">
+    <path d="M1 18H29V20H1Z" fill="${INK.umber}"/>
+    <path d="M2 13H14V14H9V16L12 18H4L7 16V14H2Z" fill="${ENAMEL.gold}"/>
+    <path d="M5 16H11M5 15H11" stroke="${INK.brass}" stroke-width=".7"/>
+    </g>`;
+  out += lines('M0 9L8 6', .6, PRINT);
   const colors = [ENAMEL.ruby, ENAMEL.jade, ENAMEL.sapphire];
   for (let n = 0; n < 3; n++) {
-    const y0 = 9.6 + n * 1.2;
-    const y1 = 6.4 + n * 4.4;
-    const wedge = [pt(14.6, y0), pt(29.4, y1), pt(29.4, y1 + 2.8), pt(14.6, y0 + 1)];
-    out += `<g class="ray r${n + 1}"><path d="${poly(wedge, true)}" fill="${colors[n]}" fill-opacity="0.92"/>`
-      + toneLines([14.6, 6, 15, 14], [90, 0, 45][n], 0.6, (x, y) => (inPoly(wedge)(x, y) ? 0.35 : 0), { r: sub(r) })
-      + lines(poly([...wedge, wedge[0]]), 0.3, PRINT) + `</g>`;
+    const y = 5 + n * 1.6;
+    const x = 26 - n * 4;
+    const wedge = [pt(9, y), pt(x + 1.6, 18.5), pt(x - 1.6, 18.5), pt(9, y + 1.4)];
+    out += `<g class="ray r${n + 1}"><path d="${poly(wedge, true)}" fill="${colors[n]}"/>`
+      + toneLines([9, 5, 19, 14], [90, 0, 45][n], .65, (x, y) => inPoly(wedge)(x, y) ? .26 : 0, { r: sub(r) })
+      + lines(poly([...wedge, wedge[0]]), .3, PRINT)
+      + `<path d="M${x - 1.6} 18.5q2 -.7 3.2 0l-1 .7v1.6q-.6 1.3-1.1 0v-1.7Z" fill="${colors[n]}" stroke="${PRINT}" stroke-width=".25"/></g>`;
   }
-  out += `<path d="${poly(g, true)}" fill="${ENAMEL.sky}"/>` + shade([7, 6, 10, 11.6], inPoly(g), 11, 17, r);
-  out += `<path d="M12 6L17 17.6H12.6Z" fill="${INK.lapis}" opacity=".75"/>`;
-  out += lines('M11.5 10.1L9.1 16M11.3 13.5L10.4 16', .47, ENAMEL.light);
-  out += firm([...g, g[0]], 0.8, r) + lines(`M12 6L12.6 17.6`, 0.3, PRINT);
+  out += `<path d="${poly(g, true)}" fill="${ENAMEL.sky}"/>` + shade([2, 1.5, 12, 11.5], inPoly(g), 7, 14, r);
+  out += `<path d="M8 1.5L14 13H8.6Z" fill="${INK.lapis}" opacity=".75"/>`;
+  out += lines('M7.4 5.2L4.5 11M7.2 8L6 11', .47, ENAMEL.light);
+  out += firm([...g, g[0]], .7, r) + lines('M8 1.5L8.6 13', .3, PRINT);
   return out;
 }
 
@@ -165,6 +192,12 @@ function reckoner(r: Rand): string {
   const frame = [pt(3, 3), pt(27, 3), pt(27, 19), pt(3, 19)];
   out += `<path d="M3 3H27V19H3Z" fill="${ENAMEL.rim}"/><path d="M4.4 4.4H25.6V17.6H4.4Z" fill="${INK.umber}"/>
     <path d="M3 6V3H6M24 3H27V6M3 16V19H6M24 19H27V16" fill="none" stroke="${ENAMEL.gold}" stroke-width="2"/>`;
+  out += `<path d="M9 3Q15 -2 21 3Z" fill="${INK.umber}" stroke="${PRINT}" stroke-width=".4"/>
+    <circle cx="15" cy="1.95" r=".84" fill="${INK.oxblood}" stroke="${INK.gilt}" stroke-width=".3"/>`;
+  for (const x of [3.8, 26.2]) {
+    out += `<path d="M${x} .5l.85 2.5h-1.7Z" fill="${INK.gilt}" stroke="${PRINT}" stroke-width=".4"/>
+      <circle cx="${x}" cy="19.9" r="1.1" fill="${INK.brass}" stroke="${PRINT}" stroke-width=".4"/>`;
+  }
   out += firm([...frame, frame[0]], 0.9, r) + lines(`M4.4 4.4h21.2v13.2h-21.2z`, 0.35, PRINT);
   for (let row = 0; row < 4; row++) {
     const y = 6.4 + row * 3.4;

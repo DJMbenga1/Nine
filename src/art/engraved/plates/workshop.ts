@@ -169,7 +169,7 @@ function draw(): Drawn {
   // ── The shop: a dim room of shelves, a crocodile under the ceiling, two lamps.
   const lamps = [pt(36, 166), pt(160, 166)];
   const dim = (x: number, y: number) => Math.min(...lamps.map((l) => Math.hypot(x - l.x, (y - l.y) * 1.1)));
-  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 2.25, (x, y) => .75 * smooth(16, 84, dim(x, y)), { r: sub(r), max: 1, wave: .22 });
+  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 2.65, (x, y) => .68 * smooth(26, 94, dim(x, y)), { r: sub(r), max: .78, wave: .22 });
   // Cross the deep shelf shadows only. Leave uncut paper around each lamp.
   for (const y of [74, 136, 194]) {
     pic += toneLines([SP.x, y, SP.w, 10], 38, 2.6, (x, v) =>
@@ -231,7 +231,7 @@ function draw(): Drawn {
       <circle cx="66" cy="253" r="2.4" fill="none"/>
       <circle cx="66" cy="262" r="8" fill="${gilt}"/>
       <circle cx="66" cy="262" r="6.3" fill="${LEAF}"/>
-      <path d="M62 266L65 261L70 257L67 263Z" fill="${vermilion}" stroke-width=".5"/>
+      <path class="pocket-hand" d="M62 266L65 261L70 257L67 263Z" fill="${vermilion}" stroke-width=".5"/>
       <path d="M66 256v2M66 266v2M60 262h2M70 262h2"/>
       <path d="M57 265Q54 260 58 258Q62 257 61 261L60 265M71 265q6-2 5 2l-3 1q4 1 0 3l-6 1" fill="${MARK}"/>
     </g>`;
