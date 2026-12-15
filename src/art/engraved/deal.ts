@@ -43,6 +43,34 @@ export function dealPrint(rank: Rarity | null): string {
     </svg>`;
 }
 
+// Two leaves of a miniature altarpiece. Each carries half of the eye so
+// the seam actually breaks when the hinges turn. No shared SVG ids.
+export function gildedDoors(): string {
+  const rays = Array.from({ length: 23 }, (_, i) =>
+    `M50 70L${(50 - Math.sin(Math.PI * (i + .5) / 23) * (i % 2 ? 33 : 41)).toFixed(2)} ${(70 - Math.cos(Math.PI * (i + .5) / 23) * (i % 2 ? 33 : 41)).toFixed(2)}`
+  ).join('');
+  const corner = `<path fill="#76251c" stroke="#e0a24b" d="M4 38V4H36Q34 12 24 12Q24 22 13 22Q13 32 4 38Z"/>
+    <path d="M7 28Q7 17 18 17Q14 9 28 7M7 7L13 13M44 7Q31 24 16 28" stroke="#ffda84" fill="none"/>
+    <path d="M19 35L20 30L21 35L25 36L21 37L20 42L19 37L15 36Z M33 21L35 25L33 28L31 25Z" fill="#ffdf96"/>`;
+  const panel = `<path fill="#202239" stroke="#391911" stroke-width="2" d="M0 0H50V140H0Z"/>
+    <path d="M49 138H2V2H49Z M45 132H8V8H45Z" stroke="#d8a54c" fill="none"/>
+    ${corner}<g transform="translate(0 140) scale(1 -1)">${corner}</g>
+    <path d="${rays}" fill="none" stroke="#efbe66" stroke-width=".78"/>
+    <path fill="#b94521" stroke="#321813" d="M50 39L42 46L32 46L29 56L20 61L24 70L20 79L29 84L32 94L42 94L50 101Z"/>
+    <path fill="#f5bd56" stroke="#ffe4a3" d="M50 44L39 51L31 53L30 62L25 70L30 78L31 87L39 89L50 96Z"/>
+    <path fill="#802618" stroke="#572210" d="M50 49A21 21 0 0 0 50 91Z"/>
+    <g class="lid"><path d="M50 59Q40 59 30 70Q41 81 50 81Z" fill="#fff3c7" stroke="#261c1a" stroke-width="1.5"/>
+      <path d="M50 60A10 10 0 0 0 50 80Z" fill="#efa834" stroke="#241a17"/>
+      <path d="M50 63A5 7 0 0 0 50 77Z" fill="#191526"/>
+      <path d="M46 64L48 67L46 69L44 67Z" fill="white"/></g>
+    <path d="M49 0V140" stroke="#563214" stroke-width=".8"/>
+    <path d="M0 40H8L11 43L8 46H0M0 94H8L11 97L8 100H0" fill="#d89b43" stroke="#502418"/>`;
+  return `<span class="deal-doors" aria-hidden="true">
+    <svg data-engraved="" viewBox="0 0 50 140" preserveAspectRatio="none">${panel}</svg>
+    <svg data-engraved="" viewBox="0 0 50 140" preserveAspectRatio="none"><g transform="translate(50 0) scale(-1 1)">${panel}</g></svg>
+  </span>`;
+}
+
 export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rarity, index: number) => void) {
   // Desktop Orrery bays orbit the dial in DOM order. Read their horizontal
   // positions without changing focus order or moving bonus stock ahead of them.
@@ -54,6 +82,7 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
   cards.forEach((card, index) => {
     const rank = (card.dataset.rarity ?? 'common') as Rarity;
     card.style.setProperty('--deal-delay', delay + 'ms');
+    if (rank === 'legendary') card.querySelector('.ware-mount')?.insertAdjacentHTML('beforeend', gildedDoors());
     card.classList.add('dealing');
     const start = (event: AnimationEvent) => {
       if (event.target !== card || event.animationName !== 'eg-deal') return;
@@ -62,10 +91,11 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
     };
     card.addEventListener('animationstart', start);
     const finish = (event: AnimationEvent) => {
-      if (event.animationName !== 'eg-land') return;
+      if (!(event.target instanceof Element) || !event.target.classList.contains('object')) return;
       card.removeEventListener('animationend', finish);
       card.removeEventListener('animationcancel', finish);
       card.removeEventListener('animationstart', start);
+      card.querySelector('.deal-doors')?.remove();
       card.classList.remove('dealing');
       card.style.removeProperty('--deal-delay');
     };

@@ -294,29 +294,65 @@
   pointer-events: none;
 }
 :root.edition-engraved .deal-sheen { opacity: 0; }
+:root.edition-engraved .deal-doors { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
-    --lift: 1.06;
+    --arrival: eg-land;
     --landing: 610ms;
     --windup: 0ms;
-    --tilt: 2deg;
+    --tilt: -5deg;
     animation: eg-deal 460ms var(--deal-delay) ease-out backwards;
   }
-  :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: -2.5deg; }
-  :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --lift: 1.09; }
-  :root.edition-engraved .ware.dealing[data-rarity="rare"] { --lift: 1.12; --landing: 980ms; }
+  :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: 4deg; }
+  :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --arrival: eg-rock; }
+  :root.edition-engraved .ware.dealing[data-rarity="rare"] { --arrival: eg-ink; --landing: 980ms; }
   :root.edition-engraved .ware.dealing[data-rarity="legendary"] {
-    --lift: 1.14;
+    --arrival: eg-lift;
     --landing: 1190ms;
     --windup: 500ms;
   }
-  /* Let the gold rule close before lifting the piece and uncovering its name. */
+  :root.edition-engraved .ware.dealing .deal-doors {
+    display: block;
+    position: absolute;
+    inset: 2.5% 3.5%;
+    overflow: hidden;
+    pointer-events: none;
+    perspective: 420px;
+    perspective-origin: 50% 46%;
+  }
+  :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 50.2%;
+    height: 100%;
+    overflow: hidden;
+    transform-origin: left center;
+    --open: -91deg;
+    animation: eg-hinge 490ms calc(var(--deal-delay) + 460ms) both;
+  }
+  :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg:last-child {
+    left: auto;
+    right: 0;
+    transform-origin: right center;
+    --open: 91deg;
+    animation-delay: calc(var(--deal-delay) + 523ms);
+  }
+  :root.edition-engraved .ware.dealing .deal-doors .lid {
+    transform-origin: 50px 70px;
+    animation: eg-wake 470ms var(--deal-delay) both;
+  }
+  :root.edition-engraved .ware.dealing .shelf-bookmark {
+    transform-origin: 50% 0;
+    animation: eg-ribbon 500ms calc(var(--deal-delay) + 75ms) backwards;
+  }
+  /* Uncover the inscription as the leaves swing out of the way. */
   :root.edition-engraved .ware.dealing[data-rarity="legendary"] :is(.ware-label, .shelf-bookmark) {
     animation: eg-unveil 350ms calc(var(--deal-delay) + var(--windup)) ease-out backwards;
   }
   :root.edition-engraved .ware.dealing .object {
-    animation: eg-land var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
+    animation: var(--arrival) var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
   }
   :root.edition-engraved .ware.dealing .deal-rule {
     stroke-dasharray: 1;
@@ -330,20 +366,54 @@
     animation: eg-sheen 900ms calc(var(--deal-delay) + var(--windup) + 170ms) ease-in-out;
   }
   @keyframes eg-deal {
-    0% { opacity: 0; scale: .8; translate: 0 10%; pointer-events: none; }
-    46% { opacity: 1; scale: 1.015; translate: 0 -1%; }
-    100% { scale: 1; translate: 0 0; }
+    0% { opacity: 0; translate: -3% 4%; rotate: var(--tilt); pointer-events: none; }
+    34% { opacity: 1; translate: 0 -.6%; rotate: calc(var(--tilt) * -.16); }
+    100% { translate: 0 0; rotate: 0deg; }
   }
   @keyframes eg-unveil {
     from { opacity: 0; }
     to { opacity: 1; }
   }
   @keyframes eg-land {
-    0% { opacity: 0; transform: translateY(9%) scale(.68) rotate(var(--tilt)); }
-    13% { opacity: 1; }
-    30% { transform: translateY(-3%) scale(var(--lift)) rotate(calc(-.7 * var(--tilt))); filter: saturate(1.23) brightness(1.07); }
-    54% { transform: translateY(.5%) scale(.985); }
-    84%, 100% { transform: none; }
+    0% { transform: translate(-16%, -10%) rotate(-14deg); animation-timing-function: ease-in; }
+    25% { transform: translate(2%, 1%) rotate(2deg); }
+    45% { transform: translateX(.5%) rotate(-.7deg); }
+    72%, 100% { transform: none; }
+  }
+  @keyframes eg-rock {
+    0% { transform: translate(9%, -15%) rotate(19deg); animation-timing-function: ease-in; }
+    25% { transform: translate(-3%, 1%) rotate(-8deg); }
+    48% { transform: translate(1%, -1%) rotate(4deg); }
+    72% { transform: rotate(-1.6deg); }
+    100% { transform: none; }
+  }
+  @keyframes eg-ink {
+    0% { clip-path: polygon(0 110%, 25% 113%, 48% 104%, 77% 112%, 100% 100%, 100% 110%, 0 110%); }
+    34% { clip-path: polygon(0 19%, 26% 24%, 44% 13%, 76% 27%, 100% 38%, 100% 110%, 0 110%); filter: saturate(1.5); }
+    57%, 100% { clip-path: polygon(0 -10%, 25% -10%, 48% -10%, 77% -10%, 100% -10%, 100% 110%, 0 110%); }
+  }
+  @keyframes eg-ribbon {
+    0% { transform: translateY(-22%) rotate(13deg); opacity: 0; }
+    26% { transform: rotate(-9deg); opacity: 1; }
+    55% { transform: rotate(4deg); }
+    80% { transform: rotate(-1deg); }
+    100% { transform: none; }
+  }
+  @keyframes eg-wake {
+    0%, 23% { transform: scaleY(.04); }
+    54% { transform: scaleY(1.06); }
+    86%, 100% { transform: scaleY(1); }
+  }
+  @keyframes eg-hinge {
+    0% { transform: rotateY(0); }
+    19% { transform: rotateY(calc(var(--open) * .095)); animation-timing-function: cubic-bezier(.42,0,.18,1); }
+    85% { transform: rotateY(calc(var(--open) * .955)); filter: brightness(.62); opacity: 1; }
+    100% { transform: rotateY(var(--open)); opacity: 0; }
+  }
+  @keyframes eg-lift {
+    0% { transform: translateY(7%) scale(.88); filter: brightness(.65); }
+    34% { transform: translateY(-3%) scale(1.09); filter: brightness(1.12) saturate(1.25); }
+    76%, 100% { transform: none; }
   }
   @keyframes eg-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes eg-inlay { from { opacity: 0; } to { opacity: 1; } }

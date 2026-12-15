@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dealGap, dealPrint } from '../src/art/engraved/deal';
+import { dealGap, dealPrint, gildedDoors } from '../src/art/engraved/deal';
 import { rarityBookmark, shelfBookmark } from '../src/art/engraved/finishes';
 import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
@@ -11,6 +11,13 @@ import { RELIC_IDS } from '../src/game/defs';
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
+  it('splits the temporary Legendary cover into two independently hinged leaves', () => {
+    const doors = gildedDoors();
+    expect(doors.match(/<svg /g)).toHaveLength(2);
+    expect(doors).toContain('aria-hidden="true"');
+    expect(doors).not.toMatch(/NaN|undefined| id=/);
+  });
+
   it('leaves room for each illuminated margin before the next arrival', () => {
     expect(dealGap('common')).toBeGreaterThanOrEqual(400);
     expect(dealGap('rare')).toBeGreaterThan(dealGap('uncommon'));

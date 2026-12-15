@@ -1195,6 +1195,9 @@ export function createSounds(muted: () => boolean): Sounds {
           pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.06, bright: 0.27, t60: 1.35 });
           pluckString(ctx, pitch(4, -1), 0.24, { gain: 0.04, bright: 0.45, t60: 0.95 });
           harmonic(ctx, pitch(7), 0.37, 0.014, 0.45);
+          // Latch, then the soft scrape of the two leaves opening.
+          thunk(ctx, 0.49, 710, 0.026);
+          noise(ctx, 0.53, 0.27, 0.029, 'bandpass', 720, 2450, 1.8);
         }
         thunk(ctx, at, (gold ? 175 : 285 + index * 18) * vary(0.02), 0.037 * touch);
         pluckString(ctx, pitch(step, -1), at + 0.012, {
