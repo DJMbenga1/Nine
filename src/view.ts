@@ -54,6 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
+import { handleWare, wareVoice, type WareVoice } from './art/engraved/handling';
 import { dealPrint, dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
@@ -430,7 +431,8 @@ export interface Hooks {
   toy(kind: StudyToy, step?: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
-  wareArrival(rank: Rarity, index: number): void;
+  wareArrival(rank: Rarity, index: number, voice: WareVoice): void;
+  inspectWare(voice: WareVoice): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -1756,6 +1758,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.ware').forEach((card) => {
       const on = card.dataset.kind === chosen.kind && Number(card.dataset.offer) === chosen.offer;
       card.classList.toggle('picked', on);
+      if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
+        const voice = wareVoice(card);
+        if (!prefersStill()) handleWare(card, voice);
+        hooks.inspectWare(voice);
+      }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
     const detail = host.querySelector('#ware-detail');

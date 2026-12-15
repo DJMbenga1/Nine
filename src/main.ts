@@ -866,7 +866,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.fiddles += 1;
     speak(voice.about(thing), 2800);
   },
-  wareArrival: (rank, index) => sound.wareArrival(rank, index),
+  wareArrival: (rank, index, voice) => sound.wareArrival(rank, index, voice),
+  inspectWare: voice => sound.inspectWare(voice),
   cue(kind) {
     if (kind === 'arrive') sound.bell();
     else if (kind === 'measure') sound.ratchet();

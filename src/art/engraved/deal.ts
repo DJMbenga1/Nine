@@ -1,3 +1,4 @@
+import { handleWare, wareVoice, type WareVoice } from './handling';
 import type { Rarity } from '../../game/types';
 
 // Extra breathing room after a find, before the next piece lands.
@@ -71,7 +72,7 @@ export function gildedDoors(): string {
   </span>`;
 }
 
-export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rarity, index: number) => void) {
+export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rarity, index: number, voice: WareVoice) => void) {
   // Desktop Orrery bays orbit the dial in DOM order. Read their horizontal
   // positions without changing focus order or moving bonus stock ahead of them.
   if (cards[0]?.closest('.den[data-theme="orrery"]') && matchMedia('(min-width: 1061px)').matches) {
@@ -87,11 +88,13 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
       mount?.insertAdjacentHTML('afterbegin', '<span aria-hidden="true" class="deal-light"></span>');
     }
     if (rank === 'legendary') mount?.insertAdjacentHTML('beforeend', gildedDoors());
+    const voice = wareVoice(card);
+    handleWare(card, voice, delay, rank);
     card.classList.add('dealing');
     const start = (event: AnimationEvent) => {
       if (event.target !== card || event.animationName !== 'eg-deal') return;
       card.removeEventListener('animationstart', start);
-      if (card.isConnected && !card.closest('[inert],.offstage')) sound(rank, index);
+      if (card.isConnected && !card.closest('[inert],.offstage')) sound(rank, index, voice);
     };
     card.addEventListener('animationstart', start);
     const finish = (event: AnimationEvent) => {

@@ -481,6 +481,8 @@
       filter: none;
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount .object :is(svg, .cushioned) { width: 100%; height: 100%; max-width: none; max-height: none; }
+    /* The lab fills the plate, so the inset for the smaller cushion no longer applies. */
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-mount .cushioned .stone-art { left: 0; }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-label :is(.ware-lot, .ware-name, .ware-kind, .ware-price, .ware-sold) {
       position: absolute;
       left: 0;

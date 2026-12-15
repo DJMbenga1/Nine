@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -66,36 +67,53 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const bandA = 'M6 40.5C12 42.6 26 42.6 32 40.5V50.5C26 52.6 12 52.6 6 50.5Z';
     const bandB = 'M32 44.5C38 46.6 52 46.6 58 44.5V54.5C52 56.6 38 56.6 32 54.5Z';
     const leaf = (x: number, y: number, r: number) => disc(x, y - r, r * 1.1) + disc(x - r, y, r) + disc(x + r, y, r) + box(x - 0.8, y, x + 0.8, y + 6.4);
+    // Keep the original drawing order while allowing each side to pivot at the rivets.
+    const left = ENGRAVED ? '<g class="left-crown">' : '';
+    const end = ENGRAVED ? '</g>' : '';
+    const right = ENGRAVED ? '</g><g class="right-crown">' : '';
     return [
+      left,
       k.part(capA, INK.oxblood),
       k.shade('M19 23.6C25.6 23.6 30.2 30.6 29.6 41.4H20.6C21 34 20.6 28 19 23.6Z', 65, 1.2, 0.55),
       k.line('M19 24.4C16 28 14.6 34 14.4 41M19 24.4C22 28 23.4 34 23.6 41M19 24.4C18.2 30 18.2 36 18.6 41', 0.5, INK.lacquer, 0.55),
       k.glint('M10 36C10 30 12.6 26 16 24.6', 0.8),
+      right,
       k.part(capB, INK.lapis),
       k.shade('M45 29.4C51.6 29.4 56.2 35.6 55.6 45.4H46.6C47 38 46.6 33 45 29.4Z', 65, 1.2, 0.55),
       k.line('M45 30.2C42 33.4 40.6 38.6 40.4 45M45 30.2C48 33.4 49.4 38.6 49.6 45', 0.5, INK.lacquer, 0.55),
       k.glint('M36 40C36 35 38.4 31.6 41.6 30.4', 0.8),
+      end,
       // Their finials, as unlike as the men who made them: a thorn on a gilt button, and a plain ball.
+      left,
       k.part('M19 16.4C20.2 18 20.4 19.4 19 20.8C17.6 19.4 17.8 18 19 16.4Z', INK.gilt, 0.9),
       k.part(disc(19, 22.4, 2), INK.gilt, 1),
+      right,
       k.part(disc(45, 27.4, 2.8), INK.brass, 1.1),
-      k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7),
+      ENGRAVED ? k.glint('M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7) : k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7),
+      end,
+      left,
+      ENGRAVED ? k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6', 0.7) : '',
       k.part('M17.4 42.4L19 29.8L20.6 42.4ZM11.8 42L13.2 32.2L14.6 42ZM23.4 42L24.8 32.2L26.2 42ZM6.6 41.2L7.8 34.8L9 41.2ZM29 41.2L30.2 34.8L31.4 41.2Z', INK.brass, 0.9),
       k.inlay(disc(19, 29.2, 1.5) + disc(13.2, 31.6, 1.3) + disc(24.8, 31.6, 1.3) + disc(7.8, 34.2, 1.1) + disc(30.2, 34.2, 1.1), INK.bone, 0.6),
+      right,
       k.part(leaf(45, 39, 2.1) + leaf(36.6, 40.6, 1.7) + leaf(53.4, 40.6, 1.7), INK.brass, 0.9),
       k.fine(k.line('M45 37.6V43M36.6 39.4V44.4M53.4 39.4V44.4', 0.4, INK.lacquer, 0.6)),
       k.inlay(disc(40.8, 43.4, 1.1) + disc(49.2, 43.4, 1.1), INK.oxblood, 0.5),
+      end,
+      left,
       k.part(bandA, INK.brass),
       k.shade('M24 42C27 41.7 30 41.2 32 40.5V50.5C30 51.2 27 51.7 24 52Z', 90, 1.2, 0.5),
       k.inlay('M12.6 44.4L14.8 47.2L12.6 50L10.4 47.2ZM25.4 44.4L27.6 47.2L25.4 50L23.2 47.2Z', INK.lapis, 0.7),
       k.line('M6.6 42.4C12 44.2 26 44.2 31.4 42.4M6.6 48.8C12 50.6 26 50.6 31.4 48.8', 0.5, INK.lacquer, 0.6),
       k.glint('M8 42.6C12 43.6 16 44 20 44', 0.8),
+      right,
       k.part(bandB, INK.brass),
       k.shade('M50 46C53 45.7 56 45.2 58 44.5V54.5C56 55.2 53 55.7 50 56Z', 90, 1.2, 0.5),
       k.inlay(disc(43.8, 51.2, 2.1), INK.oxblood, 0.7),
       k.glint('M42.6 50.4C42.8 49.8 43.2 49.6 43.8 49.6', 0.6),
       k.line('M32.6 46.4C38 48.2 52 48.2 57.4 46.4M32.6 52.8C38 54.6 52 54.6 57.4 52.8', 0.5, INK.lacquer, 0.6),
       k.glint('M34 46.6C38 47.6 42 48 46 48', 0.8),
+      end,
       // Where they missed: a plate across the step, four rivets and a run of solder.
       k.odd([
         k.part('M29.2 41L34.8 44V54.4L29.2 51.4Z', INK.brass, 0.9),

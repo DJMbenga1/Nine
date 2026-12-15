@@ -11,6 +11,13 @@ import { RELIC_IDS } from '../src/game/defs';
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
+  it('keeps moving parts separately addressable in the Workshop', () => {
+    const pair = relicObject('twin-crown');
+    for (const side of ['left', 'right']) expect(pair).toContain(`class="${side}-crown"`);
+    expect(relicObject('perpetuity')).toContain('class="moves"');
+    expect(relicObject('merchants-coin')).toContain('data-material="silver"');
+  });
+
   it('splits the temporary Legendary cover into two independently hinged leaves', () => {
     const doors = gildedDoors();
     expect(doors.match(/<svg /g)).toHaveLength(2);

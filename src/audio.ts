@@ -1,3 +1,4 @@
+import type { WareVoice } from './art/engraved/handling';
 import { LADDER_TOP, ladderStep, milestoneIndex } from './crescendo';
 import type { IntrinsicId, Rarity } from './game/types';
 import type { Tier } from './strain';
@@ -658,7 +659,8 @@ export interface Sounds {
   /** A relic or stone bought in the Workshop, by its rarity. */
   acquire(rarity: Rarity): void;
   /** One short note per arrival on the Engraved stand. */
-  wareArrival(rank: Rarity, index: number): void;
+  wareArrival(rank: Rarity, index: number, voice?: WareVoice): void;
+  inspectWare(voice: WareVoice): void;
   /** A Workshop service done to a stone or a study learned. */
   service(kind: ServiceSound): void;
   mill(opts: MillSound): void;
@@ -734,6 +736,42 @@ export interface Sounds {
   breakthrough(tier: number, scoring?: boolean): void;
   /** One of the study's small things, answering a press. `step` counts the sign's letters as they light. */
   toy(kind: StudyToy, step?: number): void;
+}
+
+/** A short physical contact sound shared by landing and inspection. */
+function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number) {
+  const ring = (hz: number, offset: number, strength: number, decay: number) =>
+    harmonic(ctx, hz, at + offset, strength * gain, decay);
+  switch (voice) {
+    case 'silver':
+      ring(1760, 0, .026, .47);
+      ring(3572, .008, .012, .28);
+      ring(1751, .079, .011, .31);
+      break;
+    case 'lamp':
+      noise(ctx, at, .34, .023 * gain, 'highpass', 2800, 5400);
+      ring(1175, .02, .022, .74);
+      ring(2342, .126, .011, .52);
+      break;
+    case 'crowns':
+      ring(880, 0, .025, .52);
+      ring(1320, .115, .026, .62);
+      break;
+    case 'brass':
+      ring(740, 0, .022, .42);
+      ring(1488, .014, .011, .27);
+      break;
+    case 'crystal':
+      ring(1568, 0, .024, .88);
+      ring(3139, .014, .012, .71);
+      break;
+    case 'paper':
+      noise(ctx, at, .14, .027 * gain, 'bandpass', 920, 3200);
+      break;
+    default:
+      thunk(ctx, at, voice === 'wood' ? 245 : voice === 'bone' ? 530 : 172, .05 * gain);
+      noise(ctx, at, .064, .026 * gain, 'bandpass', 1950, 780);
+  }
 }
 
 export function createSounds(muted: () => boolean): Sounds {
@@ -1182,8 +1220,12 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, n * 0.08, 190, 0.04);
       });
     },
-    wareArrival(rank, index) {
+    inspectWare(voice) {
+      play(ctx => touchWare(ctx, voice, 0, .76));
+    },
+    wareArrival(rank, index, voice) {
       play((ctx) => {
+        if (voice) touchWare(ctx, voice, rank === 'legendary' ? .95 : rank === 'rare' ? .29 : .15, .86);
         const step = [0, 2, 4, 7, 9, 11][index % 6];
         // Keep contact times fixed. Vary the player's touch, not the beat.
         const touch = vary(0.075);
