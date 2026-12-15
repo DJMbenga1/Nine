@@ -701,6 +701,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let denRestocks = 0;
   /** The ware picked out on the stand, and the stand it was picked on: a fresh stand picks again. */
   let pick: WarePick | null = null;
+  let firstWareClick: HTMLElement | null = null;
   let pickStand = '';
   /** Whether the next Measure's rules are folded out. Folded again on every visit. */
   let rulesOpen = false;
@@ -833,9 +834,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'crucible-heir') hooks.crucible('heir', actEl.dataset.id ?? '');
     else if (act === 'restock') hooks.restock();
     else if (act === 'pick-ware') {
-      pickWare({ kind: actEl.dataset.kind as WareKind, offer: Number(actEl.dataset.offer) });
-      // Shift and a click: the experienced hand's way to buy what it picks out, at once.
-      if (event.shiftKey) quickBuy();
+      // Use the browser's double-click interval, but never pair clicks across cards or restocks.
+      const twice = ENGRAVED && event.detail === 2 && firstWareClick === actEl;
+      firstWareClick = ENGRAVED && event.detail === 1 && !event.shiftKey &&
+        (!('pointerType' in event) || event.pointerType !== 'touch') ? actEl : null;
+      if (!twice || actEl.getAttribute('aria-pressed') !== 'true') {
+        pickWare({ kind: actEl.dataset.kind as WareKind, offer: Number(actEl.dataset.offer) });
+      }
+      if (event.shiftKey || twice) quickBuy();
     }
     else if (act === 'den-rules') foldRules(!rulesOpen);
     else if (act === 'buy-ware') {
@@ -1094,8 +1100,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     press = null;
   });
 
-  // Let the pointer cross other cards on its way to Buy without changing the order.
-  let hoverPick = 0;
   root.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
@@ -1110,12 +1114,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       if (ENGRAVED && !event.buttons) {
         const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
-        if (card && !card.contains(event.relatedTarget as Node | null)) {
-          window.clearTimeout(hoverPick);
-          hoverPick = window.setTimeout(() => {
-            if (!atDen || !card.isConnected || !card.matches(':hover') || card.closest('[inert], .offstage, .picked, .sold')) return;
-            pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
-          }, 120);
+        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) {
+          pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
         }
       }
       return;
@@ -1784,7 +1784,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * key that buys it. Nothing else on the stand is drawn again.
    */
   function pickWare(chosen: WarePick, source: 'click' | 'keyboard' | 'hover' = 'click') {
-    window.clearTimeout(hoverPick);
     if (!model?.shop) return;
     const host = root.querySelector('#den-wares') as HTMLElement | null;
     if (!host) return;
@@ -1795,7 +1794,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       card.classList.toggle('picked', on);
       if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
         const voice = wareVoice(card);
-        if (!prefersStill()) {
+        if (!prefersStill() && (changed || source === 'keyboard')) {
           handleWare(card, voice);
           const sheet = card.querySelector('.ware-mount');
           if (sheet) {
@@ -6228,7 +6227,9 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
       <div class="detail-buy">
         ${key}
         ${after}
-        ${facts.sold ? '' : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
+        ${facts.sold ? '' : ENGRAVED
+          ? '<p class="detail-quick">Double-click a ware or press <kbd>B</kbd> to buy</p>'
+          : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
       </div>
     </section>`;
 }
