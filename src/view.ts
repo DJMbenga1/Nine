@@ -54,6 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
+import { dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
@@ -429,6 +430,7 @@ export interface Hooks {
   toy(kind: StudyToy, step?: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
+  wareArrival(rank: Rarity, index: number): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -1820,9 +1822,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }, true);
 
-  /** The cards of a fresh stand come up one after another, quickly; the rarest is heard as it does. */
+  /** Deal once per fresh stand. Painted and still mode keep the single highest-rank cue. */
   function revealStand(stand: HTMLElement, after: number) {
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
+    if (ENGRAVED && !prefersStill()) {
+      dealWares(cards, after, hooks.wareArrival);
+      return;
+    }
     const rank = (card: HTMLElement) => (card.dataset.rarity === 'legendary' ? 2 : card.dataset.rarity === 'rare' ? 1 : 0);
     const rarest = cards.reduce<HTMLElement | null>((best, card) => (rank(card) > (best ? rank(best) : 0) ? card : best), null);
     const still = prefersStill();
@@ -1890,11 +1896,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
             wares.scrollIntoView({ block: 'start', behavior: prefersStill() ? 'auto' : 'smooth' });
             shown = true;
           }
-          if (!prefersStill()) wares.classList.add('presenting');
+          if (!ENGRAVED && !prefersStill()) wares.classList.add('presenting');
         }
         // A fresh stand, on a new visit or a restock, is laid out card by card in quick order, and the
-        // rarest thing on it is heard as its card comes into the light. A purchase redraws without it.
-        if (wares && (restocked || visit !== denVisit)) revealStand(host, restocked ? 260 : DIM_MS + DARK_MS + 60);
+        // sound follows the reveal. A purchase redraws without it.
+        if (wares && (restocked || visit !== denVisit)) {
+          const delay = ENGRAVED ? (restocked ? 45 : DIM_MS + DARK_MS + 220) : (restocked ? 260 : DIM_MS + DARK_MS + 60);
+          revealStand(host, delay);
+        }
         denVisit = visit;
         denRestocks = restocks;
         if (again) standKey(host, again)?.focus({ preventScroll: shown });

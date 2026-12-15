@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { dealGap, dealPrint } from '../src/art/engraved/deal';
 import { rarityBookmark, shelfBookmark } from '../src/art/engraved/finishes';
 import { egKeeper } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
@@ -10,6 +11,20 @@ import { RELIC_IDS } from '../src/game/defs';
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
+  it('leaves room for each higher-tier burst before the next arrival', () => {
+    expect(dealGap('common')).toBeGreaterThan(0);
+    expect(dealGap('rare')).toBeGreaterThan(dealGap('uncommon'));
+    expect(dealGap('legendary')).toBeGreaterThan(dealGap('rare'));
+    expect(dealPrint('common')).toBe('');
+    expect(dealPrint('uncommon')).toBe('');
+    for (const rank of ['rare', 'legendary'] as const) {
+      expect(dealPrint(rank)).toContain('aria-hidden="true"');
+      expect(dealPrint(rank)).toContain('deal-sparks');
+      expect(dealPrint(rank)).not.toMatch(/<circle|NaN|undefined/);
+    }
+    expect(dealPrint('rare')).not.toBe(dealPrint('legendary'));
+  });
+
   it('draws the engraved portrait and its hand coloring', () => {
     const portrait = egKeeper();
     expect(portrait).toContain('trader-art eg-keeper');

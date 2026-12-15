@@ -420,7 +420,6 @@
       clip-path: none;
       transform: none;
       rotate: none;
-      animation: none;
       color: var(--print);
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware::before,

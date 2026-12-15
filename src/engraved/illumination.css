@@ -283,3 +283,62 @@
     @keyframes eg-glint { 35% { filter: drop-shadow(0 0 6px #e3a438); } }
   }
 }
+
+/* Each impression belongs to its card, so a replacement stand cancels it. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
+    --lift: 1.08;
+    --foil: transparent;
+    animation: eg-deal 310ms var(--deal-delay) ease-out backwards;
+  }
+  :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --lift: 1.13; --foil: #51ae88; }
+  :root.edition-engraved .ware.dealing[data-rarity="rare"] { --lift: 1.2; --foil: #34c6ff; }
+  :root.edition-engraved .ware.dealing[data-rarity="legendary"] { --lift: 1.28; --foil: #ffb20e; }
+  :root.edition-engraved .ware.dealing .object {
+    animation: eg-land 740ms var(--deal-delay) ease-out;
+  }
+  :root.edition-engraved .ware .ware-mount > .deal-print {
+    position: absolute;
+    inset: 0 -6%;
+    width: 112%;
+    height: 100%;
+    pointer-events: none;
+  }
+  :root.edition-engraved .deal-print > g {
+    transform-origin: center;
+    opacity: 0;
+    animation: eg-rays 450ms calc(var(--deal-delay) + 65ms) ease-out;
+  }
+  :root.edition-engraved .deal-print > .deal-sparks {
+    animation: eg-sparks 560ms calc(var(--deal-delay) + 120ms) ease-out;
+  }
+  @keyframes eg-deal {
+    0% { opacity: 0; scale: .72; translate: 0 12%; pointer-events: none; }
+    40% { opacity: 1; scale: 1.025; translate: 0 -2%; }
+    72% { scale: .99; translate: 0 1%; }
+    100% { scale: 1; translate: 0 0; }
+  }
+  @keyframes eg-land {
+    0% { transform: translateY(12%) scale(.55) rotate(6deg); }
+    23% { transform: translateY(-5%) scale(var(--lift)) rotate(-5deg); filter: saturate(1.5) brightness(1.13) drop-shadow(0 0 6px var(--foil)); }
+    46% { transform: translateY(1%) scale(.97) rotate(2deg); }
+    66% { transform: scale(1.025) rotate(-1deg); }
+    90%, 100% { transform: none; }
+  }
+  @keyframes eg-rays {
+    0% { opacity: 0; transform: scale(.25) rotate(-13deg); }
+    28% { opacity: 1; transform: scale(.97); }
+    60% { opacity: .88; }
+    100% { opacity: 0; transform: scale(1.04) rotate(7deg); }
+  }
+  @keyframes eg-sparks {
+    0% { opacity: 0; transform: scale(.48) rotate(-12deg); }
+    32% { opacity: 1; }
+    65% { opacity: 1; transform: scale(1.04) rotate(4deg); }
+    100% { opacity: 0; transform: scale(1.1) rotate(7deg); }
+  }
+}
+:root.edition-engraved[data-motion="still"] .deal-print { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root.edition-engraved .deal-print { display: none; }
+}

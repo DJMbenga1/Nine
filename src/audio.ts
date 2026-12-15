@@ -657,6 +657,8 @@ export interface Sounds {
   coins(count: number): void;
   /** A relic or stone bought in the Workshop, by its rarity. */
   acquire(rarity: Rarity): void;
+  /** One short note per arrival on the Engraved stand. */
+  wareArrival(rank: Rarity, index: number): void;
   /** A Workshop service done to a stone or a study learned. */
   service(kind: ServiceSound): void;
   mill(opts: MillSound): void;
@@ -1178,6 +1180,18 @@ export function createSounds(muted: () => boolean): Sounds {
           noise(ctx, at, 0.01, 0.04, 'highpass', 5200);
         }
         thunk(ctx, n * 0.08, 190, 0.04);
+      });
+    },
+    wareArrival(rank, index) {
+      play((ctx) => {
+        const step = [0, 2, 4, 7, 9, 11][index % 6];
+        thunk(ctx, 0.06, 320 + index * 28, 0.032);
+        tine(ctx, pitch(step), 0.09, { gain: 0.026, decay: rank === 'common' ? 0.22 : 0.44 });
+        if (rank === 'rare' || rank === 'legendary') {
+          const notes = rank === 'legendary' ? [0, 4, 7, 11, 14] : [4, 7, 9];
+          notes.forEach((n, i) => tine(ctx, pitch(n), 0.13 + i * 0.053, { gain: 0.028, decay: 0.68 }));
+          if (rank === 'legendary') strum(ctx, CHORDS[0].notes, 0.14, 0.04, true, 0.026);
+        }
       });
     },
     acquire(rarity) {

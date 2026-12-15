@@ -501,6 +501,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       sparkle: [],
       coins: [4],
       acquire: ['legendary'],
+      wareArrival: ['legendary', 3],
       service: ['inscribe'],
       mill: [{ double: true, tier: 4, surge: 2, count: 2 }],
       pluck: [12, 4],
