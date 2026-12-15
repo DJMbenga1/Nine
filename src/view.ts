@@ -54,6 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
+import type { MotionId } from './art/engraved/motions';
 import { handleWare, wareVoice, type WareVoice } from './art/engraved/handling';
 import { dealPrint, dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
@@ -1352,15 +1353,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** Entering a different ware on the counter: he may say something about it. */
   let nextBrush = 0;
   function noticeWare(target: HTMLElement) {
-    const ware = target.closest?.('.den .ware') as HTMLElement | null;
+    const ware = target.closest?.(ENGRAVED ? '.den .ware,.den .cull-tool.ware-tool' : '.den .ware') as HTMLElement | null;
     if (!ware || ware === lastWare) return;
     lastWare = ware;
     if (ENGRAVED && !ware.matches('.sold,.dealing') && performance.now() >= nextBrush) {
-      hooks.brushWare(wareVoice(ware));
+      const voice = wareVoice(ware);
+      if (ware.matches('.cull-tool') && !prefersStill()) handleWare(ware, voice);
+      hooks.brushWare(voice);
       nextBrush = performance.now() + 210;
     }
     const kind = ware.dataset.kind as WareKind | undefined;
-    if (kind) hooks.examine(kind);
+    if (kind && !ware.matches('.cull-tool')) hooks.examine(kind);
   }
 
   // The Shopkeeper's eyes follow the pointer, at most once a frame, unless they are busy elsewhere.
@@ -5814,6 +5817,8 @@ const EERIE = ['jar', 'idol', 'dim', 'swing', 'floor'] as const;
 
 /** One ware in the case, and everything its bay and its label say about it. */
 interface WareFacts {
+  motionId: MotionId;
+  motionVariant?: Color | StudyKind;
   kind: WareKind;
   offer: number;
   name: string;
@@ -5913,6 +5918,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
       kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
+      motionId: `stock:${innate}`, motionVariant: color,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${def.ability}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
@@ -5927,6 +5933,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const price = inscriptionPrice(item.type);
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `stone:${item.type}`,
       art: punchDie(item.type, offer),
       rule: def.ability,
       price, sold: item.sold, why: noneLeft ? 'all cut' : short(price), verb: 'Choose a stone', placard: 'cut into a stone',
@@ -5943,6 +5950,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const fewest = item.id === 'cull' && model.stones.length <= MIN_BAG;
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `service:${item.id}`,
       art: serviceTicket(item.id, seed + offer),
       rule: def.effect,
       price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
@@ -5954,6 +5962,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = RELIC_DEFS[item.id];
     return {
       kind, offer, name: def.name, rarity: def.rarity,
+      motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: def.effect,
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
@@ -5966,6 +5975,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = ENGRAVING_DEFS[item.id];
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `engraving:${item.id}`,
       art: stencilPlate(item.id, offer),
       rule: def.effect,
       price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
@@ -5978,6 +5988,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   const price = card.price ?? 0;
   return {
     kind, offer, name: FORMATION_DEFS[item.id].name, rarity: null,
+    motionId: `mastery:${item.id}`, motionVariant: item.type ?? 'study',
     art: card.art,
     rule: card.rule,
     price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one a visit',
@@ -6122,7 +6133,8 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const slip = facts.sold ? '' : ` data-name="${facts.name}" data-price="${figure}" data-where="${facts.placard}"`;
   const label = `${plate.title}: ${facts.name}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
-  return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
+  const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
+  return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
         <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(facts.rarity) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
         <span class="ware-label">
@@ -6213,7 +6225,7 @@ function cullTool(model: Model, seed: number): string {
   const { offer, price, why } = cull;
   const figure = priceWords(price);
   if (cull.sold) return '<button type="button" class="tool cull-tool done" disabled aria-label="Cull, done for this visit"><span class="tool-name">Cull</span><em>done</em></button>';
-  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
+  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}"${ENGRAVED ? ' data-motion-id="service:cull"' : ''} data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
       <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span><span class="tool-name">Cull</span><b>${price === 0 ? 'Free' : `$${price}`}</b></button>`;
 }
 
