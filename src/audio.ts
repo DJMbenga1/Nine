@@ -1,3 +1,5 @@
+import { contact, foley, prepareFoley } from './workshopAudio';
+import type { MotionId } from './art/engraved/motions';
 import type { WareVoice } from './art/engraved/handling';
 import { LADDER_TOP, ladderStep, milestoneIndex } from './crescendo';
 import type { IntrinsicId, Rarity } from './game/types';
@@ -7,7 +9,7 @@ import type { Tier } from './strain';
  * The instrument's voice is a music box: struck steel tines, wooden clacks,
  * the rasp of brass on brass. A calm machine plays a plain triad. A strained
  * one adds fifths, arpeggios, a bass line, runs, and finally warbles like a
- * comb wound far too tight. Everything is synthesised; nothing is sampled.
+ * comb wound far too tight. Engraved Workshop effects also use a recorded layer.
  *
  * Mills that chain together are played on plucked strings instead: each link
  * of the chain one step higher, with more of the band joining in.
@@ -659,8 +661,8 @@ export interface Sounds {
   /** A relic or stone bought in the Workshop, by its rarity. */
   acquire(rarity: Rarity): void;
   /** One short note per arrival on the Engraved stand. */
-  wareArrival(rank: Rarity, index: number, voice?: WareVoice): void;
-  inspectWare(voice: WareVoice, brush?: boolean): void;
+  wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
+  inspectWare(voice: WareVoice, brush?: boolean, id?: MotionId): void;
   /** A Workshop service done to a stone or a study learned. */
   service(kind: ServiceSound): void;
   mill(opts: MillSound): void;
@@ -708,7 +710,7 @@ export interface Sounds {
   /** Leaving the Workshop: the latch, and the bell over the door swinging behind. */
   depart(): void;
   /** The case taken down and set back on the counter, filled. */
-  restock(): void;
+  restock(engraved?: boolean): void;
   /** On past the Ninth: one low bell, and the room holding its breath. */
   beyond(): void;
   /** A small brass switch: a setting changed. */
@@ -741,7 +743,13 @@ export interface Sounds {
 const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
 
 /** A short physical contact sound shared by landing and inspection. */
-function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number) {
+function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number, id?: MotionId) {
+  if (id) {
+    const { sample, speed, returnAt } = contact(id, voice);
+    foley(ctx, out(ctx), sample, at, .082 * gain, speed * vary(.018));
+    if (returnAt && gain > .3) foley(ctx, out(ctx), 'click', at + returnAt, .018 * gain, speed * .85);
+    gain *= .78;
+  }
   // The same strike excites every partial, with a little variation in damping.
   const tuning = vary(.003);
   gain *= vary(.09);
@@ -776,6 +784,25 @@ function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number
     default:
       thunk(ctx, at, voice === 'wood' ? 245 : voice === 'bone' ? 530 : 172, .05 * gain);
       noise(ctx, at, .064, .026 * gain, 'bandpass', 1950, 780);
+  }
+}
+
+// Use the effects bus so mute, volume and the limiter apply to room sounds too.
+export function workshopSound(kind: 'prepare' | 'floor' | 'voices' | 'bell') {
+  const ctx = existingContext();
+  if (!ctx || hushed || !effectsLevel) return;
+  prepareFoley(ctx);
+  if (kind === 'floor') {
+    foley(ctx, out(ctx), 'step', 0, .028, .77);
+    foley(ctx, out(ctx), 'creak', .12, .024, .67);
+  } else if (kind === 'voices') {
+    foley(ctx, out(ctx), 'voices', 0, .035, vary(.05));
+  } else if (kind === 'bell') {
+    for (const at of [0, 1.43]) {
+      harmonic(ctx, 293.66, at, .012, 3.5);
+      harmonic(ctx, 587.9, at, .009, 2.6);
+      harmonic(ctx, 876, at, .004, 1.9);
+    }
   }
 }
 
@@ -1227,12 +1254,12 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, n * 0.08, 190, 0.04);
       });
     },
-    inspectWare(voice, brush) {
-      play(ctx => touchWare(ctx, voice, 0, brush ? .21 : .76));
+    inspectWare(voice, brush, id) {
+      play(ctx => touchWare(ctx, voice, 0, brush ? .21 : .76, id));
     },
-    wareArrival(rank, index, voice) {
+    wareArrival(rank, index, voice, id) {
       play((ctx) => {
-        if (voice) touchWare(ctx, voice, rank === 'legendary' ? .95 : rank === 'rare' ? .29 : .15, .86);
+        if (voice) touchWare(ctx, voice, rank === 'legendary' ? .95 : rank === 'rare' ? .29 : .15, .86, id);
         if (index === 0 || figure < 0) figure = (figure + 1) % figures.length;
         const line = figures[figure];
         const step = line[index % line.length];
@@ -1271,6 +1298,7 @@ export function createSounds(muted: () => boolean): Sounds {
             // the chord clear until the reflection crosses the object.
             pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.062, bright: 0.26, t60: 1.2 });
             feedback(ctx, pitch(4, -2), 0.03, 0.042);
+            foley(ctx, out(ctx), 'latch', .655, .067, .93);
             // Brass partials gather toward the pitch of the latch.
             noise(ctx, .17, .42, .016, 'bandpass', 640, 2350, 8);
             harmonic(ctx, 864, .24, .007, .31);
@@ -1286,6 +1314,7 @@ export function createSounds(muted: () => boolean): Sounds {
             tine(ctx, pitch(4), 0.97, { gain: 0.035, decay: 1.31 });
             harmonic(ctx, pitch(7), 1.06, 0.029, 1.35);
             tine(ctx, pitch(11), 1.33, { gain: 0.023, decay: 1.18, sag: -4 });
+            pluckString(ctx, pitch(0, -1), 1.49, { gain: .047, bright: .31, t60: 1.48 });
             break;
         }
       });
@@ -1492,6 +1521,8 @@ export function createSounds(muted: () => boolean): Sounds {
     buy(engraved) {
       play((ctx) => {
         if (engraved) {
+          foley(ctx, out(ctx), 'coins', .02, .084, vary(.06));
+          foley(ctx, out(ctx), 'cover', .448, .052, .84);
           // The seal hits the paper, then the piece meets its tray.
           noise(ctx, .447, .078, .033, 'bandpass', 1450, 490);
           thunk(ctx, .46, 142, .073);
@@ -1626,8 +1657,12 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, 0.42, 120, 0.05);
       });
     },
-    restock() {
+    restock(engraved) {
       play((ctx) => {
+        if (engraved) {
+          foley(ctx, out(ctx), 'leaf', 0, .085, .91);
+          foley(ctx, out(ctx), 'block', .29, .067, .83);
+        }
         // The case slides off the counter, the glass trays rattle, and it is set down again, full.
         noise(ctx, 0, 0.24, 0.045, 'bandpass', 520, 900, 1.2);
         for (let i = 0; i < 4; i++) tine(ctx, (4200 + i * 230) * vary(0.04), 0.06 + i * 0.05, { gain: 0.006, decay: 0.09 });

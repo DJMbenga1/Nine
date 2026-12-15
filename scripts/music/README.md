@@ -28,3 +28,6 @@ room into public/music. Both editions loop at 180 seconds with a seven-second ta
 Run `python3 workshop_parts.py` to render the five mono accompaniments.
 It uses curl to download the licensed instrument recordings listed in
 `public/music/CREDITS.txt`. Only the current room’s part plays with the base.
+
+Run `python3 workshop_foley.py` to rebuild the effects bank. This downloads
+the CC0 recordings with curl and uses NumPy, SciPy and ffmpeg.

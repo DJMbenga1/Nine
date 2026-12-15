@@ -378,7 +378,9 @@ export function egKeeper(): string {
           ${inFigure(k.eyeR)}
           <g clip-path="url(#§keyeR)"><g class="pupil"><g class="iris">${inFigure(k.pupilR)}</g></g></g>
           <g class="lid" style="transform-origin:${fx(H.x + 10)}px ${fy(H.y - 6)}px">${inFigure(lidR)}</g>
-          ${inFigure(k.monocle)}
+          <g class="monocle" style="transform-origin:${fx(102)}px ${fy(223)}px">${inFigure(k.monocle)}
+            ${inFigure('<path class="lens-glint" d="M96 222l6-6m-5 9 8-8" stroke="#fffbe1" stroke-width="1.5" opacity="0"/>')}
+          </g>
         </g>
         </g>
         <g class="chain">${inFigure(k.monocleCord)}</g>

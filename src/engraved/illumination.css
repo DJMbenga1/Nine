@@ -530,3 +530,79 @@
     to { scale: 1; }
   }
 }
+
+/* Keep the price in the same line box when the sheet is lifted. */
+:root.edition-engraved #app .den .ware:not(.sold) .ware-price {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  color: #722816;
+  opacity: 1;
+  text-shadow: 0 1px #fff5d2;
+}
+:root.edition-engraved #app .den .ware.cannot .ware-price { color: #674738; }
+:root.edition-engraved #app .den .ware .ware-price.free { color: #195643; }
+:root.edition-engraved #app .den .ware.picked:not(.sold) .ware-name {
+  text-decoration: underline;
+  text-decoration-thickness: .075em;
+  text-decoration-color: #b27a32;
+  text-underline-offset: .13em;
+}
+:root.edition-engraved .den .ware.picked:not(.sold) .ware-mount {
+  filter: drop-shadow(1px 3px 2px #51280838);
+}
+:root.edition-engraved .den .ware.sold .object {
+  opacity: .19;
+  filter: grayscale(1) sepia(.82) contrast(1.45);
+  mix-blend-mode: multiply;
+}
+:root.edition-engraved .den .fine-sale {
+  background-color: #f9e9ba;
+  box-shadow: inset 4px 0 #a46d26, 2px 3px 0 #48251259;
+}
+@media (min-width: 1061px) {
+  :root.edition-engraved #app .den[data-theme="lab"] .wares .ware:not(.sold) .ware-price:not(.free) {
+    font-size: calc(11.8 * var(--pu));
+  }
+  :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked:not(.sold) {
+    background: linear-gradient(110deg, #fff9e6, #f9e7b9);
+    box-shadow: inset 0 0 0 calc(.5 * var(--pu)) var(--rubric), 1px 4px 0 #93632670;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root.edition-engraved:not([data-motion="still"]) .den .ware:not(.sold,.dealing) .ware-mount {
+    transition: rotate 135ms ease-out, filter 180ms;
+  }
+  :root.edition-engraved:not([data-motion="still"]) .den .ware:not(.sold,.dealing) .ware-mount:hover {
+    rotate: var(--paper-roll, 0deg);
+  }
+  :root.edition-engraved:not([data-motion="still"]) .den .wares.stowing {
+    opacity: 1;
+    translate: none;
+  }
+  :root.edition-engraved:not([data-motion="still"]) .den .wares.stowing .ware-pick {
+    animation: eg-gather 208ms calc(min(var(--i), 4) * 23ms) cubic-bezier(.47,0,.86,.41) forwards;
+  }
+  @keyframes eg-gather {
+    24% { translate: 0 -3px; rotate: 1deg; }
+    100% { translate: -14% 16%; rotate: -6deg; opacity: 0; }
+  }
+}
+
+@media (min-width: 1061px) {
+  :root.edition-engraved #app .den[data-theme="automaton"] .wares .ware.picked:not(.sold) .ware-pick {
+    background: linear-gradient(105deg, #fff2cf80, #fff4d9);
+    box-shadow: inset 0 -5px #994926;
+  }
+  :root.edition-engraved #app .den[data-theme="automaton"] .wares .ware .ware-price:not(.free) {
+    font-size: 22px;
+  }
+  :root.edition-engraved #app .den[data-theme="orrery"] .wares .ware .ware-price:not(.free) {
+    font-size: 20px;
+  }
+  :root.edition-engraved #app .den[data-theme="orrery"] .wares .ware.picked .ware-label {
+    background: #ffefbc;
+  }
+  :root.edition-engraved #app .den[data-theme="grimoire"] .wares .ware.picked .ware-pick {
+    background: linear-gradient(90deg, transparent, #f7d59166 25%, #f7d59144 85%, transparent);
+  }
+}

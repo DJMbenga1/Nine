@@ -54,6 +54,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
+import { habit, react } from './art/engraved/shopkeeper';
 import type { MotionId } from './art/engraved/motions';
 import { handleWare, wareVoice, type WareVoice } from './art/engraved/handling';
 import { dealPrint, dealWares } from './art/engraved/deal';
@@ -432,9 +433,9 @@ export interface Hooks {
   toy(kind: StudyToy, step?: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
-  wareArrival(rank: Rarity, index: number, voice: WareVoice): void;
-  inspectWare(voice: WareVoice): void;
-  brushWare(voice: WareVoice): void;
+  wareArrival(rank: Rarity, index: number, voice: WareVoice, id: MotionId): void;
+  inspectWare(voice: WareVoice, id: MotionId): void;
+  brushWare(voice: WareVoice, id: MotionId): void;
   /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
   cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
   leave(): void;
@@ -1359,7 +1360,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (ENGRAVED && !ware.matches('.sold,.dealing') && performance.now() >= nextBrush) {
       const voice = wareVoice(ware);
       if (ware.matches('.cull-tool') && !prefersStill()) handleWare(ware, voice);
-      hooks.brushWare(voice);
+      hooks.brushWare(voice, ware.dataset.motionId as MotionId);
       nextBrush = performance.now() + 210;
     }
     const kind = ware.dataset.kind as WareKind | undefined;
@@ -1376,8 +1377,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const light = mount?.querySelector<HTMLElement>('.ware-reflection');
       if (mount && light) {
         const rect = mount.getBoundingClientRect();
-        light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
-        light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
+        if (rect.width && rect.height) {
+          (mount as HTMLElement).style.setProperty('--paper-roll', ((lookX - rect.left) / rect.width - .5) * 3 + 'deg');
+          light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
+          light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
+        }
       }
     }
     if (lookFrame || performance.now() < gazeUntil) return;
@@ -1778,8 +1782,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       card.classList.toggle('picked', on);
       if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
         const voice = wareVoice(card);
-        if (!prefersStill()) handleWare(card, voice);
-        hooks.inspectWare(voice);
+        if (!prefersStill()) {
+          handleWare(card, voice);
+          const sheet = card.querySelector('.ware-mount');
+          if (sheet) {
+            for (const old of sheet.getAnimations()) if (old.id === 'paper-flex') old.cancel();
+            sheet.animate([{}, { transform: 'perspective(580px) rotateX(6deg) skewX(-1deg)', offset: .34 },
+              { transform: 'perspective(580px) rotateX(-2deg)', offset: .7 }, {}],
+              { id: 'paper-flex', duration: 360, easing: 'ease-out' });
+          }
+        }
+        hooks.inspectWare(voice, card.dataset.motionId as MotionId);
       }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
@@ -1852,15 +1865,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
     if (ENGRAVED && !prefersStill()) {
       dealWares(cards, after, (rank, index, voice, card) => {
-        hooks.wareArrival(rank, index, voice);
+        hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
         glanceAt(card, rank === 'legendary' ? 1550 : 385);
-        if (rank === 'legendary') {
-          root.querySelectorAll('.eg-keeper .brow').forEach((brow, i) => {
-            brow.animate([{ translate: '0 0' }, { translate: '0 -5px', offset: .24 },
-              { translate: '0 -3px', offset: .66 }, { translate: '0 0' }],
-              { duration: 920, delay: 440 + i * 80, easing: 'ease-in-out' });
-          });
-        }
+        if (rank === 'legendary') react(root, card.dataset.motionId as MotionId);
       });
       return;
     }
@@ -1944,7 +1951,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (again) standKey(host, again)?.focus({ preventScroll: shown });
       }
       // While he fills it again, the cards are taken off the stand and he bends to the shelves behind.
-      host.querySelector('.wares')?.classList.toggle('stowing', next.restocking);
+      const shelf = host.querySelector('.wares');
+      if (ENGRAVED && next.restocking && shelf && !shelf.classList.contains('stowing') && !prefersStill()) {
+        const costly = [...host.querySelectorAll<HTMLElement>('.ware:not(.sold)')].find(item => Number(item.dataset.price?.slice(1)) >= 8);
+        if (costly) {
+          glanceAt(costly, 315);
+          react(root, 'regret');
+        }
+        root.querySelector('.eg-keeper .arm-point')?.animate([{}, { rotate: '19deg' }, { rotate: '-8deg' }, {}], { duration: 510, easing: 'ease-in-out' });
+      }
+      shelf?.classList.toggle('stowing', next.restocking);
       root.querySelector('.trader')?.classList.toggle('rummaging', next.restocking && !prefersStill());
     }
     if (inDen !== atDen) {
@@ -2167,7 +2183,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function glanceAt(subject: Element, hold: number) {
-    const rect = subject.getBoundingClientRect();
+    // Orrery and Séance cards are zero-size anchors around visible mounts.
+    const rect = (subject.querySelector('.ware-mount') ?? subject).getBoundingClientRect();
     if (!atDen || !rect.width || prefersStill()) return;
     gaze('you', hold);
     lookAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -2209,12 +2226,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const den = root.querySelector('.den') as HTMLElement | null;
     if (den) delete den.dataset.eerie;
     if (!on) return;
+    let routine = ENGRAVED ? Math.floor(Math.random() * 3) : 0;
     const idle = () => {
+      const keeper = ENGRAVED && den?.querySelector('.eg-keeper');
       const watch = ENGRAVED && den?.querySelector('.eg-keeper .pocket-dial');
-      if (watch && !document.hidden && !prefersStill() && performance.now() > gazeUntil && Math.random() < .4) {
-        glanceAt(watch, 1680);
-        watch.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '0deg' }]
-          .map(frame => ({ ...frame, transformOrigin: '62px 266px' })), { duration: 1420, easing: 'ease-in-out' });
+      if (keeper && watch && !den?.matches('[inert],.grabbing') && !document.hidden && !prefersStill() && performance.now() > gazeUntil && Math.random() < .72) {
+        routine = (routine + 1) % 3;
+        if (routine) {
+          habit(keeper, routine === 2);
+        } else {
+          glanceAt(watch, 1680);
+          watch.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '0deg' }]
+            .map(frame => ({ ...frame, transformOrigin: '62px 266px' })), { duration: 1420, easing: 'ease-in-out' });
+        }
       } else hooks.idle();
       idleTimer = window.setTimeout(idle, 15000 + Math.random() * 12000);
     };
@@ -2272,9 +2296,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (source) drop(source, box, kind);
       if (ENGRAVED && !prefersStill() && Number(ware.dataset.price?.slice(1)) >= 8) {
         glanceAt(purse, 850);
-        art.querySelector('.mien')?.animate([
-          { translate: '0 0' }, { translate: '0 -3px' }, { translate: '0 6px' }, { translate: '0 0' },
-        ], { duration: 680, delay: 210, easing: 'ease-in-out' });
+        react(root, 'sale');
+        den.querySelector('.sale-slip')?.classList.add('fine-sale');
+        purse.animate([{}, { filter: 'brightness(1.32)', scale: '1.04' }, {}],
+          { duration: 510, delay: 340, easing: 'ease-in-out' });
       }
     }
     const traderEl = root.querySelector('.trader') as HTMLElement;

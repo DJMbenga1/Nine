@@ -17,7 +17,7 @@ import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
 import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
-import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
+import { workshopSound, createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
@@ -345,6 +345,8 @@ if (LOOK_NEW) document.documentElement.classList.add('look-new');
 // The engraved edition (src/edition.ts) prints every surface, rule and drawing as an engraving.
 if (ENGRAVED) installEngraving();
 
+let roomTimer = 0;
+let roomCue = 0;
 const sound = createSounds(() => session.muted);
 const music = createMusic(() => session.muted, Math.random,
   () => themeShown(session.settings.workshop, earnedRooms, askedRoom));
@@ -825,7 +827,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.bagOpen = false;
     session.ledgerOpen = false;
     session.caseOpen = false;
-    sound.restock();
+    sound.restock(ENGRAVED);
     paint();
     later(() => {
       session.restocking = false;
@@ -867,12 +869,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.fiddles += 1;
     speak(voice.about(thing), 2800);
   },
-  wareArrival(rank, index, voice) {
+  wareArrival(rank, index, voice, id) {
     if (rank === 'legendary') music.reveal();
-    sound.wareArrival(rank, index, voice);
+    sound.wareArrival(rank, index, voice, id);
   },
-  brushWare: voice => sound.inspectWare(voice, true),
-  inspectWare: voice => sound.inspectWare(voice),
+  brushWare: (voice, id) => sound.inspectWare(voice, true, id),
+  inspectWare: (voice, id) => sound.inspectWare(voice, false, id),
   cue(kind) {
     if (kind === 'arrive') sound.bell();
     else if (kind === 'measure') sound.ratchet();
@@ -2787,7 +2789,23 @@ function paint() {
  * none. The table's drums follow how tense the Measure is.
  */
 function followMusic() {
-  music.scene(musicScene());
+  const scene = musicScene();
+  music.scene(scene);
+  if (ENGRAVED && scene === 'workshop' && !session.muted && session.settings.effects) {
+    if (!roomTimer) {
+      workshopSound('prepare');
+      const outside = () => {
+        if (!document.hidden && !session.restocking && !session.picking && quiet(2300)) {
+          workshopSound((['floor', 'voices', 'bell'] as const)[roomCue++ % 3]);
+        }
+        roomTimer = window.setTimeout(outside, 13000 + Math.random() * 7500);
+      };
+      roomTimer = window.setTimeout(outside, 8100 + Math.random() * 3800);
+    }
+  } else if (roomTimer) {
+    window.clearTimeout(roomTimer);
+    roomTimer = 0;
+  }
   music.intensity(tension());
 }
 

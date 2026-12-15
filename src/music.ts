@@ -485,8 +485,8 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       for (const layer of current.layers) {
         const now = layer.context.currentTime;
         layer.gain.cancelScheduledValues(now);
-        layer.gain.setTargetAtTime(.49, now, .14);
-        layer.gain.setTargetAtTime(1, now + 1.04, .44);
+        layer.gain.setTargetAtTime(.18, now, .105);
+        layer.gain.setTargetAtTime(1, now + 1.16, .36);
       }
     },
     /** Draw the music back under an action: 1 for not at all, less for further. */

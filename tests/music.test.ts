@@ -85,7 +85,7 @@ describe('the music', () => {
         music.reveal();
         const envelopes = ctx.gains.filter(g => g.gain.targets.length);
         expect(envelopes).toHaveLength(2);
-        for (const layer of envelopes) expect(layer.gain.targets.map(t => t.to)).toEqual([.49, 1]);
+        for (const layer of envelopes) expect(layer.gain.targets.map(t => t.to)).toEqual([.18, 1]);
         music.scene(null);
       }
     } finally {

@@ -10,3 +10,8 @@ https://github.com/nbrosowsky/tonejs-instruments/blob/master/sample-source-info.
 
 Recordings were resampled, transposed, enveloped, arranged and mixed with
 synthesized resonance and room reflections for this game.
+
+Workshop effects • Kenney, 50 RPG sound effects (CC0)
+https://opengameart.org/content/50-rpg-sound-effects
+https://creativecommons.org/publicdomain/zero/1.0/
+Shortened and normalized for the game. Background voices are synthesized.

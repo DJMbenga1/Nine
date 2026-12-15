@@ -154,7 +154,7 @@ function hatchSvg(): string {
 function wareWindowSvg(): string {
   const W = 55;
   const H = 76;
-  const ground = toneLines([0, 0, W, H], 90, 2, (x, y) => 0.38 * smooth(24, 46, Math.hypot(x - W / 2, (y - 38) * 1.1)), { r: rand(3309), max: .88 });
+  const ground = toneLines([0, 0, W, H], 90, 2.8, (x, y) => 0.31 * smooth(28, 46, Math.hypot(x - W / 2, (y - 38) * 1.1)), { r: rand(3309), max: .88 });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 4}" height="${H * 4}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="none" stroke="${PRINT}">${ground.replace(/stroke="[^"]*"/g, '')}</g><path d="M0 6V0H6M49 0H55V6M55 70V76H49M6 76H0V70" fill="none" stroke="${PRINT}" stroke-width=".9"/></svg>`;
 }
 
