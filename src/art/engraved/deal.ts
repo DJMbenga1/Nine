@@ -2,7 +2,7 @@ import type { Rarity } from '../../game/types';
 
 // Extra breathing room after a find, before the next piece lands.
 export function dealGap(rank: Rarity): number {
-  return rank === 'legendary' ? 1690 : rank === 'rare' ? 980 : rank === 'uncommon' ? 470 : 430;
+  return rank === 'legendary' ? 2020 : rank === 'rare' ? 980 : rank === 'uncommon' ? 470 : 430;
 }
 
 // Two ruled lines travel from the foot of the page to its head. Keep the
@@ -82,7 +82,11 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
   cards.forEach((card, index) => {
     const rank = (card.dataset.rarity ?? 'common') as Rarity;
     card.style.setProperty('--deal-delay', delay + 'ms');
-    if (rank === 'legendary') card.querySelector('.ware-mount')?.insertAdjacentHTML('beforeend', gildedDoors());
+    const mount = card.querySelector('.ware-mount');
+    if (rank === 'rare' || rank === 'legendary') {
+      mount?.insertAdjacentHTML('afterbegin', '<span aria-hidden="true" class="deal-light"></span>');
+    }
+    if (rank === 'legendary') mount?.insertAdjacentHTML('beforeend', gildedDoors());
     card.classList.add('dealing');
     const start = (event: AnimationEvent) => {
       if (event.target !== card || event.animationName !== 'eg-deal') return;
@@ -95,7 +99,8 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
       card.removeEventListener('animationend', finish);
       card.removeEventListener('animationcancel', finish);
       card.removeEventListener('animationstart', start);
-      card.querySelector('.deal-doors')?.remove();
+      mount?.querySelector('.deal-light')?.remove();
+      mount?.querySelector('.deal-doors')?.remove();
       card.classList.remove('dealing');
       card.style.removeProperty('--deal-delay');
     };

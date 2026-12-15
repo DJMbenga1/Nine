@@ -282,159 +282,209 @@
     @keyframes eg-gild { 35% { fill: #d28a1c; } }
     @keyframes eg-glint { 35% { filter: drop-shadow(0 0 6px #e3a438); } }
   }
-}
 
-/* The ink stays on the shelf even when a purchase redraws it or motion is off. */
-:root.edition-engraved .ware .ware-mount > .deal-print {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-}
-:root.edition-engraved .deal-sheen { opacity: 0; }
-:root.edition-engraved .deal-doors { display: none; }
-
-@media (prefers-reduced-motion: no-preference) {
-  :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
-    --arrival: eg-land;
-    --landing: 610ms;
-    --windup: 0ms;
-    --tilt: -1.6deg;
-    animation: eg-deal 410ms var(--deal-delay) cubic-bezier(.22,.68,.24,1) backwards;
-  }
-  :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: 1.2deg; }
-  :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --arrival: eg-rock; }
-  :root.edition-engraved .ware.dealing[data-rarity="rare"] { --arrival: eg-ink; --landing: 980ms; }
-  :root.edition-engraved .ware.dealing[data-rarity="legendary"] {
-    --arrival: eg-lift;
-    --landing: 1190ms;
-    --windup: 500ms;
-  }
-  :root.edition-engraved .ware.dealing .deal-doors {
-    display: block;
+  /* The ink stays on the shelf even when a purchase redraws it or motion is off. */
+  :root.edition-engraved .ware .ware-mount > .deal-print {
     position: absolute;
-    inset: 2.5% 3.5%;
-    overflow: hidden;
-    pointer-events: none;
-    perspective: 420px;
-    perspective-origin: 50% 46%;
-  }
-  :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 50.2%;
+    inset: 0;
+    width: 100%;
     height: 100%;
     overflow: hidden;
-    transform-origin: left center;
-    backface-visibility: hidden;
-    background-color: #202239;
-    --open: -91deg;
-    animation: eg-hinge 540ms calc(var(--deal-delay) + 490ms) both;
+    pointer-events: none;
   }
-  :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg:last-child {
-    left: auto;
-    right: 0;
-    transform-origin: right center;
-    --open: 91deg;
-    animation-delay: calc(var(--deal-delay) + 537ms);
-  }
-  :root.edition-engraved .ware.dealing .deal-doors .lid {
-    transform-origin: 50px 70px;
-    animation: eg-wake 470ms var(--deal-delay) both;
-  }
-  :root.edition-engraved .ware.dealing .shelf-bookmark {
-    transform-origin: 50% 0;
-    animation: eg-ribbon 500ms calc(var(--deal-delay) + 75ms) backwards;
-  }
-  :root.edition-engraved .ware.dealing:is([data-rarity="common"],[data-rarity="uncommon"]) .object {
-    transform-origin: 50% 82%;
-  }
-  /* The inscription follows the object. Keep the price still once legible. */
-  :root.edition-engraved .ware.dealing .ware-label {
-    animation: eg-unveil 245ms calc(var(--deal-delay) + 105ms) backwards;
-  }
-  :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-label {
-    animation-delay: calc(var(--deal-delay) + 245ms);
-  }
-  :root.edition-engraved .ware.dealing[data-rarity="legendary"] :is(.ware-label, .shelf-bookmark) {
-    animation: eg-unveil 310ms calc(var(--deal-delay) + 730ms) ease-out backwards;
-  }
-  :root.edition-engraved .ware.dealing .object {
-    animation: var(--arrival) var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
-  }
-  :root.edition-engraved .ware.dealing .deal-rule {
-    stroke-dasharray: 1;
-    animation: eg-trace 540ms calc(var(--deal-delay) + 90ms) ease-out backwards;
-  }
-  :root.edition-engraved .ware.dealing .deal-inlay {
-    animation: eg-inlay 320ms calc(var(--deal-delay) + 280ms) ease-out backwards;
-  }
-  /* One raking reflection across the illustration, clipped to the plate. */
-  :root.edition-engraved .ware.dealing .deal-sheen {
-    animation: eg-sheen 900ms calc(var(--deal-delay) + var(--windup) + 180ms) cubic-bezier(.22,.1,.78,.9);
-  }
-  @keyframes eg-deal {
-    0% { opacity: 0; translate: -2% 2%; rotate: var(--tilt); pointer-events: none; }
-    38% { opacity: 1; translate: .35% 0; rotate: calc(var(--tilt) * -.1); }
-    100% { translate: 0 0; rotate: 0deg; }
-  }
-  @keyframes eg-unveil {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes eg-land {
-    0% { transform: translate(-18%, -6%) rotate(-9deg); animation-timing-function: cubic-bezier(.3,0,.7,.42); }
-    25% { transform: translate(-2%, 0) rotate(-1deg); animation-timing-function: cubic-bezier(.12,.66,.34,1); }
-    44% { transform: translateX(1%) rotate(.55deg); }
-    64%, 100% { transform: none; }
-  }
-  @keyframes eg-rock {
-    0% { transform: translate(5%, -14%) rotate(12deg); animation-timing-function: ease-in; }
-    25% { transform: translateY(1%) rotate(-7deg); animation-timing-function: cubic-bezier(.14,.58,.53,1); }
-    50% { transform: rotate(3.2deg); }
-    71% { transform: rotate(-1.25deg); }
-    88% { transform: rotate(.34deg); }
-    100% { transform: none; }
-  }
-  @keyframes eg-ink {
-    0% { clip-path: polygon(0 110%, 25% 113%, 48% 104%, 77% 112%, 100% 100%, 100% 110%, 0 110%); }
-    34% { clip-path: polygon(0 19%, 26% 24%, 44% 13%, 76% 27%, 100% 38%, 100% 110%, 0 110%); filter: saturate(1.5); }
-    57%, 100% { clip-path: polygon(0 -10%, 25% -10%, 48% -10%, 77% -10%, 100% -10%, 100% 110%, 0 110%); }
-  }
-  @keyframes eg-ribbon {
-    0% { transform: translateY(-22%) rotate(13deg); opacity: 0; }
-    26% { transform: rotate(-9deg); opacity: 1; }
-    55% { transform: rotate(4deg); }
-    80% { transform: rotate(-1deg); }
-    100% { transform: none; }
-  }
-  @keyframes eg-wake {
-    0%, 19% { transform: scaleY(.04); }
-    37% { transform: scaleY(.22); }
-    66% { transform: scaleY(1.04); }
-    91%, 100% { transform: scaleY(1); }
-  }
-  @keyframes eg-hinge {
-    0% { transform: rotateY(0); }
-    11% { transform: rotateY(calc(var(--open) * .09)); }
-    18% { transform: rotateY(calc(var(--open) * .07)); animation-timing-function: cubic-bezier(.45,0,.18,1); }
-    87% { transform: rotateY(calc(var(--open) * .97)); }
-    100% { transform: rotateY(var(--open)); }
-  }
-  @keyframes eg-lift {
-    0%, 11% { transform: translateY(6%) scale(.9); filter: brightness(.65); animation-timing-function: cubic-bezier(.15,.62,.24,1); }
-    33% { transform: translateY(-2.4%) scale(1.065); filter: brightness(1.09) saturate(1.18); }
-    47% { transform: translateY(-2.1%) scale(1.06); }
-    84%, 100% { transform: none; }
-  }
-  @keyframes eg-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes eg-inlay { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes eg-sheen {
-    0% { transform: translateX(-50%); opacity: 0; }
-    29%, 71% { opacity: .82; }
-    100% { transform: translateX(160%); opacity: 0; }
+  :root.edition-engraved .deal-sheen { opacity: 0; }
+  :root.edition-engraved .deal-doors { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
+      --arrival: eg-land;
+      --landing: 610ms;
+      --windup: 0ms;
+      --tilt: -1.6deg;
+      animation: eg-deal 410ms var(--deal-delay) cubic-bezier(.22,.68,.24,1) backwards;
+    }
+    :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: 1.2deg; }
+    :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --arrival: eg-rock; }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] { --arrival: eg-deal-ink; --landing: 980ms; }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] {
+      --arrival: eg-lift;
+      --landing: 1350ms;
+      --windup: 670ms;
+    }
+    /* The light follows the actual plate even on the rotating or stepped shelves.
+       Only opacity changes on the shadow layer. It cannot intercept a purchase. */
+    :root.edition-engraved .ware.dealing:is([data-rarity="rare"],[data-rarity="legendary"]) {
+      z-index: 4;
+    }
+    :root.edition-engraved .ware.dealing .deal-light {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      background: #ddf4ff;
+      box-shadow: 0 0 26px 6px #44a6f39c, 0 0 50px 140vmax #10193640;
+      animation: eg-blue-light 980ms var(--deal-delay) ease-in-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] .deal-light {
+      background: #ffe7a0;
+      box-shadow: 0 0 38px 8px #ffbb3bbe, 0 0 80px 140vmax #190e248a;
+      animation: eg-gold-light 2020ms var(--deal-delay) ease-in-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-mount {
+      animation: eg-blue-rise 980ms var(--deal-delay) ease-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] .ware-mount {
+      animation: eg-gold-rise 2020ms var(--deal-delay) ease-in-out;
+    }
+    @keyframes eg-blue-light {
+      0%, 100% { opacity: 0; }
+      35% { opacity: 1; }
+      63% { opacity: .72; }
+    }
+    @keyframes eg-blue-rise {
+      0%, 100% { scale: 1; }
+      34% { scale: 1.09; }
+      57% { scale: 1.045; }
+    }
+    @keyframes eg-gold-light {
+      0%, 100% { opacity: 0; }
+      30%, 42% { opacity: 1; }
+      50% { opacity: .54; }
+      66% { opacity: .74; }
+    }
+    @keyframes eg-gold-rise {
+      0%, 100% { scale: 1; translate: 0 0; }
+      27% { scale: 1.08; translate: 0 -2%; }
+      39% { scale: 1.035; translate: 0 -1%; animation-timing-function: cubic-bezier(.15,.75,.22,1); }
+      49% { scale: 1.17; translate: 0 -3%; }
+      60% { scale: 1.135; translate: 0 -3%; }
+      73% { scale: 1.145; translate: 0 -3%; }
+    }
+    :root.edition-engraved .ware.dealing .deal-doors {
+      display: block;
+      position: absolute;
+      inset: 2.5% 3.5%;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 420px;
+      perspective-origin: 50% 46%;
+    }
+    :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 50.2%;
+      height: 100%;
+      overflow: hidden;
+      transform-origin: left center;
+      backface-visibility: hidden;
+      background-color: #202239;
+      --open: -91deg;
+      animation: eg-hinge 480ms calc(var(--deal-delay) + 660ms) both;
+    }
+    :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg:last-child {
+      left: auto;
+      right: 0;
+      transform-origin: right center;
+      --open: 91deg;
+      animation-delay: calc(var(--deal-delay) + 707ms);
+    }
+    :root.edition-engraved .ware.dealing .deal-doors .lid {
+      transform-origin: 50px 70px;
+      animation: eg-wake 470ms var(--deal-delay) both;
+    }
+    :root.edition-engraved .ware.dealing .shelf-bookmark {
+      transform-origin: 50% 0;
+      animation: eg-ribbon 500ms calc(var(--deal-delay) + 75ms) backwards;
+    }
+    :root.edition-engraved .ware.dealing:is([data-rarity="common"],[data-rarity="uncommon"]) .object {
+      transform-origin: 50% 82%;
+    }
+    /* The inscription follows the object. Keep the price still once legible. */
+    :root.edition-engraved .ware.dealing .ware-label {
+      animation: eg-unveil 245ms calc(var(--deal-delay) + 105ms) backwards;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-label {
+      animation-delay: calc(var(--deal-delay) + 245ms);
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] :is(.ware-label, .shelf-bookmark) {
+      animation: eg-unveil 310ms calc(var(--deal-delay) + 890ms) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .object {
+      animation: var(--arrival) var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .deal-rule {
+      stroke-dasharray: 1;
+      animation: eg-trace 540ms calc(var(--deal-delay) + 90ms) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .deal-inlay {
+      animation: eg-inlay 320ms calc(var(--deal-delay) + 280ms) ease-out backwards;
+    }
+    /* One raking reflection across the illustration, clipped to the plate. */
+    :root.edition-engraved .ware.dealing .deal-sheen {
+      animation: eg-sheen 900ms calc(var(--deal-delay) + var(--windup) + 210ms) cubic-bezier(.22,.1,.78,.9);
+    }
+    @keyframes eg-deal {
+      0% { opacity: 0; translate: -2% 2%; rotate: var(--tilt); pointer-events: none; }
+      38% { opacity: 1; translate: .35% 0; rotate: calc(var(--tilt) * -.1); }
+      100% { translate: 0 0; rotate: 0deg; }
+    }
+    @keyframes eg-unveil {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes eg-land {
+      0% { transform: translate(-18%, -6%) rotate(-9deg); animation-timing-function: cubic-bezier(.3,0,.7,.42); }
+      25% { transform: translate(-2%, 0) rotate(-1deg); animation-timing-function: cubic-bezier(.12,.66,.34,1); }
+      44% { transform: translateX(1%) rotate(.55deg); }
+      64%, 100% { transform: none; }
+    }
+    @keyframes eg-rock {
+      0% { transform: translate(5%, -14%) rotate(12deg); animation-timing-function: ease-in; }
+      25% { transform: translateY(1%) rotate(-7deg); animation-timing-function: cubic-bezier(.14,.58,.53,1); }
+      50% { transform: rotate(3.2deg); }
+      71% { transform: rotate(-1.25deg); }
+      88% { transform: rotate(.34deg); }
+      100% { transform: none; }
+    }
+    @keyframes eg-deal-ink {
+      0% { clip-path: polygon(0 110%, 25% 113%, 48% 104%, 77% 112%, 100% 100%, 100% 110%, 0 110%); }
+      34% { clip-path: polygon(0 19%, 26% 24%, 44% 13%, 76% 27%, 100% 38%, 100% 110%, 0 110%); filter: saturate(1.5); }
+      57%, 100% { clip-path: polygon(0 -10%, 25% -10%, 48% -10%, 77% -10%, 100% -10%, 100% 110%, 0 110%); }
+    }
+    @keyframes eg-ribbon {
+      0% { transform: translateY(-22%) rotate(13deg); opacity: 0; }
+      26% { transform: rotate(-9deg); opacity: 1; }
+      55% { transform: rotate(4deg); }
+      80% { transform: rotate(-1deg); }
+      100% { transform: none; }
+    }
+    @keyframes eg-wake {
+      0%, 19% { transform: scaleY(.04); }
+      37% { transform: scaleY(.22); }
+      66% { transform: scaleY(1.04); }
+      91%, 100% { transform: scaleY(1); }
+    }
+    @keyframes eg-hinge {
+      0% { transform: rotateY(0); }
+      11% { transform: rotateY(calc(var(--open) * .09)); }
+      18% { transform: rotateY(calc(var(--open) * .07)); animation-timing-function: cubic-bezier(.45,0,.18,1); }
+      87% { transform: rotateY(calc(var(--open) * .97)); }
+      100% { transform: rotateY(var(--open)); }
+    }
+    @keyframes eg-lift {
+      0%, 11% { transform: translateY(6%) scale(.9); filter: brightness(.65); animation-timing-function: cubic-bezier(.15,.62,.24,1); }
+      24% { transform: translateY(-2.4%) scale(1.14); filter: brightness(1.24) saturate(1.4); }
+      47% { transform: translateY(-2.1%) scale(1.06); }
+      84%, 100% { transform: none; }
+    }
+    @keyframes eg-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes eg-inlay { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes eg-sheen {
+      0% { transform: translateX(-50%); opacity: 0; }
+      29%, 71% { opacity: .82; }
+      100% { transform: translateX(160%); opacity: 0; }
+    }
   }
 }

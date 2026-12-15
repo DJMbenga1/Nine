@@ -1210,6 +1210,7 @@ export function createSounds(muted: () => boolean): Sounds {
           case 'rare':
             noise(ctx, 0.085, 0.32, 0.028, 'bandpass', 960, 4200, 1.7);
             string(0.135, 0.054, 1.25);
+            pluckString(ctx, pitch(0, -2), 0.29, { gain: 0.068, bright: 0.32, t60: 1.1 });
             tine(ctx, pitch(4), 0.204, { gain: 0.027 * touch, decay: 0.68 });
             tine(ctx, pitch(7), 0.296, { gain: 0.021, decay: 0.73 });
             harmonic(ctx, pitch(9), 0.455, 0.017, 0.9);
@@ -1218,15 +1219,17 @@ export function createSounds(muted: () => boolean): Sounds {
             // A low string swells under the opening eye. Leave the top of
             // the chord clear until the reflection crosses the object.
             pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.062, bright: 0.26, t60: 1.2 });
-            feedback(ctx, pitch(4, -2), 0.03, 0.026);
-            thunk(ctx, 0.49, 670, 0.024);
-            noise(ctx, 0.512, 0.054, 0.043, 'bandpass', 3200, 1450, 2);
-            noise(ctx, 0.586, 0.28, 0.031, 'bandpass', 820, 2200, 1.7);
-            thunk(ctx, 0.716, 151, 0.061 * touch);
-            strum(ctx, CHORDS[0].notes, 0.72, 0.064 * touch, true, 0.024);
-            tine(ctx, pitch(4), 0.803, { gain: 0.028, decay: 1.21 });
-            harmonic(ctx, pitch(7), 0.912, 0.022, 1.35);
-            tine(ctx, pitch(11), 1.13, { gain: 0.019, decay: 1.12, sag: -4 });
+            feedback(ctx, pitch(4, -2), 0.03, 0.042);
+            // Let the swell die back for a beat before the latch catches.
+            thunk(ctx, 0.66, 670, 0.036);
+            noise(ctx, 0.675, 0.054, 0.055, 'bandpass', 3200, 1450, 2);
+            noise(ctx, 0.752, 0.29, 0.046, 'bandpass', 820, 2300, 1.7);
+            thunk(ctx, 0.875, 132, 0.109 * touch);
+            pluckString(ctx, midi(CHORDS[0].bass), 0.88, { gain: 0.12, bright: 0.34, t60: 2.1 });
+            strum(ctx, CHORDS[0].notes, 0.89, 0.088 * touch, true, 0.019);
+            tine(ctx, pitch(4), 0.97, { gain: 0.035, decay: 1.31 });
+            harmonic(ctx, pitch(7), 1.06, 0.029, 1.35);
+            tine(ctx, pitch(11), 1.33, { gain: 0.023, decay: 1.18, sag: -4 });
             break;
         }
       });
