@@ -176,7 +176,8 @@
       letter-spacing: calc(0.3 * var(--pu));
       color: var(--print);
     }
-    :root.edition-engraved .drawer-note.looking { color: var(--print); font-style: italic; }
+    :root.edition-engraved .drawer-note.looking { color: var(--print); }
+    :root.edition-engraved #board-note .drawer-note.looking { font-style: italic; }
 
     /* ───────────── the keys ───────────── */
 
