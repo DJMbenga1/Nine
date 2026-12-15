@@ -3,8 +3,8 @@
  * ./table-sheet.css, whose measure it shares.
  *
  * The page is a book open across the leaf (src/art/engraved/plates/omen.ts). The leaf, its gutter, the
- * plate's hatched shadow and the note at the foot are drawn under the Omen's own plate, and the tissue
- * guard over it; the left page's type, its box and its key are set here, where the prototype set them,
+ * plate's hatched shadow and the note at the foot are drawn under the Omen's own plate.
+ * The left page's type, its box and its key are set here, where the prototype set them,
  * in the plate's units (--pu). A line's place is given by its baseline, as the prototype gives it: with
  * a line as high as L, a face's baseline lies L/2 + K x size below the line's top (K is 0.27 for IM Fell,
  * 0.35 for EB Garamond).
@@ -15,8 +15,8 @@
   /* The page over the table is not the table's plate: its number is not shown over it. */
   :root.edition-engraved #app:has(.omen-intro:not([hidden]) .eg-omen)::after { content: none; }
 
-  /* Off the sheet the leaf and its tissue are not shown, nor the note about them. */
-  :root.edition-engraved .eg-omen :is(.omen-under, .omen-over, .omen-fist, .omen-sub) { display: none; }
+  /* Off the sheet the leaf and its annotations are hidden. */
+  :root.edition-engraved .eg-omen :is(.omen-under, .omen-fist, .omen-sub) { display: none; }
   :root.edition-engraved .eg-omen .omen-does {
     margin: 12px 0 0;
     padding: 8px 12px 6px;
@@ -64,14 +64,13 @@
       color: var(--print);
       text-align: left;
     }
-    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) {
+    :root.edition-engraved .eg-omen .omen-under {
       display: block;
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
-    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) svg { display: block; width: 100%; height: 100%; }
-    :root.edition-engraved .eg-omen .omen-over { z-index: 2; }
+    :root.edition-engraved .eg-omen .omen-under svg { display: block; width: 100%; height: 100%; }
 
     /* The Omen's plate, tipped in on the right page where the prototype set it; two lie side by side. */
     :root.edition-engraved .eg-omen .omen-leaf {

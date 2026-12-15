@@ -353,7 +353,7 @@ function withArticle(label: string): string {
 
 /**
  * The engraved edition's Omen page, after the prototype's plate IV: a book open across the leaf, the
- * Omen set in type on the left page, its plate tipped in on the right under a tissue guard. On a window
+ * Omen set in type on the left page, its plate tipped in on the right. On a window
  * the leaf cannot fill, the plate and the type stand side by side as the painted page sets them.
  */
 function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null): string {
@@ -367,11 +367,10 @@ function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: b
   return `<section class="omen-page eg-omen tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
     ${spread ? `<div class="omen-under" aria-hidden="true">${spread.under}</div>` : ''}
     ${engraved ? `<div class="omen-leaf">${engraved}</div>` : `<div class="omen-figure">${signs(measure.omens)}</div>`}
-    ${spread ? `<div class="omen-over" aria-hidden="true">${spread.over}</div>` : ''}
     <div class="omen-text">
       <p class="omen-eyebrow"><span>Measure ${roman(measure.round)}</span><i aria-hidden="true"> · </i><span>${together ? tier : withArticle(tier)}${together ? ', together' : ''}</span></p>
       <h2 class="omen-title" id="omen-page-title">${omenNames(measure.omens)}</h2>
-      <p class="omen-sub">${engraved ? `${together ? 'their plates' : 'its plate'} opposite, under the tissue` : `${together ? 'their signs' : 'its sign'} opposite`}</p>
+      <p class="omen-sub">${engraved ? `${together ? 'their plates' : 'its plate'} opposite` : `${together ? 'their signs' : 'its sign'} opposite`}</p>
       ${observations}
       <div class="omen-does">
         <p class="omen-does-head">What it does</p>
