@@ -51,7 +51,6 @@
   :root.edition-engraved .den .ware-pick:focus-visible { outline: 3px double var(--room-ink); outline-offset: 2px; }
   :root.edition-engraved .cabinet .slot.chosen .board-plate .groove { stroke: #8c2b1e; }
   :root.edition-engraved .cabinet .slot.chosen .board-plate .dot { fill: #1d4c63; }
-  :root.edition-engraved .eg-device .alidade > path:first-child { fill: #d6a543; }
 
   :root.edition-engraved .den[data-theme="orrery"] .orrery-face :is(small,b,span) { color: #fff0bf; }
   :root.edition-engraved .den[data-theme="seance"] .ware.picked .ware-label { background: var(--leaf); }

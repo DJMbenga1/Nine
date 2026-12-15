@@ -4642,7 +4642,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
   const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
-    instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
+    ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_IDS.map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
   const lineage = LINEAGE.map((school, i) => `<div class="tradition">
@@ -4982,7 +4982,7 @@ function cabinetMarkup(model: Model): string {
   const tools = INSTRUMENT_IDS.map((id, i) => {
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
-      <span class="slot-art">${instrumentArt(id, i + 3)}</span>
+      <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
       <b>${INSTRUMENT_DEFS[id].name}</b>
     </button>`;
   }).join('');

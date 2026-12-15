@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
+import { egDevice } from '../src/art/engraved/devices';
 import { deviceArt, hasDevice } from '../src/art/devices';
 import { pathBox, trimTo } from '../src/art/devices/kit';
 import { ENAMEL, INK } from '../src/art/palette';
@@ -13,6 +14,27 @@ const MOVING: Record<string, string[]> = {
   prism: ['ray r1', 'ray r2', 'ray r3'],
   reckoner: ['bead'],
 };
+
+describe('hand-colored devices in the Engraved edition', () => {
+  it('preserves pigments through engraving and keeps the working parts movable', () => {
+    const washes = {
+      astrolabe: [INK.lapis, ENAMEL.gold],
+      carillon: [INK.verdigris, INK.oxblood],
+      balance: [INK.lapis, INK.bone],
+      automaton: [INK.brass, ENAMEL.garnet],
+      prism: [ENAMEL.ruby, ENAMEL.jade, ENAMEL.sapphire],
+      reckoner: [INK.umber, INK.vellum],
+    };
+    for (const id of INSTRUMENT_IDS) {
+      const svg = egDevice(id);
+      expect(svg).toContain('data-engraved');
+      expect(svg).not.toMatch(/NaN|undefined|Infinity|§/);
+      for (const color of washes[id]) expect(svg, id).toContain(`fill="${color}"`);
+      const parts = id === 'automaton' ? ['gear', 'wind-key'] : MOVING[id];
+      for (const part of parts) expect(svg, id).toContain(`class="${part}"`);
+    }
+  });
+});
 
 describe('the devices, engraved as instruments', () => {
   it('draws every device the table can be fitted with', () => {
