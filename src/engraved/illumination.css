@@ -81,6 +81,10 @@
   @media (min-width: 1061px) {
     :root.edition-engraved .den[data-theme="grimoire"] .detail-rule { display: flow-root; }
     :root.edition-engraved .den[data-theme="grimoire"] .detail-rule::first-letter { background: var(--room-ink); color: #ffedbd; }
+    /* The Magus uses the diamond studs as full paper labels. Keep them level. */
+    :root.edition-engraved .den[data-theme="automaton"] .till :is(.key.lever, .key.restock-key)::before {
+      transform: none;
+    }
     /* The Magus' handle occupies most of the button. Only paint the paper tag. */
     :root.edition-engraved #app .den[data-theme="automaton"] .till .key.lever:not(:disabled) {
       background: none;
