@@ -1185,15 +1185,29 @@ export function createSounds(muted: () => boolean): Sounds {
     wareArrival(rank, index) {
       play((ctx) => {
         const step = [0, 2, 4, 7, 9, 11][index % 6];
-        thunk(ctx, 0.06, 320 + index * 28, 0.032);
-        tine(ctx, pitch(step), 0.09, { gain: 0.026, decay: rank === 'common' ? 0.22 : 0.44 });
-        if (rank === 'rare' || rank === 'legendary') {
-          const notes = rank === 'legendary' ? [0, 4, 7, 11, 14] : [4, 7, 9];
-          notes.forEach((n, i) => tine(ctx, pitch(n), 0.17 + i * 0.092, { gain: 0.028, decay: 0.68 }));
-          if (rank === 'legendary') {
-            strum(ctx, CHORDS[0].notes, 0.26, 0.06, true, 0.026);
-            tine(ctx, pitch(16), 0.76, { gain: 0.016, decay: 0.72 });
-          }
+        // A brush of paper, then the weight of the piece. Keep the landing
+        // on the beat and vary the touch and spacing of the grace notes.
+        const touch = vary(0.08);
+        const gold = rank === 'legendary';
+        const at = gold ? 0.66 : rank === 'rare' ? 0.19 : 0.15;
+        noise(ctx, 0, 0.16, 0.024 * touch, 'bandpass', 1550, 840, 1.3);
+        if (gold) {
+          pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.06, bright: 0.27, t60: 1.35 });
+          pluckString(ctx, pitch(4, -1), 0.24, { gain: 0.04, bright: 0.45, t60: 0.95 });
+          harmonic(ctx, pitch(7), 0.37, 0.014, 0.45);
+        }
+        thunk(ctx, at, (gold ? 175 : 285 + index * 18) * vary(0.02), 0.037 * touch);
+        pluckString(ctx, pitch(step, -1), at + 0.012, {
+          gain: 0.048 * touch, bright: 0.48, t60: rank === 'common' ? 0.52 : 1.1,
+          pan: Math.min(0.22, index * 0.14 - 0.21), detune: (Math.random() - 0.5) * 5,
+        });
+        if (rank === 'uncommon') tine(ctx, pitch(step), at + 0.046, { gain: 0.018, decay: 0.51 });
+        if (gold || rank === 'rare') {
+          if (gold) strum(ctx, CHORDS[0].notes, at, 0.055, true, 0.031);
+          const notes = gold ? [[4, 0], [7, 0.077], [11, 0.183], [14, 0.46]] : [[4, 0], [7, 0.091], [9, 0.236]];
+          notes.forEach(([note, offset], i) => tine(ctx, pitch(note), at + offset * vary(0.025), {
+            gain: (0.033 - 0.004 * i) * touch, decay: gold ? 1.12 : 0.73, sag: -3,
+          }));
         }
       });
     },

@@ -298,14 +298,25 @@
 @media (prefers-reduced-motion: no-preference) {
   :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
     --lift: 1.06;
-    --landing: 650ms;
+    --landing: 610ms;
+    --windup: 0ms;
+    --tilt: 2deg;
     animation: eg-deal 460ms var(--deal-delay) ease-out backwards;
   }
+  :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: -2.5deg; }
   :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --lift: 1.09; }
   :root.edition-engraved .ware.dealing[data-rarity="rare"] { --lift: 1.12; --landing: 980ms; }
-  :root.edition-engraved .ware.dealing[data-rarity="legendary"] { --lift: 1.14; --landing: 1360ms; }
+  :root.edition-engraved .ware.dealing[data-rarity="legendary"] {
+    --lift: 1.14;
+    --landing: 1190ms;
+    --windup: 500ms;
+  }
+  /* Let the gold rule close before lifting the piece and uncovering its name. */
+  :root.edition-engraved .ware.dealing[data-rarity="legendary"] :is(.ware-label, .shelf-bookmark) {
+    animation: eg-unveil 350ms calc(var(--deal-delay) + var(--windup)) ease-out backwards;
+  }
   :root.edition-engraved .ware.dealing .object {
-    animation: eg-land var(--landing) var(--deal-delay) ease-out;
+    animation: eg-land var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
   }
   :root.edition-engraved .ware.dealing .deal-rule {
     stroke-dasharray: 1;
@@ -316,17 +327,22 @@
   }
   /* One raking reflection across the illustration, clipped to the plate. */
   :root.edition-engraved .ware.dealing .deal-sheen {
-    animation: eg-sheen 900ms calc(var(--deal-delay) + 330ms) ease-in-out;
+    animation: eg-sheen 900ms calc(var(--deal-delay) + var(--windup) + 170ms) ease-in-out;
   }
   @keyframes eg-deal {
     0% { opacity: 0; scale: .8; translate: 0 10%; pointer-events: none; }
     46% { opacity: 1; scale: 1.015; translate: 0 -1%; }
     100% { scale: 1; translate: 0 0; }
   }
+  @keyframes eg-unveil {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
   @keyframes eg-land {
-    0% { transform: translateY(8%) scale(.72) rotate(3deg); }
-    30% { transform: translateY(-3%) scale(var(--lift)) rotate(-2deg); filter: saturate(1.23) brightness(1.07); }
-    62% { transform: scale(.99); }
+    0% { opacity: 0; transform: translateY(9%) scale(.68) rotate(var(--tilt)); }
+    13% { opacity: 1; }
+    30% { transform: translateY(-3%) scale(var(--lift)) rotate(calc(-.7 * var(--tilt))); filter: saturate(1.23) brightness(1.07); }
+    54% { transform: translateY(.5%) scale(.985); }
     84%, 100% { transform: none; }
   }
   @keyframes eg-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

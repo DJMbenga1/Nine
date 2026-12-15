@@ -2,13 +2,20 @@ import type { Rarity } from '../../game/types';
 
 // Extra breathing room after a find, before the next piece lands.
 export function dealGap(rank: Rarity): number {
-  return rank === 'legendary' ? 1360 : rank === 'rare' ? 980 : rank === 'uncommon' ? 470 : 430;
+  return rank === 'legendary' ? 1690 : rank === 'rare' ? 980 : rank === 'uncommon' ? 470 : 430;
 }
 
 // Two ruled lines travel from the foot of the page to its head. Keep the
 // central illustration clear and leave the upper left for the bookmark.
 export function dealPrint(rank: Rarity | null): string {
-  if (rank !== 'rare' && rank !== 'legendary') return '';
+  if (!rank) return '';
+  if (rank === 'common' || rank === 'uncommon') {
+    const green = rank === 'uncommon';
+    return `<svg data-engraved="" class="deal-print" aria-hidden="true" viewBox="0 0 100 140" preserveAspectRatio="none">
+      <path class="deal-rule" pathLength="1" fill="none" stroke="${green ? '#17664f' : '#af5932'}" stroke-width="${green ? 2.2 : 1.25}" d="M50 139H1V1H50M50 139H99V1H50"/>
+      ${green ? '<path class="deal-inlay" fill="#17664f" d="M1 126L10 139H1Z M99 126L90 139H99Z M43 139L50 135L57 139Z"/>' : ''}
+    </svg>`;
+  }
   const gold = rank === 'legendary';
   const ink = gold ? '#9c3317' : '#143d88';
   const foil = gold ? '#ffca38' : '#3cd0ee';

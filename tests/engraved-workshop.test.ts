@@ -18,9 +18,9 @@ describe('the engraved Workshop', () => {
     expect(dealPrint(null)).toBe('');
     expect(dealPrint('rare')).not.toContain('deal-sheen');
     expect(dealPrint('legendary')).toContain('deal-sheen');
-    expect(dealPrint('common')).toBe('');
-    expect(dealPrint('uncommon')).toBe('');
-    for (const rank of ['rare', 'legendary'] as const) {
+    expect(dealPrint('common')).toContain('#af5932');
+    expect(dealPrint('uncommon')).toContain('#17664f');
+    for (const rank of ['common', 'uncommon', 'rare', 'legendary'] as const) {
       expect(dealPrint(rank)).toContain('aria-hidden="true"');
       expect(dealPrint(rank)).toContain('deal-rule');
       expect(dealPrint(rank)).not.toMatch(/<circle|deal-rays|deal-sparks|NaN|undefined/);
