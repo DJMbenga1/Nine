@@ -7,7 +7,7 @@ export function dealGap(rank: Rarity): number {
 
 // Two ruled lines travel from the foot of the page to its head. Keep the
 // central illustration clear and leave the upper left for the bookmark.
-export function dealPrint(rank: Rarity): string {
+export function dealPrint(rank: Rarity | null): string {
   if (rank !== 'rare' && rank !== 'legendary') return '';
   const gold = rank === 'legendary';
   const ink = gold ? '#9c3317' : '#143d88';
@@ -47,8 +47,6 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
   cards.forEach((card, index) => {
     const rank = (card.dataset.rarity ?? 'common') as Rarity;
     card.style.setProperty('--deal-delay', delay + 'ms');
-    const mount = card.querySelector('.ware-mount');
-    mount?.querySelector('.object')?.insertAdjacentHTML('afterend', dealPrint(rank));
     card.classList.add('dealing');
     const start = (event: AnimationEvent) => {
       if (event.target !== card || event.animationName !== 'eg-deal') return;
@@ -63,7 +61,6 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
       card.removeEventListener('animationstart', start);
       card.classList.remove('dealing');
       card.style.removeProperty('--deal-delay');
-      mount?.querySelector('.deal-print')?.remove();
     };
     card.addEventListener('animationend', finish);
     card.addEventListener('animationcancel', finish);

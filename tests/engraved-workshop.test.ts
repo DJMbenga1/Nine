@@ -15,6 +15,9 @@ describe('the engraved Workshop', () => {
     expect(dealGap('common')).toBeGreaterThanOrEqual(400);
     expect(dealGap('rare')).toBeGreaterThan(dealGap('uncommon'));
     expect(dealGap('legendary')).toBeGreaterThan(dealGap('rare'));
+    expect(dealPrint(null)).toBe('');
+    expect(dealPrint('rare')).not.toContain('deal-sheen');
+    expect(dealPrint('legendary')).toContain('deal-sheen');
     expect(dealPrint('common')).toBe('');
     expect(dealPrint('uncommon')).toBe('');
     for (const rank of ['rare', 'legendary'] as const) {
