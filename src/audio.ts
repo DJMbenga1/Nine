@@ -1185,32 +1185,49 @@ export function createSounds(muted: () => boolean): Sounds {
     wareArrival(rank, index) {
       play((ctx) => {
         const step = [0, 2, 4, 7, 9, 11][index % 6];
-        // A brush of paper, then the weight of the piece. Keep the landing
-        // on the beat and vary the touch and spacing of the grace notes.
-        const touch = vary(0.08);
-        const gold = rank === 'legendary';
-        const at = gold ? 0.66 : rank === 'rare' ? 0.19 : 0.15;
-        noise(ctx, 0, 0.16, 0.024 * touch, 'bandpass', 1550, 840, 1.3);
-        if (gold) {
-          pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.06, bright: 0.27, t60: 1.35 });
-          pluckString(ctx, pitch(4, -1), 0.24, { gain: 0.04, bright: 0.45, t60: 0.95 });
-          harmonic(ctx, pitch(7), 0.37, 0.014, 0.45);
-          // Latch, then the soft scrape of the two leaves opening.
-          thunk(ctx, 0.49, 710, 0.026);
-          noise(ctx, 0.53, 0.27, 0.029, 'bandpass', 720, 2450, 1.8);
-        }
-        thunk(ctx, at, (gold ? 175 : 285 + index * 18) * vary(0.02), 0.037 * touch);
-        pluckString(ctx, pitch(step, -1), at + 0.012, {
-          gain: 0.048 * touch, bright: 0.48, t60: rank === 'common' ? 0.52 : 1.1,
-          pan: Math.min(0.22, index * 0.14 - 0.21), detune: (Math.random() - 0.5) * 5,
-        });
-        if (rank === 'uncommon') tine(ctx, pitch(step), at + 0.046, { gain: 0.018, decay: 0.51 });
-        if (gold || rank === 'rare') {
-          if (gold) strum(ctx, CHORDS[0].notes, at, 0.055, true, 0.031);
-          const notes = gold ? [[4, 0], [7, 0.077], [11, 0.183], [14, 0.46]] : [[4, 0], [7, 0.091], [9, 0.236]];
-          notes.forEach(([note, offset], i) => tine(ctx, pitch(note), at + offset * vary(0.025), {
-            gain: (0.033 - 0.004 * i) * touch, decay: gold ? 1.12 : 0.73, sag: -3,
-          }));
+        // Keep contact times fixed. Vary the player's touch, not the beat.
+        const touch = vary(0.075);
+        const pan = Math.min(0.24, index * 0.16 - 0.24);
+        const string = (delay: number, gain: number, t60: number) =>
+          pluckString(ctx, pitch(step, -1), delay, {
+            gain: gain * touch, bright: 0.44, t60, pan, detune: (Math.random() - 0.5) * 5,
+          });
+        noise(ctx, 0, 0.14, 0.018 * touch, 'bandpass', 1800, 920, 1.2);
+        switch (rank) {
+          case 'common':
+            // Short slide, low wooden stop.
+            noise(ctx, 0.069, 0.115, 0.022, 'bandpass', 1050, 520);
+            thunk(ctx, 0.15, 248 * vary(0.03), 0.041 * touch);
+            string(0.157, 0.042, 0.58);
+            break;
+          case 'uncommon':
+            // The other edge touches down as the piece rocks back.
+            thunk(ctx, 0.15, 320, 0.033 * touch);
+            string(0.16, 0.052, 0.94);
+            thunk(ctx, 0.306, 416, 0.016 * touch);
+            tine(ctx, pitch(step), 0.31, { gain: 0.016, decay: 0.48, sag: -4 });
+            break;
+          case 'rare':
+            noise(ctx, 0.085, 0.32, 0.028, 'bandpass', 960, 4200, 1.7);
+            string(0.135, 0.054, 1.25);
+            tine(ctx, pitch(4), 0.204, { gain: 0.027 * touch, decay: 0.68 });
+            tine(ctx, pitch(7), 0.296, { gain: 0.021, decay: 0.73 });
+            harmonic(ctx, pitch(9), 0.455, 0.017, 0.9);
+            break;
+          case 'legendary':
+            // A low string swells under the opening eye. Leave the top of
+            // the chord clear until the reflection crosses the object.
+            pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.062, bright: 0.26, t60: 1.2 });
+            feedback(ctx, pitch(4, -2), 0.03, 0.026);
+            thunk(ctx, 0.49, 670, 0.024);
+            noise(ctx, 0.512, 0.054, 0.043, 'bandpass', 3200, 1450, 2);
+            noise(ctx, 0.586, 0.28, 0.031, 'bandpass', 820, 2200, 1.7);
+            thunk(ctx, 0.716, 151, 0.061 * touch);
+            strum(ctx, CHORDS[0].notes, 0.72, 0.064 * touch, true, 0.024);
+            tine(ctx, pitch(4), 0.803, { gain: 0.028, decay: 1.21 });
+            harmonic(ctx, pitch(7), 0.912, 0.022, 1.35);
+            tine(ctx, pitch(11), 1.13, { gain: 0.019, decay: 1.12, sag: -4 });
+            break;
         }
       });
     },
