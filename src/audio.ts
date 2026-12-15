@@ -1189,8 +1189,11 @@ export function createSounds(muted: () => boolean): Sounds {
         tine(ctx, pitch(step), 0.09, { gain: 0.026, decay: rank === 'common' ? 0.22 : 0.44 });
         if (rank === 'rare' || rank === 'legendary') {
           const notes = rank === 'legendary' ? [0, 4, 7, 11, 14] : [4, 7, 9];
-          notes.forEach((n, i) => tine(ctx, pitch(n), 0.13 + i * 0.053, { gain: 0.028, decay: 0.68 }));
-          if (rank === 'legendary') strum(ctx, CHORDS[0].notes, 0.14, 0.04, true, 0.026);
+          notes.forEach((n, i) => tine(ctx, pitch(n), 0.17 + i * 0.092, { gain: 0.028, decay: 0.68 }));
+          if (rank === 'legendary') {
+            strum(ctx, CHORDS[0].notes, 0.26, 0.06, true, 0.026);
+            tine(ctx, pitch(16), 0.76, { gain: 0.016, decay: 0.72 });
+          }
         }
       });
     },

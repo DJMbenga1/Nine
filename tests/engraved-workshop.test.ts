@@ -11,16 +11,16 @@ import { RELIC_IDS } from '../src/game/defs';
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
-  it('leaves room for each higher-tier burst before the next arrival', () => {
-    expect(dealGap('common')).toBeGreaterThan(0);
+  it('leaves room for each illuminated margin before the next arrival', () => {
+    expect(dealGap('common')).toBeGreaterThanOrEqual(400);
     expect(dealGap('rare')).toBeGreaterThan(dealGap('uncommon'));
     expect(dealGap('legendary')).toBeGreaterThan(dealGap('rare'));
     expect(dealPrint('common')).toBe('');
     expect(dealPrint('uncommon')).toBe('');
     for (const rank of ['rare', 'legendary'] as const) {
       expect(dealPrint(rank)).toContain('aria-hidden="true"');
-      expect(dealPrint(rank)).toContain('deal-sparks');
-      expect(dealPrint(rank)).not.toMatch(/<circle|NaN|undefined/);
+      expect(dealPrint(rank)).toContain('deal-rule');
+      expect(dealPrint(rank)).not.toMatch(/<circle|deal-rays|deal-sparks|NaN|undefined/);
     }
     expect(dealPrint('rare')).not.toBe(dealPrint('legendary'));
   });
