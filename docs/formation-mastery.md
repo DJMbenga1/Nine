@@ -21,14 +21,14 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Formation | Completions a level | Level I | Per level | Paid |
 | --- | --- | --- | --- | --- |
 | Simple Mill | 5 | +0 | +30 | per line |
-| Linked Mill | 4 | +30 | +45 | per line |
+| Linked Mill | 4 | +38 | +56 | per line |
 | Restoration | 4 | +15 | +40 | per line |
-| Double Mill | 3 | +50 | +50 | per line |
-| Exchange | 3 | +75 | +85 | per line |
-| Bridge | 2 | +100 | +110 | per line |
-| Spectrum | 2 | +250 | +300 | once a Measure |
-| Equilibrium | 2 | +150 | +225 | once a Measure |
-| Perfect Ring | 1 | +500 | +500 | once a Measure |
+| Double Mill | 3 | +68 | +68 | per line |
+| Exchange | 3 | +105 | +119 | per line |
+| Bridge | 2 | +150 | +165 | per line |
+| Spectrum | 2 | +375 | +450 | once a Measure |
+| Equilibrium | 2 | +225 | +338 | once a Measure |
+| Perfect Ring | 1 | +1000 | +1000 | once a Measure |
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 

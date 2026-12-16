@@ -26,7 +26,7 @@ const red = (id: string, base = 10): Stone => stone({ id, color: 'red', baseValu
 function chain(patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
   return line(
     [
-      [0, red('a', 30)],
+      [0, red('a', 22)],
       [1, red('b', 20)],
       [2, red('c', 20)],
       [9, red('d')],
@@ -93,8 +93,8 @@ describe('resonance', () => {
     expect(scored.resonance.map((award) => award.millId)).toEqual([12]);
     expect(scored.resonance[0]?.sourceId).toBe(3);
     expect(scored.resonance[0]?.distance).toBe(2);
-    // Line 3 scores 30 + Double Mill 50 = 80, halved twice on the way: 40, then 20.
-    expect(scored.resonance[0]?.points).toBe(20);
+    // Double gives 98, then the pulse halves to 49 and 24.
+    expect(scored.resonance[0]?.points).toBe(24);
     expect(scored.resonance.some((award) => award.millId === 0)).toBe(false);
   });
 
@@ -103,7 +103,7 @@ describe('resonance', () => {
     const plain = line(outer, { previousCompleted: [0, 1, 2] });
     const far = plain.resonance.find((award) => award.millId === 1);
     expect(far?.path).toEqual([3, 0, 1]);
-    expect(far?.points).toBe(15);
+    expect(far?.points).toBe(17);
 
     const conducted = line(outer, {
       previousCompleted: [0, 1, 2],
@@ -111,8 +111,8 @@ describe('resonance', () => {
     });
     const better = conducted.resonance.find((award) => award.millId === 1);
     expect(better?.path).toEqual([3, 0, 1]);
-    // 30 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
-    expect(better?.points).toBe(24);
+    // 34 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
+    expect(better?.points).toBe(27);
     expect(better?.conductor).toBe(true);
     expect(better?.retention).toBe(80);
   });
@@ -121,10 +121,10 @@ describe('resonance', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
-    // 100 × (50 + 30)% = 80, then the seal's 60.
+    // 100 × (50 + 30)% = 80, then Swell adds 120 with at least three standing mills.
     expect(sealed.resonance[0]).toEqual(expect.objectContaining({
       millId: 12,
-      points: 140,
+      points: 200,
       retention: 80,
       conductor: true,
       seal: true,
@@ -135,8 +135,8 @@ describe('resonance', () => {
     expect(grown.resonance[0]?.retention).toBe(165);
     const mastered = chain({ mastery: { linked: 11 } });
     expect(mastered.resonance[0]?.retention).toBe(100);
-    // 70 + Linked 30 + 10 levels × 45.
-    expect(mastered.mills[0]?.total).toBe(550);
+    // 62 in stone values plus 38 for Linked and ten levels at 56.
+    expect(mastered.mills[0]?.total).toBe(660);
 
     const amplified = chain({ relics: ['amplifier'] });
     expect(amplified.resonance[0]?.retention).toBe(90);
@@ -204,7 +204,7 @@ describe('resonance', () => {
       { previousCompleted: [0], relics: ['isolation'] },
     );
     expect(linked.mills[0]?.multipliers).toEqual([]);
-    expect(linked.points).toBe(90);
+    expect(linked.points).toBe(102);
   });
 
   it('keeps spectrum and a golden stone on the receiving mill out of the pulse', () => {
@@ -221,10 +221,10 @@ describe('resonance', () => {
       ],
       { previousCompleted: [12, 6] },
     );
-    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 250 }]);
-    expect(scored.mills[0]?.total).toBe(60);
-    expect(scored.resonance.map((award) => award.points)).toEqual([30]);
-    expect(scored.points).toBe(340);
+    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 375 }]);
+    expect(scored.mills[0]?.total).toBe(68);
+    expect(scored.resonance.map((award) => award.points)).toEqual([34]);
+    expect(scored.points).toBe(477);
     expect(scored.money).toEqual([]);
     expect(scored.rubyGains).toEqual([]);
   });
@@ -242,11 +242,11 @@ describe('resonance', () => {
     const index = state.hand.findIndex((entry) => entry.id === reds[4]);
     const preview = previewPlace(state, index, 7);
     const placed = placeStone(state, index, 7);
-    expect(preview?.points).toBe(90);
-    expect(preview?.resonance[0]?.points).toBe(30);
+    expect(preview?.points).toBe(102);
+    expect(preview?.resonance[0]?.points).toBe(34);
     expect(placed.score?.points).toBe(preview?.points);
     expect(placed.outcome).toBe('win');
     expect(placed.state.phase).toBe('shop');
-    expect(placed.state.score).toBe(90);
+    expect(placed.state.score).toBe(102);
   });
 });

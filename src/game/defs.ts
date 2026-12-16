@@ -31,7 +31,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Gains +4 base value whenever it scores.',
+    ability: 'Gains +6 base value whenever it scores, or +10 if it carries another inscription.',
     special: true,
   },
   mercury: {
@@ -79,25 +79,25 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   quartz: {
     type: 'quartz',
     name: 'Quartz',
-    ability: 'Gains +15 points for each mastery level of its mill\'s formation.',
+    ability: 'Gains +15 points for each mastery level of its mill\'s formation. At 30 base or more, doubles its own points in a Linked Mill, Double Mill, Exchange or Bridge.',
     special: true,
   },
   opal: {
     type: 'opal',
     name: 'Opal',
-    ability: 'Gains +10 points, plus +20 for each different inscription on the other two stones of its mill.',
+    ability: 'Gains +10 points, plus +20 for each different inscription on the other two stones of its mill. With two or more different inscriptions among those partners, doubles its own points.',
     special: true,
   },
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each Measure, it gains +2 base value for each action it has stood on its point (minimum +4). The new value counts from its next scoring.',
+    ability: 'The first time it scores each Measure, it gains +3 base value for each action it has stood on its point (minimum +6). The new value counts from its next scoring.',
     special: true,
   },
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Gains +5 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
+    ability: 'Gains +10 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
     special: true,
   },
   topaz: {
@@ -122,14 +122,14 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   unstable: {
     type: 'unstable',
     name: 'Unstable',
-    ability: 'Scores ×5 its own points. After scoring, it shatters itself and adjacent stones until the Measure ends. Partners in its newly scored direct mills are spared.',
+    ability: 'Scores ×7 its own points. After scoring, it shatters itself and adjacent stones until the Measure ends. Partners in its newly scored direct mills are spared.',
     special: true,
     price: 5,
   },
 };
 
 /** What a stone's own points are multiplied by while it carries Unstable. */
-export const UNSTABLE_FACTOR = 5;
+export const UNSTABLE_FACTOR = 7;
 
 export const STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
 
@@ -585,7 +585,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   empowered: {
     id: 'empowered',
     name: 'Empowered',
-    effect: 'The stone on this point gains +30 points whenever it scores.',
+    effect: 'The stone here gains +30 points in each direct mill, or +90 in each line of a Double.',
     price: 4,
   },
   gilded: {
@@ -597,8 +597,8 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   royal: {
     id: 'royal',
     name: 'Royal',
-    effect: 'The stone on this point doubles its own points. The rest of the mill is not multiplied.',
-    price: 5,
+    effect: 'The stone here doubles its own points. At 60 base or more it triples them instead.',
+    price: 4,
   },
   prismatic: {
     id: 'prismatic',
@@ -609,7 +609,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The stone on this point gains +7 base value whenever it scores here.',
+    effect: 'The stone here gains +7 base per direct mill. On a repeated line both partners gain +7 base too.',
     price: 5,
   },
   momentum: {
@@ -627,7 +627,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'The stone on this point gains +15 points for each different line that has scored this Measure, its own included.',
+    effect: 'Gain +15 points here per distinct line scored this Measure, this one included. Each new line here after the first scoring action earns $2.',
     price: 4,
   },
   conductor: {
@@ -639,8 +639,8 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'amplifying-seal': {
     id: 'amplifying-seal',
     name: 'Swell',
-    effect: 'Resonance passing through this point gains +60 points, after retention.',
-    price: 5,
+    effect: 'Resonance through this junction gains +60 after retention, or +120 if at least three mills stand.',
+    price: 4,
   },
   echo: {
     id: 'echo',
@@ -651,7 +651,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
-    effect: 'A stone on this point is never taken off the board, by an Ember burning out or anything else. A cull in the Workshop still removes it from your bag.',
+    effect: 'Prevents removal by stone effects. Omens cannot silence its nature or inscriptions, change its base value or cancel its own multipliers. Dormancy and The Unwritten disable Sanctuary.',
     price: 5,
   },
   convergence: {
@@ -669,7 +669,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   anchor: {
     id: 'anchor',
     name: 'Anchor',
-    effect: 'The stone on this point gains +8 points for each earlier action it has stood here.',
+    effect: 'Gain +8 points per action spent here. Finish the Measure with a stone here to draw it in your next opening hand, space permitting.',
     price: 4,
   },
   lens: {
@@ -702,6 +702,42 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     effect: 'The stone on this point gains +8 base value for each extra scoring from an effect such as Echo. Forming another mill does not count.',
     price: 5,
   },
+  forge: {
+    id: 'forge',
+    name: 'The Forge',
+    price: 7,
+    effect: 'After a mill scores directly here, this stone permanently takes all but 1 base from each partner. Real stones only. Copies cannot transfer value. Forges share the proceeds.',
+  },
+  spring: {
+    id: 'spring',
+    name: 'The Spring',
+    price: 6,
+    effect: 'After a mill scores here, you may return one of its stones to hand for free. It cannot be placed back on the same point on your next action.',
+  },
+  crossroads: {
+    id: 'crossroads',
+    name: 'The Crossroads',
+    price: 7,
+    effect: 'Slide from here to any empty point, or from anywhere to this empty point. Each slide costs an action.',
+  },
+  bell: {
+    id: 'bell',
+    name: 'The Bell',
+    price: 7,
+    effect: 'A direct mill here sends its full score to every other standing mill, even on a repeat. Only the strongest resonance reaches each mill.',
+  },
+  doppelganger: {
+    id: 'doppelganger',
+    name: 'The Doppelgänger',
+    price: 6,
+    effect: 'Choose a stone on the board before placing or sliding here. The arriving stone copies its color, base, nature and inscriptions until it leaves. The Forge cannot draw from a copy.',
+  },
+  reversal: {
+    id: 'reversal',
+    name: 'The Reversal',
+    price: 5,
+    effect: 'Swap the stone here with another stone anywhere for free. New mills score. Take a normal action to ready the swap again.',
+  },
   wormhole: {
     id: 'wormhole',
     name: 'Wormhole',
@@ -716,7 +752,9 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   },
 };
 
-export const ENGRAVING_IDS = Object.keys(ENGRAVING_DEFS) as EngravingId[];
+// Retired cuts still resolve in existing saves, but never appear in new stock.
+const retiredCuts = new Set<EngravingId>(['crucible', 'foundation', 'convergence', 'conductor', 'lens', 'chromatic-seal']);
+export const ENGRAVING_IDS = (Object.keys(ENGRAVING_DEFS) as EngravingId[]).filter(id => !retiredCuts.has(id));
 
 /** Every special cut into the stone, ignoring Ordinary. */
 export function enhancementsOf(stone: Pick<Stone, 'type' | 'enhancements'>): StoneType[] {
@@ -835,8 +873,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Linked Mill',
     shout: 'LINKED MILL',
     requirement: 'Form a mill that shares a stone with another standing mill.',
-    base: 30,
-    perLevel: 45,
+    base: 38,
+    perLevel: 56,
     practice: 4,
   },
   restoration: {
@@ -853,8 +891,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
     requirement: 'Form two mills with one action.',
-    base: 50,
-    perLevel: 50,
+    base: 68,
+    perLevel: 68,
     practice: 3,
   },
   exchange: {
@@ -862,8 +900,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Exchange',
     shout: 'EXCHANGE',
     requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
-    base: 75,
-    perLevel: 85,
+    base: 105,
+    perLevel: 119,
     practice: 3,
   },
   bridge: {
@@ -871,8 +909,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Bridge',
     shout: 'BRIDGE',
     requirement: 'Form a mill that joins two separate standing mills, sharing a different stone with each.',
-    base: 100,
-    perLevel: 110,
+    base: 150,
+    perLevel: 165,
     practice: 2,
   },
   spectrum: {
@@ -880,8 +918,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Spectrum',
     shout: 'SPECTRUM',
     requirement: 'Have a red, a blue and a green mill standing at once.',
-    base: 250,
-    perLevel: 300,
+    base: 375,
+    perLevel: 450,
     practice: 2,
   },
   equilibrium: {
@@ -889,8 +927,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Equilibrium',
     shout: 'EQUILIBRIUM',
     requirement: 'Have three mills standing at once that share no stone.',
-    base: 150,
-    perLevel: 225,
+    base: 225,
+    perLevel: 338,
     practice: 2,
   },
   'perfect-ring': {
@@ -898,8 +936,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Perfect Ring',
     shout: 'PERFECT RING',
     requirement: 'Have mills standing on all four sides of one ring.',
-    base: 500,
-    perLevel: 500,
+    base: 1000,
+    perLevel: 1000,
     practice: 1,
   },
 };

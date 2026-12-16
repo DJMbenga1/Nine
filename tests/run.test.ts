@@ -258,10 +258,10 @@ describe('rounds, economy, and determinism', () => {
     step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[1]), line[2]).state;
     expect(step.phase).toBe('shop');
     // Growth: +3 base each time it scores.
-    expect(allStones(step).find((stone) => stone.id === rubyId)?.baseValue).toBe(14);
+    expect(allStones(step).find((stone) => stone.id === rubyId)?.baseValue).toBe(16);
     const carried = leaveShop(step);
     expect(carried.round).toBe(3);
-    expect(allStones(carried).find((stone) => stone.id === rubyId)?.baseValue).toBe(14);
+    expect(allStones(carried).find((stone) => stone.id === rubyId)?.baseValue).toBe(16);
     expect(census(carried)).toHaveLength(BAG_SIZE);
   });
 

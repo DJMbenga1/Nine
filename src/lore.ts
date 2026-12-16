@@ -259,6 +259,12 @@ export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
   keystone: 'A ring of small cuts, like students drawn up around a fire.',
   palimpsest: 'Cut over an older engraving, which shows through. The monks scraped and reused their vellum the same way.',
   crucible: 'A little crucible, cut deep and darkened as if by heat. It is the alchemists\' mark.',
+  forge: 'Two hammers meet over a single glowing coal.',
+  spring: 'A pebble leaps from the mouth of a fountain.',
+  crossroads: 'Four roads enter the square from beyond the edge of the map.',
+  bell: 'The farthest tower shakes before the near one.',
+  doppelganger: 'A second face hangs behind the first, waiting for a turn.',
+  reversal: 'The tide goes out and takes the moon with it.',
   wormhole: 'Two small holes, cut on the same night at either end of a long cloister. The monks said a word whispered over one could be heard at the other.',
   'looking-glass': 'A disc of silvered glass, set flush with the point. The glassmakers of Murano backed their mirrors with tin and mercury, and the schools say the cloister masons set one into the board soon after.',
 };

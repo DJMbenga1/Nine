@@ -35,7 +35,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'ruby',
     name: 'Pearl',
     rarity: 'uncommon',
-    ability: 'Gains +5 base value whenever it scores, or +15 in a Restoration. The new value counts from its next scoring.',
+    ability: 'Gains +5 base value in a Simple Mill, +15 in a Restoration and +10 in any other mill each time it scores. The new value counts from its next scoring.',
   },
   ember: {
     id: 'ember',
@@ -89,7 +89,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'eclipse',
     name: 'Eclipse',
     rarity: 'legendary',
-    ability: 'When it is placed or slid to form a direct mill, it absorbs the other two stones of that mill and gains half their combined base value, rounded down. They leave the board until the Measure ends.',
+    ability: 'When it is placed or slid to form a direct mill, it absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down. They leave the board until the Measure ends.',
   },
 };
 

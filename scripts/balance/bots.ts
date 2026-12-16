@@ -14,6 +14,7 @@
 import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
+  chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, wormholeSeats,
   actionPrice,
   activeRelics,
   allStones,
@@ -239,6 +240,25 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
     return true;
   };
   for (let guard = 0; guard < 8 && current.phase === 'playing'; guard++) {
+    // Use a free swap for an immediate mill. Prefer a Spring return when it
+    // improves the next score. A copy borrows the largest visible base.
+    const swap = reversalSteps(current).map(({from, to}) => reverseStones(current, from, to))
+      .sort((a, b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
+    if (swap?.score?.points && take(swap)) continue;
+    const springs = springTargets(current);
+    if (springs.length) {
+      const value = (s: GameState) => greedyAct(s)?.score?.points ?? 0;
+      let best = value(current);
+      let choice: ActionResult | null = null;
+      for (const pos of springs) {
+        const result = springStone(current, pos);
+        const points = value(result.state);
+        if (points > best) { best = points; choice = result; }
+      }
+      if (take(choice)) continue;
+    }
+    const face = copySources(current).sort((a,b) => current.board[b]!.baseValue - current.board[a]!.baseValue)[0];
+    if (face != null) current = chooseCopy(current, face);
     const held = activeRelics(current);
     if (!held.length) break;
     const keys = keyTargets(current);
@@ -663,7 +683,13 @@ export function purchases(state: GameState): Purchase[] {
     if (offer.sold) return;
     const spots = junctions.filter((pos) => !state.engravings[pos].includes(offer.id)).slice(0, 2);
     for (const pos of spots) {
-      out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', id: offer.id, price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos) });
+      const pair = offer.id === 'wormhole'
+        ? wormholeSeats(state, pos).sort((a,b) => {
+          const dist = (i: number) => Math.hypot(geometry.points[i].x - geometry.points[pos].x, geometry.points[i].y - geometry.points[pos].y);
+          return dist(b) - dist(a);
+        })[0] : undefined;
+      if (offer.id === 'wormhole' && pair == null) continue;
+      out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', id: offer.id, price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos, pair) });
     }
   });
   // One study or breakthrough a visit, a restock notwithstanding; a breakthrough only once its mastery is reached.
@@ -839,12 +865,13 @@ const NAIVE_ORDER = ['relic', 'inscription', 'stone', 'study', 'engraving'];
  * inscriptions on strong stones of the main color, then stones, studies and engravings, until the
  * purse is empty. Services are left alone.
  */
-export function shopNaively(state: GameState, picks: number, restock?: RestockHabit): { state: GameState; log: ShopLog } {
+export function shopNaively(state: GameState, picks: number, restock?: RestockHabit, engravingsFirst = false): { state: GameState; log: ShopLog } {
   const log: ShopLog = { round: state.round, money: state.money, bought: [], appraisals: [], outlook: 0 };
   let current = state;
+  const order = engravingsFirst ? ['engraving', ...NAIVE_ORDER.slice(0, -1)] : NAIVE_ORDER;
   for (let pick = 0; pick < picks; pick++) {
-    const wares = purchases(current).filter((entry) => NAIVE_ORDER.includes(entry.kind));
-    wares.sort((a, b) => NAIVE_ORDER.indexOf(a.kind) - NAIVE_ORDER.indexOf(b.kind));
+    const wares = purchases(current).filter((entry) => order.includes(entry.kind));
+    wares.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     let bought = false;
     for (const ware of wares) {
       const result = ware.buy(current);

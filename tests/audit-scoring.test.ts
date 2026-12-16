@@ -71,7 +71,7 @@ describe('scoring audit fixes', () => {
   it('Crown of Rings acts only when it changes a Perfect Ring\'s award', () => {
     const ring = { 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red', 7: 'red' } as const;
     const crowned = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] });
-    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
+    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 2000 }]);
     expect(crowned.relics).toContain('crown-of-rings');
     const forgotten = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
@@ -88,7 +88,7 @@ describe('scoring audit fixes', () => {
         expect(name).toBe('Simple Mill');
       } else {
         expect(name).toBe('Double Mill');
-        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 50 }));
+        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 68 }));
       }
     }
     // Three straight mills together are still a Triple Mill.
@@ -104,7 +104,7 @@ describe('scoring audit fixes', () => {
     const result = score({ 0: 'red', 1: 'red', 2: 'red', 6: 'red', 7: 'red' }, { relics: ['the-crooked-rule'] });
     const stats = emptyStats();
     tally(stats, {}, { motion: { kind: 'place' }, score: result } as unknown as ActionResult);
-    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 100 });
+    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 136 });
     expect(stats.formations.simple).toMatchObject({ count: 1, bonus: 0 });
   });
 

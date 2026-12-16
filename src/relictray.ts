@@ -10,6 +10,7 @@ import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import {
+  copySources, reverseStones, reversalSteps, springTargets,
   actionPrice,
   activeRelics,
   altarTargets,
@@ -39,6 +40,8 @@ const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 /** What the board is waiting for after a relic key was pressed. */
 export type RelicMode =
+  | { kind: 'copy' }
+  | { kind: 'reverse'; from: number }
   | { kind: 'retort' }
   | { kind: 'key' }
   | { kind: 'lodestone' }
@@ -50,7 +53,7 @@ export type RelicMode =
 /**
  * What a key in the tray answers to: a relic, or an inscription whose offer stands, Magnetic's pull.
  */
-export type TraySource = RelicId | 'magnetic';
+export type TraySource = RelicId | 'magnetic' | 'cut';
 
 /** One key in the relic tray. */
 export interface TrayKey {
@@ -210,6 +213,24 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   let prompt: string | null = null;
   const name = (id: RelicId) => RELIC_DEFS[id].name.replace(/^The /, '');
 
+  const sources = copySources(state);
+  const swaps = reversalSteps(state);
+  const selectedCopy = state.memory.copyFrom;
+  if (sources.length) keys.push({
+    relic: 'cut', arg: 'copy', label: 'Doppelgänger', on: mode?.kind === 'copy',
+    note: selectedCopy != null ? 'Point ' + (selectedCopy + 1) : 'Choose',
+    title: ENGRAVING_DEFS.doppelganger.effect,
+  });
+  for (const from of new Set(swaps.map(step => step.from))) {
+    keys.push({ relic: 'cut', arg: 'reverse:' + from, label: 'Reversal · ' + (from + 1), note: 'Free',
+      on: mode?.kind === 'reverse' && mode.from === from, title: ENGRAVING_DEFS.reversal.effect });
+  }
+  for (const pos of springTargets(state)) {
+    choices.push({ relic: 'cut', arg: 'spring:' + pos, label: 'Return ' + stoneWord(state.board[pos]) + ' at ' + (pos + 1),
+      note: 'Free', title: ENGRAVING_DEFS.spring.effect });
+    prompt = 'The Spring · return one stone or play on. It cannot go straight back.';
+  }
+
   const price = actionPrice(state);
   if (price != null) {
     keys.push({ relic: 'the-silver-purse', arg: 'buy', label: 'Buy an action', note: `$${price}`, disabled: state.money < price || state.actions <= 0, title: state.money < price ? `Your purse has $${state.money}.` : `The Silver Purse: one more action this Measure for $${price}.` });
@@ -243,6 +264,25 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
 
   switch (mode?.kind) {
+    case 'copy':
+      prompt = 'Choose a stone to copy on the next arrival at the Doppelgänger.';
+      for (const pos of sources) {
+        const stone = state.board[pos]!;
+        choices.push({ relic: 'cut', arg: 'face:' + pos, label: 'Copy ' + stoneWord(stone) + ' at ' + (pos + 1),
+          note: 'Base ' + stone.baseValue, on: pos === selectedCopy });
+      }
+      if (selectedCopy != null) choices.push({ relic: 'cut', arg: 'clear', label: 'Clear copy' });
+      break;
+    case 'reverse':
+      prompt = 'The Reversal · choose a stone to swap with point ' + (mode.from + 1) + ' for free.';
+      for (const { from, to } of swaps) {
+        if (from !== mode.from) continue;
+        const score = reverseStones(state, from, to).score;
+        choices.push({ relic: 'cut', arg: 'swap:' + from + ':' + to, label: 'Swap with ' + stoneWord(state.board[to]) + ' at ' + (to + 1),
+          note: score && paysPoints(score) ? '+' + formatPoints(score.exact) : undefined,
+          title: score?.forge?.map(g => 'Forge · point ' + (g.position+1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', ') });
+      }
+      break;
     case 'retort': prompt = 'The Retort: choose a stone to take back into your hand.'; break;
     case 'lodestone': prompt = 'The Lodestone: choose the stone on the board to trade places with.'; break;
     case 'procession': prompt = mode.lead == null ? 'The Procession: choose the stone that leads.' : 'The Procession: choose where it goes; the stone behind it follows.'; break;

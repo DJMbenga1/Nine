@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { choreography, motions, type MotionId } from '../src/art/engraved/motions';
-import { ENGRAVING_IDS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES } from '../src/game/defs';
+import { ENGRAVING_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 
 it('assigns each Workshop illustration a distinct movement, even without timing and hand variation', () => {
   const catalogue = {
     relic: RELIC_IDS, stock: INTRINSIC_IDS, stone: STONE_TYPES,
-    engraving: ENGRAVING_IDS, service: SERVICE_IDS, mastery: FORMATION_IDS,
+    engraving: Object.keys(ENGRAVING_DEFS), service: SERVICE_IDS, mastery: FORMATION_IDS,
   };
   const keys = Object.entries(catalogue).flatMap(([kind, ids]) => ids.map(id => `${kind}:${id}`));
   expect(Object.keys(motions).sort()).toEqual(keys.sort());

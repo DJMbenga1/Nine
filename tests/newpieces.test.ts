@@ -121,7 +121,7 @@ describe('Moonstone', () => {
 });
 
 describe('Eclipse', () => {
-  it('absorbs the rest of a mill it forms and gains half their base value, rounded down', () => {
+  it('absorbs the rest of a mill it forms and gains three quarters of their base value, rounded down', () => {
     const scored = score(
       [[0, stone({ id: 'a', baseValue: 10 })], [1, natured('e', 'eclipse')], [2, stone({ id: 'b', baseValue: 21 })]],
       { placedStoneId: 'e' },
@@ -129,7 +129,7 @@ describe('Eclipse', () => {
     expect(scored.absorbed).toEqual(['a', 'b']);
     expect(scored.removed).toEqual(expect.arrayContaining(['a', 'b']));
     expect(scored.removed).not.toContain('e');
-    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 15, label: INTRINSIC_DEFS.eclipse.name });
+    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 23, label: INTRINSIC_DEFS.eclipse.name });
   });
 
   it('absorbs nothing when another stone forms the mill', () => {
@@ -152,7 +152,7 @@ describe('Eclipse', () => {
     expect(placed.state.board[0]).toBeNull();
     expect(placed.state.board[2]).toBeNull();
     expect(placed.state.ashes.map((entry) => entry.id).sort()).toEqual([reds[0], reds[1]].sort());
-    expect(placed.state.board[1]?.baseValue).toBe(26);
+    expect(placed.state.board[1]?.baseValue).toBe(34);
     expect(allStones(placed.state)).toHaveLength(allStones(state).length);
   });
 });
@@ -295,8 +295,8 @@ describe('Unstable', () => {
       [[0, stone({ id: 'a' })], [1, stone({ id: 'u', type: 'unstable' })], [2, stone({ id: 'b' })], [9, stone({ id: 'x', color: 'blue' })], [3, stone({ id: 'far' })]],
       { placedStoneId: 'b' },
     );
-    expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(50);
-    expect(scored.points).toBe(70);
+    expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(70);
+    expect(scored.points).toBe(90);
     expect([...(scored.shattered ?? [])].sort()).toEqual(['u', 'x']);
     expect(scored.removed).not.toContain('far');
   });

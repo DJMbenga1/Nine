@@ -72,7 +72,7 @@ describe('The Procession and tenure', () => {
   it('grows an Amber follower by the minimum regardless of the leader\'s stay', () => {
     const state = line([], { type: 'amber' });
     const { result } = parts(state);
-    expect(result.score!.aftermath.amber).toEqual([{ stoneId: 'f', amount: 4, label: 'Amber' }]);
+    expect(result.score!.aftermath.amber).toEqual([{ stoneId: 'f', amount: 6, label: 'Amber' }]);
   });
 
   it('starts a Phantom follower\'s new ghost on its point as a plain slide would', () => {

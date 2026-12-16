@@ -132,6 +132,12 @@ export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
   keystone: { crowded: 1, engraved: 0.3 },
   palimpsest: { 'repeat-line': 1, restoration: 0.6, engraved: 0.3 },
   crucible: { retrigger: 0.8, growth: 0.8, engraved: 0.3 },
+  forge: { growth: 1, 'high-value': 1, engraved: 0.3 },
+  spring: { place: 1, restoration: 0.7, engraved: 0.3 },
+  crossroads: { move: 1, double: 0.5, engraved: 0.3 },
+  bell: { resonance: 1, crowded: 0.7, engraved: 0.3 },
+  doppelganger: { 'high-value': 1, inscribed: 0.6, engraved: 0.3 },
+  reversal: { move: 1, double: 0.7, engraved: 0.3 },
   wormhole: { move: 1, engraved: 0.3 },
   'looking-glass': { place: 0.6, crowded: 0.6, engraved: 0.3 },
 };

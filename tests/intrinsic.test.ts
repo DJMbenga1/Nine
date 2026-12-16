@@ -79,9 +79,9 @@ describe('intrinsic stones', () => {
       [7, red('d')],
     ]);
     expect(scored.mills).toHaveLength(2);
-    // 30 + Double Mill 50 each; the Pearl grows +5 for each of the two mills.
-    expect(scored.mills.every((mill) => mill.total === 80)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
+    // 30 + Double Mill 68 each; the Pearl grows +10 for each of the two mills.
+    expect(scored.mills.every((mill) => mill.total === 98)).toBe(true);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 20, label: 'Pearl' }]);
 
     const restored = line([
       [0, red('gem', 'ruby', 10)],
@@ -120,8 +120,8 @@ describe('intrinsic stones', () => {
       // The Crown's own part is untouched: the line is raised whole, by one Crown ×2.
       expect(mill.parts.find((part) => part.stoneId === 'crown')?.amount).toBe(10);
       expect(mill.multipliers.filter((mult) => mult.label === 'Crown ×2')).toEqual([{ label: 'Crown ×2', factor: 2 }]);
-      // (30 + Double Mill 50) × 2.
-      expect(mill.total).toBe(160);
+      // (30 + Double Mill 68) × 2.
+      expect(mill.total).toBe(196);
     }
 
     const aside = line([
@@ -134,7 +134,7 @@ describe('intrinsic stones', () => {
     expect(aside.mills.flatMap((mill) => mill.parts).find((part) => part.stoneId === 'crown')?.amount).toBe(10);
     // At point 0 the Crown stands in only one completed line: nothing is doubled.
     expect(aside.mills.flatMap((mill) => mill.multipliers).some((mult) => mult.label === 'Crown ×2')).toBe(false);
-    expect(aside.mills.every((mill) => mill.total === 80)).toBe(true);
+    expect(aside.mills.every((mill) => mill.total === 98)).toBe(true);
   });
 
   it('triples a lone void and withholds the multiplier when a second void joins', () => {

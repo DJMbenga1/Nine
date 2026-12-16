@@ -290,6 +290,12 @@ export const motions = {
   'engraving:keystone': move(610, rise(3, 4, -2), rise(2, -3, 2), pose(0, 1)),
   'engraving:palimpsest': move(810, glow(74), turn(28), glow(144)),
   'engraving:crucible': move(670, rock(6), glow(136), rock(-4), glow(119)),
+  'engraving:forge': move(780, rise(4, -7), squeeze(22), glow(160), rock(4)),
+  'engraving:spring': move(710, squeeze(26), rise(6), rise(1), rise(3)),
+  'engraving:crossroads': move(940, pose(-4), pose(0, -4), pose(4), pose(0, 4)),
+  'engraving:bell': move(850, rock(-17), rock(14), rock(-10), rock(5)),
+  'engraving:doppelganger': move(890, turn(59, 4), glow(148), turn(59, -4)),
+  'engraving:reversal': move(680, pose(-5, -2, -6), turn(53), pose(5, 2, 6)),
   'engraving:wormhole': move(830, rock(-16), turn(48, 11), rock(6), glow(137)),
   'engraving:looking-glass': move(720, turn(48, -3), glow(159), turn(39, 3)),
 

@@ -50,6 +50,12 @@ export type StoneType =
   | 'unstable';
 
 export type EngravingId =
+  | 'reversal'
+  | 'doppelganger'
+  | 'bell'
+  | 'crossroads'
+  | 'spring'
+  | 'forge'
   | 'empowered'
   | 'gilded'
   | 'royal'
@@ -543,6 +549,11 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  spring?: number[];
+  springUsed?: boolean;
+  springBlocks?: { id: string; pos: number }[];
+  reversed?: boolean;
+  copyFrom?: number;
   /** Relics that have already answered an action under The Closed Eye. */
   relicsSpent?: RelicId[];
   jumped?: boolean;
@@ -693,6 +704,8 @@ export interface DiscardRecord {
 }
 
 export interface Stone {
+  /** A Doppelgänger keeps its own identity under the borrowed face. */
+  borrowed?: { original: Stone; base: number };
   /** Temporary board occupant left by a Phantom, or shown in a Looking Glass. */
   spectral?: boolean;
   /**
@@ -1024,6 +1037,7 @@ export interface GameState {
    * inscribed or polished there. Cleared when the Measure begins.
    */
   reserved?: string[];
+  anchored?: string[];
   /** The Scraped Leaf: the ordinary colors each line has scored with since it was gained, by line id. */
   lineColors?: OrdinaryColor[][];
   /** The Living Board's choice, made when a Measure is kept and read when the next begins. */
@@ -1162,6 +1176,7 @@ export interface BoardAchievement {
 }
 
 export interface ResonanceAward {
+  bell?: boolean;
   millId: number;
   sourceId: number;
   distance: number;
@@ -1236,6 +1251,7 @@ export interface RubyGain {
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
 export interface ActionScore {
+  forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];
   points: number;
   money: MoneyGain[];
@@ -1293,6 +1309,7 @@ export interface Snapshot {
 }
 
 export interface Motion {
+  engraving?: 'spring' | 'reversal';
   kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
   stoneId: string;
   from?: number;

@@ -147,6 +147,7 @@ const HELP = `Ninefold balance lab
   --policies <list>    practitioners who make Attempts; default all five:
                          hoarder         plays well (a search that sees the bag), never shops
                          casual-hoarder  plays one action ahead, never shops
+                         engraver        plays like newcomer, buys an engraving first when offered
                          newcomer        plays one action ahead, buys relics and inscriptions as they come
                          casual          plays one action ahead, rates each ware by playing ahead with it
                          expert          plays well, rates each ware by playing ahead with it

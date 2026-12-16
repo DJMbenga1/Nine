@@ -86,6 +86,7 @@ import {
   processionMove,
   processionSteps,
   relocateEngraving,
+  chooseCopy, copySources, reverseStones, reversalSteps, springStone,
   retortStone,
   retortTargets,
   sacrificeStone,
@@ -607,7 +608,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   relic(relic, arg) {
     const game = session.game;
     if (!game || session.animating || swallowed()) return;
-    if (game.phase === 'shop') { if (relic !== 'magnetic') workshopRelic(game, relic, arg); }
+    if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
   crucible(kind, value) {
@@ -2288,7 +2289,7 @@ async function playBeat(beat: Beat, at: Playback) {
         // A stone in the hand has no point: its tag is pinned at the board's foot, by the drawer.
         const point = grown.position != null ? board.points[grown.position] : grown.slot != null ? { x: 50, y: 99 } : { x: 50, y: 50 };
         if (grown.slot != null) session.hot = grown.stoneId;
-        const why = grown.sources.map((source) => `${source.label} +${source.amount}`).join(' · ');
+        const why = grown.sources.map((source) => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`).join(' · ');
         // Towards the middle of the board, so it never covers the line's own figure.
         await scoreNotice(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
@@ -3268,6 +3269,21 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       settle(transmuteStone(game, offer, pos), 'The Great Work · Stone color changed until the Measure ends');
       return;
     }
+    case 'cut': {
+      const [command, a, b] = arg.split(':');
+      if (command === 'copy') return toggle({ kind: 'copy' });
+      if (command === 'reverse') {
+        if (mode?.kind === 'reverse' && mode.from !== Number(a)) session.relicMode = null;
+        return toggle({ kind: 'reverse', from: Number(a) });
+      }
+      if (command === 'spring') settle(springStone(game, Number(a)), 'The Spring');
+      if (command === 'swap') settle(reverseStones(game, Number(a), Number(b)), 'The Reversal');
+      if (command === 'face' || command === 'clear') {
+        session.relicMode = null;
+        adopt(chooseCopy(game, command === 'clear' ? undefined : Number(a)));
+      }
+      return;
+    }
     case 'magnetic': {
       const result = pullStone(game, Number(arg));
       if (result.ok) sound.page();
@@ -3282,6 +3298,14 @@ function relicPiece(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
   if (!mode) return false;
   // A stone the mode cannot use sets the mode aside, like any other mode below.
+  if (mode.kind === 'copy' && copySources(game).includes(pos)) {
+    relicKey(game, 'cut', 'face:' + pos);
+    return true;
+  }
+  if (mode.kind === 'reverse' && reversalSteps(game).some(step => step.from === mode.from && step.to === pos)) {
+    relicKey(game, 'cut', 'swap:' + mode.from + ':' + pos);
+    return true;
+  }
   if (mode.kind === 'retort') {
     session.relicMode = null;
     if (!retortTargets(game).includes(pos)) return false;
@@ -3375,6 +3399,7 @@ function eligibleStones(game: GameState | null): Stone[] {
 function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {
   if (!game || !playingNow) return [];
   const mode = session.relicMode;
+  if (mode?.kind === 'reverse') return legal.filter(pos => paysPoints(reverseStones(game, mode.from, pos).score));
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return [];
   if (mode?.kind === 'lodestone' && session.selectedHand != null) {
     const index = session.selectedHand;
@@ -3442,6 +3467,8 @@ function noteRefusal(game: GameState, pos: number) {
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
   const mode = session.relicMode;
+  if (mode?.kind === 'copy') return copySources(game);
+  if (mode?.kind === 'reverse') return reversalSteps(game).filter(step => step.from === mode.from).map(step => step.to);
   if (mode?.kind === 'retort') return retortTargets(game);
   if (mode?.kind === 'lodestone' && session.selectedHand != null) return exchangeTargets(game, session.selectedHand);
   if (mode?.kind === 'procession') {
@@ -3472,7 +3499,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const mode = session.relicMode;
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return empty;
   const step = mode?.kind === 'procession' ? processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === session.hover) : null;
-  const score = mode?.kind === 'lodestone' && session.selectedHand != null
+  const reversed = mode?.kind === 'reverse' ? reverseStones(game, mode.from, session.hover) : null;
+  const score = reversed ? reversed.score : mode?.kind === 'lodestone' && session.selectedHand != null
     ? previewExchange(game, session.selectedHand, session.hover)
     : step ? previewProcession(game, step)
     : session.selectedHand != null
@@ -3481,7 +3509,9 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
   // The same step, for what the forecast says follows it on the board (The Vanishing).
-  const forecastStep: ForecastStep | null = mode?.kind === 'lodestone' && session.selectedHand != null
+  const forecastStep: ForecastStep | null = mode?.kind === 'reverse'
+    ? { kind: 'move', from: mode.from, to: session.hover, free: true }
+    : mode?.kind === 'lodestone' && session.selectedHand != null
     ? { kind: 'exchange', hand: session.selectedHand, to: session.hover }
     : step ? { kind: 'procession', step }
     : session.selectedHand != null
@@ -3491,13 +3521,13 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       : null;
   // The same action resolved on a copy, as the click would resolve it, for the relics that would answer it
   // beyond its points: with more actions, or by growing.
-  const played = !score ? null
+  const played = reversed ?? (!score ? null
     : mode?.kind === 'lodestone' && session.selectedHand != null ? exchangeStone(game, session.selectedHand, session.hover)
     : step ? processionMove(game, step)
     : session.selectedHand != null ? placeStone(game, session.selectedHand, session.hover)
     : session.selectedPos != null ? moveStone(game, session.selectedPos, session.hover)
-    : null;
-  const stone = step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1];
+    : null);
+  const stone = played?.snapshot?.board[session.hover] ?? (step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1]);
   const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
   // Lines reached only by resonance are drawn apart from the lines the action closes itself.
@@ -3591,6 +3621,8 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     }
   }
   for (const copied of copies) names.push(copied);
+  if (score.forge?.length) names.push('Forge · ' + score.forge.map(g => 'point ' + (g.position + 1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', '));
+  if (score.resonance.some(award => award.bell)) names.push('The Bell');
   for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
   const taken = new Set(score.absorbed ?? []);
   const broken = new Set(score.shattered ?? []);

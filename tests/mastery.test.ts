@@ -154,14 +154,14 @@ describe('formation values', () => {
     const table = Object.fromEntries(FORMATION_IDS.map((id) => [id, [FORMATION_DEFS[id].practice, FORMATION_DEFS[id].base, FORMATION_DEFS[id].perLevel]]));
     expect(table).toEqual({
       simple: [5, 0, 30],
-      linked: [4, 30, 45],
+      linked: [4, 38, 56],
       restoration: [4, 15, 40],
-      double: [3, 50, 50],
-      exchange: [3, 75, 85],
-      bridge: [2, 100, 110],
-      spectrum: [2, 250, 300],
-      equilibrium: [2, 150, 225],
-      'perfect-ring': [1, 500, 500],
+      double: [3, 68, 68],
+      exchange: [3, 105, 119],
+      bridge: [2, 150, 165],
+      spectrum: [2, 375, 450],
+      equilibrium: [2, 225, 338],
+      'perfect-ring': [1, 1000, 1000],
     });
   });
 
@@ -169,9 +169,9 @@ describe('formation values', () => {
     expect(formationBonus('restoration', 1)).toBe(15);
     expect(formationBonus('restoration', 3)).toBe(95);
     expect(formationBonus('restoration', 9)).toBe(335);
-    expect(formationBonus('linked', 2)).toBe(75);
-    expect(formationBonus('linked', 3)).toBe(120);
-    expect(formationBonus('perfect-ring', 40)).toBe(500 + 39 * 500);
+    expect(formationBonus('linked', 2)).toBe(94);
+    expect(formationBonus('linked', 3)).toBe(150);
+    expect(formationBonus('perfect-ring', 40)).toBe(1000 + 39 * 1000);
     expect(formationBonus('simple', 1000)).toBe(999 * 30);
   });
 
@@ -212,8 +212,8 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES.double.layout);
     expect(scored.mills.map((mill) => mill.formation)).toEqual(['double', 'double']);
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
-    // 30 in stones and the Level I Double bonus of 50 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([80, 80]);
+    // 30 in stones and the Level I Double bonus of 68 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([98, 98]);
   });
 
   it('gives two Perfect Rings closed at once two practice', () => {
@@ -386,13 +386,13 @@ describe('Omens and mastery', () => {
 
   it('pays owned mastery and its breakthrough without an Omen', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned);
-    // (30 + Double V 250) × 3 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([840, 840]);
+    // (30 + Double V 340) × 3 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([1110, 1110]);
   });
 
   it('treats every formation as mastery I under The False Geometry, and silences its breakthrough', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['false-geometry']);
-    expect(scored.mills.map((mill) => mill.total)).toEqual([80, 80]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([98, 98]);
     expect(scored.mills.every((mill) => !mill.multipliers.some((m) => m.breakthrough))).toBe(true);
     // The Double Mill was still made: it earns its practice.
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
@@ -430,7 +430,7 @@ describe('Omens and mastery', () => {
     const played = placeStone(omened, 0, 0);
     // Double I on each line, and no breakthrough, under the Omen.
     for (const mill of played.score!.mills) {
-      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(50);
+      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(68);
       expect(mill.multipliers.some((m) => m.breakthrough)).toBe(false);
     }
     expect(played.state.mastery.double).toBe(6);
@@ -474,7 +474,7 @@ describe('breakthroughs', () => {
 
   it('applies once to each line of a Double Mill', () => {
     const scored = scoreOf(FIXTURES.double.layout, { breakthroughs: { double: 1 } });
-    expect(scored.mills.map((mill) => mill.total)).toEqual([160, 160]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([196, 196]);
     for (const mill of scored.mills) expect(mill.multipliers.filter((m) => m.breakthrough === 'double')).toHaveLength(1);
     expect(scored.mills[0].multipliers[0].label).toBe('Double Mill Breakthrough ×2');
   });
@@ -490,12 +490,12 @@ describe('breakthroughs', () => {
   it('multiplies a board-wide award, never the lines beneath it', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, breakthroughs: { 'perfect-ring': 3 } });
     const ring = scored.achievements.find((award) => award.id === 'perfect-ring')!;
-    expect(ring).toMatchObject({ points: 2000, base: 500, breakthrough: 4 });
-    expect(scored.mills[0].total).toBe(60);
+    expect(ring).toMatchObject({ points: 4000, base: 1000, breakthrough: 4 });
+    expect(scored.mills[0].total).toBe(68);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
-    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 500, base: 250, breakthrough: 2 });
+    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
     const equilibrium = scoreOf(FIXTURES.equilibrium.layout, { ...FIXTURES.equilibrium.patch, breakthroughs: { equilibrium: 2 } });
-    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 450, base: 150, breakthrough: 3 });
+    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 675, base: 225, breakthrough: 3 });
   });
 
   it('multiplies a Crown of Rings award after the crown, once', () => {
@@ -505,8 +505,8 @@ describe('breakthroughs', () => {
       rings: [1],
       breakthroughs: { 'perfect-ring': 1 },
     });
-    // The third ring closed: 500 × 3, then the breakthrough's ×2.
-    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 3000, base: 1500, breakthrough: 2 });
+    // The third ring closed: 1000 × 3, then the breakthrough's ×2.
+    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 6000, base: 3000, breakthrough: 2 });
   });
 
   it('lets resonance carry the larger direct score without applying the breakthrough again', () => {

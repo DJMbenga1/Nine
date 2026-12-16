@@ -36,6 +36,7 @@ export const POLICIES: Record<string, Policy> = {
   /** Plays like a newcomer, never shops. */
   'casual-hoarder': { name: 'casual-hoarder', play: 'greedy', shop: 'none' },
   /** Plays like a newcomer, shops like one: relics and inscriptions first, nothing weighed. */
+  engraver: { name: 'engraver', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays like a newcomer, shops sensibly. */
   casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02, restock: { most: 4, reserve: 3 } },
@@ -74,6 +75,7 @@ export interface MeasureRecord {
   relics: string[];
   /** Money on reaching the Workshop, before spending. */
   money: number;
+  engravingOffers?: string[];
   bought: string[];
   boughtIds: { kind: string; id: string }[];
   spent: number;
@@ -227,7 +229,7 @@ function play(state: GameState, policy: Policy, trail?: number[]): GameState {
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
-  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock);
+  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock, policy.name === 'engraver');
   if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6, policy.restock);
   if (policy.shop === 'relics') return shopRelicsRandomly(state, policy.picks ?? 6, policy.restock);
   return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02, restock: policy.restock });
@@ -287,6 +289,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
       afflictions: [...new Set(measure?.afflictions ?? [])],
       relics,
       money: state.money,
+      engravingOffers: state.shop?.engravings.map(o => o.id),
       bought: [],
       boughtIds: [],
       spent: 0,

@@ -34,7 +34,7 @@ export function wildAtPoint(
   stone: Stone | null, marks: readonly EngravingId[] | undefined, wildIds: readonly string[],
   inscriptions: boolean, dormant: boolean,
 ): boolean {
-  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), inscriptions && !dormant);
+  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), (inscriptions || !!marks?.includes('sanctuary')) && !dormant);
 }
 
 /**

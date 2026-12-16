@@ -592,7 +592,7 @@ describe('Afflictions', () => {
 
   it('Insulation: resonance does not pass through an insulated point', () => {
     expect(chain().resonance.map((award) => award.millId)).toEqual([12, 4, 5]);
-    expect(chain([], { insulated: [9] }).resonance.map((award) => [award.millId, award.points])).toEqual([[12, 50]]);
+    expect(chain([], { insulated: [9] }).resonance.map((award) => [award.millId, award.points])).toEqual([[12, 54]]);
     expect(chain([], { insulated: [1] }).resonance).toEqual([]);
   });
 
@@ -688,7 +688,7 @@ describe('Lesser Omens', () => {
 
   it('The Waning Moon halves retention after every bonus, Rosenkreutz\'s Lamp included', () => {
     expect(chain(['waning']).resonance.map((award) => [award.millId, award.points, award.retention])).toEqual([
-      [12, 25, 25],
+      [12, 27, 25],
       [4, 6, 25],
       [5, 1, 25],
     ]);
@@ -697,7 +697,7 @@ describe('Lesser Omens', () => {
       { previousCompleted: [12], relics: ['perpetuity'] },
       ['waning'],
     );
-    expect(perpetual.resonance[0].points).toBe(62);
+    expect(perpetual.resonance[0].points).toBe(67);
   });
 
   it('The Pale Stone silences one nature, and a Mirror cannot copy it', () => {

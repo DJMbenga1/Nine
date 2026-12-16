@@ -3147,7 +3147,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         next.wilds, !rules.inscriptions, dormant));
       node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
-      markSilence(node, stone, measure);
+      const protectedHere = !stone.spectral && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
+      markSilence(node, stone, protectedHere ? null : measure);
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -4362,7 +4363,9 @@ export function positionTip(model: Model, pos: number): string {
   const head = stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
+    ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone,
+        marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
+      + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
@@ -5566,7 +5569,7 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'growth':
         for (const grown of beat.stones) {
           const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
-          kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+          kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`).join(', ')}</i></li>`);
         }
         for (const gain of beat.relicGains ?? []) {
           kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
@@ -5636,7 +5639,7 @@ export function reckoningMarkup(record: Reckoned): string {
     altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
     pull: 'a stone pulled',
   };
-  const motion = MOTIONS[record.motion.kind] ?? 'an action';
+  const motion = record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
@@ -6548,6 +6551,22 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const placementHint = (pos: number) => needsCrossing && geometry.millsAt[pos].length < 2
     ? `${def.name} needs two mill lines to meet. It will have no effect here.` : '';
   const caution = picking.pos == null ? '' : placementHint(picking.pos);
+  const linesHere = picking.pos == null ? 0 : geometry.millsAt[picking.pos].length;
+  const hint = (() => {
+    switch (offer.id) {
+      case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
+      case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
+      case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
+      case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';
+      case 'bell': return 'Keep mills standing elsewhere before you finish a high-scoring line here.';
+      case 'doppelganger': return 'Use the Doppelgänger button to pick a model before you move. Its original stays on the board.';
+      case 'keystone': return picking.pos == null ? '' : 'With every neighbor occupied, this point adds +' + 20 * geometry.neighbors[picking.pos].length + '.';
+      case 'anchor': return 'A Workshop reservation takes priority. The Living Board can keep this stone on the board instead.';
+      case 'gilded': return 'Two direct scores here repay the price.';
+      case 'prismatic': return 'Cross two colors here to finish two mills at once.';
+      default: return '';
+    }
+  })();
   const eligible = offer.id === 'lens' ? lensStones(model.stones) : [];
   const lensNote = offer.id !== 'lens' ? '' : eligible.length
     ? `<p class="hand-note" style="max-height:4.5em;overflow:auto" tabindex="0">Eligible stones: ${eligible.map(s =>
@@ -6602,7 +6621,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     <div class="install-face board-${geometry.id}">${miniFace(geometry)}${link}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
     ${warning}
     ${caution ? `<div class="cut-forecast" role="status">${caution}</div>` : ''}
-    <p class="hand-note center">${chosen}</p>
+    <p class="hand-note center">${chosen}${linesHere && !tunnel ? ' · ' + linesHere + (linesHere === 1 ? ' line' : ' lines') : ''}${hint ? '<br>' + hint : ''}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>
       ${keyButton('cancel-pick', 'Cancel')}

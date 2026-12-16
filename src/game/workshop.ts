@@ -154,6 +154,15 @@ function fitsBoard(state: GameState, id: RelicId): boolean {
   return geometry.mills.some(line => line.some(point => geometry.neighbors[point].length === 4));
 }
 
+// Protection needs a removal threat or active challenges. Keep the seed independent of the purse.
+function engravingRefusal(state: GameState, id: EngravingId, stones: Stone[]): string | null {
+  if (!engravable(state, id)) return id === 'wormhole' ? 'no two points to join' : 'every point carries it';
+  if (id === 'sanctuary' && !state.challenge.enabled && !stones.some(s => s.intrinsic === 'ember' || s.intrinsic === 'eclipse' || hasEnhancement(s, 'unstable'))) return 'no stone can remove another or burn out';
+  if (id === 'amplifying-seal' && !boardOf(state.boardId).millsAt.some((lines, pos) =>
+    lines.length > 1 && !state.engravings[pos].includes(id))) return 'no open junction';
+  return null;
+}
+
 /** The pool for one kind, before rarity: everything that could legally be bought and used now. */
 function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set<string>, bonus: readonly RelicId[]): Candidate[] {
   const stones = collection(state);
@@ -180,7 +189,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   if (kind === 'engraving') {
     // An engraving needs a point that does not already carry it.
     return ENGRAVING_IDS
-      .filter((id) => free(id) && engravable(state, id))
+      .filter((id) => free(id) && !engravingRefusal(state, id, stones))
       .map((id) => ({ id, weight: 1, tags: ENGRAVING_TAGS[id] }));
   }
   // One study a visit: once one is bought, the case offers none.
@@ -529,7 +538,10 @@ export function inventoryReport(state: GameState): InventoryReport {
   const stones = collection(state);
   const rejected: string[] = [];
   for (const type of SPECIAL_TYPES) if (!stones.some((stone) => !hasEnhancement(stone, type))) rejected.push(`inscription ${type}: every stone carries it`);
-  for (const id of ENGRAVING_IDS) if (!engravable(state, id)) rejected.push(`engraving ${id}: ${id === 'wormhole' ? 'no two points to join' : 'every point carries it'}`);
+  for (const id of ENGRAVING_IDS) {
+    const reason = engravingRefusal(state, id, stones);
+    if (reason) rejected.push(`engraving ${id}: ${reason}`);
+  }
   for (const id of visit.served) rejected.push(`service ${id}: done this visit`);
   if (visit.studied) rejected.push('studies: one a visit, already bought');
   for (const id of FORMATION_IDS) if (!breakthroughReady(state, id)) rejected.push(`breakthrough ${id}: not ready, or all three held`);
