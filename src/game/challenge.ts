@@ -302,6 +302,7 @@ export function revealsAfter(round: number): number[] {
   // The Ninth is visible from the Sixth onward; in Endless, reveal the next Omen after the last.
   if (round >= 9) return [round + 3 - (round % 3)];
   if (round >= 6) return [9];
+  if (round >= 4) return [6];
   return tierAt(round + 1) ? [round + 1] : [];
 }
 

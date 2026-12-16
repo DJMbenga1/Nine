@@ -24,19 +24,19 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'astrolabe',
     name: 'The Astrolabe',
     blurb: 'Discovery begets discovery.',
-    ability: 'Each direct mill on a line that has not scored this Measure gains the Astrolabe\'s bonus, and then the bonus grows by 15. A direct mill on a line that has already scored resets the bonus to 0.',
+    ability: 'Discovery starts at 0 each Measure. A new line scores your Discovery bonus, then raises it by 20. Repeating a line earns no bonus and lowers Discovery by 20, down to 0.',
   },
   carillon: {
     id: 'carillon',
     name: 'The Carillon',
     blurb: 'Every third note awakens the whole.',
-    ability: 'Every third scoring action also gains, for each standing mill, 65% of the total base value of its three stones, rounded down.',
+    ability: 'Every third scoring action, add up the base values of all standing mills and multiply that bonus by the number of standing mills.',
   },
   balance: {
     id: 'balance',
     name: 'The Balance',
     blurb: 'Harmony is its own reward.',
-    ability: 'When the board has equal numbers of red, blue and green stones, each direct mill gains +15 points for every stone of one color: +45 with three of each.',
+    ability: 'Each direct mill gains +15 per set of one red, one blue and one green stone on the board. If all three counts are equal and positive, double the whole mill.',
   },
   automaton: {
     id: 'automaton',
@@ -92,10 +92,15 @@ export function balanceCounts(board: readonly (Stone | null)[]): { red: number; 
   return counts;
 }
 
-export function balanceAmount(board: readonly (Stone | null)[]): number {
+export function balanceBonus(board: readonly (Stone | null)[]) {
   const counts = balanceCounts(board);
-  if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 15;
-  return 0;
+  const sets = Math.min(counts.red, counts.blue, counts.green);
+  const perfect = sets > 0 && counts.red === counts.blue && counts.blue === counts.green;
+  return { counts, amount: sets * 15, perfect };
+}
+
+export function balanceAmount(board: readonly (Stone | null)[]): number {
+  return balanceBonus(board).amount;
 }
 
 /** The instrument as a new Measure begins: counters reset, and the Reckoner keeps what it may carry. */

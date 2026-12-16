@@ -574,7 +574,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'shopkeepers-favor',
     name: 'Shopkeeper\'s Favor',
     rarity: 'common',
-    effect: 'The first restock of each Workshop visit is free.',
+    effect: 'You get one extra free restock each Workshop visit, including this one.',
   },
   'last-rites': {
     id: 'last-rites',

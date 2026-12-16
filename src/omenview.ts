@@ -433,7 +433,7 @@ export function plateKey(measure: MeasureChallenge | null): string {
 export function socketTip(socket: OmenSocket, pale: IntrinsicId | null, ctx: RuleContext | null = null): string {
   const tier = TIER_NAMES[socket.tier];
   if (!socket.omens) {
-    const after = socket.round > 9 ? `after Measure ${roman(socket.round - 3)}` : socket.round === 3 ? 'after Measure II' : socket.round === 6 ? 'after Measure V' : 'after Measure VI';
+    const after = socket.round > 9 ? `after Measure ${roman(socket.round - 3)}` : socket.round === 3 ? 'after Measure II' : socket.round === 6 ? 'after Measure IV' : 'after Measure VI';
     return `<b>${socket.round === 9 ? 'The Final Omen' : tier}</b><div class="meta">Measure ${roman(socket.round)} · not yet revealed</div><p>Its sign will be revealed ${after}.</p>`;
   }
   const rules = socket.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, pale, ctx)}</p>`).join('');

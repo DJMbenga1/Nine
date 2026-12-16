@@ -1100,8 +1100,16 @@ describe('rewards, reveals and the Attempt', () => {
     expect(paid.shop?.relics).toHaveLength(caseRelics(paid));
     expect(paid.shop?.bonus).toHaveLength(0);
 
-    state = reach(paid, 5);
-    state = setTarget(state, 0);
+    expect(paid.challenge.schedule[1]).toBeNull();
+    const fourth = setTarget(reach(paid, 4), 0);
+    expect(fourth.challenge.revealed).toEqual([3, 6]);
+    expect(fourth.challenge.upcoming?.round).toBe(5);
+    const greater = fourth.challenge.schedule[1];
+    expect(greater).toBeTruthy();
+    const fifth = leaveShop(restockShop(fourth).state);
+    expect(fifth.challenge.measure?.omens).toEqual([]);
+    state = setTarget({ ...fifth, affinity: { banked: { move: 100 }, pending: {} } }, 0);
+    expect(state.challenge.upcoming?.omens).toEqual([greater]);
     expect(state.challenge.revealed).toEqual([3, 6]);
     state = leaveShop(state);
     state = setTarget(state, 0);

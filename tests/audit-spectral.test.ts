@@ -138,7 +138,7 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     expect(reflectionsOn(state, state.board).map((entry) => entry.pos)).toEqual([1]);
     const mill = only(place(state, 2));
     expect(flat(mill, 'Balance')).toBe(45);
-    expect(mill.total).toBe(75);
+    expect(mill.total).toBe(150);
   });
 
   it('pays an even board with a ghost standing on it, and the device reads what the scorer pays', () => {
@@ -153,7 +153,7 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     expect(flat(only(moved), 'Balance')).toBe(45);
     expect(balanceAmount(moved.state.board)).toBe(45);
     const model = { instrumentId: 'balance', instrument: moved.state.instrument, board: moved.state.board, challenge: { measure: null } };
-    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, level: +45');
+    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, +45 then ×2');
   });
 });
 

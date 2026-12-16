@@ -1335,8 +1335,8 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
- * earned and everything the visit has already allowed stay as they are. The fee rises with each
- * restock of the visit. It is not a purchase: The Piece of Eight and The Returned Tithe do not count it,
+ * earned and everything the visit has already allowed stay as they are. Only paid restocks
+ * increase the fee. It is not a purchase: The Piece of Eight and The Returned Tithe do not count it,
  * The Bargain does not cover it, and it says nothing about how the practitioner plays.
  */
 export function restockShop(state: GameState): ActionResult {
@@ -1345,7 +1345,9 @@ export function restockShop(state: GameState): ActionResult {
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
   const rolled = rollBays(paid, paid.rng, state.shop);
-  const visit = { ...visitOf(rolled.shop), restocks: visitOf(state.shop).restocks + 1 };
+  const prior = visitOf(state.shop).restocks;
+  const visit = { ...visitOf(rolled.shop), restocks: prior + 1 };
+  if (prior > 0 && cost === 0) visit.favorUsed = true;
   return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit } } };
 }
 

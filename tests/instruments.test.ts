@@ -40,28 +40,32 @@ function primary(state: GameState): string[] {
 }
 
 describe('instruments', () => {
-  it('lets the Astrolabe grow on new lines and reset on a repeated one', () => {
+  it('lets the Astrolabe grow on new lines and lose one step on a repeated one', () => {
     const instrument = { id: 'astrolabe' as const, discovery: 0, chimes: 0, knowledge: 0, wildIds: [] as string[] };
     const first = line([[0, red('a')], [1, red('b')], [2, red('c')]], { instrument });
     expect(first.mills[0]?.total).toBe(30);
-    expect(first.instrument.discovery).toBe(15);
+    expect(first.instrument.discovery).toBe(20);
 
     const second = line([[8, red('d')], [9, red('e')], [10, red('f')]], {
       previousCompleted: [0],
       scoredLines: [0],
-      instrument: { ...instrument, discovery: 15 },
+      instrument: { ...instrument, discovery: 20 },
     });
-    expect(second.mills[0]?.flats).toContainEqual({ label: 'Astrolabe', amount: 15 });
-    expect(second.mills[0]?.total).toBe(45);
-    expect(second.instrument.discovery).toBe(30);
+    expect(second.mills[0]?.flats).toContainEqual({ label: 'Astrolabe', amount: 20 });
+    expect(second.mills[0]?.total).toBe(50);
+    expect(second.instrument.discovery).toBe(40);
 
     const repeated = line([[0, red('a')], [1, red('b')], [2, red('c')]], {
       scoredLines: [0, 4],
-      instrument: { ...instrument, discovery: 30 },
+      instrument: { ...instrument, discovery: 40 },
     });
     // A Restoration: 30 + 15, and no Astrolabe bonus for a repeated line.
     expect(repeated.mills[0]?.total).toBe(45);
-    expect(repeated.instrument.discovery).toBe(0);
+    expect(repeated.instrument.discovery).toBe(20);
+    const depleted = line([[0, red('a')], [1, red('b')], [2, red('c')]], {
+      scoredLines: [0], instrument: { ...instrument, discovery: 10 },
+    });
+    expect(depleted.instrument.discovery).toBe(0);
   });
 
   it('resolves a simultaneous Astrolabe bonus in mill-id order', () => {
@@ -71,10 +75,10 @@ describe('instruments', () => {
       instrument: { id: 'astrolabe', discovery: 20, chimes: 0, knowledge: 0, wildIds: [] },
     });
     expect(scored.mills.map((mill) => mill.millId)).toEqual([0, 3]);
-    // 30 + Double Mill 68 + Astrolabe 20, then 30 + 68 + 35.
+    // 30 + Double Mill 68 + Astrolabe 20, then 30 + 68 + 40.
     expect(scored.mills[0]?.total).toBe(118);
-    expect(scored.mills[1]?.total).toBe(133);
-    expect(scored.instrument.discovery).toBe(50);
+    expect(scored.mills[1]?.total).toBe(138);
+    expect(scored.instrument.discovery).toBe(60);
   });
 
   it('does not let resonance move the Astrolabe', () => {
@@ -90,7 +94,8 @@ describe('instruments', () => {
     run.instrument.discovery = 10;
     const placed = placeStone(run, 0, 7);
     expect(placed.score?.resonance.length).toBeGreaterThan(0);
-    expect(placed.state.instrument.discovery).toBe(25);
+    expect(placed.state.instrument.discovery).toBe(30);
+    expect(placed.state.actions).toBe(run.actions - 1);
   });
 
   it('rings the Carillon on the third scoring action and not on a miss', () => {
@@ -120,14 +125,25 @@ describe('instruments', () => {
     const third = moveStone(state, 3, 2);
     expect(third.state.instrument.chimes).toBe(0);
     expect(third.score?.instrument.label).toBe('Carillon');
-    expect(third.score?.instrument.bonus).toBe(19);
+    expect(third.score?.instrument.bonus).toBe(30);
     expect(third.score?.money).toEqual([]);
     expect(third.score?.resonance).toEqual([]);
-    // The line re-formed is a Restoration: 30 + 15, and the Carillon adds 65% of its base, 19.
-    expect(third.score?.points).toBe(64);
+    // The line re-formed is a Restoration: 30 + 15, and the Carillon adds its base, 30.
+    expect(third.score?.points).toBe(75);
   });
 
-  it('pays the Balance only for an equal board that also completes a mill', () => {
+  it('counts shared stones once per standing mill and rings only once for a double', () => {
+    const scored = line([0, 1, 2, 6, 7, 8, 9, 10].map(pos => [pos, red(String(pos))]), {
+      previousCompleted: [4], scoredLines: [4],
+      instrument: { id: 'carillon', discovery: 0, chimes: 2, knowledge: 0, wildIds: [] },
+    });
+    expect(scored.mills).toHaveLength(2);
+    expect(scored.instrument.mills).toEqual([0, 3, 4]);
+    expect(scored.instrument.bonus).toBe(270);
+    expect(scored.instrument.chimes).toBe(0);
+  });
+
+  it('pays the Balance for complete sets and doubles direct mills at perfect balance', () => {
     const board = emptyBoard();
     board[0] = stone({ id: 'r', color: 'red' });
     board[1] = stone({ id: 'r2', color: 'red' });
@@ -142,11 +158,18 @@ describe('instruments', () => {
     const even = line([], { board, instrument });
     expect(even.mills[0]?.flats).toContainEqual({ label: 'Balance', amount: 45 });
     expect(even.mills).toHaveLength(1);
-    expect(even.mills[0]?.total).toBe(75);
+    expect(even.mills[0]?.total).toBe(150);
 
     board[4] = stone({ id: 'r4', color: 'red' });
     const uneven = line([], { board, instrument });
-    expect(uneven.mills[0]?.total).toBe(30);
+    expect(uneven.mills[0]?.total).toBe(75);
+
+    board[22] = null;
+    expect(line([], { board, instrument }).mills[0]?.total).toBe(60);
+    const missing = line([[0, red('a')], [1, red('b')], [2, red('c')]], { instrument });
+    expect(missing.points).toBe(30);
+    const ghosts = [0, 1, 2].map((pos): [number, Stone] => [pos, { ...red(String(pos)), spectral: true }]);
+    expect(line(ghosts, { instrument }).points).toBe(30);
 
     const counted = line([
       [0, stone({ id: 'r', color: 'red' })],

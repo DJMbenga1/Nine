@@ -69,7 +69,7 @@ export const WORKSHOP_CONFIG = {
     { kinds: [{ kind: 'stone', weight: 60 }, { kind: 'service', weight: 40 }], fallback: ['engraving', 'mastery', 'relic', 'stock'] },
     { kinds: [{ kind: 'mastery', weight: 40 }, { kind: 'engraving', weight: 27 }, { kind: 'relic', weight: 33 }], fallback: ['stone', 'service', 'relic', 'stock'] },
   ] as readonly { kinds: readonly { kind: ShopWareKind; weight: number }[]; fallback: readonly ShopWareKind[] }[],
-  /** The n-th restock of a visit (from 0) costs base + step * n. */
+  /** The n-th paid restock of a visit (from 0) costs base + step * n. */
   restock: { base: 2, step: 2 },
   /**
    * Chance that a draw weighs the practitioner's leanings: `from` up to Measure `fromMeasure`, rising
@@ -88,10 +88,11 @@ export const WORKSHOP_CONFIG = {
 };
 
 export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId']): number {
-  if (!shop?.visit?.restocks && relics.includes('shopkeepers-favor')) return 0;
-  const done = shop?.visit?.restocks ?? 0;
-  const discount = board === 'fractured' && done === 0 ? 1 : 0;
-  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * done - discount);
+  const visit = visitOf(shop);
+  if (!visit.restocks || (relics.includes('shopkeepers-favor') && !visit.favorUsed)) return 0;
+  const paid = visit.restocks - 1 - Number(!!visit.favorUsed);
+  const discount = board === 'fractured' && paid === 0 ? 1 : 0;
+  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * paid - discount);
 }
 
 export function freshVisit(): ShopVisit {

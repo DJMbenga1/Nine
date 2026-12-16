@@ -177,29 +177,49 @@ describe('the curio case', () => {
 });
 
 describe('restocking', () => {
-  it('costs 2, 4, 6, 8 within a visit and starts again at 2 on the next', () => {
+  it('starts each visit free and raises only paid fees', () => {
     let state = { ...visit(8), money: 100 };
     const costs: number[] = [];
-    for (let restock = 0; restock < 4; restock++) {
+    for (let restock = 0; restock < 5; restock++) {
       const before = state.money;
-      expect(restockCost(state.shop)).toBe(2 + 2 * restock);
+      expect(restockCost(state.shop)).toBe(2 * restock);
       state = restockShop(state).state;
       costs.push(before - state.money);
     }
-    expect(costs).toEqual([2, 4, 6, 8]);
-    expect(state.shop?.visit?.restocks).toBe(4);
+    expect(costs).toEqual([0, 2, 4, 6, 8]);
+    expect(state.shop?.visit?.restocks).toBe(5);
     expect(restockCost(state.shop)).toBe(10);
-    // No cap: a fifth restock is simply dearer.
+    // No cap: a sixth restock is simply dearer.
     expect(restockShop(state).state.money).toBe(state.money - 10);
 
     const next = setTarget(leaveShop(state), 0);
     expect(next.phase).toBe('shop');
     expect(next.shop?.visit?.restocks).toBe(0);
-    expect(restockCost(next.shop)).toBe(2);
+    expect(restockCost(next.shop)).toBe(0);
+  });
+
+  it('adds a free restock when Favor is bought late without resetting the paid price', () => {
+    const start = visit(3, { money: 50, relics: [] });
+    const paid = restockShop(restockShop(start).state).state;
+    expect(restockCost(paid.shop)).toBe(4);
+    const bought = buyRelic({
+      ...paid,
+      shop: { ...paid.shop!, relics: [{ id: 'shopkeepers-favor', sold: false }] },
+    }, 0);
+    expect(bought.ok).toBe(true);
+    const extra = restockShop(bought.state);
+    expect(extra.ok).toBe(true);
+    expect(extra.state.money).toBe(bought.state.money);
+    expect(restockCost(extra.state.shop, extra.state.relics)).toBe(4);
+    const fresh = setTarget(leaveShop(extra.state), 0);
+    expect(restockShop(restockShop(fresh).state).state.money).toBe(fresh.money);
   });
 
   it('refuses without the fee or outside the Workshop, and charges nothing then', () => {
-    const opened = { ...visit(9), money: 1 };
+    const first = restockShop({ ...visit(9), money: 0 });
+    expect(first.ok).toBe(true);
+    expect(first.state.money).toBe(0);
+    const opened = { ...first.state, money: 1 };
     const refused = restockShop(opened);
     expect(refused.ok).toBe(false);
     expect(refused.reason).toBe('funds');
@@ -269,7 +289,7 @@ describe('restocking', () => {
 
   it('leaves The Bargain unspent and The Piece of Eight uncounted', () => {
     const opened = { ...visit(13), money: 30, relics: ['the-bargain', 'the-dividend'] as RelicId[] };
-    const restocked = restockShop(opened).state;
+    const restocked = restockShop(restockShop(opened).state).state;
     expect(restocked.money).toBe(28);
     expect(restocked.memory.bargain).toBe(false);
     expect(restocked.memory.spent).toBe(opened.memory.spent);
@@ -496,7 +516,7 @@ describe('the developer’s report', () => {
     expect(JSON.stringify(state)).toBe(frozen);
     expect(report.measure).toBe(9);
     expect(report.influence).toBeCloseTo(0.6);
-    expect(report.nextRestock).toBe(2);
+    expect(report.nextRestock).toBe(0);
     expect(report.bays).toHaveLength(4);
     expect(report.pools.mastery.find((row) => row.id === 'study double')!.multiplier).toBeGreaterThan(1);
     // Double Mill IV is ready for its First Breakthrough; Linked Mill I is not.

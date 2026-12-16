@@ -3,7 +3,7 @@ import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, mill
 import { stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
 import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
-import { balanceAmount, emptyPulse } from './instruments';
+import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
 import { pack, publish, toBig } from './points';
@@ -474,7 +474,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const collection = collectionOf(query);
 
   const astrolabe = astrolabeBonuses(query, eligible, already);
-  const harmony = query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0;
+  const harmony = query.instrument?.id === 'balance' ? balanceBonus(query.board) : null;
   const knowledge = query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0;
 
   const funeral = funeralBoost(query);
@@ -517,12 +517,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = astrolabe.bonus.get(millId) ?? 0;
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
-    if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
+    if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     const bonus = bonusOf(query, formation, rosetta);
     if (bonus !== 0) flats.push({ label: formationName(formation, together.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const multipliers = multiplierList(query, peers, line, occupied, double && !bent, reformed, alone, poised, formation, wilds, collection.length, color);
+    if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
       const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, GAMBLER_ODDS);
@@ -1109,11 +1110,11 @@ function astrolabeBonuses(
   if (query.instrument?.id !== 'astrolabe') return { bonus, discovery };
   for (const millId of fresh) {
     if (already.has(millId)) {
-      discovery = 0;
+      discovery = Math.max(0, discovery - 20);
       bonus.set(millId, 0);
     } else {
       bonus.set(millId, discovery);
-      discovery += 15;
+      discovery += 20;
     }
   }
   return { bonus, discovery };
@@ -1136,7 +1137,7 @@ function instrumentPulse(
       pulse.label = 'Carillon';
       for (const millId of formed) {
         const line = geometry.mills[millId];
-        pulse.bonus += Math.floor(lineBase(query, line) * 65 / 100);
+        pulse.bonus += lineBase(query, line) * formed.length;
         pulse.mills.push(millId);
       }
     }

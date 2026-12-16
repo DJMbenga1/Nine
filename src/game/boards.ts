@@ -200,7 +200,7 @@ const fracturedKept = classic.mills.map((mill, index) => ({ mill, name: classic.
 const fractured = compile({
   id: 'fractured',
   name: 'The Fractured',
-  blurb: 'Broken paths. First restock costs $1 less each visit.',
+  blurb: 'Broken paths. First paid restock costs $1 less each visit.',
   points: classic.points,
   connections: classic.connections.filter(([a, b]) => !fracturedDrop.has(edgeKey(a, b))),
   severed: [[1, 9], [13, 21]],

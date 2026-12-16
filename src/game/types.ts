@@ -796,8 +796,10 @@ export interface ShopBay {
 export interface ShopVisit {
   /** Set on arrival, cleared by any Breakthrough offer, including on a restock. */
   missedBreakthrough?: boolean;
-  /** Restocks paid for this visit. The next costs more. */
+  /** All restocks this visit, including the free ones. */
   restocks: number;
+  /** The extra free restock can be earned partway through a visit. */
+  favorUsed?: boolean;
   /** A study was bought this visit. One study a visit, whatever the case holds after a restock. */
   studied: boolean;
   /** Services done this visit, the cull included. Each service is done once a visit. */

@@ -24,7 +24,7 @@ import {
   ruleContext,
   ruleKey,
 } from '../src/omens';
-import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
+import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
 const CLEAN = /NaN|undefined|Infinity|null/;
@@ -188,6 +188,15 @@ describe('the Measure\'s marks on the table', () => {
     ], false);
     expect(disc.match(/omen-sign unknown/g)).toHaveLength(2);
     expect(disc).toMatch(/disc-sign tier-lesser revealed kept/);
+  });
+
+  it('announces the Greater Omen after IV and shows it beside Measure V', () => {
+    const tip = socketTip({ round: 6, tier: 'greater', omens: null, kept: false, now: false }, null);
+    expect(tip).toContain('after Measure IV.');
+    const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 5);
+    const notice = noticeMarkup(next, { round: 6, omens: ['fixed-form'], tier: 'greater' });
+    expect(notice).toContain('data-act="inspect" data-round="6"');
+    expect(notice).toContain('Measure VI: <b>The Fixed Stars</b>');
   });
 
   it('pins the next Measure and the Final Omen in the Workshop', () => {

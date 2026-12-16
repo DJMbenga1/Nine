@@ -284,7 +284,7 @@ describe('intrinsic stones', () => {
       stone({ id: 'p', color: 'prismatic', intrinsic: 'eternal' }),
     ];
     expect(balanceAmount(board)).toBe(15);
-    expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(0);
+    expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(15);
   });
 
   it('returns a destroyed ember next round and does not let the preview change the run', () => {

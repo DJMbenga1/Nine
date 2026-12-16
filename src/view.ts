@@ -98,7 +98,7 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceAmount, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceBonus, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
@@ -4422,9 +4422,9 @@ export function instrumentStatus(model: Model): string {
   if (model.instrumentId === 'balance') {
     // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
     const board = tintBoard(model.board, model.challenge.measure?.stained ?? []);
-    const counts = balanceCounts(board);
-    const bonus = balanceAmount(board);
-    return `${counts.red} · ${counts.blue} · ${counts.green}${bonus ? `, level: +${bonus}` : ''}`;
+    const { counts, amount, perfect } = balanceBonus(board);
+    const bonus = amount ? `, +${amount}${perfect ? ' then ×2' : ''}` : '';
+    return `${counts.red} · ${counts.blue} · ${counts.green}${bonus}`;
   }
   if (model.instrumentId === 'automaton') {
     const left = 3 - state.placements;
@@ -4761,7 +4761,7 @@ function codexOmens(met: readonly string[]): string {
   return `
       ${noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)}
       <p>An Affliction changes specific points or grooves for one Measure. An Omen changes a rule for the whole Measure. For example, The Short Night gives you three fewer actions.</p>
-      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} In the Workshop, inspect the next Measure’s Afflictions before you buy.</p>
+      <p>Each Omen is drawn when revealed, taking your play so far into account. After Measure II, the Workshop reveals the Lesser Omen for III. After IV, it reveals the Greater Omen for VI, giving you two Workshop visits to prepare. After VI, it reveals the Final Omen for IX, giving you three visits. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} In the Workshop, inspect the next Measure’s Afflictions before you buy.</p>
       <p>${omenRewards()}</p>
       <p>Whatever an Omen makes inactive works again, unchanged, when its Measure ends. Every mark an Affliction lays is lifted when its Measure ends. Neither ever removes a stone, a relic, an inscription or an engraving.</p>
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>

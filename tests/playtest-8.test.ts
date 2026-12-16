@@ -32,9 +32,14 @@ describe('Playtest 8 Workshop', () => {
   it('applies the Fractured discount only once and respects a free first restock', () => {
     const state = setTarget(createRun(1, { board: 'fractured', keepsakes: false }), 0);
     const next = restockShop(state).state;
-    expect(state.money - next.money).toBe(1);
-    expect(next.money - restockShop(next).state.money).toBe(4);
-    expect(restockCost(state.shop, ['shopkeepers-favor'], 'fractured')).toBe(0);
+    expect(next.money).toBe(state.money);
+    expect(restockCost(next.shop, [], 'fractured')).toBe(1);
+    expect(restockCost(next.shop, ['shopkeepers-favor'], 'fractured')).toBe(0);
+    const extra = restockShop({ ...next, relics: ['shopkeepers-favor'] }).state;
+    expect(extra.money).toBe(state.money);
+    const paid = restockShop(JSON.parse(JSON.stringify(extra))).state;
+    expect(paid.money).toBe(state.money - 1);
+    expect(restockShop(paid).state.money).toBe(paid.money - 4);
   });
 
   it('starts Ascetic with extra cash and excludes Crossroads and The Spindle even from bonus relics', () => {

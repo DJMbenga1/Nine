@@ -42,8 +42,8 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
 
   it('earns nothing for $6 of restocks, and $2 for $6 of purchases', () => {
     const opened = visit('tax-rebate');
-    // $2, then $4: six dollars, and none of it a purchase.
-    const restocked = restockShop(restockShop(opened).state).state;
+    // Free, then $2 and $4. No purchases.
+    const restocked = restockShop(restockShop(restockShop(opened).state).state).state;
     expect(restocked.money).toBe(opened.money - 6);
     expect(restocked.memory.spent).toBe(0);
     expect(leaveShop(restocked).money).toBe(leaveShop({ ...restocked, relics: [] }).money);

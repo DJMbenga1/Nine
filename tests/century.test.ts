@@ -195,12 +195,14 @@ describe('Workshop and recovery', () => {
     expect(leaveShop(result.state).relicGrowth).toEqual({ 'ashes-to-ashes': 15 });
   });
 
-  it('gives only one free restock and counts plain stones on the next deal', () => {
+  it('gives one additional free restock and counts plain stones on the next deal', () => {
     const state = setTarget(run('shopkeepers-favor', 'miser', 'common-man'), 0);
     const free = restockShop(state).state;
     expect(free.money).toBe(state.money);
-    const paid = restockShop(free).state;
-    expect(paid.money).toBe(free.money - 4);
+    const extra = restockShop(free).state;
+    expect(extra.money).toBe(free.money);
+    const paid = restockShop(extra).state;
+    expect(paid.money).toBe(free.money - 2);
     const next = leaveShop(paid);
     expect(next.relicGrowth?.miser).toBe(20);
     expect(next.actions).toBe(leaveShop(setTarget(run(), 0)).actions + 2);
