@@ -3053,6 +3053,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     text-transform: uppercase;
   }
   .board-omen b { font-weight: 400; text-wrap: balance; }
+  /* The open record names the Omen itself and can cover part of the plaque. */
+  .stage.record-open .board-omen { visibility: hidden; }
 
 
   #challenge-plate:not(.affliction) {
@@ -3412,7 +3414,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   z-index: 12;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding-inline: 20px;
   pointer-events: none;
 }
 .measure-record[hidden] { display: none; }
@@ -3445,9 +3447,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-score i { font-family: var(--flavor); font-size: 18px; }
 .kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
-/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller.
-   It takes the room the figures leave, up to its own size, so where the line is short it is the sketch that gives way. */
-.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 132px; height: auto; margin: -8px 0 -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
+/* Keep the sketch in the score row. The margin below may run its full width. */
+.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 86px; height: auto; margin: 0 2px 0 auto; align-self: center; pointer-events: none; transform: rotate(2.5deg); }
 .kept-figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3471,7 +3472,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-purse { list-style: none; margin: 0; padding: 0; font-family: var(--hand); font-size: 18px; line-height: 1.25; color: var(--lacquer); }
 .kept-purse li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .kept-purse b { font-family: var(--figure); font-size: 16px; }
-.kept-purse .note { font-size: 16px; color: var(--umber); }
+.kept-purse .kept-reward { font-size: 16px; color: var(--umber); }
 .kept-purse .now { margin-top: 3px; padding-top: 2px; border-top: 1px dashed rgba(59, 42, 29, 0.45); color: var(--umber); }
 .kept-purse .now b { color: var(--lacquer); }
 .kept-keys { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 12px; }
@@ -3503,17 +3504,17 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-slip .key { font-size: 14px; padding: 9px 16px 7px; }
 /* A short window makes a small board: the record closes up so it fits without scrolling. */
 @media (max-height: 820px) {
-  .kept-sheet { padding: 12px 22px 12px; }
+  .kept-sheet { padding: 10px 22px; }
   .kept-sheet .hand-eyebrow { font-size: 17px; }
   .kept-sheet .hand-title { margin-bottom: 8px; font-size: 30px; }
   .kept-challenge { margin-bottom: 0; }
   .kept-score > b { font-size: 34px; }
   .kept-margin { margin-bottom: 4px; font-size: 17px; }
-  .kept-score .kept-reading { max-width: 94px; margin: -5px 0 -28px auto; }
+  .kept-score .kept-reading { max-width: 64px; }
   .kept-figures { padding: 4px 0 3px; }
   .kept-figures dd { font-size: 19px; }
   .kept-forms { margin-top: 6px; }
-  .kept-sheet h4 { margin-top: 6px; }
+  .kept-sheet .kept-purse-head { margin-top: 6px; }
   .kept-purse { font-size: 16.5px; line-height: 1.15; }
   .kept-keys { margin-top: 8px; }
   .kept-keys .key { padding: 7px 14px 6px; }
@@ -4061,6 +4062,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .kept-sheet { width: 100%; max-height: none; padding: 12px 16px 14px; }
   .kept-body { overflow: visible; }
   .kept-sheet .hand-title { font-size: 30px; }
+  .kept-sheet .hand-title .underline { left: 0; width: 100%; }
   .kept-figures dt { font-size: 11px; letter-spacing: 0.04em; }
   .measure-record.folded { top: 100%; bottom: auto; place-items: start center; }
   .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }

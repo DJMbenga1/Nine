@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
-import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, setTarget } from '../src/game/game';
+import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, forceChallenge, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
 import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
@@ -172,4 +172,13 @@ it('reports the actual margin when the score is between multiples of the target'
   expect(html).toContain('279');
   expect(html).toContain('points above target');
   expect(html).not.toContain('three times the target');
+});
+
+it('keeps the Greater Omen relic reward in the purse list above the record buttons', () => {
+  const run = forceChallenge(createRun(101), { omens: ['broken-serpent'] });
+  const cleared = setTarget(run, 0);
+  const html = keptMarkup({ measure: cleared.lastMeasure!, folded: false, onward: 'workshop', purse: cleared.money }, 'Classic');
+  // The floating musical notes are absolutely positioned at the foot of their parent.
+  expect(html).not.toMatch(/<li class="[^"]*\bnote\b/);
+  expect(html).toMatch(/From the Omen.*Omen reward · one more relic.*Purse total.*Study the board/s);
 });

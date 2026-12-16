@@ -44,7 +44,8 @@
     --leaf: #efe5ca;
     --mark: #e9ddbf;
   }
-  :root.edition-engraved .table[data-omen] :is(.challenge-plate, .board-omen, .entry-note, .forecast, .quip) {
+  /* The record and its folded slip are paper even when the board is dark. */
+  :root.edition-engraved .table[data-omen] :is(.challenge-plate, .board-omen, .entry-note, .forecast, .quip, .measure-record) {
     --print: #1d1610;
     --leaf: #efe5ca;
     --mark: #e9ddbf;

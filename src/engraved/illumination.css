@@ -607,8 +607,13 @@
 /* Let the hand sit beside the board when a narrow window has room for two columns.
    Keep the record and the relic keys in the board's own column. */
 @media (min-width: 660px) and (max-width: 879px) {
-  :root.edition-engraved .table .instrument {
-    --face: min(calc(100vw - 382px), clamp(272px, 100svh - 64px, 440px));
+  /* The torch margins leave less room on Omen boards. Size the columns
+     from the space between them and stack when the hand won't fit. */
+  :root.edition-engraved .track > .table { container: board-table / inline-size; }
+}
+@container board-table (min-width: 648px) {
+  :root.edition-engraved .track > .table .instrument {
+    --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 440px));
     width: 100%;
     display: grid;
     grid-template-columns: calc(var(--face) + 44px) minmax(0, 1fr);

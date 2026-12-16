@@ -5741,7 +5741,7 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
         ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
         ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
         ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
-        ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
+        ${kept.omenRelics > 0 ? `<li class="kept-reward omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
         <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
       </ul>
     </div>
