@@ -1,12 +1,12 @@
 # Malachite and the first Workshop reroll
 
-**Keep the $3 price and the current Measure targets.** Malachite gave some runs a way past a difficult Measure. In others, keeping cash for the Workshop paid better. The clearest difficulty spike was Measure VI, particularly for a bot that reuses lines.
+**Doubling now costs $5 per stone.** The screenshots and original audit results below reflect the earlier $3 price. Malachite gave some runs a way past a difficult Measure. In others, keeping cash for the Workshop paid better. The clearest difficulty spike was Measure VI, particularly for a bot that reuses lines.
 
 ## What a player sees
 
 [Engraved desktop](screens/malachite.png) · [Engraved phone](screens/malachite-phone.png) · [Painted phone](screens/malachite-painted.png)
 
-Malachite is a Rare nature in all stone colors. When it scores, you may pay $3 to permanently double its base value once per stone each Measure. The prompt shows the point, the value change and the purse after payment. If several stones qualify, select any affordable subset. Pass or Escape saves the opportunity for a later score. There is no prompt if you cannot afford it.
+Malachite is a Rare nature in all stone colors. When it scores, you may pay $5 to permanently double its base value once per stone each Measure. The prompt shows the point, the value change and the purse after payment. If several stones qualify, select any affordable subset. Pass or Escape saves the opportunity for a later score. There is no prompt if you cannot afford it.
 
 The scored mill keeps its points. Forge transfers and mill income resolve before investment. A clear reward arrives afterward, and interest uses the remaining purse. A Mirror copying Malachite can invest in itself. A Double offers a shared stone once.
 

@@ -9,7 +9,7 @@ import { asOrdinary, stone } from './helpers';
 function line(color: OrdinaryColor = 'green') {
   const s = setTarget(asOrdinary(createRun(81, { challenges: false, keepsakes: false })), 999999);
   s.auspices = [];
-  s.money = 7;
+  s.money = 11;
   s.hand = s.hand.map(({ id }) => stone({ id, color }));
   s.board[0] = stone({ id: 'p0', intrinsic: 'malachite', color, baseValue: 40 });
   s.board[2] = stone({ id: 'p2', color });
@@ -28,11 +28,11 @@ describe('Malachite', () => {
     expect(repeat(first.state).investment).toBeDefined();
     const paid = first.investment!.invest(['p0'])!;
     expect(paid.investment).toBeUndefined();
-    expect(paid.state.money).toBe(4);
+    expect(paid.state.money).toBe(6);
     expect(paid.score?.points).toBe(60);
     expect(paid.state.board[0]?.baseValue).toBe(80);
     expect(first.state.board[0]?.baseValue).toBe(40);
-    expect(first.state.money).toBe(7);
+    expect(first.state.money).toBe(11);
     const again = repeat(paid.state);
     expect(again.score!.points - repeat(first.state).score!.points).toBe(40);
     expect(again.investment).toBeUndefined();
@@ -46,7 +46,8 @@ describe('Malachite', () => {
     for (const pos of [9, 17]) s.board[pos] = stone({ id: 'p' + pos, color: 'green' });
     s.hand[0].intrinsic = 'malachite';
     const id = s.hand[0].id;
-    const result = placeStone({ ...s, money: 3 }, 0, 1);
+    expect(placeStone({ ...s, money: 4 }, 0, 1).investment).toBeUndefined();
+    const result = placeStone({ ...s, money: 5 }, 0, 1);
     expect(result.score?.mills).toHaveLength(2);
     const offer = result.investment!;
     expect(offer.stones.map(x => x.stone.id)).toEqual(['p0', id]);
@@ -56,6 +57,10 @@ describe('Malachite', () => {
     expect(paid.state.board[1]?.baseValue).toBe(20);
     expect(paid.state.board[0]?.baseValue).toBe(40);
     expect(placeStone(s, 0, 1).investment!.invest([id, id])).toBeNull();
+    expect(placeStone({ ...s, money: 9 }, 0, 1).investment!.invest([id, 'p0'])).toBeNull();
+    const both = placeStone({ ...s, money: 10 }, 0, 1).investment!.invest([id, 'p0'])!;
+    expect(both.state.money).toBe(0);
+    expect(both.state.board.slice(0, 2).map(x => x?.baseValue)).toEqual([80, 20]);
   });
 
   it('allows a Mirror to invest separately and respects dormant points', () => {
@@ -72,19 +77,19 @@ describe('Malachite', () => {
 
   it('uses mill income and the value after Forge, but cannot spend clear rewards early', () => {
     const s = grantEngraving(line(), 0, 'forge');
-    s.money = 2;
+    s.money = 4;
     s.target = 30;
     const clear = placeStone(s, 0, 1);
     expect(clear.state.phase).toBe('shop');
     expect(clear.investment).toBeUndefined();
     s.relics = ['emerald-ledger'];
     const earned = placeStone(s, 0, 1);
-    expect(earned.investment?.money).toBe(3);
+    expect(earned.investment?.money).toBe(5);
     const base = allStones(earned.state).find(x => x.id === 'p0')!.baseValue;
     expect(base).toBe(58);
     const paid = earned.investment!.invest(['p0'])!;
     expect(allStones(paid.state).find(x => x.id === 'p0')?.baseValue).toBe(base * 2);
-    expect(paid.state.money).toBe(earned.state.money - 3);
+    expect(paid.state.money).toBe(earned.state.money - 5);
     expect(paid.state.phase).toBe('shop');
   });
 

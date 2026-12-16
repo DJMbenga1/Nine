@@ -17,7 +17,7 @@ export function moonFactor(charges: number): number {
   return charges >= 2 ? 4 : charges === 1 ? 2 : 1;
 }
 
-export const MALACHITE_PRICE = 3;
+export const MALACHITE_PRICE = 5;
 
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
