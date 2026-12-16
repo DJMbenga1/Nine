@@ -1003,6 +1003,8 @@ export interface GameState {
   measureStart?: { progress: FormationProgress };
   /** Consecutive eligible visits with no Breakthrough shown, capped at three. */
   breakthroughMisses?: number;
+  /** Consecutive Workshops without a matching offer. During a visit only unmet strategies remain. */
+  workshopMisses?: Partial<Record<SynergyTag, number>>;
   /** Times each formation has been completed this run. */
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */

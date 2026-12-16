@@ -53,7 +53,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
-import { inTimeForRelic, openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
+import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockCost, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -1447,7 +1447,7 @@ export function restockShop(state: GameState): ActionResult {
   const prior = visitOf(state.shop).restocks;
   const visit = { ...visitOf(rolled.shop), restocks: prior + 1 };
   if (prior > 0 && cost === 0) visit.favorUsed = true;
-  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit } } };
+  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit }, workshopMisses: recordOffers(paid, rolled.shop) } };
 }
 
 export function leaveShop(state: GameState): GameState {
@@ -1458,6 +1458,7 @@ export function leaveShop(state: GameState): GameState {
   return beginRound({
     ...state,
     round,
+    workshopMisses: completedVisit(state),
     breakthroughMisses: state.shop?.visit?.missedBreakthrough ? Math.min(3, (state.breakthroughMisses ?? 0) + 1) : 0,
     endless: state.endless || round > 9,
   });
@@ -3524,6 +3525,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     ? interestOn(paid, paid.money - state.money) : paid);
   if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 8 * Math.floor(state.money / 15));
   if (activeRelics(state).includes('smuggler') && state.round % 3 === 0) banked = gift(banked, 'rare');
+  banked = { ...banked, workshopMisses: workshopCommitments(banked, state.affinity?.pending) };
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
@@ -3625,7 +3627,7 @@ function openShop(state: GameState): GameState {
   state = { ...state, challenge: prepareWorkshopOmens(state) };
   const rolled = openInventory(state);
   const challenge = { ...state.challenge, upcoming: challengeFor(state, state.round + 1) };
-  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
+  return { ...state, rng: rolled.rng, shop: rolled.shop, workshopMisses: recordOffers(state, rolled.shop), phase: 'shop', challenge };
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {

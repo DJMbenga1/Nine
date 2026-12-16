@@ -28,7 +28,8 @@
  * where behaviour and build are the ware's relevance (0 to 1) to the practitioner's record and to
  * the build in hand (`src/game/affinity.ts`). Rarity is never weighed, an unrelated ware keeps its
  * base weight, and nothing is ever guaranteed. On the first reroll a focused color has a minimum
- * multiplier even on an ordinary draw. All draws use the Attempt's seeded stream.
+ * multiplier even on an ordinary draw. After two missed visits a matching relic or engraving
+ * gets a bounded lift within its pool. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
@@ -56,6 +57,7 @@ import type {
   Stone,
   StoneType,
   StudyKind,
+  SynergyTag,
   TagWeights,
 } from './types';
 
@@ -86,6 +88,9 @@ export const WORKSHOP_CONFIG = {
   cap: 3.5,
   /** Minimum weight for a committed color's accessible wares on the first free reroll. */
   colorRestock: 2.25,
+  /** A modest increase in relative weight, never a guaranteed slot or a change to rarity. */
+  afterMisses: 2,
+  missedWeight: 1.5,
   /** After a restock, a ware the case held a moment ago is drawn this much less often. */
   repeat: 0.25,
 };
@@ -133,6 +138,7 @@ interface Candidate {
 }
 
 interface Readings {
+  waiting: SynergyTag[];
   focus?: OrdinaryColor;
   behaviour: TagWeights;
   build: TagWeights;
@@ -148,11 +154,62 @@ function colorFocus(state: GameState): OrdinaryColor | undefined {
   if (major.length === 1 && (state.memory.colorsScored?.[major[0]] ?? 0) >= 2) return major[0];
 }
 
+// Start tracking only what the player has built and used. Read the just-finished Measure
+// before its evidence is merged with older play and purchases. A pivot drops the old streak.
+export function workshopCommitments(state: GameState, played: TagWeights = {}): NonNullable<GameState['workshopMisses']> {
+  const build = buildSignals(state);
+  const tags: SynergyTag[] = [];
+  const color = colorFocus(state);
+  if (color) tags.push(color);
+  // Require at least one specialized stone or equivalent investment and recent scoring evidence.
+  for (const tag of ['move', 'wild', 'inscribed', 'discard'] as const) {
+    if ((build[tag] ?? 0) >= 0.4 && (played[tag] ?? 0) >= 0.2) tags.push(tag);
+  }
+  for (const id of FORMATION_IDS) {
+    if ((build[id] ?? 0) >= 0.4 && state.roundFormationCounts[id] > 0) tags.push(id);
+  }
+  return Object.fromEntries(tags.map(tag => [tag, state.workshopMisses?.[tag] ?? 0]));
+}
+
+// A wax pays its scoring color. Its secondary tag is the color held in reserve.
+const waxColor: Partial<Record<RelicId, OrdinaryColor>> = {
+  'scarlet-seal': 'red', 'indigo-seal': 'blue', 'jade-seal': 'green',
+};
+
+function matches(tag: SynergyTag, kind: ShopWareKind, id: string): boolean {
+  if (kind === 'engraving') return (ENGRAVING_TAGS[id as EngravingId][tag] ?? 0) >= 0.8;
+  if (kind !== 'relic') return false;
+  const wax = waxColor[id as RelicId];
+  return wax ? tag === wax : (RELIC_TAGS[id as RelicId][tag] ?? 0) >= 0.8;
+}
+
+// Count displayed offers, including bonus relics, even if skipped. Only the final visible
+// case counts when the generator retries an identical restock.
+export function recordOffers(state: GameState, shop: Shop): GameState['workshopMisses'] {
+  if (!state.workshopMisses) return undefined;
+  const remaining = { ...state.workshopMisses };
+  for (const tag of Object.keys(remaining) as SynergyTag[]) {
+    if (shop.relics.some(x => matches(tag, 'relic', x.id)) ||
+        shop.bonus?.some(x => matches(tag, 'relic', x.id)) ||
+        shop.engravings.some(x => matches(tag, 'engraving', x.id))) delete remaining[tag];
+  }
+  return remaining;
+}
+
+export function completedVisit(state: GameState): GameState['workshopMisses'] {
+  if (!state.workshopMisses) return undefined;
+  return Object.fromEntries(Object.entries(state.workshopMisses).map(([tag, n]) =>
+    [tag, Math.min(WORKSHOP_CONFIG.afterMisses, n + 1)]));
+}
+
 function readingsOf(state: GameState, previous: Shop | null): Readings {
   const record = behaviour(state.affinity);
   const build = buildSignals(state);
   const focus = previous && visitOf(previous).restocks === 0 ? colorFocus(state) : undefined;
-  return { focus, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
+  const misses = state.workshopMisses ?? {};
+  const waiting = (Object.keys(misses) as SynergyTag[])
+    .filter(tag => (misses[tag] ?? 0) >= WORKSHOP_CONFIG.afterMisses);
+  return { waiting, focus, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
 }
 
 function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId): boolean {
@@ -274,13 +331,19 @@ function colorFloor(kind: ShopWareKind, row: Candidate, focus?: OrdinaryColor): 
   return WORKSHOP_CONFIG.colorRestock;
 }
 
+function offerMultiplier(kind: ShopWareKind, row: Candidate, readings: Readings, adaptive: boolean): number {
+  const affinity = adaptive ? affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build)) : 1;
+  const base = Math.max(affinity, colorFloor(kind, row, readings.focus));
+  if (!readings.waiting.some(tag => matches(tag, kind, row.id))) return base;
+  return Math.min(WORKSHOP_CONFIG.cap, base * WORKSHOP_CONFIG.missedWeight);
+}
+
 /** Weigh a pool: the repeat rule always, the practitioner's leanings when this draw uses them. */
 function weigh(kind: ShopWareKind, rows: Candidate[], readings: Readings, adaptive: boolean, recent: ReadonlySet<string>): Candidate[] {
   return rows.map((row) => {
     let weight = row.weight;
     if (recent.has(`${kind}:${row.id}`)) weight *= WORKSHOP_CONFIG.repeat;
-    const factor = adaptive ? affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build)) : 1;
-    weight *= Math.max(factor, colorFloor(kind, row, readings.focus));
+    weight *= offerMultiplier(kind, row, readings, adaptive);
     return { ...row, weight };
   });
 }
@@ -475,6 +538,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     const rows = pool(state, kind, visit, taken, bonusIds);
     const drawn = drawWare(cursor, state, kind, rows, readings, state.round, recent, lastStone, `offer-${index}`);
     cursor = drawn.rng;
+    // A hit in an earlier bay already satisfies that strategy on this display.
+    readings.waiting = readings.waiting.filter(tag => !matches(tag, kind, drawn.id));
     taken.add(`${kind}:${drawn.id}`);
     let offer: number;
     if (kind === 'stock') offer = lists.stock.push({ stone: drawn.stone!.stone, price: drawn.stone!.price, sold: false }) - 1;
@@ -569,7 +634,7 @@ export function inventoryReport(state: GameState): InventoryReport {
       const s = relevance(row.tags, readings.build);
       const study = 'study' in row ? row.study : undefined;
       const id = study ? `${study} ${row.id}` : row.id;
-      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(Math.max(affinityMultiplier(kind, b, s), colorFloor(kind, row, readings.focus)) * 100) / 100 };
+      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(offerMultiplier(kind, row, readings, true) * 100) / 100 };
     });
   }
   const stones = collection(state);
