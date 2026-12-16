@@ -126,6 +126,7 @@ import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceT
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
+import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
 
@@ -134,6 +135,7 @@ const balanceChoice = new URLSearchParams(location.search).get('balance');
 if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
+let checkpoint: GameState | null = null;
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
 let playlog = createPlaylog();
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
@@ -377,6 +379,29 @@ window.setTimeout(() => {
 }, 1200);
 const view = createView(document.querySelector('#app') as HTMLElement, {
   newRun,
+  continueAttempt() {
+    const saved = loadAttempt();
+    if (!saved) return toStudy();
+    endAttempt();
+    const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
+    Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
+    session.choice = { board: game.boardId, instrument: game.instrumentId };
+    session.screen = 'play';
+    session.shownScore = game.scoreExact;
+    session.remarked = new Set();
+    session.visitKey = '';
+    session.greeting = null;
+    session.relicMode = null;
+    playlog = log;
+    playlogCopied = 'ready';
+    paint();
+    window.scrollTo(0, 0);
+  },
+  saveAndQuit() {
+    if (!session.game || session.animating || !resumable(session.game)) return;
+    if (storeRun(session.game)) toStudy();
+    else window.alert('Could not save this Attempt. Check your browser storage and try again.');
+  },
   chooseBoard(id) {
     if (session.choice.board !== id) sound.board(BOARD_IDS.indexOf(id));
     session.choice = { ...session.choice, board: id };
@@ -388,6 +413,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   beginRun() {
+    if (loadAttempt() && !window.confirm('Replace your saved Attempt with a new one?')) return;
     startRun();
     // Taken once the bag is drawn open, so a slow first paint does not use up the time the guard allows.
     revealOpenedAt = performance.now();
@@ -419,7 +445,10 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   title: toStudy,
   menu: setMenu,
-  abandon: toStudy,
+  abandon() {
+    if (saveAttempt(null) || !loadAttempt()) toStudy();
+    else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
+  },
   toggleMute() {
     session.muted = !session.muted;
     writeFlag('ninefold-mute', session.muted);
@@ -1249,6 +1278,7 @@ function endAttempt() {
   clearRevealTimers();
   session.menu = null;
   session.game = null;
+  checkpoint = null;
   session.reveal = null;
   session.picking = null;
   session.curating = null;
@@ -1712,6 +1742,7 @@ async function playAction(result: ActionResult) {
 /** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
 /** `before` is how many actions the Measure had before this one: the last-action sound plays on the step down to one. */
 function settleAction(result: ActionResult, before?: number) {
+  checkpoint = null; // The chain and its personal best settle after the rules state.
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   paceLevel = 2;
@@ -2815,10 +2846,19 @@ function animateScore(target: bigint, last = false): Promise<void> {
   });
 }
 
+function storeRun(game: GameState): boolean {
+  const { chain, chainHeld, bestChain, actionCount, purchases } = session;
+  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases });
+}
+
 function paint() {
   if (session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
+  // Rules return a new state on each move or purchase. Ignore redraws of the same state.
+  if (session.game && session.game !== checkpoint) {
+    if (storeRun(session.game)) checkpoint = session.game;
+  }
   view.paint(present());
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
   // again (the shelf waits a little between asks); when they come they take the medallions' places.
@@ -3044,6 +3084,7 @@ function present(): Model {
   const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
+    canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,
     workshop: themeShown(session.settings.workshop, earnedRooms, askedRoom),

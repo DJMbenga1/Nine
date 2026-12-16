@@ -150,6 +150,7 @@ export interface RunStats {
 }
 
 export interface Model {
+  canContinue: boolean;
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
@@ -370,6 +371,8 @@ export type MenuPage = 'main' | 'settings' | 'leave';
 
 export interface Hooks {
   newRun(seed?: number): void;
+  continueAttempt(): void;
+  saveAndQuit(): void;
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
@@ -793,6 +796,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
     else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'continue-attempt') hooks.continueAttempt();
+    else if (act === 'save-quit') hooks.saveAndQuit();
     else if (act === 'new-run') {
       const raw = (root.querySelector('#title-seed-input') as HTMLInputElement | null)?.value ?? '';
       const parsed = Number(raw);
@@ -1431,7 +1436,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
-    const key = next.screen === 'play' ? next.boardId
+    const key = next.screen === 'title' ? String(next.canContinue)
+      : next.screen === 'play' ? next.boardId
       : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
@@ -1496,7 +1502,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
       if (next.screen === 'title') {
-        screen.innerHTML = titleMarkup(next.choice.instrument);
+        screen.innerHTML = titleMarkup(next.choice.instrument, next.canContinue);
         wireTitle(screen);
         wireStudy(screen, hooks.toy);
       }
@@ -4597,11 +4603,13 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
 
 /**
  * The title: a lacquer plaque hung on two chains on the study's wall, stepped at its crown like the
- * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the three plates below it.
+ * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the plates below it.
  */
-function titleMarkup(instrument: InstrumentId): string {
+function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
+  const plates = [...TITLE_PLATES];
+  if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
   return `<div class="screen study">
-    <div class="study-stage">${studyScene(instrument, 7, studyLayout())}</div>
+    <div class="study-stage">${studyScene(instrument, 7, studyLayout(), canContinue)}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -4609,7 +4617,7 @@ function titleMarkup(instrument: InstrumentId): string {
         <div class="title-plaque" aria-hidden="true"><div class="plaque-frame"><div class="plaque-field"><div class="plaque-rule"><div class="plaque-inner">${plaqueRays()}</div></div></div></div></div>
         <h1 class="study-wordmark" aria-label="Ninefold">${wordmark('NINEFOLD', 9, 'wordmark', true)}</h1>
         <nav class="study-menu" aria-label="Main menu">
-          ${TITLE_PLATES.map(titlePlate).join('')}
+          ${plates.map(titlePlate).join('')}
         </nav>
       </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
@@ -4618,7 +4626,7 @@ function titleMarkup(instrument: InstrumentId): string {
 }
 
 /**
- * Arrow keys step the focus round the title's three plates, as Tab does. The listener lives on the
+ * Arrow keys step the focus round the title's plates, as Tab does. The listener lives on the
  * title's own menu and goes with it when the screen is redrawn.
  */
 function wireTitle(screen: HTMLElement): void {
@@ -4991,7 +4999,8 @@ export function pauseMarkup(model: Model): string {
   return page('pause-main', 'Paused', `${ENGRAVED ? `<div class="pause-leaf" aria-hidden="true">${egPauseLeaf()}</div>` : ''}<div class="menu">
       ${keyButton('menu-resume', 'Resume', 'gilt')}
       ${keyButton('menu-settings', 'Settings')}
-      ${keyButton('menu-leave', 'Return to the study')}
+      ${model.phase === 'playing' || model.phase === 'shop' ? keyButton('save-quit', 'Save and Quit') : ''}
+      ${keyButton('menu-leave', 'Abandon Attempt')}
     </div>`);
 }
 

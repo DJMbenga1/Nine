@@ -656,8 +656,8 @@ function vignette(): string {
 const CANDLE: Pt = { x: 1320, y: 584 };
 const GLOW_REACH = 230;
 
-export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES): string {
-  if (ENGRAVED) return egStudyScene(stones);
+export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES, canContinue = false): string {
+  if (ENGRAVED) return egStudyScene(stones, canContinue);
   if (LOOK_NEW) return roomScene(instrument, seed, stones);
   const r = rand(seed);
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');

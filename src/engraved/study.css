@@ -99,6 +99,9 @@
     grid-template-rows: calc(13.5 * var(--u)) calc(11 * var(--u)) calc(10.5 * var(--u));
     gap: 0;
   }
+  :root.edition-engraved .screen.study .study-menu:has([data-act="continue-attempt"]) {
+    grid-template-rows: calc(13 * var(--u)) repeat(3, calc(8 * var(--u)));
+  }
   :root.edition-engraved .screen.study .study-menu .plate,
   :root.edition-engraved .screen.study .study-menu .plate.primary {
     grid-column: 1;
@@ -129,9 +132,10 @@
   :root.edition-engraved .screen.study .study-menu .plate:active { transform: none; filter: none; }
   :root.edition-engraved .screen.study .study-menu .plate:focus-visible { outline: 1px dashed var(--print); outline-offset: 0; }
 
-  /* The printer's fist: at the line under the hand or the focus, and with neither, at A New Attempt. */
+  /* The printer's fist: at the line under the hand or the focus, and with neither, at the first entry. */
   :root.edition-engraved .study-scene .toc-fist { opacity: 0; transition: opacity 120ms ease; }
-  :root.edition-engraved .screen.study:not(:has([data-act]:hover)):not(:has(.study-menu .plate:focus-visible)) .study-scene .toc-fist[data-entry="new-run"],
+  :root.edition-engraved .screen.study:not(:has([data-act]:hover)):not(:has(.study-menu .plate:focus-visible)) .study-scene .toc-fist.first,
+  :root.edition-engraved .screen.study:has(.plate[data-act="continue-attempt"]:is(:hover, :focus-visible)) .study-scene .toc-fist[data-entry="continue-attempt"],
   :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:hover) .study-scene .toc-fist[data-entry="new-run"],
   :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:focus-visible) .study-scene .toc-fist[data-entry="new-run"],
   :root.edition-engraved .screen.study:has([data-act="codex"]:hover) .study-scene .toc-fist[data-entry="codex"],

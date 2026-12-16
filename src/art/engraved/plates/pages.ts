@@ -56,7 +56,7 @@ export const PAGES = {
     w: 236,
     h: 118,
     figure: { x: 176, y: 30, w: 46, h: 60 },
-    keys: { x: 30, w: 112, h: 16, y: [30, 52, 74] },
+    keys: { x: 30, w: 112, h: 16, y: [26, 44, 62, 80] },
   },
 } as const;
 

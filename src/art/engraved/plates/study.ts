@@ -98,7 +98,7 @@ export function egMeteor(from: Pt, to: Pt): string {
 
 /* ───────────── the plate ───────────── */
 
-export function egStudyScene(stones: Iterable<readonly [number, Color]>): string {
+export function egStudyScene(stones: Iterable<readonly [number, Color]>, canContinue = false): string {
   const r = rand(hash('pw-study'));
   const B = { x: 14, y: 17, w: 452, h: 262 };
   const BR = B.x + B.w;
@@ -318,12 +318,15 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>): string
   };
   buf += `<path class="attempt-tab" d="M178 85H314L311 91.6L314 98H178L181 91.6Z" fill="#842e24" stroke="${PRINT}" stroke-width=".6"/>`;
   buf += lines('M182 86.4H311M182 96.6H311', .36, LEAF);
-  buf += entry(95, 'A New Attempt', 'I.', 8.4, C.x + 26, LEAF);
-  buf += `<g class="toc-fist" data-entry="new-run">${manicule(C.x + 14.5, 92.2, 8.6, sub(r))}</g>`;
-  buf += entry(107.5, 'The Codex', 'II.', 6.8, C.x + 24);
-  buf += `<g class="toc-fist" data-entry="codex">${manicule(C.x + 15.6, 105.2, 7.2, seeded('eg-fist', 2))}</g>`;
-  buf += entry(118.5, 'Settings', 'III.', 6.8, C.x + 24);
-  buf += `<g class="toc-fist" data-entry="settings">${manicule(C.x + 15.6, 116.2, 7.2, seeded('eg-fist', 3))}</g>`;
+  buf += entry(95, canContinue ? 'Continue Attempt' : 'A New Attempt', 'I.', canContinue ? 7.6 : 8.4, C.x + 26, LEAF);
+  buf += `<g class="toc-fist first" data-entry="${canContinue ? 'continue-attempt' : 'new-run'}">${manicule(C.x + 14.5, 92.2, 8.6, sub(r))}</g>`;
+  const rows = [['codex', 'The Codex'], ['settings', 'Settings']];
+  if (canContinue) rows.unshift(['new-run', 'A New Attempt']);
+  rows.forEach(([act, label], i) => {
+    const y = canContinue ? 104 + i * 8 : 107.5 + i * 11;
+    buf += entry(y, label, ['II.', 'III.', 'IV.'][i], canContinue ? 6 : 6.8, C.x + 24);
+    buf += `<g class="toc-fist" data-entry="${act}">${manicule(C.x + 15.6, y - 2.3, 7.2, seeded('eg-fist', i + 2))}</g>`;
+  });
 
   // ── The table: boards running across, darker away from the candle.
   buf += toneRows(rowsBetween(TABLE + 1, BB + 1, 1.6, 2.8, sub(r)), B.x - 1, BR + 1, (x, y) => (0.24 + 0.62 * smooth(30, 210, Math.hypot((x - flame.x) * 0.7, (y - 236) * 1.4))) * (0.82 + 0.18 * smooth(TABLE, BB, y)), { r: sub(r), step: 0.8, max: .48, wave: 0.85 });
