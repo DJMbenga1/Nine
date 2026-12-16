@@ -832,7 +832,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'yardstick',
     name: 'Yardstick',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +15 points, plus +5 for each direct formation at mastery II or higher.',
+    effect: 'Each direct mill gains the base value of your strongest stone left in hand.',
   },
   'bellows': {
     id: 'bellows',
@@ -1140,6 +1140,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'legendary',
     effect: 'Each $5 spent on wares in the last Workshop raises the multiplier of direct green mills by 1.',
   },
+  'the-censer': {
+    id: 'the-censer',
+    name: 'The Censer',
+    rarity: 'uncommon',
+    effect: 'Each stone you discard adds its base value to your next direct mill this Measure.',
+  },
 };
 
 export function censusBonus(owned: number): number {
@@ -1157,6 +1163,7 @@ export const DISCARD_RELICS: readonly RelicId[] = [
   'the-limners-brush',
   'the-phoenix',
   'the-inkwell',
+  'the-censer',
   'the-undertaker',
   'the-chromatic-funeral',
 ];

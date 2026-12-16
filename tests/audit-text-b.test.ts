@@ -97,7 +97,7 @@ describe('the README states the balance as the presets have it (K146, K147, K148
     // Every discard relic that could open an Attempt is quiet, so the README may name them together.
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toEqual(expect.arrayContaining(discard));
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toHaveLength(discard.length);
-    // There are more discard relics than eight: the README names the uncommon and rare ones, which are exactly these.
+    // The README groups the uncommon and rare discard relics together.
     const middling = DISCARD_RELICS.filter((id) => RELIC_DEFS[id].rarity === 'uncommon' || RELIC_DEFS[id].rarity === 'rare');
     expect(DISCARD_RELICS.length).toBeGreaterThan(discard.length);
     expect(sorted(middling)).toEqual(sorted(discard));

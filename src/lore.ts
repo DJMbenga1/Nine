@@ -239,9 +239,9 @@ export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
 
 /** Engravings, cut into the board's points with the Shopkeeper's stencils. The cloister masons cut the first. */
 export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
-  'orchard': 'The gardener counts the fruit only once, before the first windfall.',
-  'whirlpool': 'Two leaves circle the same eddy on opposite shores.',
-  'pyre': 'Even the cast-off coals remember their heat.',
+  'orchard': 'Each bough remembers the first fruit it bore.',
+  'whirlpool': 'One leaf drifts away. Another crosses the lake to take its place.',
+  'pyre': 'One coal from the hand feeds three tongues of flame.',
   empowered: 'A plain deep cut. The Shopkeeper says it is the first stencil every practitioner wears out.',
   gilded: 'A little strongbox, cut into the point. The alchemists cut the same shape over the doors of their treasuries.',
   royal: 'A crown, cut shallow. The cathedral masons cut it at the bishop\'s seat.',
@@ -398,7 +398,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   appraiser: 'A velvet tray from under the Shopkeeper\'s counter. He brings it out for the best pieces.',
   backstage: 'A narrow stair leads behind the curtain of the midwinter play.',
   'rain-check': 'A brass token, good until morning. The scriptorium gave them to scribes who finished early.',
-  yardstick: 'He measures from the shorter end.',
+  yardstick: 'The master measures the work by the stone still in his sleeve.',
   bellows: 'The alchemists who worked only for gold were called puffers, for the bellows they never put down. These belonged to one who learned better.',
   counterweight: 'A weight from an alchemist\'s balance. The scale tips toward the smallest.',
   sundial: 'A sundial from a cloister garden. The cuts on its face catch the morning sun.',
@@ -452,6 +452,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-limners-brush': 'An illuminator\'s brush. Lady Frieda Harris painted the seventy-eight cards of Crowley\'s Thoth tarot with brushes like it, over five years.',
   'the-phoenix': 'Cast in a gilt that warms in the hand. The bird that burns and rises from its own ashes is one of the oldest emblems of the Stone, and the schools say the Magi called it the one thing their fires could not burn.',
   'the-inkwell': 'It has never been refilled, and it has never run dry.',
+  'the-censer': 'The brass bowl is cold. The smoke still carries the weight of every offering.',
   'the-undertaker': 'A small iron spade. It was used to lay stones to rest, never to bury them.',
   'the-chromatic-funeral': 'When the last school before yours closed, its students wore three colors, one for each thing that had passed. The urn bears all three.',
   'the-tallow-candle': 'A short candle of tallow, for nights when the oil ran out. It smokes a little, and it has never once gone out early.',

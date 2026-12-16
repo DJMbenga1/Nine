@@ -6,6 +6,18 @@ const circle = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
 export const DRAWINGS = {
+  // A suspended brass censer with a bed of coals.
+  'the-censer': k => [
+    k.part(circle(32, 8, 6), brass), k.inlay(circle(32, 8, 3), umber),
+    k.odd(k.moves(
+      k.line('M30 12L10 39M32 12V35M34 12L54 39', 2, brass)
+      + k.line('M20 33Q12 28 20 23T19 12M42 33Q51 28 44 22T46 13', 1.5, bone)
+      + k.part('M8 39H56Q53 54 37 55L41 59H23L27 55Q11 54 8 39Z', brass)
+      + k.inlay('M10 39Q32 27 54 39Q32 46 10 39Z', oxblood)
+      + k.line('M13 44Q32 51 51 44M17 49Q32 55 47 49', 1.5, gilt)
+      + k.inlay(circle(23, 38, 2) + circle(32, 36, 2.5) + circle(41, 38, 2), gilt), 32, 10)),
+    k.glint('M28 7L30 4M11 40L17 42'), k.pin(32, 9),
+  ].join(''),
   // A pendant with two smaller garnets growing from the first.
   bloodline: k => [
     k.part('M30 17L34 17L34 34L48 41L46 45L32 38L18 45L16 41L30 34Z', brass),

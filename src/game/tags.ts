@@ -112,9 +112,9 @@ export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
 
 /** Engravings. Each also answers a little to a board already cut, as The Chisel does. */
 export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
-  'orchard': { green: 1, economy: 1 },
-  'whirlpool': { blue: 1, move: 1 },
-  'pyre': { red: 1, discard: 1 },
+  'orchard': { green: 1, economy: 1, 'fresh-line': 0.7, engraved: 0.3 },
+  'whirlpool': { blue: 1, move: 1, engraved: 0.3 },
+  'pyre': { red: 1, engraved: 0.3 },
   empowered: { engraved: 0.3 },
   gilded: { economy: 1, engraved: 0.3 },
   royal: { 'high-value': 0.8, engraved: 0.3 },
@@ -260,7 +260,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'appraiser': { 'economy': 1 },
   'backstage': { 'move': 1, 'actions': 1 },
   'rain-check': { 'actions': 1 },
-  'yardstick': { 'mastery': 1 },
+  'yardstick': { 'high-value': 1 },
   'bellows': { 'innate:ember': 1, 'growth': 1 },
   'counterweight': { 'high-value': 1 },
   'sundial': { 'engraved': 1 },
@@ -314,6 +314,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-limners-brush': { discard: 0.8, wild: 1 },
   'the-phoenix': { discard: 1, growth: 0.7, 'bag-small': 0.5 },
   'the-inkwell': { discard: 0.9, growth: 0.8 },
+  'the-censer': { discard: 1, 'high-value': 0.7 },
   'the-undertaker': { discard: 1 },
   'the-chromatic-funeral': { discard: 1, polychrome: 0.8 },  'the-tallow-candle': { place: 1, actions: 0.6 },
   'the-copper-nail': { growth: 1, shared: 0.6 },

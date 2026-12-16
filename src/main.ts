@@ -9,6 +9,7 @@ import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
+import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { ENGRAVED } from './edition';
@@ -92,7 +93,7 @@ import {
   sacrificeStone,
   standingLineColors,
   transmuteStone,
-  pullStone,
+  declineWhirlpool, pullStone,
   reflectionsOn,
   wormholeSeats,
   unlockAffliction,
@@ -1473,6 +1474,16 @@ function adopt(next: GameState) {
 }
 
 function resolve(result: ActionResult) {
+  if (result.pyre && session.game) {
+    const game = session.game;
+    return chooseOffering(game, result, chosen => {
+      if (session.game === game && !session.animating) void resolveChosen(chosen);
+    });
+  }
+  return resolveChosen(result);
+}
+
+function resolveChosen(result: ActionResult) {
   const owner = attempt;
   return playAction(result).catch((error) => {
     if (error === cancelled) return;
@@ -3276,6 +3287,11 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         if (mode?.kind === 'reverse' && mode.from !== Number(a)) session.relicMode = null;
         return toggle({ kind: 'reverse', from: Number(a) });
       }
+      if (command === 'skip-pull') {
+        clearSelection();
+        adopt(declineWhirlpool(game));
+        return;
+      }
       if (command === 'spring') settle(springStone(game, Number(a)), 'The Spring');
       if (command === 'swap') settle(reverseStones(game, Number(a), Number(b)), 'The Reversal');
       if (command === 'face' || command === 'clear') {
@@ -3287,7 +3303,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
     case 'magnetic': {
       const result = pullStone(game, Number(arg));
       if (result.ok) sound.page();
-      settle(result, `${STONE_DEFS.magnetic.name} · a stone pulled`);
+      settle(result, `${game.memory.magnet?.whirlpool ? 'The Whirlpool' : STONE_DEFS.magnetic.name} · a stone pulled`);
       return;
     }
   }

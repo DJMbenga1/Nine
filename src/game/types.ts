@@ -236,6 +236,7 @@ export type RelicId =
   | 'the-limners-brush'
   | 'the-phoenix'
   | 'the-inkwell'
+  | 'the-censer'
   | 'the-undertaker'
   | 'the-chromatic-funeral'
   | 'the-changeling'
@@ -659,8 +660,10 @@ export interface RoundMemory {
   testament?: OrdinaryColor[];
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
-  /** Points where The Orchard has already borne fruit this Measure. */
-  orchards?: number[];
+  /** Base value banked by The Censer since its last payout. */
+  censer?: number;
+  /** Distinct lines scored directly in green this Measure. */
+  greenLines?: number[];
   /** The Self-Cutting Burin's offer, open until the next action. */
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
@@ -676,9 +679,10 @@ export interface RoundMemory {
   magnet?: MagnetOffer | null;
 }
 
-/** Magnetic: a stone slid away and formed no mill. A neighbor of the point it left may be pulled in. */
+/** The point vacated by a slide can receive one free pull. */
 export interface MagnetOffer {
-  /** The Magnetic stone that slid. */
+  whirlpool?: boolean;
+  /** The stone that slid cannot pull itself back. */
   stoneId: string;
   /** The point it left, which the pulled stone enters. */
   to: number;
@@ -1247,7 +1251,7 @@ export interface ScoreAftermath {
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
   lastDirect?: string[];
-  orchards?: number[];
+  greenLines?: number[];
   undertow?: number[];
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
@@ -1365,6 +1369,12 @@ export interface InversionPreview {
 }
 
 export interface ActionResult {
+  /** Optional alternatives to the default action. Never stored in a run or snapshot. */
+  pyre?: {
+    lines: { millId: number; points: readonly number[] }[];
+    stones: readonly Stone[];
+    sacrifice: (millId: number, stoneId: string) => ActionResult;
+  };
   extraActions?: { relic: RelicId; count: number }[];
   replayed?: boolean;
 

@@ -349,12 +349,16 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const magnet = state.memory.magnet;
   const pulls = magnet ? pullTargets(state) : [];
   if (magnet) {
-    const magnetic = STONE_DEFS.magnetic.name;
+    const magnetic = magnet.whirlpool ? ENGRAVING_DEFS.whirlpool.name : STONE_DEFS.magnetic.name;
+    if (magnet.whirlpool && pulls.length) {
+      prompt = `The Whirlpool · Pull a stone into point ${magnet.to + 1} for free.`;
+      choices.push({ relic: 'cut', arg: 'skip-pull', label: 'Skip pull' });
+    }
     for (const from of pulls) {
       const score = previewPull(state, from);
       choices.push({
         relic: 'magnetic', arg: String(from),
-        label: `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
+        label: magnet.whirlpool ? `Pull ${stoneWord(state.board[from])} · ${from + 1}` : `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
         // A pull scores as a slide: a mill it forms, or one it breaks that The Broken Circle pays for.
         note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
         title: `${magnetic}: pull the stone at point ${from + 1} into point ${magnet.to + 1}, for no action.`,
@@ -369,7 +373,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   if (!prompt && formedOffers) prompt = 'The mill you just formed offers these until your next action.';
 
   const slides = state.memory.freeSlides ?? 0;
-  if (slides && (!prompt || state.actions <= 0)) {
+  if (slides && (!prompt || (state.actions <= 0 && !magnet?.whirlpool))) {
     prompt = 'The Undertow · ' + slides + (slides === 1 ? ' free slide' : ' free slides') + ' to an empty point.';
   }
   if (!keys.length && !choices.length && !pages.length && !slides) return null;

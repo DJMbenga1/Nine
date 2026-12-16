@@ -228,8 +228,8 @@ const STANDARD_NATURES: readonly { rarity: Rarity; weight: number }[] = [
  * pool; every one is still offered in the Workshop.
  */
 const QUIET_KEEPSAKES: readonly RelicId[] = [
-  // Uncommon: 9 of 36.
-  'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'understudy', 'springboard',
+  // Uncommon: 10 of 37.
+  'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'the-censer', 'understudy', 'springboard',
   'the-unfinished-work', 'the-broken-circle',
   // Rare: 10 of 33.
   'the-kaleidoscope', 'the-limners-brush', 'the-chromatic-funeral', 'ouroboric-echo', 'amplifier', 'revolving-door',
@@ -754,19 +754,19 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'pyre',
     name: 'The Pyre',
     price: 5,
-    effect: 'A direct red mill here gains the combined base value of all red stones in your discard pile.',
+    effect: 'You may sacrifice a red stone from your hand to triple a direct red mill here.',
   },
   'whirlpool': {
     id: 'whirlpool',
     name: 'The Whirlpool',
     price: 6,
-    effect: 'A blue stone here can swap places with any movable stone on the board for 1 action.',
+    effect: 'When a blue stone slides away from here, you may pull any other movable stone into its place for free.',
   },
   'orchard': {
     id: 'orchard',
     name: 'The Orchard',
     price: 5,
-    effect: 'The first direct green mill here each Measure earns $1 for each green stone on the board.',
+    effect: 'Each direct green mill here earns $1 per distinct green line scored this Measure.',
   },
 };
 

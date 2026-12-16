@@ -130,6 +130,10 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     if (now > was) lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: +${was}% → +${now}% on later mills`, tone: 'color', relic: 'the-chromatic-funeral' });
     else if (stone?.color === 'prismatic') lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: a prismatic stone mourns no color`, tone: 'ash', relic: 'the-chromatic-funeral' });
   }
+  if (stone && held(state, 'the-censer')) {
+    const bank = state.memory.censer ?? 0;
+    lines.push({ text: `The Censer · +${bank} → +${bank + stone.baseValue} on the next direct mill`, tone: 'pile', relic: 'the-censer' });
+  }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker;
     // The pile as the discard leaves it, before the Measure ends and returns it to the bag; after the
@@ -186,6 +190,10 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = left
         ? { figure: String(left), note: `${left} of 2 rekindlings left this Measure.` }
         : { state: 'spent', note: 'Both rekindlings used this Measure.' };
+    }
+    if (id === 'the-censer') {
+      const bank = memory.censer ?? 0;
+      marks[id] = { figure: '+' + bank, note: `+${bank} to your next direct mill this Measure.` };
     }
     if (id === 'the-merchant-king') {
       const figure = '×' + merchantFactor(memory.lastSpent);

@@ -2,7 +2,7 @@ import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
-import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
@@ -121,10 +121,11 @@ export interface ScoreQuery {
   seen?: readonly FormationId[];
   echo?: readonly boolean[];
   harvested?: readonly number[];
-  orchards?: readonly number[];
+  greenLines?: readonly number[];
+  pyres?: readonly number[];
+  censer?: number;
   undertow?: readonly number[];
   lastSpent?: number;
-  discard?: readonly Stone[];
   jasper?: readonly string[];
   topaz?: readonly string[];
   mint?: readonly OrdinaryColor[];
@@ -496,7 +497,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
   const shattering: { stoneId: string; position: number }[] = [];
   let ashen = query.ashen ?? false;
-  const orchards = new Set(query.orchards);
+  // An entire Double is already in bloom when either line pays.
+  const greenLines = new Set(query.greenLines);
+  for (const id of eligible) if (lineColor(query, id, geometry) === 'green') greenLines.add(id);
   const mills: MillBreakdown[] = eligible.map((millId) => {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position] ?? null);
@@ -514,23 +517,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     });
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
-    for (const position of line) {
-      const marks = activeMarksAt(query, position);
-      if (color === 'red' && marks.includes('pyre')) {
-        const amount = (query.discard ?? []).reduce((sum, stone) => sum + (stone.color === 'red' ? stone.baseValue : 0), 0);
-        if (amount > 0) {
-          flats.push({ label: ENGRAVING_DEFS.pyre.name, amount });
-          hits.push({ position, id: 'pyre' });
-        }
-      }
-      if (color === 'green' && marks.includes('orchard') && !orchards.has(position)) {
-        orchards.add(position);
-        const amount = query.board.filter(stone => stone?.color === 'green' && !stone.spectral).length;
-        if (amount > 0) {
-          money.push({ source: ENGRAVING_DEFS.orchard.name, amount, position });
-          hits.push({ position, id: 'orchard' });
-        }
-      }
+    if (millId === eligible[0] && query.censer && hasRelic(query.relics, 'the-censer')) {
+      flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
+    }
+    if (color === 'green') for (const position of line) {
+      if (!activeMarksAt(query, position).includes('orchard')) continue;
+      money.push({ source: ENGRAVING_DEFS.orchard.name, amount: greenLines.size, position });
+      hits.push({ position, id: 'orchard' });
     }
     if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
@@ -575,6 +568,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (ids.length) absorbing.push({ eclipseId, ids });
     }
     for (const entry of activated.unstable) if (!shattering.some((known) => known.stoneId === entry.stoneId)) shattering.push(entry);
+    if (color === 'red' && query.pyres?.includes(millId)) {
+      const position = line.find(pos => activeMarksAt(query, pos).includes('pyre'));
+      if (position != null) {
+        hits.push({ position, id: 'pyre' });
+        multipliers.push({ label: ENGRAVING_DEFS.pyre.name, factor: 3 });
+      }
+    }
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));
     for (const boon of boons) {
       if (boon.factor > 1 && boon.mills.includes(millId)) {
@@ -869,7 +869,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
   if (harvested?.size) aftermath.harvested = [...harvested];
-  if (orchards.size) aftermath.orchards = [...orchards];
+  if (greenLines.size > (query.greenLines?.length ?? 0)) aftermath.greenLines = [...greenLines];
   if (hasRelic(query.relics, 'the-undertow')) {
     const lines = mills.filter(mill => mill.color === 'blue' && !query.undertow?.includes(mill.millId));
     if (lines.length) {
@@ -2176,8 +2176,7 @@ function flatBonuses(
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
-      // It grows with mastery, so The Great Forgetting silences it.
-      case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 15 + 5 * DIRECT_FORMATIONS.filter(id => masteryLevel(query, id) >= 2).length; break;
+      case 'yardstick': amount = hand.reduce((best, stone) => Math.max(best, stone.baseValue), 0); break;
       case 'counterweight': {
         const values = collection.map(stone => stone.baseValue);
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));

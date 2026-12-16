@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
-import { DIRECT_FORMATIONS } from '../src/game/defs';
 import { chooseLiving, createRun, leaveShop, moveStone, placeStone, setTarget } from '../src/game/game';
 import { suppressionOf } from '../src/game/omens';
 import { actionFormationName, evaluateTransition, type ScoreQuery } from '../src/game/scoring';
@@ -56,16 +55,14 @@ describe('scoring audit fixes', () => {
     expect(score({ 0: 'red', 1: 'red', 2: 'red' }, { relics: ['corner-shop'] }).money).toContainEqual(expect.objectContaining({ source: 'The Corner Stall', amount: 2 }));
   });
 
-  it('Yardstick grows with mastery, so The Great Forgetting silences it', () => {
-    const mastery = Object.fromEntries(DIRECT_FORMATIONS.map((id) => [id, 3]));
+  it('Yardstick reads the highest remaining base independently of mastery', () => {
     const line = { 0: 'red', 1: 'red', 2: 'red' } as const;
-    const yardstick = (omens: OmenId[]) => score(line, { relics: ['yardstick'], mastery }, omens).mills[0].flats.find((flat) => flat.relic === 'yardstick')?.amount;
-    expect(yardstick([])).toBe(45);
-    // The False Geometry plays every formation at level I: only the base bonus applies.
-    expect(yardstick(['false-geometry'])).toBe(15);
-    expect(yardstick(['great-forgetting'])).toBeUndefined();
-    // Stones 30 and nothing more.
-    expect(score(line, { relics: ['yardstick'], mastery }, ['great-forgetting']).mills[0].total).toBe(30);
+    const hand = [stone({ id: 'a', baseValue: 56 }), stone({ id: 'b', baseValue: 22 })];
+    for (const omen of ['false-geometry', 'great-forgetting'] as const) {
+      const mill = score(line, { relics: ['yardstick'], hand }, [omen]).mills[0];
+      expect(mill.flats.find(flat => flat.relic === 'yardstick')?.amount).toBe(56);
+    }
+    expect(score(line, { relics: ['yardstick'], hand: [] }).mills[0].total).toBe(30);
   });
 
   it('Crown of Rings acts only when it changes a Perfect Ring\'s award', () => {

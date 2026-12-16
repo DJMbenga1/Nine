@@ -193,7 +193,7 @@ export const KEEPSAKES: readonly RelicId[] = [
   'ouroboros', 'architects-seal', 'isolation', 'threefold-pact', 'the-tripod',
   'second-life', 'gilded-lineage', 'ancient-foundation', 'the-junction', 'the-collector',
   'the-hoarder', 'monochrome', 'the-pendulum', 'the-pawnbroker', 'the-curator',
-  'the-undertaker', 'historian', 'scavenger', 'understudy', 'furnace', 'looking-glass',
+  'the-undertaker', 'the-censer', 'historian', 'scavenger', 'understudy', 'furnace', 'looking-glass',
   'secret-passage', 'satchel', 'pilgrim', 'painter', 'borrowed-time',
   'springboard', 'backstage', 'yardstick', 'bellows', 'needle',
   'twin-crown', 'empty-throne', 'hourglass', 'amplifier', 'aftershock', 'ouroboric-echo',
@@ -399,6 +399,7 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
 export function hasLegalAction(state: GameState): boolean {
   if (state.phase !== 'playing') return false;
   if (state.actions <= 0) {
+    if (state.memory.magnet?.whirlpool && pullTargets(state).length) return true;
     return !!state.memory.freeSlides && state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
   }
   // Each stone in hand answers for itself: a Color Lock may take one and refuse another.
@@ -641,8 +642,6 @@ export function moveReach(state: GameState, from: number): number[] {
   const stone = state.board[from]!;
   if (stone.spectral) return [];
   const swaps = state.actions > 0 && activeNature(state, stone, 'trickster');
-  const whirlpool = state.actions > 0 && activeCut(state, from, 'whirlpool') && !closed.has(from)
-    && (measure?.stained?.find(mark => mark.pos === from)?.color ?? stone.color) === 'blue';
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
     !closed.has(pos) && !isSevered(measure, from, pos)
@@ -652,8 +651,6 @@ export function moveReach(state: GameState, from: number): number[] {
   const tunnel = wormholeOf(state, from);
   if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel)) far.push(tunnel);
   for (let pos = 0; pos < state.board.length; pos++) {
-    if (whirlpool && pos !== from && state.board[pos] && !state.board[pos]?.spectral &&
-        !closed.has(pos) && !isBound(measure, pos) && !isSevered(measure, from, pos)) far.push(pos);
     if (hub(state, from, pos) && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
   }
   if (state.relics.includes('springboard') || state.relics.includes('revolving-door') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
@@ -930,6 +927,9 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   const record: DiscardRecord = { id: discarded.id, color: discarded.color };
   const history = [...(memory.discards ?? []), record];
   memory.discards = history;
+  // Record the value now, even if The Phoenix immediately empties the pile.
+  // Only the payout counts as an activation under The Closed Eye.
+  if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue;
   memory.lastSlide = undefined;
   memory.reversed = false;
   memory.spring = undefined;
@@ -2522,6 +2522,8 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
 interface CommitOptions {
+  /** One offering per chosen direct mill. Re-evaluate from the same pre-action state. */
+  pyres?: { millId: number; stone: Stone }[];
   /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Smaragdine Tablet, The Great Work. */
   event?: boolean;
   /** Lines an event scores again whatever stood before it. */
@@ -2546,6 +2548,7 @@ function commit(
   motion: Motion,
   options: CommitOptions = {},
 ): ActionResult {
+  const initialBoard = board;
   const incoming = arrivals(state, board);
   if (incoming !== board) board = incoming.slice();
   const arrived = motion.to ?? null;
@@ -2569,16 +2572,47 @@ function commit(
     action,
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
     ...(motion.engraving === 'reversal' ? { reversal: true } : {}),
+    ...(options.pyres ? { pyres: options.pyres.map(offer => offer.millId) } : {}),
     ...(options.forced ? { forced: options.forced } : {}),
     ...(options.convoy ? convoyQuery(query, options.convoy) : {}),
     ...(options.previous ? { previousCompleted: options.previous } : {}),
   });
+  // No draw is eligible to be sacrificed. Replaying the action also recomputes
+  // hand bonuses, payouts, growth, resonance and the verdict with the chosen stone gone.
+  const pyres = options.pyres ?? [];
+  const pyreStones = score.mills.length ? unplayed.filter(stone => stone.color === 'red') : [];
+  // If a scoring restriction now rules out a line, never take its offering.
+  if (pyres.some(p => !score.mills.some(m => m.millId === p.millId && m.hits.some(hit => hit.id === 'pyre')))) {
+    return fail(state, 'bad-target');
+  }
+  const pyreLines = pyreStones.length ? score.mills.flatMap(mill => {
+    if (mill.color !== 'red' || pyres.some(p => p.millId === mill.millId)) return [];
+    const points = playGeometry(state).mills[mill.millId];
+    return points.some(pos => activeCut(state, pos, 'pyre')) ? [{ millId: mill.millId, points }] : [];
+  }) : [];
+  const pyre = pyreLines.length ? {
+    lines: pyreLines,
+    stones: pyreStones,
+    sacrifice(millId: number, stoneId: string): ActionResult {
+      const stone = pyreStones.find(s => s.id === stoneId);
+      if (!stone || !pyreLines.some(line => line.millId === millId)) return fail(state, 'bad-target');
+      const remaining = hand.slice();
+      const slot = remaining.findIndex(s => s.id === stoneId);
+      if (slot < 0) return fail(state, 'bad-hand');
+      const draw = bag.length > 0 && remaining.length <= handSize(state);
+      if (draw) remaining[slot] = bag[0];
+      else remaining.splice(slot, 1);
+      return commit(state, initialBoard, remaining, draw ? bag.slice(1) : bag, discard,
+        unplayed.filter(s => s.id !== stoneId), motion, { ...options, pyres: [...pyres, { millId, stone }] });
+    },
+  } : undefined;
   const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
   // A Tide gives its action back once the line through it is complete.
   let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
   const relics = activeRelics(state);
+  if (score.relics.includes('the-censer')) memory = { ...memory, censer: 0 };
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
   // The Undertow waives the action cost, but a one-use crossing is still spent.
   if (motion.kind === 'move' && motion.from != null && motion.to != null) {
@@ -2630,6 +2664,11 @@ function commit(
   if (clock) {
     memory = { ...memory, reversed: false, springBlocks: undefined, lastSlide: slid ? motion.to : undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
   }
+  if (pyres.length) {
+    const offered = new Set(pyres.map(p => p.stone.id));
+    settled.instrument.wilds = settled.instrument.wilds.filter(id => !offered.has(id));
+    memory = { ...memory, brushed: memory.brushed?.filter(id => !offered.has(id)) };
+  }
   if (relics.includes('glass-house') && state.firstMillScored && !formed && clock) memory.shattered = true;
   memory = moonAfter(state, memory, board, score, clock && action === 'move');
   let accompanied = false;
@@ -2650,6 +2689,7 @@ function commit(
     hand,
     bag,
     discard,
+    ...(pyres.length ? { ashes: [...state.ashes, ...pyres.map(p => p.stone)] } : {}),
     actions,
     instrument: settled.instrument,
     memory,
@@ -2748,10 +2788,11 @@ function commit(
     ...(risen.phoenix ? ['the-phoenix' as const] : []),
     ...(motion.kind === 'transmute' ? ['the-great-transmutation' as const] : []),
   ]);
-  next = { ...next, memory: offersAfter(next, score, action, motion, !!options.free) };
+  next = { ...next, memory: offersAfter(state, next, score, action, motion, !!options.free) };
   const finished = conclude(next);
   return {
     ok: true,
+    ...(pyre ? { pyre } : {}),
     state: finished.state,
     outcome: finished.outcome,
     ...(finished.replayed ? { replayed: true } : {}),
@@ -2854,7 +2895,7 @@ function formedLines(score: ActionScore): number[] {
  * What the Self-Cutting Burin and The Great Work offer after a step. An offer lasts until the
  * next step; an event's own mills offer nothing, so a transmutation never earns another.
  */
-function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['action'], motion: Motion, free: boolean): RoundMemory {
+function offersAfter(before: GameState, state: GameState, score: ActionScore, action: ScoreQuery['action'], motion: Motion, free: boolean): RoundMemory {
   const geometry = playGeometry(state);
   const targets = score.mills.flatMap(mill => {
     const line = geometry.mills[mill.millId];
@@ -2873,9 +2914,19 @@ function offersAfter(state: GameState, score: ActionScore, action: ScoreQuery['a
   const slider = motion.kind === 'procession'
     ? { ...motion, stoneId: motion.partnerId ?? '', from: motion.partnerFrom, to: motion.partnerTo }
     : motion.kind === 'move' ? motion : null;
-  if (!free && slider && score.mills.length === 0 && !score.suppressed.length && !score.held?.length) {
-    const offer = magnetOffer(state, slider);
-    if (offer) memory = { ...memory, magnet: offer };
+  if (slider && slider.from != null && slider.to != null && motion.engraving !== 'reversal') {
+    // A Whirlpool reads the departing color, even if the stone changes color or
+    // burns out on arrival. Undertow slides qualify. A pull itself never does.
+    const origin = slider.from;
+    const color = measureOf(before)?.stained?.find(mark => mark.pos === origin)?.color ?? before.board[origin]?.color;
+    if (color === 'blue' && activeCut(before, origin, 'whirlpool') &&
+        (motion.kind === 'procession' || !before.board[slider.to]) && !closedNow(before).has(origin)) {
+      const from = pullSources(state, origin, slider.stoneId, true);
+      if (from.length) memory.magnet = { whirlpool: true, stoneId: slider.stoneId, to: origin, from };
+    }
+    if (!memory.magnet && !free && !score.mills.length && !score.suppressed.length && !score.held?.length) {
+      memory.magnet = magnetOffer(state, slider);
+    }
   }
   memory.spring = targets.length ? [...new Set(targets)] : undefined;
   if (score.mills.length === 0) return memory;
@@ -2956,12 +3007,13 @@ function magnetOffer(state: GameState, motion: Motion): MagnetOffer | null {
   return from.length ? { stoneId: stone.id, to: motion.from, from } : null;
 }
 
-/** Stones on the points beside `to` that may be pulled into it now. */
-function pullSources(state: GameState, to: number, magnetId: string): number[] {
+// Magnetic reaches adjacent stones. The Whirlpool can reach across the board.
+function pullSources(state: GameState, to: number, magnetId: string, whirlpool = false): number[] {
   if (state.board[to] || closedNow(state).has(to)) return [];
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed) return [];
-  return (boardOf(state.boardId).neighbors[to] ?? []).filter((pos) => {
+  const candidates = whirlpool ? state.board.map((_, pos) => pos) : boardOf(state.boardId).neighbors[to] ?? [];
+  return candidates.filter((pos) => {
     const stone = state.board[pos];
     if (!stone || stone.spectral || stone.id === magnetId) return false;
     if (isBound(measure, pos) || isSevered(measure, pos, to)) return false;
@@ -2970,11 +3022,17 @@ function pullSources(state: GameState, to: number, magnetId: string): number[] {
   }).sort((a, b) => a - b);
 }
 
-/** The points a Magnetic stone's offer may pull from right now. Empty when there is no offer. */
+/** Recheck legality before honoring a free pull. */
 export function pullTargets(state: GameState): number[] {
   const offer = state.memory.magnet;
   if (!offer || state.phase !== 'playing') return [];
-  return pullSources(state, offer.to, offer.stoneId).filter((pos) => offer.from.includes(pos));
+  if (offer.whirlpool && !activeCut(state, offer.to, 'whirlpool')) return [];
+  return pullSources(state, offer.to, offer.stoneId, offer.whirlpool).filter((pos) => offer.from.includes(pos));
+}
+
+export function declineWhirlpool(state: GameState): GameState {
+  if (!state.memory.magnet?.whirlpool || state.phase !== 'playing') return state;
+  return conclude({ ...state, memory: { ...state.memory, magnet: null } }).state;
 }
 
 function pulledBoard(state: GameState, from: number, to: number): (Stone | null)[] {
@@ -2993,7 +3051,7 @@ export function previewPull(state: GameState, from: number): ActionScore | null 
 }
 
 /**
- * Magnetic: pull the stone at `from` into the point the Magnetic stone left, for no action. The mills
+ * Pull the stone at `from` into the vacated point for free. The mills
  * it forms score as a move's would; the pull is not one of the Measure's actions and offers no pull.
  */
 export function pullStone(state: GameState, from: number): ActionResult {
@@ -3481,10 +3539,10 @@ function scoreQuery(
     seen: memory.seen,
     echo: memory.echo,
     harvested: memory.harvested,
-    orchards: memory.orchards,
+    greenLines: memory.greenLines,
     undertow: memory.undertow,
     lastSpent: memory.lastSpent,
-    discard: state.discard,
+    censer: memory.censer,
     jasper: memory.jasper,
     topaz: memory.topaz,
     mint: memory.mint,
@@ -3755,7 +3813,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),
     ...(after.harvested ? { harvested: after.harvested } : {}),
-    ...(after.orchards ? { orchards: after.orchards } : {}),
+    ...(after.greenLines ? { greenLines: after.greenLines } : {}),
     ...(after.undertow ? {
       undertow: [...(memory.undertow ?? []), ...after.undertow],
       freeSlides: (memory.freeSlides ?? 0) + after.undertow.length,

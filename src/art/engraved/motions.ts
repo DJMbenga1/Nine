@@ -206,6 +206,7 @@ export const motions = {
   'relic:hall-of-mirrors': move(870, turn(36, -4), glow(137), turn(48, 4), glow(146), turn(19)),
   'relic:haunted-ground': move(730, rise(2, -7), rise(6, 6, -2), pose(0, 2, 3), rock(-2)),
   'relic:last-rites': move(850, turn(32, 6), rise(2, 4), glow(84), pose(0, 1)),
+  'relic:the-censer': move(870, rock(-11), glow(147, 5), rock(8), rock(-4)),
   'relic:the-undertaker': move(660, rise(4, -11), pose(3, 2, 8), rock(-4)),
   'relic:the-sacrificial-altar': move(720, pose(0, 1), glow(76), glow(132), pose(0, .6)),
   'relic:offering': move(930, rise(3), glow(136, 4), glow(105, 3), rise(1)),

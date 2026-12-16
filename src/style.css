@@ -5641,3 +5641,24 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
   .look-new .codex .noted > .c-entries + .codex-sub { margin-top: 18px; }
   .look-new .codex .codex-page > .slip { display: none; }
 }
+
+/* The Pyre · one offering for one line. */
+dialog.pyre-choice {
+  margin: auto; width: min(450px, 90vw); max-height: 88dvh; overflow: auto;
+  padding: 18px; color: var(--bone); text-align: center; font: 19px/1.2 var(--text);
+}
+.pyre-choice::backdrop { background: rgba(23, 18, 13, .74); }
+.pyre-choice header { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--gilt); }
+.pyre-choice header svg { width: 36px; height: 36px; }
+.pyre-choice h2 { font: 30px var(--label); margin: 0; }
+.pyre-choice p { margin: 8px 0 14px; }
+.pyre-choice fieldset { border: 1px solid var(--brass); min-width: 0; margin: 14px 0 0; padding: 4px 8px; }
+.pyre-choice legend { color: var(--gilt); padding: 0 10px; }
+.pyre-choice fieldset button {
+  width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center;
+  background: transparent; border: 0; padding: 6px 3px; color: var(--bone); font: inherit; text-align: left;
+}
+.pyre-choice fieldset button:is(:hover, :focus-visible) { background: var(--umber); }
+.pyre-choice fieldset svg { width: 40px; height: 40px; }
+.pyre-choice strong { color: var(--gilt); overflow-wrap: anywhere; }
+.pyre-choice small { display: block; font-size: 15px; }
