@@ -121,7 +121,7 @@ import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } 
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
-import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
+import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
@@ -2966,13 +2966,14 @@ function announceStudy(before: GameState, after: GameState, offer: number) {
   const from = before.mastery[id];
   const to = after.mastery[id];
   const progress = progressOf(after);
+  const bonus = studyBonuses(id, from, to, progress.breakthroughs[id], rosetta);
   const need = practiceNeeded(id);
   later(() => {
     view.learned({
       kind, name,
       head: `Mastery ${roman(from)} → ${roman(to)}`,
-      from: signed(formationBonus(id, from, rosetta)),
-      to: `${signed(formationBonus(id, to, rosetta))}${id === 'double' ? ' a line' : ''}`,
+      from: signed(bonus.from),
+      to: `${signed(bonus.to)}${id === 'double' ? ' a line' : ''}`,
       note: `practice ${progress.practice[id]}/${need} toward ${roman(to + 1)}`,
     });
     if (kind === 'advanced') later(() => sound.mastery(STUDY_LEVELS.advanced), 120);

@@ -44,6 +44,7 @@ import {
   progressOf,
   snapshot,
   study,
+  studyBonuses,
 } from '../src/game/mastery';
 import { buildSignals } from '../src/game/affinity';
 import { suppressionOf } from '../src/game/omens';
@@ -552,6 +553,18 @@ describe('breakthroughs', () => {
 /* ───────────── studies and breakthroughs in the Workshop ───────────── */
 
 describe('the study bay', () => {
+  it('shows the owned breakthrough in the award and the change from studying', () => {
+    const bonus = studyBonuses('spectrum', 3, 4, 1, false);
+    expect(bonus).toEqual({ from: 2550, to: 3450, factor: 2 });
+    expect(bonus.to - bonus.from).toBe(900);
+    expect(studyBonuses('spectrum', 3, 4, 0, false)).toEqual({ from: 1275, to: 1725, factor: 1 });
+  });
+
+  it('counts an Advanced Study per Double Mill line, including the Corpus and the current tier once', () => {
+    const bonus = studyBonuses('double', 5, 8, 2, true);
+    expect(bonus).toEqual({ from: 2040, to: 3264, factor: 3 });
+  });
+
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {
     let state = workshop([{ id: 'linked', type: 'study' }]);
     state = withProgress(state, (p) => { p.practice.linked = 3; });
@@ -651,6 +664,19 @@ describe('the study bay', () => {
     expect(none.study).toBeCloseTo(65 / 90, 1);
     expect(none.advanced).toBeCloseTo(25 / 90, 1);
   }, 20_000);
+
+  it('keeps ordinary Studies in the draw after missed breakthroughs, even at the cap', () => {
+    const ready = workshop([], { mastery: { ...createRun(1).mastery, simple: 3 } });
+    for (const breakthroughMisses of [1, 2, 3]) {
+      const state = { ...ready, breakthroughMisses };
+      const kinds = new Set<StudyKind>();
+      for (let seed = 1; seed <= 128; seed++) {
+        const { shop } = rollBays(state, { state: Math.imul(seed, 2654435761) >>> 0 }, null);
+        for (const offer of shop.mastery) kinds.add(offer.type ?? 'study');
+      }
+      expect(kinds).toEqual(new Set(['study', 'advanced', 'breakthrough']));
+    }
+  });
 
   it('draws the same case from the same stream', () => {
     const state = workshop([], { mastery: { ...createRun(1).mastery, double: 5 } });

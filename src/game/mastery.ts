@@ -25,7 +25,7 @@
  *
  * Everything here is pure: it reads a state and returns a new one.
  */
-import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationLevels, nextBreakthrough, type BreakthroughDef } from './defs';
+import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationBonus, formationLevels, nextBreakthrough, type BreakthroughDef } from './defs';
 import type { ActionScore, FormationId, FormationLevels, FormationProgress, GameState, MasteryGrant, PracticeGain, RelicId } from './types';
 
 export function emptyProgress(): FormationProgress {
@@ -77,6 +77,15 @@ export function practiceNeeded(id: FormationId): number {
 /** The breakthrough tier a formation holds: 0 to 3. */
 export function breakthroughTier(state: Pick<GameState, 'progress' | 'mastery'>, id: FormationId): number {
   return Math.max(0, Math.min(BREAKTHROUGHS.length, progressOf(state).breakthroughs[id]));
+}
+
+/** Normal bonus per line or award for both the Workshop card and receipt.
+ * Includes the owned breakthrough, before situational multipliers, Omens and resonance. */
+export function studyBonuses(id: FormationId, level: number, nextLevel: number, tier: number, rosetta: boolean) {
+  const factor = breakthroughFactor(tier);
+  const from = formationBonus(id, level, rosetta) * factor;
+  const to = formationBonus(id, nextLevel, rosetta) * factor;
+  return { from, to, factor };
 }
 
 /** Every formation's breakthrough multiplier as owned: ×1 for none. */

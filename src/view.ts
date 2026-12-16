@@ -93,7 +93,7 @@ import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type Boar
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
-import { practiceNeeded } from './game/mastery';
+import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
@@ -6153,8 +6153,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
   }
   const levels = STUDY_LEVELS[kind];
   const to = level + levels;
-  const from = formationBonus(id, level, rosetta);
-  const after = formationBonus(id, to, rosetta);
+  const { from, to: after, factor } = studyBonuses(id, level, to, tier, rosetta);
   const signedNum = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
   const kept = standardRetention(to) - standardRetention(level);
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
@@ -6164,7 +6163,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
     : formationSketch(id, seed);
   return {
     art: `<span class="page-scrap">${sketch}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,
