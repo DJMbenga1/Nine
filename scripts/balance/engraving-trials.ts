@@ -50,7 +50,7 @@ function pair(s: GameState, seed: number) {
     }
   }
   for (const price of [5, 7]) {
-    const ids = RELIC_IDS.filter(id => relicPrice(id) === price && !s.relics.includes(id) && !(s.boardId === 'ascetic' && ['spindle', 'crossroads'].includes(id)));
+    const ids = RELIC_IDS.filter(id => relicPrice(id) === price && !s.relics.includes(id) && !(s.boardId === 'ascetic' && id === 'spindle'));
     const id = ids[(seed * 7919) % ids.length];
     run('relic' + price, buyRelic(start, RELIC_IDS.indexOf(id)).state);
   }

@@ -61,7 +61,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
     expect(ENGRAVING_IDS).toHaveLength(25);
-    expect(RELIC_IDS).toHaveLength(190);
+    expect(RELIC_IDS).toHaveLength(189);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -69,7 +69,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 51, uncommon: 66, rare: 53, legendary: 20 });
+    expect(rarities).toEqual({ common: 50, uncommon: 66, rare: 53, legendary: 20 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -664,8 +664,6 @@ describe('economy, color, and movement', () => {
     ], {
       relics: ['crownless-fortune', 'the-collector', 'the-hoarder', 'small-fortune', 'monochrome', 'the-unplayed', 'the-mint'],
       money: 4,
-      // Blue has already scored this Measure, so red is The Mint's second color and pays.
-      mint: ['blue'],
       hand: [piece('h1'), piece('h2', { color: 'blue' }), piece('wild', { type: 'prism' })],
       collection: [
         piece('g', { intrinsic: 'gold' }),
@@ -770,15 +768,14 @@ describe('economy, color, and movement', () => {
     expect(wilds.points).toBe(0);
   });
 
-  it('lets The Mint pass over the Measure\'s first color and pay $2 for each new color after it', () => {
+  it('pays $2 for each distinct ordinary color per Measure with The Mint', () => {
     const mint = { source: 'The Mint', amount: 2, relic: 'the-mint' };
     const blues = (ids: string[]) => reds(ids, { color: 'blue' });
     const greens = (ids: string[]) => reds(ids, { color: 'green' });
 
-    // The first color is remembered and pays nothing.
     const first = play(reds(['a', 'b', 'c']), { relics: ['the-mint'] });
-    expect(first.money).toEqual([]);
-    expect(first.relics).not.toContain('the-mint');
+    expect(first.money).toEqual([mint]);
+    expect(first.relics).toContain('the-mint');
     expect(first.aftermath.mint).toEqual(['red']);
     // Each new color after it pays $2; a color already minted pays nothing again.
     const second = play(blues(['a', 'b', 'c']), { relics: ['the-mint'], mint: ['red'] });
@@ -790,14 +787,14 @@ describe('economy, color, and movement', () => {
     expect(third.money).toEqual([mint]);
     expect(third.aftermath.mint).toEqual(['red', 'blue', 'green']);
 
-    // Two colors in the Measure's first scoring action: red goes first and is free, blue pays.
+    // Both colors pay when a wild completes two lines at once.
     const pair = play([
       [0, piece('r1')], [1, piece('r2')],
       [2, piece('wild', { color: 'prismatic' })],
       [3, piece('b1', { color: 'blue' })], [4, piece('b2', { color: 'blue' })],
     ], { relics: ['the-mint'] });
     expect(pair.mills.map((mill) => mill.color)).toEqual(['red', 'blue']);
-    expect(pair.money).toEqual([mint]);
+    expect(pair.money).toEqual([mint, mint]);
     expect(pair.aftermath.mint).toEqual(['red', 'blue']);
   });
 

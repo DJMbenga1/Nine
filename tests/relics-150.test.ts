@@ -19,10 +19,10 @@ function setup(color: Color, ...relics: RelicId[]) {
 
 describe('the expanded relic pool', () => {
   it('previews the seeded wager alongside position, income and growth effects', () => {
-    const state = setup('red', 'outer-watch', 'chalk', 'pilgrim', 'gambler', 'corner-shop', 'first-light');
+    const state = setup('red', 'outer-watch', 'chalk', 'pilgrim', 'gambler', 'corner-shop', 'the-mint');
     const result = placeStone(state, 0, 2);
     expect(result.score).toEqual(previewPlace(state, 0, 2));
-    expect([116, 348]).toContain(result.score?.points);
+    expect([80, 240]).toContain(result.score?.points);
     expect(result.state.money).toBe(state.money + 4);
     expect(result.state.relicGrowth?.pilgrim).toBe(6);
   });
@@ -41,11 +41,11 @@ describe('the expanded relic pool', () => {
     expect(rolls.map((_, seed) => roll(seed + 1))).toEqual(rolls);
   });
 
-  it('spends a jump only on a special slide and never uses Wheels as a passage', () => {
+  it('allows repeated jumps and never uses Wheels as a passage', () => {
     const state = setup('blue', 'springboard');
     expect(moveTargets(state, 0)).toContain(2);
     const after = moveStone(state, 0, 2).state;
-    expect(moveTargets(after, 2)).not.toContain(0);
+    expect(moveTargets(after, 2)).toContain(0);
     const rotate = setup('red', 'revolving-door');
     expect(moveTargets(rotate, 0)).not.toContain(4);
     expect(moveStone(rotate, 0, 4).ok).toBe(false);

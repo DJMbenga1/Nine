@@ -87,34 +87,12 @@ describe('The Architect and an engraving under Dormancy', () => {
   });
 });
 
-describe('Sundial and inactive engravings', () => {
-  // Line 0 is formed in the Measure's first scoring action; the engraving is far from it, on point 12.
-  const sundial = (...points: number[]) => engrave(lay(run('sundial'), lineZero()), Object.fromEntries(points.map((pos) => [pos, ['empowered']])));
-
-  it('counts an engraved point that is open and awake', () => {
-    expect(flat(play(sundial(12), 2), 'sundial')).toBe(25);
-  });
-
-  const inactive: [string, Partial<MeasureChallenge>][] = [
-    ['sealed', { sealed: [12] }],
-    ['vanished', { vanished: [12] }],
-    ['behind an unopened Seal', { seals: [{ pos: 12, kind: 'royal', open: false }] }],
-    ['under Dormancy', { dormant: [12] }],
-  ];
-  it.each(inactive)('does not count an engraved point %s', (_, patch) => {
-    const result = play(measure(sundial(12), patch), 2);
-    expect(result.score?.mills.map((mill) => mill.millId)).toEqual([0]);
-    expect(flat(result, 'sundial')).toBe(0);
-  });
-
-  it('counts the open engraved points beside a sealed one', () => {
-    expect(flat(play(measure(sundial(12, 13), { sealed: [12] }), 2), 'sundial')).toBe(25);
-    expect(flat(play(measure(sundial(12, 13), { dormant: [13] }), 2), 'sundial')).toBe(25);
-  });
-
-  it('counts the same beside The Empty Seat, which reads the closed points too', () => {
-    const state = measure(engrave(lay(run('sundial', 'the-empty-seat'), lineZero()), { 12: ['empowered'], 13: ['empowered'] }), { sealed: [12] });
-    expect(flat(play(state, 2), 'sundial')).toBe(25);
+describe('Sundial records the mill as it scored', () => {
+  it('keeps only the contributions from awake points', () => {
+    const state = measure(lay(run('sundial'), lineZero()), { dormant: [0] });
+    const result = play(state, 2);
+    expect(result.score?.mills[0].parts.find(part => part.position === 0)?.amount).toBe(0);
+    expect(result.state.memory.sundial?.exact).toBe(result.score?.mills[0].exact);
   });
 });
 

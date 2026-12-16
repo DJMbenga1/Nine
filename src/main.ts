@@ -43,7 +43,7 @@ import {
   continueEndless,
   createRun,
   debugLayout,
-  discardStone,
+  discardStone, discardPockets, pointNeedle, drawChalk, chalkTargets,
   temporaryWilds,
   editMeasure,
   endRound,
@@ -3089,6 +3089,7 @@ function present(): Model {
     wormholes: game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
     tithes: game?.tithes,
+    understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,
     moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},
     lit: session.lit,
     auspices: game?.auspices ?? [],
@@ -3233,6 +3234,30 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       const result = buyAction(game);
       if (result.ok) sound.coins(1);
       settle(result, 'The Silver Purse · +1 action');
+      return;
+    }
+    case 'chalk': return toggle({ kind: 'chalk' });
+    case 'needle': {
+      if (arg === 'mode') return toggle({ kind: 'needle', page: 0 });
+      if (mode?.kind !== 'needle') return;
+      if (arg.startsWith('draw:')) return settle(pointNeedle(game, arg.slice(5)), 'Compass Needle · Next draw chosen');
+      session.relicMode = { kind: 'needle', page: mode.page + (arg === 'next' ? 1 : -1) };
+      paint();
+      return;
+    }
+    case 'three-pockets': {
+      if (arg === 'mode') return toggle({ kind: 'pockets', slots: [], picks: [] });
+      if (mode?.kind !== 'pockets') return;
+      const { slots, picks } = mode;
+      const [command, value] = arg.split(':');
+      const index = Number(value);
+      if (command === 'confirm') return settle(discardPockets(game, slots, picks), 'Three Pockets');
+      if (command === 'slot' && game.hand[index]) {
+        const rest = slots.filter(i => game.hand[i].color !== game.hand[index].color);
+        session.relicMode = { kind: 'pockets', slots: slots.includes(index) ? rest : [...rest, index], picks: [] };
+      } else if (command === 'pick') session.relicMode = { ...mode, picks: [...picks, index] };
+      else session.relicMode = { kind: 'pockets', slots: [], picks: [] };
+      paint();
       return;
     }
     case 'the-open-book': {
@@ -3386,6 +3411,14 @@ function relicPiece(game: GameState, pos: number): boolean {
 /** An empty point pressed while a relic mode waits for one. True when the mode took it. */
 function relicSeat(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
+  if (mode?.kind === 'chalk') {
+    const result = drawChalk(game, pos);
+    if (result.ok) {
+      session.relicMode = null;
+      void resolve(result);
+    }
+    return true;
+  }
   if (mode?.kind !== 'procession' || mode.lead == null) return false;
   const step = processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === pos);
   if (!step) return false;
@@ -3516,6 +3549,7 @@ function noteRefusal(game: GameState, pos: number) {
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
   const mode = session.relicMode;
+  if (mode?.kind === 'chalk') return chalkTargets(game);
   if (mode?.kind === 'copy') return copySources(game);
   if (mode?.kind === 'reverse') return reversalSteps(game).filter(step => step.from === mode.from).map(step => step.to);
   if (mode?.kind === 'retort') return retortTargets(game);
@@ -3548,8 +3582,9 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const mode = session.relicMode;
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return empty;
   const step = mode?.kind === 'procession' ? processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === session.hover) : null;
-  const reversed = mode?.kind === 'reverse' ? reverseStones(game, mode.from, session.hover) : null;
-  const score = reversed ? reversed.score : mode?.kind === 'lodestone' && session.selectedHand != null
+  const special = mode?.kind === 'chalk' ? drawChalk(game, session.hover)
+    : mode?.kind === 'reverse' ? reverseStones(game, mode.from, session.hover) : null;
+  const score = special ? special.score : mode?.kind === 'lodestone' && session.selectedHand != null
     ? previewExchange(game, session.selectedHand, session.hover)
     : step ? previewProcession(game, step)
     : session.selectedHand != null
@@ -3558,7 +3593,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
   // The same step, for what the forecast says follows it on the board (The Vanishing).
-  const forecastStep: ForecastStep | null = mode?.kind === 'reverse'
+  const forecastStep: ForecastStep | null = mode?.kind === 'chalk' ? { kind: 'chalk', to: session.hover } : mode?.kind === 'reverse'
     ? { kind: 'move', from: mode.from, to: session.hover, free: true }
     : mode?.kind === 'lodestone' && session.selectedHand != null
     ? { kind: 'exchange', hand: session.selectedHand, to: session.hover }
@@ -3570,7 +3605,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       : null;
   // The same action resolved on a copy, as the click would resolve it, for the relics that would answer it
   // beyond its points: with more actions, or by growing.
-  const played = reversed ?? (!score ? null
+  const played = special ?? (!score ? null
     : mode?.kind === 'lodestone' && session.selectedHand != null ? exchangeStone(game, session.selectedHand, session.hover)
     : step ? processionMove(game, step)
     : session.selectedHand != null ? placeStone(game, session.selectedHand, session.hover)

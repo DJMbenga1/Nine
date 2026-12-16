@@ -40,10 +40,10 @@ describe('the medallions say what each once-relic has left (K90, K91)', () => {
   it('Last Rites is used for the Attempt, Glass House broken, the others used this Measure', () => {
     const base = held('last-rites', 'glass-house', 'springboard');
     expect(relicMarks(base)['last-rites']).toEqual({ state: 'ready', note: 'Ready.' });
-    const marks = relicMarks({ ...base, ritesSpent: true, memory: { ...base.memory, shattered: true, jumped: true } });
+    const marks = relicMarks({ ...base, ritesSpent: true, memory: { ...base.memory, shattered: true } });
     expect(marks['last-rites']).toEqual({ state: 'spent', note: 'Used this Attempt.' });
     expect(marks['glass-house']).toEqual({ state: 'spent', note: 'Broken this Measure.' });
-    expect(marks.springboard).toEqual({ state: 'spent', note: 'Used this Measure.' });
+    expect(marks.springboard).toBeUndefined();
   });
 
   it('The Ninth Bell says whether it has rung this Measure', () => {

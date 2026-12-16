@@ -90,6 +90,8 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   else lines.push({ text: 'Costs one action', tone: 'cost' });
   if (curated) lines.push({ text: `${RELIC_DEFS['the-curator'].name}: choose from the next two stones`, tone: 'pile', relic: 'the-curator' });
 
+  if (result.score?.relics.includes('sundial')) lines.push({ text: 'Sundial +' + result.score.exact, tone: 'growth', relic: 'sundial' });
+
   // The discarded stone.
   for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });
   if (held(state, 'the-pawnbroker') && !outcome.money.some(gain => gain.relic === 'the-pawnbroker') && (state.memory.pawned ?? 0) >= DISCARD_VALUES.pawnCap) {
@@ -177,8 +179,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = { figure, note: `${figure} per direct mill.${income}` };
     }
     if (id === 'colorblind' && memory.wildColor) marks[id] = { note: `All ${memory.wildColor} stones are wild this Measure.` };
-    const spent = id === 'springboard' ? !!memory.jumped
-      : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
+    const spent = id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent
       : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
     // Last Rites is spent for the rest of the Attempt; Glass House is broken, not used.
     const used = id === 'last-rites' ? 'Used this Attempt.' : id === 'glass-house' ? 'Broken this Measure.' : 'Used this Measure.';

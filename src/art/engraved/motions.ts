@@ -31,7 +31,6 @@ export const motions = {
   'relic:second-life': move(830, squeeze(7), glow(78), reach(12), glow(138, 3)),
   'relic:the-phoenix': move(910, squeeze(10), rise(5, -8), pose(1, -7, 5, 1.09, 1, 1.4), rise(3, -3)),
   'relic:night-shift': move(730, rise(2, 6), rock(-19), rock(-16), rock(3)),
-  'relic:first-light': move(570, rise(3), squeeze(6), glow(139), glow(108)),
   'relic:the-tallow-candle': move(820, glow(82), reach(7, -4), glow(144), rock(3), glow(116)),
   'relic:furnace': move(950, glow(85), glow(129), glow(110), glow(151)),
   'relic:bellows': move(760, reach(9, -3), squeeze(16, 4), reach(6), squeeze(9, 2)),

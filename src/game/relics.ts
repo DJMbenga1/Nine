@@ -257,7 +257,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collectors-eye',
     name: "The Collector's Eye",
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +25 points for each different inscription among its stones.',
+    effect: 'Stones with multiple inscriptions score once for each inscription they bear.',
   },
   'the-unadorned': {
     id: 'the-unadorned',
@@ -371,7 +371,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-mint',
     name: 'The Mint',
     rarity: 'common',
-    effect: 'Earn $2 the first time each ordinary color scores in a Measure, except the first color to score.',
+    effect: 'Earn $2 the first time each ordinary color scores in a Measure.',
   },
   trinity: {
     id: 'trinity',
@@ -529,7 +529,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'understudy',
     name: 'The Understudy',
     rarity: 'uncommon',
-    effect: 'Gain 1 action after your first Trickster swap each Measure. When you gain this relic, your weakest plain Stone becomes a Trickster.',
+    effect: 'A stone swapped by a Trickster can swap like one for the rest of the Measure. When you gain this relic, your weakest plain Stone becomes a Trickster.',
   },
   'haunted-ground': {
     id: 'haunted-ground',
@@ -635,9 +635,9 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'crossroads': {
     id: 'crossroads',
-    name: 'Crossroads',
+    name: 'The Twin Roads',
     rarity: 'common',
-    effect: 'Each direct mill gains +35 points for its first four-way junction and +10 for each additional one.',
+    effect: 'In a Double Mill, the shared stone scores twice in each mill.',
   },
   'outer-watch': {
     id: 'outer-watch',
@@ -663,12 +663,6 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'common',
     effect: 'Direct mills gain +60 points when the action is one of your last 2 in the Measure.',
   },
-  'first-light': {
-    id: 'first-light',
-    name: 'First Light',
-    rarity: 'common',
-    effect: 'Earn $2 on your first scoring action each Measure.',
-  },
   'steady-hand': {
     id: 'steady-hand',
     name: 'Steady Hand',
@@ -691,7 +685,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'three-pockets',
     name: 'Three Pockets',
     rarity: 'common',
-    effect: 'Each direct mill gains +65 points while your hand has stones of all three ordinary colors.',
+    effect: 'Once a Measure, discard a red, a blue and a green stone together for 1 action.',
   },
   'scarlet-seal': {
     id: 'scarlet-seal',
@@ -715,7 +709,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chalk',
     name: 'Chalk',
     rarity: 'common',
-    effect: 'Each direct mill gains +12 points for each of its points that has no engraving.',
+    effect: 'Once a Measure, draw a wild stone on an empty point for free. It vanishes after scoring.',
   },
   'mortar': {
     id: 'mortar',
@@ -805,7 +799,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'springboard',
     name: 'The Vaulting Pole',
     rarity: 'uncommon',
-    effect: 'Once a Measure, a stone may jump over the stone on the middle point of its line to the empty far end.',
+    effect: 'A stone may jump over the stone on the middle point of its line to the empty far end.',
   },
   'undertome': {
     id: 'undertome',
@@ -859,13 +853,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sundial',
     name: 'Sundial',
     rarity: 'uncommon',
-    effect: 'In your first scoring action each Measure, each direct mill gains +25 points for each engraved point on the board.',
+    effect: 'Every 3 actions after your first mill each Measure, score that mill’s points again.',
   },
   'needle': {
     id: 'needle',
     name: 'Compass Needle',
     rarity: 'uncommon',
-    effect: 'When your previous action was a move, a direct mill through the point that stone moved to gains +75 points.',
+    effect: 'Once a Measure, choose the next stone you draw from the bag.',
   },
   'vault': {
     id: 'vault',
@@ -961,7 +955,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-wax-seal',
     name: 'The Letter Opener',
     rarity: 'common',
-    effect: 'Gain 2 actions when you open a Seal by meeting its condition. Once a Measure.',
+    effect: 'Begin each Measure with 2 extra stones in hand.',
   },
   'the-unfinished-work': {
     id: 'the-unfinished-work',

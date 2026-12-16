@@ -160,8 +160,8 @@ describe('the curio case', () => {
 
   it('does not give an expired income relic as a Cabinet gift', () => {
     const state = visit(4);
-    const relics = RELIC_IDS.filter(id => !['first-light', 'merchants-coin'].includes(id));
-    const shop = { ...state.shop!, relics: [{ id: 'first-light' as const, sold: false }] };
+    const relics = RELIC_IDS.filter(id => !['the-mint', 'merchants-coin'].includes(id));
+    const shop = { ...state.shop!, relics: [{ id: 'the-mint' as const, sold: false }] };
     const buy = (round: number) => buyRelic({ ...state, relics, round, shop, money: 10 }, 0);
     expect(buy(7).state.relics).toContain('merchants-coin');
     const last = buy(8);

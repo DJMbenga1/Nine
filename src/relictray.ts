@@ -6,10 +6,12 @@
  * `keyTargets`, `previewInvert`…), and every figure is the engine's preview, read without changing
  * anything or drawing on the Attempt's stream.
  */
+import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
-import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
 import {
+  chalkTargets, pocketsReady, pocketOffer, discardPockets, sundialCountdown,
   copySources, reverseStones, reversalSteps, springTargets,
   actionPrice,
   activeRelics,
@@ -43,6 +45,9 @@ const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 /** What the board is waiting for after a relic key was pressed. */
 export type RelicMode =
+  | { kind: 'chalk' }
+  | { kind: 'needle'; page: number }
+  | { kind: 'pockets'; slots: number[]; picks: number[] }
   | { kind: 'copy' }
   | { kind: 'reverse'; from: number }
   | { kind: 'retort' }
@@ -100,7 +105,14 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   };
   once('the-tallow-candle', 'Ready: your next placement on an Auspice that scores nothing gives its action back.');
   once('the-ashen-coin', 'Ready: the next mill through an afflicted point or groove scores ×2.');
-  once('the-wax-seal', 'Ready: the next Seal opened gives two actions.');
+  once('chalk', 'Draw a wild stone on an empty point.');
+  once('needle', 'Choose the next stone to draw.');
+  once('three-pockets', 'Discard one of each ordinary color together.');
+  if (has('sundial') && memory.sundial) {
+    const left = sundialCountdown(state);
+    marks.sundial = left == null ? { state: 'spent', note: 'The Omen prevents the mill from scoring again.' }
+      : { figure: String(left), note: '+' + formatPoints(memory.sundial.exact) + ' in ' + left + (left === 1 ? ' action.' : ' actions.') };
+  }
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
   once('the-black-key', 'Ready: lift one Affliction, for no action.');
   once('the-lodestone', 'Ready: trade the selected stone in hand for a stone on the board, for one action.');
@@ -201,6 +213,10 @@ export function keyFromArg(arg: string): KeyTarget | null {
   return null;
 }
 
+function choiceName(stone: Stone): string {
+  return [stone.color, INTRINSIC_DEFS[intrinsicOf(stone)].name, ...enhancementsOf(stone).map(id => STONE_DEFS[id].name)].join(' · ');
+}
+
 function stoneWord(stone: Stone | null | undefined): string {
   return stone ? stone.color : 'stone';
 }
@@ -265,6 +281,10 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   if (relicReady(state, 'the-inverted-world') && state.board.some((stone) => stone && !stone.spectral) && state.actions > 0) {
     keys.push({ relic: 'the-inverted-world', arg: 'mode', label: 'Invert', on: mode?.kind === 'invert', title: 'See the board turned half a circle, and what it would score.' });
   }
+  if (chalkTargets(state).length) keys.push({ relic: 'chalk', arg: 'mode', label: 'Chalk', on: mode?.kind === 'chalk', title: RELIC_DEFS.chalk.effect });
+  if (state.bag.length && relicReady(state, 'needle')) keys.push({ relic: 'needle', arg: 'mode', label: 'Compass Needle', on: mode?.kind === 'needle', title: RELIC_DEFS.needle.effect });
+  if (relicReady(state, 'three-pockets')) keys.push({ relic: 'three-pockets', arg: 'mode', label: 'Three Pockets', on: mode?.kind === 'pockets', disabled: !pocketsReady(state),
+    title: pocketsReady(state) ? RELIC_DEFS['three-pockets'].effect : 'Needs all three colors in hand and three stones in the bag.' });
   const pages = openPages(state);
   const arranging = mode?.kind === 'book';
   if (pages.length > 1 && relicReady(state, 'the-open-book')) {
@@ -272,6 +292,44 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
 
   switch (mode?.kind) {
+    case 'chalk': prompt = 'Chalk · Choose an empty point for a temporary wild stone.'; break;
+    case 'needle': {
+      const bag = [...state.bag].sort((a, b) => a.color.localeCompare(b.color) || b.baseValue - a.baseValue || a.id.localeCompare(b.id));
+      const start = mode.page * 4;
+      prompt = 'Compass Needle · Choose your next draw · ' + (mode.page + 1) + ' of ' + Math.ceil(bag.length / 4);
+      if (start) keys.push({ relic: 'needle', arg: 'prev', label: 'Previous' });
+      for (const stone of bag.slice(start, start + 4)) {
+        choices.push({ relic: 'needle', arg: 'draw:' + stone.id, label: choiceName(stone), note: String(stone.baseValue) });
+      }
+      if (start + 4 < bag.length) keys.push({ relic: 'needle', arg: 'next', label: 'Next' });
+      break;
+    }
+    case 'pockets': {
+      const { slots, picks } = mode;
+      const offer = slots.length === 3 ? pocketOffer(state, picks) : [];
+      if (slots.length < 3) {
+        prompt = 'Three Pockets · Choose one of each color · ' + slots.length + ' of 3';
+        state.hand.forEach((stone, i) => {
+          if (stone.color === 'prismatic') return;
+          const chosen = slots.includes(i);
+          const nature = intrinsicOf(stone);
+          const label = (chosen ? '✓ ' : '') + (i + 1) + ' · ' + stone.color;
+          choices.push({ relic: 'three-pockets', arg: 'slot:' + i, on: chosen, title: choiceName(stone),
+            label: nature === 'stone' ? label : label + ' ' + INTRINSIC_DEFS[nature].name, note: String(stone.baseValue) });
+        });
+      } else if (offer.length) {
+        prompt = 'The Curator · Choose replacement ' + (picks.length + 1) + ' of 3';
+        offer.forEach((stone, i) => choices.push({ relic: 'three-pockets', arg: 'pick:' + i, label: choiceName(stone), note: String(stone.baseValue) }));
+      } else {
+        const preview = discardPockets(state, slots, picks);
+        const change = [preview.discard, ...(preview.additionalDiscards ?? [])].reduce((sum, step) => step ? sum + step.refund - step.cost : sum, 0);
+        prompt = 'Three Pockets · ' + slots.map(i => (i+1) + ' ' + state.hand[i].color).join(' · ');
+        choices.push({ relic: 'three-pockets', arg: 'confirm', label: 'Discard all three',
+          note: (change > 0 ? '+' : '') + change + (Math.abs(change) === 1 ? ' action' : ' actions') });
+      }
+      if (slots.length === 3) choices.push({ relic: 'three-pockets', arg: 'reset', label: 'Start over' });
+      break;
+    }
     case 'copy':
       prompt = 'Choose a stone to copy on the next arrival at the Doppelgänger.';
       for (const pos of sources) {
@@ -342,6 +400,11 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     }
   }
 
+  if (mode?.kind === 'pockets' || mode?.kind === 'needle' || mode?.kind === 'chalk') {
+    const controls = keys.filter(key => key.arg === 'prev' || key.arg === 'next');
+    for (const key of keys) if (key.on) controls.push({ ...key, label: 'Cancel', title: 'Cancel selection' });
+    return { keys: controls, prompt, choices, pages: [], order: [], arranging: false };
+  }
   // Offers the last step made: they stand until the next step.
   const offered = choices.length;
   const burin = state.memory.burin;

@@ -49,10 +49,7 @@ export interface ScoreChallenge {
   insulated?: readonly number[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
-  /**
-   * Points no stone may enter right now. An empty seat must be open: The Empty Seat. Engravings on
-   * them are inactive: Sundial.
-   */
+  /** The Empty Seat requires an open point. */
   closed?: readonly number[];
   /** Points and connections an Affliction marks while it lasts: The Ashen Coin. */
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
@@ -63,7 +60,7 @@ export interface ScoreQuery {
   relicsSpent?: readonly RelicId[];
   rollSeed?: number;
   actionsLeft?: number;
-  lastSlide?: number;
+  sundial?: string;
 
   tithes?: Readonly<Record<string, number>>;
   relicGrowth?: Partial<Record<RelicId, number>>;
@@ -518,6 +515,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const wed = marriageOf(query, line);
     const activated = activateMill(query, millId, line, stones, color, formation, simultaneous, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
       wed, sandal: sandalSpent,
+      shared: simultaneous && hasRelic(query.relics, 'crossroads')
+        ? line.filter(pos => together.some(other => other !== millId && geometry.mills[other].includes(pos)))
+        : undefined,
     });
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
@@ -710,10 +710,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     money.push({ source: RELIC_DEFS[relic].name, amount, relic });
     relics.add(relic);
   };
-  if (mills.length && !query.firstMillScored) {
-    pay('first-light', 2);
-    if (query.money === 0) pay('double-or-nothing', 5);
-  }
+  if (mills.length && !query.firstMillScored && query.money === 0) pay('double-or-nothing', 5);
   if (query.action === 'move') pay('courier', mills.length);
   if (boons.length) pay('tollbook', 2);
   if (query.relics.includes('corner-shop')) {
@@ -736,11 +733,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   for (const mill of mills) {
     if (!isOrdinaryColor(mill.color) || minted.has(mill.color)) continue;
     if (!hasRelic(query.relics, 'the-mint')) continue;
-    const first = minted.size === 0;
     minted.add(mill.color);
-    if (first) continue;
-    relics.add('the-mint');
-    money.push({ source: RELIC_DEFS['the-mint'].name, amount: 2, relic: 'the-mint' });
+    pay('the-mint', 2);
   }
 
   const resonance = resolveResonance(query, mills, formed, previous, geometry, double, relics, money);
@@ -757,6 +751,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const bonuses: FlatBonus[] = [];
+  if (query.sundial && !query.offClock && query.action !== 'event' && hasRelic(query.relics, 'sundial')) {
+    bonuses.push({ label: RELIC_DEFS.sundial.name, exact: query.sundial, amount: pack(toBig(query.sundial)).n, relic: 'sundial' });
+    relics.add('sundial');
+  }
   const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
   const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed);
   // The receipt belongs to the bought stone, even under a borrowed face.
@@ -1587,7 +1585,7 @@ const EMBER_AGAIN = 2;
 interface Activation {
   index: number;
   retrigger: boolean;
-  source: 'direct' | 'eternal' | 'echo';
+  source: 'direct' | 'eternal' | 'echo' | 'crossroads' | 'the-collectors-eye';
 }
 
 function activateMill(
@@ -1605,7 +1603,7 @@ function activateMill(
   hits: EngravingHit[],
   echoSpent: Set<number>,
   sparks: Spark[],
-  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string> } = {},
+  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string>; shared?: number[] } = {},
 ): MillActivation {
   const geometry = geo(query);
   const order = readingOrder(line, geometry.points);
@@ -1745,6 +1743,20 @@ function activateMill(
     if (act.source === 'direct' && !act.retrigger && cut(query, scorer, 'unstable') && !unstable.some((entry) => entry.stoneId === current.stone.id)) {
       unstable.push({ stoneId: current.stone.id, position: current.position });
     }
+    // Only direct activations enqueue repeats. Echo, Eternal and the relics stack additively.
+    if (!act.retrigger && !extinguished) {
+      if (extra.shared?.includes(current.position)) {
+        triggered.add('crossroads');
+        pending.splice(cursor + 1, 0, { index: act.index, retrigger: true, source: 'crossroads' });
+      }
+      if (hasRelic(query.relics, 'the-collectors-eye') && !stoneRules(query, current.stone).inscriptions) {
+        const count = enhancementsOf(current.stone).length;
+        for (let i = 1; i < count; i++) {
+          triggered.add('the-collectors-eye');
+          pending.splice(cursor + 1, 0, { index: act.index, retrigger: true, source: 'the-collectors-eye' });
+        }
+      }
+    }
     if (!act.retrigger && !extinguished && resolved.ability === 'eternal') {
       const others = ordered
         .map((_, index) => index)
@@ -1844,7 +1856,8 @@ function contribute(
   const placedHere = query.action === 'place' && query.placedStoneId === stone.id;
   const stay = query.tenure?.[position] ?? 0;
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
-  if (context.source === 'echo') notes.push('Echo');
+  if (context.source === 'crossroads' || context.source === 'the-collectors-eye') notes.push(RELIC_DEFS[context.source].name);
+  else if (context.source === 'echo') notes.push('Echo');
   else if (context.retrigger && context.source !== 'direct') notes.push('Scores again');
   // The Chymical Wedding: an inscription the stone does not carry, used as its own in this mill.
   const wed = (type: StoneType) => !rules.inscriptions && !cut(query, stone, type) && !!context.wed?.includes(type);
@@ -2198,11 +2211,6 @@ function flatBonuses(
       case 'bookends':
         if (stones.length === 3 && intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
         break;
-      case 'crossroads': {
-        const junctions = line.filter(pos => geometry.neighbors[pos].length === 4).length;
-        if (junctions) amount = 35 + 10 * (junctions - 1);
-        break;
-      }
       case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 50; break;
       case 'spindle': {
         const rings = new Set(line.map(pos => geometry.points[pos].ring));
@@ -2213,11 +2221,9 @@ function flatBonuses(
       case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = 60; break;
       case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
       case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
-      case 'three-pockets': if (['red', 'blue', 'green'].every(c => hand.some(stone => stone.color === c))) amount = 65; break;
       case 'scarlet-seal': if (color === 'red') amount = 35 * hand.filter(stone => stone.color === 'blue').length; break;
       case 'indigo-seal': if (color === 'blue') amount = 35 * hand.filter(stone => stone.color === 'green').length; break;
       case 'jade-seal': if (color === 'green') amount = 35 * hand.filter(stone => stone.color === 'red').length; break;
-      case 'chalk': amount = 12 * line.filter(pos => !marksAt(query, pos).length).length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
@@ -2227,14 +2233,6 @@ function flatBonuses(
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
         break;
       }
-      // An engraving on a closed point, or under Dormancy, is inactive, and its point does not count.
-      case 'sundial': {
-        if (query.firstMillScored) break;
-        const closed = query.challenge?.closed ?? [];
-        amount = 25 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
-        break;
-      }
-      case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;
     }
     if (amount > 0) flats.push({ label: RELIC_DEFS[relic].name, amount, relic });
   }
@@ -2250,7 +2248,7 @@ function flatBonuses(
     if (amount) flats.push({ label: RELIC_DEFS['sleight-of-hand'].name, amount, relic: 'sleight-of-hand' });
   }
   // A Looking Glass's reflection is spectral too, but it is no Phantom's ghost.
-  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral && !stone.reflection)) {
+  if (hasRelic(query.relics, 'spirit-lantern') && stones.some(stone => stone.spectral && !stone.reflection && !stone.chalk)) {
     flats.push({ label: RELIC_DEFS['spirit-lantern'].name, amount: 80, relic: 'spirit-lantern' });
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: RELIC_DEFS['traveler'].name, amount: 30, relic: 'traveler' });
@@ -2263,11 +2261,6 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {
     flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * (query.seen?.length ?? 0), relic: 'the-grand-design' });
-  }
-  if (hasRelic(query.relics, 'the-collectors-eye')) {
-    const cuts = new Set<string>();
-    for (const stone of stones) for (const id of enhancementsOf(stone)) cuts.add(id);
-    if (cuts.size > 0) flats.push({ label: RELIC_DEFS['the-collectors-eye'].name, amount: 25 * cuts.size, relic: 'the-collectors-eye' });
   }
   if (hasRelic(query.relics, 'the-junction')) {
     const links = junctionLinks(query, millId, formed);

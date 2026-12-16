@@ -60,7 +60,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   },
   prism: {
     type: 'prism',
-    name: 'Prism',
+    name: 'Tourmaline',
     ability: 'This stone is wild: it counts as any one color in a mill. Three wild stones alone are not a mill.',
     special: true,
   },

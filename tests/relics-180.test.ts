@@ -83,7 +83,7 @@ describe('the 180-relic pool', () => {
       ['the-alchemical-marriage', 'legendary'], ['the-inverted-world', 'legendary'], ['the-crooked-rule', 'legendary'],
       ['the-great-transmutation', 'legendary'],
     ];
-    expect(RELIC_IDS).toHaveLength(190);
+    expect(RELIC_IDS).toHaveLength(189);
     for (const [id, rarity] of fresh) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_DEFS[id].rarity).toBe(rarity);
@@ -156,13 +156,12 @@ describe('common relics reward a behavior', () => {
     expect(pacing.memory.sandal?.b4).toBe(120);
   });
 
-  it('The Letter Opener gives two actions the first time a Seal opens', () => {
+  it('The Letter Opener no longer refunds actions for opening Seals', () => {
     const base = lay(run('the-wax-seal'), { 0: 'red', 1: 'red', 4: 'red', 5: 'red' }, ['red', 'red']);
     const state = editMeasure(base, (m) => ({ ...m, seals: [{ pos: 20, kind: 'crimson', open: false }, { pos: 21, kind: 'crimson', open: false }] }));
     const result = placeStone(state, 0, 2);
     expect(result.opened?.length).toBe(2);
-    expect(result.state.actions).toBe(state.actions - 1 + 2);
-    expect(result.extraActions).toContainEqual({ relic: 'the-wax-seal', count: 2 });
+    expect(result.state.actions).toBe(state.actions - 1);
   });
 });
 

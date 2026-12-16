@@ -563,9 +563,9 @@ describe('Afflictions', () => {
     const prism: [number, Stone][] = [[0, red('a', 10, { type: 'prism' })], [1, red('b')], [2, red('c')]];
     expect(fired(score(prism, { relics: ['alchemists-eye'] }), 'alchemists-eye')).toBe(true);
     expect(fired(score(prism, { relics: ['alchemists-eye'] }, [], asleep), 'alchemists-eye')).toBe(false);
-    const gilded: [number, Stone][] = [[0, red('a', 10, { type: 'golden' })], [1, red('b')], [2, red('c')]];
-    expect(fired(score(gilded, { relics: ['the-collectors-eye'] }), 'the-collectors-eye')).toBe(true);
-    expect(fired(score(gilded, { relics: ['the-collectors-eye'] }, [], asleep), 'the-collectors-eye')).toBe(false);
+    const gilded: [number, Stone][] = [[0, red('a', 10, { type: 'golden', enhancements: ['ruby'] })], [1, red('b')], [2, red('c')]];
+    expect(score(gilded, { relics: ['the-collectors-eye'] }).relics).toContain('the-collectors-eye');
+    expect(score(gilded, { relics: ['the-collectors-eye'] }, [], asleep).relics).not.toContain('the-collectors-eye');
     // An Opal beside a dormant inscribed stone finds no other cut.
     const opal: [number, Stone][] = [[0, red('a', 10, { type: 'golden' })], [1, red('o', 10, { type: 'opal' })], [2, red('c')]];
     const notes = (result: ReturnType<typeof score>) => result.mills[0].parts.flatMap((part) => part.notes);

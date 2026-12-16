@@ -125,15 +125,16 @@ describe('movement and innate synergies', () => {
     expect(moveStone(across.state, 19, 4).ok).toBe(false);
   });
 
-  it('refunds one swap and expires a ghost after three further actions', () => {
+  it('teaches the swap partner and expires a ghost after three further actions', () => {
     const state = run('understudy', 'haunted-ground');
     state.board[0] = stone({ id: 'a', intrinsic: 'trickster' });
     state.board[1] = stone({ id: 'b' });
     state.board[4] = stone({ id: 'c', intrinsic: 'phantom' });
     const swapped = moveStone(state, 0, 1).state;
-    expect(swapped.actions).toBe(state.actions);
-    const back = moveStone(swapped, 1, 0).state;
-    expect(back.actions).toBe(state.actions - 1);
+    expect(swapped.actions).toBe(state.actions - 1);
+    expect(swapped.memory.understudies).toEqual(['b']);
+    const back = moveStone(swapped, 0, 1).state;
+    expect(back.actions).toBe(state.actions - 2);
     let next = moveStone(back, 4, 5).state;
     for (let n = 3; n > 0; n--) {
       expect(next.board[4]?.ghostActions).toBe(n);

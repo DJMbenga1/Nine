@@ -519,6 +519,9 @@ export function reckon(result: ActionResult): Beat[] {
     beats.push({ kind: 'action', source: 'relic', count, relics: [relic] });
   }
   if (result.discard) beats.push(...discardBeats(result));
+  for (const discard of result.additionalDiscards ?? []) {
+    beats.push(...discardBeats({ ...result, discard, relicGrowth: undefined }));
+  }
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });
   }
@@ -554,7 +557,7 @@ function discardBeats(result: ActionResult): Beat[] {
   const outcome = result.discard;
   if (!outcome) return [];
   const beats: Beat[] = [];
-  if (outcome.cost === 0) beats.push({ kind: 'free', relics: ['the-wastebasket'] });
+  if (outcome.relics.includes('the-wastebasket')) beats.push({ kind: 'free', relics: ['the-wastebasket'] });
   if (outcome.money.length) {
     beats.push({
       kind: 'money',

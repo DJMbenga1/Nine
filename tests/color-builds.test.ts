@@ -20,6 +20,37 @@ function line(color: Color, relics: RelicId[], positions = [0, 2]): GameState {
 }
 const double = [0, 2, 9, 17];
 
+describe('The Mint', () => {
+  it('pays once for a single-color Double Mill and resets after the Workshop', () => {
+    const s = line('red', ['the-mint'], double);
+    const preview = previewPlace(s, 0, 1);
+    expect(s.memory.mint).toEqual([]);
+    const first = placeStone(s, 0, 1);
+    expect(first.score).toEqual(preview);
+    expect(first.score?.mills).toHaveLength(2);
+    expect(first.state.money).toBe(s.money + 2);
+    expect(first.state.memory.mint).toEqual(['red']);
+    const next = leaveShop(setTarget(first.state, 0));
+    expect(next.memory.mint).toEqual([]);
+    for (const pos of [0, 2]) next.board[pos] = stone({ id: 'next' + pos });
+    next.hand[0] = stone({ id: next.hand[0].id });
+    expect(placeStone(next, 0, 1).state.money).toBe(next.money + 2);
+  });
+
+  it('spends its Closed Eye activation on the first color', () => {
+    const s = editMeasure(line('red', ['the-mint']), m => ({ ...m, omens: ['closed-eye'] }));
+    for (const pos of [8, 10]) s.board[pos] = stone({ id: 'blue' + pos, color: 'blue' });
+    s.hand[1].color = 'blue';
+    const first = placeStone(s, 0, 1).state;
+    expect(first.money).toBe(s.money + 2);
+    expect(first.memory.relicsSpent).toContain('the-mint');
+    const second = placeStone(first, 0, 9);
+    expect(second.score?.mills[0].color).toBe('blue');
+    expect(second.state.money).toBe(first.money);
+    expect(second.state.memory.mint).toEqual(['red']);
+  });
+});
+
 it('supports every color at the same rarities', () => {
   const families: RelicId[][] = [
     ['crimson-harvest', 'scarlet-seal', 'bloodline', 'the-red-king'],
@@ -216,7 +247,7 @@ describe('blue', () => {
     expect(pull.score).toEqual(previewPull(next, 18));
     expect(pull.score?.mills[0].flats.some(f => f.relic === 'sleight-of-hand')).toBe(false);
     expect(pull.state.actions).toBe(next.actions);
-    expect(pull.state.memory.swapped).toBeFalsy();
+    expect(pull.state.memory.understudies).toBeFalsy();
     expect(pull.state.memory.magnet).toBeNull();
     expect(pull.state.board[1]?.id).toBe('p18');
     expect(pull.state.board[18]).toBeNull();
@@ -229,7 +260,7 @@ describe('blue', () => {
     const swap = moveStone(s, 1, 9);
     expect(swap.score).toEqual(previewMove(s, 1, 9));
     expect(swap.score!.points).toBe(90);
-    expect(swap.state.actions).toBe(s.actions);
+    expect(swap.state.actions).toBe(s.actions - 1);
     expect(swap.state.memory.magnet).toBeFalsy();
     expect(moveStone(editMeasure(s, m => ({ ...m, omens: ['pale-stone'], pale: 'trickster' })), 1, 9).ok).toBe(false);
   });

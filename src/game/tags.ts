@@ -39,7 +39,7 @@
  *   variety         — many different innate types.
  *   red, blue, green, mono — one ordinary colour concentrated in the collection.
  *   polychrome      — all three ordinary colours scoring, side by side or in turn.
- *   wild            — prismatic stones, Prism inscriptions, the Prismatic engraving.
+ *   wild            — prismatic stones, Tourmaline inscriptions, the Prismatic engraving.
  *   economy         — money earned in play, or held.
  *   actions         — more actions in a Measure.
  *   instrument      — the instrument's own help.
@@ -228,20 +228,19 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'compound-interest': { 'economy': 1, 'growth': 1 },
   'ransom': { 'economy': 1, 'bag-small': 1 },
   'bookends': { 'variety': 1 },
-  'crossroads': { 'shared': 1 },
+  'crossroads': { double: 1, retrigger: 0.7 },
   'outer-watch': { 'isolated': 1 },
   'spindle': { 'bridge': 1 },
   'corner-shop': { 'economy': 1 },
   'night-shift': { 'actions': 1 },
-  'first-light': { 'economy': 1 },
   'steady-hand': { 'place': 1 },
   'courier': { 'move': 1, 'economy': 1 },
   'empty-sleeve': { 'place': 1 },
-  'three-pockets': { 'polychrome': 1 },
+  'three-pockets': { discard: 1, polychrome: 0.8 },
   'scarlet-seal': { 'red': 1, 'blue': 1 },
   'indigo-seal': { 'blue': 1, 'green': 1 },
   'jade-seal': { 'green': 1, 'red': 1 },
-  'chalk': { 'uninscribed': 1 },
+  'chalk': { wild: 1, double: 0.6 },
   'mortar': { 'crowded': 1 },
   'low-tide': { 'linked': 1 },
   'penny-pincher': { 'economy': 1 },
@@ -265,8 +264,8 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'yardstick': { 'high-value': 1 },
   'bellows': { 'innate:ember': 1, 'growth': 1 },
   'counterweight': { 'high-value': 1 },
-  'sundial': { 'engraved': 1 },
-  'needle': { 'move': 1, 'repeat-line': 1 },
+  'sundial': { actions: 0.8, 'high-value': 0.6 },
+  'needle': { 'high-value': 0.6, inscribed: 0.5 },
   'vault': { 'economy': 1, 'growth': 1 },
   'gambler': { 'repeat-line': 1 },
   'smuggler': { 'economy': 1 },
@@ -281,7 +280,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'spirit-lantern': { 'innate:phantom': 1, move: 1 },
   'the-last-word': { 'innate:eternal': 1, retrigger: 1 },
   'the-inheritance': { 'high-value': 1 },
-  'the-collectors-eye': { inscribed: 1 },
+  'the-collectors-eye': { inscribed: 1, retrigger: 1 },
   'the-unadorned': { uninscribed: 1 },
   'the-single-cut': { inscribed: 0.6 },
   'the-lapidary': { inscribed: 1, 'high-value': 0.4 },
@@ -324,7 +323,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-overflowing-chalice': { economy: 1 },
   'the-ashen-coin': {},
   'the-worn-sandal': { move: 1 },
-  'the-wax-seal': { actions: 0.8 },
+  'the-wax-seal': { discard: 0.5, place: 0.5 },
   'the-unfinished-work': { move: 0.8, actions: 1, restoration: 0.4 },
   'the-copper-crucible': { inscribed: 1, 'bag-small': 0.6 },
   'the-cartographer': { 'fresh-line': 1, actions: 0.8, sparse: 0.4 },

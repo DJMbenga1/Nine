@@ -826,6 +826,26 @@
       overflow-wrap: anywhere;
       overflow: hidden;
     }
+    /* The Letter Opener with a Satchel makes seven. Returns can push the hand higher. */
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) .card {
+      grid-column: span 3;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7):last-child) .card:nth-child(n+5) {
+      grid-column: span 4;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) .base-value {
+      left: auto;
+      right: calc(.6 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(9)) {
+      grid-template-rows: none;
+      grid-auto-rows: 50%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
     :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card:is(:hover, :focus-visible, .selected) {
       transform: none;
       background: var(--leaf);

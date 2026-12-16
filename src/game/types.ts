@@ -96,7 +96,6 @@ export type RelicId =
   | 'spindle'
   | 'corner-shop'
   | 'night-shift'
-  | 'first-light'
   | 'steady-hand'
   | 'courier'
   | 'empty-sleeve'
@@ -571,16 +570,17 @@ export interface RoundMemory {
   copyFrom?: number;
   /** Relics that have already answered an action under The Closed Eye. */
   relicsSpent?: RelicId[];
-  jumped?: boolean;
   rotated?: boolean;
   backstage?: boolean;
-  lastSlide?: number;
+  /** Exact first mill and the action count when it scored. */
+  sundial?: { exact: string; start: number };
   wildColor?: OrdinaryColor;
   actionNumber?: number;
   carry?: number;
 
   crossingSpent?: boolean;
-  swapped?: boolean;
+  /** Stones taught to swap by The Understudy. */
+  understudies?: string[];
   shattered?: boolean;
   purchased?: boolean;
   colorsScored?: Partial<Record<OrdinaryColor, number>>;
@@ -736,6 +736,7 @@ export interface Stone {
   borrowed?: { original: Stone; base: number };
   /** Temporary board occupant left by a Phantom, or shown in a Looking Glass. */
   spectral?: boolean;
+  chalk?: boolean;
   /**
    * A Looking Glass's reflection: the point opposite it, shown here in its color and base value. It is
    * never stored on the board; the scorer and the table read it from the stone it reflects.
@@ -1418,6 +1419,7 @@ export interface ActionResult {
   cracked?: number[];
   /** What a discard did, in the order it resolved. Present on every successful discard. */
   discard?: DiscardOutcome;
+  additionalDiscards?: DiscardOutcome[];
   /** The Phoenix rose at the end of this action. */
   phoenix?: PhoenixRise;
   /** Practice the action's formations earned, and any level reached. Applies from the next action. */

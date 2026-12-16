@@ -7,7 +7,7 @@ import type { ColorPoint, Color, EngravingId, MeasureChallenge, MillColor, Ordin
  * A stone has three separate attributes, and nothing here ever merges them:
  * - its own color, `stone.color`, which only the Workshop changes (a dye, say). No Affliction writes it;
  * - its effective color at a point: the color of Stained Glass while it stands there, else its own;
- * - whether it is wild at a point: by nature (its own color is prismatic), by a Prism inscription, by
+ * - whether it is wild at a point: by nature (its own color is prismatic), by a Tourmaline inscription, by
  *   the Prismatic engraving under it, or for now (the Prism instrument's grant, The Limner's Brush).
  *
  * A naturally prismatic stone on Stained Glass takes the glass's color for everything that reads

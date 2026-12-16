@@ -5283,6 +5283,15 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .hand:has(> .card:nth-child(5)) .card { width: 64px; }
 .hand:has(> .card:nth-child(5)) .stone-art { width: 60px; height: 60px; }
 
+/* Keep the opening draw and returned stones inside the painted tray. */
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) {
+  grid-template-columns: repeat(4, 48px);
+  max-height: 224px;
+  overflow-y: auto;
+}
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) .card { width: 48px; }
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) .stone-art { width: 46px; height: 46px; }
+
 /* The starting relic stays beside the spill, in sight even on short tables. */
 .reveal { overflow-y: auto; align-items: safe center; }
 .opening-deal { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); align-items: center; gap: 20px; }

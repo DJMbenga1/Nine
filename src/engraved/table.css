@@ -259,6 +259,18 @@
     background: color-mix(in srgb, var(--mark) 85%, var(--rubric));
     border-color: var(--rubric);
   }
+  :root.edition-engraved .medal-mark {
+    background: var(--leaf);
+    border-color: var(--print);
+  }
+  :root.edition-engraved .medal-mark b { color: var(--print); }
+  :root.edition-engraved .medal-mark .mark-state {
+    border: 1px solid var(--rubric);
+    box-shadow: none;
+    background: none;
+  }
+  :root.edition-engraved .medal-mark .mark-state.ready { background: var(--rubric); }
+  :root.edition-engraved .medal-mark .color-shape.hollow g { stroke: var(--print); }
   :root.edition-engraved .relic-tray .tray-prompt { color: var(--print); }
   :root.edition-engraved .relic-tray .tray-note { color: var(--rubric); white-space: nowrap; }
   :root.edition-engraved .relic-tray .book-pages { justify-content: center; }
@@ -266,6 +278,31 @@
     display: grid;
     gap: 6px;
     align-items: center;
+  }
+
+  /* Keep the selection and its controls together on short tables. */
+  :root.edition-engraved .instrument .stage .relic-tray.stone-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .tray-controls {
+    grid-area: 1 / 2;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .tray-controls .tray-row {
+    display: flex;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .choices {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 153px), 1fr));
+    gap: 3px;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .key {
+    min-height: 27px;
+    padding: 2px 5px;
+    font-size: 12px;
   }
 
   /* ───────────── the board ───────────── */

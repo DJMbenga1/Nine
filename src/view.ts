@@ -201,6 +201,7 @@ export interface Model {
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
+  understudies?: string[];
   moon: Record<string, number>;
   tithes?: Record<string, number>;
   lit: number[];
@@ -2976,6 +2977,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const scroll = host.scrollTop;
     const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
     setHidden(host, !tray);
+    host.classList.toggle('stone-picker', !!tray?.choices.some(key => key.relic === 'three-pockets' || key.relic === 'needle'));
     host.innerHTML = tray ? trayMarkup(tray) : '';
     if (ENGRAVED && tray) {
       const newPrompt = !!tray.prompt && tray.prompt !== previousPrompt;
@@ -3137,7 +3139,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
+        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -4371,7 +4373,9 @@ export function positionTip(model: Model, pos: number): string {
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
-  const head = stone?.spectral
+  const head = stone?.chalk
+    ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
+    : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone,
@@ -4400,7 +4404,8 @@ export function positionTip(model: Model, pos: number): string {
   const favor = auspice
     ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
-  return `${head}${moon}${glass}${markBlock}${favor}${challenge}`;
+  const swap = stone && model.understudies?.includes(stone.id) ? '<p>The Understudy · Can swap with a neighboring stone this Measure.</p>' : '';
+  return `${head}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
@@ -4784,7 +4789,7 @@ function codexOmens(met: readonly string[]): string {
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
       <h4 class="codex-sub">Afflictions</h4>
       <div class="c-entries">${afflictions}</div>
-      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a Prism, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
+      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a stone inscribed with Tourmaline, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
       <div class="c-entries">${seals}</div>
@@ -4912,7 +4917,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${noted('relics-entries', `
       <div class="c-entries">${relics}</div>`)}
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard normally costs one action. The top stone in your bag replaces the discarded stone in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Even a free discard advances effects that count actions. ${RELIC_DEFS['the-phoenix'].name} resolves last, before the check for success or failure.</p>
+      <p>A discard normally costs one action. The top stone in your bag replaces the discarded stone in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Even a free discard advances effects that count actions. With Three Pockets, choose a red, a blue and a green stone in order. Each counts as a discard, and the clock advances once. ${RELIC_DEFS['the-phoenix'].name} resolves last, before the check for success or failure.</p>
       <p>${RELIC_DEFS['the-undertaker'].name} counts only stones still in the discard pile. ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} track the colors you discarded this Measure, even for stones returned by ${RELIC_DEFS['the-phoenix'].name}.</p>
       <p>Select a stone in your hand, then hover over, focus or long-press Discard to preview its effects. The preview does not reveal the replacement stone.</p>`)}
     ${page('boards', `
@@ -5479,6 +5484,7 @@ function figure(value: bigint | string | number, sign = '+'): string {
 function stoneName(stone: Stone | null | undefined): string {
   if (!stone) return 'a stone';
   // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
+  if (stone.chalk) return 'the wild Chalk stone';
   if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }

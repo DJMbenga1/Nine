@@ -425,7 +425,7 @@ function colorNotes(measure: MeasureChallenge, pos: number, context: EntryContex
   if (glass) {
     let now = '';
     if (stone && stone.color === glass) now = ` The stone here is ${glass} already.`;
-    // Wild as scoring reads it: by nature, a Prism inscription, the Prismatic engraving or a grant for now.
+    // Wild as scoring reads it: by nature, a Tourmaline inscription, the Prismatic engraving or a grant for now.
     else if (stone && wildAt(stone, pos, context)) now = ` The ${stone.color} stone here is tinted ${glass} and stays wild.`;
     else if (stone) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
     notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });

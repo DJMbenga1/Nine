@@ -202,7 +202,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     ].join('');
   },
 
-  // Crossroads. A fingerpost where four roads meet, its brass cap rubbed bright by every hand that
+  // The Twin Roads. A fingerpost where four roads meet, its brass cap rubbed bright by every hand that
   // leaned there to choose. Three of its arms point along the roads. The fourth points down.
   crossroads: (k) => {
     const arm = (d: string, rule: string) => k.part(d, INK.bone, 1.1) + k.line(rule, 0.45, INK.lacquer, 0.7);
