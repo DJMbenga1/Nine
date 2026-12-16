@@ -301,12 +301,12 @@ function baseOf(query: ScoreQuery, stone: Stone): number {
   return stoneRules(query, stone).base ?? stone.baseValue;
 }
 
-/** Base values a line holds for instrument and relic sums. A dormant stone adds nothing. */
-function lineBase(query: ScoreQuery, line: readonly number[]): number {
+/** Base values a line contributes to the Carillon. A dormant stone adds nothing. */
+function lineBase(query: ScoreQuery, line: readonly number[]): bigint {
   return line.reduce((total, pos) => {
     const stone = query.board[pos];
-    return total + (stone && !dormantAt(query, pos) ? baseOf(query, stone) : 0);
-  }, 0);
+    return total + (stone && !dormantAt(query, pos) ? toBig(baseOf(query, stone)) : 0n);
+  }, 0n);
 }
 
 /** The innate ability that fires, after The Black Sun and The Pale Stone. A Mirror cannot copy a silenced nature. */
@@ -802,7 +802,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n);
   exact += roadExact;
   exact += aftershockExact;
-  exact += BigInt(instrument.bonus);
+  exact += toBig(instrument.exact ?? instrument.bonus);
   exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
   const packed = pack(exact);
   if (rules.relicsOnce && boons.some((boon) => boon.again)) relics.add('the-second-sun');
@@ -1135,11 +1135,11 @@ function instrumentPulse(
     if (pulse.chimes >= 3) {
       pulse.chimes = 0;
       pulse.label = 'Carillon';
-      for (const millId of formed) {
-        const line = geometry.mills[millId];
-        pulse.bonus += lineBase(query, line) * formed.length;
-        pulse.mills.push(millId);
-      }
+      const bases = formed.reduce((sum, id) => sum + lineBase(query, geometry.mills[id]), 0n);
+      const bonus = pack(bases * BigInt(formed.length));
+      pulse.bonus = bonus.n;
+      pulse.exact = bonus.exact;
+      pulse.mills = [...formed];
     }
   }
   if (query.instrument.id === 'prism' && fresh.length > 0) {
@@ -2368,6 +2368,7 @@ function resolveResonance(
   const awards = [...recipients.values()].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
   // Only winning graph pulses use retention relics under The Closed Eye.
   const graph = awards.filter(award => !award.bell);
+  if (graph.some(award => award.thread)) relics.add('the-invisible-thread');
   if (graph.length && bridge > 0) relics.add('chromatic-bridge');
   if (harmonic && graph.some(award => double || mills.some(m => m.millId === award.sourceId && linksStanding(m)))) {
     relics.add('harmonic-crown');

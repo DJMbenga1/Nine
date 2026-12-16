@@ -1,3 +1,4 @@
+import { reckon } from '../src/reckoning';
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, inversionOf, withCrooked } from '../src/game/board';
 import { RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
@@ -430,6 +431,8 @@ describe('legendary relics rewrite a rule', () => {
     const thread = placeStone(lay(run('the-invisible-thread'), { 0: 'red', 1: 'red', 2: 'red', 12: 'red', 13: 'red' }, ['red']), 0, 14);
     const award = thread.score?.resonance.find((entry) => entry.millId === 0);
     expect(award?.thread).toBe(true);
+    expect(thread.score?.relics).toContain('the-invisible-thread');
+    expect(reckon(thread).find(beat => beat.kind === 'resonance')?.relics).toContain('the-invisible-thread');
     // A blue mill does not answer a red one.
     const blue = placeStone(lay(run('the-invisible-thread'), { 0: 'blue', 1: 'blue', 2: 'blue', 12: 'red', 13: 'red' }, ['red']), 0, 14);
     expect(blue.score?.resonance ?? []).toHaveLength(0);

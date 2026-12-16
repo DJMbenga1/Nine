@@ -22,6 +22,7 @@ export interface InstrumentState {
 
 export interface InstrumentPulse {
   bonus: number;
+  exact?: string;
   label: string;
   mills: number[];
   note: string;

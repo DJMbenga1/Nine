@@ -16,9 +16,10 @@ with open('fixtures.csv') as data:
     rules = {(x['Source'], x['Item']): x for x in csv.DictReader(data)}
 control = grouped.pop(('Control', 'Skip'))
 seeds = sorted(set(seed for seed, _ in control))
-assert len(seeds) == 12 and len(control) == 24 and len(grouped) == 232
+assert len(seeds) == 12 and len(control) == 24
+assert grouped.keys() == {k for k in rules if k[0] in {'Relic', 'Inscription', 'Nature', 'Engraving', 'Service'}}
 with open('paired.csv','w',newline='') as out:
-    writer = csv.writer(out)
+    writer = csv.writer(out, lineterminator='\n')
     writer.writerow('Category Item Price MedianPoints MeanPoints MedianPerDollar Better Equal Worse MeanNetCash MeanScoringActionsCredited Rule'.split())
     for k, data in grouped.items():
         assert data.keys() == control.keys()
@@ -33,7 +34,7 @@ with open('paired.csv','w',newline='') as out:
 
 # Direct comparisons preserve each seed's pairing even when the median skip score differs.
 with open('alternatives.csv','w',newline='') as out:
-    writer=csv.writer(out)
+    writer=csv.writer(out, lineterminator='\n')
     writer.writerow('Category Purchase Alternative MedianPointDifference Better Equal Worse MeanCashDifference'.split())
     for (cat,name),data in grouped.items():
         ref={'Relic':('Relic',"The Mason's Mark"),'Engraving':('Engraving','Empowered'),

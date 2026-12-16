@@ -384,7 +384,12 @@ export function reckon(result: ActionResult): Beat[] {
         points: toBig(award.exact ?? award.points),
         road: BigInt(award.road),
         rising: award.retention > 100,
-        relics: [...resonant, ...(award.road > 0 ? ['the-long-road' as const] : []), ...(award.half ? [award.half] : [])],
+        relics: [
+          ...(award.bell ? [] : resonant),
+          ...(award.thread ? ['the-invisible-thread' as const] : []),
+          ...(award.road > 0 ? ['the-long-road' as const] : []),
+          ...(award.half ? [award.half] : []),
+        ],
       });
     }
 
@@ -408,7 +413,7 @@ export function reckon(result: ActionResult): Beat[] {
       });
     }
     if (score.instrument.bonus > 0) {
-      beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: BigInt(score.instrument.bonus), relics: [] });
+      beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: toBig(score.instrument.exact ?? score.instrument.bonus), relics: [] });
     }
 
     // Growth the rules apply after the snapshot: the Pearl, Infusion, Amber, Jasper, the Crucible.

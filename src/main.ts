@@ -3611,7 +3611,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const award of score.achievements) {
     names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.base ?? award.points, award.breakthrough ?? 1, false));
   }
-  if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${score.instrument.bonus}`);
+  if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${formatPoints(score.instrument.exact ?? score.instrument.bonus)}`);
   if (score.instrument.note) names.push(score.instrument.note);
   const copies = new Set<string>();
   for (const mill of score.mills) {
@@ -3703,8 +3703,12 @@ function playing(): boolean {
 const MET_OMENS = 'ninefold-omens-met';
 
 function metOmens(): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(MET_OMENS) ?? '[]') as string[]); }
-  catch { return new Set(); }
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(MET_OMENS) ?? '[]');
+    return new Set(Array.isArray(stored)
+      ? stored.filter(id => typeof id === 'string' && Object.hasOwn(OMEN_DEFS, id))
+      : []);
+  } catch { return new Set(); }
 }
 
 function meetOmens(ids: readonly string[]) {

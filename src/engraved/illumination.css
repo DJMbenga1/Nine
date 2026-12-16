@@ -603,3 +603,39 @@
     background: linear-gradient(90deg, transparent, #f7d59166 25%, #f7d59144 85%, transparent);
   }
 }
+
+/* Let the hand sit beside the board when a narrow window has room for two columns.
+   Keep the record and the relic keys in the board's own column. */
+@media (min-width: 660px) and (max-width: 879px) {
+  :root.edition-engraved .table .instrument {
+    --face: min(calc(100vw - 382px), clamp(272px, 100svh - 64px, 440px));
+    width: 100%;
+    display: grid;
+    grid-template-columns: calc(var(--face) + 44px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 12px;
+    align-items: start;
+  }
+  :root.edition-engraved .instrument .works { display: contents; }
+  :root.edition-engraved .instrument .stage {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root.edition-engraved .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; }
+  :root.edition-engraved .pediment .crest { display: none; }
+  :root.edition-engraved .pediment .tally-dial { width: 56px; }
+  :root.edition-engraved .pediment .composure-dial { width: 44px; }
+  :root.edition-engraved .instrument .flank.left { grid-area: 2 / 2; }
+  :root.edition-engraved .instrument .flank.right { grid-area: 3 / 2; min-width: 0; padding: 0; }
+  :root.edition-engraved .measure-disc { width: 60px; }
+  :root.edition-engraved .pegboard .pegs { grid-template-columns: repeat(7, 15px); }
+  :root.edition-engraved .pegs .peg { width: 15px; height: 15px; }
+  :root.edition-engraved .stage .hurry-hint { white-space: normal; width: 100%; text-align: center; }
+  :root.edition-engraved .measure-record:not(.folded) { padding: 8px; }
+  :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) + 22px); padding: 10px 12px; }
+  :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }
+  :root.edition-engraved .kept-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  :root.edition-engraved .kept-keys .key { min-width: 0; padding-inline: 15px; white-space: normal; }
+}

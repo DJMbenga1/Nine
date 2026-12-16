@@ -7,6 +7,7 @@ import {
 } from '../src/game/game';
 import { inventoryReport } from '../src/game/workshop';
 import type { EngravingId, GameState } from '../src/game/types';
+import { reckon } from '../src/reckoning';
 import { relicTray } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
@@ -60,6 +61,15 @@ it('rings once for each disconnected standing mill, even on a reformed line', ()
   const score = previewPlace(state,0,1)!;
   expect(score.resonance.map(a => [a.millId,a.points,a.bell])).toEqual([[2,score.mills[0].total,true],[4,score.mills[0].total,true]]);
   expect(score.points).toBe(3*score.mills[0].total);
+});
+
+it('credits retention only on the connected mill when a Bell also reaches a distant mill', () => {
+  const state = setup('bell', [0, 2, 6, 7, 8, 9, 10]);
+  state.completedMills = [3, 4];
+  state.relics = ['perpetuity'];
+  const played = placeStone(state, 0, 1);
+  const pulses = reckon(played).filter(beat => beat.kind === 'resonance');
+  expect(pulses.map(beat => [beat.millId, beat.relics])).toEqual([[3, ['perpetuity']], [4, []]]);
 });
 
 it('retains only the strongest pulse at a connected mill', () => {

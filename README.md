@@ -27,6 +27,8 @@ npm run preview   # serve the production build
 
 ## Balance playtest build
 
+The [playability audit](docs/checkpoint-audit.md) covers all nine Measures, the six boards and devices, and [233 purchase comparisons](docs/checkpoint-purchases.csv).
+
 Every balance number lives in one place: `BALANCE_PRESETS` in `src/game/defs.ts` holds the targets, base actions, The Hollow's Ninth, hand size, starting money, starting bags, the natures of starting stones, the money for keeping a Measure, and the price and offer odds of a relic of each rarity. The game plays `BALANCE`, a live copy of one preset. The default is **Playtest 8**, and a playtest can choose another in the address, with no rebuild:
 
 | Preset | Address | What it is |

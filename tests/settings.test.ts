@@ -39,3 +39,20 @@ describe('settings', () => {
     expect(loadSettings().tempo).toBe('measured');
   });
 });
+
+it('recovers from damaged settings and keeps usable fields from partial saves', () => {
+  const map = storage();
+  for (const bad of ['null', 'broken JSON', '[]']) {
+    map.set('ninefold-settings', bad);
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  }
+  map.set('ninefold-settings', JSON.stringify({ tempo: 'immediate', music: 4, effects: -2, still: 'yes', workshop: 'unknown' }));
+  expect(loadSettings()).toEqual({ ...DEFAULT_SETTINGS, tempo: 'immediate', music: 1, effects: 0 });
+});
+
+it('keeps playing when browser storage denies reads and writes', () => {
+  const denied = () => { throw Error('Access denied'); };
+  Object.assign(globalThis, { localStorage: { getItem: denied, setItem: denied } });
+  expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
+});
