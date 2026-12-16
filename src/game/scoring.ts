@@ -1,6 +1,7 @@
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { stainedWilds, tintBoard } from './color';
+import { censusBonus } from './relics';
 import { RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DIRECT_FORMATIONS, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceAmount, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
@@ -1741,6 +1742,13 @@ function contribute(
     return true;
   };
 
+  if (hasRelic(query.relics, 'the-grand-census')) {
+    const bonus = censusBonus(collectionOf(query).length);
+    if (bonus) {
+      add(bonus, `${RELIC_DEFS['the-grand-census'].name} +${bonus}`);
+      triggered.push('the-grand-census');
+    }
+  }
   if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
   if (has('emerald')) {
     const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;

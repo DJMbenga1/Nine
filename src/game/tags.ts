@@ -281,6 +281,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'crownless-fortune': { economy: 1 },
   'the-bargain': { economy: 0.5 },
   'small-fortune': { 'bag-small': 1 },
+  'the-grand-census': { 'bag-large': 1 },
   'the-hoarder': { 'bag-large': 1 },
   'the-dividend': { actions: 0.8, economy: 0.6 },
   'the-mint': { polychrome: 1, economy: 0.8 },

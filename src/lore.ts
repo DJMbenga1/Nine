@@ -419,6 +419,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'crownless-fortune': 'A full purse with no crest on it. Its owner preferred not to say whose it had been.',
   'the-bargain': 'A tag in the Shopkeeper\'s hand, good for one small kindness each visit. He wrote the first of them for Ostanes.',
   'small-fortune': 'Nine points on a circle, joined by a triangle and a six-pointed line. Gurdjieff taught with it at Fontainebleau and called it a universal symbol, for anyone who could read it.',
+  'the-grand-census': 'One stone, then two, then three, then four. The Pythagoreans called this triangle of ten the tetractys. In the Golden Verses, they swear by the one who gave it to them.',
   'the-hoarder': 'A heap of stones arranged with great care. Their owner knew each of them by name.',
   'the-dividend': 'A Spanish silver dollar, made to be cut into eight bits for change. Its owner always set one piece aside for later.',
   'the-mint': 'A die for striking coins, with three small colored stars on its face.',

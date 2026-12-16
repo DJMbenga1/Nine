@@ -91,7 +91,7 @@ import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
-import { DISCARD_RELICS } from './game/relics';
+import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, restockCost } from './game/workshop';
@@ -4256,7 +4256,9 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     const held = !!host.closest('#relics');
     const note = held && model ? relicsQuiet(model) : null;
     const state = held ? (note ? ' · <span class="quiet-state">inactive this Measure</span>' : ' · in effect') : '';
-    const progress = held && !note ? model?.relicMarks[id]?.note : null;
+    const progress = !note && model && id === 'the-grand-census'
+      ? censusNote(model)
+      : held && !note ? model?.relicMarks[id]?.note : null;
     return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
@@ -5468,7 +5470,7 @@ export function caseMarkup(model: Model): string {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');
   const count = model.relics.length;
@@ -5947,6 +5949,14 @@ function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }
 
+function censusNote(model: Pick<Model, 'stones'>): string {
+  return `${model.stones.length} owned · +${censusBonus(model.stones.length)} per stone.`;
+}
+
+function relicRule(id: RelicId, model: Pick<Model, 'stones'>): string {
+  return RELIC_DEFS[id].effect + (id === 'the-grand-census' ? ' ' + censusNote(model) : '');
+}
+
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
   const shop = model.shop;
   if (!shop) return null;
@@ -6010,7 +6020,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
-      rule: def.effect,
+      rule: relicRule(item.id, model),
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
       kin: kinOf(model, namedIn(def.effect), item.id),
     };

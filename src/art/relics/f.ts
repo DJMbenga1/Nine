@@ -205,6 +205,33 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     ].join('');
   },
 
+  // The Grand Census. Four ranks of stones form the Pythagorean tetractys.
+  'the-grand-census': (k) => {
+    const rows = [INK.brass, INK.lapis, INK.oxblood, INK.verdigris];
+    const stones = rows.map((ink, row) => Array.from({ length: row + 1 }, (_, column) => {
+      const x = 32 + 11 * (column - row / 2);
+      const y = n(18 + 9.45 * row);
+      const stone = [
+        k.inlay(disc(x, y, 4.65), ink, 1.2),
+        k.tone(`M${x - 3.6} ${n(y + 1)}q5 2.5 7.2-3.3q0 7-5 5.7Z`, INK.lacquer, 0.45),
+        k.glint(`M${x - 2.8} ${n(y - 0.6)}q0.5-2.5 2.8-2.5`, 0.95),
+        k.line(`M${n(x + 1.6)} ${n(y + 3)}l1.7-1.8m-3.1 2.1l1.2-1.2`, 0.45),
+      ].join('');
+      return row === 0 ? k.odd(stone) : stone;
+    }).join('')).join('');
+    return [
+      k.pin(32, 5),
+      k.part('M3 55L32 4L61 55L58 59H6Z', INK.brass, 1.5),
+      k.inlay('M32 9L56 52H8Z', INK.umber),
+      k.line('M32 6L59 54H5Z', 0.65, INK.gilt),
+      k.inlay('M3 55H61L58 59H6Z', INK.brass),
+      k.line(Array.from({ length: 19 }, (_, i) => `M${n(5 + i * 2.95)} 55l1 3`).join(''), 0.6),
+      k.inlay('M2 54L6 48L12 48L8 54ZM62 54L58 48L52 48L56 54Z', INK.gilt),
+      k.glint('M4 53L9 50M60 53L55 50', 0.8),
+      stones,
+    ].join('');
+  },
+
   // The Hoarder's Cairn. River stones, every one of them known by name, stacked with such care
   // that the whole heap now stands on the smallest.
   'the-hoarder': (k) => {

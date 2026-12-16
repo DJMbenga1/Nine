@@ -100,6 +100,7 @@ export const motions = {
   'relic:the-bargain': move(900, rock(-16), turn(32, 12), rock(-7), turn(18, 4)),
   'relic:crownless-fortune': move(660, rise(4, 5), squeeze(13, -4), reach(5), squeeze(3)),
   'relic:small-fortune': move(750, rock(20), rock(40), glow(131), rock(-4)),
+  'relic:the-grand-census': move(890, pose(-3, -4, -6), pose(1, 2, 3), rock(-2), glow(126), rock(1)),
   'relic:the-hoarder': move(850, rock(-4), rock(6), rock(-7), rock(4), rock(-1)),
   'relic:the-collector': move(770, turn(31, -1), glow(126), turn(23, 2), pose(0, 1)),
   'relic:the-curator': move(680, turn(49, 5), rise(3, -5), turn(23, -2)),

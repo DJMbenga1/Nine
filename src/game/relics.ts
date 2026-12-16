@@ -1098,7 +1098,17 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'legendary',
     effect: 'When you form a mill of an ordinary color, you may turn 1 neighboring stone of another ordinary color to the mill’s color until the Measure ends.',
   },
+  'the-grand-census': {
+    id: 'the-grand-census',
+    name: 'The Grand Census',
+    rarity: 'rare',
+    effect: 'Each stone gains +1 point for every other stone you own, before multipliers.',
+  },
 };
+
+export function censusBonus(owned: number): number {
+  return Math.max(0, owned - 1);
+}
 
 /** Relics built around the discard. */
 export const DISCARD_RELICS: readonly RelicId[] = [

@@ -202,6 +202,7 @@ export type RelicId =
   | 'crownless-fortune'
   | 'the-bargain'
   | 'small-fortune'
+  | 'the-grand-census'
   | 'the-hoarder'
   | 'the-dividend'
   | 'the-mint'

@@ -42,7 +42,7 @@ describe('Playtest 8 Workshop', () => {
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
     const all = [...shop.relics, ...rollBonus(state, state.rng, 180, shop).bonus];
-    expect(all).toHaveLength(178);
+    expect(all).toHaveLength(179);
     expect(all.some(o => o.id === 'spindle')).toBe(false);
     expect(all.some(o => o.id === 'crossroads')).toBe(false);
   });

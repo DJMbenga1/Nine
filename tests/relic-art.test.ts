@@ -68,7 +68,7 @@ describe('0.11 inscription overflow', () => {
   });
 });
 
-it('renders a distinct illustration inside each of the 180 settings', () => {
+it('renders a distinct illustration inside each setting', () => {
   expect(new Set(Object.values(RELIC_ART)).size).toBe(RELIC_IDS.length);
   for (const id of RELIC_IDS) {
     const svg = relicMedallion(id);
