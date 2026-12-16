@@ -6,6 +6,18 @@ const circle = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
 export const DRAWINGS = {
+  // A triangular brass frame holds the signs of sulfur, mercury and salt.
+  'three-principles': k => [
+    k.part('M32 5L61 55H3ZM32 18L15 49H49Z', brass),
+    k.line('M32 10L56 52H8Z', 1.2, gilt),
+    ...([[32, 15, oxblood], [15, 47, lapis], [49, 47, verdigris]] as const).map(([x, y, ink]) =>
+      k.part(circle(x, y, 12), gilt) + k.inlay(circle(x, y, 9.5), ink)
+      + k.glint(`M${x - 8} ${y - 6}l3 -3`)),
+    k.odd(k.line('M32 8L27 16H37ZM32 16V22M29 19H35', 1.6, bone)
+      + k.line('M11 40Q15 46 19 40M15 49V54M12 52H18' + circle(15, 46, 3), 1.5, bone)
+      + k.line(circle(49, 47, 5.5) + 'M43.5 47H54.5', 1.6, bone)),
+    k.pin(32, 4),
+  ].join(''),
   // A suspended brass censer with a bed of coals.
   'the-censer': k => [
     k.part(circle(32, 8, 6), brass), k.inlay(circle(32, 8, 3), umber),

@@ -4301,7 +4301,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     const progress = !note && model && id === 'the-grand-census'
       ? censusNote(model)
       : held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    return `<b>${relic.fullName ?? relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -4819,7 +4819,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = BOARD_IDS.map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);

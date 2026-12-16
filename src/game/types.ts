@@ -190,6 +190,7 @@ export type RelicId =
   | 'the-rosetta-stone'
   | 'the-second-draft'
   | 'crown-of-rings'
+  | 'three-principles'
   | 'threefold-pact'
   | 'the-menagerie'
   | 'the-unremarkable'
@@ -1285,6 +1286,8 @@ export interface RubyGain {
 export interface ActionScore {
   forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];
+  /** The three replays after Spectrum. They do not form new lines or earn practice. */
+  principles?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];

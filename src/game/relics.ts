@@ -3,6 +3,8 @@ import type { Rarity, RelicId } from './types';
 export interface RelicDef {
   id: RelicId;
   name: string;
+  /** Expanded title for the Codex and the inspection tooltip. */
+  fullName?: string;
   rarity: Rarity;
   effect: string;
 }
@@ -159,6 +161,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Crown of Rings',
     rarity: 'rare',
     effect: 'Each Perfect Ring scores ×(1 + the number of different Perfect Rings this Measure, itself included): ×2 for the first, ×3 for the second.',
+  },
+  'three-principles': {
+    id: 'three-principles',
+    name: 'The Three Principles',
+    fullName: 'Paracelsus’s Three Principles',
+    rarity: 'rare',
+    effect: 'When you complete a Spectrum, the highest-scoring mill of each ordinary color scores again.',
   },
   'threefold-pact': {
     id: 'threefold-pact',

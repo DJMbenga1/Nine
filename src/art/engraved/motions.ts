@@ -180,6 +180,7 @@ export const motions = {
   'relic:the-wild-court': move(780, squeeze(14), reach(14, 9), squeeze(8, -7), reach(6, 5), rock(-2)),
   'relic:the-empty-seat': move(680, turn(41, -5), squeeze(8, 3), rise(2, 2)),
   'relic:trinity': move(850, rock(-12), turn(37), rock(12), glow(140)),
+  'relic:three-principles': move(940, rise(3, -5), glow(145, 5), rock(-5), rock(5), glow(124)),
   'relic:threefold-pact': move(740, rock(-6), glow(125), rock(7), glow(119), rock(-2)),
   'relic:brotherhood': move(740, pose(-2, -1, -5), rise(2), pose(2, -1, 5), rise(1)),
   'relic:the-inheritance': move(780, turn(39, -10), rock(17), turn(34, 4), rock(-3)),

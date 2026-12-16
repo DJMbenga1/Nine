@@ -2821,7 +2821,7 @@ function commit(
 // A Double, Echo or Returning Note can score one stone several times in a step.
 function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult): ActionResult['investment'] {
   const positions = new Map<string, number>();
-  for (const mill of score.mills) for (const part of mill.parts) {
+  for (const mill of [...score.mills, ...(score.principles ?? [])]) for (const part of mill.parts) {
     if (part.malachite) positions.set(part.stoneId, part.position);
   }
   if (score.returning?.malachite) positions.set(score.returning.stoneId, score.returning.position);

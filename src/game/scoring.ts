@@ -500,7 +500,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // An entire Double is already in bloom when either line pays.
   const greenLines = new Set(query.greenLines);
   for (const id of eligible) if (lineColor(query, id, geometry) === 'green') greenLines.add(id);
-  const mills: MillBreakdown[] = eligible.map((millId) => {
+  // A replay shares the action's spent effects and stone aftermath, but it is
+  // neither another placement nor a newly formed line.
+  const scoreMill = (millId: number, query: ScoreQuery, replay = false): MillBreakdown => {
     const line = geometry.mills[millId];
     const stones = line.map((position) => query.board[position] ?? null);
     const wilds = lineWilds(query, line);
@@ -509,10 +511,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const reformed = already.has(millId);
     const hits: EngravingHit[] = [];
     const bent = isCrooked(geometry, millId);
-    const { formation, linked, joins, leaves } = classifyMill(millId, bent ? [millId] : together, already, shape);
+    const simultaneous = double && !bent && !replay;
+    const { formation, linked, joins, leaves } = classifyMill(millId, simultaneous ? together : [millId], already, shape);
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
-    const activated = activateMill(query, millId, line, stones, color, formation, double && !bent, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
+    const activated = activateMill(query, millId, line, stones, color, formation, simultaneous, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
       wed, sandal: sandalSpent,
     });
     const peers = peersOf(query, line);
@@ -529,15 +532,15 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
-    const discovered = astrolabe.bonus.get(millId) ?? 0;
+    const discovered = replay ? 0 : astrolabe.bonus.get(millId) ?? 0;
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
     if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     const bonus = bonusOf(query, formation, rosetta);
     if (bonus !== 0) flats.push({ label: formationName(formation, together.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
-    const multipliers = multiplierList(query, peers, line, occupied, double && !bent, reformed, alone, poised, formation, wilds, collection.length, color);
-    if (testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
+    const multipliers = multiplierList(query, peers, line, occupied, simultaneous, reformed, alone, poised, formation, wilds, collection.length, color);
+    if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
     if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
@@ -554,6 +557,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
     // A Moonstone's charges score its next direct mill whole: every line it forms in this action.
     for (const id of activated.moons) {
+      if (replay && moonSpent.has(id)) continue;
       const factor = moonFactor(query.moon?.[id] ?? 0);
       if (factor <= 1) continue;
       multipliers.push({ label: `${INTRINSIC_DEFS.moonstone.name} ×${factor}`, factor });
@@ -577,7 +581,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));
     for (const boon of boons) {
-      if (boon.factor > 1 && boon.mills.includes(millId)) {
+      if (!replay && boon.factor > 1 && boon.mills.includes(millId)) {
         multipliers.push({ label: `${AUSPICE_DEFS[boon.kind].name} ×${boon.factor}`, factor: boon.factor, auspice: boon.kind });
       }
     }
@@ -666,8 +670,39 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       ...(stones[1] == null ? { seat: line[1] } : {}),
       ...(wed ? { married: true } : {}),
     };
-  });
+  };
+  const mills = eligible.map(id => scoreMill(id, query));
+  // The Broken Circle, Living Board and Three Principles all read the last direct
+  // score. Replays never overwrite it, even on the action that completes Spectrum.
+  const hasPrinciples = hasRelic(query.relics, 'three-principles');
+  let lastDirect: string[] | undefined;
+  if (mills.length && (hasPrinciples || hasRelic(query.relics, 'the-broken-circle') || hasRelic(query.relics, 'the-living-board'))) {
+    const last = [...(query.lastDirect ?? [])];
+    for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
+    lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
+  }
 
+  const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics) : [];
+  const principles: MillBreakdown[] = [];
+  if (hasPrinciples && lastDirect && !rules.retriggers && !rules.once &&
+      achievements.some(award => award.id === 'spectrum')) {
+    // Rank each color by its last direct score, including the mill just made.
+    // A tie goes to the lower line id, as it does for The Narrow Door.
+    const last = lastDirect;
+    const replay: ScoreQuery = {
+      ...query, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
+      firstMillScored: true, finalAction: false, censer: 0, pyres: undefined,
+    };
+    for (const color of ['red', 'blue', 'green'] as const) {
+      const candidates = formed.filter(id => lineColor(query, id, geometry) === color);
+      const best = candidates.reduce((a, b) => {
+        const x = toBig(last[a]), y = toBig(last[b]);
+        return x === y ? Math.min(a, b) : x > y ? a : b;
+      });
+      principles.push(scoreMill(best, replay, true));
+    }
+    relics.add('three-principles');
+  }
 
   const pay = (relic: RelicId, amount: number) => {
     if (amount <= 0 || !query.relics.includes(relic)) return;
@@ -707,7 +742,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     money.push({ source: RELIC_DEFS['the-mint'].name, amount: 2, relic: 'the-mint' });
   }
 
-  const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics) : [];
   const resonance = resolveResonance(query, mills, formed, previous, geometry, double, relics, money);
   const roadExact = resonance.reduce((sum, award) => sum + BigInt(award.road), 0n);
   const aftershockExact = aftershockValue(query, resonance);
@@ -833,7 +867,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const id of burntOut) {
       const ember = query.board.find(stone => stone?.id === id);
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
-      const mill = mills.find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
+      const mill = [...mills, ...principles].find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
       // An Ember that burns out only by The Returning Note scored in the line the note returned to.
       const millId = mill ? mill.millId : returning?.stoneId === id ? resonance[0].millId : null;
       if (millId == null) continue;
@@ -877,13 +911,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       relics.add('the-undertow');
     }
   }
-  // Each line's last direct score: The Broken Circle pays half of it, and The Living Board offers the
-  // strongest standing mill first by it.
-  if ((hasRelic(query.relics, 'the-broken-circle') || hasRelic(query.relics, 'the-living-board')) && mills.length) {
-    const last = [...(query.lastDirect ?? [])];
-    for (const mill of mills) last[mill.millId] = mill.exact ?? String(mill.total);
-    aftermath.lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
-  }
+  if (lastDirect) aftermath.lastDirect = lastDirect;
   if (hasRelic(query.relics, 'the-broken-circle') && dismantled.length) {
     aftermath.dismantled = [...(query.dismantled ?? []), ...dismantled];
   }
@@ -899,6 +927,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
 
   return {
     mills,
+    ...(principles.length ? { principles } : {}),
     points: packed.n,
     exact: packed.exact,
     money,

@@ -314,7 +314,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => mill.formation === 'double').length;
-    for (const mill of score.mills) {
+    const readMill = (mill: ActionScore['mills'][number], replay = false) => {
       const names = formationName(mill.formation, count);
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
@@ -323,13 +323,14 @@ export function reckon(result: ActionResult): Beat[] {
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
       for (const mult of mill.multipliers) if (mult.relic) relics.add(mult.relic);
       if (mill.boost) relics.add(mill.boost.relic);
+      if (replay) relics.add('three-principles');
       beats.push({
         kind: 'mill',
         millId: mill.millId,
         color: mill.color,
         formation: mill.formation,
-        name: names.name,
-        shout: names.shout,
+        name: replay ? RELIC_DEFS['three-principles'].name : names.name,
+        shout: replay ? 'THREE PRINCIPLES' : names.shout,
         touches,
         flats: mill.flats.slice(),
         multipliers: mill.multipliers.slice(),
@@ -348,7 +349,8 @@ export function reckon(result: ActionResult): Beat[] {
         leaves: mill.leaves?.slice() ?? [],
         relics: [...relics],
       });
-    }
+    };
+    for (const mill of score.mills) readMill(mill);
 
     for (const award of score.achievements) {
       beats.push({
@@ -368,6 +370,8 @@ export function reckon(result: ActionResult): Beat[] {
         ],
       });
     }
+
+    for (const mill of score.principles ?? []) readMill(mill, true);
 
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);

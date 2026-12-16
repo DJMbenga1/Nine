@@ -190,6 +190,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-rosetta-stone': { mastery: 1 },
   'the-second-draft': { restoration: 1 },
   'crown-of-rings': { 'perfect-ring': 1 },
+  'three-principles': { spectrum: 1, polychrome: 1, retrigger: 0.6 },
   'threefold-pact': { spectrum: 1, mastery: 0.6, polychrome: 0.5 },
   'the-changeling': { exchange: 1, move: 0.6 },
   'the-keystone': { bridge: 1, shared: 0.5, linked: 0.3 },

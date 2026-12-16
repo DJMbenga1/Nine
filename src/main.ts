@@ -3638,6 +3638,10 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const award of score.achievements) {
     names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.base ?? award.points, award.breakthrough ?? 1, false));
   }
+  if (score.principles) {
+    const extra = score.principles.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
+    names.push(`Three Principles +${formatPoints(String(extra))}`);
+  }
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${formatPoints(score.instrument.exact ?? score.instrument.bonus)}`);
   if (score.instrument.note) names.push(score.instrument.note);
   const copies = new Set<string>();
