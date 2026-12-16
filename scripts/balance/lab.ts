@@ -62,17 +62,18 @@ type Result =
 export const CHALLENGE_ARMS: Record<number, { arm: string; force: MeasureForce }[]> = (() => {
   const clear = { arm: 'clear', force: { omens: [], severity: null } as MeasureForce };
   const drawn = { arm: 'as drawn', force: {} as MeasureForce };
+  const neutral = { arm: 'neutral draw', force: {} as MeasureForce };
   const kinds = (severity: 'moderate' | 'severe' | 'final') =>
     AFFLICTION_KINDS.map((kind) => ({ arm: `${severity} ${kind}`, force: { severity, kinds: [kind] } as MeasureForce }));
   const omens = (tier: 'lesser' | 'greater' | 'final') => OMEN_POOLS[tier].map((id) => ({ arm: id, force: { omens: [id] } as MeasureForce }));
   return {
     2: [clear, drawn],
-    3: [clear, ...omens('lesser')],
+    3: [clear, drawn, neutral, ...omens('lesser')],
     4: [clear, drawn, ...kinds('moderate')],
-    6: [clear, ...omens('greater')],
+    6: [clear, drawn, neutral, ...omens('greater')],
     7: [clear, drawn, ...kinds('severe')],
     8: [clear, drawn, ...kinds('final')],
-    9: [clear, ...omens('final')],
+    9: [clear, drawn, neutral, ...omens('final')],
   };
 })();
 

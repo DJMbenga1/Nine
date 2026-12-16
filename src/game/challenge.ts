@@ -27,9 +27,8 @@ import type {
  * Omens and Afflictions, as rules.
  *
  * Every challenge is drawn from its own seeded stream, derived from the Attempt's seed and the
- * Measure's number alone. Nothing the practitioner does, buys, previews or inspects can change
- * which Omen falls where or which points an Affliction touches, and nothing here reads the
- * practitioner's collection, relics, engravings or scores.
+ * Measure's number, and the locked Omen. The Omen draw reads the Attempt before its reveal
+ * (omen-draw.ts). Preparing or inspecting the overlay reads no player history.
  *
  * The physical part of a challenge is a temporary overlay on the board: the board's own geometry,
  * ids and engravings are never changed, and the overlay is replaced when the next Measure begins.
@@ -246,7 +245,7 @@ export function tierAt(round: number): OmenTier | null {
   return null;
 }
 
-/** The three Omens of the first nine Measures, and the nature The Pale Stone would silence. */
+/** Unweighted draws for diagnostics and fixtures. Live Attempts lock their Omens at reveal time. */
 export function drawSchedule(seed: number): { schedule: OmenId[]; pale: IntrinsicId } {
   let rng = streamOf(seed, STREAM.schedule);
   const chosen: OmenId[] = [];
@@ -262,11 +261,16 @@ export function drawSchedule(seed: number): { schedule: OmenId[]; pale: Intrinsi
 }
 
 /** Beyond the Ninth: a Final-tier Omen every third Measure, never the same one twice running. */
-function endlessOmens(seed: number, schedule: readonly OmenId[], round: number, combinedFrom: number | null): OmenId[] {
-  let previous: OmenId[] = [schedule[2]];
+function endlessOmens(seed: number, source: ScheduleSource, round: number): OmenId[] {
+  let previous: OmenId[] = source.schedule[2] ? [source.schedule[2]] : [];
   for (let at = 12; at <= round; at += 3) {
+    const locked = source.endlessSchedule?.[at];
+    if (locked) {
+      previous = locked;
+      continue;
+    }
     const rng = streamOf(seed, STREAM.endless, at);
-    if (combinedFrom != null && at >= combinedFrom) {
+    if (source.combinedFrom != null && at >= source.combinedFrom) {
       const pairs = COMBINED_OMENS.filter((pair) => !pair.some((id) => previous.includes(id)));
       const drawn = nextInt(rng, pairs.length);
       previous = [...pairs[drawn.value]];
@@ -279,25 +283,26 @@ function endlessOmens(seed: number, schedule: readonly OmenId[], round: number, 
   return previous;
 }
 
-export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom'>;
+export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom' | 'endlessSchedule'>;
 
 /** The Omens that fall on a Measure. Empty when none does. */
 export function omensAt(source: ScheduleSource, seed: number, round: number): OmenId[] {
   if (!source.enabled) return [];
-  if (round === 3) return [source.schedule[0]];
-  if (round === 6) return [source.schedule[1]];
-  if (round === 9) return [source.schedule[2]];
-  if (tierAt(round)) return endlessOmens(seed, source.schedule, round, source.combinedFrom);
-  return [];
+  if (!tierAt(round)) return [];
+  if (round <= 9) {
+    const omen = source.schedule[round / 3 - 1];
+    return omen ? [omen] : [];
+  }
+  const locked = source.endlessSchedule?.[round];
+  return locked ? [...locked] : endlessOmens(seed, source, round);
 }
 
-/** Measures whose Omen is revealed when the Workshop opens after `round` is kept. */
+/** Omens due by this Workshop that are still ahead of the player. */
 export function revealsAfter(round: number): number[] {
-  const out: number[] = [];
-  if (tierAt(round + 1)) out.push(round + 1);
-  // The Final Omen is shown after the Sixth, with three Workshops to prepare; each endless Omen after the last.
-  if (round === 6 || (round >= 9 && round % 3 === 0)) out.push(round + 3);
-  return out;
+  // The Ninth is visible from the Sixth onward; in Endless, reveal the next Omen after the last.
+  if (round >= 9) return [round + 3 - (round % 3)];
+  if (round >= 6) return [9];
+  return tierAt(round + 1) ? [round + 1] : [];
 }
 
 /** The physical severity scheduled for a Measure, or null for an unrestricted one. */

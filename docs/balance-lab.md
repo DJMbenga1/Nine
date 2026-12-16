@@ -42,9 +42,30 @@ Two modes:
 And two controlled trials, which compare like with like on the same seeds:
 
 - **Relic trials** (`--mode relics`) give the practitioner one relic before Measure I and play a ceiling, once for each relic and once with none. Every relic meets the same bag, board and instrument. The trial reports how much each relic raised the Measure's score, early (I–III) and late (V–IX), as the median over seeds of the geometric mean of the ratios. It also reports how often every target was reached with and without the relic.
-- **Challenge trials** (`--mode challenges`) take one practitioner through a ceiling. At each Omen or Affliction Measure, they play that Measure several times from the same build and the same draw: clear, as drawn, and under each Omen of its tier or each kind of Affliction of its severity. The trial reports each challenge's score against the clear Measure, and how often the target was still reached.
+- **Challenge trials** (`--mode challenges`) take one practitioner through a ceiling. At each Omen or Affliction Measure, they play that Measure several times from the same build and the same draw: clear, as drawn, and under each Omen of its tier or each kind of Affliction of its severity. The trial reports the median score relative to the clear Measure and how often the target was still reached. At Omen Measures, **as drawn** uses the Attempt's adaptive draw and **neutral draw** uses the original seed-only schedule on the same build. When The Pale Stone was absent from the original draw, its forced trial skips collections without a nature it can affect. The branches start after Workshop shopping, so this comparison measures immediate difficulty on a common build. It cannot measure how the player would have prepared for a different reveal.
 
 `--grid` plays every board with every instrument for each seed (36 Attempts a seed). `--detail` also reports how the rollout shoppers rated each ware on the counter and how each challenge met went.
+
+### Omen audit
+
+The pre-adaptive Playtest 8 challenge trials used seeds 601 onward. Score changes below are medians relative to a clear board for the same build and draw.
+
+| Omen | Newcomer, 24 seeds | Discarder, 16 seeds |
+| --- | ---: | ---: |
+| The Pale Stone | 0% | 0% |
+| The Tarnish | −3% | −2% |
+| The Broken Serpent | −30% | −37% |
+| The Unison | 0% | 0% |
+| The Unclosed Ring | 0% | 0% |
+| The Great Forgetting | −37% | −48% |
+| The Hollow | −51% | −12% |
+| The Unwritten | 0% | 0% |
+
+The Broken Serpent cut the newcomer's Measure VI clear rate from 38% to 13%. The Hollow lowered the discarder’s score but improved the clear rate from 0% to 19% because its Ninth has a different target. Check both score and clear rate when judging Omen pressure.
+
+The revised draw avoids known blank matchups at reveal, such as The Tarnish against the Prism or The Unwritten on a board with no engravings. The Pale Stone chooses from natures present in the collection and favours those the practitioner uses. The Unison and The Unclosed Ring have lower starting odds and gain weight from play or investment in their respective formations. The small trial samples say little about the difficulty of those rules for a dedicated Spectrum or Perfect Ring build.
+
+In the 24-seed newcomer replay on the revised build, the adaptive and neutral draws both scored 20% below clear at Measure III. At VI, adaptive scored 9% below clear and neutral 3% below. At IX, adaptive scored 27% below clear and neutral 15% below. The VI clear count was the same for both, and IX fell from two clears to one. With the live nature selection, The Pale Stone still had a median score change of 0%, though one of the 24 replays missed the target. Two additional paired ceilings let a shopper appraise offers against the revealed challenges. Each draw cleared IX in one of the two seeds. These small samples measure the direction of the change and leave the overall clear rate uncertain.
 
 ## What Playtest 1 did
 

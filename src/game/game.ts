@@ -3,7 +3,6 @@ import { entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './c
 import {
   CHALLENGE_CONFIG,
   closedPoints,
-  drawSchedule,
   isBound,
   isSevered,
   omenMarked,
@@ -53,6 +52,7 @@ import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } f
 import { MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
+import { lockOmen } from './omen-draw';
 import { disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
 import { openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
@@ -109,15 +109,14 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   const instrumentId = options.instrument ?? 'astrolabe';
   const geometry = boardOf(boardId);
   const opened = startingStones({ state: normalized });
-  const drawn = drawSchedule(normalized);
   const challenge: ChallengeState = {
     enabled: options.challenges ?? true,
-    schedule: drawn.schedule,
-    pale: drawn.pale,
+    schedule: [null, null, null],
+    pale: 'gold',
     revealed: [],
     overcome: [],
     combinedFrom: CHALLENGE_CONFIG.combinedFrom,
-    measure: prepareMeasure({ seed: normalized, boardId, enabled: false, schedule: [], pale: drawn.pale, combinedFrom: null }, 1),
+    measure: prepareMeasure({ seed: normalized, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, 1),
     upcoming: null,
     lastReward: 0,
     extraRelics: 0,
@@ -275,6 +274,7 @@ function challengeSource(state: GameState) {
     boardId: state.boardId,
     enabled: state.challenge.enabled,
     schedule: state.challenge.schedule,
+    endlessSchedule: state.challenge.endlessSchedule,
     pale: state.challenge.pale,
     combinedFrom: state.challenge.combinedFrom,
   };
@@ -1298,6 +1298,9 @@ export function restartRound(state: GameState): GameState {
   for (const id of FORMATION_IDS) {
     formationCounts[id] = counts[id] - round[id];
   }
+  const prepared = state.challenge.upcoming?.round === state.round
+    ? state.challenge.upcoming
+    : state.challenge.opening;
   const restored: GameState = {
     // What the Measure taught is given back with its completions.
     ...forget(bankStones(state)),
@@ -1311,6 +1314,10 @@ export function restartRound(state: GameState): GameState {
     score: 0,
     shop: null,
     affinity: forgetPending(state.affinity),
+    challenge: {
+      ...state.challenge,
+      upcoming: prepared?.round === state.round ? prepared : null,
+    },
     instrument: {
       ...state.instrument,
       knowledge: state.instrument.knowledge - state.instrument.roundKnowledge,
@@ -1543,7 +1550,10 @@ export function editMeasure(state: GameState, edit: (measure: MeasureChallenge) 
 
 /** Debug: replace the Attempt's three Omens. Only Measures not yet begun are affected. */
 export function setSchedule(state: GameState, schedule: OmenId[]): GameState {
-  return updateSchedule(state, { schedule: schedule.slice(0, 3) });
+  const future = [3, 6, 9].map((round, index) =>
+    round <= state.round ? state.challenge.schedule[index] ?? null : schedule[index] ?? null,
+  );
+  return updateSchedule(state, { schedule: future });
 }
 
 /** Debug: turn Omens and Afflictions on or off for the Measures still to come. */
@@ -1558,7 +1568,15 @@ export function setCombinedFrom(state: GameState, combinedFrom: number | null): 
 // The Workshop preview is also the board consumed by beginRound.
 function updateSchedule(state: GameState, change: Partial<Pick<ChallengeState, 'schedule' | 'enabled' | 'combinedFrom'>>): GameState {
   const next = { ...state, challenge: { ...state.challenge, ...change } };
-  if (next.phase === 'shop') next.challenge.upcoming = challengeFor(next, next.round + 1);
+  if ('schedule' in change || 'combinedFrom' in change) {
+    next.challenge.endlessSchedule = Object.fromEntries(
+      Object.entries(state.challenge.endlessSchedule ?? {}).filter(([round]) => Number(round) <= state.round),
+    );
+  }
+  if (next.phase === 'shop') {
+    next.challenge = prepareWorkshopOmens(next);
+    next.challenge.upcoming = challengeFor(next, next.round + 1);
+  }
   return next;
 }
 
@@ -1630,6 +1648,7 @@ function redrawOpening(seed: number, order: readonly Stone[], kept: readonly str
 }
 
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
+  if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
   const geometry = boardOf(state.boardId);
   const everything = allStones(state);
   const living = livingStart(state, everything);
@@ -1647,6 +1666,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,
+    opening: prepared,
     upcoming: null,
     revealed: prepared.kind === 'omen' && !state.challenge.revealed.includes(state.round)
       ? [...state.challenge.revealed, state.round].sort((a, b) => a - b)
@@ -3085,17 +3105,19 @@ function bankStones(state: GameState): GameState {
   };
 }
 
+function prepareWorkshopOmens(state: GameState): ChallengeState {
+  const upcoming = revealsAfter(state.round);
+  for (const round of upcoming) state = lockOmen(state, round);
+  const revealed = state.challenge.enabled
+    ? [...new Set([...state.challenge.revealed, ...upcoming])].sort((a, b) => a - b)
+    : state.challenge.revealed;
+  return { ...state.challenge, revealed };
+}
+
 function openShop(state: GameState): GameState {
+  state = { ...state, challenge: prepareWorkshopOmens(state) };
   const rolled = openInventory(state);
-  const revealed = [...state.challenge.revealed];
-  for (const round of revealsAfter(state.round)) {
-    if (challengeFor(state, round).kind === 'omen' && !revealed.includes(round)) revealed.push(round);
-  }
-  const challenge: ChallengeState = {
-    ...state.challenge,
-    revealed: revealed.sort((a, b) => a - b),
-    upcoming: challengeFor(state, state.round + 1),
-  };
+  const challenge = { ...state.challenge, upcoming: challengeFor(state, state.round + 1) };
   return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
 }
 

@@ -22,6 +22,7 @@ import {
 import {
   allStones,
   challengeFor,
+  chooseLiving,
   continueEndless,
   createRun,
   discardStone,
@@ -35,8 +36,14 @@ import {
   placeStone,
   placementTargets,
   previewPlace,
+  restockShop,
+  restartRound,
+  setActions,
+  setChallenges,
+  setSchedule,
   setTarget,
 } from '../src/game/game';
+import { drawPaleNature, lockOmen } from '../src/game/omen-draw';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_IDS, OMEN_POOLS, PALE_TYPES, suppressionOf } from '../src/game/omens';
 import { evaluateTransition, type ScoreChallenge, type ScoreQuery } from '../src/game/scoring';
 import type { BoardId, GameState, IntrinsicId, OmenId, Stone } from '../src/game/types';
@@ -298,7 +305,7 @@ describe('the Omen schedule', () => {
     expect(COMBINED_OMENS.some((pair) => pair[0] === paired[0] && pair[1] === paired[1])).toBe(true);
   });
 
-  it('does not depend on anything the practitioner does', () => {
+  it('does not depend on non-scoring actions before an Omen is due', () => {
     const left = plainRun(7);
     let right = plainRun(7);
     const placed = placeStone(right, 0, 5);
@@ -884,6 +891,106 @@ function caseRelics(state: GameState): number {
 }
 
 describe('rewards, reveals and the Attempt', () => {
+  it('leaves Omens pending until reveal and locks the challenge through Workshop choices', () => {
+    let state = createRun(11, { keepsakes: false });
+    expect(state.challenge.schedule).toEqual([null, null, null]);
+    state = setTarget(reach(state, 2), 0);
+    expect(state.challenge.schedule).toEqual([expect.any(String), null, null]);
+    const upcoming = state.challenge.upcoming;
+    const stocked = restockShop(state);
+    expect(stocked.ok).toBe(true);
+    expect(stocked.state.challenge.upcoming).toEqual(upcoming);
+    expect(leaveShop(stocked.state).challenge.measure).toEqual(upcoming);
+
+    state = setTarget(reach(stocked.state, 6), 0);
+    const final = challengeFor(state, 9);
+    expect(final.kind).toBe('omen');
+    state = reach({ ...state, affinity: { banked: { move: 90, 'repeat-line': 50 }, pending: {} } }, 9);
+    expect(state.challenge.measure).toEqual(final);
+  });
+
+  it('favours later counters to repeat scoring and skips rules with nothing to suppress', () => {
+    let usual = 0;
+    let repeat = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const state = plainRun(seed);
+      const specialist = { ...state, affinity: { banked: { move: 40, 'repeat-line': 60, restoration: 30 }, pending: {} } };
+      if (lockOmen(state, 9).challenge.schedule[2] === 'unchanging') usual++;
+      if (lockOmen(specialist, 9).challenge.schedule[2] === 'unchanging') repeat++;
+      const prism = { ...state, instrumentId: 'prism' as const };
+      expect(['pale-stone', 'dimmed-instrument']).not.toContain(lockOmen(prism, 3).challenge.schedule[0]);
+    }
+    expect(repeat).toBeGreaterThan(usual * 2);
+  });
+
+  it('catches up the Final reveal when challenges are enabled after the Sixth', () => {
+    const shop = setTarget(reach(createRun(11, { challenges: false }), 7), 0);
+    expect(shop.challenge.schedule[2]).toBeNull();
+    const enabled = setChallenges(shop, true);
+    expect(enabled.challenge.revealed).toContain(9);
+    const final = challengeFor(enabled, 9);
+    expect(final.kind).toBe('omen');
+    expect(reach(enabled, 9).challenge.measure).toEqual(final);
+  });
+
+  it('keeps the started Omen on restart when the debug schedule changes', () => {
+    const state = reach(setSchedule(plainRun(11), ['stillness', 'division', 'hollow']), 3);
+    const updated = setSchedule(state, ['fading', 'fixed-form', 'unchanging']);
+    expect(updated.challenge.schedule).toEqual(['stillness', 'fixed-form', 'unchanging']);
+    expect(restartRound(updated).challenge.measure).toEqual(state.challenge.measure);
+    const disabled = setChallenges(updated, false);
+    const changedBoard = editMeasure(disabled, (measure) => ({ ...measure, steps: 3 }));
+    const restarted = restartRound(changedBoard);
+    expect(restarted.challenge.measure).toEqual(state.challenge.measure);
+    expect(restarted.challenge.enabled).toBe(false);
+    expect(setTarget(restarted, 0).challenge.upcoming?.kind).toBe('clear');
+  });
+
+  it('keeps the current challenge when Last Rites automatically restarts a Measure', () => {
+    const scheduled = reach(setSchedule(plainRun(11), ['fading', 'division', 'hollow']), 3);
+    const forced = forceChallenge(grantRelic(scheduled, 'last-rites'), { omens: ['stillness'] });
+    const replayed = setActions(forced, 0);
+    expect(replayed.phase).toBe('playing');
+    expect(replayed.ritesSpent).toBe(true);
+    expect(replayed.challenge.measure).toEqual(forced.challenge.measure);
+    expect(replayed.actions).toBe(forced.actions + 5);
+  });
+
+  it('uses the same eligible Pale Stone nature in play and in forced trials', () => {
+    const ordinary = plainRun(11);
+    expect(drawPaleNature(ordinary, 3)).toBeNull();
+    let found = false;
+    for (let seed = 1; seed <= 40; seed++) {
+      const state = {
+        ...ordinary,
+        seed,
+        hand: ordinary.hand.map((entry, index) => index === 0 ? { ...entry, intrinsic: 'moonstone' as const } : entry),
+      };
+      expect(drawPaleNature(state, 3)).toBe('moonstone');
+      const { challenge } = lockOmen(state, 3);
+      if (challenge.schedule[0] === 'pale-stone') {
+        found = true;
+        expect(challenge.pale).toBe('moonstone');
+      }
+    }
+    expect(found).toBe(true);
+  });
+
+  it('uses the revealed Omen when The Living Board carries a chosen mill', () => {
+    let state = grantRelic(reach(plainRun(11), 2), 'the-living-board');
+    const [primary] = colorsBySize(state);
+    const [first, second, third] = primary.ids;
+    state = arrange(state, { board: { 0: first, 1: second }, hand: [third], target: 1 });
+    const kept = placeStone(state, 0, 2).state;
+    expect(kept.phase).toBe('shop');
+    expect(kept.challenge.upcoming?.kind).toBe('omen');
+    expect(kept.living?.options).toHaveLength(1);
+    const chosen = chooseLiving(kept, 0);
+    const next = leaveShop(chosen);
+    expect(next.challenge.measure).toEqual(kept.challenge.upcoming);
+    expect(next.board.slice(0, 3).map((stone) => stone?.id)).toEqual([first, second, third]);
+  });
+
   it('reveals each Omen ahead of time and pays for keeping it', () => {
     let state = plainRun(11);
     state = reach(state, 2);
@@ -918,10 +1025,15 @@ describe('rewards, reveals and the Attempt', () => {
     state = setTarget(state, 0);
     expect(state.phase).toBe('victory');
     expect(state.challenge.overcome).toEqual([3, 6, 9]);
+    const final = state.challenge.measure.omens;
     state = continueEndless(state);
     expect(state.challenge.revealed).toEqual([3, 6, 9, 12]);
+    const endless = state.challenge.endlessSchedule?.[12];
+    expect(endless).toHaveLength(1);
+    expect(final).not.toContain(endless?.[0]);
     state = reach(state, 12);
     expect(state.challenge.measure.kind).toBe('omen');
+    expect(state.challenge.measure.omens).toEqual(endless);
     const before = state.money;
     state = setTarget(state, 0);
     expect(state.money).toBe(before + state.lastReward + CHALLENGE_CONFIG.rewards.endless);

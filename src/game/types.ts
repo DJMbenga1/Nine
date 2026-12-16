@@ -512,9 +512,11 @@ export interface MeasureChallenge {
 export interface ChallengeState {
   /** Off only for fixtures and the debug panel's plain Attempts. */
   enabled: boolean;
-  /** The Lesser, Greater and Final Omens, drawn when the Attempt is created. */
-  schedule: OmenId[];
-  /** The innate type The Pale Stone would silence, drawn with the schedule. */
+  /** The Lesser, Greater and Final Omens, filled in as they are revealed. */
+  schedule: (OmenId | null)[];
+  /** Final-tier Omens locked in for their Measures Beyond the Ninth. */
+  endlessSchedule?: Partial<Record<number, OmenId[]>>;
+  /** The nature named by The Pale Stone. */
   pale: IntrinsicId;
   /** Omen Measures the practitioner has been shown. */
   revealed: number[];
@@ -524,6 +526,8 @@ export interface ChallengeState {
   combinedFrom: number | null;
   /** The Measure in play, or the one just kept while the Workshop is open. */
   measure: MeasureChallenge;
+  /** The original challenge for restarting the current Measure, before any marks have changed. */
+  opening?: MeasureChallenge;
   /** The next Measure, prepared when the Workshop opens so it can be inspected. */
   upcoming: MeasureChallenge | null;
   /** The Omen reward paid when the last Measure was kept. */

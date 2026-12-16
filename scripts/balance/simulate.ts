@@ -5,7 +5,8 @@ import { BALANCE, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } 
 import { progressOf } from '../../src/game/mastery';
 import { actionFormationName } from '../../src/game/scoring';
 import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
-import type { MeasureForce } from '../../src/game/challenge';
+import { drawSchedule, type MeasureForce } from '../../src/game/challenge';
+import { drawPaleNature } from '../../src/game/omen-draw';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
 import { playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
 
@@ -377,9 +378,18 @@ export function runChallengeTrial(
 ): ChallengeTrialRecord {
   let state = createRun(seed, options);
   const results: ChallengeArm[] = [];
+  const neutral = drawSchedule(seed);
   for (let round = 1; round <= 9; round++) {
     for (const { arm, force } of arms[round] ?? []) {
-      let branch = forceChallenge(state, force);
+      let source = state;
+      if (arm === 'neutral draw') {
+        source = { ...state, challenge: { ...state.challenge, ...neutral } };
+      } else if (force.omens?.includes('pale-stone') && !state.challenge.measure.omens.includes('pale-stone')) {
+        const pale = drawPaleNature(state, round);
+        if (!pale) continue;
+        source = { ...state, challenge: { ...state.challenge, pale } };
+      }
+      let branch = forceChallenge(source, force);
       const target = branch.target;
       const given = branch.actions;
       branch = play(setHoldRound(branch, true), policy);

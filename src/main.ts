@@ -3714,8 +3714,8 @@ function inspectMeasure(game: GameState, round: number): MeasureChallenge | null
   const kept = recordShowing();
   if (kept?.measure && kept.measure.round === round) return kept.measure;
   if (challenge.upcoming && challenge.upcoming.round === round) return challenge.upcoming;
-  if (!challenge.revealed.includes(round) || challenge.overcome.includes(round) || round < game.round) return null;
-  const key = `${game.seed}:${round}:${game.boardId}:${challenge.schedule.join(',')}:${challenge.combinedFrom}:${challenge.enabled}`;
+  if (!challenge.enabled || !challenge.revealed.includes(round) || challenge.overcome.includes(round) || round < game.round) return null;
+  const key = `${game.seed}:${round}:${game.boardId}:${omensAt(challenge, game.seed, round).join(',')}:${challenge.pale}:${challenge.combinedFrom}:${challenge.enabled}`;
   let measure = session.inspected.get(key);
   if (!measure) {
     measure = challengeFor(game, round);
@@ -3750,7 +3750,10 @@ function challengeOf(game: GameState | null, kept: MeasureRecord | null = null):
   if (!game || !challenge) return NO_CHALLENGE;
   const live = game.phase === 'playing' ? measureOf(game) : kept?.measure ?? null;
   const coming = game.phase === 'shop' ? game.round + 1 : game.round;
-  const laterRound = challenge.revealed.filter((round) => round > coming && !challenge.overcome.includes(round)).sort((a, b) => a - b)[0];
+  const later = challenge.revealed
+    .filter((round) => round > coming && !challenge.overcome.includes(round))
+    .map((round) => ({ round, omens: omensAt(challenge, game.seed, round), tier: tierAt(round) ?? 'final' as const }))
+    .find(({ omens }) => omens.length > 0) ?? null;
   const inspect = session.inspect != null ? inspectMeasure(game, session.inspect) : null;
   const omens = live?.omens ?? [];
   const met = omens.length ? metOmens() : null;
@@ -3758,7 +3761,7 @@ function challengeOf(game: GameState | null, kept: MeasureRecord | null = null):
     measure: live,
     closed: live ? [...closedNow(kept ? { ...game, board: kept.board } : game)] : [],
     upcoming: game.phase === 'shop' ? challenge.upcoming : null,
-    later: laterRound != null ? { round: laterRound, omens: omensAt(challenge, game.seed, laterRound), tier: tierAt(laterRound) ?? 'final' } : null,
+    later,
     sockets: socketsOf(game),
     inspect,
     intro: introShowing(),
@@ -3830,7 +3833,7 @@ function challengeDump(game: GameState | null): string {
   };
   const lines = [
     `challenges ${c.enabled ? 'on' : 'off'} · two Omens from ${c.combinedFrom ?? 'never'}`,
-    `schedule ${names(c.schedule)} · pale ${c.pale}`,
+    `schedule ${c.schedule.map((id) => id ? OMEN_DEFS[id].name : 'pending').join(' · ')} · pale ${c.pale}`,
     `revealed ${c.revealed.join(',') || '-'} · overcome ${c.overcome.join(',') || '-'} · reward $${c.lastReward} · extra relics ${c.extraRelics}`,
     ...describe(game.phase === 'playing' ? c.measure : null, 'now'),
     ...(game.phase === 'shop' ? describe(c.upcoming, 'next') : []),
@@ -3845,7 +3848,7 @@ function debugChallenge(command: DebugChallenge) {
   const game = session.game;
   if (command.kind === 'simulate') {
     const base = game?.seed ?? 1;
-    session.simulated = ['schedules from this seed:', ...Array.from({ length: command.count }, (_, i) => {
+    session.simulated = ['unweighted schedules from this seed:', ...Array.from({ length: command.count }, (_, i) => {
       const drawn = drawSchedule((base + i) >>> 0);
       return `  ${(base + i) >>> 0}: ${drawn.schedule.map((id) => OMEN_DEFS[id].name).join(' · ')} (pale ${drawn.pale})`;
     })].join('\n');

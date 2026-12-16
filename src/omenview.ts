@@ -492,7 +492,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   } else {
     summary = '<span class="notice-head"><b>An ordinary Measure</b><i>No Omens or Afflictions</i></span>';
   }
-  const after = later && later.round !== upcoming.round
+  const after = later?.omens.length && later.round !== upcoming.round
     ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
     : '';
   const target = options.target
