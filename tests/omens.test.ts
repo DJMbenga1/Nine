@@ -24,7 +24,7 @@ import {
   ruleContext,
   ruleKey,
 } from '../src/omens';
-import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip } from '../src/omenview';
+import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip, tableMeasure } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
 const CLEAN = /NaN|undefined|Infinity|null/;
@@ -296,6 +296,23 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const after = ruleContext(plain, ['hourglass'], [[], []], emptyFormationLevels(1), 'astrolabe');
     expect(ruleKey(before)).not.toBe(ruleKey(after));
   });
+});
+
+it('holds the same Omen on the table throughout a loss and clears it in the Workshop', () => {
+  const omen: MeasureChallenge = { ...clearMeasure(9), kind: 'omen', omens: ['black-sun'] };
+  expect(tableMeasure('playing', omen, null)).toBe(omen);
+  expect(tableMeasure('defeat', omen, null)).toBe(omen);
+  expect(tableMeasure('shop', omen, null)).toBeNull();
+  expect(tableMeasure('shop', null, omen)).toBe(omen);
+});
+
+it('reuses marks when moving elsewhere but redraws occupied fractures and unstable points', () => {
+  const measure: MeasureChallenge = { ...clearMeasure(3), kind: 'omen', fracture: [1], unstable: [2], steps: 3 };
+  const stone: Stone = { id: 'a', type: 'ordinary', color: 'red', baseValue: 10 };
+  const key = layerKey(measure, [null, null, null]);
+  expect(layerKey(measure, [stone, null, null])).toBe(key);
+  expect(layerKey(measure, [null, stone, null])).not.toBe(key);
+  expect(layerKey(measure, [null, null, stone])).not.toBe(key);
 });
 
 it('redraws when an Affliction moves or changes kind within a Measure', () => {

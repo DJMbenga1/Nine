@@ -9,7 +9,7 @@ import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
 import { alternationColor, hasColorMarks } from './game/color';
-import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, SealKind, Stone } from './game/types';
+import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, Phase, SealKind, Stone } from './game/types';
 import { OMEN_DEFS, TIER_NAMES, alternationWords, colorRule, omenNames, omenRule, type RuleContext } from './omens';
 
 export { alternationWords, colorRule };
@@ -30,8 +30,14 @@ export interface OmenSocket {
   now: boolean;
 }
 
+/** On a loss the final move plays out before the record covers the table.
+ * In the Workshop only an open record still shows the previous Measure. */
+export function tableMeasure(phase: Phase, current: MeasureChallenge | null, recorded: MeasureChallenge | null) {
+  return phase === 'playing' || phase === 'defeat' ? current : recorded;
+}
+
 export interface ChallengeModel {
-  /** The Measure in play. Null in the Workshop and on the records. */
+  /** The Measure on the visible board, including the last action and its record. */
   measure: MeasureChallenge | null;
   /** Points that cannot be occupied right now. */
   closed: number[];
@@ -153,7 +159,9 @@ export function layerKey(measure: MeasureChallenge | null, board: readonly (Ston
     (measure.locked ?? []).map((point) => `${point.pos}${point.color}`).join('.'),
     (measure.discord ?? []).map(([a, b]) => `${a}-${b}`).join('.'),
     (measure.alternating ?? []).join('.'),
-    board.map((stone) => (stone ? 1 : 0)).join(''),
+    // Only fracture and instability marks change when a stone moves over them.
+    measure.fracture.map(pos => board[pos] ? 1 : 0).join(''),
+    measure.unstable.map(pos => board[pos] ? 1 : 0).join(''),
   ].join('|');
 }
 

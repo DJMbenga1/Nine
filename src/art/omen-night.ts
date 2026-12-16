@@ -4,8 +4,8 @@ import { rand } from './rough';
 import { omenGlyph } from './omens';
 import type { OmenId } from '../game/types';
 
-const CUT = '#a78e68';
-const DIM_CUT = '#76654f';
+const CUT = 'var(--omen-cut, #a78e68)';
+const DIM_CUT = 'var(--omen-dim-cut, #76654f)';
 
 type Torchlight = 'amber' | 'moon' | 'ember' | 'verdigris' | 'ash';
 
@@ -80,7 +80,7 @@ function torch(): string {
   const bowl = [pt(-30, -1), pt(31, -1), pt(19, 22), pt(8, 30), pt(-9, 30), pt(-20, 21)];
   const hatch = fill(inPoly(bowl), [-31, -2, 63, 34], 55, 3, { r: rand(419), wobble: .42 });
   return `<g transform="translate(80 408)">
-    ${dots(stipple(0, -62, 101, 143, 260, rand(85)), 1.35, PIGMENT.ochre, ' opacity=".72"')}
+    ${dots(stipple(0, -62, 101, 143, 260, rand(85)), 1.35, `var(--omen-cut, ${PIGMENT.ochre})`, ' opacity=".72"')}
     ${lines('M-47-31Q-61-79-25-116M44-25Q61-77 27-121M-50-16Q-67-49-58-74M49-19Q65-54 55-83', 1, DIM_CUT)}
     ${lines('M0-129V-155M-4-139L0-149L4-139L0-132ZM-29-122L-39-142M29-122L39-142M-48-103L-65-119M48-103L65-119M-56-82L-69-88M56-82L69-88', 1.4, CUT)}
     <path d="M0 38L25 78L0 117L-25 78Z" fill="${PRINT}" stroke="${CUT}" stroke-width="1.6"/>

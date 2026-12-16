@@ -1,6 +1,5 @@
 @supports (--engraved: 1) {
-  /* Reverse the printed plate only. Live lettering uses light ink, so stones,
-     notices and effects can keep their own pigments without a second inversion. */
+  /* Live lettering uses light ink. Stones and notices keep their own pigments. */
   :root.edition-engraved .table[data-omen] .instrument {
     --leaf: #131315;
     --mark: #1b1a1b;
@@ -16,8 +15,28 @@
     background: var(--leaf);
   }
   :root.edition-engraved .table[data-omen] .table-leaf {
-    filter: var(--reverse-plate);
-    box-shadow: 0 0 0 1px #555, 0 0 0 4px #eee, 0 0 0 5px #888;
+    box-shadow: 0 0 0 1px #aaa, 0 0 0 4px #111, 0 0 0 5px #777;
+  }
+  /* Print the static plate in night inks directly. Filtering the full SVG
+     otherwise needs a board-sized intermediate surface behind moving stones. */
+  :root.edition-engraved .table[data-omen] .table-plate {
+    color: var(--print);
+    & [fill="#efe5ca"] { fill: var(--leaf); }
+    & [fill="#e9ddbf"] { fill: var(--mark); }
+    & [fill="#1d1610"] { fill: var(--print); }
+    & [stroke="#1d1610"] { stroke: var(--print); }
+    & [stroke="#a9824f"] { stroke: #6d6d6d; }
+    & [stroke="#b9a274"] { stroke: #505050; }
+    & [stroke="#f8f1de"] { stroke: #030303; }
+    & [fill="#c4492d"] { fill: #999; }
+    & [stroke="#c4492d"], & [stroke="#3f6c9b"] { stroke: #999; }
+  }
+  /* The scene follows the paper in document order. Paint the light there
+     instead of compositing an overlay over moving stones and counters. */
+  :root.edition-engraved .table[data-omen] .omen-scene {
+    z-index: auto;
+    --omen-cut: #dbdbdb;
+    --omen-dim-cut: #9c9c9c;
   }
   :root.edition-engraved .table[data-omen] :is(.fitting svg, .bag-key svg, .heart, .flank-keys .key, #discard) {
     filter: var(--reverse-plate);
@@ -36,12 +55,17 @@
     background: radial-gradient(ellipse at center, transparent 32%, #06060880 94%);
   }
   :root.edition-engraved .table[data-omen] .omen-margin::before {
-    background: radial-gradient(ellipse 90% 60% at 20% 50%,
-      rgb(var(--omen-fire-rgb, 255 194 116) / .4),
-      rgb(var(--omen-fire-rgb, 255 194 116) / .19) 30%, transparent 80%);
+    /* End the pool at the near edge of the play area. Apply its strength
+       in the stops so the two margins don't need their own opacity layers. */
+    width: 420%;
+    left: -75%;
+    opacity: 1;
+    background: radial-gradient(ellipse 84% 60% at 30% 50%,
+      rgb(var(--omen-fire-rgb, 255 194 116) / calc(.36 * var(--omen-light-strength, 1))),
+      rgb(var(--omen-fire-rgb, 255 194 116) / calc(.17 * var(--omen-light-strength, 1))) 36%, transparent 80%);
   }
-  :root.edition-engraved .table[data-omen] :is(.omen-margin > svg, .omen-foot) {
-    filter: grayscale(1) brightness(1.5);
+  :root.edition-engraved .omen-impression :is(.o-line, .o-faint, .o-dark, .o-hatch) {
+    stroke: var(--print);
   }
   :root.edition-engraved .table[data-omen] .omen-fire path {
     stroke: white;

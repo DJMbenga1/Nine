@@ -7,7 +7,7 @@ import { rand, type Pt } from '../../src/art/rough';
 import { lines, n2, poly, pt, rowsBetween, smooth, solid, toneLines, toneRows } from '../../src/art/ink';
 import { book, sub } from '../../src/art/motifs';
 import { FONT, LEAF, MARK, PIGMENT, PLATE_EDGE, PRINT, foxing, hatchShadow, ruled, seeded, txt } from '../../src/art/engraved/kit';
-import { egBook, egCabinet, egCrocodile, egCrystals, egJar, egKeeper, egLamp, egShelf, egSkull } from '../../src/art/engraved/plates/workshop';
+import { egBook, egCabinet, egCrocodile, egCrystals, egJar, egKeeper, egLamp, egShelf, egSkull, egWorkshopWindow } from '../../src/art/engraved/plates/workshop';
 import { EG_K, EG_STUDY_STONES, egStudyScene } from '../../src/art/engraved/plates/study';
 import { binding, coin, vine } from '../../src/art/engraved/plates/study-cuts';
 import cue from './workshop.json';
@@ -25,32 +25,6 @@ const cut = (d: string, w = .5, color = PRINT) => lines(d, w, color);
 const shape = (d: string, color = MARK, w = .7) => solid(d, color, ` stroke="${PRINT}" stroke-width="${w}" stroke-linejoin="round"`);
 const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('');
 const mirror = (side: string) => side + `<g transform="translate(480 0) scale(-1 1)">${side}</g>`;
-
-// Backlight from the high window falls across the shelves. Its tall panes
-// leave a quiet space behind the two ears and the feather.
-function windowLight() {
-  const r = seeded('leaded-window');
-  const sky = 'M114 205V108A126 99 0 0 1 366 108V205Z';
-  const frame = 'M111 205V108A129 102 0 0 1 369 108V205';
-  let town = '';
-  for (let x = 105; x < 366;) {
-    const w = Math.round(14 + r() * 15);
-    const y = Math.round(156 + r() * 24);
-    town += shape(`M${x} 202V${y}l${w / 2} -13l${w / 2} 13V202Z`, MARK)
-      + cut(`M${x} ${y}h${w}m-5 -4v-10h3v12`, .65)
-      + repeat(3, i => cut(`M${x + 4 + (w - 8) * i / 2} ${y + 4}v4`, 1.6));
-    x += w;
-  }
-  return shape(frame + 'Z', PRINT) + shape(sky, LEAF)
-    + `<clipPath id="arch"><path d="${sky}"/></clipPath><g clip-path="url(#arch)">`
-    + toneLines([113, 8, 254, 195], 0, 1.65, (x, y) => .55 * smooth(55, 158, Math.hypot(x - 240, y - 92)), { r, max: .76 })
-    + cut('M121 124q8 -2 19 -2t28 -1M303 118q11 0 23 -1t29 -1M320 113h24M126 128h17', .48, gold)
-    + town
-    + mirror(cut('M143 32V204M180 14V203M112 101H240M112 145H180M240 100L132 23M240 100L184 0', 2.2)
-      + cut('M113 97H240M146 35V204M183 12V200M240 96L136 20', .48)
-      + cut('M113 65L143 90L180 65L216 90M114 65L143 40L180 65L215 40', .47))
-    + '</g>' + cut(frame, 2.5) + cut('M107 197V108A133 106 0 0 1 373 108V197', .85);
-}
 
 // Above the arch hangs the Workshop's specimen, still marked N.F.S.
 // The beam and its braces carry the lamp chains down into the original view.
@@ -105,7 +79,7 @@ function room() {
   out += books([[0, 6, 30], [6.5, 6, 26], [13, 5, 31]], 440, S2, 3);
   out += toneLines([12, 15, 456, 181], 50, 1.45, (x, y) =>
     .85 * smooth(144, 239, Math.abs(x - 240)) + .38 * smooth(48, 12, y), { r, max: 1.1 });
-  out += windowLight();
+  out += egWorkshopWindow();
   out += mirror(place(egLamp(pt(0, 0), sub(r), -70), 0, 0, 126, 89, 1.65));
   out += place(vine(), 351, 121, 45, S2, .91);
   out += place(egCabinet(sub(r)), 86, 70, 52, 195, 1.32) + place(egSkull(sub(r)), 98, 132, 417, 195, 1.85);

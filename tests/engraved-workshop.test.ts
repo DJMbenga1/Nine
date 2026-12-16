@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TRACKS } from '../src/music';
 import { dealGap, dealPrint, gildedDoors } from '../src/art/engraved/deal';
 import { rarityBookmark, shelfBookmark } from '../src/art/engraved/finishes';
-import { egKeeper } from '../src/art/engraved/plates/workshop';
+import { egKeeper, egWorkshopPlate, egWorkshopWindow } from '../src/art/engraved/plates/workshop';
 import { relicObject } from '../src/art/relics';
 import { stoneSvg } from '../src/art/stones';
 import { RELIC_DEFS } from '../src/game/relics';
@@ -63,6 +63,17 @@ describe('the engraved Workshop', () => {
       expect(dealPrint(rank)).not.toMatch(/<circle|deal-rays|deal-sparks|NaN|undefined/);
     }
     expect(dealPrint('rare')).not.toBe(dealPrint('legendary'));
+  });
+
+  it('keeps the leaded window clipped to its own arch in each Workshop view', () => {
+    const ids = [egWorkshopPlate(), egWorkshopWindow(), egWorkshopWindow()].map(art => {
+      const id = art.match(/<clipPath id="([^"]*arch)"/)?.[1];
+      expect(id).toBeTruthy();
+      expect(art).toContain(`clip-path="url(#${id})"`);
+      expect(art).not.toMatch(/undefined|NaN|§/);
+      return id;
+    });
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('draws the engraved portrait and its hand coloring', () => {

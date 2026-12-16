@@ -63,7 +63,7 @@ import { breakthroughArt } from './art/engraved/breakthrough';
 import { dealPrint, dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
-import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
+import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plates/workshop';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -3522,7 +3522,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (stage) stage.innerHTML = stageBack(next.workshop);
       wearStamp = '';
       denKey = '';
-      if (next.workshop === 'lab') wireLab(den, hooks.toy, hooks.fiddle);
+      if (next.workshop === 'lab') {
+        if (ENGRAVED && !den.querySelector('.den-leaf')) stage?.insertAdjacentHTML('beforebegin', workshopLeaf());
+        wireLab(den, hooks.toy, hooks.fiddle);
+      }
     }
     if (stageDen !== den) {
       stageFit?.disconnect();
@@ -6489,7 +6492,7 @@ export function detailFor(model: Model, pick: WarePick | null): string {
 
 /** The room behind him: his laboratory, or another room earned (themes.ts). */
 function denRoom(theme: WorkshopTheme): string {
-  return theme === 'lab' ? denScene() : workshopRoom(theme);
+  return theme === 'lab' ? denScene(5, ENGRAVED ? egWorkshopWindow() : '') : workshopRoom(theme);
 }
 
 /**
@@ -6517,11 +6520,15 @@ function fitStage(den: HTMLElement): void {
   den.style.setProperty('--zy', `${((h - STAGE_H * k) / 2).toFixed(1)}px`);
 }
 
+function workshopLeaf(): string {
+  return `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>`;
+}
+
 function denMarkup(theme: WorkshopTheme): string {
   return `<section class="den${theme === 'lab' ? '' : ' staged'} offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
     <div class="den-room" id="den-room">${denRoom(theme)}</div>
     <div class="den-stage" id="den-stage">
-      ${ENGRAVED && theme === 'lab' ? `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>` : ''}
+      ${ENGRAVED && theme === 'lab' ? workshopLeaf() : ''}
       <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
       <div class="trader" id="trader">${ENGRAVED ? egKeeper() : trader()}</div>
       <p class="speech" id="speech" hidden></p>

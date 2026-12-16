@@ -312,7 +312,7 @@
       --windup: 670ms;
     }
     /* The light follows the actual plate even on the rotating or stepped shelves.
-       Only opacity changes on the shadow layer. It cannot intercept a purchase. */
+       Keep its bounds local to the mount even while the whole card scales. */
     :root.edition-engraved .ware.dealing:is([data-rarity="rare"],[data-rarity="legendary"]) {
       z-index: 4;
     }
@@ -323,12 +323,12 @@
       border-radius: inherit;
       opacity: 0;
       background: #ddf4ff;
-      box-shadow: 0 0 26px 6px #44a6f39c, 0 0 50px 140vmax #10193640;
+      box-shadow: 0 0 24px 5px #44a6f39c;
       animation: eg-blue-light 980ms var(--deal-delay) ease-in-out;
     }
     :root.edition-engraved .ware.dealing[data-rarity="legendary"] .deal-light {
       background: #ffe7a0;
-      box-shadow: 0 0 38px 8px #ffbb3bbe, 0 0 80px 140vmax #190e248a;
+      box-shadow: 0 0 30px 7px #ffbb3bbe;
       animation: eg-gold-light 2020ms var(--deal-delay) ease-in-out;
     }
     :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-mount {
@@ -449,9 +449,9 @@
       100% { transform: none; }
     }
     @keyframes eg-deal-ink {
-      0% { clip-path: polygon(0 110%, 25% 113%, 48% 104%, 77% 112%, 100% 100%, 100% 110%, 0 110%); }
-      34% { clip-path: polygon(0 19%, 26% 24%, 44% 13%, 76% 27%, 100% 38%, 100% 110%, 0 110%); filter: saturate(1.5); }
-      57%, 100% { clip-path: polygon(0 -10%, 25% -10%, 48% -10%, 77% -10%, 100% -10%, 100% 110%, 0 110%); }
+      0% { opacity: 0; transform: translateY(9%) scale(.94); }
+      34% { opacity: 1; transform: translateY(-2%) scale(1.04); }
+      57%, 100% { transform: none; }
     }
     @keyframes eg-ribbon {
       0% { transform: translateY(-22%) rotate(13deg); opacity: 0; }
@@ -474,8 +474,8 @@
       100% { transform: rotateY(var(--open)); }
     }
     @keyframes eg-lift {
-      0%, 11% { transform: translateY(6%) scale(.9); filter: brightness(.65); animation-timing-function: cubic-bezier(.15,.62,.24,1); }
-      24% { transform: translateY(-2.4%) scale(1.14); filter: brightness(1.24) saturate(1.4); }
+      0%, 11% { transform: translateY(6%) scale(.9); opacity: .65; animation-timing-function: cubic-bezier(.15,.62,.24,1); }
+      24% { transform: translateY(-2.4%) scale(1.14); opacity: 1; }
       47% { transform: translateY(-2.1%) scale(1.06); }
       84%, 100% { transform: none; }
     }

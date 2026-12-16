@@ -2,12 +2,12 @@ import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, SWELL, TAPER, curve, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines, unique } from '../../ink';
 import { book, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, marginNote, plateLeaf, seeded, txt } from '../kit';
+import { binding, vine } from './study-cuts';
 import { ruled } from './proto';
 
 /**
- * The workshop, as the prototype's plate III (concepts/plate-world.ts, workshop()), drawn by the same
- * code from the same seed, so the screen is the picture. The plate is 480 × 300, fitted to the window
- * as the study's and the table's are.
+ * Plate III keeps the prototype's 480 × 300 layout. The room and the prelude share
+ * the same leaded window, skyline, shelves, lamps and hanging specimen.
  *
  * The leaf keeps his room: the shelves and what is on them, the crocodile under the ceiling, the two
  * lamps, the frame round it all. Everything on his side of the counter that changes (the tabs, the next
@@ -155,6 +155,35 @@ export function egCrocodile(r: Rand, top: number = SHOP_PANEL.y): string {
   return out;
 }
 
+// Backlight from the high window falls across the shelves. Its tall panes
+// leave a quiet space behind the two ears and the feather.
+export function egWorkshopWindow(horizon = 156): string {
+  const cut = (d: string, w: number, color = PRINT) => lines(d, w, color);
+  const shape = (d: string, color: string) => solid(d, color, ` stroke="${PRINT}" stroke-width="0.7" stroke-linejoin="round"`);
+  const mirror = (side: string) => side + `<g transform="translate(480 0) scale(-1 1)">${side}</g>`;
+  const r = seeded('leaded-window');
+  const sky = 'M114 205V108A126 99 0 0 1 366 108V205Z';
+  const frame = 'M111 205V108A129 102 0 0 1 369 108V205';
+  let town = '';
+  for (let x = 105; x < 366;) {
+    const w = Math.round(14 + r() * 15);
+    const y = Math.round(horizon + r() * 24);
+    town += shape(`M${x} 202V${y}l${w / 2} -13l${w / 2} 13V202Z`, MARK)
+      + cut(`M${x} ${y}h${w}m-5 -4v-10h3v12`, .65)
+      + [0, 1, 2].map(i => cut(`M${x + 4 + (w - 8) * i / 2} ${y + 4}v4`, 1.6)).join('');
+    x += w;
+  }
+  return unique(shape(frame + 'Z', PRINT) + shape(sky, LEAF)
+    + `<clipPath id="§arch"><path d="${sky}"/></clipPath><g clip-path="url(#§arch)">`
+    + toneLines([113, 8, 254, 195], 0, 1.65, (x, y) => .55 * smooth(55, 158, Math.hypot(x - 240, y - 92)), { r, max: .76 })
+    + cut('M121 124q8 -2 19 -2t28 -1M303 118q11 0 23 -1t29 -1M320 113h24M126 128h17', .48, '#d0a451')
+    + town
+    + mirror(cut('M143 32V204M180 14V203M112 101H240M112 145H180M240 100L132 23M240 100L184 0', 2.2)
+      + cut('M113 97H240M146 35V204M183 12V200M240 96L136 20', .48)
+      + cut('M113 65L143 90L180 65L216 90M114 65L143 40L180 65L215 40', .47))
+    + '</g>' + cut(frame, 2.5) + cut('M107 197V108A133 106 0 0 1 373 108V197', .85));
+}
+
 let drawn: Drawn | null = null;
 
 /** The prototype's plate III, drawn once: the leaf, and his parts set aside for the figure. */
@@ -166,35 +195,45 @@ function draw(): Drawn {
   const SPB = SP.y + SP.h;
   let pic = '';
 
-  // ── The shop: a dim room of shelves, a crocodile under the ceiling, two lamps.
-  const lamps = [pt(36, 166), pt(160, 166)];
-  const dim = (x: number, y: number) => Math.min(...lamps.map((l) => Math.hypot(x - l.x, (y - l.y) * 1.1)));
-  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 2.65, (x, y) => .68 * smooth(26, 94, dim(x, y)), { r: sub(r), max: .78, wave: .22 });
-  // Cross the deep shelf shadows only. Leave uncut paper around each lamp.
-  for (const y of [74, 136, 194]) {
-    pic += toneLines([SP.x, y, SP.w, 10], 38, 2.6, (x, v) =>
-      .65 * smooth(18, 58, dim(x, v)) * smooth(y + 10, y, v), { r: seeded('shelf-shade', y), max: .76 });
+  // The narrow plate looks straight down the aisle of the prelude. Keep
+  // the new details on a separate seed so they never change his portrait.
+  const detail = seeded('workshop-joinery');
+  const recess = (x: number) => smooth(42, 88, Math.abs(x - 98));
+  pic += toneLines([14, 17, 168, 263], 90, 1.48, x => .36 + .5 * recess(x), { r: sub(r), max: .94 });
+  pic += toneLines([14, 17, 168, 263], 50, 1.49, (x, y) =>
+    .58 * recess(x) + .55 * smooth(58, 18, y), { r: detail, max: .95 });
+  const shelves = [86, 140, 195];
+  for (const y of shelves) {
+    pic += egShelf(SP.x, SP.w, y, r)
+      + toneLines([14, y + 4, 168, 12], 41, 1.18, (_, v) => smooth(y + 16, y + 4, v), { r: detail, max: .82 })
+      + solid(`M17 ${y + 4}h15q-10 3 -12 14h-3Z M179 ${y + 4}h-15q10 3 12 14h3Z`, PRINT);
   }
-  const shelfYs = [70, 132, 190];
-  for (const sy of shelfYs) pic += egShelf(SP.x, SP.w, sy, r);
-  // On the top shelf: books, a jar with an S in it, crystals, a cabinet with an eye.
-  const S1 = 70;
-  for (const [x, w, h, lean] of [[18, 6, 30, 0], [24.5, 5, 26, 0], [30, 7, 32, 0], [116, 6, 28, 0], [122.5, 5, 24, 0], [128, 6.5, 31, 0], [135, 5, 22, -5]] as [number, number, number, number][]) {
-    pic += egBook(x, S1, w, h, r, 2, lean);
-  }
-  pic += egJar(42, S1, 16, 24, `<path d="M52 ${S1 - 18}q-5 0 -5 3.4q0 3 4.4 3.6q4.4 0.8 4 3.8q-0.4 3.4 -5.4 3" fill="none" stroke="${PRINT}" stroke-width="1.6"/>`, r);
-  pic += egCrystals();
-  pic += egCabinet(r);
-  // The second shelf: a skull, books, bottles, a lamp each side.
-  const S2 = 132;
-  pic += egSkull(r);
-  for (const [x, w, h] of [[66, 7, 30], [73.5, 5, 26], [112, 6, 32], [118.5, 7, 28]] as [number, number, number][]) pic += egBook(x, S2, w, h, r, 3);
-  pic += egJar(130, S2, 12, 18, `<circle cx="136" cy="${S2 - 7}" r="3" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`, r);
-  pic += `<g transform="rotate(-6 92 140)">${ruled(84, 135, 14, 12, { fill: LEAF, width: 0.4 })}${lines('M86 139h10M86 141.6h10M86 144.2h6', 0.3, PRINT)}<circle cx="91" cy="136.6" r="0.9" fill="${PRINT}"/></g>`;
-  for (const l of lamps) pic += egLamp(l, r);
 
-  // ── The crocodile, stuffed, slung from the ceiling, in verdigris.
-  pic += egCrocodile(r);
+  // Above the arch, a run of bindings, his specimens and the little eye cabinet.
+  pic += '<g transform="translate(0 16)">';
+  for (const [x, w, h, lean] of [[18, 6, 30, 0], [24.5, 5, 26, 0], [30, 7, 32, 0], [116, 6, 28, 0], [122.5, 5, 24, 0], [128, 6.5, 31, 0], [135, 5, 22, -5]]) {
+    pic += egBook(x, 70, w, h, r, 2, lean);
+  }
+  pic += egJar(42, 70, 16, 24, lines('M52 52q-5 0 -5 3.4q0 3 4.4 3.6q4.4 .8 4 3.8q-.4 3.4 -5.4 3', 1.6, PRINT), r)
+    + egCrystals() + egCabinet(r) + '</g>';
+  pic += solid('M145 86V69H172V75H175V86Z', MARK);
+  pic += book(146, 86, 29, 6, detail) + book(148, 80, 24, 5, detail) + book(145, 75, 27, 6, detail);
+  pic += egShelf(14, 168, 18, detail)
+    + solid('M14 22H37L14 42Z M182 22H159L182 42Z', PRINT)
+    + lines('M14 38L33 22M182 38L163 22', .65, MARK);
+
+  // The arch masks the middle of the shelves. The sill catches the light
+  // behind his shoulders, clear of the two lamps and the note he pins up.
+  pic += '<g transform="translate(-2.8 92) scale(.42 .71)">' + egWorkshopWindow(133) + '</g>';
+  pic += egShelf(14, 168, 235, detail);
+  pic += '<g transform="translate(69 8)">' + egSkull(r) + '</g>';
+  for (const [x, w, h] of [[16, 7, 30], [23.5, 5, 26], [29, 6, 32], [35.5, 7, 28]]) pic += egBook(x, 195, w, h, r, 3);
+  pic += egJar(163, 195, 12, 18, `<circle cx="169" cy="188" r="3" fill="none" stroke="${PRINT}" stroke-width=".6"/>`, r);
+  pic += '<g transform="translate(0 131)">' + binding(16, 7, 30, 0, 0) + binding(29, 6, 32, 0, 1) + '</g>';
+  pic += '<g transform="translate(30 140) scale(.64) translate(-351 -121)">' + vine() + '</g>';
+  for (const x of [27, 165]) pic += egBook(x, 235, 7, 29, detail, 3) + egBook(x + 7.5, 235, 6, 25, detail, 2, 3);
+  pic += egLamp(pt(48, 161), r, 90) + egLamp(pt(148, 161), r, 90);
+  pic += egCrocodile(r, 22);
 
   // ── The Shopkeeper: drawn here in the prototype's order, each part set aside for the figure.
   const k: Keeper = { body: '', chain: '', ears: '', head: '', eyeL: '', pupilL: '', eyeR: '', pupilR: '', monocle: '', monocleCord: '', browL: '', browR: '', nose: '', grin: '', hat: '', hand: '' };

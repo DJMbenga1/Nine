@@ -113,7 +113,7 @@ import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, F
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
 import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
-import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
+import { NO_CHALLENGE, tableMeasure, type ChallengeModel, type OmenSocket } from './omenview';
 import { rosettaDoubles, ruleContext } from './omens';
 import { showProgressNote, startingActions, strainOf, type Tier } from './strain';
 import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
@@ -3873,7 +3873,7 @@ function socketsOf(game: GameState): OmenSocket[] {
 function challengeOf(game: GameState | null, kept: MeasureRecord | null = null): ChallengeModel {
   const challenge = game?.challenge;
   if (!game || !challenge) return NO_CHALLENGE;
-  const live = game.phase === 'playing' ? measureOf(game) : kept?.measure ?? null;
+  const live = tableMeasure(game.phase, measureOf(game), kept?.measure ?? null);
   const coming = game.phase === 'shop' ? game.round + 1 : game.round;
   const later = challenge.revealed
     .filter((round) => round > coming && !challenge.overcome.includes(round))
