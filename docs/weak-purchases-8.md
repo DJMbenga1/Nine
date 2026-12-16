@@ -1,6 +1,12 @@
 # Ninefold · Weak purchases after Playtest 8
 
-**Decision requested.** Start with impossible offers and wasted purchases. Then test Yardstick, Three Pockets and the three Waxes. Run the cash and growth experiments separately. All proposed rules below are unimplemented.
+**Implementation update.** The comparisons below record the original Playtest 8 audit. They predate these changes and are retained as a baseline.
+
+- Yardstick now pays +15 plus +5 per direct formation at II or higher. Three Pockets pays +65 with all three colors. Each Wax pays +35 per qualifying stone, Mortar +20 per occupied neighbor and Sundial +25 per engraved point on the first scoring action.
+- Scavenger grows by +5 per discard and Vault by +8 per full $15 at completion.
+- Infusion grants +7 base per score, Crucible +8 per extra activation and Convergence +50 points per other standing mill through the point.
+- Amber has a +4 minimum. Topaz pays $2 per incoming award. Sovereign scores ×4 on a Double. Opal adds +10 plus +20 per distinct partner inscription. Unstable spares partners on its newly scored lines.
+- Ascetic excludes The Spindle. The Workshop warns about single-line placements and lists Lens candidates. Contrast remembers the previous scoring color in the point tooltip.
 
 ## 1 · Where a purchase can do nothing
 

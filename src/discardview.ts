@@ -95,7 +95,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     lines.push({ text: `${RELIC_DEFS['the-pawnbroker'].name} has paid $${DISCARD_VALUES.pawnCap} this Measure`, tone: 'ash', relic: 'the-pawnbroker' });
   }
 
-  if (held(state, 'scavenger')) lines.push({ text: `${RELIC_DEFS.scavenger.name} +3 permanently per mill`, tone: 'growth', relic: 'scavenger' });
+  if (held(state, 'scavenger')) lines.push({ text: `${RELIC_DEFS.scavenger.name} +5 permanently per mill`, tone: 'growth', relic: 'scavenger' });
   if (held(state, 'glass-house') && state.firstMillScored && !state.memory.shattered) {
     lines.push({ text: `Breaks ${RELIC_DEFS['glass-house'].name}`, tone: 'ash', relic: 'glass-house' });
   }

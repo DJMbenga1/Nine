@@ -77,15 +77,15 @@ describe('scoring', () => {
       [7, red('d')],
     ]);
     expect(scored.double).toBe(true);
-    // Each line: the Sovereign 10 ×3 = 30, plus 10 + 10, plus the level-1 Double Mill 50 = 100.
-    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([100, 100]);
-    expect(scored.points).toBe(200);
+    // Each line: the Sovereign 10 ×4 = 40, plus 10 + 10, plus the level-1 Double Mill 50 = 110.
+    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([110, 110]);
+    expect(scored.points).toBe(220);
     const crownParts = scored.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'shared'));
     expect(crownParts).toHaveLength(2);
-    expect(crownParts.every((part) => part.amount === 30)).toBe(true);
+    expect(crownParts.every((part) => part.amount === 40)).toBe(true);
   });
 
-  it('triples a Sovereign stone that sits in only one of the two mills', () => {
+  it('quadruples a Sovereign stone that sits in only one of the two mills', () => {
     const red = (id: string, type: Stone['type'] = 'ordinary'): Stone =>
       stone({ id, color: 'red', type });
     const scored = line([
@@ -95,10 +95,10 @@ describe('scoring', () => {
       [6, red('c')],
       [7, red('d')],
     ]);
-    // Its own line: 10 + 30 (Sovereign ×3) + 10 + Double 50 = 100; the other: 30 + Double 50 = 80.
-    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(100);
+    // Its own line: 10 + 40 (Sovereign ×4) + 10 + Double 50 = 110; the other: 30 + Double 50 = 80.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(110);
     expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(80);
-    expect(scored.points).toBe(180);
+    expect(scored.points).toBe(190);
   });
 
   it('pays mercury only when that stone moved into the mill', () => {
@@ -224,10 +224,10 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ];
-    // Each line 100 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
+    // Each line 110 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
     expect(stacked.mills.every((mill) => mill.factor === 12)).toBe(true);
-    expect(stacked.points).toBe(2400);
+    expect(stacked.points).toBe(2640);
 
     const first = line(
       [
@@ -430,9 +430,9 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 100 (see the corner above) + The Natal Chart 15 for the one line already scored.
+    // Each line: 110 (see the corner above) + The Natal Chart 15 for the one line already scored.
     expect(both.mills.every((mill) => mill.flats.some((flat) => flat.amount === 15))).toBe(true);
-    expect(both.points).toBe(230);
+    expect(both.points).toBe(250);
 
     const crowded = line(
       [
@@ -445,7 +445,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(crowded.points).toBe(200);
+    expect(crowded.points).toBe(220);
 
     const sparse = line(
       [
@@ -457,8 +457,8 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    // Empty Throne ×3 on each line of 100.
-    expect(sparse.points).toBe(600);
+    // Empty Throne ×3 on each line of 110.
+    expect(sparse.points).toBe(660);
   });
 
   it('matches previews to the action, including a reform', () => {

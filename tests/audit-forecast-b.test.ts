@@ -196,10 +196,10 @@ describe('K228: relic growth from an action is reported, played and written', ()
   it('a discard grows The Scavenger, and its beats carry it', () => {
     const state = table({ relics: ['scavenger'], hand: [s('a'), s('b', 'blue')], bag: [s('c')] });
     const result = ok(discardStone(state, 0));
-    expect(result.relicGrowth).toEqual([{ relic: 'scavenger', amount: 3, total: 3 }]);
+    expect(result.relicGrowth).toEqual([{ relic: 'scavenger', amount: 5, total: 5 }]);
     const beats = reckon(result);
     const growth = beats.find((beat): beat is GrowthBeat => beat.kind === 'growth');
-    expect(growth?.relicGains).toEqual([{ relic: 'scavenger', amount: 3, total: 3 }]);
+    expect(growth?.relicGains).toEqual([{ relic: 'scavenger', amount: 5, total: 5 }]);
     expect(growth?.relics).toEqual(['scavenger']);
     expect(totalOf(beats)).toBe(0n);
   });

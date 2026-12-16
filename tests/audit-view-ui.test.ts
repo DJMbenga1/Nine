@@ -154,6 +154,15 @@ describe("K122: a stone's tip and the Trickster", () => {
     for (const pos of [0, 1, 9]) expect(positionTip(model, pos)).not.toContain('Trickster');
   });
 
+  it('shows the last ordinary scoring color only on Contrast points', () => {
+    const model = tableModel({ contrastColors: ['blue', null, 'red'] });
+    model.engravings[0] = ['chromatic-seal'];
+    model.engravings[1] = ['chromatic-seal'];
+    expect(positionTip(model, 0)).toContain('Last scoring color here: <b>blue</b>');
+    expect(positionTip(model, 1)).toContain('No scoring color yet.');
+    expect(positionTip(model, 2)).not.toContain('Last scoring color');
+  });
+
   it('still offers the swap beside a selected Trickster', () => {
     const model = tableModel({ selectedPos: 0, legal: [1, 3], swaps: [1] });
     expect(positionTip(model, 1)).toContain('Swap with the selected Trickster.');

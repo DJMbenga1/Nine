@@ -478,7 +478,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'scavenger',
     name: 'The Scavenger',
     rarity: 'uncommon',
-    effect: 'Each discard adds +3 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each discard adds +5 points to every later direct mill, for the rest of the Attempt.',
   },
   'ashes-to-ashes': {
     id: 'ashes-to-ashes',
@@ -682,25 +682,25 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'three-pockets',
     name: 'Three Pockets',
     rarity: 'common',
-    effect: 'Each direct mill gains +40 points while your hand has stones of all three ordinary colors.',
+    effect: 'Each direct mill gains +65 points while your hand has stones of all three ordinary colors.',
   },
   'scarlet-seal': {
     id: 'scarlet-seal',
     name: 'Scarlet Wax',
     rarity: 'common',
-    effect: 'A direct red mill gains +20 points for each blue stone left in your hand.',
+    effect: 'A direct red mill gains +35 points for each blue stone left in your hand.',
   },
   'indigo-seal': {
     id: 'indigo-seal',
     name: 'Indigo Wax',
     rarity: 'common',
-    effect: 'A direct blue mill gains +20 points for each green stone left in your hand.',
+    effect: 'A direct blue mill gains +35 points for each green stone left in your hand.',
   },
   'jade-seal': {
     id: 'jade-seal',
     name: 'Jade Wax',
     rarity: 'common',
-    effect: 'A direct green mill gains +20 points for each red stone left in your hand.',
+    effect: 'A direct green mill gains +35 points for each red stone left in your hand.',
   },
   'chalk': {
     id: 'chalk',
@@ -712,7 +712,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'mortar',
     name: 'Mortar',
     rarity: 'common',
-    effect: 'Each direct mill gains +10 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
+    effect: 'Each direct mill gains +20 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
   },
   'low-tide': {
     id: 'low-tide',
@@ -832,7 +832,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'yardstick',
     name: 'Yardstick',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +10 points for each mastery level of your lowest mill formation: Simple Mill, Linked Mill, Restoration, Double Mill, Exchange or Bridge.',
+    effect: 'Each direct mill gains +15 points, plus +5 for each direct formation at mastery II or higher.',
   },
   'bellows': {
     id: 'bellows',
@@ -850,7 +850,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sundial',
     name: 'Sundial',
     rarity: 'uncommon',
-    effect: 'In your first scoring action each Measure, each direct mill gains +20 points for each engraved point on the board.',
+    effect: 'In your first scoring action each Measure, each direct mill gains +25 points for each engraved point on the board.',
   },
   'needle': {
     id: 'needle',
@@ -862,7 +862,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'vault',
     name: 'The Vault',
     rarity: 'uncommon',
-    effect: 'When you complete a Measure, every $15 in your purse adds +5 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'When you complete a Measure, every $15 in your purse adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'gambler': {
     id: 'gambler',

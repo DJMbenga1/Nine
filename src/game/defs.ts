@@ -43,7 +43,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   crown: {
     type: 'crown',
     name: 'Sovereign',
-    ability: 'Triples its own points when its action forms two or more mills.',
+    ability: 'Scores ×4 its own points when its action forms two or more mills.',
     special: true,
   },
   emerald: {
@@ -85,13 +85,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   opal: {
     type: 'opal',
     name: 'Opal',
-    ability: 'Gains +20 points for each different inscription on the other two stones of its mill.',
+    ability: 'Gains +10 points, plus +20 for each different inscription on the other two stones of its mill.',
     special: true,
   },
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each Measure, it gains +2 base value for each action it has stood on its point. The new value counts from its next scoring.',
+    ability: 'The first time it scores each Measure, it gains +2 base value for each action it has stood on its point (minimum +4). The new value counts from its next scoring.',
     special: true,
   },
   jasper: {
@@ -103,7 +103,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   topaz: {
     type: 'topaz',
     name: 'Topaz',
-    ability: 'Earn $1 whenever a mill through this stone receives resonance.',
+    ability: 'Earn $2 whenever a mill through this stone receives resonance.',
     special: true,
   },
   obsidian: {
@@ -122,7 +122,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   unstable: {
     type: 'unstable',
     name: 'Unstable',
-    ability: 'Scores ×5 its own points. After it scores in a direct mill, it shatters: it and every stone on a neighboring point leave the board until the Measure ends.',
+    ability: 'Scores ×5 its own points. After scoring, it shatters itself and adjacent stones until the Measure ends. Partners in its newly scored direct mills are spared.',
     special: true,
     price: 5,
   },
@@ -609,7 +609,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The stone on this point gains +5 base value whenever it scores here.',
+    effect: 'The stone on this point gains +7 base value whenever it scores here.',
     price: 5,
   },
   momentum: {
@@ -657,7 +657,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   convergence: {
     id: 'convergence',
     name: 'Convergence',
-    effect: 'The stone on this point gains +40 points for each other standing mill through this point.',
+    effect: 'The stone on this point gains +50 points for each other standing mill through this point.',
     price: 5,
   },
   reservoir: {
@@ -699,7 +699,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   crucible: {
     id: 'crucible',
     name: 'Crucible',
-    effect: 'The stone on this point gains +5 base value whenever it scores again. The new value counts from its next scoring.',
+    effect: 'The stone on this point gains +8 base value for each extra scoring from an effect such as Echo. Forming another mill does not count.',
     price: 5,
   },
   wormhole: {

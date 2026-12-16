@@ -40,13 +40,13 @@ describe('Bellows and The Furnace answer only an Ember that burns out', () => {
     expect(result.state.relicGrowth?.bellows ?? 0).toBe(0);
   });
 
-  it('Bellows still counts an Ember that scored and burned, even when it is shattered too', () => {
+  it('Bellows still counts an Ember that scored and burned, when Unstable spares it', () => {
     const state = red(lay(run('bellows'), {
       0: stone({ id: 'emb', intrinsic: 'ember', baseValue: 40 }),
       1: stone({ id: 'r1', type: 'unstable' }),
     }), 0);
     const result = placeStone(state, 0, 2);
-    expect(result.score?.shattered).toContain('emb');
+    expect(result.score?.shattered).not.toContain('emb');
     expect(result.score?.burnt).toEqual(['emb']);
     expect(result.state.relicGrowth?.bellows).toBe(12);
   });

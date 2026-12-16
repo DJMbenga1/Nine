@@ -37,12 +37,13 @@ describe('Playtest 8 Workshop', () => {
     expect(restockCost(state.shop, ['shopkeepers-favor'], 'fractured')).toBe(0);
   });
 
-  it('starts Ascetic with extra cash and excludes Crossroads even from bonus relics', () => {
+  it('starts Ascetic with extra cash and excludes Crossroads and The Spindle even from bonus relics', () => {
     const state = createRun(1, { board: 'ascetic', keepsakes: false });
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
     const all = [...shop.relics, ...rollBonus(state, state.rng, 180, shop).bonus];
-    expect(all).toHaveLength(179);
+    expect(all).toHaveLength(178);
+    expect(all.some(o => o.id === 'spindle')).toBe(false);
     expect(all.some(o => o.id === 'crossroads')).toBe(false);
   });
 });

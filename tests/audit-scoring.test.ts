@@ -60,9 +60,9 @@ describe('scoring audit fixes', () => {
     const mastery = Object.fromEntries(DIRECT_FORMATIONS.map((id) => [id, 3]));
     const line = { 0: 'red', 1: 'red', 2: 'red' } as const;
     const yardstick = (omens: OmenId[]) => score(line, { relics: ['yardstick'], mastery }, omens).mills[0].flats.find((flat) => flat.relic === 'yardstick')?.amount;
-    expect(yardstick([])).toBe(30);
-    // The False Geometry plays every formation at level I: the lowest is I.
-    expect(yardstick(['false-geometry'])).toBe(10);
+    expect(yardstick([])).toBe(45);
+    // The False Geometry plays every formation at level I: only the base bonus applies.
+    expect(yardstick(['false-geometry'])).toBe(15);
     expect(yardstick(['great-forgetting'])).toBeUndefined();
     // Stones 30 and nothing more.
     expect(score(line, { relics: ['yardstick'], mastery }, ['great-forgetting']).mills[0].total).toBe(30);

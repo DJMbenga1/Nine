@@ -65,7 +65,7 @@ describe('scoring audit fixes, third group', () => {
     expect(scored.removed).toEqual(['ember']);
     expect(scored.burnt).toEqual(['ember']);
     // Three plays, each an extra activation: three Crucible sparks.
-    expect(scored.aftermath.crucible.find((gain) => gain.stoneId === 'ember')?.amount).toBe(15);
+    expect(scored.aftermath.crucible.find((gain) => gain.stoneId === 'ember')?.amount).toBe(24);
 
     // It burns out as any Ember does: The Rekindling sends it back, and The Furnace shares it with its line.
     expect(returning(ember('ember'), { relics: ['second-life'] }).returned).toEqual(['ember']);

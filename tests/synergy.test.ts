@@ -358,7 +358,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(echoed.mills[0]?.parts).toHaveLength(16);
     expect(echoed.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
     // Five extra activations at point 0 (its Echo and two from each other Eternal), +5 each.
-    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(25);
+    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(40);
     // Echo is not spent for the Measure: a later action that has seen it answer still echoes once.
     const later = play(eternals, { relics: ['the-last-word'], engravings: marks, echo: [true] });
     expect(later.mills[0]?.parts).toHaveLength(16);
@@ -373,10 +373,10 @@ describe('acquired enhancements', () => {
       [1, piece('b', { type: 'opal' })],
       [2, piece('c', { type: 'quartz' })],
     ], { mastery: { simple: 10 } });
-    // Onyx 10 × 3; Quartz 10 + 15 × 10; Opal 10 + 20 for each of the two other inscriptions.
+    // Onyx 10 × 3; Quartz 10 + 15 × 10; Opal 10 + 10 + 20 for each of the two other inscriptions.
     expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
     expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(160);
-    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(50);
+    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(60);
 
     const joined = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
@@ -416,7 +416,7 @@ describe('acquired enhancements', () => {
       [0, piece('a')], [1, piece('b')], [2, piece('c', { type: 'topaz', intrinsic: 'gold', rarity: 'uncommon' })],
       [6, piece('d', { type: 'topaz' })], [7, piece('e')],
     ], { previousCompleted: [3] });
-    expect(scored.money.filter((gain) => gain.source === 'Topaz')).toHaveLength(1);
+    expect(scored.money.filter((gain) => gain.source === 'Topaz')).toMatchObject([{ amount: 2 }]);
     expect(scored.money.filter((gain) => gain.source === 'Gold')).toHaveLength(1);
     const quiet = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c', { type: 'topaz' })],
@@ -446,6 +446,13 @@ describe('acquired enhancements', () => {
 });
 
 describe('engravings and resonance relics', () => {
+  it('adds Convergence to each scoring line at a shared corner', () => {
+    const scored = play([...reds(['a', 'b', 'c']), [6, piece('d')], [7, piece('e')]], {
+      engravings: [['convergence']],
+    });
+    expect(scored.mills.map(m => m.parts.find(p => p.stoneId === 'a')?.amount)).toEqual([60, 60]);
+  });
+
   it('scores the new position engravings from the board that is actually in play', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['anchor', 'keystone'];
@@ -622,7 +629,7 @@ describe('engravings and resonance relics', () => {
     expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
     expect(ember.removed).toEqual(['e']);
     // Five extra activations (two Ember burns, the Echo, and its two burns), +5 each.
-    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(25);
+    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(40);
 
     // Once an action: a stone on the Echo that scores in two lines at once is echoed in the first only.
     const twice = play([
@@ -631,7 +638,7 @@ describe('engravings and resonance relics', () => {
     ], { engravings: marks });
     expect(twice.mills.map((mill) => mill.millId)).toEqual([0, 3]);
     expect(twice.mills.map((mill) => mill.parts.filter((part) => part.notes.includes('Echo')).length)).toEqual([1, 0]);
-    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 5, label: 'Crucible' }]);
+    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 8, label: 'Crucible' }]);
   });
 });
 

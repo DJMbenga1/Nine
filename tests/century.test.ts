@@ -21,6 +21,13 @@ function setup(color: Color, ...relics: RelicId[]) {
   return state;
 }
 
+it('banks Vault growth for each full $15 before Measure rewards', () => {
+  for (const money of [14, 15, 29, 30]) {
+    const cleared = setTarget({ ...run('vault'), money }, 0);
+    expect(cleared.relicGrowth?.vault ?? 0).toBe(8 * Math.floor(money / 15));
+  }
+});
+
 describe('starting relics', () => {
   it('uses the separate seeded 65/30/5 stream and avoids incompatible starts', () => {
     const counts = { uncommon: 0, rare: 0, legendary: 0, common: 0 };
@@ -99,7 +106,7 @@ describe('growing relics and colors', () => {
     const next = discardStone(state, 0).state;
     expect(next.money).toBe(state.money + 3);
     expect(next.interestRemainder).toBe(2);
-    expect(next.relicGrowth).toEqual({ scavenger: 3, 'compound-interest': 5 });
+    expect(next.relicGrowth).toEqual({ scavenger: 5, 'compound-interest': 5 });
   });
 });
 

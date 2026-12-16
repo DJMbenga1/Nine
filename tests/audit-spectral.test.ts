@@ -178,12 +178,12 @@ describe('a ghost or a reflection is no stone beside a point (K195, K196)', () =
   it('Mortar pays for real stones beside the middle point only', () => {
     // Line [0, 1, 2]: its middle point 1 neighbors 0, 2 and 9.
     const base = () => lay({ board: { 0: 'red', 1: 'red', 13: 'blue' }, hand: ['red'], relics: ['mortar'] });
-    expect(flat(only(place(base(), 2)), 'Mortar')).toBe(20);
+    expect(flat(only(place(base(), 2)), 'Mortar')).toBe(40);
     // The Looking Glass on 9 shows the blue on 13.
-    expect(flat(only(place(grantEngraving(base(), 9, 'looking-glass'), 2)), 'Mortar')).toBe(20);
+    expect(flat(only(place(grantEngraving(base(), 9, 'looking-glass'), 2)), 'Mortar')).toBe(40);
     const ghost = haunt(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 9, 10);
-    expect(flat(only(place(ghost, 2)), 'Mortar')).toBe(20);
-    expect(flat(only(place(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 2)), 'Mortar')).toBe(30);
+    expect(flat(only(place(ghost, 2)), 'Mortar')).toBe(40);
+    expect(flat(only(place(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 2)), 'Mortar')).toBe(60);
   });
 });
 

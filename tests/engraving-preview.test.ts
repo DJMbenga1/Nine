@@ -1,3 +1,5 @@
+import { BOARD_IDS, boardOf } from '../src/game/boards';
+import { stone } from './helpers';
 import { expect, it } from 'vitest';
 import { clearMeasure } from '../src/game/challenge';
 import type { MeasureChallenge } from '../src/game/types';
@@ -56,4 +58,30 @@ it('asks for a Wormhole at two points, the second with no engraving, and draws t
     engravings, challenge: { upcoming: null },
   });
   expect(marked).toMatch(/data-pos="1"[^>]*disabled/);
+});
+
+it('warns on single-line points without blocking the cut', () => {
+  const boardId = BOARD_IDS.find(id => boardOf(id).millsAt.some(lines => lines.length === 1))!;
+  const pos = boardOf(boardId).millsAt.findIndex(lines => lines.length === 1);
+  for (const id of ['convergence', 'conductor', 'amplifying-seal'] as const) {
+    const preview = engravingPickMarkup({
+      boardId, picking: { kind: 'engraving', offer: 0, pos },
+      shop: { engravings: [{ id, sold: false }] },
+      engravings: [], challenge: { upcoming: null },
+    });
+    expect(preview).toMatch(/role="status".*no effect here/);
+    expect(preview).not.toMatch(/data-act="confirm-engraving"[^>]*disabled/);
+  }
+});
+
+it('lists the Lens stones at both thresholds', () => {
+  const preview = engravingPickMarkup({
+    boardId: 'classic', picking: { kind: 'engraving', offer: 0, pos: null },
+    shop: { engravings: [{ id: 'lens', sold: false }] },
+    engravings: [], challenge: { upcoming: null },
+    stones: [29, 30, 60].map(baseValue => stone({ id: String(baseValue), baseValue })),
+  });
+  expect(preview).toContain('30 ×2');
+  expect(preview).toContain('60 ×3');
+  expect(preview).not.toContain('29 ×');
 });

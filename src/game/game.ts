@@ -928,7 +928,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     next.challenge = { ...state.challenge, measure: settled.challenge };
     if (closureShifted(measure, settled.challenge, next.board)) next = { ...next, completedMills: standing(next, next.board) };
   }
-  if (relics.includes('scavenger')) next = grow(next, 'scavenger', 3);
+  if (relics.includes('scavenger')) next = grow(next, 'scavenger', 5);
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   const relicGrowth = relicsGrown(state, next);
   if (triggered.length) next = { ...next, affinity: observeDiscard(next.affinity, triggered) };
@@ -2999,7 +2999,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   };
   let banked = bankStones(activeRelics(state).includes('compound-interest')
     ? interestOn(paid, paid.money - state.money) : paid);
-  if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 5 * Math.floor(state.money / 15));
+  if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 8 * Math.floor(state.money / 15));
   if (activeRelics(state).includes('smuggler') && state.round % 3 === 0) banked = gift(banked, 'rare');
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };

@@ -1,3 +1,4 @@
+import { LENS } from './game/scoring';
 import {
   INK,
   boardPlate,
@@ -192,6 +193,7 @@ export interface Model {
   relics: RelicId[];
   millUpgrade: number;
   engravings: EngravingId[][];
+  contrastColors?: (OrdinaryColor | null)[];
   /** The Wormholes cut so far, each the two points it joins. */
   wormholes: [number, number][];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
@@ -4337,8 +4339,10 @@ export function positionTip(model: Model, pos: number): string {
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
   const quiet = engravingNote(measure);
+  const prior = model.contrastColors?.[pos];
+  const contrast = prior ? ` Last scoring color here: <b>${colorName(prior)}</b>.` : ' No scoring color yet.';
   const markBlock = marks.length
-    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
+    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}${id === 'chromatic-seal' ? contrast : ''}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
     : '';
   const geometry = boardOf(model.boardId);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
@@ -6019,7 +6023,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       motionId: `engraving:${item.id}`,
       art: stencilPlate(item.id, offer),
-      rule: def.effect,
+      rule: def.effect + (item.id === 'lens' ? ` Eligible stones: ${lensStones(model.stones).length}.` : ''),
       price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
     };
   }
@@ -6490,9 +6494,14 @@ export function stonePickMarkup(model: Model): string {
   </div>`;
 }
 
+function lensStones(stones: Stone[] = []) {
+  return stones.filter(stone => stone.baseValue >= LENS.low);
+}
+
 export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | 'engravings'> & {
   challenge: Pick<ChallengeModel, 'upcoming'>;
   shop: Pick<Shop, 'engravings'> | null;
+  stones?: Stone[];
 }): string {
   const picking = model.picking?.kind === 'engraving' ? model.picking : null;
   const offer = model.shop?.engravings[picking?.offer ?? -1];
@@ -6505,6 +6514,15 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
   const quiet = engravingNote(upcoming);
   const details = picking.pos == null ? [] : notes[picking.pos];
+  const needsCrossing = ['convergence', 'conductor', 'amplifying-seal'].includes(offer.id);
+  const placementHint = (pos: number) => needsCrossing && geometry.millsAt[pos].length < 2
+    ? `${def.name} needs two mill lines to meet. It will have no effect here.` : '';
+  const caution = picking.pos == null ? '' : placementHint(picking.pos);
+  const eligible = offer.id === 'lens' ? lensStones(model.stones) : [];
+  const lensNote = offer.id !== 'lens' ? '' : eligible.length
+    ? `<p class="hand-note" style="max-height:4.5em;overflow:auto" tabindex="0">Eligible stones: ${eligible.map(s =>
+        `${colorName(s.color)} ${stoneLabel(s)} · ${s.baseValue} ×${s.baseValue >= LENS.high ? 3 : 2}`).join(' / ')}</p>`
+    : '<p class="hand-note">No stones qualify yet.</p>';
   // The color marks are named in full before any point is chosen: they decide which stones may stand
   // on a cut at all. A Prismatic cut on a colored point says what it would let through.
   const colors = colorMarksLine(upcoming, (pos) => roman(pos + 1));
@@ -6530,7 +6548,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     const taken = seeking ? !first && marks.length > 0 : marks.includes(offer.id);
     const selected = first || second;
     const icons = marks.map((id) => engravingMark(id)).join('');
-    const hint = notes[point.id].map((note) => `${note.name}. ${note.text}`).join(' ');
+    const hint = [placementHint(point.id), ...notes[point.id].map((note) => `${note.name}. ${note.text}`)].filter(Boolean).join(' ');
     return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
   const link = tunnel && picking.pos != null && pair != null
@@ -6549,10 +6567,11 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       <div class="tray-die">${stencilPlate(offer.id)}</div>
       <div><p class="hand-eyebrow">Engraving · $${def.price}</p>
       <h2 class="hand-title">${def.name}</h2>
-      <p class="hand-note">${def.effect}</p></div>
+      <p class="hand-note">${def.effect}</p>${lensNote}</div>
     </header>
     <div class="install-face board-${geometry.id}">${miniFace(geometry)}${link}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
     ${warning}
+    ${caution ? `<div class="cut-forecast" role="status">${caution}</div>` : ''}
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>

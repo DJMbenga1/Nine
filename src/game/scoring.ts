@@ -702,10 +702,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     absorbed.push(...ids);
     eaten.push({ eclipseId: entry.eclipseId, ids });
   }
-  // An Unstable stone shatters once its lines have scored: it and every stone beside it leave.
+  // An Unstable stone shatters once its lines have scored: spare its partners on every newly scored line.
   const shattered: string[] = [];
   for (const entry of shattering) {
     const near = (geometry.neighbors[entry.position] ?? []).flatMap((pos) => {
+      if (mills.some(({ millId }) => {
+        const line = geometry.mills[millId];
+        return line.includes(entry.position) && line.includes(pos);
+      })) return [];
       const stone = query.board[pos];
       return stone && !stone.spectral ? [stone.id] : [];
     });
@@ -1767,7 +1771,8 @@ function contribute(
   }
   if (has('opal')) {
     const others = otherCuts(stone, stones);
-    if (others > 0) add(20 * others, named('opal', `Opal +${20 * others}`));
+    const bonus = 10 + 20 * others;
+    add(bonus, named('opal', `Opal +${bonus}`));
   }
   if (stay > 0 && hasRelic(query.relics, 'ancient-foundation')) {
     add(6 * stay, `${RELIC_DEFS['ancient-foundation'].name} +${6 * stay}`);
@@ -1806,7 +1811,7 @@ function contribute(
     if (marks.includes('convergence')) {
       const others = Math.max(0, standingMills(query, position, context.formed) - 1);
       if (others > 0) {
-        add(40 * others, `Convergence +${40 * others}`);
+        add(50 * others, `Convergence +${50 * others}`);
         hits.push({ position, id: 'convergence' });
       }
     }
@@ -1838,7 +1843,7 @@ function contribute(
   }
 
   if (context.ability === 'void' && voidAlone(stone, context.voids)) scale(3, 'Void ×3');
-  if (has('crown') && context.double) scale(3, named('crown', 'Sovereign ×3'));
+  if (has('crown') && context.double) scale(4, named('crown', 'Sovereign ×4'));
   if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'));
   if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'));
   if (has('unstable')) scale(UNSTABLE_FACTOR, `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`);
@@ -1877,7 +1882,7 @@ function contribute(
   if (has('golden')) purse.push({ source: named('golden', 'Gilded'), amount: struck ? 2 : 1, stoneId: stone.id, position });
   let infusion = 0;
   if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2, stoneId: stone.id, position });
-  if (context.engravings && marks.includes('infusion')) infusion = 5;
+  if (context.engravings && marks.includes('infusion')) infusion = 7;
 
   return {
     part: {
@@ -1902,7 +1907,7 @@ function contribute(
 }
 
 /** The Lens: ×2 from this base value, ×3 from the higher. */
-const LENS = { low: 30, high: 60 } as const;
+export const LENS = { low: 30, high: 60 } as const;
 
 /** Cardano's Dice rolls ×3 one time in this many. */
 export const GAMBLER_ODDS = 3;
@@ -2058,16 +2063,16 @@ function flatBonuses(
       case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = 60; break;
       case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
       case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
-      case 'three-pockets': if (['red', 'blue', 'green'].every(c => hand.some(stone => stone.color === c))) amount = 40; break;
-      case 'scarlet-seal': if (color === 'red') amount = 20 * hand.filter(stone => stone.color === 'blue').length; break;
-      case 'indigo-seal': if (color === 'blue') amount = 20 * hand.filter(stone => stone.color === 'green').length; break;
-      case 'jade-seal': if (color === 'green') amount = 20 * hand.filter(stone => stone.color === 'red').length; break;
+      case 'three-pockets': if (['red', 'blue', 'green'].every(c => hand.some(stone => stone.color === c))) amount = 65; break;
+      case 'scarlet-seal': if (color === 'red') amount = 35 * hand.filter(stone => stone.color === 'blue').length; break;
+      case 'indigo-seal': if (color === 'blue') amount = 35 * hand.filter(stone => stone.color === 'green').length; break;
+      case 'jade-seal': if (color === 'green') amount = 35 * hand.filter(stone => stone.color === 'red').length; break;
       case 'chalk': amount = 12 * line.filter(pos => !marksAt(query, pos).length).length; break;
-      case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
+      case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       // It grows with mastery, so The Great Forgetting silences it.
-      case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
+      case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 15 + 5 * DIRECT_FORMATIONS.filter(id => masteryLevel(query, id) >= 2).length; break;
       case 'counterweight': {
         const values = collection.map(stone => stone.baseValue);
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
@@ -2077,7 +2082,7 @@ function flatBonuses(
       case 'sundial': {
         if (query.firstMillScored) break;
         const closed = query.challenge?.closed ?? [];
-        amount = 20 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
+        amount = 25 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
         break;
       }
       case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;
@@ -2268,12 +2273,12 @@ function resolveResonance(
     }
   }
   const awards = [...recipients.values()].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
-  // Topaz pays $1 for each of its lines that receives resonance.
+  // Topaz pays $2 for each of its lines that receives resonance.
   for (const award of awards) {
     for (const position of geometry.mills[award.millId]) {
       const stone = query.board[position];
       if (!stone || dormantAt(query, position) || !cut(query, stone, 'topaz')) continue;
-      money.push({ source: 'Topaz', amount: 1, stoneId: stone.id, position });
+      money.push({ source: 'Topaz', amount: 2, stoneId: stone.id, position });
     }
   }
   return awards;
@@ -2607,7 +2612,7 @@ function noteGrowth(
     if (cut(query, stone, 'amber') && !amberUsed.has(stone.id)) {
       amberUsed.add(stone.id);
       const stay = query.tenure?.[position] ?? 0;
-      amberGains.push({ stoneId: stone.id, amount: stay * 2, label: 'Amber' });
+      amberGains.push({ stoneId: stone.id, amount: Math.max(4, stay * 2), label: 'Amber' });
     }
     if (cut(query, stone, 'jasper')) {
       const key = `${stone.id}:${formation}`;
@@ -2685,7 +2690,7 @@ function buildAftermath(
   const crucibleMap = new Map<string, number>();
   for (const spark of sparks) {
     if (!marksAt(query, spark.position).includes('crucible')) continue;
-    crucibleMap.set(spark.stoneId, (crucibleMap.get(spark.stoneId) ?? 0) + 5);
+    crucibleMap.set(spark.stoneId, (crucibleMap.get(spark.stoneId) ?? 0) + 8);
   }
   return {
     echo,

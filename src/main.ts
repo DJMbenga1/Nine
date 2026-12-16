@@ -3054,6 +3054,7 @@ function present(): Model {
     relics: game?.relics ?? [],
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
+    contrastColors: game?.memory.seal,
     wormholes: game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
     moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},

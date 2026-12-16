@@ -290,15 +290,25 @@ describe('Magnetic', () => {
 });
 
 describe('Unstable', () => {
-  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters itself and every stone beside it`, () => {
+  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters itself and adjacent non-partners`, () => {
     const scored = score(
       [[0, stone({ id: 'a' })], [1, stone({ id: 'u', type: 'unstable' })], [2, stone({ id: 'b' })], [9, stone({ id: 'x', color: 'blue' })], [3, stone({ id: 'far' })]],
       { placedStoneId: 'b' },
     );
     expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(50);
     expect(scored.points).toBe(70);
-    expect([...(scored.shattered ?? [])].sort()).toEqual(['a', 'b', 'u', 'x']);
+    expect([...(scored.shattered ?? [])].sort()).toEqual(['u', 'x']);
     expect(scored.removed).not.toContain('far');
+  });
+
+  it('spares partners from both lines of a Double Mill', () => {
+    const scored = score([
+      [0, stone({ id: 'u', type: 'unstable' })],
+      [1, stone({ id: 'a' })], [2, stone({ id: 'b' })],
+      [6, stone({ id: 'c' })], [7, stone({ id: 'd' })],
+    ], { placedStoneId: 'u' });
+    expect(scored.double).toBe(true);
+    expect(scored.shattered).toEqual(['u']);
   });
 });
 

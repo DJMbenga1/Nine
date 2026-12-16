@@ -166,18 +166,18 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace(lay(run(['empty-sleeve']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue']), 0, 1), 'empty-sleeve')).toBe(0);
   });
 
-  it('Three Pockets: +40 while the hand left holds red, blue and green', () => {
+  it('Three Pockets: +65 while the hand left holds red, blue and green', () => {
     const full = lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue', 'green']);
     const score = placeStone(full, 0, 1).score;
-    expect(flat(score, 'three-pockets')).toBe(40);
-    expect(score?.points).toBe(placeStone(bare(full), 0, 1).score!.points + 40);
+    expect(flat(score, 'three-pockets')).toBe(65);
+    expect(score?.points).toBe(placeStone(bare(full), 0, 1).score!.points + 65);
     // The red that was played no longer counts toward the three, and any color missing is enough.
     expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'blue', 'green', 'blue']), 0, 1), 'three-pockets')).toBe(0);
     expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'green', 'green']), 0, 1), 'three-pockets')).toBe(0);
     expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue', 'blue']), 0, 1), 'three-pockets')).toBe(0);
   });
 
-  it('Scarlet, Indigo and Jade Wax: +20 for each stone of the next color left in the hand', () => {
+  it('Scarlet, Indigo and Jade Wax: +35 for each stone of the next color left in the hand', () => {
     const cases: [RelicId, Color, Color, Color][] = [
       ['scarlet-seal', 'red', 'blue', 'green'],
       ['indigo-seal', 'blue', 'green', 'red'],
@@ -186,9 +186,9 @@ describe('flat bonuses on a direct mill', () => {
     for (const [relic, mill, wanted, other] of cases) {
       const state = lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, other]);
       const score = placeStone(state, 0, 1).score;
-      expect(flat(score, relic)).toBe(40);
-      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 40);
-      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(60);
+      expect(flat(score, relic)).toBe(70);
+      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 70);
+      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(105);
       // None of that color left, or a mill of either other color: nothing.
       expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, other, other, mill]), 0, 1), relic)).toBe(0);
       for (const elsewhere of [wanted, other]) {
@@ -199,15 +199,15 @@ describe('flat bonuses on a direct mill', () => {
     }
   });
 
-  it('Mortar: +10 for each stone next to the middle point, the two ends included', () => {
+  it('Mortar: +20 for each stone next to the middle point, the two ends included', () => {
     // Point 1 neighbors 0, 2 and 9.
     const ends = lay(run(['mortar']), { 0: 'red', 2: 'red' }, ['red']);
     const score = placeStone(ends, 0, 1).score;
-    expect(flat(score, 'mortar')).toBe(20);
-    expect(score?.points).toBe(placeStone(bare(ends), 0, 1).score!.points + 20);
-    expect(flat(previewPlace(lay(run(['mortar']), { 0: 'red', 2: 'red', 9: 'blue' }, ['red']), 0, 1), 'mortar')).toBe(30);
+    expect(flat(score, 'mortar')).toBe(40);
+    expect(score?.points).toBe(placeStone(bare(ends), 0, 1).score!.points + 40);
+    expect(flat(previewPlace(lay(run(['mortar']), { 0: 'red', 2: 'red', 9: 'blue' }, ['red']), 0, 1), 'mortar')).toBe(60);
     // Point 9 neighbors 1, 8, 10 and 17; a stone two points away does not count.
-    expect(flat(previewPlace(lay(run(['mortar']), { 1: 'red', 17: 'red', 8: 'blue', 10: 'green', 16: 'blue' }, ['red']), 0, 9), 'mortar')).toBe(40);
+    expect(flat(previewPlace(lay(run(['mortar']), { 1: 'red', 17: 'red', 8: 'blue', 10: 'green', 16: 'blue' }, ['red']), 0, 9), 'mortar')).toBe(80);
   });
 
   it('Low Tide: +65 while exactly one other mill is standing', () => {
@@ -236,13 +236,13 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace({ ...state, money: 4 }, 0, 1), 'penny-pincher')).toBe(0);
   });
 
-  it('Sundial: +20 for each engraved point on the board, in the first scoring action of each Measure only', () => {
+  it('Sundial: +25 for each engraved point on the board, in the first scoring action of each Measure only', () => {
     // Two engraved points away from the mill; two marks on one point count it once.
     let state = lay(run(['sundial']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue' }, ['red', 'blue']);
     state = grantEngraving(grantEngraving(grantEngraving(state, 20, 'empowered'), 22, 'empowered'), 22, 'gilded');
     const first = placeStone(state, 0, 1);
-    expect(flat(first.score, 'sundial')).toBe(40);
-    expect(first.score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 40);
+    expect(flat(first.score, 'sundial')).toBe(50);
+    expect(first.score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 50);
     // The second scoring action of the Measure gains nothing.
     const later = first.state;
     const second = previewPlace(later, held(later, state.hand[1].id), 5);
@@ -251,7 +251,7 @@ describe('flat bonuses on a direct mill', () => {
     // Each Measure: the first scoring action of the next Measure gains it again.
     const measure2 = lay(leaveShop(workshop(later)), { 0: 'red', 2: 'red' }, ['red']);
     expect(measure2.round).toBe(2);
-    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(40);
+    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(50);
     // No engraving, no bonus.
     expect(flat(previewPlace(lay(run(['sundial']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'sundial')).toBe(0);
   });

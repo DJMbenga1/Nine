@@ -552,8 +552,8 @@ describe('Afflictions', () => {
     // An Opal beside a dormant inscribed stone finds no other cut.
     const opal: [number, Stone][] = [[0, red('a', 10, { type: 'golden' })], [1, red('o', 10, { type: 'opal' })], [2, red('c')]];
     const notes = (result: ReturnType<typeof score>) => result.mills[0].parts.flatMap((part) => part.notes);
-    expect(notes(score(opal)).some((note) => note.startsWith('Opal'))).toBe(true);
-    expect(notes(score(opal, {}, [], asleep)).some((note) => note.startsWith('Opal'))).toBe(false);
+    expect(notes(score(opal))).toContain('Opal +30');
+    expect(notes(score(opal, {}, [], asleep))).toContain('Opal +10');
     // Three stones sharing a cut stop sharing it when one of them sleeps.
     const brothers: [number, Stone][] = [0, 1, 2].map((pos) => [pos, red(`g${pos}`, 10, { type: 'golden' })]);
     expect(fired(score(brothers, { relics: ['brotherhood'] }), 'brotherhood')).toBe(true);

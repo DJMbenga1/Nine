@@ -148,6 +148,7 @@ function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId
 }
 
 function fitsBoard(state: GameState, id: RelicId): boolean {
+  if (id === 'spindle' && state.boardId === 'ascetic') return false;
   if (id !== 'crossroads') return true;
   const geometry = boardOf(state.boardId);
   return geometry.mills.some(line => line.some(point => geometry.neighbors[point].length === 4));
