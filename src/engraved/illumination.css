@@ -644,3 +644,15 @@
   :root.edition-engraved .kept-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   :root.edition-engraved .kept-keys .key { min-width: 0; padding-inline: 15px; white-space: normal; }
 }
+
+@media (max-width: 659px) {
+  :root.edition-engraved .instrument .works { gap: 8px; }
+  @media (max-height: 640px) {
+    :root.edition-engraved .instrument .works { grid-template-columns: var(--status-columns); gap: 4px; }
+    :root.edition-engraved .instrument .works .flank.left { display: contents; }
+  }
+  :root.edition-engraved .instrument .flank.right .drawer { width: 100%; min-width: 0; padding-top: 12px; }
+  :root.edition-engraved .instrument .stage .relic-tray { margin-top: 0; }
+  :root.edition-engraved .table .instrument { --face: min(100vw - 68px, var(--board-room)); }
+  :root.edition-engraved .table[data-omen] .instrument { --face: min(86vw - 50px, var(--board-room)); }
+}

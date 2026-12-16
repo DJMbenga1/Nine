@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
 import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, forceChallenge, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
-import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
+import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, tipHtml, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
 
 /** A plain Attempt, its first Measure kept at once, standing in the Workshop. */
@@ -63,6 +63,24 @@ describe('K31: a new stone in the case shows Whetstone\'s edge', () => {
     const stone: Stone = { id: 'case-stone', color: 'red', type: 'ordinary', intrinsic: 'stone', baseValue: 10 };
     return { ...game, shop: { ...game.shop!, stock: [{ stone, price: 3, sold: false }] } };
   };
+
+  it('explains Prismatic stones in stock and on inspection without hiding intrinsic effects', () => {
+    const game = offered([]);
+    const stone = game.shop.stock[0].stone;
+    const detail = () => detailFor(modelOf(game), { kind: 'stock', offer: 0 });
+    const tip = () => tipHtml({ dataset: { ...stone, tip: 'stone', base: '10' }, closest: () => null } as unknown as HTMLElement, null);
+    expect(tip()).toContain('No ability');
+    stone.color = 'prismatic';
+    for (const html of [detail(), tip()]) {
+      expect(html).toContain('Counts as any color in a mill');
+      expect(html).not.toContain('No ability');
+    }
+    stone.intrinsic = 'ember';
+    for (const html of [detail(), tip()]) {
+      expect(html).toContain('Counts as any color in a mill');
+      expect(html).toContain('scores three times');
+    }
+  });
 
   it('says the base the stone will have once bought', () => {
     const game = offered(['whetstone']);

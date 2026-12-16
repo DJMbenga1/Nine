@@ -203,6 +203,9 @@ describe('the Measure\'s marks on the table', () => {
     const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 7, { severity: 'minor', kinds: ['dormant'] });
     const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
     expect(noticeMarkup(next, { round: 9, omens: [], tier: 'final' })).not.toContain('notice-later');
+    const [summary, rules] = notice.split('<div class="notice-rules"');
+    expect(summary).toContain('data-act="inspect" data-round="9"');
+    expect(rules).not.toContain('data-round="9"');
     expect(notice).toMatch(/Next · Measure VII/);
     expect(notice).toMatch(/Dormancy/);
     expect(notice).toMatch(/Measure IX: <b>The Long Shadow<\/b>/);

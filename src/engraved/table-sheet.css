@@ -982,6 +982,8 @@
       background: none;
       box-shadow: none;
     }
+    /* The printed rack has two rows. The full collection stays in the case. */
+    :root.edition-engraved .instrument #relics > :nth-child(n + 11) { display: none; }
     :root.edition-engraved .instrument .medal::before { content: none; }
     :root.edition-engraved .instrument .medal > svg { width: 100%; height: 100%; }
     :root.edition-engraved .instrument .medal.starter-medal { outline: calc(1 * var(--pu)) solid var(--print); outline-offset: calc(-0.5 * var(--pu)); }
@@ -989,15 +991,18 @@
     :root.edition-engraved .instrument .rack-more {
       position: absolute;
       left: calc(413 * var(--pu));
-      top: calc(244.5 * var(--pu));
+      top: calc(241.5 * var(--pu));
       translate: -50% 0;
       margin: 0;
       padding: 0;
       border: 0;
       background: none;
-      font: 400 calc(4.8 * var(--pu)) / 0 var(--f-hand);
+      width: calc(84 * var(--pu));
+      font: 400 calc(5 * var(--pu)) / 1.75 var(--f-sc);
       white-space: nowrap;
-      color: var(--hand-ink);
+      color: var(--rubric);
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
     }
     :root.edition-engraved .instrument .rack-more[hidden] { display: none; }
   }

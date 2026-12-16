@@ -2129,8 +2129,14 @@ svg.tally { height: 20px; }
 .notice-more i { width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform 160ms ease, margin 160ms ease; }
 .notice-more[aria-expanded="true"] i { margin-top: 3px; transform: rotate(-135deg); }
 .notice-more:hover, .notice-more:focus-visible, .notice-more[aria-expanded="true"] { border-color: var(--gilt); color: var(--gilt); }
-/* An ordinary Measure has no rules to fold out; an Omen further ahead takes the key's place. */
+/* Revealed Omens stay in the summary even with the rules folded. */
 .notice-later { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; color: var(--vellum); font-family: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
+.notice-line > .notice-later { padding: 3px 12px 3px 0; line-height: 1.15; }
+.notice-line > .notice-later b { display: block; text-decoration: underline; text-underline-offset: 0.15em; }
+@media (max-width: 720px) {
+  .notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }
+  .notice-line > .notice-later b { display: inline; }
+}
 .notice-later .omen-sign { width: 28px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
 .notice-later b { font-family: var(--label); font-weight: 400; color: var(--bone); }
 .notice-later:hover b, .notice-later:focus-visible b { color: var(--gilt); }
@@ -2159,10 +2165,6 @@ svg.tally { height: 20px; }
 .notice-kinds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-family: var(--text); font-size: 16px; line-height: 1.3; }
 .notice-kinds li { display: flex; align-items: flex-start; gap: 10px; }
 .notice-kinds .aff-icon { flex: none; margin-top: 1px; }
-.notice-beyond { margin: 14px 0 4px; font-family: var(--label); font-size: 12px; letter-spacing: 0.1em; color: var(--umber); }
-.notice-rules .notice-later { color: var(--umber); }
-.notice-rules .notice-later b { color: var(--lacquer); }
-.notice-rules .notice-later:hover b { color: var(--oxblood); }
 .notice-board { display: grid; align-content: start; gap: 14px; justify-items: stretch; }
 .notice-board .inspect-plate { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 4px var(--brass), 0 0 0 5px var(--lacquer); }
 .key.notice-key { justify-self: center; padding: 7px 16px 6px; font-size: 14px; letter-spacing: 0.06em; }
@@ -2727,6 +2729,20 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 18px; margin: 0; padding: 10px 0 8px; border-block: 1px solid rgba(59, 42, 29, 0.35); }
 .stats span { font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
 .stats strong { display: block; font-family: var(--figure); font-weight: 700; font-size: clamp(26px, 4.4vh, 34px); line-height: 1.1; font-variant-numeric: lining-nums; }
+.best-action {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.record-figures .best-action span { text-decoration: underline; text-underline-offset: 0.2em; }
+.best-action:is(:hover, :focus-visible) { background: rgba(154, 60, 34, .09); }
+.best-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .stats strong small { display: block; margin-top: 2px; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 13px; color: var(--umber); }
 .record-ledger { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 8px 0 0; }
 .record-ledger div { padding: 0 16px; }
@@ -4046,9 +4062,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prop-quill { right: 0.6vw; bottom: 7vh; width: clamp(84px, 7.6vw, 150px); }
 .prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
 @media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
-/* Phones: the two gauges stack under the wordmark, so the case never runs off the side. */
+/* Phone-sized case and Measure record. */
 @media (max-width: 560px) {
-  .pediment { grid-template-columns: 1fr; gap: 6px; }
   .gauge.tally, .gauge.composure { justify-self: center; margin-left: 0; margin-right: 0; }
   .instrument { padding: 0 8px 10px; }
   .crest { width: min(380px, calc(100vw - 56px)); height: 112px; margin-top: -20px; padding: 0 22px 8px; }
@@ -4066,7 +4081,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .kept-figures dt { font-size: 11px; letter-spacing: 0.04em; }
   .measure-record.folded { top: 100%; bottom: auto; place-items: start center; }
   .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }
-  .stage.record-folded { margin-bottom: 112px; }
+  .stage.record-folded .frame { margin-bottom: 112px; }
   .kept-slip-name, .kept-slip-figures { white-space: nowrap; }
 }
 
@@ -5757,4 +5772,108 @@ button.investment-stone:disabled { opacity: .55; }
   .investment-stone b { font-size: 23px; }
   .investment-gem { width: 48px; }
   .investment-purse { margin-block: 7px 10px; }
+}
+
+/* On a phone the hand follows the board, even when several relics offer actions. */
+@media (max-width: 659px) {
+  .instrument .pediment .crest { display: none; }
+  .instrument .works { position: relative; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+  .instrument .flank.left .bag-key { min-height: 36px; }
+  .instrument .bag-key span { font-size: 11px; line-height: 1.1; }
+  .instrument .bag-key .pouch { width: 19px; height: 28px; }
+  .instrument .flank.left .purse { padding-block: 2px; }
+  .instrument .flank.left .purse .label { font-size: 11px; }
+  .instrument .works .stage, .instrument .works .flank.right { display: contents; }
+  .instrument .stage :is(.frame, .hurry-hint) { grid-area: 2 / 1; }
+  .instrument .flank.right .drawer { grid-area: 3 / 1; }
+  .instrument .stage .relic-tray { position: static; transform: none; grid-area: 4 / 1; max-width: 100%; }
+  .instrument .flank.right .relic-rack { order: 5; }
+  .instrument .flank.right .flank-keys { order: 6; }
+
+  :root:not(.edition-engraved) .track > .table { padding: 6px; }
+  .table .instrument {
+    --status-columns: minmax(56px, 1fr) minmax(0, 3fr) minmax(74px, 1.3fr);
+    --board-room: max(224px, 100svh - 435px);
+    --face: min(100vw - 80px, var(--board-room));
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+  }
+  .instrument .pediment { grid-template-columns: 1.2fr 1fr; gap: 4px; }
+  .pediment .gauge { grid-template-columns: auto auto; gap: 0 4px; margin: 0; }
+  .pediment .gauge-label { font-size: 11px; }
+  .pediment .composure-word { font-size: 18px; min-width: 0; }
+  .pediment .tally-dial { width: 16vw; }
+  .pediment .composure-dial { width: 12vw; height: auto; }
+  .pediment .odometer { min-width: 0; }
+  .pediment .odometer #score { font-size: 24px; line-height: 1.2; min-width: 2em; padding-inline: 5px; }
+  .pediment .odometer :is(i, span span) { font-size: 16px; }
+  .instrument .flank.left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--status-columns);
+    grid-auto-flow: row;
+    justify-items: center;
+    gap: 4px;
+  }
+  .instrument .flank .well { display: contents; }
+  .flank.left .measure-disc { width: min(17vw, 88px); }
+  .flank.left .measure-disc .label { font-size: min(10cqi, 9px); }
+  .flank.left .measure-disc:not(.beyond) b { font-size: min(25cqi, 21px); }
+  .flank.left .challenge-plate { margin: 0; padding: 4px; width: 100%; }
+  .flank.left .pegboard { grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; gap: 4px; }
+  .flank.left .pegboard .label { font-size: 12px; }
+  .flank.left .pegs { grid-template-columns: repeat(7, 4vw); gap: 2px; padding: 3px; margin: 0; }
+  .flank.left .peg { width: 4vw; height: 4vw; }
+  .flank.left .purse { grid-area: 1 / 3; display: flex; flex-direction: column; gap: 2px; }
+  .flank.left .coin-pile { display: none; }
+  .flank.left #money { font-size: 24px; }
+  .flank.left .bag-key { grid-area: 2 / 3; width: 100%; min-width: 0; padding: 2px; gap: 3px; }
+  .flank.left .fitting-mount { grid-column: 1/-1; display: flex; justify-content: center; }
+  .flank.left .fitting { width: 48px; height: 42px; flex: none; }
+  .flank.right .drawer { grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding-top: 12px; }
+  .drawer .trough { grid-area: 1 / 1 / 2 / -1; width: 100%; padding: 6px 0; }
+  .drawer .hand { grid-template-columns: repeat(auto-fit,minmax(min(17vw,72px),1fr)); min-height: 0; grid-auto-rows: auto; justify-items: center; gap: 6px 0; }
+  :root .instrument .drawer .hand .card { width: min(100%, 72px); }
+  .instrument .drawer .hand:has(> .card:nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .instrument .drawer .hand .card .name {
+    max-width: 100%;
+    padding-inline: 1px;
+    font-size: clamp(10px, 2.8vw, 11.5px);
+    letter-spacing: .025em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .drawer .hand .card .stone-art { width: min(14vw,60px); height: min(14vw,60px); }
+  .relic-rack { max-width: 100%; }
+  .relic-rack .medals { display: flex; flex-wrap: wrap; justify-content: center; }
+}
+
+/* Short phones keep the numeric indicators, with room to tap the board and the hand. */
+@media (max-width: 659px) and (max-height: 735px) {
+  .instrument .pediment .gauge > svg, .instrument .flank.left .pegs { display: none; }
+  .instrument .pediment .tally .gauge-label { grid-row: 1 / 3; align-self: center; }
+  .instrument .pediment .odometer { grid-template-columns: auto auto; align-items: center; gap: 4px; }
+  .instrument .pediment .reckon-slip { grid-column: 1/-1; margin: 0; }
+  .instrument .flank.left .bag-key .pouch { display: none; }
+  .instrument .flank.left .bag-key span { white-space: nowrap; }
+  .instrument .flank.left .bag-key b { font-size: 17px; }
+}
+
+/* On the shortest portrait screens the device description follows the hand. */
+@media (max-width: 659px) and (max-height: 640px) {
+  .instrument .works {
+    grid-template-columns: var(--status-columns);
+    align-items: center;
+    gap: 4px;
+  }
+  .instrument .works .flank.left { display: contents; }
+  .instrument .works .stage :is(.frame, .hurry-hint) { grid-area: 3 / 1 / 4 / -1; }
+  .instrument .works .flank.right .drawer { grid-area: 4 / 1 / 5 / -1; }
+  .instrument .works .fitting-mount { grid-row: 5; }
+  .instrument .works .stage .relic-tray { grid-area: 6 / 1 / 7 / -1; }
+  .instrument .works .flank.right :is(.relic-rack, .flank-keys) { grid-column: 1/-1; }
 }

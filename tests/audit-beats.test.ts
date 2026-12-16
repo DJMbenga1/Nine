@@ -207,7 +207,9 @@ describe('the table\'s own staging keeps its corrections (K106, K110, K113)', ()
     expect(debug).toMatch(/const local = command\.kind === 'mark' \|\| command\.kind === 'sever' \|\| command\.kind === 'step' \|\| command\.kind === 'open-seals';\s+if \(local && game\.phase !== 'playing'\) return;/);
     const head = "if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {";
     expect(debug).toContain(head);
-    const reset = debug.slice(debug.lastIndexOf(head));
+    expect(debug.slice(debug.lastIndexOf(head))).toContain('resetMeasureReckoning();');
+    const reset = body(/function resetMeasureReckoning\(/);
+    expect(reset).toContain('session.bestReckoning = session.bestBeforeMeasure;');
     expect(reset).toContain('session.reckoning = null;');
     expect(reset).toContain('session.sheetOpen = false;');
   });

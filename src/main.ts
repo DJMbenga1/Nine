@@ -155,6 +155,9 @@ interface Session {
   hurryHint: boolean;
   /** The last action that scored, read back line by line on the reckoning sheet. */
   reckoning: Reckoned | null;
+  /** Last Rites can discard a whole Measure, so keep the previous best until it is banked. */
+  bestReckoning: Reckoned | null;
+  bestBeforeMeasure: Reckoned | null;
   sheetOpen: boolean;
   caseOpen: boolean;
   /** The menu raised with Escape over the table. */
@@ -272,6 +275,8 @@ const session: Session = {
   hurriedAt: 0,
   hurryHint: false,
   reckoning: null,
+  bestReckoning: null,
+  bestBeforeMeasure: null,
   sheetOpen: false,
   caseOpen: false,
   menu: null,
@@ -482,7 +487,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     hurry();
   },
   openReckoning() {
-    if (!session.reckoning || session.animating || introShowing()) return;
+    if (!visibleReckoning() || session.animating || introShowing()) return;
     session.sheetOpen = !session.sheetOpen;
     session.bagOpen = false;
     session.ledgerOpen = false;
@@ -956,6 +961,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.sigilFrom = null;
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       later(() => { session.freshMark = null; }, 4000);
+      session.bestBeforeMeasure = session.bestReckoning;
       session.game = leaveShop(game);
       session.chain = 0;
       session.chainHeld = false;
@@ -1034,7 +1040,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.shownScore = '0';
     session.chain = 0;
     session.chainHeld = false;
-    session.reckoning = null;
+    resetMeasureReckoning();
     clearSelection();
     adopt(restartRound(session.game));
   },
@@ -1296,6 +1302,7 @@ function endAttempt() {
   paceLevel = 2;
   music.duck(1);
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
+  session.bestReckoning = session.bestBeforeMeasure = null;
   session.actionCount = session.purchases = 0;
   session.surge = 0;
   session.recentShares = [];
@@ -1727,6 +1734,9 @@ async function playAction(result: ActionResult) {
       motion: result.motion,
       mastery: { ...result.state.mastery },
     };
+    if (toBig(score.exact) > toBig(session.bestReckoning?.total ?? '0')) {
+      session.bestReckoning = session.reckoning;
+    }
   }
   settleAction(result, prior?.actions);
   // A line now two compatible stones and an open point: traced faintly, with a quiet harmonic.
@@ -1782,8 +1792,7 @@ function settleAction(result: ActionResult, before?: number) {
   // the new score, and it has no last action and no crescendo yet.
   if (result.replayed) {
     counterStop();
-    session.reckoning = null;
-    session.sheetOpen = false;
+    resetMeasureReckoning();
     session.chain = 0;
     session.chainHeld = false;
   }
@@ -3069,7 +3078,21 @@ function speak(line: string, hold = 2200, urgent = false) {
   view.say(line, hold);
 }
 
+function resetMeasureReckoning() {
+  session.reckoning = null;
+  session.bestReckoning = session.bestBeforeMeasure;
+  session.sheetOpen = false;
+}
+
+function visibleReckoning(): Reckoned | null {
+  if (session.screen === 'play') return session.reckoning;
+  if (session.screen !== 'defeat' && session.screen !== 'victory') return null;
+  const best = session.bestReckoning;
+  return best && best.total === session.game?.highestExact ? best : null;
+}
+
 function present(): Model {
+  const reckoning = visibleReckoning();
   const game = session.game;
   // While its record shows, the table holds on the Measure just kept: its board and hand as they stood.
   const kept = recordShowing();
@@ -3111,8 +3134,8 @@ function present(): Model {
     freshMark: session.freshMark,
     tempo: session.settings.tempo,
     hurryHint: session.hurryHint && session.animating && !session.hurry,
-    reckoning: session.screen === 'play' ? session.reckoning : null,
-    sheetOpen: session.sheetOpen && !!session.reckoning && !session.animating && session.screen === 'play',
+    reckoning,
+    sheetOpen: session.sheetOpen && !!reckoning && !session.animating,
     caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
     menu: session.screen === 'play' ? session.menu : null,
     quip: ENGRAVED ? null : session.quip,
@@ -4108,8 +4131,7 @@ function debugChallenge(command: DebugChallenge) {
     session.shownScore = '0';
     session.chain = 0;
     session.chainHeld = false;
-    session.reckoning = null;
-    session.sheetOpen = false;
+    resetMeasureReckoning();
     clearSelection();
   }
   adopt(next);

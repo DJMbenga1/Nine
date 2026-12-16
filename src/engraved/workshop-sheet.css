@@ -360,6 +360,35 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-more > i { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .notice-more span { position: static; }
 
+    /* Keep the revealed Omen on the same line as the next Measure while comparing wares. */
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head :is(b, i) {
+      max-width: calc(54 * var(--pu));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+      translate: 0 -50%;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line > .notice-later {
+      position: absolute;
+      inset: calc(1 * var(--pu)) calc(56 * var(--pu)) calc(1 * var(--pu)) calc(148 * var(--pu));
+      width: auto;
+      padding: 0 calc(2 * var(--pu));
+      border-left: calc(0.4 * var(--pu)) solid var(--print);
+      color: var(--print);
+      font: 400 calc(4.6 * var(--pu)) / 1.05 var(--f-sc);
+      text-align: center;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-later .omen-sign { display: none; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-later :is(span, b) {
+      position: static;
+      display: block;
+      white-space: normal;
+      font: inherit;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-later b {
+      color: var(--rubric);
+      font: 600 calc(5.1 * var(--pu)) / 1.08 var(--f-gar);
+    }
     /* Its rules, when asked for: a slip let down over the stand. */
     :root.edition-engraved .den[data-theme="lab"] .notice-rules {
       position: absolute;

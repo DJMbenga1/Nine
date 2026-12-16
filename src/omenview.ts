@@ -506,14 +506,13 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   const target = options.target
     ? `<p class="notice-target"><span>Target</span><b${options.targetFull ? ` title="${options.targetFull}"` : ''}>${options.target}</b></p>`
     : '';
-  const more = ordinary ? after
+  const more = ordinary ? ''
     : `<button type="button" class="notice-more" data-act="den-rules" aria-expanded="${open}" aria-controls="notice-rules"><span>Rules<span class="more-board"> &amp; board</span></span><i aria-hidden="true"></i></button>`;
   const board = options.geometry ? inspectFace(upcoming, options.geometry) : '';
   const folded = ordinary ? '' : `<div class="notice-rules" id="notice-rules"${open ? '' : ' hidden'}>
       <div class="notice-text">
         <p class="notice-eyebrow">Next · Measure ${round}${upcoming.kind === 'omen' ? ` · ${tierLabel(upcoming)}` : ''}</p>
         ${rules}
-        ${after ? `<p class="notice-beyond">Further ahead</p>${after}` : ''}
       </div>
       <div class="notice-board">${board}<button type="button" class="key notice-key" data-act="inspect" data-round="${upcoming.round}"><span>Inspect the board</span></button></div>
     </div>`;
@@ -522,6 +521,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
       <p class="notice-measure"><span>Next</span><b>Measure ${round}</b></p>
       ${target}
       <div class="notice-summary">${summary}</div>
+      ${after}
       ${more}
     </div>
     ${folded}

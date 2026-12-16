@@ -161,7 +161,7 @@ export interface Model {
   workshops: { id: WorkshopTheme; earned: boolean }[];
   /** A long action is playing out: a quiet line says it can be hurried. */
   hurryHint: boolean;
-  /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
+  /** The latest scoring action during play, or the best action on the closing record. */
   reckoning: Reckoned | null;
   sheetOpen: boolean;
   /** The menu raised with Escape over the table, and which of its pages is showing. */
@@ -1566,6 +1566,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       updatePlay(next);
       updateReveal(next);
       updateInstrument(next);
+    } else if (next.screen === 'defeat' || next.screen === 'victory') {
+      updateSheets(next, screen.querySelector<HTMLElement>('.end-screen')!);
     }
     updateDebug(next);
   }
@@ -1720,24 +1722,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateRecord(next);
     updateDen(next);
-    updateOverlay(next);
-    // A sheet covers both floors. Off-screen controls must also leave the tab order.
-    const world = root.querySelector<HTMLElement>('#world')!;
-    const overlay = root.querySelector<HTMLElement>('#overlay')!;
-    world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
-    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
-    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
-    if (reopen) {
-      const from = opener;
-      reopen = false;
-      opener = null;
-      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
-        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
-        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
-        const stand = root.querySelector<HTMLElement>('#den-wares');
-        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
-      }
-    }
+    updateSheets(next, root.querySelector<HTMLElement>('#world')!, !!next.reveal || next.challenge.intro);
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -2890,14 +2875,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  /**
-   * However many relics there are, the rack shows every one. It starts from a density that suits
-   * the count and packs closer while the medallions would not fit, the way a collector re-hangs a
-   * wall. Empty sockets only round out the last row. If even the closest packing cannot fit (a very
-   * short window), the rack scrolls with a visible bar, and the case lists them all regardless.
-   */
+  /** Plate II has ten engraved cells. Other racks pack the medals into rows and scroll if needed. */
   function fitRelics(host: HTMLElement, count: number) {
+    const more = host.parentElement?.querySelector<HTMLButtonElement>('#rack-more');
+    if (!more || !host.isConnected) return;
     host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
+    if (ENGRAVED && window.matchMedia(SHEET).matches) {
+      const extra = Math.max(0, count - 10);
+      host.classList.remove('overflowing');
+      more.hidden = !extra;
+      more.textContent = `+${extra} more · Open case`;
+      return;
+    }
+    more.textContent = 'the rest are in the case';
     let step = RACK.findIndex((density) => count <= density.upTo);
     const apply = () => {
       const density = RACK[step];
@@ -2913,8 +2903,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const over = host.clientHeight > 0 && host.scrollHeight > host.clientHeight + 2;
     host.classList.toggle('overflowing', over);
-    const more = root.querySelector('#rack-more') as HTMLElement | null;
-    if (more) more.hidden = !over;
+    more.hidden = !over;
   }
 
   window.addEventListener('resize', () => {
@@ -3271,6 +3260,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
+  }
+
+  function updateSheets(next: Model, world: HTMLElement, blocked = false) {
+    updateOverlay(next);
+    // A sheet covers both floors. Off-screen controls must also leave the tab order.
+    const overlay = root.querySelector<HTMLElement>('#overlay')!;
+    world.inert = !overlay.hidden || blocked;
+    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
+    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
+    if (reopen) {
+      const from = opener;
+      reopen = false;
+      opener = null;
+      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
+        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+        const stand = root.querySelector<HTMLElement>('#den-wares');
+        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
+      }
+    }
   }
 
   function updateOverlay(next: Model) {
@@ -4349,6 +4358,13 @@ function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, m
   return notes.map((note) => `<p class="omen-note">${note}</p>`).join('');
 }
 
+function stoneAbility(innate: IntrinsicId, color: Color): string {
+  const ability = INTRINSIC_DEFS[innate].ability;
+  if (color !== 'prismatic') return ability;
+  const wild = 'Wild. Counts as any color in a mill.';
+  return innate === 'stone' ? wild : `${wild} ${ability}`;
+}
+
 function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
@@ -4356,7 +4372,7 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
   const inscriptions = cuts.length
     ? `<p class="meta">Inscribed</p>${cuts.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')}`
     : '';
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${def.ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${stoneAbility(innate, color)}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
 
 /** A line of lore, set apart below the rules in its own voice. It never states a rule. */
@@ -5143,7 +5159,7 @@ function playMarkup(model: Model): string {
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Discard pile <b id="pile-count">0</b></span></button>
           </div>`)}
-          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
+          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
@@ -5387,7 +5403,9 @@ export function recordMarkup(model: Model, stats: RunStats): string {
       <div class="stats record-figures">
         <div><span>Measure reached</span><strong>${measure}</strong></div>
         <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
-        <div><span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></div>
+        <div>${model.reckoning
+          ? `<button type="button" class="best-action" data-act="reckoning" aria-haspopup="dialog" aria-label="Inspect best action, ${fullPoints(stats.highest)} points"><span>Best action · View</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></button>`
+          : `<span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong>`}</div>
         <div><span>Omens overcome</span><strong>${stats.omens}</strong></div>
       </div>
       <dl class="record-ledger">${ledger.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -5445,7 +5463,8 @@ function endMarkup(model: Model): string {
       </div>
       <p class="fine record-seed">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
-  </section></div>`;
+  </section></div>
+  <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
 }
 
 /** Offered on a playtest's record: copies a table of every Measure for the playtest report. */
@@ -6043,10 +6062,10 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const inherited = inheritance(model);
     const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
-      kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
+      kind, offer, name: color === 'prismatic' && innate === 'stone' ? 'Prismatic Stone' : def.name, rarity: item.stone.rarity ?? def.rarity,
       motionId: `stock:${innate}`, motionVariant: color,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${def.ability}`,
+      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
       kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };

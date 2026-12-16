@@ -158,6 +158,7 @@
       white-space: nowrap;
       color: var(--print);
     }
+    :root.edition-engraved .end-screen .best-action span { color: var(--rubric); }
     /* Past the Ninth, the numeral is set smaller and the words go under it. */
     :root.edition-engraved .end-screen .record-figures strong:has(small) {
       top: calc(26.2 * var(--pu));

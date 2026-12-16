@@ -232,7 +232,12 @@ describe('K125: tips for the keys', () => {
       bestStone: best, inscriptions: 0, engravings: 0,
     } satisfies RunStats;
     const model = { boardId: 'classic', instrumentId: 'astrolabe', challenge: { ended: null } } as unknown as Model;
-    const hosts = [...elements(parse(recordMarkup(model, stats)))].filter((el) => el.attrs['data-tip'] != null);
+    expect(recordMarkup(model, stats)).not.toContain('data-act="reckoning"');
+    model.reckoning = { total: stats.highest } as Reckoned;
+    const record = recordMarkup(model, stats);
+    expect(record).toContain('data-act="reckoning"');
+    expect(record).toContain('Inspect best action, 300 points');
+    const hosts = [...elements(parse(record))].filter((el) => el.attrs['data-tip'] != null);
     expect(hosts.map((el) => el.attrs['data-tip']).sort()).toEqual(['relic', 'relic', 'stone']);
     for (const host of hosts) expect(reachable(host), host.classes.join('.')).toBe(true);
   });
