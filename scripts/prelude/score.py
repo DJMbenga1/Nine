@@ -1,5 +1,5 @@
 """The prelude's sound, cut to the beats in beats.ts (change one, change the other).
-Both films, film.ts and film-engraved.ts, are cut to those beats, so this one score fits either.
+This score accompanies the painted edition.
 
 Peaceful turned dramatic, in the game's idiom: plucked nylon-like strings on D major
 pentatonic (the Crescendo's ladder from D3), a small bell, stone and wood, torches.

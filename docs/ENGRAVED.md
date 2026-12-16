@@ -170,7 +170,9 @@ The rest of the game (the Workshop's four other rooms, the inspect sheet, tips a
 
 ### The prelude
 
-The film that opens the game is the engraved edition's own: `public/prelude-engraved.webm` and `public/prelude-engraved.mp4`, which `src/prelude.ts` plays when `EDITION` is `'engraved'` (`preludeFilms`, covered in `tests/prelude.test.ts`). The painted page asks only for `prelude.webm` and `prelude.mp4`. It is plate III opened out across a leaf and brought up under the press's roller: `scripts/prelude/film-engraved.ts` hangs the room's parts as the plate draws them (`egShelf`, `egBook`, `egJar`, `egCrystals`, `egCabinet`, `egSkull`, `egLamp` and `egCrocodile` in `src/art/engraved/plates/workshop.ts`) and moves `egKeeper` on the painted film's beats (`scripts/prelude/beats.ts`), so the one score fits both. It ends on bare paper, and `study.css` shows it on the leaf, so the study comes up through it, with the key to skip it set in the corner of the film's plate mark. `bash scripts/prelude/make.sh engraved` makes it again; see `scripts/prelude/README.md`.
+The engraved opening is a fourteen-second shot of the Workshop. Against the high window the Shopkeeper winds a clock and sets it and a bottle of red ink out for sale. The view moves down to the study board. NINEFOLD appears on the counter above it, then the picture fades to the bare leaf. The sounds come from his work and the room around him.
+
+`scripts/prelude/film-engraved.ts` draws the figure with `egKeeper` from plate III and takes the board, stones and desk objects from plate I. It shares `workshop.json` with the sound in `workshop.py`. Run `bash scripts/prelude/make.sh engraved` to rebuild `public/prelude-engraved.webm` and `public/prelude-engraved.mp4` (see `scripts/prelude/README.md`). The painted opening has its own timing and score. `src/prelude.ts` chooses the recording and handles skipping, mute and reduced motion.
 
 ## Drawing a new plate
 
