@@ -15,6 +15,8 @@ import { boardOf, type BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, wormholeSeats,
+  chalkTargets, drawChalk, pointNeedle, pocketsReady, pocketOffer, discardPockets,
+  pullTargets, pullStone, wheelTurns, turnWheel, type WheelTurn, retortTargets, retortStone,
   actionPrice,
   activeRelics,
   allStones,
@@ -186,7 +188,8 @@ const stoneKey = (stone: Stone) => `${stone.color}|${stone.intrinsic ?? 'stone'}
 
 /* ───────────── playing a Measure ───────────── */
 
-type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number; pick?: number }
+type Act = { kind: 'place'; hand: number; pos: number } | { kind: 'move'; from: number; to: number } | { kind: 'discard'; hand: number; pick?: number; batch?: number[] }
+  | { kind: 'wheel'; turn: WheelTurn }
   | { kind: 'exchange'; hand: number; pos: number } | { kind: 'procession'; step: ProcessionStep };
 
 function legal(state: GameState): Act[] {
@@ -200,13 +203,26 @@ function legal(state: GameState): Act[] {
     seen.add(key);
     // Each stone's own targets: the color rules may take one stone and refuse another.
     for (const pos of placementTargets(state, hand)) acts.push({ kind: 'place', hand, pos });
-    if (state.bag.length > 0) for (const pick of picks) acts.push({ kind: 'discard', hand, pick });
+    if (state.actions > 0 && state.bag.length > 0) for (const pick of picks) acts.push({ kind: 'discard', hand, pick });
     // The Lodestone: trade this stone for one on the board, for an action.
     for (const pos of exchangeTargets(state, hand)) acts.push({ kind: 'exchange', hand, pos });
   });
   for (let from = 0; from < state.board.length; from++) {
     if (!state.board[from]) continue;
     for (const to of moveTargets(state, from)) acts.push({ kind: 'move', from, to });
+  }
+  for (const turn of wheelTurns(state)) acts.push({ kind: 'wheel', turn });
+  if (pocketsReady(state)) {
+    // Preserve strong duplicates unless The Pelican will return the strongest doubled.
+    const pelican = activeRelics(state).includes('the-pelican') && !state.memory.discards?.length;
+    const slots = state.hand.map((_, i) => i).sort((a,b) => state.hand[a].baseValue - state.hand[b].baseValue);
+    const batch = COLORS.map(color => slots.find(i => state.hand[i].color === color)!);
+    if (pelican) {
+      const first = slots.reverse().find(i => state.hand[i].color !== 'prismatic')!;
+      batch.splice(batch.findIndex(i => state.hand[i].color === state.hand[first].color), 1);
+      batch.unshift(first);
+    }
+    acts.push({ kind: 'discard', hand: batch[0], batch });
   }
   // The Procession: two stones slide together along their line.
   for (const step of processionSteps(state)) acts.push({ kind: 'procession', step });
@@ -218,6 +234,17 @@ function apply(state: GameState, act: Act): ActionResult {
   if (act.kind === 'move') return moveStone(state, act.from, act.to);
   if (act.kind === 'exchange') return exchangeStone(state, act.hand, act.pos);
   if (act.kind === 'procession') return processionMove(state, act.step);
+  if (act.kind === 'wheel') return turnWheel(state, act.turn);
+  if (act.batch) {
+    const picks: number[] = [];
+    for (const _ of act.batch) {
+      const pair = pocketOffer(state, picks);
+      if (pair.length < 2) break;
+      const worth = (stone: Stone) => fit(stone, state.board, geometryOf(state)) + stone.baseValue;
+      picks.push(worth(pair[1]) > worth(pair[0]) ? 1 : 0);
+    }
+    return discardPockets(state, act.batch, picks);
+  }
   return discardStone(state, act.hand, { pick: act.pick ?? 0 });
 }
 
@@ -245,6 +272,9 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
     const swap = reversalSteps(current).map(({from, to}) => reverseStones(current, from, to))
       .sort((a, b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
     if (swap?.score?.points && take(swap)) continue;
+    const pull = pullTargets(current).map(from => pullStone(current, from))
+      .sort((a,b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
+    if (pull && (pull.score?.points || !current.actions || !legal(current).length) && take(pull)) continue;
     const springs = springTargets(current);
     if (springs.length) {
       const value = (s: GameState) => greedyAct(s)?.score?.points ?? 0;
@@ -261,6 +291,11 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
     if (face != null) current = chooseCopy(current, face);
     const held = activeRelics(current);
     if (!held.length) break;
+    if (held.includes('chalk') && current.board.filter(Boolean).length >= 2) {
+      const chalk = chalkTargets(current).map(pos => drawChalk(current, pos))
+        .sort((a,b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
+      if (chalk?.score?.points && take(chalk)) continue;
+    }
     const keys = keyTargets(current);
     if (keys.length && take(unlockAffliction(current, keys[0]))) continue;
     const burin = current.memory.burin;
@@ -298,6 +333,13 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
       const geometry = geometryOf(current);
       const order = pages.map((stone, index) => ({ index, fit: fit(stone, current.board, geometry) })).sort((a, b) => b.fit - a.fit).map((entry) => entry.index);
       if (order.some((index, at) => index !== at) && take(arrangeBag(current, order))) continue;
+    }
+    if (current.bag.length && relicReady(current, 'needle')) {
+      // The Needle exposes the collection, never its order. Break ties independently of the shuffle.
+      const worth = (stone: Stone) => fit(stone, current.board, geometryOf(current)) * 3
+        + stone.baseValue + (wild(stone) ? 12 : 0) + (stone.enhancements?.length ?? 0) * 4;
+      const target = [...current.bag].sort((a,b) => worth(b) - worth(a) || a.id.localeCompare(b.id))[0];
+      if (take(pointNeedle(current, target.id))) continue;
     }
     const price = actionPrice(current);
     if (price != null && current.actions === 1 && current.money >= price && !targetReached(current) && take(buyAction(current))) continue;
@@ -361,7 +403,7 @@ function fit(stone: Stone, board: readonly (Stone | null)[], geometry: BoardGeom
  */
 function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, here: number, geometry: BoardGeometry, aware: boolean): number {
   let value = here - 6;
-  const result = previewDiscard(state, act.hand, { pick: act.pick ?? 0 });
+  const result = act.batch ? apply(state, act) : previewDiscard(state, act.hand, { pick: act.pick ?? 0 });
   const outcome = result?.discard;
   if (!result || !outcome) return value;
   // Points an action is worth in this Measure: the target spread over the actions it began with. A
@@ -371,19 +413,27 @@ function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, 
   const left = Math.max(0, result.state.actions);
   // Direct mills still to come, at the rate a one-action player forms them.
   const millsAhead = Math.max(0, left - 1) / 4;
-  value += (1 - outcome.cost) * perAction + outcome.refund * perAction;
-  value += outcome.money.reduce((sum, gain) => sum + gain.amount, 0) * 6;
-  value += outcome.growth.reduce((sum, gain) => sum + gain.amount, 0) * 1.5;
-  if (outcome.wild) value += 10;
+  const batch = [outcome, ...(result.additionalDiscards ?? [])];
+  const refund = batch.reduce((sum, step) => sum + step.refund, 0);
+  value += (1 - outcome.cost + refund) * perAction + (result.score?.points ?? 0);
+  for (const step of batch) {
+    value += step.money.reduce((sum, gain) => sum + gain.amount, 0) * 6;
+    value += step.growth.reduce((sum, gain) => sum + gain.amount, 0) * 1.5;
+    if (step.wild) value += 10;
+    if (left && step.relics.includes('the-pelican')) value += state.hand[step.slot].baseValue * 2;
+  }
   if (result.phoenix) value += result.phoenix.returned.length * (DISCARD_VALUES.phoenix * 0.6 + 3);
-  const relics = state.relics;
+  const relics = activeRelics(state);
   let later = 0;
+  if (left && relics.includes('the-censer')) {
+    later += batch.reduce((sum, step) => sum + state.hand[step.slot].baseValue, 0);
+  }
   if (relics.includes('the-chromatic-funeral')) {
     const before = new Set((state.memory.discards ?? []).map((entry) => entry.color).filter((color) => color !== 'prismatic')).size;
-    later += (outcome.colors.length - before) * (DISCARD_VALUES.funeral / 100) * perAction * left * 0.8;
+    later += (batch[batch.length - 1].colors.length - before) * (DISCARD_VALUES.funeral / 100) * perAction * left * 0.8;
   }
-  if (relics.includes('the-undertaker')) later += DISCARD_VALUES.undertaker * millsAhead;
-  if (relics.includes('the-kaleidoscope') && !state.memory.kaleidoscope && !outcome.refund) {
+  if (relics.includes('the-undertaker')) later += DISCARD_VALUES.undertaker * millsAhead * batch.length;
+  if (relics.includes('the-kaleidoscope') && !state.memory.kaleidoscope && !refund) {
     const before = new Set((state.memory.discards ?? []).map((entry) => entry.color));
     const color = state.hand[act.hand].color;
     // A step toward the three colors: a third of the four actions, if the Measure lasts to collect them.
@@ -393,7 +443,7 @@ function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, 
   if (aware) {
     value -= fit(state.hand[act.hand], state.board, geometry);
     const offer = peekReplacements(state);
-    if (offer.length === 2) value += fit(offer[act.pick ?? 0], state.board, geometry);
+    if (!act.batch && offer.length === 2) value += fit(offer[act.pick ?? 0], state.board, geometry);
   }
   return value;
 }
@@ -427,7 +477,14 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
     }
     if (!best || value > best.value) best = { act, value };
   }
-  if (!best) return null;
+  if (!best) {
+    // A quiet board can still have a free ability keeping it open.
+    const pos = chalkTargets(state)[0];
+    if (pos != null) return drawChalk(state, pos);
+    const back = retortTargets(state)[0];
+    if (back != null) return retortStone(state, back);
+    return null;
+  }
   const result = apply(state, best.act);
   return result.ok ? result : null;
 }
@@ -466,9 +523,9 @@ export function planAct(state: GameState, breadth = 8): ActionResult | null {
       const drawn = next.hand.findIndex((stone) => !state.hand.some((held) => held.id === stone.id));
       let second = 0;
       for (const act of legal(next)) {
-        if (act.kind === 'discard' || (act.kind === 'place' && act.hand === drawn)) continue;
+        if (act.kind === 'discard' || ((act.kind === 'place' || act.kind === 'exchange') && act.hand === drawn)) continue;
         const read = actValue(next, act, geometry);
-        if (read && read.value - first.value * 0 > second) second = read.value;
+        if (read && read.value > second) second = read.value;
       }
       // The second action's own worth, less the shape the first one already counted.
       const shape = potential(next.board, geometry, next.auspices);
@@ -645,15 +702,15 @@ function colorCounts(state: GameState): Record<OrdinaryColor, number> {
 }
 
 /** The wares worth considering, each with the stone, point or color a sensible practitioner would choose. */
-export function purchases(state: GameState): Purchase[] {
+export function purchases(state: GameState, preferred?: OrdinaryColor): Purchase[] {
   const shop = state.shop;
   if (state.phase !== 'shop' || !shop) return [];
   const out: Purchase[] = [];
   const stones = allStones(state);
   const counts = colorCounts(state);
   const ranked = [...COLORS].sort((a, b) => counts[b] - counts[a]);
-  const major = ranked[0];
-  const minor = ranked[2];
+  const major = preferred ?? ranked[0];
+  const minor = [...ranked].reverse().find(color => color !== major && counts[color]) ?? ranked[2];
   const best = (pool: Stone[]) => pool.slice().sort((a, b) => b.baseValue - a.baseValue || (b.enhancements?.length ?? 0) - (a.enhancements?.length ?? 0))[0];
   const geometry = geometryOf(state);
   // Points where most lines meet, for engravings.
@@ -672,8 +729,8 @@ export function purchases(state: GameState): Purchase[] {
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
     const pool = stones.filter((stone) => !hasEnhancement(stone, offer.type) && stone.color !== 'prismatic');
     const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
-    if (!target) return;
-    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, target.id) });
+    if (!target && !pool.length) return;
+    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, (target ?? best(pool)).id) });
   });
   shop.stock.forEach((offer, index) => {
     if (offer.sold) return;
