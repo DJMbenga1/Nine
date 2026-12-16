@@ -48,7 +48,7 @@ import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise
 import { INTEREST, RELIC_DEFS } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
-import { MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
+import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
@@ -2790,7 +2790,7 @@ function commit(
   ]);
   next = { ...next, memory: offersAfter(state, next, score, action, motion, !!options.free) };
   const finished = conclude(next);
-  return {
+  const result: ActionResult = {
     ok: true,
     ...(pyre ? { pyre } : {}),
     state: finished.state,
@@ -2809,6 +2809,52 @@ function commit(
     ...(learned.practice.length ? { practice: learned.practice } : {}),
     ...(learned.granted.length ? { granted: learned.granted } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
+  };
+  if (!finished.replayed && finished.outcome !== 'lose' && next.money >= MALACHITE_PRICE) {
+    const offer = malachiteOffer(next, score, result);
+    if (offer) result.investment = offer;
+  }
+  return result;
+}
+
+// Resolve after all scoring growth and income, before clear rewards and interest.
+// A Double, Echo or Returning Note can score one stone several times in a step.
+function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult): ActionResult['investment'] {
+  const positions = new Map<string, number>();
+  for (const mill of score.mills) for (const part of mill.parts) {
+    if (part.malachite) positions.set(part.stoneId, part.position);
+  }
+  if (score.returning?.malachite) positions.set(score.returning.stoneId, score.returning.position);
+  if (!positions.size) return;
+  const invested = next.memory.invested ?? [];
+  const stones = allStones(next).flatMap(stone => {
+    const position = positions.get(stone.id);
+    if (position == null || stone.spectral || invested.includes(stone.id) || !Number.isSafeInteger(stone.baseValue * 2)) return [];
+    return [{ stone, position }];
+  }).sort((a, b) => a.position - b.position);
+  if (!stones.length) return;
+  return {
+    money: next.money, stones,
+    invest(ids) {
+      const chosen = new Set(ids);
+      const cost = MALACHITE_PRICE * ids.length;
+      if (!ids.length || chosen.size !== ids.length || cost > next.money ||
+          ids.some(id => !stones.some(entry => entry.stone.id === id))) return null;
+      const paid = remap(next, stone => chosen.has(stone.id)
+        ? { ...stone, baseValue: stone.baseValue * 2 } : stone, {
+        money: next.money - cost,
+        memory: { ...next.memory, invested: [...invested, ...ids] },
+      });
+      const gains = stones.filter(({ stone }) => chosen.has(stone.id))
+        .map(({ stone }) => ({ stoneId: stone.id, amount: stone.baseValue, label: 'Malachite' }));
+      const settled = conclude(paid);
+      return {
+        ...result, investment: undefined, pyre: undefined,
+        state: settled.state, outcome: settled.outcome,
+        snapshot: result.snapshot && { ...result.snapshot, money: result.snapshot.money - cost },
+        score: { ...score, rubyGains: [...score.rubyGains, ...gains] },
+      };
+    },
   };
 }
 

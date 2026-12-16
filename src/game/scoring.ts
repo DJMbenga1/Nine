@@ -1991,6 +1991,7 @@ function contribute(
 
   return {
     part: {
+      ...(context.ability === 'malachite' ? { malachite: true } : {}),
       stoneId: stone.id,
       position,
       type: stone.type,

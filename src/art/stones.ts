@@ -311,6 +311,11 @@ function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
       <path d="${lit}" fill="none" stroke="${INK.vellum}" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
     </g>`;
   }
+  if (innate === 'malachite') {
+    return `<g clip-path="url(#${clip})" fill="none" stroke="${INK.bone}" opacity=".5">
+      <path d="M7 22Q26 9 43 18T62 17M6 26Q26 13 43 22T64 21M6 43Q28 34 42 46T64 41M6 47Q28 38 42 50T64 45"/>
+    </g>`;
+  }
   if (innate === 'moonstone') {
     const sheen = roughArc(30, 34, 15, 200, 330, r, 0.25);
     return `<g clip-path="url(#${clip})" class="moon-sheen">
@@ -563,6 +568,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
  *   Mirror     a hand-glass let into the enamel
  *   Crown      a coronet sitting on top of the stone, and a cut jewel in the middle
  *   Void       a hole through it, its far wall catching the light
+ *   Malachite  concentric mineral bands around a diamond
  *   Moonstone  milky, a sheen floating across it, the crescent with the almanac's face on it
  *   Eternal    a serpent round it with its tail in its mouth, and the two rings that cannot be parted
  *   Phantom    pale, and a ghost of its outline a little way off, the one it leaves behind it
@@ -865,6 +871,17 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
     };
   }
 
+  if (innate === 'malachite') {
+    // Concentric mineral bands around an off-centre nodule. Leave the
+    // colored enamel visible so even a tiny red or blue specimen reads true.
+    const bands = [4, 7, 10, 15, 18, 22, 26, 29, 34, 37].map((radius, i) =>
+      lines(roughCircle(20, 21, radius, r, 0.9, 30), i % 2 ? INK.lacquer : INK.bone, i % 2 ? 2.1 : 1, 0.38)
+    ).join('');
+    const inlay = `<path d="M12 0L23 10L12 24L1 10Z" fill="${INK.verdigris}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M12 0L23 10L12 24L1 10ZM12 5L18 11L12 18L6 11Z" stroke="${INK.gilt}" stroke-width="1.6" fill="none"/>
+      <path d="M12 8L15 11L12 15L9 11Z" fill="${INK.bone}"/>`;
+    return { inside: bands, over: signAt('malachite', 32, 32, 1.1, inlay) };
+  }
   if (innate === 'moonstone') {
     // Milky, a sheen floating over it the way moonlight lies on water, and the crescent.
     const sheen = roughArc(30, 35, 15, 200, 330, r, 0.25);

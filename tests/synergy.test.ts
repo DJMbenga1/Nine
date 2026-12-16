@@ -57,8 +57,8 @@ const reds = (ids: string[], patch: Partial<Stone> = {}): [number, Stone][] =>
   ids.map((id, index) => [index, piece(id, patch)]);
 
 describe('synergy inventory', () => {
-  it('includes twelve intrinsics and adds the new relics, enhancements, and engravings', () => {
-    expect(INTRINSIC_IDS).toHaveLength(12);
+  it('includes thirteen intrinsics and adds the new relics, enhancements, and engravings', () => {
+    expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
     expect(ENGRAVING_IDS).toHaveLength(25);
     expect(RELIC_IDS).toHaveLength(188);

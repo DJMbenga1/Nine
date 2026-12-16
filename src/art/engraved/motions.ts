@@ -253,6 +253,7 @@ export const motions = {
   'stock:eternal': move(980, rise(3, 9, -3), glow(132, 5), rise(3, -9, 3), glow(114)),
   'stock:trickster': move(670, pose(-4, -1, -13), turn(61, 8), pose(4, -3, 12), rock(-4)),
   'stock:phantom': move(1010, pose(-2, -4, 7, 1, 1, .81), glow(145, 6), rise(3, -6, 3)),
+  'stock:malachite': move(860, rise(3, -7), glow(144, 6), rock(-4)),
   'stock:moonstone': move(920, turn(31, -8, -2), glow(153, 4), turn(24, 7, -2)),
   'stock:eclipse': move(970, pose(-3, 0, -12, 1, 1, .85), glow(54), pose(3, 0, 12, 1, 1, 1.51), glow(118)),
 

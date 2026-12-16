@@ -357,7 +357,7 @@ export const TIER_NAMES: Record<OmenTier, string> = {
 };
 
 /** Natures The Pale Stone can silence. A plain Stone has no innate ability to lose. */
-export const PALE_TYPES: readonly IntrinsicId[] = ['gold', 'ruby', 'ember', 'mirror', 'crown', 'void', 'eternal', 'trickster', 'phantom', 'moonstone', 'eclipse'];
+export const PALE_TYPES: readonly IntrinsicId[] = ['gold', 'ruby', 'ember', 'mirror', 'crown', 'void', 'eternal', 'trickster', 'phantom', 'moonstone', 'eclipse', 'malachite'];
 
 /**
  * Pairs that may share a Measure far Beyond the Ninth. Each pair threatens two different systems;

@@ -27,7 +27,8 @@
  *
  * where behaviour and build are the ware's relevance (0 to 1) to the practitioner's record and to
  * the build in hand (`src/game/affinity.ts`). Rarity is never weighed, an unrelated ware keeps its
- * base weight, and nothing is ever guaranteed. All draws use the Attempt's seeded stream.
+ * base weight, and nothing is ever guaranteed. On the first reroll a focused color has a minimum
+ * multiplier even on an ordinary draw. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
@@ -83,6 +84,8 @@ export const WORKSHOP_CONFIG = {
   beta: 2,
   /** No ware is ever weighed above this many times its base weight. */
   cap: 3.5,
+  /** Minimum weight for a committed color's accessible wares on the first free reroll. */
+  colorRestock: 2.25,
   /** After a restock, a ware the case held a moment ago is drawn this much less often. */
   repeat: 0.25,
 };
@@ -130,16 +133,26 @@ interface Candidate {
 }
 
 interface Readings {
+  focus?: OrdinaryColor;
   behaviour: TagWeights;
   build: TagWeights;
   /** Either reading says anything at all. */
   any: boolean;
 }
 
-function readingsOf(state: GameState): Readings {
+// The first free reroll can reward a color the player has assembled and used.
+// Keep rarity rolls, stone colors, mixed-color wares and subsequent rolls independent.
+function colorFocus(state: GameState): OrdinaryColor | undefined {
+  const stones = collection(state);
+  const major = ORDINARY.filter(color => stones.filter(s => s.color === color).length * 2 >= stones.length);
+  if (major.length === 1 && (state.memory.colorsScored?.[major[0]] ?? 0) >= 2) return major[0];
+}
+
+function readingsOf(state: GameState, previous: Shop | null): Readings {
   const record = behaviour(state.affinity);
   const build = buildSignals(state);
-  return { behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
+  const focus = previous && visitOf(previous).restocks === 0 ? colorFocus(state) : undefined;
+  return { focus, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
 }
 
 function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId): boolean {
@@ -239,12 +252,20 @@ function rollRarity(
   return { rng: drawn.rng, rarity: drawn.item.rarity };
 }
 
+function colorFloor(kind: ShopWareKind, row: Candidate, focus?: OrdinaryColor): number {
+  if (!focus || !row.tags[focus]) return 1;
+  if (kind !== 'engraving' && !(kind === 'relic' && (row.rarity === 'common' || row.rarity === 'uncommon'))) return 1;
+  if (ORDINARY.some(color => color !== focus && row.tags[color])) return 1;
+  return WORKSHOP_CONFIG.colorRestock;
+}
+
 /** Weigh a pool: the repeat rule always, the practitioner's leanings when this draw uses them. */
 function weigh(kind: ShopWareKind, rows: Candidate[], readings: Readings, adaptive: boolean, recent: ReadonlySet<string>): Candidate[] {
   return rows.map((row) => {
     let weight = row.weight;
     if (recent.has(`${kind}:${row.id}`)) weight *= WORKSHOP_CONFIG.repeat;
-    if (adaptive) weight *= affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build));
+    const factor = adaptive ? affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build)) : 1;
+    weight *= Math.max(factor, colorFloor(kind, row, readings.focus));
     return { ...row, weight };
   });
 }
@@ -410,7 +431,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
   const cull = previous?.services[0]?.id === 'cull'
     ? { ...previous.services[0] }
     : { id: 'cull' as const, sold: visit.served.includes('cull') };
-  const readings = readingsOf(state);
+  const readings = readingsOf(state, previous);
   const recent = new Set(previous ? bayKeys(previous) : []);
   const previousStock = previous ? baysOf(previous).find((bay) => bay.kind === 'stock') : undefined;
   const lastStone = previousStock ? previous!.stock[previousStock.offer]?.stone ?? null : null;
@@ -520,7 +541,7 @@ export interface InventoryReport {
 export function inventoryReport(state: GameState): InventoryReport {
   const shop = state.shop;
   const visit = visitOf(shop);
-  const readings = readingsOf(state);
+  const readings = readingsOf(state, shop);
   const bonusIds = (shop?.bonus ?? []).map((offer) => offer.id);
   const pools = {} as Record<ShopWareKind, WareReport[]>;
   const kinds: ShopWareKind[] = ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'];
@@ -533,7 +554,7 @@ export function inventoryReport(state: GameState): InventoryReport {
       const s = relevance(row.tags, readings.build);
       const study = 'study' in row ? row.study : undefined;
       const id = study ? `${study} ${row.id}` : row.id;
-      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(affinityMultiplier(kind, b, s) * 100) / 100 };
+      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(Math.max(affinityMultiplier(kind, b, s), colorFloor(kind, row, readings.focus)) * 100) / 100 };
     });
   }
   const stones = collection(state);

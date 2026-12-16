@@ -1,7 +1,7 @@
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
-export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse';
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse' | 'malachite';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
@@ -560,6 +560,8 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
+  invested?: string[];
   spring?: number[];
   springUsed?: boolean;
   springBlocks?: { id: string; pos: number }[];
@@ -1102,6 +1104,8 @@ export interface MeasureRecord {
 }
 
 export interface StonePart {
+  /** This stone actually scored with the Malachite ability. */
+  malachite?: boolean;
   stoneId: string;
   position: number;
   type: StoneType;
@@ -1368,7 +1372,15 @@ export interface InversionPreview {
   reason: 'fixed' | 'bound' | 'closed' | 'color' | 'spent' | 'empty' | null;
 }
 
+export interface InvestmentOffer {
+  money: number;
+  stones: { stone: Stone; position: number }[];
+  /** Select a subset of the offered stones. Declining simply plays the original result. */
+  invest(ids: readonly string[]): ActionResult | null;
+}
+
 export interface ActionResult {
+  investment?: InvestmentOffer;
   /** Optional alternatives to the default action. Never stored in a run or snapshot. */
   pyre?: {
     lines: { millId: number; points: readonly number[] }[];

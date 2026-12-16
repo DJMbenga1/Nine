@@ -9,6 +9,7 @@ import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
+import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
@@ -1477,6 +1478,16 @@ function resolve(result: ActionResult) {
   if (result.pyre && session.game) {
     const game = session.game;
     return chooseOffering(game, result, chosen => {
+      if (session.game === game && !session.animating) void offerInvestment(chosen);
+    });
+  }
+  return offerInvestment(result);
+}
+
+function offerInvestment(result: ActionResult) {
+  const game = session.game;
+  if (game && result.investment) {
+    return chooseInvestment(result.investment, result, chosen => {
       if (session.game === game && !session.animating) void resolveChosen(chosen);
     });
   }

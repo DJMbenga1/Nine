@@ -56,7 +56,7 @@ export const SYNERGY_TAGS: readonly SynergyTag[] = [
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
   'economy', 'actions', 'instrument', 'discard',
   'innate:stone', 'innate:gold', 'innate:ruby', 'innate:ember', 'innate:mirror', 'innate:crown', 'innate:void', 'innate:eternal', 'innate:trickster', 'innate:phantom',
-  'innate:moonstone', 'innate:eclipse',
+  'innate:moonstone', 'innate:eclipse', 'innate:malachite',
 ];
 
 /** A stone for sale, by its innate type. Its colour is weighed apart, when the stone is drawn. */
@@ -72,6 +72,7 @@ export const STOCK_TAGS: Record<IntrinsicId, TagWeights> = {
   trickster: { 'innate:trickster': 1, move: 1, exchange: 0.5 },
   phantom: { 'innate:phantom': 1, move: 1, linked: 0.5 },
   eternal: { 'innate:eternal': 1, retrigger: 1, 'high-value': 0.4 },
+  malachite: { 'innate:malachite': 1, economy: 1, growth: 1, 'high-value': 0.7 },
   moonstone: { 'innate:moonstone': 1, move: 1, 'high-value': 0.3 },
   eclipse: { 'innate:eclipse': 1, growth: 1, 'high-value': 0.6, 'bag-large': 0.3 },
 };

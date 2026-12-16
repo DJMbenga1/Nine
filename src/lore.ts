@@ -212,6 +212,7 @@ export const NATURE_FLAVOR: Record<IntrinsicId, string> = {
   void: 'No account of its manufacture has been found. A student of Paracelsus weighed one and wrote down a number less than nothing.',
   eternal: 'Several surviving illustrations depict the same stone at different points in history. It is drawn in the margin of a page from every school, back to the Magi.',
   phantom: 'The felt remembers its weight for one more turn, like a guest who has left and not quite gone.',
+  malachite: 'In ancient Egypt, artists ground malachite into green pigment for eye paint and tomb paintings.',
   moonstone: 'A pale light moves under its surface, like the moon behind thin cloud. Mineralogists call the shimmer adularescence. The schools say it gathers what a quiet night gives it, and spends it all at once.',
   eclipse: 'Its face is dark, with a thin ring of light at the edge. Herodotus says the day turned to night in the middle of a battle between the Medes and the Lydians, and both armies put down their weapons. The Shopkeeper sets it well away from his lamp.',
 };

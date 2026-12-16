@@ -31,3 +31,40 @@
   /* The pause has no margin to rule. */
   :root.edition-engraved .overlay .page.single.pause-page::before { content: none; }
 }
+
+/* Stone decisions use the same loose leaf as the other trays. */
+@supports (--engraved: 1) {
+  :root.edition-engraved dialog:is(.malachite-choice, .pyre-choice) {
+    color: var(--print);
+    background: var(--leaf); background-image: var(--eg-paper);
+    border: 2px solid var(--print);
+    box-shadow: inset 0 0 0 4px var(--leaf), inset 0 0 0 5px var(--print);
+  }
+  .edition-engraved dialog:is(.malachite-choice, .pyre-choice)::backdrop { background: rgba(29,22,16,.35); }
+  .edition-engraved .malachite-choice :is(h2, i),
+  .edition-engraved .pyre-choice :is(header, fieldset, strong, legend, fieldset button) {
+    color: var(--print);
+    border-color: var(--print);
+  }
+  .edition-engraved .malachite-choice header span::before,
+  .edition-engraved .malachite-choice header span::after { color: var(--pigment-green); }
+  .edition-engraved .investment-stone {
+    color: var(--print); background: var(--mark); border: 1px solid var(--plate-edge);
+  }
+  .edition-engraved .investment-stone small, .edition-engraved .investment-purse span,
+  .edition-engraved .malachite-choice header span { color: var(--hand-ink); }
+  .edition-engraved .malachite-choice em { color: #20523e; }
+  .edition-engraved button.investment-stone[aria-pressed=true] {
+    color: var(--print); background: #d6dfc5; border-color: var(--print);
+  }
+  .edition-engraved button.investment-stone::after { border-color: var(--print); }
+  .edition-engraved button.investment-stone[aria-pressed=true]::after { background: var(--print); color: var(--leaf); }
+  .edition-engraved .malachite-choice footer button {
+    background: var(--leaf); color: var(--print); border: 1px solid var(--print); box-shadow: none;
+  }
+  .edition-engraved .malachite-choice footer button.invest {
+    color: var(--leaf); background: var(--print); box-shadow: inset 0 0 0 2px var(--print), inset 0 0 0 3px var(--leaf);
+  }
+  .edition-engraved .malachite-choice button:is(:hover, :focus-visible) { outline-color: var(--print); }
+  .edition-engraved .pyre-choice fieldset button:is(:hover, :focus-visible) { background: var(--mark); }
+}

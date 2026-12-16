@@ -218,6 +218,7 @@ export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
     D(9, 10, 1.25), D(13, 10, 1.25), O(18, 5, 20, 9, 20, 16),
   ],
   eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
+  malachite: [P(12, 2, 21, 10, 12, 22, 3, 10), P(12, 7, 16, 11, 12, 16, 8, 11), D(12, 11, 1)],
   // A crescent moon, and the two marks it gathers.
   moonstone: [P(...crescent(10.5, 12, 8.4, 4.2)), D(19.5, 8, 1.3), D(19.5, 16, 1.3)],
   // A dark disk with its corona: the light around what it has taken in.

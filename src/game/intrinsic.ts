@@ -17,6 +17,8 @@ export function moonFactor(charges: number): number {
   return charges >= 2 ? 4 : charges === 1 ? 2 : 1;
 }
 
+export const MALACHITE_PRICE = 3;
+
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
     id: 'stone',
@@ -85,6 +87,12 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     rarity: 'rare',
     ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next direct mill through a Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Charges last until the Measure ends.`,
   },
+  malachite: {
+    id: 'malachite',
+    name: 'Malachite',
+    rarity: 'rare',
+    ability: `Once each Measure, when this stone scores, you may spend $${MALACHITE_PRICE} to permanently double its base value.`,
+  },
   eclipse: {
     id: 'eclipse',
     name: 'Eclipse',
@@ -119,6 +127,7 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
     { id: 'crown', weight: 1 },
     { id: 'void', weight: 1 },
     { id: 'moonstone', weight: 1 },
+    { id: 'malachite', weight: 1 },
   ],
   legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }, { id: 'eclipse', weight: 1 }],
 };
