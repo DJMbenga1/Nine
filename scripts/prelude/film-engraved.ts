@@ -7,7 +7,7 @@ import { rand, type Pt } from '../../src/art/rough';
 import { lines, n2, poly, pt, rowsBetween, smooth, solid, toneLines, toneRows } from '../../src/art/ink';
 import { book, sub } from '../../src/art/motifs';
 import { FONT, LEAF, MARK, PIGMENT, PLATE_EDGE, PRINT, foxing, hatchShadow, ruled, seeded, txt } from '../../src/art/engraved/kit';
-import { egBook, egCabinet, egCrystals, egJar, egKeeper, egLamp, egShelf, egSkull } from '../../src/art/engraved/plates/workshop';
+import { egBook, egCabinet, egCrocodile, egCrystals, egJar, egKeeper, egLamp, egShelf, egSkull } from '../../src/art/engraved/plates/workshop';
 import { EG_K, EG_STUDY_STONES, egStudyScene } from '../../src/art/engraved/plates/study';
 import { binding, coin, vine } from '../../src/art/engraved/plates/study-cuts';
 import cue from './workshop.json';
@@ -52,9 +52,31 @@ function windowLight() {
     + '</g>' + cut(frame, 2.5) + cut('M107 197V108A133 106 0 0 1 373 108V197', .85);
 }
 
+// Above the arch hangs the Workshop's specimen, still marked N.F.S.
+// The beam and its braces carry the lamp chains down into the original view.
+function rafters() {
+  const r = seeded('workshop-rafters');
+  const timber = shape('M10 -140H470V-102H10Z')
+    + toneLines([10, -140, 460, 38], 0, 1.36, (_, y) => .35 + .6 * smooth(-124, -102, y), { r })
+    + cut('M10 -102H470M10 -106H470M10 -126H470', 1.4)
+    + mirror(shape('M10 -104H118L10 -17Z', PRINT)
+      + shape('M10 -103H91L10 -40Z')
+      + cut('M12 -30L101 -102M12 -24L109 -102', 1, MARK)
+      + cut('M30 -114h.1M87 -114h.1M125 -114h.1', 3.3));
+  const shadow = toneLines([10, -102, 460, 117], 50, 1.45, (x, y) =>
+    .85 * smooth(144, 239, Math.abs(x - 240)) + .38 + .45 * smooth(-70, -100, y), { r, max: 1.1 });
+  const links = repeat(15, i => cut(`M124.7 ${n2(-104.4 + i * 5.28)}h2.6v4h-2.6Z`, .69));
+  return toneLines([10, -103, 460, 117], 90, 1.52, x =>
+    .35 + .55 * smooth(94, 228, Math.abs(x - 240)), { r, max: .9 })
+    + shadow + timber + mirror(links)
+    + place(egCrocodile(sub(r), 4), 97, 4, 240, -103, 1.72)
+    + mirror(cut('M12 13H129M12 9H129', 1.3)
+      + cut('M12 11H129', .46, LEAF));
+}
+
 function room() {
   const r = seeded('workshop-back');
-  let out = toneLines([10, 14, 460, 189], 90, 1.52, x => .35 + .55 * smooth(94, 228, Math.abs(x - 240)), { r, max: .9 });
+  let out = rafters() + toneLines([10, 14, 460, 189], 90, 1.52, x => .35 + .55 * smooth(94, 228, Math.abs(x - 240)), { r, max: .9 });
   for (const y of [S1, S2]) {
     out += egShelf(10, 460, y, sub(r));
     out += toneLines([10, y + 5, 460, 15], 42, 1.23, (_, yy) => 1 - smooth(y + 4, y + 20, yy), { r, max: .8 });
@@ -236,11 +258,15 @@ function offer(t: number, item: 'clock' | 'bottle', side: number, shoulder: Pt) 
   }) + '</g>';
 }
 
-function render(t: number) {
+function render(elapsed: number) {
+  // Keep the performance on its own clock, including the quiet motion of
+  // his head and the lamps as they come into view before the first reach.
+  const t = elapsed - cue.opening.duration;
+  const approach = smooth(cue.opening.panStart, cue.opening.duration, elapsed);
   const pan = smooth(cue.pan[0], cue.pan[1], t);
-  move('camera', at(0, -220 * pan));
+  move('camera', at(0, 155 * (1 - approach) - 220 * pan));
   $('title').setAttribute('opacity', String(smooth(cue.title[0], cue.title[1], t)));
-  $('print').setAttribute('opacity', String(smooth(0, .5, t) * (1 - smooth(cue.fade, cue.duration, t))));
+  $('print').setAttribute('opacity', String(smooth(0, cue.opening.fadeIn, elapsed) * (1 - smooth(cue.fade, cue.duration, t))));
 
   const left = smooth(cue.clock.lift - .3, cue.clock.land - .24, t) - smooth(cue.clock.land, 3.7, t);
   const right = smooth(cue.bottle.lift - .2, cue.bottle.land - .26, t) - smooth(cue.bottle.land + .12, 6.48, t);
@@ -252,7 +278,7 @@ function render(t: number) {
   move('keeper', at(lean * 13, breath));
   document.querySelector('#keeper .trader-head')!.setAttribute('transform',
     `${at(lean * 8, 5 * nod + 2 * Math.sin(4 * t))} rotate(${lean * 8 + 1.6 * Math.sin(3.8 * t)} 160 237)`);
-  const blink = [1.42, 3.29, 5.86].reduce((v, at) => v + pulse(t, at, .12), 0);
+  const blink = [-1.63, 1.42, 3.29, 5.86].reduce((v, at) => v + pulse(t, at, .12), 0);
   for (const eye of document.querySelectorAll<SVGGElement>('#keeper .eye')) {
     // The eyelid slides over the eye behind a rigid monocle.
     eye.querySelector<SVGGElement>('.lid')!.style.transform = `scaleY(${blink})`;
@@ -271,7 +297,7 @@ declare global {
   interface Window { render: (t: number) => void; ready: Promise<void>; DURATION: number }
 }
 
-window.DURATION = cue.duration;
+window.DURATION = cue.opening.duration + cue.duration;
 window.render = render;
 window.ready = (async () => {
   build();

@@ -9,7 +9,9 @@ from scipy.signal import butter, fftconvolve, sosfilt
 
 cue = json.loads(Path(__file__).with_name('workshop.json').read_text())
 rate = 48000
-length = round(cue['duration'] * rate)
+intro = cue['opening']['duration']
+duration = intro + cue['duration']
+length = round(duration * rate)
 mix = np.zeros((length, 2))
 rng = np.random.default_rng(901)
 
@@ -21,7 +23,8 @@ def noise(n, low, high):
 
 
 def place(at, sound, pan):
-    start = round(at * rate)
+    # Action cues start when the camera reaches the counter.
+    start = round((intro + at) * rate)
     sound = sound[:length - start]
     mix[start:start + len(sound)] += sound[:, None] * np.sqrt([1 - pan, 1 + pan])
 
@@ -46,8 +49,8 @@ def contact(at, pan, volume, modes, decay, attack=.002):
 
 # The air of the room and the low, uneven sound of the lamps.
 for side in [-.72, .72]:
-    place(0, .005 * noise(length, 87, 355) + .0014 * noise(length, 400, 1170), side)
-    for t in rng.uniform(0, cue['duration'], 52):
+    place(-intro, .005 * noise(length, 87, 355) + .0014 * noise(length, 400, 1170), side)
+    for t in rng.uniform(-intro, cue['duration'], round(3.7 * duration)):
         contact(t, side, rng.uniform(.002, .012), [rng.uniform(320, 1050), 1430], .009)
 
 # The winding key. Three turns, with a few small brass teeth to each turn.
@@ -88,6 +91,7 @@ for channel in range(2):
     ir /= np.linalg.norm(ir)
     mix[:, channel] += .24 * fftconvolve(mix[:, channel], ir)[:length]
 
-t = np.arange(length) / rate
-mix *= np.interp(t, [0, .38, cue['fade'] - .45, cue['duration']], [0, 1, 1, 0])[:, None]
+t = np.arange(length) / rate - intro
+fades = [-intro, cue['opening']['fadeIn'] - intro, cue['fade'] - .45, cue['duration']]
+mix *= np.interp(t, fades, [0, 1, 1, 0])[:, None]
 write(sys.argv[1], rate, np.int16(mix * (28000 / np.max(np.abs(mix)))))

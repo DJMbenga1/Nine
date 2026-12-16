@@ -1,4 +1,5 @@
 {
+  "opening": { "duration": 5, "fadeIn": 2.4, "panStart": 0.4 },
   "duration": 14,
   "wind": [0.62, 0.99, 1.34],
   "clock": { "lift": 1.64, "land": 2.96 },

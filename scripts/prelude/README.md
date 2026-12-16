@@ -4,10 +4,10 @@ Ninefold plays an opening film over the study. A press or a key skips it. Reduce
 
 ## Engraved
 
-The fourteen-second shot opens on the Shopkeeper in silhouette. He winds a clock and puts it and a bottle of ink on priced stands. The camera descends to the board. The name on the counter fades in once the view has settled.
+The nineteen-second shot fades in over the Workshop rafters. The camera eases down to the Shopkeeper in silhouette over the first five seconds. He winds a clock and puts it and a bottle of ink on priced stands. The camera descends to the board. The name on the counter fades in once the view has settled.
 
 - `film-engraved.ts` uses the Workshop’s Shopkeeper and shelves and the study’s board, stones and desk objects. Each frame is a function of time.
-- `workshop.json` sets the winding, lifting, landing, camera, title and fade times in seconds.
+- `workshop.json` sets the timing in seconds. The opening fade and pan start are measured from the first frame. The remaining cues and duration are relative to the end of the opening pan.
 - `workshop.py` reads those cues and synthesizes stereo room tone, sleeves brushing the counter, the clock’s winding and escapement, wood and glass. The mix is mastered at −31 LUFS.
 
 ## Painted
@@ -28,5 +28,5 @@ bash scripts/prelude/make.sh painted    # public/prelude.webm and .mp4
 To inspect specific frames from a retained bundle, supply times in seconds after the frame rate and scale.
 
 ```bash
-node scripts/prelude/capture.cjs "$PRELUDE_WORK/film.html" "$PRELUDE_WORK/stills" 30 1.5 1 2.5 5.6 8.5 12.4
+node scripts/prelude/capture.cjs "$PRELUDE_WORK/film.html" "$PRELUDE_WORK/stills" 30 1.5 1.5 3 5 7.5 10.6 13.5 17.4
 ```

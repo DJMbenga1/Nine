@@ -170,7 +170,7 @@ The rest of the game (the Workshop's four other rooms, the inspect sheet, tips a
 
 ### The prelude
 
-The engraved opening is a fourteen-second shot of the Workshop. Against the high window the Shopkeeper winds a clock and sets it and a bottle of red ink out for sale. The view moves down to the study board. NINEFOLD appears on the counter above it, then the picture fades to the bare leaf. The sounds come from his work and the room around him.
+The engraved opening is a nineteen-second shot of the Workshop. It fades in on the crocodile hanging from the rafters and pans slowly down to the counter. Against the high window the Shopkeeper winds a clock and sets it and a bottle of red ink out for sale. The view moves down to the study board. NINEFOLD appears on the counter above it, then the picture fades to the bare leaf. The sounds come from his work and the room around him.
 
 `scripts/prelude/film-engraved.ts` draws the figure with `egKeeper` from plate III and takes the board, stones and desk objects from plate I. It shares `workshop.json` with the sound in `workshop.py`. Run `bash scripts/prelude/make.sh engraved` to rebuild `public/prelude-engraved.webm` and `public/prelude-engraved.mp4` (see `scripts/prelude/README.md`). The painted opening has its own timing and score. `src/prelude.ts` chooses the recording and handles skipping, mute and reduced motion.
 
