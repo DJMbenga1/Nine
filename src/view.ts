@@ -3600,13 +3600,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
         table.dataset.measure = String(round);
-        const scene = table.querySelector('.omen-scene');
-        if (omenTier && scene && !scene.firstChild) scene.innerHTML = omenNight();
         if (omenTier) table.dataset.omen = omenTier;
         else delete table.dataset.omen;
-        // Which Omens, by name: each has its own small answer on the table (see style.css).
-        if (live?.kind === 'omen') table.dataset.omens = live.omens.join(' ');
-        else delete table.dataset.omens;
+        // Use the same key for the room art and the named table effects.
+        const omens = live?.kind === 'omen' ? live.omens : [];
+        const omenKey = omens.join(' ');
+        if ((table.dataset.omens ?? '') !== omenKey) {
+          const scene = table.querySelector('.omen-scene');
+          const [first, ...others] = omens;
+          if (first) {
+            if (scene) scene.innerHTML = omenNight([first, ...others]);
+            table.dataset.omens = omenKey;
+          } else {
+            scene?.replaceChildren();
+            delete table.dataset.omens;
+          }
+        }
         table.classList.toggle('beyond', beyond);
       };
       if (turned) window.setTimeout(keep, PAN_MS + 150);
@@ -3699,6 +3708,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         plate.innerHTML = live && key ? plateMarkup(live) : '';
         plate.dataset.round = String(live?.round ?? '');
         plate.className = `challenge-plate${live?.kind === 'omen' ? ` tier-${live.tier ?? 'final'}` : ' affliction'}`;
+        plate.classList.toggle('paired', live?.kind === 'omen' && live.omens.length > 1);
         if (turned) restart(plate, 'shift');
       }
     }

@@ -385,6 +385,21 @@
       color: var(--mark);
     }
 
+    :root.edition-engraved .instrument .challenge-plate.paired .plate-text b {
+      top: calc(1.8 * var(--pu));
+      width: calc(67 * var(--pu));
+      font-size: calc(4.2 * var(--pu));
+      line-height: 1;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
+    }
+    :root.edition-engraved .instrument .challenge-plate.paired .plate-text i {
+      top: calc(13.5 * var(--pu));
+      font-size: calc(3.4 * var(--pu));
+      letter-spacing: calc(0.15 * var(--pu));
+    }
+
     /* ───────────── Fig. 3: the actions, beads in a tray ───────────── */
 
     :root.edition-engraved .instrument .pegboard > .label {

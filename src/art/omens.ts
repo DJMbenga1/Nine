@@ -204,8 +204,12 @@ const DRAW: Record<OmenId, (r: Rand) => string> = {
       <path class="o-faint" d="${star(38, 9, 1.6)}${star(9, 12, 1.2)}"/>`,
 };
 
+export function omenGlyph(id: OmenId): string {
+  return DRAW[id](rand(hash(`omen${id}`)));
+}
+
 export function omenSign(id: OmenId, className = 'omen-sign'): string {
-  return `<svg class="${className}" viewBox="0 0 48 48" aria-hidden="true">${DRAW[id](rand(hash(`omen${id}`)))}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 48 48" aria-hidden="true">${omenGlyph(id)}</svg>`;
 }
 
 /** The mark of an Omen not yet revealed: a ring of ash around a dot that will not quite settle. */

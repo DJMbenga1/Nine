@@ -1,0 +1,108 @@
+@supports (--engraved: 1) {
+  /* Reverse the printed plate only. Live lettering uses light ink, so stones,
+     notices and effects can keep their own pigments without a second inversion. */
+  :root.edition-engraved .table[data-omen] .instrument {
+    --leaf: #131315;
+    --mark: #1b1a1b;
+    --print: #f1ede4;
+    --hand-ink: #ebd6b2;
+    --rubric: #ffab91;
+    --pigment-red: #ff977f;
+    --pigment-green: #92e1b9;
+    --pigment-blue: #95cdff;
+    --pigment-gold: #ffda82;
+    --reverse-plate: grayscale(1) brightness(1.06) invert(1);
+    color: var(--print);
+    background: var(--leaf);
+  }
+  :root.edition-engraved .table[data-omen] .table-leaf {
+    filter: var(--reverse-plate);
+    box-shadow: 0 0 0 1px #555, 0 0 0 4px #eee, 0 0 0 5px #888;
+  }
+  :root.edition-engraved .table[data-omen] :is(.fitting svg, .bag-key svg, .heart, .flank-keys .key, #discard) {
+    filter: var(--reverse-plate);
+    --print: #1d1610;
+    --leaf: #efe5ca;
+    --mark: #e9ddbf;
+  }
+  :root.edition-engraved .table[data-omen] :is(.challenge-plate, .board-omen, .entry-note, .forecast, .quip) {
+    --print: #1d1610;
+    --leaf: #efe5ca;
+    --mark: #e9ddbf;
+    --hand-ink: #5a3d26;
+    --rubric: #93321f;
+  }
+  :root.edition-engraved .table[data-omen] .omen-night::before {
+    background: radial-gradient(ellipse at center, transparent 32%, #06060880 94%);
+  }
+  :root.edition-engraved .table[data-omen] .omen-margin::before {
+    background: radial-gradient(ellipse 90% 60% at 20% 50%,
+      rgb(var(--omen-fire-rgb, 255 194 116) / .4),
+      rgb(var(--omen-fire-rgb, 255 194 116) / .19) 30%, transparent 80%);
+  }
+  :root.edition-engraved .table[data-omen] :is(.omen-margin > svg, .omen-foot) {
+    filter: grayscale(1) brightness(1.5);
+  }
+  :root.edition-engraved .table[data-omen] .omen-fire path {
+    stroke: white;
+    stroke-width: 1.7;
+    fill: none;
+  }
+  :root.edition-engraved .table[data-omen] .omen-fire path:nth-child(2) { fill: var(--pencil); }
+
+  /* The seal's title and factor sit on dark ribbons. Keep the rays distinct
+     from the grooves and let the final total catch the torchlight. */
+  :root.edition-engraved .table[data-omen] .mill-seal {
+    --leaf: #fff6df;
+    --print: #191619;
+    --seal-gold: #ffda89;
+    --seal-face: #131216;
+    --seal-band: #502932;
+    --seal-ray: #ebe3d2;
+  }
+  :root.edition-engraved .table[data-omen] .mill-seal b { text-shadow: 0 0 .26em #ffbe524d; }
+  :root.edition-engraved .table[data-omen] .banner {
+    background: #161418;
+    border-color: #eed39a;
+    color: #fff7e6;
+    --rubric: #ffda89;
+  }
+  :root.edition-engraved .table[data-omen] .float:is(.gold,.royal,.surge,.summary,.detail,.quiet,.ruby,.mult,.red,.blue,.green) {
+    text-shadow: 0 2px 2px #09080a;
+    -webkit-text-stroke: 3px #100f12;
+    paint-order: stroke fill;
+  }
+  :root.edition-engraved .table[data-omen] .float:is(.gold,.surge,.mult) { color: #ffda89; }
+  :root.edition-engraved .table[data-omen] .float:is(.detail,.quiet,.royal) { color: #fff6df; }
+  :root.edition-engraved .table[data-omen] .float.ruby { color: #ffab91; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .table[data-omen] :is(.mill-seal, .banner.stamp) {
+      animation: omen-impression 190ms ease-out;
+    }
+  }
+  @keyframes omen-impression {
+    from { opacity: 0; scale: .93; }
+    65% { opacity: 1; scale: 1.025; }
+    to { scale: 1; }
+  }
+
+  :root.edition-engraved .table[data-omen] .peg .peg-hole { fill: #171518; stroke: #bfb4a4; }
+  :root.edition-engraved .table[data-omen] .peg .peg-top { opacity: 1; }
+  :root.edition-engraved .table[data-omen] #actions { color: var(--pigment-gold); }
+
+  @media (width < 880px), (aspect-ratio < 5/4) {
+    :root.edition-engraved .table[data-omen] :is(.crest, .reckon-slip, .fitting-card, .gauge > svg) {
+      --print: #1d1610;
+      --hand-ink: #5a3d26;
+      --leaf: #efe5ca;
+      filter: var(--reverse-plate);
+    }
+    :root.edition-engraved .table[data-omen] .fitting-card .fitting-status { color: var(--hand-ink); }
+    :root.edition-engraved .table[data-omen] .trough {
+      border-image: none;
+      border: 3px double var(--print);
+      background: var(--leaf);
+    }
+  }
+}

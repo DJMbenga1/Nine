@@ -2880,11 +2880,13 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 
 /* The light is over the entire table, including the instruments and the margins. */
 @supports (--engraved: 1) {
-  .table[data-omen] { --night: #43362c; --dusk: .38; }
-  .table[data-omen="greater"] { --night: #15262b; --dusk: .63; }
-  .table[data-omen="final"] { --night: #090b13; --dusk: .86; }
+  .table[data-omen] { --night: #382a21; --dusk: .46; }
+  .table[data-omen="greater"] { --night: #251b17; --dusk: .69; }
+  .table[data-omen="final"] { --night: #16100e; --dusk: .91; }
   :root .track > .table[data-omen] {
-    background: radial-gradient(ellipse at 50% 36%, #8f6841, var(--night) 66%, #08090e);
+    background:
+      repeating-linear-gradient(132deg, #120d0b40 0 1px, transparent 1px 4px),
+      radial-gradient(ellipse at 50% 38%, #61503b, var(--night) 59%, #100c0a);
   }
   .omen-scene, .omen-night {
     position: absolute;
@@ -2898,10 +2900,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(ellipse 27% 43% at 0 38%, #ffac4080, transparent),
-      radial-gradient(ellipse 27% 43% at 100% 38%, #ffac4080, transparent),
-      radial-gradient(ellipse at 50% 52%, transparent 20%, #19182742 44%, #0e13269e 75%, #050711f5 100%);
+    background: radial-gradient(ellipse at 50% 51%,
+      #20130d24 10%, #25180f39 37%, #1b1210b0 75%, #100b09f5 100%);
     opacity: var(--dusk);
   }
   .omen-margin {
@@ -2912,6 +2912,68 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     overflow: visible;
   }
   .omen-margin + .omen-margin { left: 99%; right: auto; scale: -1 1; }
+  .omen-margin > svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .omen-definitions { position: absolute; }
+  .omen-impression :is(.o-line, .o-faint, .o-dark, .o-hatch) {
+    fill: none;
+    stroke: #c9af83;
+    stroke-width: 1.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .omen-impression :is(.o-faint, .o-hatch, .thin) { stroke-width: .85; }
+  .omen-impression .o-dark { fill: #241b16; }
+
+  .omen-margin[data-light="moon"] {
+    --omen-fire-rgb: 171 194 224;
+    --omen-flame-wash: #7893ad;
+  }
+  .omen-margin[data-light="ember"] {
+    --omen-fire-rgb: 248 129 89;
+    --omen-flame-wash: #bd572f;
+  }
+  .omen-margin[data-light="verdigris"] {
+    --omen-fire-rgb: 145 201 161;
+    --omen-flame-wash: #659578;
+  }
+  .omen-margin[data-light="ash"] {
+    --omen-fire-rgb: 222 212 195;
+    --omen-flame-wash: #a69c8d;
+  }
+  .omen-margin[data-omen-lamp="short-measure"] { --omen-flame-height: .72; }
+  .omen-margin[data-omen-lamp="extinguished"] {
+    --omen-flame-height: .48;
+    --omen-light-strength: .60;
+  }
+  .omen-margin + .omen-margin[data-omen-lamp="eclipse"] {
+    --omen-flame-height: .66;
+    --omen-light-strength: .28;
+  }
+
+  /* Steady pools of light beneath the engraved sconces. */
+  .omen-margin::before {
+    content: "";
+    position: absolute;
+    inset: 8% auto auto -90%;
+    width: 740%;
+    height: 58%;
+    background: radial-gradient(ellipse 90% 60% at 20% 50%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .54) 0%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .34) 16%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .24) 41%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .08) 63%, transparent 80%);
+    opacity: calc(0.91 * var(--omen-light-strength, 1));
+  }
+  .omen-fire {
+    transform-origin: 0 0;
+    transform: scaleY(var(--omen-flame-height, 1));
+  }
   :root:not(.edition-engraved) .table[data-omen] .instrument {
     max-width: 100%;
   }
@@ -2924,20 +2986,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     left: 98%;
   }
   .omen-foot { display: none; }
-  .omen-deep { display: var(--arms, none); }
-  .omen-abyss { display: var(--eyes, none); }
-  .table:is([data-omen="greater"], [data-omen="final"]) { --arms: inline; }
-  .table[data-omen="final"] { --eyes: inline; }
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="still"]) .omen-fire {
-      animation: omen-flicker 1.7s steps(5) infinite;
-    }
-  }
-  @keyframes omen-flicker {
-    30% { transform: skewX(5deg) scaleY(.88); }
-    65% { transform: skewX(-3deg) scaleY(1.07); }
-  }
-
+  .table:is([data-omen="greater"], [data-omen="final"]) { --omen-diagrams: inline; }
+  .table[data-omen="final"] { --omen-seal-lines: inline; }
   @media (max-width: 879px), (aspect-ratio < 5/4) {
     :root.edition-engraved .track > .table[data-omen] { padding-inline: min(7vw, 52px); }
     :root.edition-engraved .table[data-omen] .instrument {
