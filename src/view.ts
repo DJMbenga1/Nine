@@ -202,6 +202,7 @@ export interface Model {
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
   moon: Record<string, number>;
+  tithes?: Record<string, number>;
   lit: number[];
   /** This Measure's Auspices, spent ones included so they can fade. */
   auspices: Auspice[];
@@ -3130,10 +3131,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
-      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
+      const stamp = `${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + moonMark(charges);
+        node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
         node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
@@ -3236,7 +3237,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
     const wilds = next.wilds;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}`).join('|');
+    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -4479,11 +4480,17 @@ function chargeNote(charges: number): string {
  * One stone in the hand, on its card. A Moonstone brought back to the hand keeps its charges until the
  * Measure ends, so they show at its foot and in its tip as they do on the board.
  */
-export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+function titheMark(amount?: number): string {
+  if (!amount) return '';
+  const note = `The Returned Tithe · $${amount} back on first score`;
+  return `<span class="tithe-coin" title="${note}" aria-label="${note}">$${amount}</span>`;
+}
+
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes'>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
   return `
             <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
-              ${stoneSvg(stone)}${moonMark(charges)}
+              ${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
             </button>`;
@@ -5647,7 +5654,7 @@ export function reckoningMarkup(record: Reckoned): string {
   const MOTIONS: Record<Reckoned['motion']['kind'], string> = {
     move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
     altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
-    pull: 'a stone pulled',
+    pull: 'a stone pulled', wheel: 'Llull’s Wheels',
   };
   const motion = record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">

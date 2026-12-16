@@ -53,7 +53,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
-import { openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
+import { inTimeForRelic, openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -205,7 +205,7 @@ export const KEEPSAKES: readonly RelicId[] = [
   'the-unfinished-work', 'the-cartographer', 'the-open-book', 'the-broken-circle', 'the-retort',
   'the-second-sun', 'the-chromatic-testament', 'the-lodestone', 'the-palimpsest', 'the-procession',
   'the-sacrificial-altar', 'the-unclosed-door', 'the-invisible-thread', 'the-empty-seat',
-  'the-inverted-world', 'the-great-transmutation',
+  'the-inverted-world', 'the-great-transmutation', 'the-pelican',
 ];
 
 export function drawKeepsake(seed: number): RelicId {
@@ -263,6 +263,7 @@ export function playGeometry(state: GameState): BoardGeometry {
 
 /** A relic that answers this Measure and has not used its once-a-Measure rule yet. */
 export function relicReady(state: GameState, id: RelicId): boolean {
+  if (id === 'revolving-door' && state.memory.rotated) return false; // Saved use of the previous Wheels.
   return activeRelics(state).includes(id) && !(state.memory.used ?? []).includes(id);
 }
 
@@ -409,11 +410,11 @@ export function hasLegalAction(state: GameState): boolean {
     if (state.board[from] && moveTargets(state, from).length > 0) return true;
   }
   // A relic's ability open now is a legal action too, each one reckoned again once it is used: The
-  // Lodestone, The Procession, The Retort, The Black Key, The Sacrificial Altar, the offers of The
+  // Lodestone, Llull's Wheels, The Procession, The Retort, The Black Key, The Sacrificial Altar, the offers of The
   // Great Work and a Magnetic stone, and The Smaragdine Tablet. The Burin, the Purse and the
   // Manuscript make no move and close nothing, so they do not keep a quiet board open.
   if (state.hand.some((_, hand) => exchangeTargets(state, hand).length > 0 || altarTargets(state, hand).length > 0)) return true;
-  if (processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
+  if (wheelTurns(state).length || processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
   if (pullTargets(state).length || springTargets(state).length || reversalSteps(state).length) return true;
   const offers = activeRelics(state).includes('the-great-transmutation') ? state.memory.transmute ?? [] : [];
   if (offers.some((offer) => offer.targets.some((pos) => transmuteTargets(state, offer.millId, offer.color).includes(pos)))) return true;
@@ -487,8 +488,6 @@ function passage(state: GameState, from: number, to: number): RelicId | null {
     return !!state.board[middle] && ((a === from && b === to) || (b === from && a === to))
       && !isSevered(measureOf(state), from, middle) && !isSevered(measureOf(state), middle, to);
   })) return 'springboard';
-  if (relics.includes('revolving-door') && !state.memory.rotated && geometry.points[from].ring >= 0 &&
-      geometry.points[from].ring === geometry.points[to].ring) return 'revolving-door';
   return relics.includes('ferryman') && !state.memory.crossingSpent ? 'ferryman' : null;
 }
 
@@ -653,7 +652,7 @@ export function moveReach(state: GameState, from: number): number[] {
   for (let pos = 0; pos < state.board.length; pos++) {
     if (hub(state, from, pos) && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
   }
-  if (state.relics.includes('springboard') || state.relics.includes('revolving-door') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
+  if (state.relics.includes('springboard') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
     for (let pos = 0; pos < state.board.length; pos++) {
       if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) && !isSevered(measure, from, pos)) far.push(pos);
     }
@@ -714,6 +713,14 @@ export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | n
   return null;
 }
 
+// A stone returned to the hand temporarily fills an extra slot. Use it up
+// before drawing again after a placement or a sacrifice.
+function overfullHand(state: GameState): boolean {
+  const { springUsed, used } = state.memory;
+  return state.hand.length > handSize(state) &&
+    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican'));
+}
+
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
   if (!canPlace(state, handIndex, pos)) return null;
   const board = state.board.slice();
@@ -766,9 +773,7 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const hand = state.hand.slice();
   let bag = state.bag;
-  // A hand held past its size by The Retort draws nothing until it is back within it.
-  const overfull = (state.memory.springUsed || state.memory.used?.includes('the-retort')) && state.hand.length > handSize(state);
-  if (bag.length > 0 && !overfull) {
+  if (bag.length > 0 && !overfullHand(state)) {
     hand[handIndex] = bag[0];
     bag = bag.slice(1);
   } else {
@@ -992,6 +997,15 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   // 5. The replacement takes the discarded stone's slot (after its own relics, so the hand holds the grown stone).
   const hand = state.hand.slice();
   hand[handIndex] = replacement;
+  // The discarded stone pays its original value before it comes back. It is
+  // no longer in the pile when The Phoenix checks for stones to return.
+  if (history.length === 1 && relics.includes('the-pelican') && Number.isSafeInteger(discarded.baseValue * 2)) {
+    discard.pop();
+    record.returnedToHand = true;
+    memory = useRelic(memory, 'the-pelican');
+    hand.push({ ...discarded, baseValue: discarded.baseValue * 2 });
+    triggered.push('the-pelican');
+  }
 
   // 8. Colors and refunds.
   const colors = COLORS.filter((color) => history.some((entry) => entry.color === color));
@@ -1131,6 +1145,7 @@ export function buyStock(state: GameState, offerIndex: number): ActionResult {
       affinity,
       bag: [...minted.state.bag, stone],
       reserved: [stone.id],
+    ...(state.relics.includes('tax-rebate') ? { tithes: { ...state.tithes, [stone.id]: offer.price } } : {}),
     },
   };
 }
@@ -1198,7 +1213,8 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
  */
 function gift(state: GameState, rarity: 'common' | 'rare'): GameState {
   const displayed = [...(state.shop?.relics ?? []), ...(state.shop?.bonus ?? [])].map(o => o.id);
-  const choices = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity && !state.relics.includes(id) && !displayed.includes(id));
+  const choices = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity && !state.relics.includes(id) &&
+    !displayed.includes(id) && inTimeForRelic(state, id));
   if (!choices.length) return state;
   const draw = nextInt(state.rng, choices.length);
   return grantRelic({ ...state, rng: draw.rng }, choices[draw.value]);
@@ -1358,7 +1374,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
  * earned and everything the visit has already allowed stay as they are. Only paid restocks
- * increase the fee. It is not a purchase: The Piece of Eight and The Returned Tithe do not count it,
+ * increase the fee. It is not a purchase: The Piece of Eight does not count it,
  * The Bargain does not cover it, and it says nothing about how the practitioner plays.
  */
 export function restockShop(state: GameState): ActionResult {
@@ -1375,9 +1391,6 @@ export function restockShop(state: GameState): ActionResult {
 
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
-  if (state.memory.spent >= 6 && state.relics.includes('tax-rebate')) {
-    state = interestOn({ ...state, money: state.money + 2 }, 2);
-  }
   if (!state.memory.purchased) state = grow(state, 'miser', 20);
   const round = state.round + 1;
   // beginRound sets the target, once the Measure's Omens are known.
@@ -1796,7 +1809,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const plainActions = relics.includes('common-man') ? Math.floor(everything.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
   const carry = state.phase === 'shop'
     ? (state.relics.includes('offering') && state.shop?.visit?.served.includes('cull') ? 3 : 0)
-      + (state.relics.includes('rain-check') && state.actions >= 3 ? 1 : 0)
+      + (state.relics.includes('rain-check') ? Math.min(2, Math.max(0, state.actions)) : 0)
     : state.memory.carry ?? 0;
   const extra = (rules.relics ? 0 : carry)
     + (relics.includes('pocket-watch') && state.money <= 5 ? 1 : 0)
@@ -2200,6 +2213,66 @@ export function exchangeStone(state: GameState, handIndex: number, pos: number):
   });
 }
 
+export interface WheelTurn {
+  ring: number;
+  direction: 1 | -1;
+}
+
+// Llull's Wheels shift all eight slots at once. The fixed centre of the Nexus
+// belongs to no ring. Read entry rules against the complete destination board.
+function wheelPosition(state: GameState, turn: WheelTurn) {
+  if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'revolving-door')) return null;
+  const { ring, direction } = turn;
+  const geometry = boardOf(state.boardId);
+  if (!Number.isInteger(ring) || ring < 0 || ring >= geometry.rings.length ||
+      (direction !== 1 && direction !== -1)) return null;
+  const measure = measureOf(state);
+  const board = state.board.slice();
+  const convoy: NonNullable<CommitOptions['convoy']> = [];
+  const start = ring * 8;
+  for (let slot = 0; slot < 8; slot++) {
+    const from = start + slot;
+    const to = start + (slot + direction + 8) % 8;
+    const stone = state.board[from];
+    // As with the Tablet, a ghost stays on its point until displaced or faded.
+    board[to] = stone && !stone.spectral ? stone : state.board[to]?.spectral ? state.board[to] : null;
+    if (!stone || stone.spectral) continue;
+    if (moveBlock(state, from) || isSevered(measure, from, to)) return null;
+    convoy.push({ id: stone.id, from, to });
+  }
+  if (!convoy.length) return null;
+  const landed = arrivals(state, board);
+  const closed = closedNow(state);
+  for (const { to } of convoy) {
+    const other = landed.slice();
+    other[to] = null;
+    if (closed.has(to) || entryBlock(entryContext(state, other), landed[to]!, to)) return null;
+  }
+  return { board, convoy };
+}
+
+export function wheelTurns(state: GameState): WheelTurn[] {
+  if (!relicReady(state, 'revolving-door')) return [];
+  return boardOf(state.boardId).rings.flatMap((_, ring) =>
+    ([1, -1] as const).map(direction => ({ ring, direction })).filter(turn => wheelPosition(state, turn)));
+}
+
+export function previewWheel(state: GameState, turn: WheelTurn) {
+  const next = wheelPosition(state, turn);
+  if (!next) return null;
+  const query = scoreQuery(state, next.board, 'move', null, state.hand, null);
+  return { board: arrivals(state, next.board).slice(), score: evaluateTransition({ ...query, ...convoyQuery(query, next.convoy) }) };
+}
+
+export function turnWheel(state: GameState, turn: WheelTurn): ActionResult {
+  const next = wheelPosition(state, turn);
+  if (!next) return fail(state, 'blocked');
+  const used = { ...state, memory: useRelic(state.memory, 'revolving-door') };
+  return commit(used, next.board, state.hand, state.bag, state.discard, state.hand, {
+    kind: 'wheel', stoneId: '', wheel: { ...turn, ids: next.convoy.map(step => step.id) },
+  }, { convoy: next.convoy });
+}
+
 /** A step of The Procession: the leading stone, the one behind it, and the point ahead. */
 export interface ProcessionStep {
   lead: number;
@@ -2328,8 +2401,7 @@ function sacrificed(state: GameState, handIndex: number): { hand: Stone[]; bag: 
   const stone = state.hand[handIndex];
   const hand = state.hand.slice();
   let bag = state.bag;
-  const overfull = (state.memory.springUsed || state.memory.used?.includes('the-retort')) && state.hand.length > handSize(state);
-  if (bag.length > 0 && !overfull) {
+  if (bag.length > 0 && !overfullHand(state)) {
     hand[handIndex] = bag[0];
     bag = bag.slice(1);
   } else {
@@ -2528,7 +2600,7 @@ interface CommitOptions {
   event?: boolean;
   /** Lines an event scores again whatever stood before it. */
   forced?: number[];
-  /** Stones that slid together: The Procession. */
+  /** Stones that slid together in The Procession or Llull's Wheels. */
   convoy?: { id: string; from: number; to: number }[];
   /** Actions the step spends. Events spend none. */
   cost?: number;
@@ -2553,7 +2625,7 @@ function commit(
   if (incoming !== board) board = incoming.slice();
   const arrived = motion.to ?? null;
   const placed = motion.kind === 'place' || motion.kind === 'exchange';
-  const slid = motion.kind === 'move' || motion.kind === 'procession' || motion.kind === 'pull';
+  const slid = motion.kind === 'wheel' || motion.kind === 'move' || motion.kind === 'procession' || motion.kind === 'pull';
   const action: ScoreQuery['action'] = options.event ? 'event' : slid ? 'move' : 'place';
   // A free step (a Magnetic pull, Reversal or Undertow slide) scores as the move it is, but it is not one of the Measure's
   // actions: no clock turns, no ghost fades, and the relics that answer a step do not hear it.
@@ -2562,7 +2634,7 @@ function commit(
     state,
     board,
     action === 'event' ? 'place' : action,
-    action === 'event' || motion.kind === 'discard' ? null : motion.stoneId,
+    action === 'event' || motion.kind === 'discard' || motion.kind === 'wheel' ? null : motion.stoneId,
     unplayed,
     action === 'event' ? null : arrived,
     motion.kind === 'move' || motion.kind === 'pull' ? motion.from ?? null : null,
@@ -2624,7 +2696,6 @@ function commit(
     if (via && !glides(state, motion.from).includes(motion.to)) {
       if (via === 'ferryman') memory = { ...memory, crossingSpent: true };
       if (via === 'springboard') memory = { ...memory, jumped: true };
-      if (via === 'revolving-door') memory = { ...memory, rotated: true };
     }
   }
   // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
@@ -2752,7 +2823,11 @@ function commit(
   const risen = afterDraw(next, state.hand.length);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
+  if (motion.wheel && options.convoy) {
+    const memory = bumpTenure(next.memory, next.board, null);
+    for (const { to } of options.convoy) if (next.board[to]) memory.tenure[to] = 1;
+    next = { ...next, memory };
+  } else if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
   else if ((motion.kind === 'pull' || motion.kind === 'move') && motion.from != null && arrived != null) {
     const tenure = pulledTenure(next.memory, motion.from, arrived);
     tenure.tenure[motion.from] = next.board[motion.from] ? 1 : 0;
@@ -2886,7 +2961,7 @@ function stepRelics(
   // The Worn Sandal: a slide that scores nothing lends each sliding stone 40 points, up to 120.
   if (relics.includes('the-worn-sandal') && action === 'move' && !scored) {
     const sandal = { ...(memory.sandal ?? {}) };
-    const sliders = motion.kind === 'procession'
+    const sliders = motion.wheel ? motion.wheel.ids : motion.kind === 'procession'
       ? [motion.stoneId, motion.partnerId]
       : [motion.stoneId, motion.from != null ? state.board[motion.to ?? -1]?.id : undefined];
     for (const id of sliders) {
@@ -3201,6 +3276,11 @@ function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
 }
 
 function applyScore(state: GameState, score: ActionScore): GameState {
+  if (state.tithes && score.relics.includes('tax-rebate')) {
+    const tithes = { ...state.tithes };
+    for (const gain of score.money) if (gain.relic === 'tax-rebate' && gain.stoneId) delete tithes[gain.stoneId];
+    state = { ...state, tithes };
+  }
   const remembered = rememberScore(state.memory, score);
   // The largest single action, of the Attempt and of the Measure, whether or not a mill scored in it.
   const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
@@ -3473,8 +3553,11 @@ function replaceStone(state: GameState, stone: Stone): GameState {
 }
 
 function dropStone(state: GameState, id: string): GameState {
+  const tithes = state.tithes && { ...state.tithes };
+  if (tithes) delete tithes[id];
   return {
     ...state,
+    ...(tithes ? { tithes } : {}),
     bag: state.bag.filter((stone) => stone.id !== id),
     hand: state.hand.filter((stone) => stone.id !== id),
     discard: state.discard.filter((stone) => stone.id !== id),
@@ -3548,6 +3631,7 @@ function scoreQuery(
     actionsLeft: state.actions,
     rollSeed: state.seed ^ Math.imul(state.round, 100003) ^ Math.imul(memory.actionNumber ?? 0, 7919),
     relicGrowth: state.relicGrowth,
+    tithes: state.tithes,
     colorsScored: memory.colorsScored,
     shattered: memory.shattered,
     previousCompleted: state.completedMills,

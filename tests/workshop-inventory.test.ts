@@ -128,6 +128,47 @@ describe('the curio case', () => {
     }
   });
 
+  it('keeps delayed rewards available through their last useful visit and brings them back in Endless', () => {
+    const state = visit(4, { relics: [] });
+    const pool = (round: number, endless = false) =>
+      inventoryReport({ ...state, round, endless }).pools.relic.map(row => row.id);
+    const afterFive = pool(5);
+    const afterSix = pool(6);
+    const afterSeven = pool(7);
+    const afterEight = pool(8);
+    expect(afterFive.filter(id => !afterSix.includes(id))).toEqual(['smuggler']);
+    expect(afterSeven).toEqual(afterSix);
+    expect(afterSeven.filter(id => !afterEight.includes(id)).sort()).toEqual([
+      'the-living-board', 'appraiser', 'miser', 'vault', 'survivor', 'merchants-coin', 'the-overflowing-chalice',
+    ].sort());
+    expect(afterEight).toContain('rain-check');
+    expect(pool(9, true)).toEqual(afterFive);
+  });
+
+  it('applies the same deadline to new bays, restocks, Omen rewards and Appraiser offers', () => {
+    const state = visit(4);
+    const relics = RELIC_IDS.filter(id => !['vault', 'smuggler', 'the-living-board'].includes(id));
+    const last = { ...state, relics, round: 8, challenge: { ...state.challenge, extraRelics: 1 } };
+    const { shop } = openInventory(last);
+    expect(shop.relics).toEqual([]);
+    expect(shop.bonus).toEqual([]);
+    expect(baysOf(shop)).toHaveLength(4);
+    const rolled = restockShop({ ...last, shop });
+    expect(rolled.ok).toBe(true);
+    expect(rolled.state.shop!.relics).toEqual([]);
+  });
+
+  it('does not give an expired income relic as a Cabinet gift', () => {
+    const state = visit(4);
+    const relics = RELIC_IDS.filter(id => !['first-light', 'merchants-coin'].includes(id));
+    const shop = { ...state.shop!, relics: [{ id: 'first-light' as const, sold: false }] };
+    const buy = (round: number) => buyRelic({ ...state, relics, round, shop, money: 10 }, 0);
+    expect(buy(7).state.relics).toContain('merchants-coin');
+    const last = buy(8);
+    expect(last.ok).toBe(true);
+    expect(last.state.relics).not.toContain('merchants-coin');
+  });
+
   it('fills a bay with nothing usable from its fallbacks, and marks the stand-in', () => {
     const shop = visit(4, { relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }).shop!;
     const bays = baysOf(shop);

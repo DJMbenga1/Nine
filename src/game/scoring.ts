@@ -65,6 +65,7 @@ export interface ScoreQuery {
   actionsLeft?: number;
   lastSlide?: number;
 
+  tithes?: Readonly<Record<string, number>>;
   relicGrowth?: Partial<Record<RelicId, number>>;
   colorsScored?: Partial<Record<OrdinaryColor, number>>;
   shattered?: boolean;
@@ -758,6 +759,20 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const bonuses: FlatBonus[] = [];
   const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
   const returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed);
+  // The receipt belongs to the bought stone, even under a borrowed face.
+  // A Double, retriggers and replays can all score that stone in one action.
+  if (query.tithes && hasRelic(query.relics, 'tax-rebate')) {
+    const paid = new Set<string>();
+    const parts = [...mills, ...principles].flatMap(mill => mill.parts);
+    if (returning) parts.push(returning);
+    for (const { stoneId, position } of parts) {
+      const amount = query.tithes[stoneId];
+      if (!(amount > 0) || paid.has(stoneId)) continue;
+      money.push({ source: RELIC_DEFS['tax-rebate'].name, amount, stoneId, position, relic: 'tax-rebate' });
+      relics.add('tax-rebate');
+      paid.add(stoneId);
+    }
+  }
   if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
     const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
     if (colors.size >= 2) {
@@ -2345,8 +2360,9 @@ function multiplierList(
     const before = new Set(previousCast.split(','));
     if (previousCast && stones.some((stone) => !before.has(stone.id))) multipliers.push({ label: RELIC_DEFS['the-second-draft'].name, factor: 3, relic: 'the-second-draft' });
   }
-  const innate = stones.map((stone) => intrinsicOf(stone));
-  if (hasRelic(query.relics, 'the-menagerie') && new Set(innate).size === 3 && !innate.includes('stone')) {
+  // Ghosts and reflections have no nature, even though intrinsicOf defaults to Stone.
+  if (hasRelic(query.relics, 'the-menagerie') && !stones.some(stone => stone.spectral) &&
+      new Set(stones.map(stone => intrinsicOf(stone))).size === 3) {
     multipliers.push({ label: RELIC_DEFS['the-menagerie'].name, factor: 3, relic: 'the-menagerie' });
   }
   const wildCount = wilds.filter(Boolean).length;

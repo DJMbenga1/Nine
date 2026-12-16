@@ -197,7 +197,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-menagerie',
     name: 'The Menagerie',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×3 when its three stones have three different natures and none of them is a plain Stone.',
+    effect: 'A direct mill scores ×3 for three different natures, including plain Stone.',
   },
   'the-unremarkable': {
     id: 'the-unremarkable',
@@ -762,8 +762,8 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'tax-rebate': {
     id: 'tax-rebate',
     name: 'The Returned Tithe',
-    rarity: 'common',
-    effect: 'Earn $2 when you leave a Workshop visit in which you spent $6 or more on purchases. Restocking does not count.',
+    rarity: 'rare',
+    effect: 'Each stone you buy earns back its full price the first time it scores.',
   },
   'whetstone': {
     id: 'whetstone',
@@ -835,7 +835,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'rain-check',
     name: 'The Morning Token',
     rarity: 'uncommon',
-    effect: 'Complete a Measure with 3 or more actions left to begin the next with 1 extra action.',
+    effect: 'Carry up to 2 unused actions into the next Measure.',
   },
   'yardstick': {
     id: 'yardstick',
@@ -889,7 +889,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'revolving-door',
     name: 'Llull\'s Wheels',
     rarity: 'rare',
-    effect: 'Once a Measure, a stone may slide to any empty point on its own ring.',
+    effect: 'Once a Measure, spend 1 action to turn a ring one point in either direction.',
   },
   'double-or-nothing': {
     id: 'double-or-nothing',
@@ -1149,6 +1149,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'legendary',
     effect: 'Each $5 spent on wares in the last Workshop raises the multiplier of direct green mills by 1.',
   },
+  'the-pelican': {
+    id: 'the-pelican',
+    name: 'The Pelican',
+    rarity: 'rare',
+    effect: 'The first stone you discard each Measure returns to your hand with double its base value.',
+  },
   'the-censer': {
     id: 'the-censer',
     name: 'The Censer',
@@ -1172,7 +1178,7 @@ export const DISCARD_RELICS: readonly RelicId[] = [
   'the-limners-brush',
   'the-phoenix',
   'the-inkwell',
-  'the-censer',
+  'the-censer', 'the-pelican',
   'the-undertaker',
   'the-chromatic-funeral',
 ];

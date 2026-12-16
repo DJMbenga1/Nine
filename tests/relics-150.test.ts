@@ -41,14 +41,14 @@ describe('the expanded relic pool', () => {
     expect(rolls.map((_, seed) => roll(seed + 1))).toEqual(rolls);
   });
 
-  it('spends a jump or rotation only on a special slide', () => {
+  it('spends a jump only on a special slide and never uses Wheels as a passage', () => {
     const state = setup('blue', 'springboard');
     expect(moveTargets(state, 0)).toContain(2);
     const after = moveStone(state, 0, 2).state;
     expect(moveTargets(after, 2)).not.toContain(0);
     const rotate = setup('red', 'revolving-door');
-    expect(moveTargets(rotate, 0)).toContain(4);
-    expect(moveTargets(moveStone(rotate, 0, 4).state, 4)).not.toContain(0);
+    expect(moveTargets(rotate, 0)).not.toContain(4);
+    expect(moveStone(rotate, 0, 4).ok).toBe(false);
   });
 
   it('only paints and improves the first replacement', () => {

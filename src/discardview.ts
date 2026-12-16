@@ -111,6 +111,9 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     const stones = amber.length === 1 ? '1 stone gains' : `${amber.length} stones each gain`;
     lines.push({ text: `Amber · ${stones} ${amber[0].amount} base value`, tone: 'growth' });
   }
+  if (stone && outcome.relics.includes('the-pelican')) {
+    lines.push({ text: `The Pelican · Returns to your hand at ${stone.baseValue * 2} base`, tone: 'growth', relic: 'the-pelican' });
+  }
   // The drawn stone, unnamed.
   for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
@@ -174,7 +177,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = { figure, note: `${figure} per direct mill.${income}` };
     }
     if (id === 'colorblind' && memory.wildColor) marks[id] = { note: `All ${memory.wildColor} stones are wild this Measure.` };
-    const spent = id === 'springboard' ? !!memory.jumped : id === 'revolving-door' ? !!memory.rotated
+    const spent = id === 'springboard' ? !!memory.jumped
       : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? !!memory.crossingSpent : id === 'understudy' ? !!memory.swapped
       : id === 'last-rites' ? !!state.ritesSpent : id === 'glass-house' ? !!memory.shattered : null;
     // Last Rites is spent for the rest of the Attempt; Glass House is broken, not used.
@@ -190,6 +193,9 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = left
         ? { figure: String(left), note: `${left} of 2 rekindlings left this Measure.` }
         : { state: 'spent', note: 'Both rekindlings used this Measure.' };
+    }
+    if (id === 'the-pelican') {
+      marks[id] = records.length ? { state: 'spent', note: 'Used this Measure.' } : { state: 'ready', note: 'Ready for the first discard.' };
     }
     if (id === 'the-censer') {
       const bank = memory.censer ?? 0;
@@ -328,7 +334,11 @@ export function curatorMarkup(offer: CuratorOffer, chip: (stone: Stone) => strin
 export function historyMarkup(records: readonly DiscardRecord[], pile: readonly Stone[], marks: Partial<Record<RelicId, RelicMark>>): string {
   if (records.length === 0) return '';
   const inPile = new Set(pile.map((stone) => stone.id));
-  const entries = records.map((entry) => `<li class="${inPile.has(entry.id) ? 'in-pile' : 'returned'}" title="${inPile.has(entry.id) ? 'in the discard pile' : 'back in the bag'}">${colorShape(entry.color, 12)}</li>`).join('');
+  const entries = records.map((entry) => {
+    const piled = !entry.returnedToHand && inPile.has(entry.id);
+    const note = entry.returnedToHand ? 'returned to your hand by The Pelican' : piled ? 'in the discard pile' : 'back in the bag';
+    return `<li class="${piled ? 'in-pile' : 'returned'}" title="${note}">${colorShape(entry.color, 12)}</li>`;
+  }).join('');
   const notes = (Object.entries(marks) as [RelicId, RelicMark][])
     .filter(([id]) => DISCARD_RELICS.includes(id))
     .map(([id, mark]) => `<li><b>${RELIC_DEFS[id].name}.</b> ${mark.note}</li>`).join('');

@@ -689,7 +689,8 @@ describe('the discard, as the table plays and shows it', () => {
     expect(marks['the-pawnbroker']?.coins).toEqual({ paid: 2, cap: 4 });
     expect(marks['the-kaleidoscope']?.pips?.filter((pip) => pip.done).map((pip) => pip.color)).toEqual(['green']);
     expect(marks['the-chromatic-funeral']?.figure).toBe('+15%');
-    expect(marks['the-undertaker']?.note).toBe('1 stone in the discard pile: +15 to each direct mill.');
+    expect(marks['the-pelican']).toMatchObject({ state: 'spent' });
+    expect(marks['the-undertaker']?.note).toBe('The discard pile is empty.');
     expect(marks['the-phoenix']).toMatchObject({ state: 'ready' });
     expect(marks['the-curator']).toBeUndefined();
   });

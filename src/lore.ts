@@ -454,6 +454,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-limners-brush': 'An illuminator\'s brush. Lady Frieda Harris painted the seventy-eight cards of Crowley\'s Thoth tarot with brushes like it, over five years.',
   'the-phoenix': 'Cast in a gilt that warms in the hand. The bird that burns and rises from its own ashes is one of the oldest emblems of the Stone, and the schools say the Magi called it the one thing their fires could not burn.',
   'the-inkwell': 'It has never been refilled, and it has never run dry.',
+  'the-pelican': 'Alchemists called this vessel a pelican. Its two curved arms carried the rising vapour back into its own belly, drop by drop.',
   'the-censer': 'The brass bowl is cold. The smoke still carries the weight of every offering.',
   'the-undertaker': 'A small iron spade. It was used to lay stones to rest, never to bury them.',
   'the-chromatic-funeral': 'When the last school before yours closed, its students wore three colors, one for each thing that had passed. The urn bears all three.',

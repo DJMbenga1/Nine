@@ -85,6 +85,9 @@ import {
   previewExchange,
   previewInvert,
   previewProcession,
+  previewWheel,
+  turnWheel,
+  wheelTurns,
   processionMove,
   processionSteps,
   relocateEngraving,
@@ -3085,6 +3088,7 @@ function present(): Model {
     contrastColors: game?.memory.seal,
     wormholes: game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
+    tithes: game?.tithes,
     moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},
     lit: session.lit,
     auspices: game?.auspices ?? [],
@@ -3165,7 +3169,10 @@ function present(): Model {
     metOmens: session.screen === 'codex' ? [...metOmens()] : [],
     tray: playingNow && !kept ? relicTray(game, session.relicMode, session.selectedHand) : null,
     denTray: game?.phase === 'shop' && !kept ? denTray(game, session.sigilFrom, session.sigilOpen) : null,
-    inversion: playingNow && session.relicMode?.kind === 'invert' ? (() => {
+    inversion: playingNow && session.relicMode?.kind === 'wheel' ? (() => {
+      const preview = previewWheel(game, session.relicMode.turn);
+      return preview ? { board: preview.board, illegal: [] } : null;
+    })() : playingNow && session.relicMode?.kind === 'invert' ? (() => {
       const turned = previewInvert(game);
       return { board: turned.board, illegal: turned.illegal };
     })() : null,
@@ -3265,6 +3272,21 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       const result = unlockAffliction(game, target);
       if (result.ok) sound.reveal('rare', 1);
       settle(result, 'The Black Key · Affliction removed');
+      return;
+    }
+    case 'revolving-door': {
+      const turns = wheelTurns(game);
+      if (!turns.length) return;
+      if (arg === 'mode') return toggle({ kind: 'wheel', turn: turns[0] });
+      if (mode?.kind !== 'wheel') return;
+      if (arg === 'go') return settle(turnWheel(game, mode.turn), 'Llull’s Wheels · Ring turned');
+      if (arg === 'cancel') return toggle(mode);
+      const ring = arg === 'next'
+        ? (turns.find(t => t.ring > mode.turn.ring) ?? turns[0]).ring : mode.turn.ring;
+      const turn = turns.find(t => t.ring === ring && (arg === 'reverse' ?
+        t.direction !== mode.turn.direction : t.direction === mode.turn.direction)) ?? turns.find(t => t.ring === ring);
+      if (turn) session.relicMode = { kind: 'wheel', turn };
+      paint();
       return;
     }
     case 'the-inverted-world':

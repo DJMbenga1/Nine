@@ -231,7 +231,8 @@ const QUIET_KEEPSAKES: readonly RelicId[] = [
   // Uncommon: 10 of 37.
   'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'the-censer', 'understudy', 'springboard',
   'the-unfinished-work', 'the-broken-circle',
-  // Rare: 10 of 33.
+  // Rare: 11 of 34.
+  'the-pelican',
   'the-kaleidoscope', 'the-limners-brush', 'the-chromatic-funeral', 'ouroboric-echo', 'amplifier', 'revolving-door',
   'the-palimpsest', 'the-unclosed-door', 'the-second-sun', 'the-chromatic-testament',
   // Legendary: 3 of 11.

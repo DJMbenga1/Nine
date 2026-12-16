@@ -316,6 +316,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-limners-brush': { discard: 0.8, wild: 1 },
   'the-phoenix': { discard: 1, growth: 0.7, 'bag-small': 0.5 },
   'the-inkwell': { discard: 0.9, growth: 0.8 },
+  'the-pelican': { discard: 1, growth: 1, 'high-value': 0.8 },
   'the-censer': { discard: 1, 'high-value': 0.7 },
   'the-undertaker': { discard: 1 },
   'the-chromatic-funeral': { discard: 1, polychrome: 0.8 },  'the-tallow-candle': { place: 1, actions: 0.6 },

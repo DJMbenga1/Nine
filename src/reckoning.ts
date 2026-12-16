@@ -579,6 +579,14 @@ function discardBeats(result: ActionResult): Beat[] {
       sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
     }], outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
   } else if (relicGains.length) beats.push(growthBeat([], [], relicGains));
+  if (outcome.relics.includes('the-pelican')) {
+    const slot = result.snapshot?.hand.findIndex(stone => stone.id === outcome.stoneId) ?? -1;
+    const returned = result.snapshot?.hand[slot];
+    if (returned) beats.push(growthBeat([{
+      stoneId: returned.id, slot, position: null, before: returned.baseValue / 2, after: returned.baseValue,
+      sources: [{ label: RELIC_DEFS['the-pelican'].name, amount: returned.baseValue / 2 }],
+    }], ['the-pelican'], []));
+  }
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;

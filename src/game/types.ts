@@ -237,6 +237,7 @@ export type RelicId =
   | 'the-limners-brush'
   | 'the-phoenix'
   | 'the-inkwell'
+  | 'the-pelican'
   | 'the-censer'
   | 'the-undertaker'
   | 'the-chromatic-funeral'
@@ -722,6 +723,8 @@ export interface LivingBoard {
 
 /** One discard, as the Measure remembers it. */
 export interface DiscardRecord {
+  /** The Pelican returned this discard directly to the hand. */
+  returnedToHand?: boolean;
   dye?: { from: OrdinaryColor; to: OrdinaryColor };
   id: string;
   /** The stone's own color when it was discarded. */
@@ -951,6 +954,8 @@ export interface MasteryGrant {
 }
 
 export interface GameState {
+  /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
+  tithes?: Record<string, number>;
   /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */
   pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of The Patient Purse. */
@@ -1345,7 +1350,8 @@ export interface Snapshot {
 
 export interface Motion {
   engraving?: 'spring' | 'reversal';
-  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
+  wheel?: { ring: number; direction: 1 | -1; ids: string[] };
+  kind: 'place' | 'move' | 'discard' | 'exchange' | 'wheel' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
   stoneId: string;
   from?: number;
   to?: number;

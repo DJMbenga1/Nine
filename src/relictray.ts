@@ -24,6 +24,9 @@ import {
   previewPull,
   previewTransmute,
   processionSteps,
+  previewWheel,
+  wheelTurns,
+  type WheelTurn,
   pullTargets,
   relicReady,
   retortTargets,
@@ -47,6 +50,7 @@ export type RelicMode =
   | { kind: 'lodestone' }
   | { kind: 'procession'; lead: number | null }
   | { kind: 'altar' }
+  | { kind: 'wheel'; turn: WheelTurn }
   | { kind: 'invert' }
   | { kind: 'book'; order: number[] };
 
@@ -100,6 +104,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
   once('the-black-key', 'Ready: lift one Affliction, for no action.');
   once('the-lodestone', 'Ready: trade the selected stone in hand for a stone on the board, for one action.');
+  once('revolving-door', 'Ready to turn one ring for 1 action.');
   once('the-procession', 'Ready: slide two stones together along their line, for one action.');
   once('the-sacrificial-altar', 'Ready: give up a stone of a standing mill\'s color to score that mill again.');
   once('the-inverted-world', 'Ready: turn the board half a circle, for no action.');
@@ -244,6 +249,9 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     const open = selected != null && exchangeTargets(state, selected).length > 0;
     keys.push({ relic: 'the-lodestone', arg: 'mode', label: name('the-lodestone'), on: mode?.kind === 'lodestone', disabled: !open, title: open ? 'Trade the selected stone for a stone on the board, for one action.' : 'Select a stone in your hand first.' });
   }
+  if (wheelTurns(state).length) {
+    keys.push({ relic: 'revolving-door', arg: 'mode', label: name('revolving-door'), on: mode?.kind === 'wheel', title: 'Preview a ring turning one point for 1 action.' });
+  }
   if (relicReady(state, 'the-procession') && processionSteps(state).length) {
     keys.push({ relic: 'the-procession', arg: 'mode', label: name('the-procession'), on: mode?.kind === 'procession', title: 'Slide two stones side by side one point along their line, for one action.' });
   }
@@ -299,6 +307,22 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         const points = geometry.mills[id].map((pos) => pos + 1).join('·');
         choices.push({ relic: 'the-sacrificial-altar', arg: String(id), label: `Mill ${points}`, note: score ? `+${formatPoints(score.exact)}` : undefined });
       }
+      break;
+    }
+    case 'wheel': {
+      const turns = wheelTurns(state);
+      const names = playGeometry(state).rings.length === 4 ? ['Outer', 'Second', 'Third', 'Inner']
+        : playGeometry(state).rings.length === 3 ? ['Outer', 'Middle', 'Inner'] : ['Outer', 'Inner'];
+      const preview = previewWheel(state, mode.turn);
+      prompt = "Llull’s Wheels · " + names[mode.turn.ring] + ' ring, ' +
+        (mode.turn.direction === 1 ? 'clockwise' : 'counterclockwise') + ' · 1 action';
+      const rings = [...new Set(turns.map(turn => turn.ring))];
+      if (rings.length > 1) choices.push({ relic: 'revolving-door', arg: 'next', label: 'Next ring' });
+      if (turns.some(t => t.ring === mode.turn.ring && t.direction !== mode.turn.direction)) {
+        choices.push({ relic: 'revolving-door', arg: 'reverse', label: 'Reverse' });
+      }
+      choices.push({ relic: 'revolving-door', arg: 'go', label: 'Turn ring', disabled: !preview, note: preview ? '+' + formatPoints(preview.score.exact) : undefined });
+      choices.push({ relic: 'revolving-door', arg: 'cancel', label: 'Cancel' });
       break;
     }
     case 'invert': {

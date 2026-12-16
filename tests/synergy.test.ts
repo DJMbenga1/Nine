@@ -61,7 +61,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
     expect(ENGRAVING_IDS).toHaveLength(25);
-    expect(RELIC_IDS).toHaveLength(189);
+    expect(RELIC_IDS).toHaveLength(190);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -69,7 +69,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 52, uncommon: 66, rare: 51, legendary: 20 });
+    expect(rarities).toEqual({ common: 51, uncommon: 66, rare: 53, legendary: 20 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -254,13 +254,27 @@ describe('intrinsic and enhancement relics', () => {
     expect(scored.mills[0]?.factor).toBe(18);
     expect(scored.points).toBe(540);
 
-    // A plain Stone among the three keeps The Menagerie out.
+    // Plain Stone counts as one nature, regardless of its inscriptions.
     const plain = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
       [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'ruby' })],
     ], { relics: ['the-menagerie'] });
-    expect(plain.relics).not.toContain('the-menagerie');
+    expect(plain.relics).toContain('the-menagerie');
+    expect(plain.mills[0]?.factor).toBe(3);
+  });
+
+  it('The Menagerie requires three distinct natures and never counts a ghost or reflection as Stone', () => {
+    for (const third of [piece('c', { intrinsic: 'gold' }), piece('c', { spectral: true }),
+      piece('c', { spectral: true, reflection: true })]) {
+      const scored = play([
+        [0, piece('a', { intrinsic: 'ruby' })],
+        [1, piece('b', { intrinsic: 'gold' })],
+        [2, third],
+      ], { relics: ['the-menagerie'] });
+      expect(scored.mills).toHaveLength(1);
+      expect(scored.relics).not.toContain('the-menagerie');
+    }
   });
 
   it('pays The Unremarkable and The Unadorned on ordinary stones, enhanced or not', () => {

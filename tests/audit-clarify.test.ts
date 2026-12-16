@@ -35,12 +35,12 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
   };
 
   it('says so, as The Miser does', () => {
-    expect(RELIC_DEFS['tax-rebate'].effect).toContain('Restocking does not count.');
+    expect(RELIC_DEFS['tax-rebate'].effect).toContain('first time it scores');
     expect(RELIC_DEFS['the-dividend'].effect).toContain('restocking do not count');
     expect(RELIC_DEFS.miser.effect).toContain('Restocking does not count as buying.');
   });
 
-  it('earns nothing for $6 of restocks, and $2 for $6 of purchases', () => {
+  it('records only the price of the bought stone, excluding restocks and culls', () => {
     const opened = visit('tax-rebate');
     // Free, then $2 and $4. No purchases.
     const restocked = restockShop(restockShop(restockShop(opened).state).state).state;
@@ -54,7 +54,8 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
     const bought = buyService(stock.state, cull, stock.state.bag[0].id, null);
     expect(bought.ok).toBe(true);
     expect(bought.state.memory.spent).toBeGreaterThanOrEqual(6);
-    expect(leaveShop(bought.state).money).toBe(leaveShop({ ...bought.state, relics: [] }).money + 2);
+    expect(leaveShop(bought.state).money).toBe(bought.state.money);
+    expect(bought.state.tithes).toEqual({ [stock.state.reserved![0]]: opened.shop!.stock[0].price });
   });
 });
 

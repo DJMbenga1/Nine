@@ -161,6 +161,24 @@ function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId
   return stones.length > 0;
 }
 
+// The Workshop opens after the Measure pays out. The Letters pay every third
+// Measure, so buying them after VI leaves no reward before victory.
+const lastUsefulVisit: Partial<Record<RelicId, number>> = {
+  smuggler: 5,
+  'the-living-board': 7,
+  appraiser: 7,
+  miser: 7,
+  survivor: 7,
+  vault: 7,
+  'merchants-coin': 7,
+  'the-overflowing-chalice': 7,
+};
+
+export function inTimeForRelic(state: GameState, id: RelicId): boolean {
+  const last = lastUsefulVisit[id];
+  return state.endless || last === undefined || state.round <= last;
+}
+
 function fitsBoard(state: GameState, id: RelicId): boolean {
   if (id === 'spindle' && state.boardId === 'ascetic') return false;
   if (id !== 'crossroads') return true;
@@ -186,7 +204,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   }
   if (kind === 'relic') {
     return RELIC_IDS
-      .filter((id) => fitsBoard(state, id) && !state.relics.includes(id) && !bonus.includes(id) && free(id))
+      .filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && !state.relics.includes(id) && !bonus.includes(id) && free(id))
       .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
@@ -482,7 +500,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
   const bonus: ShopRelicOffer[] = [];
-  let eligible = RELIC_IDS.filter((id) => fitsBoard(state, id) && !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
+  let eligible = RELIC_IDS.filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
@@ -568,6 +586,9 @@ export function inventoryReport(state: GameState): InventoryReport {
   if (visit.studied) rejected.push('studies: one a visit, already bought');
   for (const id of FORMATION_IDS) if (!breakthroughReady(state, id)) rejected.push(`breakthrough ${id}: not ready, or all three held`);
   for (const id of state.relics) rejected.push(`relic ${id}: owned`);
+  for (const id of RELIC_IDS) {
+    if (!state.relics.includes(id) && !inTimeForRelic(state, id)) rejected.push(`relic ${id}: too late to help before victory`);
+  }
   if (stones.length <= MIN_BAG) rejected.push(`cull: the bag is at ${MIN_BAG}`);
   return {
     measure: state.round,

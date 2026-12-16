@@ -14,6 +14,7 @@ import {
   placeStone,
   previewMove,
   previewPlace,
+  restartRound,
   setTarget,
   upgradeStone,
 } from '../src/game/game';
@@ -376,15 +377,17 @@ describe('the Workshop and the start of a Measure', () => {
     expect(kept.actions).toBe(createRun(seed, { keepsakes: false, challenges: false }).actions + 4);
   });
 
-  it('The Morning Token: a Measure completed with 3 or more actions left gives the next 1 more', () => {
-    for (const [left, extra] of [[3, 1], [7, 1], [2, 0]] as const) {
+  it('The Morning Token carries unused actions once, capped at two even on a replay', () => {
+    for (const [left, extra] of [[0, 0], [1, 1], [2, 2], [3, 2], [7, 2]] as const) {
       const shop = workshop({ ...run(['rain-check']), actions: left });
       expect(shop.actions).toBe(left);
-      expect(leaveShop(shop).actions).toBe(leaveShop(bare(shop)).actions + extra);
+      const next = leaveShop(shop);
+      expect(next.actions).toBe(leaveShop(bare(shop)).actions + extra);
+      expect(restartRound({ ...next, actions: 0 }).actions).toBe(next.actions);
     }
   });
 
-  it('The Returned Tithe: $2 on leaving a Workshop visit that spent $6 or more', () => {
+  it('The Returned Tithe grants no exit money for Workshop spending', () => {
     const stocked = (state: GameState): GameState => ({
       ...state,
       money: 30,
@@ -395,7 +398,7 @@ describe('the Workshop and the start of a Measure', () => {
     // Polish and carve: $3 and $3.
     const six = buyService(buyService(shop, 0, target, null).state, 1, null, 'green').state;
     expect(six.memory.spent).toBe(6);
-    expect(leaveShop(six).money).toBe(six.money + 2);
+    expect(leaveShop(six).money).toBe(six.money);
     expect(leaveShop(bare(six)).money).toBe(six.money);
     // One visit: the next visit, which spends nothing, earns nothing.
     const next = workshop(leaveShop(six));

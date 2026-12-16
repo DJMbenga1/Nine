@@ -18,6 +18,17 @@ export const DRAWINGS = {
       + k.line(circle(49, 47, 5.5) + 'M43.5 47H54.5', 1.6, bone)),
     k.pin(32, 4),
   ].join(''),
+  // A circulating vessel with two swan-necked return tubes.
+  'the-pelican': k => [
+    k.line('M27 15C3 4 -2 43 19 44M37 15C61 4 66 43 45 44', 6, brass),
+    k.line('M27 15C3 4 -2 43 19 44M37 15C61 4 66 43 45 44', 2.5, bone),
+    k.part('M26 9H38V27C57 38 50 59 32 59S7 38 26 27Z', bone),
+    k.odd(k.inlay('M17 40Q24 36 32 40T47 40C50 61 14 61 17 40Z', verdigris)
+      + k.inlay('M32 26Q24 36 32 36Q40 36 32 26Z', lapis)),
+    k.part('M24 8H40V14H24ZM27 4H37V8H27Z', gilt),
+    k.line('M25 23H39M21 53Q32 57 43 53', 2, brass),
+    k.glint('M20 37L24 32M9 20L13 16M29 17V21'), k.pin(32, 7),
+  ].join(''),
   // A suspended brass censer with a bed of coals.
   'the-censer': k => [
     k.part(circle(32, 8, 6), brass), k.inlay(circle(32, 8, 3), umber),
