@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
-import { createRun, endRound, leaveShop, placeStone } from '../src/game/game';
+import { createRun, debugLayout, endRound, leaveShop, placeStone } from '../src/game/game';
+import { reckon, totalOf } from '../src/reckoning';
 import { createPlaylog } from '../src/playlog';
 
 function attempt(): Attempt {
@@ -28,6 +29,21 @@ describe('saved Attempt', () => {
     const saved = loadAttempt()!;
     expect(saved).toEqual(run);
     expect(placeStone(saved.game, 0, 1)).toEqual(placeStone(run.game, 0, 1));
+  });
+
+  it('preserves exact scoring beats across a save and reload', () => {
+    const run = attempt();
+    const game = debugLayout(createRun(42, { challenges: false }), 'simple');
+    const result = placeStone(game, 0, 2);
+    const record = {
+      beats: reckon(result), board: result.snapshot!.board, before: '0', after: result.state.scoreExact,
+      total: result.score!.exact, round: 1, action: 1, motion: result.motion!, mastery: result.state.mastery,
+    };
+    expect(totalOf(record.beats)).toBeGreaterThan(0n);
+    expect(saveAttempt({ ...run, game: result.state, bestActions: [record] })).toBe(true);
+    const restored = loadAttempt()!.bestActions![0];
+    expect(restored).toEqual(record);
+    expect(totalOf(restored.beats)).toBe(BigInt(record.total));
   });
 
   it('keeps Workshop offers and the next Measure', () => {

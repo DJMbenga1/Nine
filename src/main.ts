@@ -390,6 +390,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     endAttempt();
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
+    session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
+    session.bestBeforeMeasure = saved.bestActions?.find(record => record.total === game.bestExactAtRoundStart) ?? null;
     session.choice = { board: game.boardId, instrument: game.instrumentId };
     session.screen = 'play';
     session.shownScore = game.scoreExact;
@@ -1583,6 +1585,29 @@ async function playAction(result: ActionResult) {
   paceLevel = level;
   if (score && toBig(score.exact || score.points) > 0n) session.recentShares = remember(session.recentShares, reading.share);
 
+  // The first frame autosaves the resolved game, even if the player quits during playback.
+  const beats = reckon(result);
+  const settled = toBig(result.state.scoreExact || result.state.score);
+  const before = prior && prior.phase === 'playing' && prior.round === result.state.round
+    ? prior.scoreExact || String(prior.score)
+    : session.shownScore;
+  if (!result.replayed && score && recordsReckoning(result, beats)) {
+    session.reckoning = {
+      beats,
+      board: result.snapshot.board,
+      before,
+      after: settled.toString(),
+      total: score.exact,
+      round: result.state.round,
+      action: session.actionCount,
+      motion: result.motion,
+      mastery: { ...result.state.mastery },
+    };
+    if (score.exact === result.state.highestExact && score.exact !== '0' && score.exact !== session.bestReckoning?.total) {
+      session.bestReckoning = session.reckoning;
+    }
+  }
+
   // The stone itself: its nature's own knock, a swap's crossing, a glide's length, a ghost's breath.
   const feel = feelOf(prior, result);
   const kind = result.motion.kind;
@@ -1605,8 +1630,6 @@ async function playAction(result: ActionResult) {
     await hold(slides(kind) ? 170 : 140);
   }
 
-  // Everything below is read from the action the rules already resolved; nothing is scored twice.
-  const beats = reckon(result);
   const links = beats.filter((beat) => beat.kind === 'mill' || beat.kind === 'formation' || beat.kind === 'resonance').length;
   const step = stepChain({ length: session.chain, held: session.chainHeld }, links, CRESCENDO_HOLDS);
   if (step.event === 'hold') {
@@ -1620,15 +1643,11 @@ async function playAction(result: ActionResult) {
     if (session.chain >= 2) sound.resume(session.chain);
   } else if (step.event === 'break') breakChain();
 
-  const before = prior && prior.phase === 'playing' && prior.round === result.state.round
-    ? prior.scoreExact || String(prior.score)
-    : session.shownScore;
   const at: Playback = {
     board: geometry(), tier, level, target, result, cursor: toBig(before),
     summary: { names: [], points: 0n }, beat: 0, last: null, touch: 0, heard: new Set(),
   };
   counterStart(at.cursor);
-  const settled = toBig(result.state.scoreExact || result.state.score);
   // The moment the counter passes the target: narrow, clear, or overwhelming.
   if (toBig(before) < target && settled >= target && target > 0n) {
     const kind = crossingOf(settled, target);
@@ -1720,24 +1739,8 @@ async function playAction(result: ActionResult) {
     await holdVerdict(level);
   }
 
-  // An Attempt left while the action played out keeps nothing of it: no reckoning, no table brought back.
+  // An Attempt left during playback must not bring the old table back.
   if (owner !== attempt) throw cancelled;
-  if (score && recordsReckoning(result, beats)) {
-    session.reckoning = {
-      beats,
-      board: result.snapshot.board,
-      before,
-      after: settled.toString(),
-      total: score.exact,
-      round: result.state.round,
-      action: session.actionCount,
-      motion: result.motion,
-      mastery: { ...result.state.mastery },
-    };
-    if (toBig(score.exact) > toBig(session.bestReckoning?.total ?? '0')) {
-      session.bestReckoning = session.reckoning;
-    }
-  }
   settleAction(result, prior?.actions);
   // A line now two compatible stones and an open point: traced faintly, with a quiet harmonic.
   if (!score?.mills.length && result.motion.kind !== 'discard' && result.motion.to != null && session.game?.phase === 'playing') {
@@ -2857,7 +2860,9 @@ function animateScore(target: bigint, last = false): Promise<void> {
 
 function storeRun(game: GameState): boolean {
   const { chain, chainHeld, bestChain, actionCount, purchases } = session;
-  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases });
+  const bestActions = session.bestReckoning ? [session.bestReckoning] : [];
+  if (session.bestBeforeMeasure && session.bestBeforeMeasure !== session.bestReckoning) bestActions.push(session.bestBeforeMeasure);
+  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions });
 }
 
 function paint() {

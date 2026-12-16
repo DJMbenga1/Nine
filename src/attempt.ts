@@ -3,6 +3,7 @@ import { balanceId } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
 import type { GameState } from './game/types';
 import type { Playlog } from './playlog';
+import type { Reckoned } from './reckoning';
 
 export interface Attempt {
   game: GameState;
@@ -12,6 +13,8 @@ export interface Attempt {
   bestChain: number;
   actionCount: number;
   purchases: number;
+  /** The high score and, while Last Rites can undo it, the previous Measure's best. */
+  bestActions?: Reckoned[];
 }
 
 // Both editions share a slot. Keep experimental balance presets separate.
@@ -26,7 +29,10 @@ export function resumable(game: GameState) {
 export function saveAttempt(attempt: Attempt | null): boolean {
   try {
     if (attempt && resumable(attempt.game)) {
-      localStorage.setItem(key(), JSON.stringify({ version: 1, attempt }));
+      // Reckoning beats contain exact bigint amounts. Keep ordinary numbers and strings unchanged.
+      const data = JSON.stringify({ version: 1, attempt }, (_, value) =>
+        typeof value === 'bigint' ? { $points: value.toString() } : value);
+      localStorage.setItem(key(), data);
     } else {
       localStorage.removeItem(key());
     }
@@ -38,7 +44,8 @@ export function saveAttempt(attempt: Attempt | null): boolean {
 
 export function loadAttempt(): Attempt | null {
   try {
-    const data = JSON.parse(localStorage.getItem(key()) ?? 'null');
+    const data = JSON.parse(localStorage.getItem(key()) ?? 'null', (_, value) =>
+      typeof value?.$points === 'string' ? BigInt(value.$points) : value);
     if (data?.version !== 1) return null;
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
@@ -52,6 +59,9 @@ export function loadAttempt(): Attempt | null {
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)
       || game.board.length !== boardOf(game.boardId).points.length
       || (game.phase === 'shop' && (!game.shop || !Array.isArray(game.shop.stock)))) return null;
+    if (saved.bestActions && (!Array.isArray(saved.bestActions) || !saved.bestActions.every(record =>
+      record && Array.isArray(record.beats) && Array.isArray(record.board) && record.motion && /^\d+$/.test(record.total)
+    ))) delete saved.bestActions;
     return saved;
   } catch {
     return null;
