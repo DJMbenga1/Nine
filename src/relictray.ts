@@ -144,7 +144,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     const run = memory.testament ?? [];
     marks['the-chromatic-testament'] = {
       pips: ORDINARY.map((color) => ({ color, done: run.includes(color) })),
-      note: run.length ? `Run: ${run.join(', ')}. A scoring action in a new color continues it; the third scores twice.` : 'No run yet: score in three different colors in a row.',
+      note: run.length ? `Run: ${run.join(', ')}. A scoring action in a new color continues it; the third triples its direct mills.` : 'No run yet: score in three different colors in a row.',
     };
   }
   if (has('the-palimpsest')) {

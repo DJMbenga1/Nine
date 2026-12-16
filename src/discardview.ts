@@ -105,6 +105,11 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
       : `The Painter permanently dyes the drawn stone ${stone.color} unless it is prismatic.`;
     lines.push({ text, tone: stone.color === 'prismatic' ? 'ash' : 'color', relic: 'painter' });
   }
+  const amber = result.score?.aftermath.amber;
+  if (amber?.length) {
+    const stones = amber.length === 1 ? '1 stone gains' : `${amber.length} stones each gain`;
+    lines.push({ text: `Amber · ${stones} ${amber[0].amount} base value`, tone: 'growth' });
+  }
   // The drawn stone, unnamed.
   for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.

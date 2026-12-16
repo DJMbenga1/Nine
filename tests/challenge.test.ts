@@ -550,9 +550,10 @@ describe('Afflictions', () => {
     // A Mirror cannot copy a dormant Gold stone beside it.
     const mirrored = score([[0, red('a', 10, { intrinsic: 'gold' })], [1, red('m', 10, { intrinsic: 'mirror' })], [2, red('c')]], {}, [], { dormant: [0] });
     expect(mirrored.money).toEqual([]);
-    // Mill-level bonuses still apply: The Mason's Mark's +30 on three silent stones.
+    // Mill-level bonuses still apply: The Mason's Mark grows the middle stone after scoring.
     const mason = score(SIMPLE_LINE, { relics: ['master-mason'] }, [], { dormant: [0, 1, 2] });
-    expect(mason.mills[0].total).toBe(30);
+    expect(mason.mills[0].total).toBe(0);
+    expect(mason.rubyGains).toContainEqual({stoneId: SIMPLE_LINE[1][1].id, amount: 5, label: "The Mason's Mark"});
   });
 
   it('Dormancy: the rest of the mill reads no inscription on a dormant stone', () => {

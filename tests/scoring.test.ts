@@ -165,10 +165,10 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + mason 30 + restoration 15 = 75, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
-    expect(engine.mills[0]?.raw).toBe(75);
+    // 30 + restoration 15 = 45, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
+    expect(engine.mills[0]?.raw).toBe(45);
     expect(engine.mills[0]?.factor).toBe(18);
-    expect(engine.points).toBe(1350);
+    expect(engine.points).toBe(810);
     expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 3]);
   });
 
@@ -203,9 +203,9 @@ describe('scoring', () => {
       [1, stone({ id: 'b' })],
       [2, stone({ id: 'c' })],
     ];
-    // 30 + mill cut 20 + The Mason's Mark 30.
+    // The Mason's Mark grows the middle stone after the mill scores.
     const mason = line(stones, { relics: ['master-mason'], millUpgrade: 20 });
-    expect(mason.points).toBe(80);
+    expect(mason.points).toBe(50);
 
     const odd = line(stones, {
       relics: ['ouroboros', 'architects-seal'],

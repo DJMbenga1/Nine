@@ -41,6 +41,13 @@ function chain(patch: Partial<Parameters<typeof evaluateTransition>[0]> = {}) {
 }
 
 describe('resonance', () => {
+  it('pays Topaz for every hop on each receiving line', () => {
+    const scored = line([0, 1, 2, 9, 17, 8, 10, 11, 12].map(pos => [
+      pos, { ...red(String(pos)), type: pos === 10 ? 'topaz' : 'ordinary' },
+    ]), { previousCompleted: [12, 4, 5] });
+    expect(scored.money.map(gain => [gain.source, gain.amount])).toEqual([['Topaz', 4], ['Topaz', 6]]);
+  });
+
   it('sends half the new mill through each shared stone and rounds down', () => {
     const scored = chain();
     expect(scored.mills[0]?.total).toBe(100);
@@ -69,11 +76,11 @@ describe('resonance', () => {
     expect(quiet.points).toBe(45);
 
     const echoed = line(board, { previousCompleted: [12], scoredLines: [0], relics: ['ouroboric-echo'] });
-    // Half of 45, rounded down.
+    // Half of the 90-point pulse.
     expect(echoed.resonance).toEqual([
-      expect.objectContaining({ millId: 12, sourceId: 0, points: 22, distance: 1 }),
+      expect.objectContaining({ millId: 12, sourceId: 0, points: 45, distance: 1 }),
     ]);
-    expect(echoed.points).toBe(67);
+    expect(echoed.points).toBe(90);
   });
 
   it('keeps a previously scored line inside a double mill from starting resonance', () => {
@@ -147,11 +154,8 @@ describe('resonance', () => {
     expect(shocked.aftershock).toBe(24);
     expect(shocked.points).toBe(211);
 
-    // A Restoration of three stones worth nothing scores only its level-1 bonus, 15. Halved at each
-    // line it crosses, the pulse reaches line 12 with 7, line 4 with 3 and line 5 with 1, and fades
-    // to nothing before line 13, four lines away: that line gets no award, and Mesmer's Harmonica pays
-    // on line 5 (1 × 2) as the farthest line actually reached. Lines 0, 4 and 13 share no stone, so
-    // Equilibrium is marked as already earned to keep it out of the total.
+    // A 15-point Restoration sends 30. At half retention the fourth line receives 1.
+    // Equilibrium is already earned so only resonance and the aftershock are added.
     const faint = line(
       [
         [0, red('a', 0)],
@@ -170,13 +174,13 @@ describe('resonance', () => {
     );
     expect(faint.mills[0]?.total).toBe(15);
     expect(faint.resonance.map((award) => [award.millId, award.distance, award.points])).toEqual([
-      [12, 1, 7],
-      [4, 2, 3],
-      [5, 3, 1],
+      [12, 1, 15],
+      [4, 2, 7],
+      [5, 3, 3],
+      [13, 4, 1],
     ]);
-    expect(faint.resonance.some((award) => award.millId === 13)).toBe(false);
     expect(faint.aftershock).toBe(2);
-    expect(faint.points).toBe(28);
+    expect(faint.points).toBe(43);
   });
 
   it('doubles an isolated mill and pays the hermit without sending resonance', () => {

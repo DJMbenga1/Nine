@@ -128,7 +128,7 @@ function extraActivations(ctx: RuleContext): string[] {
   if (has(ctx, 'eternal')) out.push('your Eternal stones');
   if (has(ctx, 'ember')) out.push('your Ember stones');
   if (ctx.echoes) out.push(ctx.echoes === 1 ? 'the Echo engraving' : `${counted(ctx.echoes)} Echo engravings`);
-  for (const relic of ['the-returning-note', 'the-last-word', 'the-chromatic-testament'] as const) {
+  for (const relic of ['the-returning-note', 'the-last-word'] as const) {
     if (ctx.relics.includes(relic)) out.push(RELIC_DEFS[relic].name);
   }
   return out;

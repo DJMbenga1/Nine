@@ -586,7 +586,6 @@ export interface RoundMemory {
   bell: boolean;
   sanctuary: boolean[];
   echo: boolean[];
-  amber: string[];
   /** `${stoneId}:${formation}` keys already paid this round. */
   jasper: string[];
   topaz: string[];
@@ -644,6 +643,8 @@ export interface RoundMemory {
   dismantled?: number[];
   /** The Three Accounts: the colors of the current run of scoring actions. */
   testament?: OrdinaryColor[];
+  /** Lines already rewarded for a red direct mill this Measure. */
+  harvested?: number[];
   /** The Self-Cutting Burin's offer, open until the next action. */
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
@@ -1227,6 +1228,8 @@ export interface ScoreAftermath {
   sandal?: Record<string, number>;
   ashen?: boolean;
   testament?: OrdinaryColor[];
+  /** Lines already rewarded for a red direct mill this Measure. */
+  harvested?: number[];
   lastDirect?: string[];
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
@@ -1289,7 +1292,7 @@ export interface ActionScore {
   suppressed: number[];
   /** Auspices this action woke, in board order. Each is spent once the action resolves. */
   boons: AuspiceBoon[];
-  /** The Three Accounts completed its run with this action: every stone in its mills played again. */
+  /** The Three Accounts completed its run with this action: its direct mills scored triple. */
   testament?: boolean;
   /** Crooked lines completed beside the one The Crooked Rule let score. They stand without scoring. */
   held?: number[];

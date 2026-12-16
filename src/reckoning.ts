@@ -415,7 +415,9 @@ export function reckon(result: ActionResult): Beat[] {
     if (score.instrument.bonus > 0) {
       beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: toBig(score.instrument.exact ?? score.instrument.bonus), relics: [] });
     }
+  }
 
+  if (score && (score.mills.length || score.aftermath.amber.length)) {
     // Growth the rules apply after the snapshot: the Pearl, Infusion, Amber, Jasper, the Crucible.
     const grown = new Map<string, Growth>();
     const sources = [
@@ -448,9 +450,11 @@ export function reckon(result: ActionResult): Beat[] {
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }
-    const relicGains = result.relicGrowth ?? [];
+    const relicGains = score.mills.length ? result.relicGrowth ?? [] : [];
     if (grown.size > 0 || relicGains.length > 0) beats.push(growthBeat([...grown.values()], [], relicGains));
+  }
 
+  if (score && score.mills.length > 0) {
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
       beats.push({

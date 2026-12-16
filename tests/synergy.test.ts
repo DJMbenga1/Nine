@@ -89,15 +89,14 @@ describe('formation and identity relics', () => {
     // 30 from the stones, 20 for Simple mastery I.
     expect(simple.points).toBe(50);
 
-    // At Simple III the flat is 60. It follows the relic flats and comes before the formation's own bonus
+    // At Simple III the flat is 60. It comes before the formation's own bonus
     // (Simple III: 0 + 2 × 30 = 60).
     const studied = play(reds(['a', 'b', 'c']), { relics: ['master-mason', 'first-principles'], mastery: { simple: 3 } });
     expect(studied.mills[0]?.flats.map((flat) => [flat.label, flat.amount])).toEqual([
-      ['The Mason\'s Mark', 30],
       ['The Compasses', 60],
       ['Simple Mill', 60],
     ]);
-    expect(studied.points).toBe(30 + 30 + 60 + 60);
+    expect(studied.points).toBe(30 + 60 + 60);
 
     const both = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
@@ -399,15 +398,15 @@ describe('acquired enhancements', () => {
       [1, piece('b', { type: 'jasper' })],
       [2, piece('c')],
     ], { tenure: [5] });
-    expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 15, label: 'Amber' }]);
+    expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 2, label: 'Amber' }]);
     expect(amber.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 10, label: 'Jasper', key: 'b:simple' }]);
     expect(amber.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
     const again = play([
       [0, piece('a', { type: 'amber' })],
       [1, piece('b', { type: 'jasper' })],
       [2, piece('c')],
-    ], { amber: ['a'], jasper: ['b:simple'] });
-    expect(again.aftermath.amber).toHaveLength(0);
+    ], { jasper: ['b:simple'] });
+    expect(again.aftermath.amber).toEqual(amber.aftermath.amber);
     expect(again.aftermath.jasper).toHaveLength(0);
   });
 
@@ -523,8 +522,8 @@ describe('engravings and resonance relics', () => {
       scoredLines: [0, 3],
       relics: ['ouroboric-echo', 'harmonic-crown'],
     });
-    // The Restoration's 30 + 15, kept at 50% and rounded down.
-    expect(echoed.resonance[0]?.points).toBe(22);
+    // The Restoration sends twice its 45 points, retained at 50%.
+    expect(echoed.resonance[0]?.points).toBe(45);
     expect(echoed.relics).not.toContain('harmonic-crown');
   });
 

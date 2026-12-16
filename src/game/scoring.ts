@@ -82,6 +82,8 @@ export interface ScoreQuery {
    * The Smaragdine Tablet and The Great Work. It is neither a placement nor a slide.
    */
   action: 'place' | 'move' | 'event';
+  /** Free movements and events do not advance ongoing effects like Amber. */
+  offClock?: boolean;
   movedStoneId: string | null;
   /**
    * The point a moved stone left. Exchange reads it: the mills that stood through this point broke as
@@ -118,7 +120,7 @@ export interface ScoreQuery {
   cast?: readonly string[];
   seen?: readonly FormationId[];
   echo?: readonly boolean[];
-  amber?: readonly string[];
+  harvested?: readonly number[];
   jasper?: readonly string[];
   topaz?: readonly string[];
   mint?: readonly OrdinaryColor[];
@@ -465,9 +467,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const sparks: Spark[] = [];
   // Echo answers every stone that scores on it, once an action: nothing carries between actions.
   const echoSpent = new Set<number>();
-  const amberUsed = new Set(query.amber ?? []);
   const jasperUsed = new Set(query.jasper ?? []);
-  const amberGains: RubyGain[] = [];
   const jasperGains: RubyGain[] = [];
   const rosetta = hasRelic(query.relics, 'the-rosetta-stone');
   const prodigies = prodigyIds(query);
@@ -486,8 +486,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     : formed.some((id, i) => formed.slice(i + 1).some(other => !touch(id, other))) ? 2 : 0;
   const boons = auspiceBoons(query, eligible, geometry);
   const testament = testamentRun(query, eligible, geometry);
-  const encore = !!testament?.fires && !rules.retriggers;
-  if (encore) relics.add('the-chromatic-testament');
   const sandalSpent = new Set<string>();
   // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones and where.
   const moonSpent = new Set<string>();
@@ -507,7 +505,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
     const activated = activateMill(query, millId, line, stones, color, formation, double && !bent, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
-      encore, wed, sandal: sandalSpent,
+      wed, sandal: sandalSpent,
     });
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
@@ -523,6 +521,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (bonus !== 0) flats.push({ label: formationName(formation, together.length), amount: bonus });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const multipliers = multiplierList(query, peers, line, occupied, double && !bent, reformed, alone, poised, formation, wilds, collection.length, color);
+    if (testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
     if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
@@ -618,7 +617,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const [stoneId, amount] of activated.infusion) infusionMap.set(stoneId, (infusionMap.get(stoneId) ?? 0) + amount);
     for (const id of activated.removed) if (!removed.includes(id)) removed.push(id);
     for (const id of activated.relics) relics.add(id);
-    noteGrowth(query, line, formation, amberUsed, jasperUsed, amberGains, jasperGains);
+    noteJasper(query, line, formation, jasperUsed, jasperGains);
 
     const rawPacked = pack(rawExact);
     const totalPacked = pack(totalExact);
@@ -750,6 +749,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const split = splitRemoval(query, removed, burnt);
   if (split.returned.length && rules.relicsOnce) relics.add('second-life');
   // The Embers that burned out and are gone: those The Furnace and Bellows answer.
+  const amberGains = amberGrowth(query, split.ashes, split.returned);
   const forge = forgeTransfers(query, mills, geometry);
   const remainingBase = (stone: Stone) => stone.baseValue + (forge.find(g => g.stoneId === stone.id)?.amount ?? 0);
   const burntOut = split.ashes.filter((id) => burnt.has(id));
@@ -767,10 +767,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     rubyGains.push({ stoneId: stone.id, amount, label: RELIC_DEFS[relic].name });
     relics.add(relic);
   };
-  if (hasRelic(query.relics, 'crimson-harvest') && !query.colorsScored?.red) {
-    const first = mills.find(m => m.color === 'red');
-    if (first) for (const pos of geometry.mills[first.millId]) {
-      const stone = query.board[pos];
+  const harvested = hasRelic(query.relics, 'crimson-harvest') ? new Set(query.harvested) : null;
+  for (const mill of mills) {
+    const line = geometry.mills[mill.millId];
+    if (hasRelic(query.relics, 'master-mason')) {
+      const middle = stoneAt(query, line[1]);
+      if (middle) share(middle, 5, 'master-mason');
+    }
+    if (!harvested || mill.color !== 'red' || harvested.has(mill.millId)) continue;
+    harvested.add(mill.millId);
+    for (const pos of line) {
+      const stone = stoneAt(query, pos);
       if (stone) share(stone, 3, 'crimson-harvest');
     }
   }
@@ -820,6 +827,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (ashen && !query.ashen) aftermath.ashen = true;
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
+  if (harvested?.size) aftermath.harvested = [...harvested];
   // Each line's last direct score: The Broken Circle pays half of it, and The Living Board offers the
   // strongest standing mill first by it.
   if ((hasRelic(query.relics, 'the-broken-circle') || hasRelic(query.relics, 'the-living-board')) && mills.length) {
@@ -864,7 +872,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     returning,
     aftermath,
     boons,
-    ...(encore ? { testament: true } : {}),
+    ...(testament?.fires ? { testament: true } : {}),
     ...(held.length ? { held } : {}),
     ...(absorbed.length ? { absorbed } : {}),
     ...(shattered.length ? { shattered } : {}),
@@ -1486,7 +1494,7 @@ const EMBER_AGAIN = 2;
 interface Activation {
   index: number;
   retrigger: boolean;
-  source: 'direct' | 'eternal' | 'echo' | 'testament';
+  source: 'direct' | 'eternal' | 'echo';
 }
 
 function activateMill(
@@ -1504,7 +1512,7 @@ function activateMill(
   hits: EngravingHit[],
   echoSpent: Set<number>,
   sparks: Spark[],
-  extra: { encore?: boolean; wed?: readonly StoneType[] | null; sandal?: Set<string> } = {},
+  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string> } = {},
 ): MillActivation {
   const geometry = geo(query);
   const order = readingOrder(line, geometry.points);
@@ -1514,8 +1522,6 @@ function activateMill(
     stone: stones[line.indexOf(position)] ?? null,
   }));
   const pending: Activation[] = ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: false, source: 'direct' as const }] : []));
-  // The Three Accounts: every stone in the line plays once more, after everything else.
-  if (extra.encore) pending.push(...ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: true, source: 'testament' as const }] : [])));
   const peers = peersOf(query, line);
   const parts: StonePart[] = [];
   const money: MoneyGain[] = [];
@@ -1746,7 +1752,7 @@ function contribute(
   const stay = query.tenure?.[position] ?? 0;
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
   if (context.source === 'echo') notes.push('Echo');
-  else if (context.retrigger && context.source !== 'direct') notes.push(context.source === 'testament' ? `Scores again (${RELIC_DEFS['the-chromatic-testament'].name})` : 'Scores again');
+  else if (context.retrigger && context.source !== 'direct') notes.push('Scores again');
   // The Chymical Wedding: an inscription the stone does not carry, used as its own in this mill.
   const wed = (type: StoneType) => !rules.inscriptions && !cut(query, stone, type) && !!context.wed?.includes(type);
   const has = (type: StoneType) => cut(query, stone, type) || wed(type);
@@ -2146,7 +2152,6 @@ function flatBonuses(
     }
   }
   if (query.millUpgrade > 0) flats.push({ label: 'Mill cut', amount: query.millUpgrade });
-  if (hasRelic(query.relics, 'master-mason')) flats.push({ label: RELIC_DEFS['master-mason'].name, amount: 30, relic: 'master-mason' });
   if (hasRelic(query.relics, 'sleight-of-hand')) {
     const amount = !query.reversal && swapPartner(query) ? 60 : stones.some(s => intrinsicOf(s) === 'trickster') ? 30 : 0;
     if (amount) flats.push({ label: RELIC_DEFS['sleight-of-hand'].name, amount, relic: 'sleight-of-hand' });
@@ -2373,12 +2378,12 @@ function resolveResonance(
   if (harmonic && graph.some(award => double || mills.some(m => m.millId === award.sourceId && linksStanding(m)))) {
     relics.add('harmonic-crown');
   }
-  // Topaz pays $2 for each of its lines that receives resonance.
+  // Each receiving line pays for the hops in its winning path.
   for (const award of awards) {
     for (const position of geometry.mills[award.millId]) {
       const stone = query.board[position];
       if (!stone || dormantAt(query, position) || !cut(query, stone, 'topaz')) continue;
-      money.push({ source: 'Topaz', amount: 2, stoneId: stone.id, position });
+      money.push({ source: 'Topaz', amount: 2 * award.distance, stoneId: stone.id, position });
     }
   }
   return awards;
@@ -2387,6 +2392,7 @@ function resolveResonance(
 function sourcePulse(source: MillBreakdown, echo: boolean, crown: boolean): bigint | null {
   if (source.reformed && !echo) return null;
   let pulse = toBig(source.exact ?? source.total);
+  if (source.reformed) pulse *= 2n;
   if (crown && pulse > 0n) pulse *= 3n;
   return pulse > 0n ? pulse : null;
 }
@@ -2698,23 +2704,29 @@ function spectrumPact(query: ScoreQuery, achievements: readonly BoardAchievement
   return best;
 }
 
-function noteGrowth(
+/** Each real Amber still on the board grows once after a Measure action, even on a miss. */
+export function amberGrowth(query: ScoreQuery, ashes: readonly string[] = [], returned: readonly string[] = []): RubyGain[] {
+  if (query.offClock || query.action === 'event') return [];
+  const gains: RubyGain[] = [];
+  for (let pos = 0; pos < query.board.length; pos++) {
+    const stone = stoneAt(query, pos);
+    if (!stone || !cut(query, stone, 'amber') || dormantAt(query, pos)) continue;
+    if (ashes.includes(stone.id) || returned.includes(stone.id)) continue;
+    gains.push({ stoneId: stone.id, amount: 2, label: STONE_DEFS.amber.name });
+  }
+  return gains;
+}
+
+function noteJasper(
   query: ScoreQuery,
   line: readonly number[],
   formation: DirectFormation,
-  amberUsed: Set<string>,
   jasperUsed: Set<string>,
-  amberGains: RubyGain[],
   jasperGains: RubyGain[],
 ): void {
   for (const position of line) {
     const stone = query.board[position];
     if (!stone || dormantAt(query, position)) continue;
-    if (cut(query, stone, 'amber') && !amberUsed.has(stone.id)) {
-      amberUsed.add(stone.id);
-      const stay = query.tenure?.[position] ?? 0;
-      amberGains.push({ stoneId: stone.id, amount: Math.max(6, stay * 3), label: 'Amber' });
-    }
     if (cut(query, stone, 'jasper')) {
       const key = `${stone.id}:${formation}`;
       if (!jasperUsed.has(key)) {

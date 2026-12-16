@@ -86,7 +86,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'master-mason',
     name: 'The Mason\'s Mark',
     rarity: 'common',
-    effect: 'Each direct mill gains +30 points.',
+    effect: 'Each direct mill permanently increases the base value of its middle stone by 5.',
   },
   perpetuity: {
     id: 'perpetuity',
@@ -116,7 +116,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'ouroboric-echo',
     name: 'The Second Serpent',
     rarity: 'rare',
-    effect: 'A mill formed again sends resonance at its full score. Without this relic, a mill formed again sends none.',
+    effect: 'Re-formed mills send resonance at 200% of their score.',
   },
   'the-hermit': {
     id: 'the-hermit',
@@ -502,7 +502,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crimson-harvest',
     name: 'Crimson Harvest',
     rarity: 'common',
-    effect: 'The first direct red mill each Measure gives each of its stones +3 base value.',
+    effect: 'The first red mill on each line every Measure increases each of its stones’ base values by 3.',
   },
   'blue-moon': {
     id: 'blue-moon',
@@ -1018,7 +1018,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-chromatic-testament',
     name: 'The Three Accounts',
     rarity: 'rare',
-    effect: 'When 3 scoring actions in a row each score a different single ordinary color, every stone in the third action’s direct mills scores again. Actions that score nothing do not break the run.',
+    effect: 'Score three different ordinary colors in three consecutive scoring actions to triple the third action’s direct mills.',
   },
   'the-self-cutting-burin': {
     id: 'the-self-cutting-burin',

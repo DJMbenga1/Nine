@@ -91,7 +91,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each Measure, it gains +3 base value for each action it has stood on its point (minimum +6). The new value counts from its next scoring.',
+    ability: 'Permanently gains 2 base value after each action while on the board.',
     special: true,
   },
   jasper: {
@@ -103,7 +103,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   topaz: {
     type: 'topaz',
     name: 'Topaz',
-    ability: 'Earn $2 whenever a mill through this stone receives resonance.',
+    ability: 'Earn $2 per hop whenever a mill through this stone receives resonance.',
     special: true,
   },
   obsidian: {

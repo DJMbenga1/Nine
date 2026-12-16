@@ -2,7 +2,7 @@
 
 **Keep the targets, free restock and early Greater Omen reveal.** The hardest stretch starts at VI. On 360 new deals the player lost 96 attempts there, but only 19 were within 10% of the target. An easier target would help relatively few of those builds. Strong combinations still break through. A Weaver and Prism run scored 137,365 in IX on seed 10106.
 
-The changes to balance below are proposals. The game still chooses stone colors. Astrolabe grants no extra actions.
+The original proposals and [item ledger](checkpoint-purchases.csv) describe the earlier build. The [follow-up](#stone-and-relic-follow-up) records the rules chosen after review. The game still chooses stone colors. Astrolabe grants no extra actions.
 
 ## Difficulty
 
@@ -87,6 +87,25 @@ MedianPoints and MeanPoints are the two-Measure differences from skipping on the
 - **Keep the spectacular combinations.** Trinity gained a median 1,566.5. The Delphic Tripod gained 743. Twin Crown had a zero median yet gained 154.5 on average. The typical result hides occasional explosive doubles.
 - **Watch the setup cost.** The Copper Alembic requires an inscribed cull and a recipient. The Wandering Sigil requires an engraving and a free destination. The Letter Opener requires a qualifying Seal. Give the shop a short explanation when a prerequisite is missing. The Ransom and The Butcher reward culls through different resources. The Unadorned cares about inscriptions, The Unremarkable about nature. Preserve those distinctions.
 - **Avoid misleading upgrades.** The Reed Basket and Foundling scored worse on eight and nine starts respectively. Both change when the bot discards. Ferryman and Llull’s Wheels similarly change the moves it chooses. Compare a human using those options against the same human passing before changing their prices.
+
+## Stone and relic follow-up
+
+Ember retains its automatic triple scoring and burnout. Prices are unchanged. The other six items now work as follows.
+
+| Item | Rule | Old median | New median |
+|---|---|---:|---:|
+| Amber | Permanently gains 2 base value after each action while on the board. | 2.5 | 38 |
+| Topaz | Earn $2 per hop whenever a mill through this stone receives resonance. | −21.5 | −21.5 |
+| The Mason’s Mark | Each direct mill permanently increases its middle stone’s base value by 5. | 360 | 69.5 |
+| Crimson Harvest | Each line’s first red mill per Measure permanently increases its stones’ base values by 3. | 13.5 | 13.5 |
+| The Second Serpent | Re-formed mills send resonance at 200% of their score. | 16.5 | 51.5 |
+| The Three Accounts | Three different ordinary colors on consecutive scoring actions triple the third action’s direct mills. | 0 | 0 |
+
+The medians are cumulative points over skipping the purchase in Measures II–III on the same 12 deals as the item ledger. The comparison uses `ff412d7` as the baseline. Topaz improved mean cash after price by $0.50. Crimson Harvest improved two deals and The Three Accounts improved four. Ember, Polish and skipping the purchase produced the same results as before.
+
+To check permanent growth, the same no-loss simulation continued through IX with only the initial purchase. Amber’s median advantage over skipping rose from 542.5 to 1,245 across II–IX. The Mason’s Mark caught up from a slow start, with 1,418 against 1,391.5 previously. Each version won six head-to-head score comparisons. This test cannot say how often a weaker early build would survive.
+
+Amber counts placement, movement and discard, including the Reed Basket’s free discard. Events and free follow-up moves do not advance the clock. Each surviving Amber grows once even on a double. Crimson Harvest counts both red lines of a double, so the shared stone gains 6. A previous mill of another color leaves that line eligible.
 
 ## Verification and reproduction
 

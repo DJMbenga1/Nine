@@ -52,7 +52,7 @@ import { MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic'
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
-import { disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
+import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
 import { openInventory, restockCost, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
@@ -1028,6 +1028,13 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   };
   const snapshot = capture(next);
 
+  // Discards advance the Measure even when the Reed Basket refunds the cost.
+  const score = emptyScore();
+  if (state.board.some(stone => stone && hasEnhancement(stone, 'amber'))) {
+    score.aftermath.amber = amberGrowth(scoreQuery(state, state.board, 'place', null, hand, null));
+    next = applyStoneGrowth(next, score);
+  }
+
   // 11. The bag is replenished.
   const risen = afterDraw(next, state.hand.length);
   next = risen.state;
@@ -1046,7 +1053,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     ...(finished.replayed ? { replayed: true } : {}),
     snapshot,
     motion: { kind: 'discard', stoneId: discarded.id },
-    score: emptyScore(),
+    score,
     discard: outcome,
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
@@ -3042,6 +3049,27 @@ function learn(state: GameState, score: ActionScore): { state: GameState; practi
   return { state: next, practice: practised.gains, granted };
 }
 
+function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
+  const gains = new Map<string, number>();
+  for (const gain of [
+    ...score.rubyGains,
+    ...score.infusionGains,
+    ...score.aftermath.amber,
+    ...score.aftermath.jasper,
+    ...score.aftermath.crucible,
+  ]) {
+    if (gain.amount > 0) gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
+  }
+  for (const transfer of score.forge ?? []) {
+    gains.set(transfer.stoneId, (gains.get(transfer.stoneId) ?? 0) + transfer.amount);
+  }
+  if (!gains.size) return state;
+  return remap(state, (stone) => {
+    const gain = gains.get(stone.id);
+    return gain ? { ...stone, baseValue: stone.baseValue + gain } : stone;
+  });
+}
+
 function applyScore(state: GameState, score: ActionScore): GameState {
   const remembered = rememberScore(state.memory, score);
   // The largest single action, of the Attempt and of the Measure, whether or not a mill scored in it.
@@ -3051,6 +3079,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
   const roundBest = state.roundBestExact ?? '0';
   const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   if (score.mills.length === 0) {
+    if (score.aftermath.amber.length) state = applyStoneGrowth(state, score);
     // Points with no mill scored, such as The Broken Circle's: the score and the largest action rise,
     // and nothing else is counted.
     const loose = toBig(score.exact || score.points);
@@ -3071,23 +3100,7 @@ function applyScore(state: GameState, score: ActionScore): GameState {
       highestExact: best.exact,
     };
   }
-  const gains = new Map<string, number>();
-  for (const gain of [
-    ...score.rubyGains,
-    ...score.infusionGains,
-    ...score.aftermath.amber,
-    ...score.aftermath.jasper,
-    ...score.aftermath.crucible,
-  ]) {
-    if (gain.amount > 0) gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
-  }
-  for (const transfer of score.forge ?? []) {
-    gains.set(transfer.stoneId, (gains.get(transfer.stoneId) ?? 0) + transfer.amount);
-  }
-  const next = remap(state, (stone) => {
-    const gain = gains.get(stone.id);
-    return gain ? { ...stone, baseValue: stone.baseValue + gain } : stone;
-  });
+  const next = applyStoneGrowth(state, score);
   const lines = new Set(state.scoredLines);
   for (const mill of score.mills) lines.add(mill.millId);
   const gained = score.money.reduce((sum, entry) => sum + entry.amount, 0);
@@ -3441,7 +3454,7 @@ function scoreQuery(
     cast: memory.cast,
     seen: memory.seen,
     echo: memory.echo,
-    amber: memory.amber,
+    harvested: memory.harvested,
     jasper: memory.jasper,
     topaz: memory.topaz,
     mint: memory.mint,
@@ -3481,7 +3494,7 @@ function scoreQuery(
  * last: The Ninth Bell and The Midnight Oil wait for the action that is.
  */
 function offTheClock(query: ScoreQuery): ScoreQuery {
-  return { ...query, finalAction: false, actionsLeft: undefined };
+  return { ...query, offClock: true, finalAction: false, actionsLeft: undefined };
 }
 
 /**
@@ -3674,7 +3687,6 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
     bell: false,
     sanctuary: Array.from({ length: points }, () => false),
     echo: Array.from({ length: points }, () => false),
-    amber: [],
     jasper: [],
     topaz: [],
     mint: [],
@@ -3712,6 +3724,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     ...(after.nail ? { nail: after.nail } : {}),
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),
+    ...(after.harvested ? { harvested: after.harvested } : {}),
     ...(after.testament ? { testament: after.testament } : {}),
     ...(after.lastDirect ? { lastDirect: after.lastDirect } : {}),
     ...(after.dismantled ? { dismantled: after.dismantled } : {}),
@@ -3720,8 +3733,6 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
   memory = { ...memory, ...kept };
   const echo = memory.echo.slice();
   for (const pos of score.aftermath.echo) echo[pos] = true;
-  const amber = [...memory.amber];
-  for (const gain of score.aftermath.amber) if (!amber.includes(gain.stoneId)) amber.push(gain.stoneId);
   const jasper = [...memory.jasper];
   for (const gain of score.aftermath.jasper) if (gain.key && !jasper.includes(gain.key)) jasper.push(gain.key);
   return {
@@ -3734,7 +3745,6 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     bell: score.aftermath.bell,
     sanctuary: score.aftermath.sanctuary,
     echo,
-    amber,
     jasper,
     topaz: score.aftermath.topaz,
     mint: score.aftermath.mint,

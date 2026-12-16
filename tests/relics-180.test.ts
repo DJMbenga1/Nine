@@ -315,7 +315,7 @@ describe('rare relics enable a build', () => {
     expect(keyTargets(omen)).toEqual([]);
   });
 
-  it('The Three Accounts scores the third color of a run a second time', () => {
+  it('The Three Accounts triples the direct mills of the third color', () => {
     const board = { 0: 'red', 1: 'red', 4: 'blue', 5: 'blue', 8: 'green', 9: 'green' } as const;
     const play = (relics: RelicId[]) => {
       let state = lay(run(...relics), board, ['red', 'blue', 'green']);
@@ -327,8 +327,8 @@ describe('rare relics enable a build', () => {
     const testament = play(['the-chromatic-testament']);
     // The third color also earns Spectrum and Equilibrium: compare the line itself.
     expect(plain.score?.mills[0].total).toBe(30);
-    expect(testament.score?.mills[0].total).toBe(60);
-    expect(testament.score!.points - plain.score!.points).toBe(30);
+    expect(testament.score?.mills[0].total).toBe(90);
+    expect(testament.score!.points - plain.score!.points).toBe(60);
     expect(testament.score?.testament).toBe(true);
     expect(testament.state.memory.testament).toEqual([]);
   });
