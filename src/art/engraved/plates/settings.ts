@@ -267,7 +267,7 @@ function jar(h: number, r: Rand): string {
 }
 
 /** One key, laid flat: its bow cut for its room, its shank, its collar, and its bit with the wards. */
-function key(y: number, bow: 'ring' | 'orbit' | 'cog' | 'planchette' | 'quatrefoil', r: Rand): string {
+export function workshopKey(y: number, bow: 'ring' | 'orbit' | 'cog' | 'planchette' | 'quatrefoil', r: Rand): string {
   const c = pt(9.6, y);
   let shape: Pt[];
   if (bow === 'cog') {
@@ -321,7 +321,7 @@ function key(y: number, bow: 'ring' | 'orbit' | 'cog' | 'planchette' | 'quatrefo
 function keys(r: Rand): string {
   const { top, h, gap } = SETTINGS.rooms;
   const bows = ['ring', 'orbit', 'cog', 'planchette', 'quatrefoil'] as const;
-  return bows.map((bow, i) => key(top + i * (h + gap) + h / 2, bow, sub(r))).join('');
+  return bows.map((bow, i) => workshopKey(top + i * (h + gap) + h / 2, bow, sub(r))).join('');
 }
 
 /** Each figure, drawn once in its cell's own units. */

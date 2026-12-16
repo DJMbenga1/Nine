@@ -16,7 +16,9 @@
   :root.edition-engraved .screen.study {
     background: none;
     container-type: size;
-    overflow: hidden;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
 
   /* The sheet: the picture and, over it, the page's sign and keys, the same box. */
@@ -34,11 +36,15 @@
   }
   /*
    * A window standing upright would shrink the whole leaf to a strip: there the plate is shown from
-   * its middle, the card over the board, as wide as the window and cut at the sides.
+   * its middle, the card over the board. Slide it sideways to reach either shelf.
    */
   @container (orientation: portrait) {
     :root.edition-engraved .screen.study .study-stage,
-    :root.edition-engraved .screen.study .study-title { width: min(calc(100cqw * 480 / 196), 160cqh); }
+    :root.edition-engraved .screen.study .study-title {
+      width: min(calc(100cqw * 480 / 196), 160cqh);
+      left: 0;
+      translate: 0 -50%;
+    }
   }
   :root.edition-engraved .screen.study .study-title {
     --u: calc(100cqw / 480);
@@ -65,9 +71,9 @@
   :root.edition-engraved .screen.study .study-wordmark {
     position: absolute;
     left: calc(18 * var(--u));
-    top: calc(22 * var(--u));
+    top: calc(4 * var(--u));
     width: calc(128 * var(--u));
-    height: calc(21 * var(--u));
+    height: calc(39 * var(--u));
     margin: 0;
   }
   :root.edition-engraved .screen.study .study-wordmark .wordmark { display: none; }
@@ -125,12 +131,12 @@
 
   /* The printer's fist: at the line under the hand or the focus, and with neither, at A New Attempt. */
   :root.edition-engraved .study-scene .toc-fist { opacity: 0; transition: opacity 120ms ease; }
-  :root.edition-engraved .screen.study:not(:has(.study-menu .plate:hover)):not(:has(.study-menu .plate:focus-visible)) .study-scene .toc-fist[data-entry="new-run"],
+  :root.edition-engraved .screen.study:not(:has([data-act]:hover)):not(:has(.study-menu .plate:focus-visible)) .study-scene .toc-fist[data-entry="new-run"],
   :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:hover) .study-scene .toc-fist[data-entry="new-run"],
   :root.edition-engraved .screen.study:has(.plate[data-act="new-run"]:focus-visible) .study-scene .toc-fist[data-entry="new-run"],
-  :root.edition-engraved .screen.study:has(.plate[data-act="codex"]:hover) .study-scene .toc-fist[data-entry="codex"],
+  :root.edition-engraved .screen.study:has([data-act="codex"]:hover) .study-scene .toc-fist[data-entry="codex"],
   :root.edition-engraved .screen.study:has(.plate[data-act="codex"]:focus-visible) .study-scene .toc-fist[data-entry="codex"],
-  :root.edition-engraved .screen.study:has(.plate[data-act="settings"]:hover) .study-scene .toc-fist[data-entry="settings"],
+  :root.edition-engraved .screen.study:has([data-act="settings"]:hover) .study-scene .toc-fist[data-entry="settings"],
   :root.edition-engraved .screen.study:has(.plate[data-act="settings"]:focus-visible) .study-scene .toc-fist[data-entry="settings"] { opacity: 1; }
 
   /* The seed, for a set Attempt: lettered under the card when it is asked for. */
@@ -145,7 +151,19 @@
   }
 
   /* The things on the shelves and the table answer the hand. */
-  :root.edition-engraved .study-scene [data-toy] { cursor: pointer; }
+  :root.edition-engraved .study-scene [data-act],
+  :root.edition-engraved .study-scene [data-toy]:not(.study-board) { cursor: pointer; }
+  :root.edition-engraved .study-scene .study-hint { pointer-events: none; visibility: hidden; }
+  @media (hover: hover) {
+    :root.edition-engraved .study-scene [data-toy]:hover .study-hint { visibility: visible; }
+  }
+  :root.edition-engraved .study-scene .answer { visibility: hidden; }
+  :root.edition-engraved .study-scene .answered .answer { visibility: visible; }
+  :root.edition-engraved .study-scene .answered .needle { transform: rotate(180deg); }
+  :root.edition-engraved .study-scene .answered .top-coin { transform: translateX(8px); }
+  :root.edition-engraved .study-scene .answered .wings { transform: translate(-8px, -9px); }
+  :root.edition-engraved .study-scene .study-key:hover,
+  :root.edition-engraved .study-scene .study-folio:hover { color: var(--rubric); }
   :root.edition-engraved .study-scene .study-stone { cursor: grab; }
   :root.edition-engraved .study-scene .study-stone.in-hand,
   :root.edition-engraved .study-scene .study-stone.held { filter: none; }
