@@ -30,6 +30,7 @@ const kept = {
   upright: false,
   /** Times the hourglass has been turned. */
   turns: 0,
+  answered: new Set<string>(),
 };
 
 /** The stones as they now stand on the old board. */
@@ -48,6 +49,7 @@ export function resetStudy(): void {
   kept.lit = false;
   kept.upright = false;
   kept.turns = 0;
+  kept.answered.clear();
 }
 
 /** Each letter of the sign lights this long after the one before it; the CSS keeps the same beat. */
@@ -133,7 +135,19 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     return { x: p.x, y: p.y };
   };
 
+  // The portrait leaf opens at the title. Native horizontal scrolling leaves the
+  // stone drag and the inverse screen transform working on the same coordinates.
+  const room = svg.closest<HTMLElement>('.screen.study');
+  if (room && svg.hasAttribute('data-engraved')) {
+    const observer = new ResizeObserver(() => {
+      if (!room.isConnected) observer.disconnect();
+      else room.scrollLeft = (room.scrollWidth - room.clientWidth) / 2;
+    });
+    observer.observe(room);
+  }
+
   // The room as it was left.
+  for (const name of kept.answered) svg.querySelector(`[data-toy="${name}"]`)?.classList.add('answered');
   titleBoard?.classList.toggle('lit', kept.lit);
   const leaner = [...svg.querySelectorAll<SVGGElement>('.study-book')].find((book) => Number(book.dataset.lean) > 10);
   if (leaner && kept.upright) leaner.style.transform = `skewX(${standAngle(leaner)}deg)`;
@@ -298,6 +312,22 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   svg.addEventListener('pointerup', letGo);
   svg.addEventListener('pointercancel', letGo);
 
+  // The engraved curios have a second impression, held until the next press.
+  // Animate the moving part inside the cut so the click target stays put.
+  const answer = (toy: SVGGElement, sound: StudyToy, part?: string, turns?: string[]) => {
+    play(sound);
+    const name = toy.dataset.toy!;
+    const on = toy.classList.toggle('answered');
+    if (on) kept.answered.add(name);
+    else kept.answered.delete(name);
+    if (!part || !turns || still()) return;
+    const moving = toy.querySelector(part);
+    if (!moving) return;
+    moving.getAnimations().forEach((a) => a.cancel());
+    const frames = on ? turns : turns.slice().reverse();
+    moving.animate(eased(frames.map(transform => ({ transform }))), { duration: 720 });
+  };
+
   /* ── everything else answers a click ── */
   svg.addEventListener('click', (event) => {
     const toy = (event.target as Element).closest<SVGGElement>('[data-toy]');
@@ -308,6 +338,16 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       case 'hourglass': turnHourglass(toy); break;
       case 'armillary': spinArmillary(); break;
       case 'jar': shakeJar(toy); break;
+      case 'vine': answer(toy, 'leaf'); break;
+      case 'portrait': answer(toy, 'creak'); break;
+      case 'stack': answer(toy, 'squeak'); break;
+      case 'skull': answer(toy, 'chatter'); break;
+      case 'purse': answer(toy, 'clink'); break;
+      case 'bird': answer(toy, 'chime', '.songbird', ['none', 'rotate(-16deg)', 'rotate(12deg)', 'none']); break;
+      case 'quill': answer(toy, 'paper', '.plume', ['none', 'rotate(-9deg)', 'rotate(5deg)', 'rotate(-3deg)', 'none']); break;
+      case 'coins': answer(toy, 'clink', '.top-coin', ['none', 'translateY(-14px) scaleY(-1)', 'translateY(-9px) scaleY(1)', 'translateX(8px)']); break;
+      case 'compass': answer(toy, 'tick', '.needle', ['none', 'rotate(570deg)', 'rotate(540deg)']); break;
+      case 'moth': answer(toy, 'rustle', '.wings', ['none', 'translate(9px,-14px) rotate(25deg)', 'translate(-6px,-19px) rotate(-22deg)', 'translate(-8px,-9px)']); break;
       default: break;
     }
   });

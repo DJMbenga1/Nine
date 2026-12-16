@@ -4,7 +4,7 @@
 
 The **engraved edition** opens by default at `index.html` and draws the game as leaves of an engraved book. The **painted edition** is at `painted.html` with its walnut case, brass, lacquer and nine inks. Both editions share the rules, words, seed and browser saves.
 
-The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/concepts/plate-world.html` on the dev server; `?s=study`, `table`, `workshop` or `omen` shows one plate alone). Its four plates are pictured in `docs/screens/plate-world/`. The direction for the edition is to import the prototype and base the rest of the art on it, so that the prototype's pictures are the game. Plates I to IV in the game are drawn by the prototype's own code, from its own seeds. Every screen the prototype never drew is drawn after them, by hand, in their vocabulary.
+The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/concepts/plate-world.html` on the dev server; `?s=study`, `table`, `workshop` or `omen` shows one plate alone). Its four plates are pictured in `docs/screens/plate-world/`. The direction for the edition is to import the prototype and base the rest of the art on it, so that the prototype's pictures are the game. Plate I keeps the prototype’s layout with new cuts in `src/art/engraved/plates/study-cuts.ts`. The open book leads to the Codex and the key to Settings. Press the cat, vine, bird, stack of books, skull, quill, moth, compass, coins or purse to change the picture. Press again to put it back. In portrait, swipe across the room to see the sides. Plates II to IV use the prototype's seeds. Every screen the prototype never drew is drawn after them, by hand, in their vocabulary.
 
 | Pl. I. The study | Pl. II. The table |
 |---|---|
