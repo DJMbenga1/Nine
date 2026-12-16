@@ -2864,14 +2864,141 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .challenge-plate.shift { animation: plate-shift 420ms ease; }
 @keyframes plate-shift { 40% { translate: 0 -3px; border-color: var(--gilt); } }
 
-/* Under an Omen: a faint sign on the tabletop, the candle lower, the corners darker. */
-.omen-ghost { position: absolute; right: 2.4vw; top: 42vh; width: clamp(96px, 9vw, 176px); pointer-events: none; opacity: 0; transform: rotate(-8deg); transition: opacity 2.6s ease; }
-.table[data-omen] .omen-ghost { opacity: 0.12; }
-.table[data-omen="greater"] .omen-ghost { opacity: 0.16; }
-.table[data-omen="final"] .omen-ghost { opacity: 0.2; }
+/* A watermark on the paper, under the grooves and stones. */
+.omen-ghost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.table[data-omen] .omen-ghost { opacity: 1; }
+.omen-ghost .ghost-sign { width: 54%; opacity: .14; }
 .omen-ghost .o-dark { fill: none; }
-.table[data-omen="final"] .prop-dusk { opacity: calc(var(--dusk) + 0.04); }
-@media (max-width: 1180px), (max-height: 560px) { .omen-ghost { display: none; } }
+
+/* The light is over the entire table, including the instruments and the margins. */
+@supports (--engraved: 1) {
+  .table[data-omen] { --night: #43362c; --dusk: .38; }
+  .table[data-omen="greater"] { --night: #15262b; --dusk: .63; }
+  .table[data-omen="final"] { --night: #090b13; --dusk: .86; }
+  :root .track > .table[data-omen] {
+    background: radial-gradient(ellipse at 50% 36%, #8f6841, var(--night) 66%, #08090e);
+  }
+  .omen-scene, .omen-night {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .omen-scene { z-index: 15; display: none; }
+  .table[data-omen] .omen-scene { display: block; }
+  :root.edition-engraved .table[data-omen] .instrument { background-color: var(--leaf); }
+  .omen-night::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 27% 43% at 0 38%, #ffac4080, transparent),
+      radial-gradient(ellipse 27% 43% at 100% 38%, #ffac4080, transparent),
+      radial-gradient(ellipse at 50% 52%, transparent 20%, #19182742 44%, #0e13269e 75%, #050711f5 100%);
+    opacity: var(--dusk);
+  }
+  .omen-margin {
+    position: absolute;
+    height: 100%;
+    width: min(6vw, 10vh);
+    right: 99%;
+    overflow: visible;
+  }
+  .omen-margin + .omen-margin { left: 99%; right: auto; scale: -1 1; }
+  :root:not(.edition-engraved) .table[data-omen] .instrument {
+    max-width: 100%;
+  }
+  :root:not(.edition-engraved) .table[data-omen] .omen-margin {
+    right: 98%;
+    width: min(4vw, 8vh);
+  }
+  :root:not(.edition-engraved) .table[data-omen] .omen-margin + .omen-margin {
+    right: auto;
+    left: 98%;
+  }
+  .omen-foot { display: none; }
+  .omen-deep { display: var(--arms, none); }
+  .omen-abyss { display: var(--eyes, none); }
+  .table:is([data-omen="greater"], [data-omen="final"]) { --arms: inline; }
+  .table[data-omen="final"] { --eyes: inline; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="still"]) .omen-fire {
+      animation: omen-flicker 1.7s steps(5) infinite;
+    }
+  }
+  @keyframes omen-flicker {
+    30% { transform: skewX(5deg) scaleY(.88); }
+    65% { transform: skewX(-3deg) scaleY(1.07); }
+  }
+
+  @media (max-width: 879px), (aspect-ratio < 5/4) {
+    :root.edition-engraved .track > .table[data-omen] { padding-inline: min(7vw, 52px); }
+    :root.edition-engraved .table[data-omen] .instrument {
+      --face: min(calc(86vw - 50px), 620px);
+      padding-inline: 3px;
+    }
+    .table[data-omen] .omen-margin {
+      top: 26%;
+      height: min(68vw, 500px);
+      width: min(7vw, 52px);
+    }
+    .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
+    .table[data-omen] .board-omen:not([hidden]) {
+      display: block;
+      translate: -50% -53%;
+      padding: 3px 9px;
+    }
+    .board-omen span { display: none; }
+  }
+
+  .board-omen:not([hidden]) {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    left: 50%;
+    translate: -50% -45%;
+    width: max-content;
+    max-width: 86%;
+    display: grid;
+    gap: 2px;
+    padding: 4px 15px 5px;
+    border: 3px double #c38f83;
+    background: #2b1723;
+    color: #f7dfca;
+    font: 400 clamp(13px, 2vmin, 19px) / 1.05 var(--display);
+    text-align: center;
+    pointer-events: none;
+  }
+  .board-omen span {
+    color: #f0b7a4;
+    font: 400 10px / 1 var(--label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .board-omen b { font-weight: 400; text-wrap: balance; }
+
+
+  #challenge-plate:not(.affliction) {
+    --omen-plaque: #30202d;
+    --omen-rule: #a27c92;
+    --ash: #d1b7cc;
+    background-color: var(--omen-plaque);
+    border: 1px solid var(--omen-rule);
+    box-shadow: inset 0 0 0 2px var(--omen-plaque), inset 0 0 0 3px var(--omen-rule);
+  }
+  #challenge-plate:not(.affliction):hover { border-color: var(--vellum); }
+  #challenge-plate .plate-sign :is(.o-line, .o-faint, .o-hatch, .o-dark) { stroke: var(--ash); }
+  #challenge-plate .plate-sign .o-dark { fill: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .omen-ghost { transition: none; } }
 
 /* ───────────── the marks an Affliction lays over the board ───────────── */
 
@@ -4583,32 +4710,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   outline-offset: 2px;
 }
 .look-new .medal.empty::before { top: -9px; }
-
-/*
- * Under an Omen its sign is burnt into the lid, in the bare walnut between the crest and the Phenomena
- * gauge: beside the reading of the board's mood. The gap's middle sits at three quarters of the case,
- * less half the gauge's margin.
- */
-.look-new .instrument > .omen-ghost { display: none; }
-@media (min-width: 1061px) and (min-height: 561px) {
-  .look-new .instrument > .omen-ghost {
-    display: block;
-    position: absolute;
-    z-index: 0;
-    top: 20px;
-    right: auto;
-    left: calc(75% - 22px);
-    width: 84px;
-    margin-left: -42px;
-    transform: rotate(-8deg);
-    opacity: 0;
-  }
-}
-.look-new .instrument > .omen-ghost .o-line, .look-new .instrument > .omen-ghost .o-faint, .look-new .instrument > .omen-ghost .o-hatch { stroke: var(--lacquer); }
-.look-new .instrument > .omen-ghost .o-dark { fill: none; stroke: var(--lacquer); }
-.look-new .table[data-omen] .instrument > .omen-ghost { opacity: 0.5; }
-.look-new .table[data-omen="greater"] .instrument > .omen-ghost { opacity: 0.6; }
-.look-new .table[data-omen="final"] .instrument > .omen-ghost { opacity: 0.7; }
 
 /* On wide windows the candle stands beside the case it lights, not at the window's edge. The case is its face and 600px of flanks and trim. */
 .look-new .table-props {

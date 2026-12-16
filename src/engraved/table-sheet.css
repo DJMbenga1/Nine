@@ -99,6 +99,29 @@
     :root.edition-engraved .instrument .frame::before,
     :root.edition-engraved .instrument .frame::after { content: none; }
 
+    :root.edition-engraved .table[data-omen] .instrument {
+      --pu: calc(min(84vw, 160vh - var(--relic-space) * 1.6 - 5vh) / 480);
+      top: calc(50% - var(--relic-space) / 2 + 1.5vh);
+    }
+    :root.edition-engraved .table[data-omen] .table-leaf {
+      box-shadow: 0 0 0 2px #98734e, 0 0 0 6px #17141a, 0 0 0 7px #806443;
+    }
+    :root.edition-engraved .table[data-omen] .omen-margin {
+      width: min(10vw, 14vh);
+      height: 116%;
+      top: -5%;
+    }
+
+    :root.edition-engraved .instrument:has(.relic-tray[hidden]) .omen-foot {
+      display: block;
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 50%;
+      translate: -50% 0;
+      width: 66%;
+      height: calc(var(--relic-space) - 20px);
+    }
+
     /* What the plate prints is read from the page, not shown twice. */
     :root.edition-engraved .instrument .gauge-label,
     :root.edition-engraved .instrument .purse > .label,
@@ -115,7 +138,6 @@
     :root.edition-engraved .instrument .crest .plaque-art,
     :root.edition-engraved .instrument .crest .sunburst,
     :root.edition-engraved .instrument .crest .grille,
-    :root.edition-engraved .instrument .omen-ghost,
     :root.edition-engraved .instrument .coin-pile,
     :root.edition-engraved .instrument .cog,
     :root.edition-engraved .instrument .bag-key > svg,
@@ -309,6 +331,12 @@
       background: var(--print);
       box-shadow: none;
       color: var(--mark);
+    }
+    :root.edition-engraved .instrument .challenge-plate .plate-sign {
+      position: absolute;
+      left: calc(4 * var(--pu));
+      top: calc(4.5 * var(--pu));
+      width: calc(8 * var(--pu));
     }
     :root.edition-engraved .instrument .challenge-plate[hidden] { display: none; }
     :root.edition-engraved .instrument .challenge-plate .plate-icons {

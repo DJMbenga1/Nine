@@ -46,6 +46,7 @@ import { studyLayout, studyLit, wireStudy } from './study-toys';
 import { wireLab, wireOddities } from './lab-toys';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
 import { THEME_INFO, type WorkshopTheme } from './themes';
+import { omenNight } from './art/omen-night';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
@@ -78,7 +79,7 @@ import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
@@ -3598,6 +3599,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
         table.dataset.measure = String(round);
+        const scene = table.querySelector('.omen-scene');
+        if (omenTier && scene && !scene.firstChild) scene.innerHTML = omenNight();
         if (omenTier) table.dataset.omen = omenTier;
         else delete table.dataset.omen;
         // Which Omens, by name: each has its own small answer on the table (see style.css).
@@ -3673,7 +3676,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
-  /** The Omens and Afflictions on the table: the disc's sockets, the plate, the marks on the board, the faint sign behind the case, the Omen's page. */
+  /** The Omens and Afflictions on the table: the disc's sockets, the plate, the board's marks and sign, the Omen's page. */
   function updateOmens(next: Model) {
     const challenge = next.challenge;
     const live = challenge.measure;
@@ -3711,7 +3714,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const key = live?.kind === 'omen' ? live.omens.join('+') : '';
       if (key !== ghostStamp) {
         ghostStamp = key;
-        ghost.innerHTML = live?.kind === 'omen' ? omenSign(live.omens[0], 'omen-sign ghost-sign') : '';
+        const legend = root.querySelector<HTMLElement>('#board-omen');
+        if (live?.kind === 'omen') {
+          ghost.innerHTML = omenSign(live.omens[0], 'omen-sign ghost-sign');
+          if (legend) {
+            legend.innerHTML = `<span>Under ${live.omens.length > 1 ? 'two Omens' : 'an Omen'}</span><b>${omenNames(live.omens)}</b>`;
+          }
+        } else {
+          ghost.replaceChildren();
+          legend?.replaceChildren();
+        }
+        setHidden(legend, !key);
       }
     }
     // Points closed under the Measure's marks, and stones the marks hold.
@@ -5020,10 +5033,10 @@ function playMarkup(model: Model): string {
   ${denMarkup(model.workshop)}
   <div class="table" data-strain="0">
     ${tableProps(12, LOOK_NEW)}
-    ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
     <div class="instrument">
       ${ENGRAVED ? `<div class="table-leaf" aria-hidden="true">${tableLeaf()}</div>` : ''}
-      ${LOOK_NEW ? `${caseLight()}${caseProps()}<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>` : ''}
+      ${LOOK_NEW ? `${caseLight()}${caseProps()}` : ''}
+      <div class="omen-scene" aria-hidden="true"></div>
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
@@ -5054,6 +5067,7 @@ function playMarkup(model: Model): string {
         </aside>
         <div class="stage">
           <div class="frame">
+            <div class="board-omen" id="board-omen" aria-hidden="true" hidden></div>
             <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
             ${LOOK_NEW ? bezelRub() : ''}
             ${crackArt()}
@@ -5062,6 +5076,7 @@ function playMarkup(model: Model): string {
             <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
             <div class="hitflash" id="hitflash" aria-hidden="true"></div>
             <div class="face board-${geometry.id}">
+              <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
