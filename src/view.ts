@@ -191,6 +191,7 @@ export interface Model {
   freeService: boolean;
   startingRelic?: RelicId;
   relics: RelicId[];
+  relicsSpent?: readonly RelicId[];
   millUpgrade: number;
   engravings: EngravingId[][];
   contrastColors?: (OrdinaryColor | null)[];
@@ -1601,7 +1602,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('awake', next.awake);
     const note = instrumentNote(next.challenge.measure);
     host.classList.toggle('inactive', !!note && note.startsWith('Inactive'));
-    host.classList.toggle('dimmed', !!note && note.startsWith('Halved'));
     const text = note ? `${instrumentStatus(next)} · ${note.split('.')[0]}` : instrumentStatus(next);
     const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
     const key = `${next.instrumentId}:${text}:${chimes}`;
@@ -2923,7 +2923,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function fitTray(host: HTMLElement) {
     host.style.removeProperty('--tray-lift');
     host.classList.remove('cramped');
-    if (host.hidden) return;
+    if (host.hidden || ENGRAVED) return;
     const box = host.getBoundingClientRect();
     let foot = -Infinity;
     root.querySelectorAll<HTMLElement>('.face > .seats > .seat').forEach((seat) => {
@@ -2968,8 +2968,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = tray ? JSON.stringify(tray) : '';
     if (key === trayKey) return;
     trayKey = key;
+    const focused = ENGRAVED && host.contains(document.activeElement)
+      ? (document.activeElement as HTMLButtonElement)
+      : null;
+    const scroll = host.scrollTop;
+    const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
     setHidden(host, !tray);
     host.innerHTML = tray ? trayMarkup(tray) : '';
+    if (ENGRAVED && tray) {
+      const newPrompt = !!tray.prompt && tray.prompt !== previousPrompt;
+      host.scrollTop = newPrompt ? 0 : scroll;
+      if (focused) {
+        const keys = [...host.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+        const same = keys.find((button) => button.dataset.relic === focused.dataset.relic && button.dataset.arg === focused.dataset.arg);
+        const choice = newPrompt ? keys.find((button) => button.matches('.tray-choice, .book-page')) : null;
+        (choice ?? same ?? keys[0])?.focus({ preventScroll: newPrompt && !choice });
+      }
+    }
     fitTray(host);
   }
 
@@ -3260,7 +3275,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${relicsQuiet(next) ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -4255,7 +4270,10 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     // Only the relics on the rack sleep; the ones on the counter are just for sale.
     const held = !!host.closest('#relics');
     const note = held && model ? relicsQuiet(model) : null;
-    const state = held ? (note ? ' · <span class="quiet-state">inactive this Measure</span>' : ' · in effect') : '';
+    const spent = held && model?.relicsSpent?.includes(id);
+    const state = held
+      ? note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
+      : '';
     const progress = !note && model && id === 'the-grand-census'
       ? censusNote(model)
       : held && !note ? model?.relicMarks[id]?.note : null;
@@ -4351,7 +4369,7 @@ export function positionTip(model: Model, pos: number): string {
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
-  const secondSun = model.relics.includes('the-second-sun') && !suppressionFor(measure).relics;
+  const secondSun = model.relics.includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
   const favor = auspice
     ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
@@ -5468,7 +5486,7 @@ export function caseMarkup(model: Model): string {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${flavor(RELIC_FLAVOR[id])}</div>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');
   const count = model.relics.length;
@@ -5735,7 +5753,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure),
+    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure, model.relicsSpent),
   };
 }
 
@@ -6750,7 +6768,9 @@ function trayMarkup(tray: RelicTray): string {
   const keys = tray.keys.length ? `<div class="tray-row">${tray.keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '';
   const prompt = tray.prompt ? `<p class="tray-prompt">${tray.prompt}</p>` : '';
   const choices = tray.choices.length ? `<div class="tray-row choices">${tray.choices.map((key) => trayKeyMarkup(key, 'tray-choice')).join('')}</div>` : '';
-  return `${pages}${keys}${prompt}${choices}`;
+  return ENGRAVED
+    ? `${prompt}${tray.arranging ? pages : ''}${choices}<div class="tray-controls">${keys}${tray.arranging ? '' : pages}</div>`
+    : `${pages}${keys}${prompt}${choices}`;
 }
 
 function shopKey(model: Model): string {

@@ -65,7 +65,7 @@ const SET: Partial<Record<OmenId, { width: number; struck: [number, number][] }>
   'empty-hand': { width: 61.11, struck: [[25.84, 33.23]] },
   'waning': { width: 47.17, struck: [[0, 8.59]] },
   'erasure': { width: 70.5, struck: [[0, 19.06]] },
-  'closed-eye': { width: 58.61, struck: [[0, 19.02]] },
+  'closed-eye': { width: 68.89, struck: [[0, 19.02]] },
   'false-geometry': { width: 60.45, struck: [[0, 27.98]] },
   'extinguished': { width: 45.83, struck: [[0, 30.58]] },
   'black-sun': { width: 89.46, struck: [[0, 25.58]] },

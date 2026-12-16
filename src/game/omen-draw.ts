@@ -17,10 +17,10 @@ const COUNTERS: Partial<Record<OmenId, TagWeights>> = {
   'broken-serpent': { 'repeat-line': 1, restoration: 1 },
   'great-silence': { resonance: 1 },
   erasure: { inscribed: 1 },
-  'closed-eye': { instrument: 1 },
+  'closed-eye': { discard: 0.9, retrigger: 0.85, 'repeat-line': 0.6 },
   'fixed-form': { move: 1, exchange: 1 },
   'false-geometry': { mastery: 1 },
-  unison: { spectrum: 1 },
+  unison: { spectrum: 1, equilibrium: 1 },
   'broken-circle': { 'perfect-ring': 1 },
   division: { double: 1 },
   extinguished: { retrigger: 1 },
@@ -84,7 +84,6 @@ export function lockOmen(state: GameState, round: number): GameState {
   const previous = round > 9 ? omensAt(challenge, seed, round - 3) : [];
   const pool = OMEN_POOLS[tier].filter((id) =>
     !previous.includes(id)
-    && (id !== 'dimmed-instrument' || state.instrumentId !== 'prism')
     && ((id !== 'pale-stone' && id !== 'black-sun') || palePool.length > 0)
     && (id !== 'erasure' || stones.some((stone) => enhancementsOf(stone).length > 0))
     && (id !== 'unwritten' || state.engravings.some((point) => point.length > 0)),

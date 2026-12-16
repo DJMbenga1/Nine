@@ -16,10 +16,13 @@ import {
   prepareMeasure,
   sealFeasible,
   sealsOpenedBy,
+  settleMeasure,
   surveyOverlay,
   tierAt,
 } from '../src/game/challenge';
 import {
+  activeInstrument,
+  buyAction,
   allStones,
   challengeFor,
   chooseLiving,
@@ -234,7 +237,12 @@ describe('the Omen schedule', () => {
         if (!board) continue;
         const measure = forceChallenge(run, { omens: [id] }).challenge.measure!;
         const size = board.kind === 'severance' ? geometry.connections.length : geometry.points.length;
-        expect(measure.report.budget, `${boardId} ${id}`).toBe(Math.max(1, Math.round(size * (board.fraction + 0.04))));
+        const share = board.kind === 'ninth-seal' ? board.fraction + 0.04 : 1 / 6;
+        expect(measure.report.budget, `${boardId} ${id}`).toBe(Math.max(1, Math.round(size * share)));
+        if (board.kind === 'ninth-seal') {
+          expect(measure.sealed.length + measure.seals.length).toBe(measure.report.budget);
+          expect(measure.sealed.length).toBe(Math.floor(measure.report.budget * 2 / 3));
+        }
       }
     }
   });
@@ -432,12 +440,13 @@ describe('board-aware generation', () => {
   it('sizes the Omens that act on the board', () => {
     const run = plainRun(1);
     const sealed = forceChallenge(run, { omens: ['missing-points'] }).challenge.measure;
-    expect(sealed.sealed).toHaveLength(2);
+    expect(sealed.sealed).toHaveLength(4);
     const severed = forceChallenge(run, { omens: ['severance'] }).challenge.measure;
-    expect(severed.severed).toHaveLength(3);
+    expect(severed.severed).toHaveLength(5);
     const ninth = forceChallenge(run, { omens: ['ninth-seal'] }).challenge.measure;
     expect(ninth.sealed.length + ninth.seals.length).toBe(6);
-    expect(ninth.seals.length).toBeGreaterThan(0);
+    expect(ninth.sealed).toHaveLength(4);
+    expect(ninth.seals).toHaveLength(2);
   });
 
   it('never assigns a Seal its Omens make impossible', () => {
@@ -698,15 +707,17 @@ describe('Lesser Omens', () => {
     expect(score(gold, {}, ['pale-stone'], { pale: 'void' }).money).toHaveLength(2);
   });
 
-  it('The Tarnish halves the device and keeps the Automaton penalty', () => {
+  it('The Tarnish shuts down devices and removes the Automaton penalty', () => {
     const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
     const flat = (result: ReturnType<typeof score>) => result.mills[0].flats.find((entry) => entry.label === 'Astrolabe')?.amount ?? 0;
     expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }))).toBe(20);
-    expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }, ['dimmed-instrument']))).toBe(10);
+    expect(flat(score(SIMPLE_LINE, { instrument: astrolabe }, ['dimmed-instrument']))).toBe(0);
     const reckoner = { id: 'reckoner' as const, discovery: 0, chimes: 0, knowledge: 15, wildIds: [] };
-    expect(score(SIMPLE_LINE, { instrument: reckoner }, ['dimmed-instrument']).mills[0].flats.find((entry) => entry.label === 'Reckoner')?.amount).toBe(7);
+    expect(score(SIMPLE_LINE, { instrument: reckoner }, ['dimmed-instrument']).mills[0].flats.find((entry) => entry.label === 'Reckoner')?.amount).toBeUndefined();
     const automaton = asOrdinary(createRun(1, { instrument: 'automaton' }));
-    expect(forceChallenge(automaton, { omens: ['dimmed-instrument'] }).actions).toBe(automaton.actions);
+    expect(forceChallenge(automaton, { omens: ['dimmed-instrument'] }).actions).toBe(automaton.actions + 1);
+    const prism = createRun(1, { instrument: 'prism' });
+    expect(activeInstrument(forceChallenge(prism, { omens: ['dimmed-instrument'] }))).toBeNull();
   });
 });
 
@@ -744,13 +755,49 @@ describe('Greater Omens', () => {
     expect(scored.mills[0].color).toBe('trinity');
   });
 
-  it('The Closed Eye turns the device off, penalty included', () => {
-    const astrolabe = { id: 'astrolabe' as const, discovery: 20, chimes: 0, knowledge: 0, wildIds: [] };
-    expect(score(SIMPLE_LINE, { instrument: astrolabe }, ['closed-eye']).mills[0].flats).toEqual([]);
-    // The Automaton costs one action; closed, it costs none.
-    const automaton = asOrdinary(createRun(1, { instrument: 'automaton' }));
-    expect(automaton.actions).toBe(asOrdinary(createRun(1)).actions - 1);
-    expect(forceChallenge(automaton, { omens: ['closed-eye'] }).actions).toBe(automaton.actions + 1);
+  it('The Closed Eye leaves devices on, spends triggers once, and keeps passive hand size', () => {
+    const state = forceChallenge(grantRelic(grantRelic(plainRun(1), 'the-silver-purse'), 'satchel'), { omens: ['closed-eye'] });
+    expect(activeInstrument(state)).toBe('astrolabe');
+    expect(state.hand).toHaveLength(5);
+    const bought = buyAction({ ...state, money: 20 });
+    expect(bought.ok).toBe(true);
+    expect(bought.state.actions).toBe(state.actions + 1);
+    expect(buyAction(bought.state)).toMatchObject({ ok: false, reason: 'spent' });
+    expect(buyAction(restartRound(bought.state)).ok).toBe(true);
+  });
+
+  it('The Closed Eye grants a scoring relic to every mill of its first triggering action', () => {
+    const state = forceChallenge(grantRelic(plainRun(4), 'twin-crown'), { omens: ['closed-eye'] });
+    const [a, b, c, d, e] = allStones(state).slice(0, 5).map(({ id }) => id);
+    state.hand = state.hand.map((entry) => ({ ...entry, color: 'red' }));
+    state.bag = state.bag.map((entry) => ({ ...entry, color: 'red' }));
+    const laid = arrange(state, { board: { 0: a, 2: b, 9: c, 17: d }, hand: [e], target: 10000 });
+    const preview = previewPlace(laid, 0, 1);
+    const result = placeStone(laid, 0, 1);
+    expect(result.score).toEqual(preview);
+    expect(result.score?.mills).toHaveLength(2);
+    expect(result.score?.mills.every((mill) => mill.multipliers.some(({ relic }) => relic === 'twin-crown'))).toBe(true);
+    expect(result.state.memory.relicsSpent).toContain('twin-crown');
+    const again = placeStone(arrange(result.state, { board: { 0: a, 2: b, 9: c, 17: d }, hand: [e], target: 10000 }), 0, 1);
+    expect(again.score?.mills).toHaveLength(2);
+    expect(again.score?.relics).not.toContain('twin-crown');
+  });
+
+  it('The Closed Eye limits discard payouts and growth while keeping earned bonuses', () => {
+    let state = plainRun(1);
+    for (const relic of ['the-pawnbroker', 'scavenger'] as const) state = grantRelic(state, relic);
+    state = forceChallenge(state, { omens: ['closed-eye'] });
+    const first = discardStone(state, 0);
+    const second = discardStone(first.state, 0);
+    expect(first.discard?.relics).toEqual(['scavenger', 'the-pawnbroker']);
+    expect(second.discard?.relics).toEqual([]);
+    expect(second.state.money).toBe(first.state.money);
+    expect(second.state.relicGrowth?.scavenger).toBe(5);
+    const [colors] = colorsBySize(second.state);
+    const [a, b, c] = colors.ids;
+    const laid = arrange(second.state, { board: { 0: a, 1: b }, hand: [c], target: 10000 });
+    const scored = placeStone(laid, 0, 2).score;
+    expect(scored?.mills[0].flats).toContainEqual(expect.objectContaining({ amount: 5, relic: 'scavenger' }));
   });
 
   it('The Fixed Stars forbids every move', () => {
@@ -779,8 +826,8 @@ describe('Greater Omens', () => {
       { previousCompleted: [4, 8] },
       ['unison'],
     );
-    // The Unison takes Spectrum only. The same three lines share no stone, so Equilibrium still pays.
-    expect(unison.achievements.map((award) => award.id)).toEqual(['equilibrium']);
+    // These three disjoint lines qualify for both formations. The Unison suppresses both awards.
+    expect(unison.achievements.map((award) => award.id)).toEqual([]);
     expect(unison.mills).toHaveLength(1);
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
     expect(score(ring, { previousCompleted: [1, 2, 3] }).achievements.map((award) => award.id)).toEqual(['perfect-ring']);
@@ -865,6 +912,24 @@ describe('Final Omens', () => {
     expect(again.vanished).toEqual(placed.vanished);
   });
 
+  it('The Vanishing favors unfinished lines while keeping remote points in the draw', () => {
+    const geometry = boardOf('classic');
+    const board = emptyBoard(geometry);
+    for (const [pos, stone] of [...SIMPLE_LINE, [4, blue('x')], [5, blue('y')]] as [number, Stone][]) board[pos] = stone;
+    const scored = score(SIMPLE_LINE);
+    const counts = new Map<number, number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const challenge = prepareMeasure({
+        seed, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null,
+      }, 9, { omens: ['vanishing'] });
+      const [pos] = settleMeasure(challenge, geometry, board, scored).vanished;
+      counts.set(pos, (counts.get(pos) ?? 0) + 1);
+    }
+    expect(counts.get(6)).toBeGreaterThan(60);
+    expect(counts.get(20)).toBeGreaterThan(0);
+    expect(counts.get(6) ?? 0).toBeGreaterThan((counts.get(20) ?? 0) * 3);
+  });
+
   it('The Unchanging and The Dissonance combine their parts', () => {
     expect(suppressionOf(['unchanging'])).toMatchObject({ fixed: true, once: true });
     expect(suppressionOf(['dissonance'])).toMatchObject({ resonance: true, instrument: 'closed', retriggers: true });
@@ -912,15 +977,19 @@ describe('rewards, reveals and the Attempt', () => {
   it('favours later counters to repeat scoring and skips rules with nothing to suppress', () => {
     let usual = 0;
     let repeat = 0;
+    let tarnishedPrism = false;
     for (let seed = 1; seed <= 120; seed++) {
       const state = plainRun(seed);
       const specialist = { ...state, affinity: { banked: { move: 40, 'repeat-line': 60, restoration: 30 }, pending: {} } };
       if (lockOmen(state, 9).challenge.schedule[2] === 'unchanging') usual++;
       if (lockOmen(specialist, 9).challenge.schedule[2] === 'unchanging') repeat++;
       const prism = { ...state, instrumentId: 'prism' as const };
-      expect(['pale-stone', 'dimmed-instrument']).not.toContain(lockOmen(prism, 3).challenge.schedule[0]);
+      const omen = lockOmen(prism, 3).challenge.schedule[0];
+      expect(omen).not.toBe('pale-stone');
+      if (omen === 'dimmed-instrument') tarnishedPrism = true;
     }
     expect(repeat).toBeGreaterThan(usual * 2);
+    expect(tarnishedPrism).toBe(true);
   });
 
   it('catches up the Final reveal when challenges are enabled after the Sixth', () => {
@@ -1060,7 +1129,7 @@ describe('rewards, reveals and the Attempt', () => {
     let state = asOrdinary(createRun(5, { instrument: 'reckoner' }));
     // Below the Reckoner's carry cap, so every point of it crosses into the next Measure.
     state = { ...state, instrument: { ...state.instrument, knowledge: 15 } };
-    for (const omen of ['closed-eye', 'dissonance'] as const) {
+    for (const omen of ['dimmed-instrument', 'dissonance'] as const) {
       let closed = forceChallenge(state, { omens: [omen] });
       closed = placeStone(closed, 0, placementTargets(closed, 0)[0]).state;
       expect(closed.instrument.knowledge).toBe(15);

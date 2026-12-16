@@ -209,6 +209,65 @@
   }
   :root.edition-engraved .bag-key span { color: var(--print); }
 
+  :root.edition-engraved .instrument .purse,
+  :root.edition-engraved .instrument .bag-key {
+    padding: 4px 6px;
+    border: 1px solid var(--print);
+  }
+  :root.edition-engraved .instrument .bag-key { justify-content: center; }
+
+  /* The ability tray follows the frame on the scrolling table. The wide sheet gives it its own slot. */
+  :root.edition-engraved .instrument .stage .relic-tray {
+    position: static;
+    inset: auto;
+    transform: none;
+    width: min(100%, 680px);
+    max-width: 100%;
+    min-width: 0;
+    max-height: none;
+    margin-top: 8px;
+    padding: 6px 8px 8px;
+    box-sizing: border-box;
+    align-items: stretch;
+    background: var(--mark);
+    border: 1px solid var(--print);
+    box-shadow: none;
+    color: var(--print);
+    overflow: visible;
+  }
+  :root.edition-engraved .relic-tray .tray-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+    gap: 5px;
+  }
+  :root.edition-engraved .relic-tray .key {
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid var(--print);
+    border-image: none;
+    color: var(--print);
+    background: var(--leaf);
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :root.edition-engraved .relic-tray .key::before,
+  :root.edition-engraved .relic-tray .key::after { content: none; }
+  :root.edition-engraved .relic-tray .key:hover:not(:disabled),
+  :root.edition-engraved .relic-tray .key.on {
+    background: color-mix(in srgb, var(--mark) 85%, var(--rubric));
+    border-color: var(--rubric);
+  }
+  :root.edition-engraved .relic-tray .tray-prompt { color: var(--print); }
+  :root.edition-engraved .relic-tray .tray-note { color: var(--rubric); white-space: nowrap; }
+  :root.edition-engraved .relic-tray .book-pages { justify-content: center; }
+  :root.edition-engraved .relic-tray .tray-controls {
+    display: grid;
+    gap: 6px;
+    align-items: center;
+  }
+
   /* ───────────── the board ───────────── */
 
   /* An oak frame cut in lines along each side, its corners mitred; its shadow is the frame's own dark sides. */

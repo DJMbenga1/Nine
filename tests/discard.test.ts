@@ -325,10 +325,11 @@ describe("The Limner's Brush", () => {
     expect(result.state.memory.brushed).toEqual([]);
   });
 
-  it('The Hollow silences the Brush; The Closed Eye silences only the Prism', () => {
+  it('The Hollow silences the Brush and The Closed Eye lets it trigger once', () => {
     const base = { hand: [s('a')], bag: [s('w'), s('x')], relics: ['the-limners-brush'] as RelicId[], challenges: true };
     const eye = ok(discardStone(table({ ...base, omens: ['closed-eye'] }), 0)).state;
     expect(temporaryWilds(eye)).toEqual(['w']);
+    expect(ok(discardStone(eye, 0)).discard?.wild).toBe(false);
     const hollow = ok(discardStone(table({ ...base, omens: ['hollow'] }), 0)).state;
     expect(temporaryWilds(hollow)).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { boardOf, type BoardGeometry } from './boards';
-import { ORDINARY_COLORS, alternationColor } from './color';
+import { ORDINARY_COLORS, alternationColor, effectiveColor, isWildStone } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
 import { nextInt, nextRng, shuffle } from './rng';
 import { linksStanding } from './scoring';
@@ -822,13 +822,14 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     const board = boards[0];
     severity = board.kind === 'ninth-seal' ? 'final' : 'minor';
     const size = board.kind === 'severance' ? geometry.connections.length : points;
-    const units = Math.max(1, Math.round(size * (board.fraction + extraShare(round))));
+    const fraction = board.fraction + (board.kind === 'ninth-seal' ? extraShare(round) : 0);
+    const units = Math.max(1, Math.round(size * fraction));
     const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
       if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
       if (board.kind === 'severance') {
         return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'severance', units: budget, connections: budget }] } };
       }
-      const sealedUnits = Math.floor(budget / 2);
+      const sealedUnits = Math.floor(budget * 2 / 3);
       return {
         rng: cursor,
         request: { severity: 'final', parts: [{ kind: 'sealed', units: sealedUnits }, { kind: 'seal', units: budget - sealedUnits }] },
@@ -975,6 +976,37 @@ function vacantPoints(challenge: MeasureChallenge, geometry: BoardGeometry, boar
   return geometry.points.map((point) => point.id).filter((pos) => !board[pos] && !closed.has(pos));
 }
 
+/** Favor points on playable lines with stones already in place. Every vacant point stays in the draw. */
+function vanishingWeight(
+  pos: number,
+  geometry: BoardGeometry,
+  board: readonly (Stone | null)[],
+  vacant: ReadonlySet<number>,
+  challenge: MeasureChallenge,
+  inscriptions: boolean,
+): number {
+  let strongest = 1;
+  for (const millId of geometry.millsAt[pos]) {
+    const line = geometry.mills[millId];
+    if (line.some((point) => !board[point] && !vacant.has(point))) continue;
+
+    let occupied = 0;
+    const colors = new Set<OrdinaryColor>();
+    for (const point of line) {
+      const stone = board[point];
+      if (!stone) continue;
+      occupied++;
+      const color = effectiveColor(stone, point, challenge.stained);
+      if (color !== 'prismatic' && !isWildStone(stone, false, false, inscriptions)) colors.add(color);
+    }
+    if (occupied === 0 || colors.size > 1) continue;
+    const candidates = colors.size ? colors : ORDINARY_COLORS;
+    if (![...candidates].some((color) => lineAccepts(geometry, millId, color, challenge))) continue;
+    strongest = Math.max(strongest, occupied === 2 ? 8 : 3);
+  }
+  return strongest;
+}
+
 /**
  * How many points The Vanishing will seal after an action: one for each mill it scores, while a vacant
  * point remains once the Seals it opens and the Fractures it cracks are read. Each seal takes only the
@@ -1010,16 +1042,19 @@ export function settleMeasure(
   const vanished: number[] = [];
   if (score && score.mills.length > 0) {
     ({ challenge: next, opened, cracked } = scoredMarks(next, geometry, score));
-    if (suppressionFor(challenge).vanishing) {
+    const rules = suppressionFor(challenge);
+    if (rules.vanishing) {
       let rng = next.rng;
       const gone = [...next.vanished];
       for (let i = 0; i < score.mills.length; i++) {
         const vacant = vacantPoints({ ...next, vanished: gone }, geometry, board);
         if (vacant.length === 0) break;
-        const drawn = nextInt(rng, vacant.length);
+        const available = new Set(vacant);
+        const weights = new Map(vacant.map((pos) => [pos, vanishingWeight(pos, geometry, board, available, next, !rules.inscriptions)]));
+        const drawn = pickWeighted(rng, vacant, (pos) => weights.get(pos) ?? 1);
         rng = drawn.rng;
-        gone.push(vacant[drawn.value]);
-        vanished.push(vacant[drawn.value]);
+        gone.push(drawn.item);
+        vanished.push(drawn.item);
       }
       next = { ...next, rng, vanished: gone };
     }

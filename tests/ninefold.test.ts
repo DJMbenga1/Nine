@@ -417,7 +417,7 @@ describe('Equilibrium', () => {
 
   it('keeps its own lifecycle under the Omens', () => {
     // The Unison and The Unclosed Ring name other achievements; Equilibrium is untouched.
-    expect(score(apart, { previousCompleted: [0, 6] }, ['unison', 'broken-circle']).achievements.map((award) => award.id)).toEqual(['equilibrium']);
+    expect(score(apart, { previousCompleted: [0, 6] }, ['unison', 'broken-circle']).achievements.map((award) => award.id)).toEqual([]);
     // The Great Forgetting: earned, and spent, for nothing.
     expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
     // The False Geometry reads level I whatever was studied.

@@ -54,12 +54,12 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'missing-points',
     tier: 'lesser',
     name: 'The Unlit Points',
-    effect: 'About one point in eight begins the Measure sealed. No stone can be placed or moved onto a sealed point, and its engravings are inactive.',
+    effect: 'About one point in six begins the Measure sealed. No stone can be placed or moved onto a sealed point, and its engravings are inactive.',
     affects: ['The board'],
     observation: 'I looked only at the points I meant to use. When I looked again, some of the others would not take a stone, and no light fell on them.',
     motif: 'A walled town at night, its streets laid out as the board, where a few lamps will not light and a lamplighter\'s lantern lights nothing.',
     rules: {},
-    board: { kind: 'sealed', fraction: 0.1 },
+    board: { kind: 'sealed', fraction: 1 / 6 },
   }),
   'empty-hand': omen({
     id: 'empty-hand',
@@ -75,12 +75,12 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'severance',
     tier: 'lesser',
     name: 'The Snapped Threads',
-    effect: 'About one groove in eight is cut. Stones cannot slide along a cut groove. A mill on a line through it still scores.',
+    effect: 'About one groove in six is cut. Stones cannot slide along a cut groove. A mill on a line through it still scores.',
     affects: ['Movement'],
     observation: 'I was in a hurry, and pulled. The groove was still there under my finger, and the stone would not follow it, as a bead will not follow a snapped thread.',
     motif: 'A dewy spider\'s web spun as the board, a few threads snapped; in its shadow on the wall every thread is whole.',
     rules: {},
-    board: { kind: 'severance', fraction: 0.1 },
+    board: { kind: 'severance', fraction: 1 / 6 },
   }),
   fading: omen({
     id: 'fading',
@@ -126,11 +126,11 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'dimmed-instrument',
     tier: 'lesser',
     name: 'The Tarnish',
-    effect: 'Every number your device adds is halved, rounded down. The Automaton gives no action back, and still begins each Measure with its penalty. The Prism is not affected. The Reckoner adds half of what it has learned and learns half as much.',
+    effect: 'Your device is inactive this Measure, for better and for worse. Nothing it has learned is lost.',
     affects: ['Device'],
-    observation: 'I had polished the device to show it off. It worked, but as if from farther away. By morning the brass had darkened, and no polish would lift it.',
+    observation: 'I had polished the device to show it off. It would not answer. By morning the brass had darkened, and no polish would lift it.',
     motif: 'An armillary sphere half bright and half tarnished, the tarnish leaving the print of a hand on the table.',
-    rules: { instrument: 'dimmed' },
+    rules: { instrument: 'closed' },
   }),
 
   /* ───────────── Greater Omens: Measure VI ───────────── */
@@ -168,11 +168,11 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'closed-eye',
     tier: 'greater',
     name: 'The Closed Eye',
-    effect: 'Your device is inactive this Measure, for better and for worse. Nothing it has learned is lost.',
-    affects: ['Device'],
-    observation: 'I scored the first mill twice on paper. The difference was exactly what my device usually added.',
+    effect: 'Each relic can trigger on one action this Measure. It can affect every mill made by that action. Passive effects stay active.',
+    affects: ['Relics'],
+    observation: 'Each relic answered once. When I asked again, all I heard was the stone on the board.',
     motif: 'An eye in place of the sun, sewn shut and weeping shooting stars over an astronomer who has covered the device.',
-    rules: { instrument: 'closed' },
+    rules: { relicsOnce: true },
   }),
   'fixed-form': omen({
     id: 'fixed-form',
@@ -198,9 +198,9 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'unison',
     tier: 'greater',
     name: 'The Unison',
-    effect: 'Spectrum cannot score. Mills of every color still score as usual.',
-    affects: ['Spectrum'],
-    observation: 'Red, blue and green. I checked each mill twice. All three scored, but the space beside Spectrum stayed blank.',
+    effect: 'Spectrum and Equilibrium cannot score. Mills of every color still score as usual.',
+    affects: ['Spectrum', 'Equilibrium'],
+    observation: 'Red, blue and green. I checked each mill twice. All three scored, but the spaces beside Spectrum and Equilibrium stayed blank.',
     motif: 'Three colored springs running into a cistern built as the board and leaving it as one gray stream.',
     rules: { spectrum: true },
   }),
@@ -293,7 +293,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'ninth-seal',
     tier: 'final',
     name: 'The Ninth Seal',
-    effect: 'Nearly a third of the board begins closed: some points are sealed for the Measure, and others carry Seals that open when their conditions are met.',
+    effect: 'Nearly a third of the board begins closed. Most of those points stay sealed for the Measure. The others can be opened by meeting their conditions.',
     affects: ['The board'],
     observation: 'I have copied the markings as faithfully as I am able. The Hermetic books say the soul must give something back at each of the seven spheres before it reaches the Eighth and the Ninth. These are the seals of what I had not given back.',
     motif: 'A diagram of the heavens as a dome, with a ladder up through the seven spheres. Beside each broken seal hangs a piece of clothing given back, and at the top, in a nightshirt, the climber pushes at the two seals still shut.',
@@ -408,10 +408,10 @@ export function suppressionOf(omens: readonly OmenId[], pale: IntrinsicId | null
   const out: Suppression = { ...NO_SUPPRESSION };
   for (const id of omens) {
     const rules = OMEN_DEFS[id]?.rules ?? {};
-    for (const key of ['innate', 'inscriptions', 'relics', 'engravings', 'resonance', 'waning', 'retriggers', 'spectrum', 'ring', 'once', 'fixed', 'division', 'eclipse', 'fading', 'stillness', 'vanishing'] as const) {
+    for (const key of ['innate', 'inscriptions', 'relics', 'relicsOnce', 'engravings', 'resonance', 'waning', 'retriggers', 'spectrum', 'ring', 'once', 'fixed', 'division', 'eclipse', 'fading', 'stillness', 'vanishing'] as const) {
       if (rules[key]) out[key] = true;
     }
-    if (rules.instrument === 'closed' || (rules.instrument === 'dimmed' && out.instrument !== 'closed')) out.instrument = rules.instrument;
+    if (rules.instrument === 'closed') out.instrument = 'closed';
     if (rules.formations === 'forgotten' || (rules.formations === 'level-one' && out.formations !== 'forgotten')) out.formations = rules.formations;
     if (rules.base != null) out.base = rules.base;
     out.actions += rules.actions ?? 0;

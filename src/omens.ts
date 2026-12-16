@@ -150,15 +150,6 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   ];
 }
 
-const DIMMED: Record<InstrumentId, string> = {
-  astrolabe: "The Astrolabe's bonus for a mill on a new line is halved, rounded down.",
-  carillon: "The Carillon's chime scores half as much, rounded down.",
-  balance: 'The Balance adds half as much to each mill, rounded down.',
-  automaton: 'The Automaton gives no action back. It still begins the Measure with its penalty.',
-  prism: 'The Prism is not affected: it has no number to halve.',
-  reckoner: 'The Reckoner adds half of what it knows, rounded down, and learns half as much.',
-};
-
 const CLOSED: Record<InstrumentId, string> = {
   astrolabe: 'The Astrolabe is inactive this Measure: a mill on a new line earns no bonus.',
   carillon: 'The Carillon is inactive this Measure: it neither counts nor chimes.',
@@ -174,7 +165,7 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
   const instrument = INSTRUMENT_DEFS[ctx.instrument].name.replace(/^The /, 'the ');
   switch (id) {
     case 'missing-points':
-      return ctx.engraved ? null : 'About one point in eight begins the Measure sealed. No stone can be placed or moved onto a sealed point.';
+      return ctx.engraved ? null : 'About one point in six begins the Measure sealed. No stone can be placed or moved onto a sealed point.';
     case 'pale-stone': {
       if (!pale) return null;
       const name = NATURE_NAMES[pale];
@@ -184,8 +175,6 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `${name} stones lose their ability for the Measure. Their base values, colors and inscriptions are unchanged.${mirror} ${yours}`;
     }
     case 'dimmed-instrument':
-      return DIMMED[ctx.instrument];
-    case 'closed-eye':
       return CLOSED[ctx.instrument];
     case 'erasure': {
       if (!ctx.inscriptions.length) return 'Every inscription is inactive. None of your stones has one at present.';
@@ -273,16 +262,14 @@ export function relicNote(measure: MeasureChallenge | null | undefined): string 
  * Measure in play (The Hollow silences it with every other relic). In the Workshop it answers again, for
  * the Measures ahead. The Ledger and the table's "Mastery increased" both read it, so they agree.
  */
-export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none', measure: MeasureChallenge | null | undefined): boolean {
-  return relics.includes('the-rosetta-stone') && !(phase === 'playing' && relicNote(measure));
+export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none', measure: MeasureChallenge | null | undefined, spent: readonly RelicId[] = []): boolean {
+  return relics.includes('the-rosetta-stone') && !(phase === 'playing' && (relicNote(measure) || (suppressionFor(measure).relicsOnce && spent.includes('the-rosetta-stone'))));
 }
 
-/** The instrument, still on the case, doing nothing or less. */
+/** The inactive device stays on the case. */
 export function instrumentNote(measure: MeasureChallenge | null | undefined): string | null {
   const closed = culprit(measure, (rules) => rules.instrument === 'closed');
-  if (closed) return `Inactive during ${during(closed)}. Nothing it has learned is lost.`;
-  const dimmed = culprit(measure, (rules) => rules.instrument === 'dimmed');
-  return dimmed ? `Halved during ${during(dimmed)}.` : null;
+  return closed ? `Inactive during ${during(closed)}. Nothing it has learned is lost.` : null;
 }
 
 /** A stone's nature, silenced this Measure. */

@@ -127,8 +127,9 @@ export function egTablePlate(): string {
     live += lines(fill(inEllipse(bx + 1, by + 1.4, 4, 3), [bx - 4, by - 3, 10, 8], 135, 0.55, { r, keep: (x, y) => !inEllipse(bx, by, 4, 4)(x, y) }), 0.3, PRINT);
     live += toneLines([bx - 4, by - 4, 8, 8], 90, 0.7, (x, y) => (inEllipse(bx, by, 3.9, 3.9)(x, y) ? 0.3 : 0), { r: sub(r) });
   }
-  // The purse: the bag; what is in the purse and the bag is the page's.
-  out += ruled(L.x, 204, L.w, 44, { width: 0.8 });
+  // The stone bag and the purse have separate frames. The page sets the count and the money.
+  out += ruled(L.x, 204, 51, 44, { width: 0.8 });
+  out += ruled(L.x + 56, 204, L.w - 56, 44, { width: 0.8 });
   out += fig(L.x + L.w - 2, 210, '4');
   const bag = spline([pt(34, 236), pt(24, 229), pt(26, 216), pt(36, 212), pt(48, 217), pt(50, 229), pt(42, 237)], 4);
   out += lines(fill(inEllipse(40, 237, 14, 2.4), [26, 234, 28, 6], 0, 0.6, { r }), 0.3, PRINT);

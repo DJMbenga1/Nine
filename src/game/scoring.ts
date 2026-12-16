@@ -59,6 +59,8 @@ export interface ScoreChallenge {
 }
 
 export interface ScoreQuery {
+  /** Trigger bonuses spent under The Closed Eye. Their continuous rules still count. */
+  relicsSpent?: readonly RelicId[];
   rollSeed?: number;
   actionsLeft?: number;
   lastSlide?: number;
@@ -453,11 +455,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const prodigies = prodigyIds(query);
   const collection = collectionOf(query);
 
-  const dimmed = rules.instrument === 'dimmed';
-  const dim = (amount: number) => (dimmed ? Math.floor(amount / 2) : amount);
   const astrolabe = astrolabeBonuses(query, eligible, already);
-  const harmony = dim(query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0);
-  const knowledge = dim(query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0);
+  const harmony = query.instrument?.id === 'balance' ? balanceAmount(query.board) : 0;
+  const knowledge = query.instrument?.id === 'reckoner' ? query.instrument.knowledge : 0;
 
   const funeral = funeralBoost(query);
   const millExacts: bigint[] = [];
@@ -497,7 +497,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
-    const discovered = dim(astrolabe.bonus.get(millId) ?? 0);
+    const discovered = astrolabe.bonus.get(millId) ?? 0;
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
     if (harmony > 0) flats.push({ label: 'Balance', amount: harmony });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
@@ -508,7 +508,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
       const roll = nextInt({ state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) }, GAMBLER_ODDS);
-      multipliers.push({ label: RELIC_DEFS['gambler'].name, factor: roll.value === 0 ? 3 : 1, relic: 'gambler' });
+      if (roll.value === 0 || !rules.relicsOnce) multipliers.push({ label: RELIC_DEFS.gambler.name, factor: roll.value === 0 ? 3 : 1, relic: 'gambler' });
     }
     if (query.relics.includes('the-junction') && junctionLinks(query, millId, formed) >= THRESHOLDS.junction) {
       multipliers.push({ label: RELIC_DEFS['the-junction'].name, factor: 2, relic: 'the-junction' });
@@ -545,7 +545,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       ashen = true;
     }
     const palimpsest = palimpsestFactor(query, millId, color);
-    if (palimpsest > 1) multipliers.push({ label: RELIC_DEFS['the-palimpsest'].name, factor: palimpsest, relic: 'the-palimpsest' });
+    if (palimpsest > 1 && !query.relicsSpent?.includes('the-palimpsest')) multipliers.push({ label: RELIC_DEFS['the-palimpsest'].name, factor: palimpsest, relic: 'the-palimpsest' });
     // The formation's breakthrough multiplies the whole line, stones and bonus alike: once for each
     // line, a Double Mill's included. It is read first, as the formation's own beat.
     const secret = breakthroughOf(query, formation);
@@ -720,6 +720,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt);
+  if (split.returned.length && rules.relicsOnce) relics.add('second-life');
   // The Embers that burned out and are gone: those The Furnace and Bellows answer.
   const burntOut = split.ashes.filter((id) => burnt.has(id));
   // What an Eclipse gains: half the base value of the stones that truly left. Sanctuary keeps its
@@ -774,6 +775,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += BigInt(instrument.bonus);
   exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
   const packed = pack(exact);
+  if (rules.relicsOnce && boons.some((boon) => boon.again)) relics.add('the-second-sun');
   const aftermath = buildAftermath(query, geometry, mills, achievements, echoSpent, sparks, amberGains, jasperGains, money, minted, pact, split);
   // What the 180 relics remember after this action. Each is written only while its relic answers.
   if (nailing) {
@@ -1107,7 +1109,6 @@ function instrumentPulse(
         pulse.bonus += Math.floor(lineBase(query, line) * 65 / 100);
         pulse.mills.push(millId);
       }
-      if (sup(query).instrument === 'dimmed') pulse.bonus = Math.floor(pulse.bonus / 2);
     }
   }
   if (query.instrument.id === 'prism' && fresh.length > 0) {
@@ -1335,7 +1336,7 @@ function boardAchievements(
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push(award('spectrum', points));
   }
-  const balanced = query.equilibriumAwarded ? null : disjointTriple(formed, geometry, (a, b) => touches(query, a, b));
+  const balanced = rules.spectrum || query.equilibriumAwarded ? null : disjointTriple(formed, geometry, (a, b) => touches(query, a, b));
   if (balanced) {
     const points = bonusOf(query, 'equilibrium', rosetta);
     if (rosetta && points !== bonusOf(query, 'equilibrium')) relics.add('the-rosetta-stone');
@@ -1875,6 +1876,8 @@ function contribute(
     hits.push({ position, id: 'lens' });
   }
 
+  const redoubled = context.ability === 'ruby' && hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby';
+  if (redoubled && sup(query).relicsOnce) triggered.push('redoubled');
   const gained = pack(exact);
   const purse: MoneyGain[] = [];
   // Placed from the hand to complete the line, Gold pays more; any other score pays $1.
@@ -1907,7 +1910,7 @@ function contribute(
     growth: cut(query, stone, 'ruby') ? 4 : 0,
     // A Pearl grows most in a Restoration. The Rubedo triples an innate Pearl's growth; a Mirror copying one grows as it always does.
     innate: context.ability === 'ruby'
-      ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
+      ? (context.formation === 'restoration' ? 15 : 5) * (redoubled ? 3 : 1)
       : 0,
     infusion,
     sandal,
@@ -2193,7 +2196,7 @@ function multiplierList(
   }
   if (query.finalAction && !query.bell && hasRelic(query.relics, 'the-ninth-bell')) multipliers.push({ label: RELIC_DEFS['the-ninth-bell'].name, factor: 4, relic: 'the-ninth-bell' });
   if (!query.firstMillScored && hasRelic(query.relics, 'opening-move')) multipliers.push({ label: RELIC_DEFS['opening-move'].name, factor: 3, relic: 'opening-move' });
-  if (color === 'trinity' && hasRelic(query.relics, 'trinity')) multipliers.push({ label: RELIC_DEFS['trinity'].name, factor: 3, relic: 'trinity' });
+  if (color === 'trinity' && hasRelic(query.relics, 'trinity') && !query.relicsSpent?.includes('trinity')) multipliers.push({ label: RELIC_DEFS['trinity'].name, factor: 3, relic: 'trinity' });
   if (reformed && hasRelic(query.relics, 'ouroboros')) multipliers.push({ label: RELIC_DEFS['ouroboros'].name, factor: 2, relic: 'ouroboros' });
   if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: RELIC_DEFS['twin-crown'].name, factor: 4, relic: 'twin-crown' });
   if (formation === 'exchange' && hasRelic(query.relics, 'the-changeling')) multipliers.push({ label: RELIC_DEFS['the-changeling'].name, factor: 3, relic: 'the-changeling' });

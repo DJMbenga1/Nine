@@ -93,8 +93,8 @@ describe('what an Omen silences is written beside it', () => {
     expect(masteryNote(omenMeasure('false-geometry', 6), 1, 2)).toMatch(/^Effective mastery: level I, no breakthrough, during The False Geometry\. Your mastery: level I, breakthrough ×2\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 4, 3)).toMatch(/No formation bonus or breakthrough during The Great Forgetting\. Your mastery: level IV, breakthrough ×3\. Practice is still earned\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
-    expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
-    expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Halved during/);
+    expect(instrumentNote(omenMeasure('closed-eye', 6))).toBeNull();
+    expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Inactive during/);
     expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Unread Marks/);
     expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
   });
@@ -252,7 +252,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
     expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
     expect(omenRule('false-geometry', null, ctx)).toContain('Simple Mill (level III)');
-    expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner adds half of what it knows, rounded down, and learns half as much.');
+    expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.');
     expect(omenRule('pale-stone', 'gold', ctx)).toContain('One of your stones is Gold.');
     expect(omenRule('pale-stone', 'gold', ctx)).toContain('A Mirror cannot copy the lost ability.');
     expect(omenRule('eclipse', null, ctx)).toContain('including the Onyx inscription and the Royal engraving.');

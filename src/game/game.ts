@@ -229,9 +229,32 @@ export function suppressionOfState(state: GameState) {
   return suppressionFor(measureOf(state));
 }
 
-/** Relics that answer this Measure. The Hollow silences them all; they are still owned. */
+/** Continuous board rules stay in force even when a relic has a scoring effect. */
+const STANDING_RELIC_RULES = new Set<RelicId>([
+  'the-crooked-rule', 'the-empty-seat', 'the-invisible-thread',
+]);
+
+/** Relics that can still answer during this Measure. Ownership is unchanged. */
 export function activeRelics(state: GameState): RelicId[] {
-  return suppressionOfState(state).relics ? [] : state.relics;
+  const rules = suppressionOfState(state);
+  if (rules.relics) return [];
+  const spent = state.memory.relicsSpent;
+  return rules.relicsOnce && spent?.length ? state.relics.filter((id) => !spent.includes(id)) : state.relics;
+}
+
+function spendRelicTriggers(state: GameState, relics: readonly RelicId[]): GameState {
+  if (!relics.length || !suppressionOfState(state).relicsOnce) return state;
+  const relicsSpent = [...new Set([...(state.memory.relicsSpent ?? []), ...relics.filter((id) => !STANDING_RELIC_RULES.has(id))])];
+  return { ...state, memory: { ...state.memory, relicsSpent } };
+}
+
+/** Previously earned permanent bonuses continue to score after their growth trigger is spent. */
+function scoringRelics(state: GameState): RelicId[] {
+  if (!suppressionOfState(state).relicsOnce) return state.relics;
+  const available = activeRelics(state);
+  return state.relics.filter((id) =>
+    available.includes(id) || id === 'trinity' || id === 'the-palimpsest' || (state.relicGrowth?.[id] ?? 0) > 0,
+  );
 }
 
 /** The board's lines as this Measure reads them: The Crooked Rule adds its own while it answers. */
@@ -590,7 +613,7 @@ export function moveRefusals(state: GameState, from: number): { pos: number; tex
 export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];
   if (!stone) return false;
-  if (hasRelic(activeRelics(state), 'traveler')) return true;
+  if (!suppressionOfState(state).relics && hasRelic(state.relics, 'traveler')) return true;
   const rules = suppressionOfState(state);
   return intrinsicOf(stone) === 'void' && !rules.innate && rules.pale !== 'void';
 }
@@ -750,12 +773,13 @@ function colorWilds(state: GameState, board: readonly (Stone | null)[] = state.b
   return [...board, ...state.hand].flatMap(stone => stone?.color === color ? [stone.id] : []);
 }
 
+function brushWilds(state: GameState): readonly string[] {
+  return !suppressionOfState(state).relics && state.relics.includes('the-limners-brush') ? state.memory.brushed ?? [] : [];
+}
+
 export function temporaryWilds(state: GameState, board: readonly (Stone | null)[] = state.board): string[] {
   const ids = activeInstrument(state) ? [...state.instrument.wilds] : [];
-  if (hasRelic(activeRelics(state), 'the-limners-brush')) {
-    for (const id of state.memory.brushed ?? []) if (!ids.includes(id)) ids.push(id);
-  }
-  return [...new Set([...ids, ...colorWilds(state, board)])];
+  return [...new Set([...ids, ...brushWilds(state), ...colorWilds(state, board)])];
 }
 
 /**
@@ -959,6 +983,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   }
 
   // 12. Kept or lost, after every refund.
+  next = spendRelicTriggers(next, [...outcome.relics, ...relicGrowth.map(({ relic }) => relic)]);
   const finished = conclude(fadeGhosts(state, next));
   return {
     ok: true,
@@ -1834,7 +1859,10 @@ export function buyAction(state: GameState): ActionResult {
   if (state.money < price) return fail(state, 'funds');
   return {
     ok: true,
-    state: { ...state, money: state.money - price, actions: state.actions + 1, memory: { ...state.memory, bought: (state.memory.bought ?? 0) + 1 } },
+    state: spendRelicTriggers(
+      { ...state, money: state.money - price, actions: state.actions + 1, memory: { ...state.memory, bought: (state.memory.bought ?? 0) + 1 } },
+      ['the-silver-purse'],
+    ),
     extraActions: [{ relic: 'the-silver-purse', count: 1 }],
   };
 }
@@ -2312,7 +2340,8 @@ export function transmuteStone(state: GameState, offerIndex: number, pos: number
   const original = (state.memory.transmuted ?? []).some((entry) => entry.id === stone.id)
     ? state.memory.transmuted ?? []
     : [...(state.memory.transmuted ?? []), { id: stone.id, color: stone.color as OrdinaryColor }];
-  const memory: RoundMemory = { ...state.memory, transmuted: original, transmute: offers.filter((_, index) => index !== offerIndex) };
+  const remaining = suppressionOfState(state).relicsOnce ? [] : offers.filter((_, index) => index !== offerIndex);
+  const memory: RoundMemory = { ...state.memory, transmuted: original, transmute: remaining };
   return commit({ ...state, memory }, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'transmute', stoneId: stone.id, to: pos, line: offer.millId,
   }, { event: true, cost: 0, previous: state.completedMills });
@@ -2320,6 +2349,7 @@ export function transmuteStone(state: GameState, offerIndex: number, pos: number
 
 /** What turning the stone would score, read without changing anything. */
 export function previewTransmute(state: GameState, offerIndex: number, pos: number): ActionScore | null {
+  if (!activeRelics(state).includes('the-great-transmutation')) return null;
   const offer = state.memory.transmute?.[offerIndex];
   if (!offer || !offer.targets.includes(pos) || !transmuteTargets(state, offer.millId, offer.color).includes(pos)) return null;
   const board = state.board.slice();
@@ -2550,6 +2580,14 @@ function commit(
     }
   }
   if (opened || vanished || cracked || shifted) next = { ...next, completedMills: standing(next, next.board) };
+  if (suppressionOfState(state).relicsOnce) next = spendRelicTriggers(next, [
+    ...score.relics,
+    ...extraActions.map(({ relic }) => relic),
+    ...relicGrowth.map(({ relic }) => relic),
+    ...(accompanied ? ['the-accompanist' as const] : []),
+    ...(risen.phoenix ? ['the-phoenix' as const] : []),
+    ...(motion.kind === 'transmute' ? ['the-great-transmutation' as const] : []),
+  ]);
   next = { ...next, memory: offersAfter(next, score, action, motion, !!options.free) };
   const finished = conclude(next);
   return {
@@ -3219,7 +3257,8 @@ function scoreQuery(
     shattered: memory.shattered,
     previousCompleted: state.completedMills,
     scoredLines: state.scoredLines,
-    relics: state.relics,
+    relics: scoringRelics(state),
+    relicsSpent: suppressionOfState(state).relicsOnce ? memory.relicsSpent : undefined,
     millUpgrade: state.millUpgrade,
     firstMillScored: state.firstMillScored,
     finalAction: state.actions <= 1,
@@ -3259,7 +3298,7 @@ function scoreQuery(
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
     bell: memory.bell,
-    brushed: [...colorWilds(state, natural), ...(state.relics.includes('the-limners-brush') ? memory.brushed ?? [] : [])],
+    brushed: [...colorWilds(state, natural), ...brushWilds(state)],
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
@@ -3345,18 +3384,15 @@ function settleInstrument(
     instrument.placements += 1;
     if (instrument.placements >= 3) {
       instrument.placements = 0;
-      // The Tarnish: the single returned action rounds down to none.
-      if (mode !== 'dimmed') {
-        actions += 1;
-        refunded = true;
-      }
+      actions += 1;
+      refunded = true;
     }
   }
   if (state.instrumentId === 'astrolabe') instrument.discovery = score.instrument.discovery;
   if (state.instrumentId === 'carillon' && score.mills.length > 0) instrument.chimes = score.instrument.chimes;
   if (state.instrumentId === 'prism' && score.mills.length > 0) {
     const relics = activeRelics(state);
-    const brushed = hasRelic(relics, 'the-limners-brush') ? state.memory.brushed ?? [] : [];
+    const brushed = brushWilds(state);
     // The Veil of Isis is read on the hand after the action, so a stone just drawn counts too.
     const veil = relics.includes('colorblind') ? state.memory.wildColor : undefined;
     const veiled = veil ? hand.filter((stone) => stone.color === veil).map((stone) => stone.id) : [];
@@ -3365,7 +3401,7 @@ function settleInstrument(
     instrument.wilds = granted.wilds;
   }
   if (state.instrumentId === 'reckoner' && score.mills.length > 0) {
-    const learned = mode === 'dimmed' ? 2 : 5;
+    const learned = 5;
     for (const id of formationsScored(score.mills, score.achievements)) {
       if (instrument.known.includes(id)) continue;
       instrument.known.push(id);

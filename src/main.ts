@@ -2542,7 +2542,7 @@ async function scoreNotice(x: number, y: number, text: string, tone: string, lif
 async function playMastery(beat: MasteryBeat) {
   // As the Ledger reads it: The Hollow silences the Corpus Hermeticum for the Measure in play.
   const game = session.game;
-  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure);
+  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure, game.memory.relicsSpent);
   const rises = new Map<FormationId, { from: number; to: number; relics: RelicId[] }>();
   for (const gain of beat.practice) if (gain.to > gain.from) rises.set(gain.id, { from: gain.from, to: gain.to, relics: [] });
   for (const grant of beat.granted) {
@@ -3056,6 +3056,7 @@ function present(): Model {
     freeService: !!game && game.relics.includes('the-bargain') && !game.memory.bargain,
     startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],
+    relicsSpent: game?.phase === 'playing' ? game.memory.relicsSpent : undefined,
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
     contrastColors: game?.memory.seal,

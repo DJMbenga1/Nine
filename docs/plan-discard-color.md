@@ -129,7 +129,7 @@ Prices follow the preset in play (Playtest 4: $5, $7, $10, $15). Rarities are as
 
 - **One function, `temporaryWilds(state)`**, returns the Prism's ids (only while the instrument is active) and the Brush's ids (only while relics are active). Scoring, standing lines, the Prism's draw and (in Stage 2) entry rules all call it.
 - **Each source keeps its own list.**
-  - The Closed Eye silences the Prism's wilds and leaves the Brush's alone. The Hollow does the reverse.
+  - The Tarnish silences the Prism and leaves the Brush active. The Closed Eye lets the Brush act once, and The Hollow silences it.
   - The Prism skips a stone the Brush has already made wild, so it never spends a grant twice.
   - A Brush wild never counts as the instrument helping, so it can't wake The Accompanist.
 - **Both lists empty when the Measure begins** (`roundInstrument`, `emptyMemory`). Neither ever writes to `Stone`, so nothing becomes permanent and nothing leaks into the next Measure.

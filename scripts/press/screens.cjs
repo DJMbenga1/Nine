@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 
-const BASE = process.env.NINEFOLD_URL || 'http://localhost:5173/';
+const BASE = process.env.NINEFOLD_URL || 'http://localhost:5173/painted.html';
 // The game is laid out for a 1440 × 900 window; the pictures are taken at 4/3 of that, 1920 × 1200.
 const [W, H] = (process.env.NINEFOLD_SIZE || '1440x900').split('x').map(Number);
 const SIZE = { width: W, height: H };

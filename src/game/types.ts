@@ -392,10 +392,12 @@ export interface Suppression {
   inscriptions: boolean;
   /** The Hollow: every relic is silent. */
   relics: boolean;
+  /** The Closed Eye: each relic can answer one triggering action. */
+  relicsOnce?: boolean;
   /** The Unwritten: every engraving is silent. */
   engravings: boolean;
-  /** The Closed Eye and The Dissonance close the instrument; The Tarnish halves it. */
-  instrument: 'closed' | 'dimmed' | null;
+  /** The Tarnish and The Dissonance deactivate the device. */
+  instrument: 'closed' | null;
   /** The Great Silence, The Dissonance. */
   resonance: boolean;
   /** The Waning Moon: resonance retention is halved after every bonus. */
@@ -404,7 +406,7 @@ export interface Suppression {
   retriggers: boolean;
   /** The Great Forgetting removes every formation bonus; The False Geometry treats mastery as level 1. */
   formations: 'forgotten' | 'level-one' | null;
-  /** The Unison: Spectrum is not a scoring event. */
+  /** The Unison: Spectrum and Equilibrium are not scoring events. */
   spectrum: boolean;
   /** The Unclosed Ring: a Perfect Ring is not a scoring event. */
   ring: boolean;
@@ -541,6 +543,8 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  /** Relics that have already answered an action under The Closed Eye. */
+  relicsSpent?: RelicId[];
   jumped?: boolean;
   rotated?: boolean;
   backstage?: boolean;

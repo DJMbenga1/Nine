@@ -36,9 +36,12 @@
     /* ───────────── the sheet ───────────── */
 
     :root.edition-engraved .instrument {
+      /* Keep a fixed lane for ability controls so the board never jumps when an offer opens. */
+      --relic-space: clamp(106px, 13vh, 126px);
+      --pu: calc(min(100vw, 160vh - var(--relic-space) * 1.6) / 480);
       position: absolute;
       left: 50%;
-      top: 50%;
+      top: calc(50% - var(--relic-space) / 2);
       width: calc(480 * var(--pu));
       height: calc(300 * var(--pu));
       max-width: none;
@@ -406,12 +409,31 @@
 
     /* ───────────── Fig. 4: the purse and the bag ───────────── */
 
-    :root.edition-engraved .instrument .money {
+    :root.edition-engraved .instrument .purse {
       position: absolute;
-      left: calc(60 * var(--pu));
-      top: calc(225.32 * var(--pu));
+      left: calc(70 * var(--pu));
+      top: calc(210 * var(--pu));
+      width: calc(50 * var(--pu));
+      height: calc(36 * var(--pu));
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: calc(3 * var(--pu));
+    }
+    :root.edition-engraved .instrument .purse > .label {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      font: 400 calc(6 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.55 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .instrument .money {
+      position: static;
       margin: 0;
-      font: 500 calc(13 * var(--pu)) / 0 var(--f-bod);
+      font: 500 calc(13 * var(--pu)) / 1 var(--f-bod);
       letter-spacing: 0;
       white-space: nowrap;
       color: var(--print);
@@ -419,10 +441,10 @@
     }
     :root.edition-engraved .instrument .bag-key {
       position: absolute;
-      left: calc(20 * var(--pu));
-      top: calc(206 * var(--pu));
-      width: calc(86 * var(--pu));
-      height: calc(40 * var(--pu));
+      left: calc(15 * var(--pu));
+      top: calc(205 * var(--pu));
+      width: calc(49 * var(--pu));
+      height: calc(42 * var(--pu));
       margin: 0;
       padding: 0;
       border: 0;
@@ -431,11 +453,12 @@
     }
     :root.edition-engraved .instrument .bag-key > span {
       position: absolute;
-      left: calc(41 * var(--pu));
-      top: calc(34.76 * var(--pu));
+      left: 50%;
+      bottom: calc(2 * var(--pu));
+      translate: -50% 0;
       margin: 0;
-      font: 400 calc(4.6 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: calc(0.3 * var(--pu));
+      font: 400 calc(5.4 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.15 * var(--pu));
       text-transform: lowercase;
       white-space: nowrap;
       color: var(--print);
@@ -601,6 +624,22 @@
       color: var(--print);
     }
     :root.edition-engraved .instrument .hurry-hint[hidden] { display: none; }
+
+    :root.edition-engraved .instrument .stage .relic-tray {
+      position: absolute;
+      inset: 100% auto auto 50%;
+      translate: -50% 0;
+      margin-top: 0;
+      width: min(100%, 720px);
+      max-height: calc(var(--relic-space) - 8px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--hand-ink) var(--mark);
+    }
+    :root.edition-engraved .relic-tray .tray-controls:has(> .book-pages):has(> .tray-row) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
 
     /* ───────────── Fig. 6: the hand, in a specimen tray ───────────── */
 

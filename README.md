@@ -126,7 +126,7 @@ When the game is opened, a short film of the Shopkeeper plays over the study: th
 
 ## The engraved edition
 
-`engraved.html` (https://djmbenga1.github.io/Nine/engraved.html, or http://localhost:5173/engraved.html on the dev server) is the same game drawn as an engraved book: every screen one plate on one leaf, printed in one ink, with only the stones' colors laid on by hand. The rules, words, sounds and saves are the painted edition's, and Settings opens either edition from the other. [docs/ENGRAVED.md](docs/ENGRAVED.md) tells how it is made: the edition flag, the press that prints the painted art in ink, the plate-as-screen method, the list of plates, how to draw a new one, and the tour script that photographs it.
+Ninefold opens in the Engraved edition at the [main game address](https://djmbenga1.github.io/Nine/). The [Painted edition](https://djmbenga1.github.io/Nine/painted.html) is also available in Settings. Both editions share the rules and browser saves. Existing `engraved.html` links still open the game. [How the Engraved edition is made](docs/ENGRAVED.md)
 
 ## Art direction
 

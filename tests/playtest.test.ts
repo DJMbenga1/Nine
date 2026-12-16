@@ -128,8 +128,8 @@ describe('the playtest targets and base actions', () => {
     const measures = nine('automaton', ['short-measure', 'closed-eye', 'hollow'], ['hourglass']);
     // III: the base, Flamel's Hourglass +2, the Automaton −1, The Short Night −3.
     expect(measures[2].actions).toBe(ACTIONS[2] + 2 - 1 - 3);
-    // VI: The Closed Eye silences the Automaton's penalty with the rest of it.
-    expect(measures[5].actions).toBe(ACTIONS[5] + 2);
+    // VI: the passive Hourglass and Automaton still apply under The Closed Eye.
+    expect(measures[5].actions).toBe(ACTIONS[5] + 2 - 1);
     // IX: The Hollow silences Flamel's Hourglass; the Automaton still costs one.
     expect(measures[8].actions).toBe(ACTIONS[8] - 1);
     for (const state of measures) expect(startingActions(state)).toBe(state.actions);

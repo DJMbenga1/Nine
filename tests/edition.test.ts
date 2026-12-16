@@ -36,7 +36,7 @@ describe('the edition flag', () => {
     expect(fresh.ENGRAVED).toBe(true);
   });
 
-  it('is the painted edition when the root element names no edition, as index.html does', async () => {
+  it('is the painted edition when the root element names no edition', async () => {
     const fresh = await editionWith(undefined);
     expect(fresh.EDITION).toBe('painted');
     expect(fresh.ENGRAVED).toBe(false);
@@ -61,21 +61,21 @@ describe('the edition flag', () => {
     const fresh = await editionWith(dataset);
     dataset.edition = 'painted';
     expect(fresh.EDITION).toBe('engraved');
-    expect(fresh.otherEdition().href).toBe('./index.html');
+    expect(fresh.otherEdition().href).toBe('./painted.html');
   });
 
   it('gives the other edition from the one it was loaded as', async () => {
     const engraved = await editionWith({ edition: 'engraved' });
-    expect(engraved.otherEdition()).toEqual({ href: './index.html', name: 'the painted edition' });
+    expect(engraved.otherEdition()).toEqual({ href: './painted.html', name: 'the painted edition' });
     const painted = await editionWith({});
-    expect(painted.otherEdition()).toEqual({ href: './engraved.html', name: 'the engraved edition' });
+    expect(painted.otherEdition()).toEqual({ href: './index.html', name: 'the engraved edition' });
   });
 });
 
 describe('the other edition', () => {
   it('from the painted edition is the engraved one, and from the engraved the painted', () => {
-    expect(otherEdition('painted')).toEqual({ href: './engraved.html', name: 'the engraved edition' });
-    expect(otherEdition('engraved')).toEqual({ href: './index.html', name: 'the painted edition' });
+    expect(otherEdition('painted')).toEqual({ href: './index.html', name: 'the engraved edition' });
+    expect(otherEdition('engraved')).toEqual({ href: './painted.html', name: 'the painted edition' });
   });
 
   it('defaults to the edition this page is: the painted edition here', () => {
@@ -119,9 +119,15 @@ describe('the other edition', () => {
   });
 });
 
-describe('the two pages', () => {
-  const painted = page('index.html');
-  const engraved = page('engraved.html');
+describe('the edition pages', () => {
+  const painted = page('painted.html');
+  const engraved = page('index.html');
+
+  it('keeps the old engraved address as a working entry', () => {
+    expect(editionOfPage(page('engraved.html'))).toBe('engraved');
+    expect(page('engraved.html')).toContain('/src/main.ts');
+    expect(page('vite.config.ts')).toContain("'engraved.html'");
+  });
 
   it('name their edition on the root element, before any script runs', () => {
     expect(editionOfPage(painted)).toBe('painted');

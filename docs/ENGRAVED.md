@@ -2,7 +2,7 @@
 
 *Every screen one engraving on one leaf: cream paper, the warm black of printing ink, tone made only of lines, and color laid on by hand only where play needs it.*
 
-Ninefold is published twice from the same code. The **painted edition** (`index.html`) is the game as it has always looked: a walnut case, brass, lacquer and nine inks. The **engraved edition** (`engraved.html`) is the same game drawn the way the Omens' plates are drawn, as leaves of an engraved book. Rules, words, sounds, the seed and saves are the same in both; only the art differs.
+The **engraved edition** opens by default at `index.html` and draws the game as leaves of an engraved book. The **painted edition** is at `painted.html` with its walnut case, brass, lacquer and nine inks. Both editions share the rules, words, seed and browser saves.
 
 The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/concepts/plate-world.html` on the dev server; `?s=study`, `table`, `workshop` or `omen` shows one plate alone). Its four plates are pictured in `docs/screens/plate-world/`. The direction for the edition is to import the prototype and base the rest of the art on it, so that the prototype's pictures are the game. Plates I to IV in the game are drawn by the prototype's own code, from its own seeds. Every screen the prototype never drew is drawn after them, by hand, in their vocabulary.
 
@@ -14,17 +14,17 @@ The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/con
 
 ## How it is reached
 
-- **On the web:** `engraved.html` beside `index.html` at the root of the published site, so https://djmbenga1.github.io/Nine/engraved.html. The build writes both pages (`vite.config.ts` names `engraved.html` as an input), and the Pages workflow publishes both.
-- **On the dev server:** `npm run dev`, then http://localhost:5173/engraved.html.
-- **From the game:** Settings, in the study, ends with an **Edition** row whose link opens the other edition: "Open the painted edition" from the engraved one, "Open the engraved edition" from the painted one. The link is relative (`./index.html`, `./engraved.html`), so it works from any folder the game is served from. It is offered only from the study's Settings, not from the pause over the table, because changing edition opens the game afresh.
+- **On the web:** Engraved opens at https://djmbenga1.github.io/Nine/. Painted opens at https://djmbenga1.github.io/Nine/painted.html. Existing `engraved.html` links still work.
+- **On the dev server:** `npm run dev`, then http://localhost:5173/ for Engraved or http://localhost:5173/painted.html for Painted.
+- **From the game:** Settings, in the study, ends with an **Edition** row whose link opens the other edition: "Open the painted edition" from the engraved one, "Open the engraved edition" from the painted one. The link is relative (`./index.html`, `./painted.html`), so it works from any folder the game is served from. It is offered only from the study's Settings, not from the pause over the table, because changing edition opens the game afresh.
 
-Both pages are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened (each edition plays its own; see [The prelude](#the-prelude)); a press or a key skips it.
+Both editions are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened (each edition plays its own; see [The prelude](#the-prelude)); a press or a key skips it.
 
 ## The edition flag
 
 `src/edition.ts` says which edition a page is.
 
-- The page names its edition on its root element before any script runs: `engraved.html` opens with `<html lang="en" data-edition="engraved" class="edition-engraved">`; `index.html` names none. Nothing is asked of the address.
+- The page names its edition on its root element before any script runs: `index.html` and `engraved.html` declare `data-edition="engraved"` and `class="edition-engraved"`. `painted.html` declares `data-edition="painted"`. Nothing is asked of the address.
 - `EDITION` is `'painted'` or `'engraved'`, read once when the module loads. Only the exact value `engraved` makes the engraved edition. Outside a browser (the tests, the simulator, the balance lab) it is always the painted edition.
 - `ENGRAVED` is `EDITION === 'engraved'`. Code that draws differently in the two editions branches on it.
 - `otherEdition(edition = EDITION)` gives `{ href, name }` for the Settings link.
@@ -32,7 +32,7 @@ Both pages are served from the same place, so they read and write the same brows
 Two rules follow from it:
 
 1. **The painted edition does not change.** Any markup the engraved edition needs is added as `ENGRAVED ? engraved : painted`, so the painted page's markup stays byte for byte what it was. Take screenshots of the painted edition before and after any change and compare them.
-2. **The engraved stylesheet is scoped.** `engraved.html` loads the painted stylesheets first and then `src/engraved/index.css`. Every engraved rule sits inside `@supports (--engraved: 1) { ... }` and every selector starts with `:root.edition-engraved` (a few of `base.css`'s first rules use the shorter `.edition-engraved`), so it never reaches the painted page and wins over the painted rules it restyles.
+2. **The engraved stylesheet is scoped.** The Engraved pages load the painted stylesheets first and then `src/engraved/index.css`. Every engraved rule sits inside `@supports (--engraved: 1) { ... }` and every selector starts with `:root.edition-engraved` (a few of `base.css`'s first rules use the shorter `.edition-engraved`), so it never reaches the painted page and wins over the painted rules it restyles.
 
 `src/main.ts` calls `installEngraving()` (`src/art/engrave/index.ts`) when `ENGRAVED` is true, before anything is drawn. Nothing in `src/art/engrave/` runs in the painted edition.
 
@@ -190,11 +190,11 @@ The film that opens the game is the engraved edition's own: `public/prelude-engr
 `scripts/engraved/tour.cjs` photographs the engraved edition from the game itself: every screen and every overlay, from seeded Attempts, so the same pictures come out each time. With the dev server running:
 
 ```bash
-NINEFOLD_URL=http://localhost:5173/engraved.html NINEFOLD_SIZE=1440x900 NINEFOLD_SCALE=1 \
+NINEFOLD_URL=http://localhost:5173/ NINEFOLD_SIZE=1440x900 NINEFOLD_SCALE=1 \
   node scripts/engraved/tour.cjs <outDir> [scene ...]
 ```
 
-- `NINEFOLD_URL` picks the page; give `.../index.html` to photograph the painted edition the same way.
+- `NINEFOLD_URL` picks the page; give `.../painted.html` to photograph the painted edition the same way.
 - `NINEFOLD_SIZE` is the window. Use 1440x900, 1280x800 and 1024x768 for the sheet, and 820x1180 for the narrow page it falls back to.
 - `NINEFOLD_SCALE` is the pixel ratio; 2 is for cropping and checking detail.
 - The scenes: `study`, `settings`, `contents` (the Codex's contents), `codex`, `preparation`, `table` (with a scoring moment), `workshop` (with the record of a Measure), `omen`, `overlays` (the bag, the ledger, the relic case, the discard pile, a stone's tip and the pause), `closing`, `victory`, and `rooms` (the Workshop in each of its five rooms). With no scene named, it takes them all.

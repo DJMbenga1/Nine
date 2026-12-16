@@ -2956,7 +2956,6 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .medals.inactive .medal { opacity: 0.42; filter: grayscale(0.85); }
 .marks.inactive .engrave { opacity: 0.3; filter: grayscale(1); animation: none; }
 .fitting-mount.inactive .fitting { opacity: 0.45; filter: grayscale(1); }
-.fitting-mount.dimmed .fitting { opacity: 0.75; }
 .tip .omen-note { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid var(--ash); color: var(--umber); font-style: italic; }
 .tip .omen-meta { margin-top: 8px; color: var(--ash); }
 .notebook .omen-note { margin: 2px 0; font-family: var(--hand); font-size: 19px; color: var(--ash); }
