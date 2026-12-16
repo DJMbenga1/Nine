@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RELIC_IDS } from '../src/game/defs';
 import { createRun, leaveShop, restockShop, setTarget } from '../src/game/game';
 import { restockCost, rollBays, rollBonus } from '../src/game/workshop';
 
@@ -46,8 +47,8 @@ describe('Playtest 8 Workshop', () => {
     const state = createRun(1, { board: 'ascetic', keepsakes: false });
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
-    const all = [...shop.relics, ...rollBonus(state, state.rng, 180, shop).bonus];
-    expect(all).toHaveLength(179);
+    const all = [...shop.relics, ...rollBonus(state, state.rng, RELIC_IDS.length, shop).bonus];
+    expect(all).toHaveLength(RELIC_IDS.length - 2);
     expect(all.some(o => o.id === 'spindle')).toBe(false);
     expect(all.some(o => o.id === 'crossroads')).toBe(false);
   });

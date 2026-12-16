@@ -86,9 +86,9 @@ describe('growing relics and colors', () => {
     expect(third.state.actions).toBe(blue.actions);
     expect(reckon(third).some(beat => beat.kind === 'action' && beat.relics.includes('blue-moon'))).toBe(true);
     const green = setup('green', 'emerald-ledger');
-    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 2);
+    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 1);
     green.memory.colorsScored = { green: 2 };
-    expect(placeStone(green, 0, 2).state.money).toBe(green.money);
+    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 1);
   });
 
   it('awards permanent growth once for crossing the target on the final action', () => {

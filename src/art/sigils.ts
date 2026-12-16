@@ -168,6 +168,9 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   // Two holes, and the way between them.
   forge: [P(2,6,22,6,17,12,14,12,14,17,19,20,5,20,10,17,10,12,7,12), L(12,1,12,4)],
   spring: [O(5,21,19,18,5,15,19,12,5,9,12,6), D(12,3,2)],
+  pyre: [L(3,21,21,16), L(3,16,21,21), P(7,14,5,9,9,11,12,2,17,9,16,14), F('oxblood',10,14,12,9,14,14)],
+  whirlpool: [A(12,12,9.5,30,190), A(12,12,9.5,210,370), A(12,12,6,120,280), A(12,12,6,300,460), D(12,12,2)],
+  orchard: [O(6,21,12,18,18,21), L(12,4,12,18), O(4,10,12,15,20,10), C(5,7,3), C(19,7,3), D(12,4,2.5)],
   crossroads: [L(2,12,22,12), L(12,2,12,22), P(12,6,18,12,12,18,6,12), D(12,12,1.4)],
   bell: [P(3,17,6,12,6,8,9,5,15,5,18,8,18,12,21,17), C(12,3,1.5), D(12,20,1.6)],
   doppelganger: [C(9,12,7.5), C(15,12,7.5), D(6,12,1.2), D(18,12,1.2)],
@@ -364,9 +367,9 @@ export function relicMedallion(id: RelicId, seed = 0): string {
   }
   const rarity = RELIC_DEFS[id].rarity;
   const scale = rarity === 'legendary' ? .81 : .9;
-  const tint = id === 'scarlet-seal' || id === 'crimson-harvest' ? '#ff987e'
-    : id === 'indigo-seal' || id === 'blue-moon' ? '#9edbff'
-    : id === 'jade-seal' || id === 'emerald-ledger' ? '#a0f1a7' : settings[rarity].ink;
+  const tint = id === 'scarlet-seal' || id === 'crimson-harvest' || id === 'bloodline' || id === 'the-red-king' ? '#ff987e'
+    : id === 'indigo-seal' || id === 'blue-moon' || id === 'the-undertow' || id === 'the-blue-hour' ? '#9edbff'
+    : id === 'jade-seal' || id === 'emerald-ledger' || id === 'the-golden-bough' || id === 'the-merchant-king' ? '#a0f1a7' : settings[rarity].ink;
   const illustration = RELIC_ART[id];
   const offset = (rand(hash(id) + seed)() * .25 + .75).toFixed(2);
   return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true"${standIn}>

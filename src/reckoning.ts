@@ -443,10 +443,13 @@ export function reckon(result: ActionResult): Beat[] {
       if (same) same.amount += gain.amount;
       else entry.sources.push({ label: gain.label, amount: gain.amount });
     }
-    // The Split Pearl can reach a Pearl still in the bag. Off-board values are read after growth.
+    // Bloodline reaches the hand and The Split Pearl can reach the bag.
+    // Off-board values are read after growth, but the drawer shows the snapshot's slots.
     for (const entry of grown.values()) {
       if (entry.position == null) {
         entry.after = entry.before;
+        const slot = positionOf(result.snapshot?.hand ?? result.state.hand, entry.stoneId);
+        if (slot != null) entry.slot = slot;
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }

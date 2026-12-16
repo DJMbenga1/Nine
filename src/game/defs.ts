@@ -750,6 +750,24 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed, closed or under Dormancy, it shows nothing.',
     price: 6,
   },
+  'pyre': {
+    id: 'pyre',
+    name: 'The Pyre',
+    price: 5,
+    effect: 'A direct red mill here gains the combined base value of all red stones in your discard pile.',
+  },
+  'whirlpool': {
+    id: 'whirlpool',
+    name: 'The Whirlpool',
+    price: 6,
+    effect: 'A blue stone here can swap places with any movable stone on the board for 1 action.',
+  },
+  'orchard': {
+    id: 'orchard',
+    name: 'The Orchard',
+    price: 5,
+    effect: 'The first direct green mill here each Measure earns $1 for each green stone on the board.',
+  },
 };
 
 // Retired cuts still resolve in existing saves, but never appear in new stock.

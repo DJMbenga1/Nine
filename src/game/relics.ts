@@ -507,14 +507,14 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'blue-moon': {
     id: 'blue-moon',
     name: 'Blue Moon',
-    rarity: 'uncommon',
+    rarity: 'common',
     effect: 'Gain 1 action for every third direct blue mill in a Measure.',
   },
   'emerald-ledger': {
     id: 'emerald-ledger',
     name: 'The Green Ledger',
     rarity: 'common',
-    effect: 'Earn $2 for each of the first two direct green mills each Measure.',
+    effect: 'Earn $1 for each direct green mill.',
   },
   'understudy': {
     id: 'understudy',
@@ -1103,6 +1103,42 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'The Grand Census',
     rarity: 'rare',
     effect: 'Each stone gains +1 point for every other stone you own, before multipliers.',
+  },
+  'bloodline': {
+    id: 'bloodline',
+    name: 'Bloodline',
+    rarity: 'uncommon',
+    effect: 'Each red stone left in your hand gains +5 base value per direct red mill.',
+  },
+  'the-red-king': {
+    id: 'the-red-king',
+    name: "Maier's Red King",
+    rarity: 'legendary',
+    effect: 'The first direct red mill each Measure raises its stones to the highest base value among them.',
+  },
+  'the-undertow': {
+    id: 'the-undertow',
+    name: 'The Undertow',
+    rarity: 'uncommon',
+    effect: 'Gain 1 free slide to an empty point for the first direct blue mill on each line each Measure.',
+  },
+  'the-blue-hour': {
+    id: 'the-blue-hour',
+    name: "Agrippa's Blue Hour",
+    rarity: 'legendary',
+    effect: 'Your first blue Double Mill each Measure restores your opening number of actions.',
+  },
+  'the-golden-bough': {
+    id: 'the-golden-bough',
+    name: 'The Golden Bough',
+    rarity: 'uncommon',
+    effect: 'Each direct green mill earns $1 for every other standing green mill.',
+  },
+  'the-merchant-king': {
+    id: 'the-merchant-king',
+    name: "Newton's Guinea",
+    rarity: 'legendary',
+    effect: 'Each $5 spent on wares in the last Workshop raises the multiplier of direct green mills by 1.',
   },
 };
 

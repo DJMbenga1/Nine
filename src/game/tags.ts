@@ -112,6 +112,9 @@ export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
 
 /** Engravings. Each also answers a little to a board already cut, as The Chisel does. */
 export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
+  'orchard': { green: 1, economy: 1 },
+  'whirlpool': { blue: 1, move: 1 },
+  'pyre': { red: 1, discard: 1 },
   empowered: { engraved: 0.3 },
   gilded: { economy: 1, engraved: 0.3 },
   royal: { 'high-value': 0.8, engraved: 0.3 },
@@ -156,6 +159,12 @@ export const STUDY_TAGS: Record<FormationId, TagWeights> = {
 };
 
 export const RELIC_TAGS: Record<RelicId, TagWeights> = {
+  'the-merchant-king': { green: 1, economy: 1 },
+  'the-golden-bough': { green: 1, economy: 1, crowded: 0.6 },
+  'the-blue-hour': { blue: 1, double: 1, actions: 0.6 },
+  'the-undertow': { blue: 1, move: 1 },
+  'the-red-king': { red: 1, 'high-value': 1, growth: 0.6 },
+  'bloodline': { red: 1, growth: 1 },
   ouroboros: { restoration: 1 },
   'twin-crown': { double: 1, shared: 0.5 },
   'architects-seal': { 'fresh-line': 1 },

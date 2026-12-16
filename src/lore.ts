@@ -239,6 +239,9 @@ export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
 
 /** Engravings, cut into the board's points with the Shopkeeper's stencils. The cloister masons cut the first. */
 export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
+  'orchard': 'The gardener counts the fruit only once, before the first windfall.',
+  'whirlpool': 'Two leaves circle the same eddy on opposite shores.',
+  'pyre': 'Even the cast-off coals remember their heat.',
   empowered: 'A plain deep cut. The Shopkeeper says it is the first stencil every practitioner wears out.',
   gilded: 'A little strongbox, cut into the point. The alchemists cut the same shape over the doors of their treasuries.',
   royal: 'A crown, cut shallow. The cathedral masons cut it at the bishop\'s seat.',
@@ -294,6 +297,12 @@ export const SERVICE_FLAVOR: Record<ServiceId, string> = {
  * legendary ones touch the Magi and the oldest things.
  */
 export const RELIC_FLAVOR: Record<RelicId, string> = {
+  'the-merchant-king': 'Isaac Newton’s report of 1717 helped set the gold guinea at 21 shillings. His alchemical notes describe how to prepare “philosophical mercury” with the aid of “Diana’s Doves.”',
+  'the-golden-bough': 'A single branch bears leaves. Where two branches meet, the gardener gathers coins.',
+  'the-blue-hour': 'In his Three Books of Occult Philosophy, Cornelius Agrippa describes how astrologers divided daylight into twelve planetary hours. In summer an hour could stretch well past sixty minutes.',
+  'the-undertow': 'The boatman puts a shell to his ear before he names the fare. Sometimes the river has already paid.',
+  'the-red-king': 'In the twenty-fourth emblem of Michael Maier’s Atalanta Fugiens, a wolf swallows a dead king. When the alchemist burns the wolf, the king steps out young and strong.',
+  'bloodline': 'The vein runs through the whole family. Raise one garnet to the light and its cousins glow.',
   ouroboros: 'The serpent that bites its tail, drawn on the Chrysopoeia of Cleopatra around the words the All is One. Every school since has drawn it around a board.',
   'twin-crown': 'Cast in a single piece, though the two crowns were plainly made by different hands. The schools say two goldsmiths made it from either end and never spoke while they worked.',
   'architects-seal': 'A chart of the heavens for the hour a practitioner first sat down to the board. Every line that rang that night was inked onto it as it rang, and by morning the chart was mostly ink.',

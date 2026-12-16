@@ -80,7 +80,19 @@ At the preparation ("Preparation: Pick a board and a device.") you choose one of
 
 **Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)**, placed or slid to form a direct mill, absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down; they are out of play until the Measure ends, then go back to the bag.
 
-**Workshop engravings.** The Forge, Spring, Crossroads, Bell, Doppelgänger and Reversal are now in the case. See the [engraving guide and balance checks](docs/engraving-overhaul.md) for all 22 cuts, their combinations and the scoring results.
+**Color builds.** The Workshop now offers 187 relics and 25 engravings. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+
+| Color | Common | Uncommon | Legendary | Engraving |
+| --- | --- | --- | --- | --- |
+| Red | Crimson Harvest, Scarlet Wax | Bloodline | Maier's Red King | The Pyre ($5) |
+| Blue | Blue Moon, Indigo Wax | The Undertow | Agrippa's Blue Hour | The Whirlpool ($6) |
+| Green | The Green Ledger, Jade Wax | The Golden Bough | Newton's Guinea | The Orchard ($5) |
+
+- Red mills grow stones. Maier's Red King raises the first red line in scoring order after it scores and before the Forge takes its share.
+- Blue mills earn moves. The Undertow saves free slides until the end of the Measure and spends them automatically on moves to empty points. Swaps still cost an action. Agrippa's Blue Hour requires two blue lines in the same Double Mill.
+- Green mills earn money. Newton's Guinea counts purchases in the previous Workshop, including its own price. Restocks are excluded. Spending $15 makes direct green mills score ×4.
+
+The [engraving guide and balance checks](docs/engraving-overhaul.md) cover the earlier 22 cuts and their combinations.
 
 **New engravings and inscriptions.** **Wormhole** ($6) is cut at two points: the one you choose and a second with no engraving at all. A stone may slide from either end to the other, as if a groove joined them, and a dotted path is drawn between them on the board. **Looking Glass** ($6) reflects, while no stone stands on it, the stone on the point opposite it across the board's center (the Nexus center reflects nothing): the reflection has that stone's color and base value, forms mills and scores, fades as soon as that stone leaves, shows nothing while the glass point is sealed, closed or under Dormancy, and is shown as a pale, turned copy. **Magnetic** ($5): after the stone slides and forms no mill, you may pull a stone from a neighboring point into the point it left, for no action; the pull scores as a slide and is offered in the tray beneath the board until your next action. **Unstable** ($5) scores ×7 its own points. After scoring in a direct mill, it shatters itself and adjacent stones until the Measure ends. Partners in its newly scored mills are spared, including both lines of a Double Mill.
 

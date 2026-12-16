@@ -327,6 +327,11 @@ function activeCut(state: GameState, pos: number, id: EngravingId): boolean {
     !measureOf(state)?.dormant.includes(pos);
 }
 
+// The Undertow pays for ordinary slides, never swaps or another ability's move.
+function freeSlide(state: GameState, to: number): boolean {
+  return !!state.memory.freeSlides && !state.board[to];
+}
+
 function hub(state: GameState, from: number, to: number) {
   return from !== to && !state.board[to] &&
     (activeCut(state, from, 'crossroads') || activeCut(state, to, 'crossroads'));
@@ -392,7 +397,10 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
 
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
 export function hasLegalAction(state: GameState): boolean {
-  if (state.phase !== 'playing' || state.actions <= 0) return false;
+  if (state.phase !== 'playing') return false;
+  if (state.actions <= 0) {
+    return !!state.memory.freeSlides && state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
+  }
   // Each stone in hand answers for itself: a Color Lock may take one and refuse another.
   for (let hand = 0; hand < state.hand.length; hand++) if (placementTargets(state, hand).length > 0) return true;
   if (state.hand.length > 0 && state.bag.length > 0) return true;
@@ -611,7 +619,7 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   else board = processionBoard(state, step.step);
   const leaving = new Set([...score.removed, ...score.returned]);
   const left = arrivals(state, board).map((stone) => (stone && leaving.has(stone.id) ? null : stone));
-  const final = step.kind === 'move' && step.free ? left : fadeGhosts(state, { ...state, board: left }).board;
+  const final = step.kind === 'move' && (step.free || freeSlide(state, step.to)) ? left : fadeGhosts(state, { ...state, board: left }).board;
   return vanishingSeals(measure, playGeometry(state), final, score);
 }
 
@@ -625,14 +633,16 @@ export function moveTargets(state: GameState, from: number): number[] {
  * points. `moveTargets` keeps those the color rules allow; the board explains the rest.
  */
 export function moveReach(state: GameState, from: number): number[] {
-  if (state.phase !== 'playing' || state.actions <= 0) return [];
+  if (state.phase !== 'playing' || (state.actions <= 0 && !state.memory.freeSlides)) return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
   const closed = closedNow(state);
   const stone = state.board[from]!;
   if (stone.spectral) return [];
-  const swaps = activeNature(state, stone, 'trickster');
+  const swaps = state.actions > 0 && activeNature(state, stone, 'trickster');
+  const whirlpool = state.actions > 0 && activeCut(state, from, 'whirlpool') && !closed.has(from)
+    && (measure?.stained?.find(mark => mark.pos === from)?.color ?? stone.color) === 'blue';
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
     !closed.has(pos) && !isSevered(measure, from, pos)
@@ -642,6 +652,8 @@ export function moveReach(state: GameState, from: number): number[] {
   const tunnel = wormholeOf(state, from);
   if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel)) far.push(tunnel);
   for (let pos = 0; pos < state.board.length; pos++) {
+    if (whirlpool && pos !== from && state.board[pos] && !state.board[pos]?.spectral &&
+        !closed.has(pos) && !isBound(measure, pos) && !isSevered(measure, from, pos)) far.push(pos);
     if (hub(state, from, pos) && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
   }
   if (state.relics.includes('springboard') || state.relics.includes('revolving-door') || state.relics.includes('secret-passage') || (state.relics.includes('ferryman') && !state.memory.crossingSpent)) {
@@ -719,7 +731,8 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   const stone = state.board[from];
   if (!stone) return null;
   const board = movedBoard(state, from, to);
-  return evaluateTransition(scoreQuery(state, board, 'move', stone.id, state.hand, to, from));
+  const query = scoreQuery(state, board, 'move', stone.id, state.hand, to, from);
+  return evaluateTransition(freeSlide(state, to) ? offTheClock(query) : query);
 }
 
 /**
@@ -773,7 +786,8 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
 
 export function moveStone(state: GameState, from: number, to: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
-  if (state.actions <= 0) return fail(state, 'no-actions');
+  const free = freeSlide(state, to);
+  if (state.actions <= 0 && !free) return fail(state, 'no-actions');
   if (from < 0 || from >= state.board.length || to < 0 || to >= state.board.length) {
     return fail(state, 'not-adjacent');
   }
@@ -784,7 +798,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   const gliding = glides(state, from).includes(to);
   // A Wormhole takes a stone only to an empty end. A stone on a neighboring end is swapped as any neighbor is.
   const tunnel = wormholeOf(state, from) === to && !state.board[to];
-  if (!gliding && !tunnel && !hub(state, from, to) && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+  if (!state.board[to] && !gliding && !tunnel && !hub(state, from, to) && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
   if (!gliding && !tunnel && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
@@ -793,12 +807,13 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (blocked) return fail(state, blocked.kind);
 
   const board = movedBoard(state, from, to);
-  return commit(state, board, state.hand, state.bag, state.discard, state.hand, {
+  const ready = free ? { ...state, memory: { ...state.memory, freeSlides: (state.memory.freeSlides ?? 0) - 1 } } : state;
+  return commit(ready, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'move',
     stoneId: stone.id,
     from,
     to,
-  });
+  }, free ? { cost: 0, free: true } : {});
 }
 
 export interface DiscardOptions {
@@ -1820,7 +1835,10 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     scoreExact: '0',
     actions,
     openingActions: actions,
-    memory: { ...emptyMemory(geometry), dividend, carry, wildColor },
+    memory: {
+      ...emptyMemory(geometry), dividend, carry, wildColor,
+      lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
+    },
     instrument: roundInstrument(state.instrument),
     completedMills: [],
     scoredLines: [],
@@ -2514,7 +2532,7 @@ interface CommitOptions {
   cost?: number;
   /** The lines standing before the step, when not `state.completedMills`. */
   previous?: number[];
-  /** A step that is not one of the Measure's actions: the Magnetic pull. It scores as a move. */
+  /** A move that scores without advancing the Measure's clock. */
   free?: boolean;
 }
 
@@ -2534,7 +2552,7 @@ function commit(
   const placed = motion.kind === 'place' || motion.kind === 'exchange';
   const slid = motion.kind === 'move' || motion.kind === 'procession' || motion.kind === 'pull';
   const action: ScoreQuery['action'] = options.event ? 'event' : slid ? 'move' : 'place';
-  // A free step (the Magnetic pull) scores as the move it is, but it is not one of the Measure's
+  // A free step (a Magnetic pull, Reversal or Undertow slide) scores as the move it is, but it is not one of the Measure's
   // actions: no clock turns, no ghost fades, and the relics that answer a step do not hear it.
   const clock = action !== 'event' && !options.free;
   const query = scoreQuery(
@@ -2562,8 +2580,9 @@ function commit(
   let memory = state.memory;
   const relics = activeRelics(state);
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
-  if (clock && motion.kind === 'move' && motion.from != null && motion.to != null) {
-    if (state.board[motion.to] && relics.includes('understudy') && !memory.swapped) {
+  // The Undertow waives the action cost, but a one-use crossing is still spent.
+  if (motion.kind === 'move' && motion.from != null && motion.to != null) {
+    if (clock && state.board[motion.to] && relics.includes('understudy') && !memory.swapped) {
       memory = { ...memory, swapped: true };
       extraActions.push({ relic: 'understudy', count: 1 });
     }
@@ -2581,6 +2600,13 @@ function commit(
     memory = { ...memory, backstage: true };
     extraActions.push({ relic: 'backstage', count: 1 });
   }
+  // Restore the opening allowance before adding independent rewards such as Blue Moon.
+  if (relics.includes('the-blue-hour') && !memory.used?.includes('the-blue-hour') &&
+      score.mills.filter(mill => mill.formation === 'double' && mill.color === 'blue').length >= 2) {
+    memory = useRelic(memory, 'the-blue-hour');
+    const count = state.openingActions - (state.actions - cost);
+    if (count > 0) extraActions.push({ relic: 'the-blue-hour', count });
+  }
   const colorsScored = { ...memory.colorsScored };
   for (const mill of score.mills) {
     if (mill.color === 'trinity') continue;
@@ -2595,7 +2621,7 @@ function commit(
     const count = Number(secondColor) + Number(!!score.aftermath.pact);
     if (count) extraActions.push({ relic: 'threefold-pact', count });
   }
-  // The 180 relics that answer the step itself, before its score is kept.
+  // The relics that answer the step itself, before its score is kept.
   const step = stepRelics(state, board, score, motion, clock ? action : 'event', memory);
   memory = step.memory;
   extraActions.push(...step.extra);
@@ -3173,8 +3199,8 @@ function goalOf(state: GameState): string {
 
 function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose'; replayed?: boolean } {
   const reached = targetReached(state);
-  if (reached && (!holdsMeasure(state) || state.actions <= 0 || !hasLegalAction(state))) return payRound(state);
-  if (state.actions <= 0 || (!reached && !hasLegalAction(state))) {
+  if (reached && (!holdsMeasure(state) || !hasLegalAction(state))) return payRound(state);
+  if (!reached && !hasLegalAction(state)) {
     if (!state.ritesSpent && activeRelics(state).includes('last-rites')) {
       const replay = restartRound({ ...state, ritesSpent: true });
       return { state: { ...replay, actions: replay.actions + 5, openingActions: replay.openingActions + 5 }, replayed: true };
@@ -3455,6 +3481,10 @@ function scoreQuery(
     seen: memory.seen,
     echo: memory.echo,
     harvested: memory.harvested,
+    orchards: memory.orchards,
+    undertow: memory.undertow,
+    lastSpent: memory.lastSpent,
+    discard: state.discard,
     jasper: memory.jasper,
     topaz: memory.topaz,
     mint: memory.mint,
@@ -3668,7 +3698,7 @@ function canPlace(state: GameState, handIndex: number, pos: number): boolean {
 function canMove(state: GameState, from: number, to: number): boolean {
   return (
     state.phase === 'playing' &&
-    state.actions > 0 &&
+    (state.actions > 0 || freeSlide(state, to)) &&
     !!state.board[from] &&
     moveTargets(state, from).includes(to)
   );
@@ -3719,12 +3749,17 @@ function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arriv
 
 function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
   const after = score.aftermath;
-  // What the 180 relics remember: each field is written only when its relic answered the action.
+  // What the relics remember: each field is written only when its relic answered the action.
   const kept: Partial<RoundMemory> = {
     ...(after.nail ? { nail: after.nail } : {}),
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),
     ...(after.harvested ? { harvested: after.harvested } : {}),
+    ...(after.orchards ? { orchards: after.orchards } : {}),
+    ...(after.undertow ? {
+      undertow: [...(memory.undertow ?? []), ...after.undertow],
+      freeSlides: (memory.freeSlides ?? 0) + after.undertow.length,
+    } : {}),
     ...(after.testament ? { testament: after.testament } : {}),
     ...(after.lastDirect ? { lastDirect: after.lastDirect } : {}),
     ...(after.dismantled ? { dismantled: after.dismantled } : {}),

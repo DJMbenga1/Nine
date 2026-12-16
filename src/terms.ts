@@ -25,7 +25,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Measure', means: 'One stage of an Attempt. Each Measure has a target and a number of actions.' },
       { term: 'Target', means: 'The minimum score needed to complete the Measure.' },
       { term: 'Complete', means: 'Reach the target score to earn the Measure’s reward. Spend it in the Workshop before the next Measure.' },
-      { term: 'Fail', means: 'A Measure fails when your actions run out, or no action is possible, before you reach the target. The Attempt ends.' },
+      { term: 'Fail', means: 'A Measure fails if you cannot reach the target before you run out of legal actions and free slides. The Attempt ends.' },
       { term: 'Beyond the Ninth', means: 'The Measures after the Ninth, if you go on. Each target increases by 50%, rounded to the nearest point.' },
     ],
   },

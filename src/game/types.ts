@@ -51,6 +51,9 @@ export type StoneType =
   | 'unstable';
 
 export type EngravingId =
+  | 'orchard'
+  | 'whirlpool'
+  | 'pyre'
   | 'reversal'
   | 'doppelganger'
   | 'bell'
@@ -81,6 +84,12 @@ export type EngravingId =
   | 'looking-glass';
 
 export type RelicId =
+  | 'the-merchant-king'
+  | 'the-golden-bough'
+  | 'the-blue-hour'
+  | 'the-undertow'
+  | 'the-red-king'
+  | 'bloodline'
   | 'bookends'
   | 'crossroads'
   | 'outer-watch'
@@ -570,6 +579,11 @@ export interface RoundMemory {
   shattered?: boolean;
   purchased?: boolean;
   colorsScored?: Partial<Record<OrdinaryColor, number>>;
+  /** Purchases in the preceding Workshop, excluding restocks. */
+  lastSpent?: number;
+  /** Lines which granted a free slide this Measure, and the slides still available. */
+  undertow?: number[];
+  freeSlides?: number;
 
   /** Completed actions the current occupant has already spent on this point. */
   tenure: number[];
@@ -645,6 +659,8 @@ export interface RoundMemory {
   testament?: OrdinaryColor[];
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
+  /** Points where The Orchard has already borne fruit this Measure. */
+  orchards?: number[];
   /** The Self-Cutting Burin's offer, open until the next action. */
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
@@ -1222,7 +1238,7 @@ export interface ScoreAftermath {
   sanctuary: boolean[];
   secondLife: number;
   bell: boolean;
-  /** Round-memory changes for the 180 relics. Omitted fields leave memory as it was. */
+  /** Round-memory changes for relics and engravings. Omitted fields leave memory as it was. */
   nail?: Record<string, number[]>;
   nailed?: string[];
   sandal?: Record<string, number>;
@@ -1231,6 +1247,8 @@ export interface ScoreAftermath {
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
   lastDirect?: string[];
+  orchards?: number[];
+  undertow?: number[];
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
   lineColors?: OrdinaryColor[][];

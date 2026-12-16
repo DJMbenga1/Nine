@@ -1,0 +1,72 @@
+import { INK } from '../palette';
+import type { RelicDraw } from './kit';
+
+const { gilt, brass, bone, lapis, verdigris, oxblood, umber } = INK;
+const circle = (x: number, y: number, r: number) =>
+  `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+export const DRAWINGS = {
+  // A pendant with two smaller garnets growing from the first.
+  bloodline: k => [
+    k.part('M30 17L34 17L34 34L48 41L46 45L32 38L18 45L16 41L30 34Z', brass),
+    k.part('M32 5L46 19L32 36L18 19Z', gilt),
+    k.inlay('M32 10L42 19L32 31L22 19Z', oxblood),
+    k.line('M22 19L32 16L42 19L32 22ZM32 10V16M32 22V31', .75),
+    k.glint('M24 18L31 12M26 20L31 18'),
+    k.odd([17, 47].map(x => k.part(circle(x, 48, 9), brass) + k.inlay(circle(x, 48, 6), oxblood)
+      + k.glint(`M${x - 4} 47l3 -3`, 1.6)).join('')),
+    k.pin(32, 7),
+  ].join(''),
+  // A crown in a sealed, red alchemical vessel.
+  'the-red-king': k => [
+    k.part('M25 12H39V24C39 29 53 33 53 46Q53 57 40 58H24Q11 57 11 46C11 33 25 29 25 24Z', bone),
+    k.inlay('M15 40Q23 37 32 40T49 40Q56 56 39 56H25Q9 56 15 40Z', oxblood),
+    k.shade('M38 28Q57 40 49 53L38 57Q50 47 38 28Z', 56, 1.6),
+    k.part('M21 10H43V16H21ZM24 6H40V10H24Z', brass),
+    k.line('M26 19H38M26 22H38M26 24H38'),
+    k.odd(k.inlay('M19 37L27 42L32 32L37 42L45 37L41 51H23Z', gilt)
+      + k.line('M23 48H41') + k.inlay(circle(32, 43, 2.5), oxblood)),
+    k.glint('M15 45Q15 37 25 31M23 12H37', 1.7),
+    k.pin(32, 9),
+  ].join(''),
+  // Porcelain shell with a wave painted inside its spiral.
+  'the-undertow': k => [
+    k.part('M13 52C-5 15 39 -7 54 23Q64 46 35 48L17 57Z', bone),
+    k.shade('M12 51Q2 27 21 17Q6 31 20 52Z', -40),
+    k.inlay('M16 52C50 49 64 22 39 17C20 14 15 42 34 41C49 41 50 22 36 23Q45 30 36 34Q26 35 31 24C19 30 22 42 29 43Z', lapis),
+    k.line('M16 50Q5 17 35 12M16 50Q12 24 23 21M16 51L24 41M21 52L33 48'),
+    k.part('M9 51L24 47L25 51L11 56Z', gilt),
+    k.odd(k.inlay(circle(35, 29, 4), brass) + k.glint('M33 28L35 27')),
+    k.pin(31, 12),
+  ].join(''),
+  'the-blue-hour': k => [
+    k.part(circle(32, 11, 7), brass), k.inlay(circle(32, 11, 4), umber),
+    k.part(circle(32, 35, 24), brass), k.inlay(circle(32, 35, 21), gilt),
+    k.inlay(circle(32, 35, 17), lapis),
+    k.fine(Array.from({ length: 12 }, (_, i) =>
+      `<path transform="rotate(${i * 30} 32 35)" d="M32 15V17" stroke="${umber}"/>`).join('')),
+    k.inlay('M38 21Q30 36 47 37Q38 43 32 34Q28 25 38 21Z', bone),
+    k.odd(k.moves(k.line('M20 36L32 35L24 24', 2, gilt) + k.inlay(circle(32, 35, 2.8), brass), 32, 35)),
+    k.glint('M13 24Q17 16 28 14'), k.pin(32, 10),
+  ].join(''),
+  'the-golden-bough': k => [
+    k.part('M10 52L32 31L42 13L46 15L36 32L50 30L51 33L33 37L14 57Z', brass),
+    k.part('M23 42Q5 42 7 20Q26 20 23 42ZM32 30Q16 24 24 7Q39 12 32 30ZM40 23Q41 7 58 8Q57 23 40 23Z', verdigris),
+    k.line('M10 24L23 42M25 11L32 30M40 23L55 11M12 33L18 35L17 29M24 19L29 21L31 17', .9, gilt),
+    k.part('M46 32L50 32L49 42L46 42Z', brass),
+    k.odd(k.moves(k.part(circle(47, 46, 11), gilt) + k.inlay(circle(47, 46, 8), brass)
+      + k.inlay('M47 40L52 46L47 52L42 46Z', verdigris), 47, 32)),
+    k.glint('M40 40L44 38M13 52L20 45'), k.pin(40, 20),
+  ].join(''),
+  // The king's purse wears the crown.
+  'the-merchant-king': k => [
+    k.part('M18 19H46C42 30 60 34 55 49Q53 58 32 57Q10 59 9 47C6 35 23 29 18 19Z', verdigris),
+    k.shade('M37 27Q58 36 54 50Q50 57 32 56Q49 48 37 27Z', 65),
+    k.line('M16 46Q17 34 25 28M36 28L40 33M31 28L28 34M46 48L41 53'),
+    k.odd(k.part('M14 11L24 17L32 6L40 17L50 11L45 26H19Z', gilt)
+      + k.line('M19 22H45') + k.inlay('M32 12L36 17L32 21L28 17Z', verdigris)),
+    k.part(circle(31, 42, 11), brass), k.inlay(circle(31, 42, 8), gilt),
+    k.line('M26 47L31 36L36 47M26 43H36M31 36V48', 1.4),
+    k.glint('M19 20L24 20M24 36L28 34'), k.pin(32, 8),
+  ].join(''),
+} satisfies Record<string, RelicDraw>;

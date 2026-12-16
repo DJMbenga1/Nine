@@ -4365,6 +4365,12 @@ export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
   return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
 }
 
+function swapTip(model: Model): string {
+  return model.selectedPos != null && model.engravings[model.selectedPos]?.includes('whirlpool')
+    ? '<p>Swap with the selected stone.</p>'
+    : '<p>Swap with the selected Trickster.</p>';
+}
+
 export function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
@@ -4376,7 +4382,7 @@ export function positionTip(model: Model, pos: number): string {
     ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone,
         marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
       + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
-      + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
+      + (model.swaps.includes(pos) ? swapTip(model) : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
@@ -6565,6 +6571,9 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const hint = (() => {
     switch (offer.id) {
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
+      case 'pyre': return 'Discard high-value red stones before scoring here. They keep feeding the fire while in the pile.';
+      case 'whirlpool': return 'Select the blue stone here, then select a distant stone to trade places with it.';
+      case 'orchard': return 'Fill the board with green stones before you form the first green mill here.';
       case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
       case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
       case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';

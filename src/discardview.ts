@@ -7,6 +7,7 @@
  * discard on a copy of the state, so what it says is what will happen. It never names the stone that
  * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
+import { merchantFactor } from './game/scoring';
 import { stoneSvg } from './art';
 import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
 import { activeRelics, peekReplacements, previewDiscard } from './game/game';
@@ -185,6 +186,18 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = left
         ? { figure: String(left), note: `${left} of 2 rekindlings left this Measure.` }
         : { state: 'spent', note: 'Both rekindlings used this Measure.' };
+    }
+    if (id === 'the-merchant-king') {
+      const figure = '×' + merchantFactor(memory.lastSpent);
+      marks[id] = { figure, note: '$' + (memory.lastSpent ?? 0) + ' spent on wares last Workshop. Green mills score ' + figure + '.' };
+    }
+    if (id === 'the-red-king' || id === 'the-blue-hour') {
+      const used = id === 'the-red-king' ? !!memory.colorsScored?.red : memory.used?.includes(id);
+      marks[id] = used ? { state: 'spent', note: 'Used this Measure.' } : { state: 'ready', note: 'Ready.' };
+    }
+    if (id === 'the-undertow') {
+      const count = memory.freeSlides ?? 0;
+      marks[id] = { figure: String(count), note: count + ' free ' + (count === 1 ? 'slide' : 'slides') + ' left this Measure.' };
     }
     if (id === 'blue-moon') {
       const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;

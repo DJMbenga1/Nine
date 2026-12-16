@@ -368,7 +368,11 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
   if (!prompt && formedOffers) prompt = 'The mill you just formed offers these until your next action.';
 
-  if (!keys.length && !choices.length && !pages.length) return null;
+  const slides = state.memory.freeSlides ?? 0;
+  if (slides && (!prompt || state.actions <= 0)) {
+    prompt = 'The Undertow · ' + slides + (slides === 1 ? ' free slide' : ' free slides') + ' to an empty point.';
+  }
+  if (!keys.length && !choices.length && !pages.length && !slides) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };
 }
 
