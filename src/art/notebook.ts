@@ -162,8 +162,20 @@ const SKETCH: Record<FormationId, (r: Rand) => string> = {
   },
 };
 
+export function formationDiagram(id: FormationId, seed: number): string {
+  return SKETCH[id](rand(hash(id) + seed));
+}
+
+/** Center the ink on a loose Study leaf. The notebook originals leave space for marginal notes. */
+export function studySketch(id: FormationId, seed: number): string {
+  const offsets: Partial<Record<FormationId, string>> = {
+    simple: '0 -7', linked: '-7 4', double: '-4 3', exchange: '0 -2', spectrum: '0 2', equilibrium: '0 1',
+  };
+  return `<svg class="sketch" viewBox="${offsets[id] ?? '0 0'} 120 72" aria-hidden="true">${formationDiagram(id, seed)}</svg>`;
+}
+
 export function formationSketch(id: FormationId, seed = 0, className = 'sketch'): string {
-  return `<svg class="${className}" viewBox="0 0 120 72" aria-hidden="true">${SKETCH[id](rand(hash(id) + seed))}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 120 72" aria-hidden="true">${formationDiagram(id, seed)}</svg>`;
 }
 
 /** Tally marks for completions, gated in fives, as a pen would make them. */

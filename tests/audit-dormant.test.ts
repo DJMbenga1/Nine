@@ -92,7 +92,7 @@ describe('Sundial and inactive engravings', () => {
   const sundial = (...points: number[]) => engrave(lay(run('sundial'), lineZero()), Object.fromEntries(points.map((pos) => [pos, ['empowered']])));
 
   it('counts an engraved point that is open and awake', () => {
-    expect(flat(play(sundial(12), 2), 'sundial')).toBe(12);
+    expect(flat(play(sundial(12), 2), 'sundial')).toBe(20);
   });
 
   const inactive: [string, Partial<MeasureChallenge>][] = [
@@ -108,13 +108,13 @@ describe('Sundial and inactive engravings', () => {
   });
 
   it('counts the open engraved points beside a sealed one', () => {
-    expect(flat(play(measure(sundial(12, 13), { sealed: [12] }), 2), 'sundial')).toBe(12);
-    expect(flat(play(measure(sundial(12, 13), { dormant: [13] }), 2), 'sundial')).toBe(12);
+    expect(flat(play(measure(sundial(12, 13), { sealed: [12] }), 2), 'sundial')).toBe(20);
+    expect(flat(play(measure(sundial(12, 13), { dormant: [13] }), 2), 'sundial')).toBe(20);
   });
 
   it('counts the same beside The Empty Seat, which reads the closed points too', () => {
     const state = measure(engrave(lay(run('sundial', 'the-empty-seat'), lineZero()), { 12: ['empowered'], 13: ['empowered'] }), { sealed: [12] });
-    expect(flat(play(state, 2), 'sundial')).toBe(12);
+    expect(flat(play(state, 2), 'sundial')).toBe(20);
   });
 });
 

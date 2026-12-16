@@ -103,3 +103,8 @@
     to { scale: 1; rotate: 0deg; }
   }
 }
+
+:root.edition-engraved .card.draw-focus {
+  outline: 2px solid var(--rubric);
+  outline-offset: -3px;
+}

@@ -283,7 +283,7 @@ describe('intrinsic stones', () => {
       stone({ id: 'g', color: 'green' }),
       stone({ id: 'p', color: 'prismatic', intrinsic: 'eternal' }),
     ];
-    expect(balanceAmount(board)).toBe(10);
+    expect(balanceAmount(board)).toBe(15);
     expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(0);
   });
 

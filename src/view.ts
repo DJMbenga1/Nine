@@ -11,7 +11,7 @@ import {
   breakthroughSeal,
   engravingMark,
   faceArt,
-  formationSketch,
+  formationSketch, studySketch,
   grabHand,
   instrumentArt,
   intrinsicSigil,
@@ -57,6 +57,7 @@ import { egTablePlate } from './art/engraved/plates/table';
 import { habit, react } from './art/engraved/shopkeeper';
 import type { MotionId } from './art/engraved/motions';
 import { handleWare, wareVoice, type WareVoice } from './art/engraved/handling';
+import { breakthroughArt } from './art/engraved/breakthrough';
 import { dealPrint, dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
@@ -81,7 +82,7 @@ import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey,
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
-import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
+import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
@@ -95,7 +96,7 @@ import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from
 import { baysOf, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceAmount, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
@@ -3198,6 +3199,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       key.dataset.tip = 'discard';
       key.setAttribute('aria-label', `Discard. If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}`);
     } else {
+      if (key.dataset.tip === 'discard') hideTip();
       delete key.dataset.tip;
       key.removeAttribute('aria-label');
     }
@@ -3234,6 +3236,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       card.classList.toggle('selected', index === next.selectedHand);
       const stone = next.hand[index];
       if (stone) {
+        card.classList.toggle('draw-focus', next.hotStone === stone.id);
         card.classList.toggle('wild', wildAtPoint(stone, undefined, wilds, !rules.inscriptions, false));
         markSilence(card, stone, next.challenge.measure);
       }
@@ -4378,9 +4381,10 @@ export function instrumentStatus(model: Model): string {
   }
   if (model.instrumentId === 'balance') {
     // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
-    const counts = balanceCounts(tintBoard(model.board, model.challenge.measure?.stained ?? []));
-    const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
-    return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
+    const board = tintBoard(model.board, model.challenge.measure?.stained ?? []);
+    const counts = balanceCounts(board);
+    const bonus = balanceAmount(board);
+    return `${counts.red} · ${counts.blue} · ${counts.green}${bonus ? `, level: +${bonus}` : ''}`;
   }
   if (model.instrumentId === 'automaton') {
     const left = 3 - state.placements;
@@ -5092,8 +5096,9 @@ function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: bo
   return ids.map((id) => {
     const active = id === shown;
     const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
-    const body = kind === 'board'
-      ? `${boardOf(id as BoardId).points.length} points · ${boardOf(id as BoardId).mills.length} lines`
+    const board = kind === 'board' ? boardOf(id as BoardId) : null;
+    const body = board
+      ? `${board.points.length} points · ${board.mills.length} lines${id === 'ascetic' || id === 'fractured' ? ' · ' + board.blurb : ''}`
       : INSTRUMENT_DEFS[id as InstrumentId].ability;
     return `<p class="drawer-note${active && previewing ? ' looking' : ''}" aria-hidden="${!active}"><b>${name}</b> ${body}</p>`;
   }).join('');
@@ -5533,6 +5538,9 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'phoenix':
         kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>${RELIC_DEFS['the-phoenix'].name}</i></li>`);
         break;
+      case 'painted':
+        kept.push(`<li><span>${painterResult(beat.dye)}</span><i>${RELIC_DEFS.painter.name}</i></li>`);
+        break;
       case 'brushed':
         fates.push(`<li>${RELIC_DEFS['the-limners-brush'].name} made the drawn stone wild until it is played.</li>`);
         break;
@@ -5873,6 +5881,7 @@ interface WareFacts {
   plate?: { title: string; sub: string };
   /** A finer kind of ware, for its card's dress: `advanced`, `breakthrough`. */
   variant?: string;
+  reveal?: Rarity;
   /** Worn where a rarity would be: "advanced", "first breakthrough". Not a rarity. */
   badge?: string;
   /** A study's change, large on its card: the bonus from and to, or the breakthrough's multiplier. */
@@ -6028,6 +6037,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     kin: kinOf(model, [FORMATION_DEFS[item.id].name]),
     plate: card.plate,
     variant: card.variant,
+    reveal: card.reveal,
     badge: card.badge,
     gain: card.gain,
   };
@@ -6039,7 +6049,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
  * it multiplies and the mastery it asks. A sold card is drawn from the level it was bought at (`at`), not
  * from the level the purchase has raised it to.
  */
-function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
+function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; reveal?: Rarity; badge?: string; gain?: { head: string; figure: string } } {
   const def = FORMATION_DEFS[id];
   const level = at?.level ?? model.mastery[id];
   const rosetta = model.relics.includes('the-rosetta-stone');
@@ -6054,14 +6064,15 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
       ? `Every ${def.name} award scores ${whole} its normal value.`
       : `All ${def.name}${id === 'double' ? ' lines' : 's'} score ${whole} their normal direct value${id === 'double' ? ', each line once' : ''}.`;
     return {
-      art: `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
+      reveal: next?.tier === 3 ? 'legendary' : 'rare',
+      art: ENGRAVED && next ? breakthroughArt(id, next, seed) : `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
       rule: next
         ? `<span class="study-card"><b class="study-head">${next.name}</b><span class="study-gain">×${factor} → ×${next.factor}</span><span class="study-line">${what}</span><span class="study-line quiet">Mastery ${roman(next.level)} required.</span></span>`
         : `<span class="study-card"><span class="study-line">All three breakthroughs bought.</span></span>`,
       price: next && level >= next.level ? next.price : null,
-      plate: { title: 'Breakthrough', sub: 'multiplies a formation' },
+      plate: { title: ENGRAVED && next ? next.name : 'Breakthrough', sub: 'multiplies a formation' },
       variant: 'breakthrough',
-      badge: 'breakthrough',
+      badge: ENGRAVED ? undefined : 'breakthrough',
       gain: next ? { head: next.name, figure: `×${factor} → ×${next.factor}` } : undefined,
     };
   }
@@ -6072,14 +6083,18 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
   const signedNum = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
   const kept = standardRetention(to) - standardRetention(level);
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
+  const gain = { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` };
+  const sketch = ENGRAVED
+    ? `<span class="study-caption"><b>${gain.figure}</b><i>${gain.head}</i></span>${studySketch(id, seed)}`
+    : formationSketch(id, seed);
   return {
-    art: `<span class="page-scrap">${formationSketch(id, seed)}</span>`,
+    art: `<span class="page-scrap">${sketch}</span>`,
     rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,
-    badge: kind === 'advanced' ? 'advanced' : undefined,
-    gain: { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` },
+    badge: !ENGRAVED && kind === 'advanced' ? 'advanced' : undefined,
+    gain,
   };
 }
 
@@ -6164,12 +6179,14 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
     : `<span class="ware-price${facts.price === 0 ? ' free' : ''}">${facts.price === 0 ? 'Free' : `$${facts.price}`}</span>`;
   // The slip by the purse reads what was bought off the card itself, so a sold card carries none of it.
   const slip = facts.sold ? '' : ` data-name="${facts.name}" data-price="${figure}" data-where="${facts.placard}"`;
-  const label = `${plate.title}: ${facts.name}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
+  const change = ENGRAVED && facts.gain ? `, ${facts.gain.figure}` : '';
+  const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
+  const reveal = ENGRAVED ? facts.reveal ?? facts.rarity : facts.rarity;
   const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
-  return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
+  return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${reveal ? ` data-rarity="${reveal}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(facts.rarity) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
         <span class="ware-label">
           <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
           <span class="ware-name">${facts.name}</span>
@@ -6288,7 +6305,7 @@ const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
 
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 export function restockMarkup(model: Model): string {
-  const cost = restockCost(model.shop, model.relics);
+  const cost = restockCost(model.shop, model.relics, model.boardId);
   const figure = priceWords(cost);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';

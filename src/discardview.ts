@@ -13,6 +13,10 @@ import { activeRelics, peekReplacements, previewDiscard } from './game/game';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import type { Color, DiscardRecord, GameState, OrdinaryColor, RelicId, Stone } from './game/types';
 
+export function painterResult({ from, to }: NonNullable<DiscardRecord['dye']>): string {
+  return from === to ? `The draw was already ${to}.` : `Drawn stone permanently dyed ${from} → ${to}.`;
+}
+
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 export type SlipTone = 'cost' | 'free' | 'action' | 'coin' | 'growth' | 'wild' | 'color' | 'pile' | 'ash';
@@ -95,8 +99,11 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   if (held(state, 'glass-house') && state.firstMillScored && !state.memory.shattered) {
     lines.push({ text: `Breaks ${RELIC_DEFS['glass-house'].name}`, tone: 'ash', relic: 'glass-house' });
   }
-  if (held(state, 'painter') && !history(state).length && stone.color !== 'prismatic') {
-    lines.push({ text: `${RELIC_DEFS.painter.name} dyes the replacement ${stone.color} unless it is prismatic.`, tone: 'color', relic: 'painter' });
+  if (held(state, 'painter') && !history(state).length) {
+    const text = stone.color === 'prismatic'
+      ? 'The Painter’s chance will be spent without dyeing the draw.'
+      : `The Painter permanently dyes the drawn stone ${stone.color} unless it is prismatic.`;
+    lines.push({ text, tone: stone.color === 'prismatic' ? 'ash' : 'color', relic: 'painter' });
   }
   // The drawn stone, unnamed.
   for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
@@ -178,6 +185,11 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;
       marks[id] = { figure: String(left), note: `${left} more blue ${left === 1 ? 'mill' : 'mills'} until you gain an action.` };
     }
+  }
+  if (held(state, 'painter')) {
+    const first = records[0];
+    marks.painter = !first ? { state: 'ready', note: 'Ready for the first discard.' }
+      : { state: 'spent', note: first.dye ? painterResult(first.dye) : 'First discard spent this Measure.' };
   }
   if (held(state, 'the-wastebasket')) {
     marks['the-wastebasket'] = memory.wastebasket

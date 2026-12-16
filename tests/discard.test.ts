@@ -700,3 +700,36 @@ describe('the discard, as the table plays and shows it', () => {
     expect(curatorOffer(state, null)).toBeNull();
   });
 });
+
+describe('The Painter at the table', () => {
+  it('announces the chosen replacement before growth and wildness, and remembers the result', () => {
+    const state = table({ hand: [s('a')], bag: [s('b', 'green'), s('c', 'blue'), s('d')],
+      relics: ['painter', 'the-curator', 'foundling', 'the-limners-brush'] });
+    expect(relicMarks(state).painter?.state).toBe('ready');
+    const result = ok(discardStone(state, 0, { pick: 1 }));
+    const beats = reckon(result);
+    expect(beats.map(b => b.kind)).toEqual(['painted', 'growth', 'brushed']);
+    expect(beats[0]).toMatchObject({ stoneId: 'c', dye: { from: 'blue', to: 'red' }, relics: ['painter'] });
+    expect(totalOf(beats)).toBe(0n);
+    const mark = relicMarks(result.state).painter;
+    expect(mark?.state).toBe('spent');
+    expect(mark?.note).toContain('blue → red');
+    const again = ok(discardStone(result.state, 0));
+    expect(reckon(again).some(b => b.kind === 'painted')).toBe(false);
+    expect(relicMarks(again.state).painter).toEqual(mark);
+  });
+
+  it('keeps the draw hidden and explains a matching color without claiming a change', () => {
+    const deal = (color: Color) => table({ hand: [s('a')], bag: [s('b',color), s('c')], relics: ['painter'] });
+    expect(discardSlip(deal('blue'),0)).toEqual(discardSlip(deal('prismatic'),0));
+    const result = ok(discardStone(deal('red'),0));
+    expect(relicMarks(result.state).painter?.note).toContain('already red');
+  });
+
+  it.each([['prismatic','red'],['red','prismatic']] as const)('spends the first discard without a dye for %s and %s', (a,b) => {
+    const state = table({ hand: [s('a',a)], bag: [s('b',b),s('c')], relics: ['painter'] });
+    const result = ok(discardStone(state,0));
+    expect(reckon(result).some(beat => beat.kind === 'painted')).toBe(false);
+    expect(relicMarks(result.state).painter?.state).toBe('spent');
+  });
+});

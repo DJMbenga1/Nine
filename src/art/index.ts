@@ -20,7 +20,7 @@ export {
 export { stoneSvg, type StoneLike } from './stones';
 export { boardPlate, faceArt, millLines, miniFace, seatArt } from './face';
 export { wordmark } from './lettering';
-export { breakthroughSeal, formationSketch, roman, tallySvg, underline } from './notebook';
+export { breakthroughSeal, formationSketch, studySketch, roman, tallySvg, underline } from './notebook';
 export { burin, coinStack, cushion, notebookIcon, pouch, punchDie, serviceTicket, stencilPlate } from './bench';
 export { instrumentArt } from './instruments';
 export { COMPOSURE, cog, composureAngle, composureDial, peg, rivet, tallyAngle, tallyDial } from './gauges';

@@ -41,8 +41,8 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// The default preset, Playtest 7: Playtest 6 (the depth overhaul's twelve-stone bags, Auspices and leaner purse) with Measures VI to IX a fifth higher.
-const TARGETS = [100, 200, 350, 620, 1000, 1900, 3100, 4300, 5000];
+// The default preset, Playtest 8: Playtest 6 (the depth overhaul's twelve-stone bags, Auspices and leaner purse) with Measures VI to IX a fifth higher.
+const TARGETS = [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000];
 const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
 const HOLLOW = 2050;
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
@@ -80,7 +80,7 @@ describe('the playtest targets and base actions', () => {
   it('are the tables the build was asked for', () => {
     expect(BALANCE.targets).toEqual(TARGETS);
     expect(BALANCE.actions).toEqual(ACTIONS);
-    expect(balanceId).toBe('playtest-7');
+    expect(balanceId).toBe('playtest-8');
     expect(BALANCE.hollowNinthTarget).toBe(HOLLOW);
     for (let round = 1; round <= 9; round++) {
       expect(targetForRound(round)).toBe(TARGETS[round - 1]);

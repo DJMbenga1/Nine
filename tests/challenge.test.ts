@@ -748,6 +748,7 @@ describe('Greater Omens', () => {
 
   it('The Fixed Stars forbids every move', () => {
     let state = forceChallenge(plainRun(1), { omens: ['fixed-form'] });
+    expect(state.hand).toHaveLength(5);
     state = placeStone(state, 0, 0).state;
     expect(moveTargets(state, 0)).toEqual([]);
     expect(moveStone(state, 0, 1)).toMatchObject({ ok: false, reason: 'fixed' });

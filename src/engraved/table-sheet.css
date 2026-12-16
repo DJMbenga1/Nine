@@ -721,7 +721,7 @@
       background: var(--mark);
       box-shadow: inset 0 0 0 calc(.22 * var(--pu)) var(--print);
     }
-    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card:nth-child(n+4) {
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5):last-child) .card:nth-child(n+4) {
       grid-column: span 3;
     }
     :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card > svg {

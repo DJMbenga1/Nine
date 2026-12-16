@@ -117,7 +117,7 @@ import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from '.
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
 import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
-import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
+import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
@@ -2409,6 +2409,20 @@ async function playBeat(beat: Beat, at: Playback) {
       await scoreNotice(50, quick ? 81 : 84, `Free: ${RELIC_DEFS['the-wastebasket'].name}`, 'action', 1400);
       paint();
       await pace(quick ? 120 : 220);
+      return;
+    }
+    case 'painted': {
+      session.hot = beat.stoneId;
+      const label = RELIC_DEFS.painter.name;
+      const change = painterResult(beat.dye);
+      if (!quick) sound.reveal('uncommon', 1);
+      if (ENGRAVED) await readScore(label, change, 1650);
+      else {
+        paint();
+        await scoreNotice(50, 81, `${label}\n${change}`, 'wild', 1650);
+        await pace(quick ? 120 : 240);
+      }
+      session.hot = null;
       return;
     }
     case 'brushed': {

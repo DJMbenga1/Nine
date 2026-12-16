@@ -31,7 +31,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Gains +3 base value whenever it scores.',
+    ability: 'Gains +4 base value whenever it scores.',
     special: true,
   },
   mercury: {
@@ -49,7 +49,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   emerald: {
     type: 'emerald',
     name: 'Emerald',
-    ability: 'Gains +12 points for each empty point next to it.',
+    ability: 'Gains +8 points, plus +10 for each empty point next to it.',
     special: true,
   },
   sapphire: {
@@ -382,7 +382,14 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-7';
+BALANCE_PRESETS['playtest-8'] = {
+  ...BALANCE_PRESETS['playtest-7'],
+  label: 'Playtest 8',
+  note: 'A gentler climb through the Greater Omen to the Ninth.',
+  targets: [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000],
+};
+
+export const DEFAULT_BALANCE = 'playtest-8';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
@@ -656,7 +663,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   reservoir: {
     id: 'reservoir',
     name: 'Reservoir',
-    effect: 'The stone on this point gains +20 points for each earlier direct mill through this point this Measure.',
+    effect: 'The stone on this point gains +10 points, plus +20 for each earlier direct mill through this point this Measure.',
     price: 5,
   },
   anchor: {
@@ -855,8 +862,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Exchange',
     shout: 'EXCHANGE',
     requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
-    base: 50,
-    perLevel: 65,
+    base: 75,
+    perLevel: 85,
     practice: 3,
   },
   bridge: {
@@ -864,8 +871,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Bridge',
     shout: 'BRIDGE',
     requirement: 'Form a mill that joins two separate standing mills, sharing a different stone with each.',
-    base: 70,
-    perLevel: 80,
+    base: 100,
+    perLevel: 110,
     practice: 2,
   },
   spectrum: {
@@ -873,8 +880,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Spectrum',
     shout: 'SPECTRUM',
     requirement: 'Have a red, a blue and a green mill standing at once.',
-    base: 150,
-    perLevel: 200,
+    base: 250,
+    perLevel: 300,
     practice: 2,
   },
   equilibrium: {
@@ -882,8 +889,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Equilibrium',
     shout: 'EQUILIBRIUM',
     requirement: 'Have three mills standing at once that share no stone.',
-    base: 75,
-    perLevel: 125,
+    base: 150,
+    perLevel: 225,
     practice: 2,
   },
   'perfect-ring': {
@@ -891,8 +898,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Perfect Ring',
     shout: 'PERFECT RING',
     requirement: 'Have mills standing on all four sides of one ring.',
-    base: 300,
-    perLevel: 350,
+    base: 500,
+    perLevel: 500,
     practice: 1,
   },
 };
@@ -939,10 +946,10 @@ export const STUDY_LEVELS: Record<'study' | 'advanced', number> = { study: 1, ad
 export const STUDY_PRICES: Record<'study' | 'advanced', number> = { study: 4, advanced: 8 };
 
 /**
- * How often the study bay holds each kind, relative to one another. A kind with nothing to offer (no
- * formation ready for a breakthrough) gives its share to the others.
+ * Standard and advanced relative weights, and the initial Breakthrough percentage within a Study bay.
+ * Without an eligible formation, only the two ordinary weights participate.
  */
-export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 10 };
+export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 20 };
 
 export interface BreakthroughDef {
   /** 1, 2 or 3. */

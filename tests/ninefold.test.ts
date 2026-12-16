@@ -138,11 +138,11 @@ describe('nine formations', () => {
       expect(SYNERGY_TAGS).toContain(id);
       expect(FORMATION_DEFS[id].requirement.length).toBeGreaterThan(10);
     }
-    expect(formationBonus('exchange', 1)).toBe(50);
-    expect(formationBonus('bridge', 1)).toBe(70);
-    expect(formationBonus('equilibrium', 1)).toBe(75);
-    // (50 + 2 × 65), doubled by the Corpus Hermeticum.
-    expect(formationBonus('exchange', 3, true)).toBe(360);
+    expect(formationBonus('exchange', 1)).toBe(75);
+    expect(formationBonus('bridge', 1)).toBe(100);
+    expect(formationBonus('equilibrium', 1)).toBe(150);
+    // (75 + 2 × 85), doubled by the Corpus Hermeticum.
+    expect(formationBonus('exchange', 3, true)).toBe(490);
   });
 });
 
@@ -156,7 +156,7 @@ describe('Exchange', () => {
     expect(result.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[4, 'exchange']]);
     expect(result.mills[0].leaves).toEqual([0]);
     expect(result.mills[0].linked).toBe(false);
-    expect(flat(result, 'Exchange')).toEqual([{ label: 'Exchange', amount: 50 }]);
+    expect(flat(result, 'Exchange')).toEqual([{ label: 'Exchange', amount: 75 }]);
     // Without the origin, the mills that stood and no longer stand are the ones it left.
     expect(score(slid, { ...move, movedFrom: undefined }).mills[0].formation).toBe('exchange');
   });
@@ -238,7 +238,7 @@ describe('Exchange', () => {
     const forgotten = score(slid, move, ['great-forgetting']);
     expect(forgotten.mills[0].formation).toBe('exchange');
     expect(flat(forgotten, 'Exchange')).toEqual([]);
-    expect(score(slid, { ...move, mastery: { exchange: 4 } }, ['false-geometry']).mills[0].flats.find((entry) => entry.label === 'Exchange')?.amount).toBe(50);
+    expect(score(slid, { ...move, mastery: { exchange: 4 } }, ['false-geometry']).mills[0].flats.find((entry) => entry.label === 'Exchange')?.amount).toBe(75);
   });
 });
 
@@ -251,7 +251,7 @@ describe('Bridge', () => {
     expect(result.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[15, 'bridge']]);
     expect(result.mills[0].joins).toEqual([3, 11]);
     expect(result.mills[0].linked).toBe(true);
-    expect(flat(result, 'Bridge')).toEqual([{ label: 'Bridge', amount: 70 }]);
+    expect(flat(result, 'Bridge')).toEqual([{ label: 'Bridge', amount: 100 }]);
   });
 
   it('can be made by a move as well as a placement', () => {
@@ -342,8 +342,8 @@ describe('Equilibrium', () => {
 
   it('is three standing mills that share no stone', () => {
     const result = score(apart, { previousCompleted: [0, 6] });
-    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 75 }]);
-    expect(result.points).toBe(30 + 75);
+    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 150 }]);
+    expect(result.points).toBe(30 + 150);
     expect(result.highlight.map((line) => line.millId).sort((a, b) => a - b)).toEqual([0, 6, 11]);
   });
 
@@ -361,7 +361,7 @@ describe('Equilibrium', () => {
     // from both; outer west, the north file and the south file are the three.
     expect(disjointTriple([0, 2, 3, 12, 14], boardOf('classic'))).toEqual([3, 12, 14]);
     const result = score([...reds([0, 1, 2, 4, 5, 6, 7, 9, 17, 13]), [21, red('p')]], { previousCompleted: [0, 2, 3, 12] });
-    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [3, 12, 14], points: 75 }]);
+    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [3, 12, 14], points: 150 }]);
   });
 
   it('asks nothing of color', () => {
@@ -408,7 +408,7 @@ describe('Equilibrium', () => {
       { previousCompleted: [0, 4] },
     );
     expect(spectrum.achievements.map((award) => award.id)).toEqual(['spectrum', 'equilibrium']);
-    expect(spectrum.points).toBe(30 + 150 + 75);
+    expect(spectrum.points).toBe(30 + 250 + 150);
     // The outer ring closes, and outer north, outer south and inner north stand apart.
     const ring = score([...reds([0, 1, 2, 3, 4, 5, 6, 16, 17, 18]), [7, red('p')]], { previousCompleted: [0, 1, 2, 8] });
     expect(ring.achievements.map((award) => award.id)).toEqual(['equilibrium', 'perfect-ring']);
@@ -421,9 +421,9 @@ describe('Equilibrium', () => {
     // The Great Forgetting: earned, and spent, for nothing.
     expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
     // The False Geometry reads level I whatever was studied.
-    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(75);
-    // 75 + 2 × 125.
-    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(325);
+    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(150);
+    // 150 + 2 × 225.
+    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(600);
     // The Broken Serpent: a line formed again scores nothing, so nothing is awarded on it.
     expect(score(apart, { previousCompleted: [0, 6], scoredLines: [11] }, ['broken-serpent']).achievements).toEqual([]);
   });
@@ -569,7 +569,7 @@ describe('the nine formations together', () => {
     expect(designed.aftermath.seen).toEqual(['exchange', 'equilibrium', 'bridge']);
     // The Corpus Hermeticum doubles Equilibrium with the other achievements.
     const rosetta = score([...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]], { previousCompleted: [0, 6], relics: ['the-rosetta-stone'] });
-    expect(rosetta.achievements[0].points).toBe(150);
+    expect(rosetta.achievements[0].points).toBe(300);
     // The Compasses stays with Simple Mills.
     const slid = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], relics: ['first-principles'],

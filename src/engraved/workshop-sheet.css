@@ -12,6 +12,22 @@
  * leaf to be read, keep the workshop as the page lays it out.
  */
 @supports (--engraved: 1) {
+  :root.edition-engraved #app .den .wares .breakthrough-ware .ware-gain i { display: none; }
+  :root.edition-engraved .breakthrough-ware .deal-rule:first-child { stroke: var(--rank-ink); stroke-width: 2; }
+  :root.edition-engraved .breakthrough-ware .deal-rule:nth-child(2) { stroke: #d2aa4d; stroke-width: .8; }
+  :root.edition-engraved .breakthrough-ware .deal-inlay { stroke: var(--print); fill: #c58f32; }
+  :root.edition-engraved .study-caption { display: none; }
+  /* Loose studies have no notebook spine. Center the sketch on the whole leaf. */
+  :root.edition-engraved .den .page-scrap:not(.sealed) {
+    padding: 5%;
+    clip-path: none;
+    border: 1px solid var(--print);
+    box-shadow: 2px 2px 0 #37231530;
+  }
+  :root.edition-engraved .den .page-scrap:not(.sealed)::before,
+  :root.edition-engraved .den .page-scrap:not(.sealed)::after { content: none; }
+  :root.edition-engraved .solar-warrant { width: 100%; height: 100%; }
+
   :root.edition-engraved .den :is(.ware-name, .detail-words, .detail-after) {
     overflow-wrap: anywhere;
   }
@@ -528,18 +544,37 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-price { top: calc(121.69 * var(--pu)); font: 500 calc(11 * var(--pu)) / 0 var(--f-bod); }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-sold { top: calc(122.4 * var(--pu)); font: 400 calc(6 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .wares .ware-gain {
-      position: absolute;
-      left: calc(5 * var(--pu));
-      top: calc(5 * var(--pu));
-      margin: 0;
-      padding: 0 calc(1.4 * var(--pu));
-      border: calc(0.35 * var(--pu)) solid var(--print);
-      background: var(--leaf);
-      font: 500 calc(4.4 * var(--pu)) / calc(6.6 * var(--pu)) var(--f-bod);
-      color: var(--print);
+    /* Reserve the upper part of each study for two lines of type, sized with the plate. */
+    :root.edition-engraved .den[data-theme="lab"] .wares .mastery-ware:not(.breakthrough-ware) .ware-mount .object {
+      top: calc(9 * var(--pu));
+      height: calc(58 * var(--pu));
     }
-    :root.edition-engraved .den[data-theme="lab"] .wares .ware-gain i { margin-left: calc(1 * var(--pu)); font: italic 400 calc(3.6 * var(--pu)) var(--f-fell); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .page-scrap {
+      padding: calc(23 * var(--pu)) calc(2 * var(--pu)) calc(3 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .study-caption {
+      position: absolute;
+      inset: calc(2.5 * var(--pu)) calc(1 * var(--pu)) auto;
+      display: grid;
+      white-space: nowrap;
+      justify-items: center;
+      gap: var(--pu);
+      pointer-events: none;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .study-caption b {
+      font: 500 calc(5.8 * var(--pu)) / 1.2 var(--f-bod);
+      color: var(--rubric);
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .study-caption i {
+      font: italic 400 calc(4.4 * var(--pu)) / 1.2 var(--f-fell);
+      letter-spacing: 0;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .wares .study-caption::after {
+      content: "";
+      width: 68%;
+      margin-top: var(--pu);
+      border-top: 1px solid var(--print);
+    }
 
 
     /* Extra offers and relic choices sit on the shelf above his note.
@@ -695,6 +730,13 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-quick kbd { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
     :root.edition-engraved .den[data-theme="lab"] .ware-detail.empty .detail-after { position: absolute; left: calc(7.2 * var(--pu)); top: calc(26 * var(--pu)); width: auto; font: italic 400 calc(7 * var(--pu)) / 0 var(--f-fell); }
+
+    /* The study leaf and the eclipsed sun carry their own figures. */
+    :root.edition-engraved .den[data-theme="lab"] .wares .mastery-ware .ware-gain { display: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .breakthrough-ware .ware-kind {
+      color: var(--rank-ink);
+      letter-spacing: calc(.18 * var(--pu));
+    }
 
     /* ───────────── the foot: the purse, restocking, and on ───────────── */
 

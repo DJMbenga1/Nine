@@ -7,11 +7,26 @@ import { relicObject } from '../src/art/relics';
 import { stoneSvg } from '../src/art/stones';
 import { RELIC_DEFS } from '../src/game/relics';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from '../src/game/intrinsic';
-import { RELIC_IDS } from '../src/game/defs';
+import { breakthroughArt } from '../src/art/engraved/breakthrough';
+import { BREAKTHROUGHS, FORMATION_IDS, RELIC_IDS } from '../src/game/defs';
 
 vi.mock('../src/edition', () => ({ ENGRAVED: true }));
 
 describe('the engraved Workshop', () => {
+  it('shows the replacement factor, tier stars and formation on each Breakthrough', () => {
+    for (const tier of BREAKTHROUGHS) {
+      const diagrams = new Set<string>();
+      for (const id of FORMATION_IDS) {
+        const svg = breakthroughArt(id, tier, 17);
+        expect(svg).toContain(`>×${tier.factor}</text>`);
+        expect(svg.match(/class="proof-star"/g)).toHaveLength(tier.tier);
+        expect(svg).not.toMatch(/undefined|NaN/);
+        diagrams.add(svg.split('class="sun-diagram">')[1]);
+      }
+      expect(diagrams.size).toBe(FORMATION_IDS.length);
+    }
+  });
+
   it('uses the string arrangement with the original room loop length', () => {
     expect(TRACKS.workshop?.layers[0].src).toBe('music/workshop-engraved.mp3');
     expect(TRACKS.workshop?.loopEnd).toBe(180);

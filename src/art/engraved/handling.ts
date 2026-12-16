@@ -4,6 +4,7 @@ import type { Color, StudyKind, Rarity } from '../../game/types';
 export type WareVoice = 'silver' | 'brass' | 'crystal' | 'wood' | 'bone' | 'stone' | 'paper' | 'lamp' | 'crowns';
 
 export function wareVoice(card: HTMLElement): WareVoice {
+  if (card.dataset.motionVariant === 'breakthrough') return 'brass';
   const stone = card.querySelector<SVGElement>('.stone-art')?.dataset.innate;
   if (stone) {
     if (stone === 'gold' || stone === 'crown') return 'brass';
@@ -54,7 +55,7 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
   const id = key.slice(key.indexOf(':') + 1);
   const coin = ['merchants-coin', 'the-ashen-coin', 'the-dividend', 'ferryman'].includes(id);
   const pivot = coin ? '50% 76%' : key.startsWith('service:') ? '17% 53%'
-    : key.startsWith('mastery:') ? '10% 50%' : '50% 50%';
+    : key.startsWith('mastery:') && card.dataset.motionVariant !== 'breakthrough' ? '10% 50%' : '50% 50%';
   const hand = .95 + Math.random() * .1;
   const ease = (i: number) => i === 0 ? 'cubic-bezier(.15,.6,.3,1)' : 'ease-in-out';
   const poses = (angles: number[], origin = pivot) =>
@@ -91,7 +92,8 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
       return { ...frame, translate: `${x * amount * 100 / 64}% ${Math.max(0, -y * .24)}%`, filter: 'none' };
     }), duration);
     if (key.startsWith('mastery:')) {
-      play('.sketch', [{ clipPath: 'inset(0 90% 0 0)' }, { clipPath: 'inset(0)' }], duration * .66);
+      play('.proof-rays', [{ opacity: .15 }, { opacity: 1 }], duration * .62);
+      play('.sketch, .sun-diagram', [{ clipPath: 'inset(0 90% 0 0)' }, { clipPath: 'inset(0)' }], duration * .66);
       play('.seal', [{ scale: '1.25', opacity: 0 }, { scale: '.9', opacity: 1 }, { scale: '1' }], 260, duration * .57);
     }
     if (key.startsWith('stone:') || key.startsWith('engraving:')) {

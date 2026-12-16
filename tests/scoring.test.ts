@@ -178,9 +178,9 @@ describe('scoring', () => {
       [9, stone({ id: 'e', type: 'emerald' })],
       [10, stone({ id: 'b' })],
     ]);
-    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 2 × 12.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(34);
-    expect(scored.points).toBe(54);
+    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 8 + 2 × 10.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(38);
+    expect(scored.points).toBe(58);
   });
 
   it('pays sapphire only the first time a line scores', () => {
@@ -414,7 +414,7 @@ describe('scoring', () => {
     ]);
     // Both lines read the base 14: 14 + 10 + 10 + Double 50. Growth then adds 3 for each line.
     expect(scored.mills.every((mill) => mill.total === 84)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 8 }]);
   });
 
   it('gives simultaneous mills the same architect bonus and withholds empty throne past five stones', () => {
@@ -483,7 +483,7 @@ describe('scoring', () => {
     const third = placeStone(second.state, thirdIndex, 2);
     expect(thirdPreview?.points).toBe(third.score?.points);
     expect(third.state.score).toBe(30);
-    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(13);
+    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(14);
 
     const away = previewMove(third.state, 2, 3);
     const moved = moveStone(third.state, 2, 3);
@@ -493,11 +493,11 @@ describe('scoring', () => {
 
     const backPreview = previewMove(moved.state, 3, 2);
     const back = moveStone(moved.state, 3, 2);
-    // 13 + 10 + 10 + Restoration 15 = 48, then Ouroboros ×2.
-    expect(backPreview?.points).toBe(96);
-    expect(back.score?.points).toBe(96);
-    expect(back.state.score).toBe(126);
-    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(16);
+    // 14 + 10 + 10 + Restoration 15 = 49, then Ouroboros ×2.
+    expect(backPreview?.points).toBe(98);
+    expect(back.score?.points).toBe(98);
+    expect(back.state.score).toBe(128);
+    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(18);
     expect(back.score?.mills[0]?.reformed).toBe(true);
   });
 

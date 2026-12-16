@@ -24,19 +24,19 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'astrolabe',
     name: 'The Astrolabe',
     blurb: 'Discovery begets discovery.',
-    ability: 'Each direct mill on a line that has not scored this Measure gains the Astrolabe\'s bonus, and then the bonus grows by 10. A direct mill on a line that has already scored resets the bonus to 0.',
+    ability: 'Each direct mill on a line that has not scored this Measure gains the Astrolabe\'s bonus, and then the bonus grows by 15. A direct mill on a line that has already scored resets the bonus to 0.',
   },
   carillon: {
     id: 'carillon',
     name: 'The Carillon',
     blurb: 'Every third note awakens the whole.',
-    ability: 'Every third scoring action also gains, for each standing mill, half the total base value of its three stones, rounded down.',
+    ability: 'Every third scoring action also gains, for each standing mill, 65% of the total base value of its three stones, rounded down.',
   },
   balance: {
     id: 'balance',
     name: 'The Balance',
     blurb: 'Harmony is its own reward.',
-    ability: 'When the board has equal numbers of red, blue and green stones, each direct mill gains +10 points for every stone of one color: +30 with three of each.',
+    ability: 'When the board has equal numbers of red, blue and green stones, each direct mill gains +15 points for every stone of one color: +45 with three of each.',
   },
   automaton: {
     id: 'automaton',
@@ -94,7 +94,7 @@ export function balanceCounts(board: readonly (Stone | null)[]): { red: number; 
 
 export function balanceAmount(board: readonly (Stone | null)[]): number {
   const counts = balanceCounts(board);
-  if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 10;
+  if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 15;
   return 0;
 }
 

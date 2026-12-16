@@ -31,6 +31,7 @@
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
+import { boardOf } from './board';
 import { breakthroughReady } from './mastery';
 import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
@@ -86,10 +87,11 @@ export const WORKSHOP_CONFIG = {
   repeat: 0.25,
 };
 
-export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = []): number {
+export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId']): number {
   if (!shop?.visit?.restocks && relics.includes('shopkeepers-favor')) return 0;
   const done = shop?.visit?.restocks ?? 0;
-  return WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * done;
+  const discount = board === 'fractured' && done === 0 ? 1 : 0;
+  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * done - discount);
 }
 
 export function freshVisit(): ShopVisit {
@@ -145,6 +147,12 @@ function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId
   return stones.length > 0;
 }
 
+function fitsBoard(state: GameState, id: RelicId): boolean {
+  if (id !== 'crossroads') return true;
+  const geometry = boardOf(state.boardId);
+  return geometry.mills.some(line => line.some(point => geometry.neighbors[point].length === 4));
+}
+
 /** The pool for one kind, before rarity: everything that could legally be bought and used now. */
 function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set<string>, bonus: readonly RelicId[]): Candidate[] {
   const stones = collection(state);
@@ -154,7 +162,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   }
   if (kind === 'relic') {
     return RELIC_IDS
-      .filter((id) => !state.relics.includes(id) && !bonus.includes(id) && free(id))
+      .filter((id) => fitsBoard(state, id) && !state.relics.includes(id) && !bonus.includes(id) && free(id))
       .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
@@ -180,16 +188,19 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
     { id, weight: 1, tags: STUDY_TAGS[id], study: 'study' },
     { id, weight: 1, tags: STUDY_TAGS[id], study: 'advanced' },
     // A breakthrough only for a formation ready for its next one: never one it could not buy.
-    ...(breakthroughReady(state, id) ? [{ id, weight: 1, tags: STUDY_TAGS[id], study: 'breakthrough' as const }] : []),
+    ...(breakthroughReady(state, id) ? [{ id, weight: 1 + Math.min(8, state.formationCounts[id] ?? 0) / 4, tags: STUDY_TAGS[id], study: 'breakthrough' as const }] : []),
   ]);
 }
 
 /** The study kind first, by its share, among the kinds the pool holds; then the formation. */
-function rollStudy(rng: Rng, rows: readonly Candidate[]): { rng: Rng; kind: StudyKind } {
+function rollStudy(rng: Rng, rows: readonly Candidate[], misses = 0): { rng: Rng; kind: StudyKind } {
   const present = new Set(rows.map((row) => row.study ?? 'study'));
+  // The Study bay appears on 40% of normal shelves. Keep the ordinary/advanced ratio.
+  const share = STUDY_WEIGHTS.breakthrough + 10 * Math.min(3, misses);
+  const ordinary = STUDY_WEIGHTS.study + STUDY_WEIGHTS.advanced;
   const kinds = (Object.keys(STUDY_WEIGHTS) as StudyKind[])
     .filter((kind) => present.has(kind))
-    .map((kind) => ({ kind, weight: STUDY_WEIGHTS[kind] }));
+    .map((kind) => ({ kind, weight: kind === 'breakthrough' ? share * ordinary : STUDY_WEIGHTS[kind] * (100 - share) }));
   const drawn = pick(rng, kinds);
   return { rng: drawn.rng, kind: drawn.item.kind };
 }
@@ -289,7 +300,7 @@ function drawWare(
     rarity = tier;
     candidates = TYPE_WEIGHTS[tier].map((row) => ({ id: row.id, weight: row.weight, tags: STOCK_TAGS[row.id], rarity: tier }));
   } else if (kind === 'mastery') {
-    const rolled = rollStudy(cursor, rows);
+    const rolled = rollStudy(cursor, rows, state.breakthroughMisses);
     cursor = rolled.rng;
     candidates = rows.filter((row) => (row.study ?? 'study') === rolled.kind);
   }
@@ -427,6 +438,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     else offer = lists.mastery.push({ id: drawn.id as FormationId, sold: false, type: drawn.study ?? 'study' }) - 1;
     bays.push({ kind, offer, how: drawn.how, ...(standIn ? { standIn: true } : {}) });
   }
+  if (!previous && FORMATION_IDS.some(id => breakthroughReady(state, id))) visit.missedBreakthrough = true;
+  if (lists.mastery.some(offer => offer.type === 'breakthrough')) delete visit.missedBreakthrough;
   return { rng: cursor, shop: { ...lists, bays, bonus, visit } };
 }
 
@@ -437,7 +450,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
   const bonus: ShopRelicOffer[] = [];
-  let eligible = RELIC_IDS.filter((id) => !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
+  let eligible = RELIC_IDS.filter((id) => fitsBoard(state, id) && !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
@@ -535,7 +548,7 @@ export function inventoryReport(state: GameState): InventoryReport {
     })),
     bonus: (shop?.bonus ?? []).map((offer) => ({ ...offer })),
     visit,
-    nextRestock: restockCost(shop, state.relics),
+    nextRestock: restockCost(shop, state.relics, state.boardId),
     pools,
     rejected,
   };

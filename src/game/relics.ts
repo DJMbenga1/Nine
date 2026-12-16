@@ -466,7 +466,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'apprentice',
     name: 'The Apprentice',
     rarity: 'common',
-    effect: 'Each Simple Mill adds +2 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Simple Mill adds +4 points to every later direct mill, for the rest of the Attempt.',
   },
   'historian': {
     id: 'historian',
@@ -628,7 +628,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crossroads',
     name: 'Crossroads',
     rarity: 'common',
-    effect: 'Each direct mill gains +15 points for each of its points where four grooves meet.',
+    effect: 'Each direct mill gains +35 points for its first four-way junction and +10 for each additional one.',
   },
   'outer-watch': {
     id: 'outer-watch',
@@ -706,7 +706,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chalk',
     name: 'Chalk',
     rarity: 'common',
-    effect: 'Each direct mill gains +8 points for each of its points that has no engraving.',
+    effect: 'Each direct mill gains +12 points for each of its points that has no engraving.',
   },
   'mortar': {
     id: 'mortar',
@@ -718,7 +718,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'low-tide',
     name: 'Low Tide',
     rarity: 'common',
-    effect: 'Each direct mill gains +35 points while exactly one other mill is standing.',
+    effect: 'Each direct mill gains +65 points while exactly one other mill is standing.',
   },
   'penny-pincher': {
     id: 'penny-pincher',
@@ -784,7 +784,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'painter',
     name: 'The Painter',
     rarity: 'uncommon',
-    effect: 'Your first discard each Measure: if the discarded stone is red, blue or green, its replacement is dyed that color, unless the replacement is prismatic.',
+    effect: 'On your first discard each Measure, the stone you draw permanently takes the discarded stone’s color. If either stone is prismatic, the chance is spent without dyeing it.',
   },
   'borrowed-time': {
     id: 'borrowed-time',
@@ -850,7 +850,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sundial',
     name: 'Sundial',
     rarity: 'uncommon',
-    effect: 'In your first scoring action each Measure, each direct mill gains +12 points for each engraved point on the board.',
+    effect: 'In your first scoring action each Measure, each direct mill gains +20 points for each engraved point on the board.',
   },
   'needle': {
     id: 'needle',

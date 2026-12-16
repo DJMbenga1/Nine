@@ -157,11 +157,11 @@ describe('formation values', () => {
       linked: [4, 30, 45],
       restoration: [4, 15, 40],
       double: [3, 50, 50],
-      exchange: [3, 50, 65],
-      bridge: [2, 70, 80],
-      spectrum: [2, 150, 200],
-      equilibrium: [2, 75, 125],
-      'perfect-ring': [1, 300, 350],
+      exchange: [3, 75, 85],
+      bridge: [2, 100, 110],
+      spectrum: [2, 250, 300],
+      equilibrium: [2, 150, 225],
+      'perfect-ring': [1, 500, 500],
     });
   });
 
@@ -171,7 +171,7 @@ describe('formation values', () => {
     expect(formationBonus('restoration', 9)).toBe(335);
     expect(formationBonus('linked', 2)).toBe(75);
     expect(formationBonus('linked', 3)).toBe(120);
-    expect(formationBonus('perfect-ring', 40)).toBe(300 + 39 * 350);
+    expect(formationBonus('perfect-ring', 40)).toBe(500 + 39 * 500);
     expect(formationBonus('simple', 1000)).toBe(999 * 30);
   });
 
@@ -192,7 +192,7 @@ describe('formation values', () => {
     expect(nextBreakthrough(3)).toBeNull();
     expect(STUDY_PRICES).toEqual({ study: 4, advanced: 8 });
     expect(STUDY_LEVELS).toEqual({ study: 1, advanced: 3 });
-    expect(STUDY_WEIGHTS).toEqual({ study: 65, advanced: 25, breakthrough: 10 });
+    expect(STUDY_WEIGHTS).toEqual({ study: 65, advanced: 25, breakthrough: 20 });
   });
 });
 
@@ -490,12 +490,12 @@ describe('breakthroughs', () => {
   it('multiplies a board-wide award, never the lines beneath it', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, breakthroughs: { 'perfect-ring': 3 } });
     const ring = scored.achievements.find((award) => award.id === 'perfect-ring')!;
-    expect(ring).toMatchObject({ points: 1200, base: 300, breakthrough: 4 });
+    expect(ring).toMatchObject({ points: 2000, base: 500, breakthrough: 4 });
     expect(scored.mills[0].total).toBe(60);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
-    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 300, base: 150, breakthrough: 2 });
+    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 500, base: 250, breakthrough: 2 });
     const equilibrium = scoreOf(FIXTURES.equilibrium.layout, { ...FIXTURES.equilibrium.patch, breakthroughs: { equilibrium: 2 } });
-    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 225, base: 75, breakthrough: 3 });
+    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 450, base: 150, breakthrough: 3 });
   });
 
   it('multiplies a Crown of Rings award after the crown, once', () => {
@@ -505,8 +505,8 @@ describe('breakthroughs', () => {
       rings: [1],
       breakthroughs: { 'perfect-ring': 1 },
     });
-    // The third ring closed: 300 × 3, then the breakthrough's ×2.
-    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 1800, base: 900, breakthrough: 2 });
+    // The third ring closed: 500 × 3, then the breakthrough's ×2.
+    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 3000, base: 1500, breakthrough: 2 });
   });
 
   it('lets resonance carry the larger direct score without applying the breakthrough again', () => {
@@ -626,7 +626,7 @@ describe('the study bay', () => {
     expect(leaveShop(bought.state).mastery.simple).toBe(2);
   });
 
-  it('draws the three kinds at about 65 / 25 / 10, and only legal breakthroughs', () => {
+  it('draws the three kinds at about 58 / 22 / 20, and only legal breakthroughs', () => {
     const ready = workshop([], { mastery: { ...createRun(1).mastery, restoration: 3 } });
     const tally = (state: GameState) => {
       const count: Record<StudyKind, number> = { study: 0, advanced: 0, breakthrough: 0 };
@@ -642,9 +642,9 @@ describe('the study bay', () => {
     };
     const shares = tally(ready);
     expect(shares.total).toBeGreaterThan(500);
-    expect(shares.study).toBeCloseTo(0.65, 1);
-    expect(shares.advanced).toBeCloseTo(0.25, 1);
-    expect(shares.breakthrough).toBeCloseTo(0.1, 1);
+    expect(shares.study).toBeCloseTo(0.8 * 65 / 90, 1);
+    expect(shares.advanced).toBeCloseTo(0.8 * 25 / 90, 1);
+    expect(shares.breakthrough).toBeCloseTo(0.2, 1);
     // With nothing ready the breakthrough's share goes to the studies, in their own proportion.
     const none = tally(workshop([]));
     expect(none.breakthrough).toBe(0);

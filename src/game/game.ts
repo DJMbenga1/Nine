@@ -62,6 +62,7 @@ import type {
   ChallengeState,
   Color,
   DiscardOutcome,
+  DiscardRecord,
   GameState,
   InversionPreview,
   KeyTarget,
@@ -134,7 +135,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     targetExact: targetExactForRound(1),
     openingActions: 0,
     actions: allowance(instrumentId, [], 1),
-    money: BALANCE.startingMoney,
+    money: BALANCE.startingMoney + (boardId === 'ascetic' ? 2 : 0),
     millUpgrade: 0,
     boardId,
     instrumentId,
@@ -836,7 +837,8 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
 
   // 4. The stone joins the pile and the history; temporary wildness on it ends.
   const discard = [...state.discard, discarded];
-  const history = [...(memory.discards ?? []), { id: discarded.id, color: discarded.color }];
+  const record: DiscardRecord = { id: discarded.id, color: discarded.color };
+  const history = [...(memory.discards ?? []), record];
   memory.discards = history;
   memory.lastSlide = undefined;
   memory.actionNumber = (memory.actionNumber ?? 0) + 1;
@@ -858,6 +860,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     triggered.push('scrap-metal');
   }
   if (relics.includes('painter') && history.length === 1 && discarded.color !== 'prismatic' && replacement.color !== 'prismatic') {
+    record.dye = { from: replacement.color, to: discarded.color };
     replacement = { ...replacement, color: discarded.color };
     // A dye is for good: a stone The Great Work turned this Measure no longer goes back to its own color.
     if (memory.transmuted) memory.transmuted = memory.transmuted.filter((entry) => entry.id !== replacement.id);
@@ -934,6 +937,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
     color: discarded.color,
     slot: handIndex,
     replacementId: replacement.id,
+    ...(record.dye ? { dye: record.dye } : {}),
     cost,
     refund,
     money,
@@ -1258,7 +1262,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
  */
 export function restockShop(state: GameState): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  const cost = restockCost(state.shop, state.relics);
+  const cost = restockCost(state.shop, state.relics, state.boardId);
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
   const rolled = rollBays(paid, paid.rng, state.shop);
@@ -1277,6 +1281,7 @@ export function leaveShop(state: GameState): GameState {
   return beginRound({
     ...state,
     round,
+    breakthroughMisses: state.shop?.visit?.missedBreakthrough ? Math.min(3, (state.breakthroughMisses ?? 0) + 1) : 0,
     endless: state.endless || round > 9,
   });
 }
@@ -2485,7 +2490,7 @@ function commit(
   if (relics.includes('rainbow') && score.achievements.some(a => a.id === 'spectrum')) {
     next = bringNature(next, 'the-colorless-crown');
   }
-  if (relics.includes('apprentice')) next = grow(next, 'apprentice', 2 * score.mills.filter(m => m.formation === 'simple').length);
+  if (relics.includes('apprentice')) next = grow(next, 'apprentice', 4 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
     next = grow(next, 'historian', fresh.size * 5);

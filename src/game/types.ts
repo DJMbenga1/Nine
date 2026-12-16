@@ -677,6 +677,7 @@ export interface LivingBoard {
 
 /** One discard, as the Measure remembers it. */
 export interface DiscardRecord {
+  dye?: { from: OrdinaryColor; to: OrdinaryColor };
   id: string;
   /** The stone's own color when it was discarded. */
   color: Color;
@@ -771,6 +772,8 @@ export interface ShopBay {
 
 /** What a Workshop visit has already allowed. A restock replaces wares, never these. */
 export interface ShopVisit {
+  /** Set on arrival, cleared by any Breakthrough offer, including on a restock. */
+  missedBreakthrough?: boolean;
   /** Restocks paid for this visit. The next costs more. */
   restocks: number;
   /** A study was bought this visit. One study a visit, whatever the case holds after a restock. */
@@ -943,6 +946,8 @@ export interface GameState {
    * taught. Missing on older states: nothing to give back.
    */
   measureStart?: { progress: FormationProgress };
+  /** Consecutive eligible visits with no Breakthrough shown, capped at three. */
+  breakthroughMisses?: number;
   /** Times each formation has been completed this run. */
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */
@@ -1354,6 +1359,7 @@ export interface RelicGain {
  * identity is here for the result and for tests; the discard forecast never shows it.
  */
 export interface DiscardOutcome {
+  dye?: DiscardRecord['dye'];
   stoneId: string;
   /** The discarded stone's own color. */
   color: Color;

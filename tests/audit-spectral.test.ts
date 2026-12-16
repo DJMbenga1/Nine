@@ -137,8 +137,8 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     const state = grantEngraving(lay({ board: even, hand: ['red'], instrument: 'balance' }), 1, 'looking-glass');
     expect(reflectionsOn(state, state.board).map((entry) => entry.pos)).toEqual([1]);
     const mill = only(place(state, 2));
-    expect(flat(mill, 'Balance')).toBe(30);
-    expect(mill.total).toBe(60);
+    expect(flat(mill, 'Balance')).toBe(45);
+    expect(mill.total).toBe(75);
   });
 
   it('pays an even board with a ghost standing on it, and the device reads what the scorer pays', () => {
@@ -150,10 +150,10 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     });
     const moved = slide(onBoard(state, 1, { intrinsic: 'phantom', rarity: 'legendary' }), 1, 2);
     expect(moved.state.board[1]?.spectral).toBe(true);
-    expect(flat(only(moved), 'Balance')).toBe(30);
-    expect(balanceAmount(moved.state.board)).toBe(30);
+    expect(flat(only(moved), 'Balance')).toBe(45);
+    expect(balanceAmount(moved.state.board)).toBe(45);
     const model = { instrumentId: 'balance', instrument: moved.state.instrument, board: moved.state.board, challenge: { measure: null } };
-    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, level: +30');
+    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, level: +45');
   });
 });
 
@@ -193,16 +193,16 @@ describe('an Emerald counts a reflecting glass point as open (K197)', () => {
 
   it('keeps Open sides beside a Looking Glass that shows a reflection', () => {
     const plain = only(place(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
-    expect(notesAt(plain, 0)).toContain('Open sides +12');
+    expect(notesAt(plain, 0)).toContain('Open sides +18');
     const glass = only(place(grantEngraving(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
-    expect(notesAt(glass, 0)).toContain('Open sides +12');
+    expect(notesAt(glass, 0)).toContain('Open sides +18');
     expect(glass.total).toBe(plain.total);
   });
 
   it('still reads a ghost\'s point or a stone\'s point as taken', () => {
     const ghost = haunt(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
-    expect(notesAt(only(place(ghost, 0)), 0).join('|')).not.toContain('Open sides');
-    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).not.toContain('Open sides');
+    expect(notesAt(only(place(ghost, 0)), 0).join('|')).toContain('Open sides +8');
+    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).toContain('Open sides +8');
   });
 });
 

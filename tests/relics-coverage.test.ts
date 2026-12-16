@@ -100,19 +100,19 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: 'red' }, [{ color: 'red', intrinsic: 'ember' }]), 0, 1), 'bookends')).toBe(0);
   });
 
-  it('Crossroads: +15 for each point of the mill where four grooves meet', () => {
+  it('Crossroads: +35 for the first four-way junction, +10 per additional junction', () => {
     // Point 9 meets four grooves; 8 and 10 meet two.
     const one = lay(run(['crossroads']), { 8: 'red', 10: 'red' }, ['red']);
     const score = placeStone(one, 0, 9).score;
-    expect(flat(score, 'crossroads')).toBe(15);
-    expect(score?.points).toBe(placeStone(bare(one), 0, 9).score!.points + 15);
+    expect(flat(score, 'crossroads')).toBe(35);
+    expect(score?.points).toBe(placeStone(bare(one), 0, 9).score!.points + 35);
     // No point of the outer side meets four.
     expect(flat(previewPlace(lay(run(['crossroads']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'crossroads')).toBe(0);
     // On the Weaver's board a middle-ring side meets four at all three points.
     const weaver = boardOf('weaver');
     const line = weaver.mills.find((mill) => mill.every((pos) => weaver.neighbors[pos].length === 4))!;
     const three = lay(run(['crossroads'], 'weaver'), { [line[0]]: 'red', [line[2]]: 'red' }, ['red']);
-    expect(flat(previewPlace(three, 0, line[1]), 'crossroads')).toBe(45);
+    expect(flat(previewPlace(three, 0, line[1]), 'crossroads')).toBe(55);
   });
 
   it('The Spindle: +80 for a mill that crosses all three rings', () => {
@@ -210,12 +210,12 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace(lay(run(['mortar']), { 1: 'red', 17: 'red', 8: 'blue', 10: 'green', 16: 'blue' }, ['red']), 0, 9), 'mortar')).toBe(40);
   });
 
-  it('Low Tide: +35 while exactly one other mill is standing', () => {
+  it('Low Tide: +65 while exactly one other mill is standing', () => {
     const one = lay(run(['low-tide']), { 0: 'red', 2: 'red', 8: 'blue', 9: 'blue', 10: 'blue' }, ['red']);
     expect(one.completedMills).toEqual([4]);
     const score = placeStone(one, 0, 1).score;
-    expect(flat(score, 'low-tide')).toBe(35);
-    expect(score?.points).toBe(placeStone(bare(one), 0, 1).score!.points + 35);
+    expect(flat(score, 'low-tide')).toBe(65);
+    expect(score?.points).toBe(placeStone(bare(one), 0, 1).score!.points + 65);
     // None standing, or two.
     expect(flat(previewPlace(lay(run(['low-tide']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'low-tide')).toBe(0);
     const two = lay(run(['low-tide']), { 0: 'red', 2: 'red', 8: 'blue', 9: 'blue', 10: 'blue', 16: 'green', 17: 'green', 18: 'green' }, ['red']);
@@ -224,7 +224,7 @@ describe('flat bonuses on a direct mill', () => {
     // Two mills formed together with none before: each is the other's one other mill.
     const pair = previewPlace(lay(run(['low-tide']), { 0: 'red', 2: 'red', 9: 'red', 17: 'red' }, ['red']), 0, 1);
     expect(pair?.mills).toHaveLength(2);
-    expect([flat(pair, 'low-tide', 0), flat(pair, 'low-tide', 1)]).toEqual([35, 35]);
+    expect([flat(pair, 'low-tide', 0), flat(pair, 'low-tide', 1)]).toEqual([65, 65]);
   });
 
   it('The Beggar\'s Bowl: +55 while the purse holds $3 or less', () => {
@@ -236,13 +236,13 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace({ ...state, money: 4 }, 0, 1), 'penny-pincher')).toBe(0);
   });
 
-  it('Sundial: +12 for each engraved point on the board, in the first scoring action of each Measure only', () => {
+  it('Sundial: +20 for each engraved point on the board, in the first scoring action of each Measure only', () => {
     // Two engraved points away from the mill; two marks on one point count it once.
     let state = lay(run(['sundial']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue' }, ['red', 'blue']);
     state = grantEngraving(grantEngraving(grantEngraving(state, 20, 'empowered'), 22, 'empowered'), 22, 'gilded');
     const first = placeStone(state, 0, 1);
-    expect(flat(first.score, 'sundial')).toBe(24);
-    expect(first.score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 24);
+    expect(flat(first.score, 'sundial')).toBe(40);
+    expect(first.score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 40);
     // The second scoring action of the Measure gains nothing.
     const later = first.state;
     const second = previewPlace(later, held(later, state.hand[1].id), 5);
@@ -251,7 +251,7 @@ describe('flat bonuses on a direct mill', () => {
     // Each Measure: the first scoring action of the next Measure gains it again.
     const measure2 = lay(leaveShop(workshop(later)), { 0: 'red', 2: 'red' }, ['red']);
     expect(measure2.round).toBe(2);
-    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(24);
+    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(40);
     // No engraving, no bonus.
     expect(flat(previewPlace(lay(run(['sundial']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'sundial')).toBe(0);
   });

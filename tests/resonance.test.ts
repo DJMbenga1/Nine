@@ -221,10 +221,10 @@ describe('resonance', () => {
       ],
       { previousCompleted: [12, 6] },
     );
-    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 150 }]);
+    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 250 }]);
     expect(scored.mills[0]?.total).toBe(60);
     expect(scored.resonance.map((award) => award.points)).toEqual([30]);
-    expect(scored.points).toBe(240);
+    expect(scored.points).toBe(340);
     expect(scored.money).toEqual([]);
     expect(scored.rubyGains).toEqual([]);
   });

@@ -1076,7 +1076,7 @@ function astrolabeBonuses(
       bonus.set(millId, 0);
     } else {
       bonus.set(millId, discovery);
-      discovery += 10;
+      discovery += 15;
     }
   }
   return { bonus, discovery };
@@ -1099,7 +1099,7 @@ function instrumentPulse(
       pulse.label = 'Carillon';
       for (const millId of formed) {
         const line = geometry.mills[millId];
-        pulse.bonus += Math.floor(lineBase(query, line) / 2);
+        pulse.bonus += Math.floor(lineBase(query, line) * 65 / 100);
         pulse.mills.push(millId);
       }
       if (sup(query).instrument === 'dimmed') pulse.bonus = Math.floor(pulse.bonus / 2);
@@ -1740,7 +1740,8 @@ function contribute(
   if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'));
   if (has('emerald')) {
     const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;
-    if (vacant > 0) add(12 * vacant, named('emerald', `Open sides +${12 * vacant}`));
+    const bonus = 8 + 10 * vacant;
+    add(bonus, named('emerald', `Open sides +${bonus}`));
   }
   if (has('sapphire') && !context.reformed) add(25, named('sapphire', 'New line +25'));
   // A ghost or a reflection has no nature: it is no plain Stone.
@@ -1811,10 +1812,9 @@ function contribute(
     }
     if (marks.includes('reservoir')) {
       const prior = query.reservoir?.[position] ?? 0;
-      if (prior > 0) {
-        add(20 * prior, `Reservoir +${20 * prior}`);
-        hits.push({ position, id: 'reservoir' });
-      }
+      const bonus = 10 + 20 * prior;
+      add(bonus, `Reservoir +${bonus}`);
+      hits.push({ position, id: 'reservoir' });
     }
     if (marks.includes('chromatic-seal') && isOrdinaryColor(context.color)) {
       const prior = query.seal?.[position] ?? null;
@@ -1891,7 +1891,7 @@ function contribute(
     },
     money: purse,
     relics: triggered,
-    growth: cut(query, stone, 'ruby') ? 3 : 0,
+    growth: cut(query, stone, 'ruby') ? 4 : 0,
     // A Pearl grows most in a Restoration. The Rubedo triples an innate Pearl's growth; a Mirror copying one grows as it always does.
     innate: context.ability === 'ruby'
       ? (context.formation === 'restoration' ? 15 : 5) * (hasRelic(query.relics, 'redoubled') && intrinsicOf(stone) === 'ruby' ? 3 : 1)
@@ -2043,7 +2043,11 @@ function flatBonuses(
       case 'bookends':
         if (stones.length === 3 && intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
         break;
-      case 'crossroads': amount = 15 * line.filter(pos => geometry.neighbors[pos].length === 4).length; break;
+      case 'crossroads': {
+        const junctions = line.filter(pos => geometry.neighbors[pos].length === 4).length;
+        if (junctions) amount = 35 + 10 * (junctions - 1);
+        break;
+      }
       case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 50; break;
       case 'spindle': {
         const rings = new Set(line.map(pos => geometry.points[pos].ring));
@@ -2058,9 +2062,9 @@ function flatBonuses(
       case 'scarlet-seal': if (color === 'red') amount = 20 * hand.filter(stone => stone.color === 'blue').length; break;
       case 'indigo-seal': if (color === 'blue') amount = 20 * hand.filter(stone => stone.color === 'green').length; break;
       case 'jade-seal': if (color === 'green') amount = 20 * hand.filter(stone => stone.color === 'red').length; break;
-      case 'chalk': amount = 8 * line.filter(pos => !marksAt(query, pos).length).length; break;
+      case 'chalk': amount = 12 * line.filter(pos => !marksAt(query, pos).length).length; break;
       case 'mortar': amount = 10 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
-      case 'low-tide': if (formed.length === 2) amount = 35; break;
+      case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       // It grows with mastery, so The Great Forgetting silences it.
       case 'yardstick': if (sup(query).formations !== 'forgotten') amount = 10 * Math.min(...DIRECT_FORMATIONS.map(id => masteryLevel(query, id))); break;
@@ -2073,7 +2077,7 @@ function flatBonuses(
       case 'sundial': {
         if (query.firstMillScored) break;
         const closed = query.challenge?.closed ?? [];
-        amount = 12 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
+        amount = 20 * (query.engravings ?? []).filter((_, pos) => activeMarksAt(query, pos).length > 0 && !closed.includes(pos)).length;
         break;
       }
       case 'needle': if (query.lastSlide != null && line.includes(query.lastSlide)) amount = 75; break;

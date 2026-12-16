@@ -24,11 +24,11 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Linked Mill | 4 | +30 | +45 | per line |
 | Restoration | 4 | +15 | +40 | per line |
 | Double Mill | 3 | +50 | +50 | per line |
-| Exchange | 3 | +50 | +65 | per line |
-| Bridge | 2 | +70 | +80 | per line |
-| Spectrum | 2 | +150 | +200 | once a Measure |
-| Equilibrium | 2 | +75 | +125 | once a Measure |
-| Perfect Ring | 1 | +300 | +350 | once a Measure |
+| Exchange | 3 | +75 | +85 | per line |
+| Bridge | 2 | +100 | +110 | per line |
+| Spectrum | 2 | +250 | +300 | once a Measure |
+| Equilibrium | 2 | +150 | +225 | once a Measure |
+| Perfect Ring | 1 | +500 | +500 | once a Measure |
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -44,8 +44,8 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 - **One a visit.** A visit sells one study or breakthrough. Restocking the case does not reset this (`visit.studied`).
 - **Practice is kept.** Studies and relic grants keep the practice already earned toward the next level.
-- **What the bay offers.** The bay rolls its kind first: Standard 65, Advanced 25, Breakthrough 10. A breakthrough is rolled only when some formation can take one: its owned mastery has reached the next tier's level, and the tiers below are held. With none ready, the breakthrough's share goes to the other two in proportion.
-- **Which formation.** The formation is drawn by the Workshop's leanings (`src/game/affinity.ts`). The leanings include a moderate pull toward formations the practitioner has developed, from their mastery, the levels bought for them and their breakthroughs. A capped signal adds to what the practitioner plays, so an unplayed formation still turns up.
+- **What the bay offers.** The fourth bay normally offers a Study 40% of the time. Once eligible, the Breakthrough share within that bay starts at 20%, rising to 30%, 40% and finally 50% after consecutive eligible visits with no offer. That gives 8%, 12%, 16% and 20% per ordinary shelf. Restocks use the same odds throughout a visit. Seeing any Breakthrough resets the next visit, even if it was passed over. Standard and Advanced divide the remainder in a 65 to 25 ratio. A breakthrough is rolled only when some formation can take one: its owned mastery has reached the next tier's level, and the tiers below are held. With none ready, the breakthrough's share goes to the other two in proportion.
+- **Which formation.** For a Breakthrough, each completion increases the weight by 0.25, from 1 to at most 3. The formation is also weighted by the Workshop's leanings (`src/game/affinity.ts`). The leanings include a moderate pull toward formations the practitioner has developed, from their mastery, the levels bought for them and their breakthroughs. A capped signal adds to what the practitioner plays, so an unplayed formation still turns up.
 - **Seeded.** Every roll comes from the run's seed. The same seed and the same choices give the same case.
 
 ## Breakthroughs
@@ -161,7 +161,7 @@ Setup:
   - keep it;
   - raise the late targets (VII–IX) by about 10–15%;
   - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
-- After discussing it, the late targets were raised. That made Playtest 7, now the default (see below).
+- After discussing it, the late targets were raised. That made Playtest 7, the previous default (see below).
 
 **Caveats:**
 - The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.

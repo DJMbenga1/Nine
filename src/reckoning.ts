@@ -16,6 +16,7 @@ import type {
   ActionScore,
   Color,
   BoardAchievementId,
+  DiscardRecord,
   DirectFormation,
   EngravingHit,
   FlatBonus,
@@ -189,6 +190,7 @@ export type Beat =
   | VanishBeat
   | ActionBeat
   | FreeBeat
+  | { kind: 'painted'; stoneId: string; dye: NonNullable<DiscardRecord['dye']>; relics: RelicId[] }
   | BrushBeat
   | PhoenixBeat
   | AuspiceBeat;
@@ -544,6 +546,7 @@ function discardBeats(result: ActionResult): Beat[] {
       relics: [...new Set(outcome.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))],
     });
   }
+  if (outcome.dye) beats.push({ kind: 'painted', stoneId: outcome.replacementId, dye: outcome.dye, relics: ['painter'] });
   // The relics the discard grew (The Scavenger, The Patient Purse), with the drawn stone's growth.
   const relicGains = result.relicGrowth ?? [];
   if (outcome.growth.length) {

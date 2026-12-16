@@ -58,7 +58,7 @@ describe('board engravings', () => {
     expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(160);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Momentum ×2', factor: 2 }]);
     expect(scored.points).toBe(360);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 3 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 4 }]);
     expect(scored.infusionGains).toEqual([]);
   });
 
@@ -166,7 +166,7 @@ describe('board engravings', () => {
     expect(scored.mills).toHaveLength(2);
     expect(scored.mills.every((mill) => mill.parts.find((part) => part.stoneId === 'gem')?.amount === 10)).toBe(true);
     // Growth +3 and Infusion +5, once for each of the two lines.
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 8 }]);
     expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
   });
 

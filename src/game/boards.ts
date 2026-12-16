@@ -187,7 +187,7 @@ const labyrinth = compile({ ...withRadialMills(labyrinthBase), severed: [] });
 const asceticBase = concentric(
   'ascetic',
   'The Ascetic',
-  'Make more of less.',
+  'Begin with $2 extra.',
   [14, 36],
   ['Outer', 'Inner'],
 );
@@ -200,7 +200,7 @@ const fracturedKept = classic.mills.map((mill, index) => ({ mill, name: classic.
 const fractured = compile({
   id: 'fractured',
   name: 'The Fractured',
-  blurb: 'Not every path remains open.',
+  blurb: 'Broken paths. First restock costs $1 less each visit.',
   points: classic.points,
   connections: classic.connections.filter(([a, b]) => !fracturedDrop.has(edgeKey(a, b))),
   severed: [[1, 9], [13, 21]],

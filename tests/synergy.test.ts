@@ -219,13 +219,13 @@ describe('formation and identity relics', () => {
     for (let pos = 0; pos < 24; pos++) board.push([pos, piece(`s${pos}`)]);
     const crowned = play(board, { relics: ['crown-of-rings'] });
     const rings = crowned.achievements.filter((award) => award.id === 'perfect-ring');
-    expect(rings.map((award) => award.points)).toEqual([600, 900, 1200]);
+    expect(rings.map((award) => award.points)).toEqual([1000, 1500, 2000]);
     const later = play(reds(['a', 'b', 'c']).concat([[3, piece('d')], [4, piece('e')], [5, piece('f')], [6, piece('g')], [7, piece('h')]]), {
       relics: ['crown-of-rings'],
       rings: [1],
       ringsAwarded: [false, true, false],
     });
-    expect(later.achievements.find((award) => award.id === 'perfect-ring')?.points).toBe(900);
+    expect(later.achievements.find((award) => award.id === 'perfect-ring')?.points).toBe(1500);
   });
 
   it('gives Threefold Pact to the earliest lowest direct mastery after Spectrum', () => {
@@ -331,15 +331,15 @@ describe('intrinsic and enhancement relics', () => {
     ];
     const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
     const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
-    // The nature's 5 × 3; the Growth inscription's 3 is not tripled.
+    // The nature's 5 × 3; the Growth inscription's 4 is not tripled.
     const ruby = play(rubyLine, { relics: ['redoubled'] });
     expect(innate(ruby)).toBe(15);
-    expect(growth(ruby)).toBe(3);
+    expect(growth(ruby)).toBe(4);
     // A Restoration: 15 × 3.
     const restored = play(rubyLine, { relics: ['redoubled'], scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
     expect(innate(restored)).toBe(45);
-    expect(growth(restored)).toBe(3);
+    expect(growth(restored)).toBe(4);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
     expect(gilded.money.some((gain) => gain.source === 'The Chrysopoeia')).toBe(false);
@@ -469,13 +469,13 @@ describe('engravings and resonance relics', () => {
     expect(mill?.reformed).toBe(true);
     // Anchor 8 × 4 actions stayed, Keystone 20 × 2 neighbors.
     expect(mill?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50 + 32 + 40);
-    // Reservoir 20 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
-    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 60) * 2);
+    // Reservoir 10 + 20 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
+    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 70) * 2);
     // Chromatic Seal 60. Palimpsest no longer adds to the stone: it raises the re-formed line ×2, whole.
     expect(mill?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 60);
     expect(mill?.multipliers).toEqual([{ label: 'Palimpsest ×2', factor: 2 }]);
     // The three stones and the Restoration's 15, doubled.
-    expect(mill?.total).toBe((122 + 220 + 70 + 15) * 2);
+    expect(mill?.total).toBe((122 + 240 + 70 + 15) * 2);
     expect(classic.aftermath.reservoir[0]).toBe(1);
     expect(classic.aftermath.seal[2]).toBe('red');
 
@@ -709,8 +709,8 @@ describe('economy, color, and movement', () => {
     const first = linked.mills.find((mill) => mill.millId === 0)!;
     expect([flat(first, 'the-junction'), doubled(first, 'the-junction')]).toEqual([50, false]);
     const hub = (patch: Partial<Stone>) => play([...reds(['a', 'b', 'c'], patch), [3, piece('d')], [4, piece('e')], [6, piece('f')], [7, piece('g')]], { relics: ['the-junction'], previousCompleted: [1, 3] }).mills.find((mill) => mill.millId === 0)!;
-    // A plain Bridge: 30 + 70 + 100 = 200 either way, and a tie doubles.
-    expect(hub({}).exact).toBe('200');
+    // A plain Bridge: 30 + 100 doubles to 260, beating the flat +100.
+    expect(hub({}).exact).toBe('260');
     expect([flat(hub({ baseValue: 100 }), 'the-junction'), doubled(hub({ baseValue: 100 }), 'the-junction')]).toEqual([undefined, true]);
   });
 

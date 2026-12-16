@@ -139,9 +139,9 @@ describe('formations', () => {
     // earned in this test, which watches Spectrum alone.
     const first = line(board, { previousCompleted: [0, 4], equilibriumAwarded: true });
     expect(first.mills[0]?.color).toBe('green');
-    expect(first.achievements).toEqual([{ id: 'spectrum', points: 150 }]);
+    expect(first.achievements).toEqual([{ id: 'spectrum', points: 250 }]);
     expect(first.mills[0]?.total).toBe(30);
-    expect(first.points).toBe(180);
+    expect(first.points).toBe(280);
 
     const again = line(board, { previousCompleted: [0, 4], spectrumAwarded: true, equilibriumAwarded: true });
     expect(again.achievements).toEqual([]);
@@ -156,9 +156,9 @@ describe('formations', () => {
       [7, red('h')],
     ];
     const first = line(outer, { previousCompleted: [0, 1, 2] });
-    expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 300 }]);
+    expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 500 }]);
     expect(first.mills[0]?.formation).toBe('linked');
-    expect(first.points).toBe(435);
+    expect(first.points).toBe(635);
 
     const repeat = line(outer, { previousCompleted: [0, 1, 2], ringsAwarded: [true, false, false] });
     expect(repeat.achievements).toEqual([]);
@@ -219,9 +219,9 @@ describe('formations', () => {
       ],
       { previousCompleted: [4, 8], relics: ['brotherhood'], equilibriumAwarded: true },
     );
-    // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum's 150 stays outside it.
+    // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum’s 250 stays outside it.
     expect(spectrum.mills[0]?.total).toBe(90);
-    expect(spectrum.points).toBe(240);
+    expect(spectrum.points).toBe(340);
   });
 
   it('sells one formation study per visit and keeps the level for the run', () => {
