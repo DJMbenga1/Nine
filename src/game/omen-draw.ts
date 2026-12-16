@@ -82,18 +82,20 @@ export function lockOmen(state: GameState, round: number): GameState {
   };
 
   const previous = round > 9 ? omensAt(challenge, seed, round - 3) : [];
-  const pool = OMEN_POOLS[tier].filter((id) =>
+  const hasInscriptions = stones.some((stone) => enhancementsOf(stone).length > 0);
+  const hasEngravings = state.engravings.some((point) => point.length > 0);
+  const eligible = (id: OmenId) =>
     !previous.includes(id)
     && ((id !== 'pale-stone' && id !== 'black-sun') || palePool.length > 0)
-    && (id !== 'erasure' || stones.some((stone) => enhancementsOf(stone).length > 0))
-    && (id !== 'unwritten' || state.engravings.some((point) => point.length > 0)),
-  );
+    && (id !== 'erasure' || hasInscriptions)
+    && (id !== 'unwritten' || hasEngravings);
+  const pool = OMEN_POOLS[tier].filter(eligible);
   const strength = tier === 'lesser' ? 0.75 : tier === 'greater' ? 3 : 6;
   // Single-achievement counters can matter greatly, but need evidence of that achievement.
   const weight = (id: OmenId) => (id === 'unison' || id === 'broken-circle' ? 0.25 : 1) + strength * fit(id);
   const rng = streamOf(seed, STREAM.schedule, round);
   const pairs = challenge.combinedFrom != null && round > 9 && round >= challenge.combinedFrom
-    ? COMBINED_OMENS.filter((pair) => !pair.some((id) => previous.includes(id)))
+    ? COMBINED_OMENS.filter((pair) => pair.every(eligible))
     : [];
   const omens = pairs.length
     ? [...choose(pairs, (pair) => 1 + strength * Math.max(...pair.map(fit)), rng)]

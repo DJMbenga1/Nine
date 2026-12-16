@@ -992,6 +992,29 @@ describe('rewards, reveals and the Attempt', () => {
     expect(tarnishedPrism).toBe(true);
   });
 
+  it('draws paired Endless Omens only when both rules are eligible', () => {
+    const collectionCounters: OmenId[] = ['black-sun', 'erasure', 'unwritten'];
+    const drawnWithTargets = new Set<OmenId>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const run = plainRun(seed);
+      const state = { ...run, challenge: { ...run.challenge, combinedFrom: 12 } };
+      const revealed = lockOmen(lockOmen(state, 9), 12);
+      const pair = omensAt(revealed.challenge, seed, 12);
+      expect(pair).toHaveLength(2);
+      expect(pair.some((id) => collectionCounters.includes(id))).toBe(false);
+      const next = lockOmen(revealed, 15);
+      expect(omensAt(next.challenge, seed, 15).some((id) => pair.includes(id))).toBe(false);
+
+      const equipped = grantEngraving({
+        ...state,
+        hand: [{ ...state.hand[0], intrinsic: 'gold', type: 'emerald' }, ...state.hand.slice(1)],
+      }, 0, 'foundation');
+      const withTargets = lockOmen(lockOmen(equipped, 9), 12);
+      for (const id of omensAt(withTargets.challenge, seed, 12)) drawnWithTargets.add(id);
+    }
+    for (const id of collectionCounters) expect(drawnWithTargets.has(id)).toBe(true);
+  });
+
   it('catches up the Final reveal when challenges are enabled after the Sixth', () => {
     const shop = setTarget(reach(createRun(11, { challenges: false }), 7), 0);
     expect(shop.challenge.schedule[2]).toBeNull();
