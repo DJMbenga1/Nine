@@ -135,7 +135,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-overflowing-chalice')) {
     const pay = overflow(state);
-    marks['the-overflowing-chalice'] = { ...(pay ? { figure: `$${pay}` } : {}), note: pay ? `$${pay} if the Measure ended now.` : 'Nothing past the target yet.' };
+    marks['the-overflowing-chalice'] = { ...(pay ? { figure: `$${pay}` } : {}), note: pay ? `$${pay} if the Measure ended now.` : 'Score 25% above the target to earn the first $1.' };
   }
   if (has('the-chromatic-testament')) {
     const run = memory.testament ?? [];

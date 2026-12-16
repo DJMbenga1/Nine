@@ -318,8 +318,8 @@ describe('what the README and the Codex say of the Auspices (K50, K51, K52)', ()
   it('the Codex lets an Auspice fall on an engraved point when nowhere else is free, and names the condition', () => {
     const view = read('src/view.ts');
     expect(view).not.toMatch(/An Auspice never falls on an engraved point/);
-    expect(view).toMatch(/falls on an engraved point only when the board leaves nowhere else/);
-    expect(view).toMatch(/first mill formed through its point that meets its condition/);
+    expect(view).toMatch(/use engraved points only if necessary/);
+    expect(view).toMatch(/first mill through that point that meets its condition/);
   });
 
   it('names every Auspice as the game does', () => {

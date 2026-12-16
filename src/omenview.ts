@@ -291,10 +291,10 @@ export function inspectFace(measure: MeasureChallenge, geometry: BoardGeometry, 
 export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry, board: readonly (Stone | null)[], live: boolean, ctx: RuleContext | null = null): string {
   const omen = measure.kind === 'omen';
   const title = omen ? omenNames(measure.omens) : measure.kind === 'affliction' ? severityWords(measure) : 'An ordinary Measure';
-  const when = live ? 'Now on the board' : 'Recorded for';
+  const when = live ? 'Current' : 'Preview ·';
   const engraved = omen && LOOK_NEW ? plates(measure.omens, 'omen-plate small') : null;
   const art = omen ? (engraved ? `<div class="inspect-plates">${engraved}</div>` : `<div class="inspect-signs">${signs(measure.omens)}</div>`) : '';
-  const body = omen ? omenBlocks(measure, ctx) : measure.kind === 'affliction' ? '' : '<p class="omen-rule">Nothing unusual has been recorded for it.</p>';
+  const body = omen ? omenBlocks(measure, ctx) : measure.kind === 'affliction' ? '' : '<p class="omen-rule">No Omens or Afflictions apply this Measure.</p>';
   return `<section class="inspect-sheet${omen ? ` tier-${measure.tier ?? 'final'}` : ''}" role="dialog" aria-labelledby="inspect-title">
     <button type="button" class="close-x" data-act="close-inspect" aria-label="Close">×</button>
     <div class="inspect-board">${inspectFace(measure, geometry, board)}${boardCounts(measure)}</div>
@@ -304,7 +304,7 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
       ${art}
       ${body}
       ${legendMarkup(measure)}
-      <p class="fine">The marks last for this Measure only. Nothing on the board itself is changed.</p>
+      ${measure.kind === 'affliction' || omen ? '<p class="fine">These effects end after this Measure.</p>' : ''}
     </div>
   </section>`;
 }
@@ -490,7 +490,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
     summary = `<span class="notice-icons">${entries.slice(0, 4).map((entry) => entry.icon).join('')}</span><span class="notice-head"><b>${severityWords(upcoming)}</b><i>${names}</i></span>`;
     rules = `<ul class="notice-kinds">${entries.map((entry) => `<li>${entry.icon}<span><b>${entry.name}${entry.count > 1 ? ` ×${entry.count}` : ''}.</b> ${entry.text}</span></li>`).join('')}</ul>`;
   } else {
-    summary = '<span class="notice-head"><b>An ordinary Measure</b><i>nothing unusual recorded</i></span>';
+    summary = '<span class="notice-head"><b>An ordinary Measure</b><i>No Omens or Afflictions</i></span>';
   }
   const after = later && later.round !== upcoming.round
     ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
@@ -503,7 +503,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   const board = options.geometry ? inspectFace(upcoming, options.geometry) : '';
   const folded = ordinary ? '' : `<div class="notice-rules" id="notice-rules"${open ? '' : ' hidden'}>
       <div class="notice-text">
-        <p class="notice-eyebrow">Recorded for Measure ${round}${upcoming.kind === 'omen' ? ` · ${tierLabel(upcoming)}` : ''}</p>
+        <p class="notice-eyebrow">Next · Measure ${round}${upcoming.kind === 'omen' ? ` · ${tierLabel(upcoming)}` : ''}</p>
         ${rules}
         ${after ? `<p class="notice-beyond">Further ahead</p>${after}` : ''}
       </div>

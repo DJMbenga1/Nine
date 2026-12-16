@@ -103,7 +103,7 @@ export function egTablePlate(): string {
   }
   out += lines(pt2, 0.35, PRINT);
   live += solid(pen([pt(pd.x, pd.y), pt(pd.x + 3, pd.y - 8)], 0.9, { profile: (t) => 1 - t * 0.7, straight: true, r }), PRINT);
-  out += txt(388, 32, 'Phenomena', { font: FONT.fellSc, size: 5.6, ls: 0.5 });
+  out += txt(388, 32, 'Intensity', { font: FONT.fellSc, size: 5.6, ls: 0.5 });
   // A pinned leaf with a sign on it.
   out += `<g transform="rotate(4 450 36)">${hatchShadow(440, 20, 22, 28, r, 1.2)}${ruled(440, 20, 22, 28, { fill: MARK, width: 0.5 })}<path d="M451 26l-5 9h10z" fill="none" stroke="${PIGMENT.lapis}" stroke-width="0.9"/><circle cx="451" cy="31.6" r="4.6" fill="none" stroke="${PIGMENT.lapis}" stroke-width="0.5"/>${lines('M443.5 40h15M443.5 42.6h15M443.5 45.2h10', 0.3, PRINT)}<circle cx="451" cy="21.6" r="1" fill="${PRINT}"/></g>`;
 

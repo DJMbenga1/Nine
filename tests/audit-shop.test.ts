@@ -141,7 +141,7 @@ describe('K34: the record of a kept Measure counts The Faithful Obol', () => {
     expect(record.interest).toBeGreaterThan(0);
     const html = keptMarkup({ measure: record, folded: false, onward: 'workshop', purse: kept.money }, 'Classic');
     const paid = kept.money - before.money;
-    expect(html).toContain(`To the purse<b>$${paid}</b>`);
+    expect(html).toContain(`Money earned<b>$${paid}</b>`);
     expect(html).toContain(`<span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${record.interest}</b>`);
   });
 
@@ -163,4 +163,13 @@ describe('K35: the documented payouts are the ones paid', () => {
   it('grows a replacement by the Inkwell\'s own figure', () => {
     expect(RELIC_DEFS['the-inkwell'].effect).toContain(`+${DISCARD_VALUES.inkwell} base value`);
   });
+});
+
+it('reports the actual margin when the score is between multiples of the target', () => {
+  const cleared = setTarget(createRun(101, { keepsakes: false, challenges: false }), 0);
+  const measure = { ...cleared.lastMeasure!, score: '379', target: '100' };
+  const html = keptMarkup({ measure, folded: false, onward: 'workshop', purse: cleared.money }, 'Classic');
+  expect(html).toContain('279');
+  expect(html).toContain('points above target');
+  expect(html).not.toContain('three times the target');
 });

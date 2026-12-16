@@ -1,3 +1,4 @@
+import { endingLine } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { boardOf } from '../src/game/board';
@@ -192,7 +193,7 @@ describe('the Measure\'s marks on the table', () => {
   it('pins the next Measure and the Final Omen in the Workshop', () => {
     const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 7, { severity: 'minor', kinds: ['dormant'] });
     const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
-    expect(notice).toMatch(/Recorded for Measure VII/);
+    expect(notice).toMatch(/Next · Measure VII/);
     expect(notice).toMatch(/Dormancy/);
     expect(notice).toMatch(/Measure IX: <b>The Long Shadow<\/b>/);
     expect(notice).toMatch(/data-act="inspect" data-round="7"/);
@@ -205,10 +206,10 @@ describe('the Measure\'s marks on the table', () => {
 describe('the closing words', () => {
   const all = [...OPENING, ...TRADITIONS.map((t) => t.text), VICTORY.title, ...VICTORY.lines, DEFEAT.title, ...DEFEAT.lines, BEYOND.title, BEYOND.line].join('\n');
 
-  it('use the brief\'s titles', () => {
+  it('name the outcome and next destination', () => {
     expect(VICTORY.title).toBe('The Ninth Is Complete');
-    expect(DEFEAT.title).toBe('The Board Falls Quiet');
-    expect(BEYOND.line).toBe('The manuscripts end here. Your studies need not.');
+    expect(DEFEAT.title).toBe('Attempt Over');
+    expect(BEYOND.line).toBe('Your next stop is the Workshop. Prepare for Measure X.');
   });
 
   it('never break the fourth wall or fall back on game words', () => {
@@ -292,4 +293,17 @@ it('redraws when an Affliction moves or changes kind within a Measure', () => {
   const key = layerKey(measure, []);
   expect(layerKey({ ...measure, bound: [3] }, [])).not.toBe(key);
   expect(layerKey({ ...measure, bound: [], dormant: [2], afflictions: ['dormant'] }, [])).not.toBe(key);
+});
+
+describe('Attempt results', () => {
+  it('reports an action limit with the score, target and exact shortfall', () => {
+    expect(endingLine({ round: 5, ending: 'actions', lastScore: '379', lastTarget: '400' }))
+      .toBe('Measure V. You ran out of actions. You scored 379 of 400, 21 points short.');
+  });
+
+  it('distinguishes a blocked board and subtracts large scores before formatting', () => {
+    const message = endingLine({ round: 12, ending: 'stuck', lastScore: '9007199254740992', lastTarget: '9007199254740993' });
+    expect(message).toContain('could not place, move or discard');
+    expect(message).toContain('1 point short');
+  });
 });

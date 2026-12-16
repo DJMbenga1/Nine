@@ -109,7 +109,7 @@ import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpene
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, type ChallengeModel, type OmenSocket } from './omenview';
 import { rosettaDoubles, ruleContext } from './omens';
-import { quipFor, startingActions, strainOf, type Tier } from './strain';
+import { showProgressNote, startingActions, strainOf, type Tier } from './strain';
 import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
@@ -1550,7 +1550,7 @@ async function playAction(result: ActionResult) {
     session.chainHeld = true;
     if (session.chain >= 2) {
       sound.hold(session.chain);
-      view.hold(session.chain, heldLine(session.actionCount + session.chain));
+      view.hold(session.chain, heldLine(session.chain));
     }
   } else if (step.event === 'resume') {
     session.chainHeld = false;
@@ -1584,7 +1584,11 @@ async function playAction(result: ActionResult) {
       view.popRivet();
     }
     session.surge = surgeTier(level);
-    session.quip = level >= 3 ? quipFor(shownTier(tier, level), (result.state.seed ^ (session.actionCount * 2654435761)) >>> 0, reading.share) : null;
+    if (level >= 3 && !result.outcome && !result.replayed && settled < target &&
+        showProgressNote(shownTier(tier, level), (result.state.seed ^ (session.actionCount * 2654435761)) >>> 0, reading.share)) {
+      const remaining = target - settled;
+      session.quip = `${pts(remaining)} ${remaining === 1n ? 'point' : 'points'} to target`;
+    }
     session.awake = beats.some((beat) => beat.kind === 'instrument' || (beat.kind === 'mill' && beat.instrument));
     // A long action, or a staged one, which takes its time: the table says it can be hurried.
     session.hurryHint = !brief() && (lengthOf(beats) >= 10 || level >= STAGED);
@@ -2695,7 +2699,7 @@ function breakChain() {
   session.chainHeld = false;
   if (held >= 2) {
     sound.slack(held);
-    view.slack(held, slackLine(session.actionCount + held));
+    view.slack(held, slackLine(held));
   }
   paint();
 }
@@ -2825,7 +2829,7 @@ function followMusic() {
 
 /**
  * How tense the Measure is, for the table's drums: nothing while it is easy, rising as the actions run out
- * short of the target, and raised throughout by the strain of a build that has the board stirring. A Measure
+ * short of the target, and raised throughout by the current intensity tier. A Measure
  * kept is at ease again.
  */
 function tension(): number {
@@ -3197,7 +3201,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
     case 'the-silver-purse': {
       const result = buyAction(game);
       if (result.ok) sound.coins(1);
-      settle(result, 'The Silver Purse · one more action');
+      settle(result, 'The Silver Purse · +1 action');
       return;
     }
     case 'the-open-book': {
@@ -3209,7 +3213,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       if (order.length >= count - 1) {
         const rest = Array.from({ length: count }, (_, index) => index).filter((index) => !order.includes(index));
         sound.page();
-        settle(arrangeBag(game, [...order, ...rest]), 'The Cipher Manuscript · the bag is in your order');
+        settle(arrangeBag(game, [...order, ...rest]), 'The Cipher Manuscript · Draw order updated');
         return;
       }
       session.relicMode = { kind: 'book', order };
@@ -3228,7 +3232,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         return toggle({ kind: 'altar' });
       }
       if (session.selectedHand == null) return;
-      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar');
+      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar · Discarded a stone to score the mill again');
       return;
     case 'the-black-key': {
       if (arg === 'mode') return toggle({ kind: 'key' });
@@ -3236,7 +3240,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       if (!target) return;
       const result = unlockAffliction(game, target);
       if (result.ok) sound.reveal('rare', 1);
-      settle(result, 'The Black Key · an Affliction lifted');
+      settle(result, 'The Black Key · Affliction removed');
       return;
     }
     case 'the-inverted-world':
@@ -3246,7 +3250,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         paint();
         return;
       }
-      settle(invertWorld(game), 'The Smaragdine Tablet');
+      settle(invertWorld(game), 'The Smaragdine Tablet · Stones rotated 180°');
       return;
     case 'the-self-cutting-burin': {
       const [from, to, id] = arg.split(':');
@@ -3260,7 +3264,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
     }
     case 'the-great-transmutation': {
       const [offer, pos] = arg.split(':').map(Number);
-      settle(transmuteStone(game, offer, pos), 'The Great Work');
+      settle(transmuteStone(game, offer, pos), 'The Great Work · Stone color changed until the Measure ends');
       return;
     }
     case 'magnetic': {

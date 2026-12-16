@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LADDER_TOP, MILESTONES, NO_CHAIN, advance, gradeOf, heldLine, hitStop, ladderStep, linkGap, milestoneAt, milestoneIndex, stepChain } from '../src/crescendo';
+import { LADDER_TOP, MILESTONES, NO_CHAIN, advance, gradeOf, heldLine, slackLine, hitStop, ladderStep, linkGap, milestoneAt, milestoneIndex, stepChain } from '../src/crescendo';
 
 describe('crescendo chain', () => {
   it('grows by every mill that connects and breaks on an action that scores nothing', () => {
@@ -73,6 +73,10 @@ describe('crescendo chain', () => {
   it('differentiates its milestones in order', () => {
     MILESTONES.forEach((milestone, index) => expect(milestoneIndex(milestone.at)).toBe(index));
     expect(milestoneIndex(4)).toBe(-1);
-    expect(heldLine(1).length).toBeGreaterThan(0);
+  });
+
+  it('explains how to continue a chain and when it ends', () => {
+    expect(heldLine(8)).toBe('8 notes · Score next to continue');
+    expect(slackLine(8)).toBe('Crescendo ended at 8 notes');
   });
 });

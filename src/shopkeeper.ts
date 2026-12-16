@@ -57,7 +57,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Let me see what you\'ve brought.',
     'I\'ve just finished putting everything out.',
     'I found a drawer I had quite forgotten. Alexandrian, I think.',
-    'The board has never invented a single trouble, you know. It only finds the ones we bring.',
+    'Check the next Measure before you spend. I once sold a man three relics just before The Hollow.',
     'Come and see. I\'ve been unpacking all morning, and I\'m not nearly at the bottom.',
     'Mind the lamp on the counter. It doesn\'t like to be moved.',
   ],
@@ -148,7 +148,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'It\'s a lovely thing, the first time it works.',
     'Did you hear the stones?',
     'The first true line. I remember mine.',
-    'It will push back, you know. The board. Don\'t take it personally.',
+    'Try sliding the middle stone out and back. Same line, another mill!',
   ],
   third: [
     'The third! Wonderful!',
@@ -599,7 +599,7 @@ const LINE_MOOD: Readonly<Record<string, Mood>> = {
   'You\'ve been busy, haven\'t you?': 'amused',
   'Let me see what you\'ve brought.': 'curious',
   'I found a drawer I had quite forgotten. Alexandrian, I think.': 'proud',
-  'The board has never invented a single trouble, you know. It only finds the ones we bring.': 'ancient',
+  'Check the next Measure before you spend. I once sold a man three relics just before The Hollow.': 'ancient',
   'Mind the lamp on the counter. It doesn\'t like to be moved.': 'concerned',
   // Looking at a ware
   'Look at the color of it!': 'delighted',
@@ -628,7 +628,7 @@ const LINE_MOOD: Readonly<Record<string, Mood>> = {
   'I\'ll leave the lamp lit.': 'proud',
   // The Measures
   'The first true line. I remember mine.': 'ancient',
-  'It will push back, you know. The board. Don\'t take it personally.': 'amused',
+  'Try sliding the middle stone out and back. Same line, another mill!': 'amused',
   'Pythagoras liked three: a beginning, a middle and an end.': 'amused',
   'The monks rang a bell on the sixth night. I can hum it, if you like.': 'ancient',
   'Whatever it sends you now, it found in you first. That\'s the unkind part.': 'ancient',

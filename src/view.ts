@@ -136,7 +136,7 @@ export interface RunStats {
   /** Omen Measures kept, and whether the Ninth's was one of them. */
   omens: number;
   finalOmen: boolean;
-  /** What the last Measure scored, and what it asked. */
+  /** Score and target for the last Measure. */
   lastScore: string;
   lastTarget: string;
   /** Why an Attempt that was not won ended: its actions were spent, or nothing more could be done. */
@@ -344,7 +344,7 @@ export interface RecordModel {
   onward: 'workshop' | 'return' | 'victory';
   /** The purse as it stands now. */
   purse: number;
-  /** Its largest action was the largest of the Attempt so far, by a clear stretch. */
+  /** Its largest action was Best this Attempt, by a clear stretch. */
   attemptBest?: boolean;
 }
 
@@ -1186,7 +1186,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       page.classList.toggle('has-hit', any);
     });
     const label = root.querySelector('#codex-found') as HTMLElement | null;
-    if (label) label.textContent = !query ? '' : found === 0 ? 'Nothing in the Codex says that.' : found === 1 ? 'one place' : `${found} places`;
+    if (label) label.textContent = !query ? '' : found === 0 ? 'No matches' : found === 1 ? '1 match' : `${found} matches`;
     // On the engraved plate the text is read through a frame of its own, wherever the find box is: what
     // was found is read from its top, as it is on the page below the box.
     const frame = codex.querySelector('.codex-reading') as HTMLElement | null;
@@ -2485,7 +2485,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bridge.hidden = false;
     bridge.classList.remove('punch', 'held', 'resolved');
     restart(bridge, 'slack');
-    (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `A crescendo of ${held} notes. ${line}` : line;
+    (bridge.querySelector('#held') as HTMLElement).textContent = line;
     window.clearTimeout(slackTimer);
     slackTimer = window.setTimeout(() => {
       bridge.classList.remove('slack');
@@ -3232,7 +3232,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const drawnClass = (stone: Stone, index: number) => (order[index] < 0 ? '' : ` drawn ${stone.rarity ?? rarityOf(intrinsicOf(stone))}`);
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => handCard(next, stone, index, drawnClass(stone, index), Math.max(0, order[index]))).join('')
-        : '<p class="quiet">The drawer is empty</p>';
+        : '<p class="quiet">Your hand is empty.</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
@@ -4701,9 +4701,9 @@ function afflictionRhythm(): string {
   const always = steps.filter((entry) => entry.step!.chance == null || entry.step!.chance >= 1).map((entry) => entry.round);
   const sometimes = steps.filter((entry) => entry.step!.chance != null && entry.step!.chance < 1).map((entry) => entry.round);
   if (!always.length && !sometimes.length) return '';
-  const fixed = always.length ? `Afflictions fall on Measure${always.length === 1 ? '' : 's'} ${list(always)}` : 'Afflictions fall only by chance';
+  const fixed = always.length ? `Afflictions appear in Measure${always.length === 1 ? '' : 's'} ${list(always)}` : 'Afflictions can appear';
   const chance = sometimes.length ? `${always.length ? ', and sometimes on' : ', on'} ${list(sometimes)}` : '';
-  return ` ${fixed}${chance}, and grow heavier as the Attempt goes on.`;
+  return ` ${fixed}${chance}. Later Afflictions can affect more points and grooves.`;
 }
 
 /** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
@@ -4721,13 +4721,13 @@ function codexOmens(met: readonly string[]): string {
     const seen = pool.filter((id) => known.has(id));
     const entries = pool.map((id) => known.has(id)
       ? codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation)
-      : codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'The page is blank until the Omen has been seen.')).join('');
+      : codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'Encounter this Omen to see its rules here.')).join('');
     return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
   }).join('');
   return `
       ${noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)}
-      <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
-      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
+      <p>An Affliction changes specific points or grooves for one Measure. An Omen changes a rule for the whole Measure. For example, The Short Night gives you three fewer actions.</p>
+      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} In the Workshop, inspect the next Measure’s Afflictions before you buy.</p>
       <p>${omenRewards()}</p>
       <p>Whatever an Omen makes inactive works again, unchanged, when its Measure ends. Every mark an Affliction lays is lifted when its Measure ends. Neither ever removes a stone, a relic, an inscription or an engraving.</p>
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
@@ -4818,22 +4818,22 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
     ${page('practice', `
-      <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
-      <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
+      <p>Complete nine Measures to win an Attempt. In each Measure, form mills to reach the target score before you run out of actions.</p>
+      <p>Spend an action to place a stone on an empty point, move a stone already on the board, or discard a stone from your hand and draw a replacement. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
       ${slip('slip-mill')}${noted('practice-mill', `
       <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>`)}
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
-      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. A click does the same. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
+      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
       <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
-      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
+      <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('terms', `
-      <p>Every rule in Ninefold uses these words, and each word means one thing.</p>
+      <p>Use this glossary to look up rules and scoring terms.</p>
       ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)}
     ${page('traditions', `
-      <p>The old records return again and again to three broad interests. They are themes rather than factions: nothing in the practice depends on them.</p>
+      <p>These three traditions inspired the illustrations and notes. They have no effect on play.</p>
       <div class="traditions">${traditions}</div>
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
@@ -4849,7 +4849,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on a point an Affliction touches, and falls on an engraved point only when the board leaves nowhere else. Each acts once, for the first mill formed through its point that meets its condition, and is then used up. The next Measure brings new ones.</p>
+      <p>Look for the gold marks beside two or three points each Measure. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${noted('services', `
@@ -4861,11 +4861,12 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${noted('relics-entries', `
       <div class="c-entries">${relics}</div>`)}
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
-      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
+      <p>A discard normally costs one action. The top stone in your bag replaces the discarded stone in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Even a free discard advances effects that count actions. ${RELIC_DEFS['the-phoenix'].name} resolves last, before the check for success or failure.</p>
+      <p>${RELIC_DEFS['the-undertaker'].name} counts only stones still in the discard pile. ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} track the colors you discarded this Measure, even for stones returned by ${RELIC_DEFS['the-phoenix'].name}.</p>
+      <p>Select a stone in your hand, then hover over, focus or long-press Discard to preview its effects. The preview does not reveal the replacement stone.</p>`)}
     ${page('boards', `
       ${noted('boards', `
-      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>`)}
+      <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">Devices</h4>
@@ -4873,12 +4874,12 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
-      <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
+      <p>Each formation starts at mastery I. Each direct formation earns one practice per action, even when a Double Mill scores on two lines. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
       ${noted('formations-breakthrough', `
-      <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
+      <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
+      <p>Spectrum and Equilibrium each score once per Measure. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}${ENGRAVED ? '</div>' : ''}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -5019,8 +5020,8 @@ function playMarkup(model: Model): string {
         </div>
         <div class="gauge composure">
           ${composureDial()}
-          <span class="gauge-label">Phenomena</span>
-          <b id="composure" class="composure-word">Quiet</b>
+          <span class="gauge-label" title="Music and animation intensity. This does not affect scoring.">Intensity</span>
+          <b id="composure" class="composure-word">Minimal</b>
         </div>
       </header>
       <div class="works">
@@ -5193,7 +5194,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   const rare = stones.filter((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) !== 'common');
   const notable = rare.length
     ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
-    : 'Nothing rare in this bag. Most practitioners begin with plain stones.';
+    : 'All your starting stones are common.';
   // The engraved edition lays the bag opened on a leaf of its own, over plate II.
   return `<div class="baize">
     ${ENGRAVED ? `<div class="reveal-leaf" aria-hidden="true">${egRevealLeaf(Boolean(keepsake))}</div>` : ''}
@@ -5285,7 +5286,7 @@ const SINES: number[][] = [1, 2, 3].map((m) => Array.from({ length: STRING_STEPS
 
 function chainTitle(chain: number): string {
   const reached = MILESTONES.filter((milestone) => chain >= milestone.at);
-  return reached.length ? reached[reached.length - 1].name : 'Unplucked';
+  return reached.length ? reached[reached.length - 1].name : '';
 }
 
 /**
@@ -5325,13 +5326,11 @@ export function recordMarkup(model: Model, stats: RunStats): string {
 }
 
 /** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
-function endingLine(stats: RunStats): string {
-  const measure = `Measure ${roman(stats.round)}`;
-  const target = toBig(stats.lastTarget);
-  const short = target - toBig(stats.lastScore);
-  const gap = short > 0n ? `${formatPoints(short.toString())} short of the ${formatPoints(stats.lastTarget)} it asked` : `at ${formatPoints(stats.lastScore)} of ${formatPoints(stats.lastTarget)}`;
-  if (stats.ending === 'stuck') return `${measure} failed with actions left: no stone could be placed, moved or discarded. It ended ${gap}.`;
-  return `${measure} failed when its last action was used, ${gap}.`;
+export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending'>): string {
+  const reason = stats.ending === 'stuck' ? 'You had actions left but could not place, move or discard a stone.' : 'You ran out of actions.';
+  const short = toBig(stats.lastTarget) - toBig(stats.lastScore);
+  const gap = short > 0n ? `, ${formatPoints(short.toString())} ${short === 1n ? 'point' : 'points'} short` : '';
+  return `Measure ${roman(stats.round)}. ${reason} You scored ${formatPoints(stats.lastScore)} of ${formatPoints(stats.lastTarget)}${gap}.`;
 }
 
 /** What the last Measure of the Attempt carried, for its record: the Omen or the Affliction it was played under. */
@@ -5351,8 +5350,7 @@ function omenRecord(model: Model, stats: RunStats): string {
 function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
-  // On a loss, one supporting line, chosen by the Attempt's seed so it stays put; it never touches the game's own draws.
-  const lines = stats.victory ? VICTORY.lines : [DEFEAT.lines[hash(`${stats.seed}:${stats.round}`) % DEFEAT.lines.length]];
+  const lines = stats.victory ? VICTORY.lines : DEFEAT.lines;
   const keys = stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
     : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
@@ -5402,8 +5400,8 @@ function beyondMarkup(): string {
     <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
     <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
     <p class="opening-line">${BEYOND.line}</p>
-    <p class="opening-line aside">The Measures go on. Each target is half again the last, and the Attempt ends when one is not met.</p>
-    <div class="menu">${keyButton('endless', 'Climb to the Workshop', 'gilt')}</div>
+    <p class="opening-line aside">Each new target is 50% higher than the previous one, rounded to the nearest point. Your Attempt ends if you miss a target.</p>
+    <div class="menu">${keyButton('endless', 'Go to the Workshop', 'gilt')}</div>
   </section></div>`;
 }
 
@@ -5612,7 +5610,7 @@ export function reckoningMarkup(record: Reckoned): string {
     <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
-    ${section('To the purse', purse, 'reckon-purse')}
+    ${section('Money earned', purse, 'reckon-purse')}
     ${section('Stones', fates, 'reckon-notes')}
     ${section('The Measure', measure, 'reckon-notes')}
     ${section('Actions', actions, 'reckon-notes')}
@@ -5622,7 +5620,7 @@ export function reckoningMarkup(record: Reckoned): string {
 }
 
 /**
- * The record of a kept Measure, laid over its board: what it asked and what it scored, its largest action
+ * The record of a kept Measure, laid over its board: its target and score, its largest action
  * and its formations, and what it paid. Folded, a slip at the foot of the board with the way on.
  */
 const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times', 7: 'seven times', 8: 'eight times', 9: 'nine times' };
@@ -5642,17 +5640,18 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       ${onwardKey}
     </div>`;
   }
-  const over = toBig(kept.score) - toBig(kept.target);
+  const target = toBig(kept.target);
+  const total = toBig(kept.score);
+  const over = total - target;
   // How it was kept, in the measure of the target: scraped past, cleared, or overwhelmed.
-  const crossing = crossingOf(toBig(kept.score), toBig(kept.target));
-  const times = toBig(kept.target) > 0n ? toBig(kept.score) / toBig(kept.target) : 0n;
-  const margin = over <= 0n ? 'exactly on the target'
-    : crossing === 'narrow' ? `${figure(over, '')} beyond the target, narrowly`
-    : crossing === 'overwhelming' ? `${TIMES_WORDS[Number(times)] ?? `${formatPoints(times.toString())} times`} the target`
-    : `${figure(over, '')} beyond the target`;
+  const crossing = crossingOf(total, target);
+  const times = target > 0n ? total / target : 0n;
+  const margin = over <= 0n ? 'Target met exactly'
+    : crossing === 'overwhelming' && target > 0n && over % target === 0n ? `${TIMES_WORDS[Number(times)] ?? `${formatPoints(times.toString())} times`} the target`
+    : `${figure(over, '')} ${over === 1n ? 'point' : 'points'} above target`;
   // The largest action leads the figures when it carried the Measure, or was the Attempt's largest yet.
   const carried = toBig(kept.best) > 0n && toBig(kept.best) * 2n >= toBig(kept.score);
-  const bestNote = record.attemptBest ? '<i class="kept-best">the largest of the Attempt so far</i>' : '';
+  const bestNote = record.attemptBest ? '<i class="kept-best">Best this Attempt</i>' : '';
   const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
     .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
   const chalice = kept.chalice ?? 0;
@@ -5669,19 +5668,19 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       <p class="kept-margin ${crossing}">${margin}</p>
       <dl class="kept-figures">
         <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
-        <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Largest action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
+        <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Best action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
         <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
       </dl>
       <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
-      <h4 class="kept-purse-head">To the purse${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
+      <h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
       <ul class="kept-purse">
         <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
         ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
         ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
         ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
         ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
-        ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
-        <li class="now" style="--i:4"><span>In the purse now</span><b>$${record.purse}</b></li>
+        ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
+        <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
       </ul>
     </div>
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
@@ -6009,7 +6008,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       motionId: `service:${item.id}`,
       art: serviceTicket(item.id, seed + offer),
       rule: def.effect,
-      price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
+      price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'stone service',
     };
   }
   if (kind === 'relic' || kind === 'bonus') {
@@ -6047,7 +6046,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     motionId: `mastery:${item.id}`, motionVariant: item.type ?? 'study',
     art: card.art,
     rule: card.rule,
-    price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one a visit',
+    price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one study per visit',
     kin: kinOf(model, [FORMATION_DEFS[item.id].name]),
     plate: card.plate,
     variant: card.variant,
@@ -6217,9 +6216,9 @@ function whyWords(model: Model, facts: WareFacts): string {
   const why = facts.why ?? '';
   if (why.startsWith('short')) return `You need <b>$${facts.price - model.money}</b> more.`;
   if (why === 'all cut') return 'Every stone you own already carries it.';
-  if (why === 'one a visit') return 'One study a visit, and one is taken.';
-  if (why === 'not ready') return 'Not yet: the formation needs more mastery first.';
-  if (why === 'too few') return 'Your bag holds the fewest stones allowed.';
+  if (why === 'one a visit') return 'You already bought a study this visit.';
+  if (why === 'not ready') return 'Raise this formation’s mastery to unlock the next Breakthrough.';
+  if (why === 'too few') return `You need at least ${MIN_BAG} stones after a cull.`;
   return why;
 }
 
@@ -6234,7 +6233,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
   const figure = priceWords(facts.price);
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${rarityMark(facts.rarity, seed)}${facts.rarity}</span>` : '';
   const after = facts.sold
-    ? '<p class="detail-after">Sold. The stand is filled again when you restock.</p>'
+    ? '<p class="detail-after">Sold. Restock to see new items.</p>'
     : facts.why
       ? `<p class="detail-after short">${whyWords(model, facts)}</p>`
       : `<p class="detail-after" aria-label="Your purse, $${model.money}, will hold $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
@@ -6305,18 +6304,6 @@ function cullOffer(model: Model): { offer: number; price: number; sold: boolean;
   return { offer, price, sold: shop.services[offer].sold, why };
 }
 
-/**
- * What the two keys on the counter are called in each room: everywhere they restock and go on, and are
- * named so to a screen reader, but each room says it in its own words.
- */
-const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
-  lab: { restock: 'Restock', leave: 'Start' },
-  orrery: { restock: 'Turn the heavens', leave: 'Set out for' },
-  automaton: { restock: 'Turn for fresh stock', leave: 'Pull for' },
-  seance: { restock: 'Ask again', leave: 'Good bye, until' },
-  grimoire: { restock: 'Turn the page', leave: 'Close the book:' },
-};
-
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 export function restockMarkup(model: Model): string {
   const cost = restockCost(model.shop, model.relics, model.boardId);
@@ -6325,7 +6312,7 @@ export function restockMarkup(model: Model): string {
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   const art = model.workshop === 'automaton' ? crankArt() : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, ${figure}${short ? `, ${short}` : ''}">
-      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
+      ${art}<span>Restock</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
     </button>`;
 }
 
@@ -6333,7 +6320,7 @@ export function restockMarkup(model: Model): string {
 function leaveMarkup(model: Model): string {
   const measure = `Measure ${roman(model.round + 1)}`;
   const art = model.workshop === 'automaton' ? leverArt() : '';
-  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>${KEY_WORDS[model.workshop].leave} <span class="lever-measure">${measure}</span></span></button>`;
+  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>Start <span class="lever-measure">${measure}</span></span></button>`;
 }
 
 /**
@@ -6500,7 +6487,7 @@ export function stonePickMarkup(model: Model): string {
       <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
-    <div class="tray-actions">${keyButton('cancel-pick', 'Put the die back')}</div>
+    <div class="tray-actions">${keyButton('cancel-pick', 'Cancel')}</div>
   </div>`;
 }
 
@@ -6585,7 +6572,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     <p class="hand-note center">${chosen}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>
-      ${keyButton('cancel-pick', 'Not today')}
+      ${keyButton('cancel-pick', 'Cancel')}
     </div>
   </div>`;
 }
@@ -6693,7 +6680,7 @@ export function servicePickMarkup(model: Model): string {
     <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && heir ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(heir)}.` : ''}</p>
     <div class="tray-actions">
       <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
-      ${keyButton('cancel-pick', 'Not today')}
+      ${keyButton('cancel-pick', 'Cancel')}
     </div>
   </div>`;
 }

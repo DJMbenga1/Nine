@@ -54,7 +54,7 @@ export function egRecordPlate(victory: boolean): string {
   const k = RECORD.keys;
   out += manicule(k.first.x - 4, k.y + k.h / 2, 11, sub(r));
 
-  const note = victory ? 'The lamp is ~~still~~ brighter. I went up to look.' : 'Set them out again ~~tomorrow~~ tonight.';
+  const note = victory ? 'Nine Measures. I need a ~~page~~ book for the rest.' : 'Set them out again ~~tomorrow~~ tonight.';
   const foot = marginNote(note, 30, SH - 16, rand(hash(`pw-record-note-${key}`)), { size: 7, rotate: -1 });
   const svg = plateLeaf('record-plate', 'Pl. VI.', out, foot, rand(hash('pw-record-leaf')));
   drawn.set(key, svg);

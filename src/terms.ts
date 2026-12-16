@@ -23,10 +23,10 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Attempt', means: 'One try at the nine Measures, from the first stone to the end of the Ninth, or to the Measure that fails.' },
       { term: 'Measure', means: 'One stage of an Attempt. Each Measure has a target and a number of actions.' },
-      { term: 'Target', means: 'The score a Measure asks for.' },
-      { term: 'Complete', means: 'You complete a Measure by reaching its target. The Measure ends at once, its money goes to your purse, and you climb to the Workshop.' },
+      { term: 'Target', means: 'The minimum score needed to complete the Measure.' },
+      { term: 'Complete', means: 'Reach the target score to earn the Measure’s reward. Spend it in the Workshop before the next Measure.' },
       { term: 'Fail', means: 'A Measure fails when your actions run out, or no action is possible, before you reach the target. The Attempt ends.' },
-      { term: 'Beyond the Ninth', means: 'The Measures after the Ninth, if you go on. Each target is half again the last.' },
+      { term: 'Beyond the Ninth', means: 'The Measures after the Ninth, if you go on. Each target increases by 50%, rounded to the nearest point.' },
     ],
   },
   {
@@ -136,8 +136,8 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Ware', means: 'Anything in the Shopkeeper\'s case: stones, relics, inscriptions, services, engravings and studies.' },
       { term: 'Service', means: 'One job on one stone: Carve, Cull, Dye, Replicate or Polish.' },
       { term: 'Cull', means: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.' },
-      { term: 'Restock', means: 'Pay to have the case filled with new wares.' },
-      { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. A visit sells one study or Breakthrough, even after a restock.' },
+      { term: 'Restock', means: 'Replace the items for sale in the Workshop. The button shows the cost.' },
+      { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. You can buy one study or Breakthrough per visit, even if you restock.' },
       { term: 'Breakthrough', means: 'A ware that multiplies one formation: ×2, then ×3, then ×4, each replacing the last. They come in order, at mastery III, V and VII.' },
     ],
   },
@@ -146,7 +146,7 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Equilibrium, Perfect Ring).' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
-      { term: 'Practice', means: 'What scoring a formation earns toward its next mastery level: one each time it scores. Every level of a formation asks the same number.' },
+      { term: 'Practice', means: 'Progress toward mastery. Each direct formation earns one practice per action. Spectrum, Equilibrium and Perfect Ring earn one per award.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
     ],
   },

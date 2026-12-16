@@ -2,7 +2,7 @@ import { enhancementsOf } from './game/defs';
 import type { GameState, Stone } from './game/types';
 
 /**
- * Strain: how much the board is stirring under what the practitioner has built.
+ * Strain: how much visual and musical detail to add as an Attempt progresses.
  *
  * At first the table is quiet. As relics, engravings, inscriptions, studies and
  * grown stones accumulate, the phenomena grow: the needle trembles, the brass
@@ -21,14 +21,14 @@ export interface Strain {
   power: number;
 }
 
-/** Power needed to reach each tier above Calm. */
+/** Power needed to reach each tier above Minimal. */
 export const TIER_AT = [5, 12, 22, 34] as const;
 
-export const TIER_NAMES = ['Quiet', 'Stirring', 'Humming', 'Resounding', 'Inexplicable'] as const;
+export const TIER_NAMES = ['Minimal', 'Low', 'Medium', 'High', 'Maximum'] as const;
 
 export const TIER_NOTES: Record<Tier, string> = {
-  0: 'The table is still. The needle rests, the cog turns once per action, and the brass catches the candlelight now and then.',
-  1: 'The phenomena needle starts to tremble. Engravings shimmer when idle. Mill chords add a fifth.',
+  0: 'The needle rests, the cog turns once per action, and the brass catches the candlelight now and then.',
+  1: 'The intensity needle starts to tremble. Engravings shimmer when idle. Mill chords add a fifth.',
   2: 'Rivets rattle in their holes. A scoring line carries a current along its groove. Chords become arpeggios, and musical notes rise from the grille.',
   3: 'The sunburst above the name lights. Large actions spin the score needle and lift a rivet. A bass line joins in.',
   4: 'The letters of NINEFOLD come loose. The heart of the board turns. A hairline crack runs through the glaze. The music wavers like a music box wound too tight.',
@@ -90,20 +90,9 @@ export function startingActions(game: GameState): number {
   return game.openingActions;
 }
 
-/** The practitioner's notes, written in the margin under a large action. Sincere, short, and more astonished as the board stirs. */
-export const QUIPS: Record<Tier, string[]> = {
-  0: ['Noted.', 'A clean line.', 'Good.', 'As expected.', 'Steady.'],
-  1: ['The stones are warm.', 'A faint hum.', 'Worth writing down.', 'Listen to that.', 'Interesting.'],
-  2: ['The lines are ringing.', 'I have not seen this before.', 'Write it down.', 'The board answers.', 'Curious.'],
-  3: ['Something is answering.', 'The candle leans toward the board.', 'Listen.', 'Is this in the manuscripts?', 'Careful now.'],
-  4: ['No account describes this.', 'The stones are singing.', 'Remarkable.', 'Is this what they meant?', 'Go on.'],
-};
-
-export function quipFor(tier: Tier, salt: number, surge: number): string | null {
-  // A quiet board earns a note now and then; a stirring one, nearly every time.
+/** Preserve the existing cadence of margin notes after large scores. */
+export function showProgressNote(tier: Tier, salt: number, surge: number): boolean {
   const chance = [0.18, 0.4, 0.65, 0.85, 1][tier] + Math.min(0.4, surge * 0.4);
   const roll = ((salt * 2654435761) >>> 0) / 4294967296;
-  if (roll > chance) return null;
-  const pool = QUIPS[tier];
-  return pool[(salt >>> 3) % pool.length];
+  return roll <= chance;
 }

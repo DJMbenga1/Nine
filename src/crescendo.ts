@@ -17,8 +17,8 @@ export const MILESTONES: readonly Milestone[] = [
   { at: 5, name: 'Ringing' },
   { at: 8, name: 'Sympathetic strings' },
   { at: 12, name: 'Cascade' },
-  { at: 16, name: 'The room is listening' },
-  { at: 21, name: 'Never yet recorded' },
+  { at: 16, name: 'Fortissimo' },
+  { at: 21, name: 'Grand crescendo' },
 ];
 
 /** How loud the celebration is: 0 for a lone mill, up to 5 past the last milestone. */
@@ -81,21 +81,17 @@ export function stepChain(chain: Chain, hits: number, hold = true): { chain: Cha
   return { chain: NO_CHAIN, event: 'break' };
 }
 
-/** The index of a milestone (0 for In tune … 5 for Never yet recorded), or -1. */
+/** The index of a milestone (0 for In tune … 5 for Grand crescendo), or -1. */
 export function milestoneIndex(chain: number): number {
   return MILESTONES.findIndex((milestone) => milestone.at === chain);
 }
 
-const HELD = ['The strings wait.', 'Held.', 'The note hangs.', 'Still ringing, faintly.'];
-
-export function heldLine(salt: number): string {
-  return HELD[((salt * 2654435761) >>> 0) % HELD.length];
+export function heldLine(chain: number): string {
+  return `${chain} notes · Score next to continue`;
 }
 
-const SLACK = ['The strings fall still.', 'Quiet again.', 'The ringing fades.', 'Still.', 'The note dies away.', 'Silence.'];
-
-export function slackLine(salt: number): string {
-  return SLACK[((salt * 2654435761) >>> 0) % SLACK.length];
+export function slackLine(chain: number): string {
+  return `Crescendo ended at ${chain} notes`;
 }
 
 /** D major pentatonic: semitones above the open D string. */

@@ -24,9 +24,9 @@ export const OPENING: readonly string[] = [
   'It is said to have begun with the Magi, the fire priests and star-watchers of ancient Persia, from whose name the word magic comes. They cut three squares into the floor of a fire temple, and found that a true line of three stones made the board ring.',
   'From them it passed from hand to hand for twenty-five centuries: to Ostanes, who brought magic to the Greeks, and to Pythagoras; to the alchemists of Alexandria and the Hermeticists who wrote in the name of Thrice-Great Hermes; to the scholars of Baghdad and the monks of the cloisters; to the magi of Florence and Dr. John Dee; to the Rosicrucians, the Theosophists and the Golden Dawn; and to Aleister Crowley, among the last of them.',
   'For centuries, practitioners have arranged stones into geometrical forms, recording the peculiar phenomena that arise from their arrangements. Many have devoted their lives to the study of a single board or device.',
-  'Every one of them found the same thing: the board does not want to be read. It answers understanding with Omens, and the schools say that every Omen finds its way in through something the practitioner wants.',
-  'There is much disagreement concerning the proper method of practice. Music, relics, inscriptions, and the composition of the stones themselves have all been the subjects of extensive study.',
-  'Much remains undiscovered.',
+  'In the margins they recorded the Omens. One student began the night three actions short. Another found that none of his relics worked until the next Measure.',
+  'Two students tried the same line. One spent his money on a new stone. The other engraved the middle point and slid the same stone out and back.',
+  'One question appears in every notebook. Can you finish all nine Measures?',
   'The last school has closed. Its manuscripts have come to you, with a board, and a stair that leads up to a Workshop, where a shopkeeper was already expecting you.',
   'You have taken up the practice of Ninefold.',
   'Prepare your board, choose your device, and begin your first Attempt.',
@@ -49,7 +49,7 @@ export const LINEAGE: readonly School[] = [
   {
     name: 'The Night of the Black Sun',
     when: 'as the schools tell it',
-    text: 'The schools say a rite once failed on its ninth night. One of the nine wanted the honor of the last line, and the board, which does not want to be read, found the wanting. The sun rose black, the last line was never laid, and the nine fires went out. The Magi went their ways, each with a handful of stones. The youngest carried the rest on his back, west, behind Ostanes. Whatever the truth of it, the alchemists later painted the first stage of their work as a black sun, and called it the blackening.',
+    text: 'The schools say a rite once failed on its ninth night. Two priests reached for the last stone. Neither would let the other place it. The sun rose black, the last line was never laid, and the nine fires went out. The Magi went their ways, each with a handful of stones. The youngest carried the rest on his back, west, behind Ostanes. Whatever the truth of it, the alchemists later painted the first stage of their work as a black sun, and called it the blackening.',
   },
   {
     name: 'Ostanes',
@@ -135,21 +135,21 @@ export const LINEAGE_NOTE = 'The practice has passed from teacher to student for
  * Printed at the head of the Codex's page on Omens and Afflictions.
  */
 export const RESISTANCE: readonly string[] = [
-  'The board does not want to be read. Every school has said so, each in its own words.',
+  'The schools named Omens after familiar mistakes. A student who spent too long planning the first move drew The Short Night.',
   'The Hermetic books say that the soul rising toward the Eighth and the Ninth must give back, at each of the seven spheres, what it took on coming down: growing and waning, guile, the deceit of desire, the arrogance of rule, rash daring, the greed for wealth and the lie. Another of the books names twelve tormentors of matter that stand between a mind and knowledge: ignorance, grief, intemperance, lust, injustice, greed, deceit, envy, treachery, anger, recklessness and malice. The alchemists said the work fails for the hasty and the greedy. The monks called them temptations. The Book of the Law warns against the lust of result. Gurdjieff called the whole condition sleep.',
-  'The schools agree on what the Omens and Afflictions are: the board\'s defenses against being understood. A board cannot invent a defense. It finds one in the practitioner, in what they want: more, sooner, easier, admired. Every Omen and every Affliction comes in through an appetite, and each is met the same way, by seeing it for what it is and going on.',
+  'The exercise was to play without the thing you relied on most. Under The Hollow, for instance, none of your relics work for one Measure.',
 ];
 
 /** A line for each Affliction: the appetite it plays on. Flavor only; never a rule. */
 export const AFFLICTION_FLAVOR: Record<AfflictionKind, string> = {
-  sealed: 'A point closed like a door. The schools say the board closes the point the practitioner wants most.',
+  sealed: 'A dab of sealing wax fills the socket. No stone fits until the wax is removed.',
   severance: 'A groove cut through. It is always the road you were in a hurry to take.',
   dormant: 'The stone sleeps. Gurdjieff taught that most people pass their lives asleep and believe themselves awake.',
   binding: 'What stands here cannot leave. The old books call it attachment, and say the hand that grips hardest is the first one bound.',
   insulated: 'Nothing passes through. The monks said a mind full of its own noise hears nothing else.',
-  fracture: 'The point gives once, and then it closes, like a pleasure that is gone the moment it is had.',
+  fracture: 'Look for a hairline crack across the socket before you place a stone.',
   seal: 'A lock with a condition. The schools say every Seal is a small discipline, and opens for whoever meets it.',
-  unstable: 'It opens and closes on its own rhythm, like an appetite: satisfied, then hungry again.',
+  unstable: 'Three actions open, three closed. One student marked the intervals with dots of ink.',
   stained: 'Colored glass over the point. A stone on it is seen as the glass sees it, and not as it is: the oldest trick of the senses.',
   locked: 'Only one color may enter. Partiality, the schools say, is a lock the practitioner cuts for the board.',
   discord: 'Two of a kind will not share it. Envy, the Hermetic books say, is one of the twelve tormentors of matter, and it starts between likes.',
@@ -462,7 +462,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-procession': 'Two small figures carved one behind the other. An anchorite counted them every morning for a year and wrote each time that they had moved.',
   'the-sacrificial-altar': 'A low slab of granite from a ruined temple, with a shallow groove worn across it. Someone began to cut a name into one corner, and thought better of it.',
   'the-unclosed-door': 'A door hung to swing both ways. The Hermetic books put the Eighth past the seven spheres, and the Ninth past the Eighth. Nobody has written what lies past the Ninth.',
-  'the-invisible-thread': 'The schools say each of the Magi\'s nine fires could see every other, however far apart they burned, and that the board hears all its lines at once.',
+  'the-invisible-thread': 'In the diagram, a single red silk thread passes through two red mills on opposite sides of the board.',
   'the-living-board': 'A board of green wood that has put out shoots along its lines. It was cut from a tree that grew in the ashes of a fire temple, and it still leans toward the east.',
   'the-empty-seat': 'At the rite one seat was always left empty, for the student who had not arrived yet. Every school since has done the same.',
   'the-alchemical-marriage': 'The third Rosicrucian pamphlet, printed at Strasbourg in 1616: seven days of a royal wedding in a castle, where a king and queen die and are brought back by alchemy. Its author, Johann Valentin Andreae, later called the whole affair a jest.',
@@ -475,30 +475,19 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
 export const VICTORY = {
   title: 'The Ninth Is Complete',
   lines: [
-    'You have completed an Attempt of Ninefold.',
-    'Somewhere very old, a fire that has burned low for twenty-five centuries stands up a little straighter. Up the stair, the Shopkeeper\'s lamp burns brighter.',
-    'The old manuscripts describe nine Measures. Of what follows, very little has been written.',
-    'Your studies need not end here.',
+    'You completed all nine Measures. Conclude your Attempt here or continue with your current stones, relics and upgrades.',
   ],
 };
 
-/** The close of an Attempt that ran out of actions. One supporting line is chosen at random, for presentation only. */
 export const DEFEAT = {
-  title: 'The Board Falls Quiet',
-  lines: [
-    'Your studies will continue another day.',
-    'There remains much to learn.',
-    'The stones are still yours to study.',
-    'The Attempt has come to an end.',
-    'You may begin again.',
-    'The fires will be lit again tomorrow.',
-  ],
+  title: 'Attempt Over',
+  lines: ['Choose New Attempt to select a board and device and start again at Measure I.'],
 };
 
 /** Said once, when an Attempt goes on past the Ninth Measure. */
 export const BEYOND = {
   title: 'Beyond the Ninth',
-  line: 'The manuscripts end here. Your studies need not.',
+  line: 'Your next stop is the Workshop. Prepare for Measure X.',
 };
 
 /**
@@ -508,32 +497,32 @@ export const BEYOND = {
 export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
   'short-measure': 'It struck eight, and then twelve.',
   'missing-points': 'Some would not light. I counted the others.',
-  'empty-hand': 'E. ~~Empty.~~ Occupied.',
-  'severance': 'The shadow has not been told.',
-  'fading': 'Fig. 6 not found.',
-  'stillness': 'Half a step since Tuesday.',
-  'waning': '~~More.~~ Less, and less of that.',
-  'pale-stone': 'Not mine. I only looked.',
-  'dimmed-instrument': 'Not my hand. I compared.',
+  'empty-hand': 'Hand size ~~full~~ minus one.',
+  'severance': 'Broken groove. The mill still scores.',
+  'fading': 'Repeat a line for half points.',
+  'stillness': 'Slide for half. Place for full.',
+  'waning': '~~Full~~ Half retention.',
+  'pale-stone': 'One nature lost its ability.',
+  'dimmed-instrument': 'Device bonuses halved.',
   'broken-serpent': 'Will not eat the same tail twice.',
-  'great-silence': 'It was mostly about my own work.',
-  'erasure': '~~Unreadable.~~ Perfectly legible. Means nothing.',
-  'closed-eye': '~~Overcast.~~ Sewn shut, very neatly.',
-  'fixed-form': 'They no longer twinkle.',
-  'false-geometry': '~~Q.E.D.~~ Which was to be argued.',
-  'unison': 'They agree now. On gray.',
-  'broken-circle': 'Measured twice.',
-  'division': 'Two arrived together. One went in.',
-  'extinguished': '~~A draft.~~ The air was still. I checked, once.',
+  'great-silence': 'No resonance between mills.',
+  'erasure': '~~Erased.~~ Visible, but inactive.',
+  'closed-eye': '~~Broken.~~ Device inactive.',
+  'fixed-form': 'One extra stone in hand. No slides.',
+  'false-geometry': '~~Mastery V.~~ Counts as I.',
+  'unison': 'Three colors. No Spectrum.',
+  'broken-circle': 'Four sides, no ring bonus.',
+  'division': 'Only the higher score counted.',
+  'extinguished': '~~Three times.~~ Once.',
   'black-sun': '~~An eclipse.~~ The moon was elsewhere.',
-  'hollow': 'All present. Nobody home.',
-  'unwritten': 'Fourth state. Same as the first.',
-  'great-forgetting': 'All out on loan. Due back 1463.',
-  'vanishing': '~~Not to scale.~~ Not for long.',
-  'ninth-seal': '~~Nothing to declare.~~ The nightshirt.',
-  'unchanging': '~~Change~~ Set fair, indefinitely.',
-  'eclipse': '~~Of the first water.~~ Of the garden path.',
-  'dissonance': '~~An echo.~~ It started it.',
+  'hollow': 'No relic bonuses.',
+  'unwritten': 'All engravings inactive.',
+  'great-forgetting': 'No formation bonuses.',
+  'vanishing': '~~Open.~~ Sealed by a mill.',
+  'ninth-seal': '~~All shut.~~ Check each Seal.',
+  'unchanging': '~~Slide back.~~ Stone fixed.',
+  'eclipse': '~~Triple.~~ Onyx gives no bonus.',
+  'dissonance': '~~Echo.~~ No second score.',
   'alchemists-folly': '~~Gold by morning.~~ Very hot pebbles.',
 };
 
@@ -557,7 +546,7 @@ export interface MarginNote {
  * None of it is needed to play, and none of it says a rule.
  */
 export const CODEX_MARGINS: readonly MarginNote[] = [
-  { at: 'opening-6', hand: 'a', text: 'More than this page admits.', reply: { hand: 'c', text: 'Less than it did.' } },
+  { at: 'opening-6', hand: 'a', text: 'I made it to the eighth.', reply: { hand: 'c', text: 'Try moving the middle stone back.' } },
   { at: 'opening-7', hand: 'keeper', text: 'I was. The kettle had only just boiled.' },
   { at: 'lineage-pythagoras', hand: 'a', text: 'He heard it ring. Proved is too strong.', reply: { hand: 'b', text: 'Hearing it is proof enough.' } },
   { at: 'lineage-dee', hand: 'c', text: '~~His board had ten points.~~ Nine. Always nine.' },

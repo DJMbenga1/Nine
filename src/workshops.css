@@ -937,8 +937,7 @@
   .den[data-theme="seance"] .omen-notice { left: 350px; top: 486px; width: 380px; }
   .den[data-theme="seance"] .notice-line { align-items: center; gap: 4px; text-align: center; }
   .den[data-theme="seance"] .notice-measure { flex-direction: column; align-items: center; gap: 0; }
-  .den.staged[data-theme="seance"] .notice-measure span { font-size: 0; letter-spacing: 0; }
-  .den.staged[data-theme="seance"] .notice-measure span::before { content: "It is coming"; font-size: 13px; letter-spacing: 0.16em; }
+  .den.staged[data-theme="seance"] .notice-measure span { font-size: 13px; letter-spacing: 0.16em; }
   .den[data-theme="seance"] .notice-measure b { font-size: 40px; line-height: 1.05; }
   .den[data-theme="seance"] .notice-target { justify-content: center; }
   .den[data-theme="seance"] .notice-summary { justify-content: center; }
@@ -1149,8 +1148,7 @@
   /* Of the Measure to come, at the foot of the right page. */
   .den[data-theme="grimoire"] .omen-notice { left: 784px; bottom: 98px; width: 556px; }
   .den[data-theme="grimoire"] .notice-line { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-top: 12px; border-top: 2px solid var(--oxblood); }
-  .den.staged[data-theme="grimoire"] .notice-measure span { font-size: 0; letter-spacing: 0; }
-  .den.staged[data-theme="grimoire"] .notice-measure span::before { content: "Of the Measure to come"; font-size: 13px; letter-spacing: 0.12em; }
+  .den.staged[data-theme="grimoire"] .notice-measure span { font-size: 13px; letter-spacing: 0.12em; }
   .den[data-theme="grimoire"] .notice-measure b { font-size: 22px; }
   .den[data-theme="grimoire"] .notice-summary { flex-basis: 100%; }
   .den[data-theme="grimoire"] .notice-rules { left: 0; top: auto; bottom: calc(100% + 10px); width: 556px; }

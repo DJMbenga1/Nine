@@ -53,7 +53,7 @@ import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEF
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
 import type { ServiceId } from './game/types';
-import { QUIPS, TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
+import { TIER_AT, TIER_NAMES, TIER_NOTES, type Tier } from './strain';
 import { LINES, type Occasion } from './shopkeeper';
 import { OMEN_DEFS, OMEN_IDS, OMEN_MEASURES, TIER_NAMES as OMEN_TIERS } from './omens';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from './art/omens';
@@ -88,7 +88,7 @@ const PRINCIPLES: [string, string][] = [
   ['Things are objects.', 'Stones are enamel set in brass bezels with weight and a glint. Coins stack; the bag is cloth with a cord. Shadows are printed hard offsets, never blurred. Corners are square, chamfered or stepped; only round things are round.'],
   ['The board takes the middle of the table.', 'Gauges, the purse, the Measure disc and the drawer are fittings on its case. A candle, a book and a quill sit around it; the candle burns down as the Measures pass.'],
   ['It moves like an object, not like an app.', 'Needles overshoot and settle, pegs are pulled, the candle licks, the bag cord swings. Motion is small when idle and earned when it is large. Reduced motion, in Settings or the system, turns all of it off.'],
-  ['The board is not entirely composed.', 'As a practitioner\'s arrangement grows stronger, the board stirs: it rattles, rings, cracks a little, and the margins remark on it. The Shopkeeper upstairs notices. None of it changes the rules.'],
+  ['Sound and motion follow your progress.', 'As you improve your stones and collect relics, the music adds instruments and the board animations become more pronounced. These effects do not change scoring.'],
 ];
 
 const TYPE: [string, string, string, string][] = [
@@ -167,7 +167,7 @@ function engravings(): string {
   return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>
     <h3>Relics, the objects themselves, pinned in the rack's drawer</h3>
-    <p class="memo dark">Every relic is drawn as the object it is, as a collector would pin it: built like the devices, with a silhouette of its own, a body in one of the inks, hatching on the side away from the candle, a glint where the light lands, and one peculiarity drawn as plainly as the rest. Its color is its material; red, blue and green appear as enamel only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so the silhouette carries it and the fine engraving drops away when the rack packs close. The head of the pin tells the rarity: a plain brass bead, a brass ring round verdigris, a faceted lapis lozenge, a gilt star round an oxblood boss. On the rack each lies in a hollow cut to its shape in the velvet, and the part it acts with stirs when it contributes. A discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
+    <p class="memo dark">Every relic is drawn as the object it is, as a collector would pin it: built like the devices, with a silhouette of its own, a body in one of the inks, hatching on the side away from the candle, a glint where the light lands, and one peculiarity drawn as plainly as the rest. Its color is its material; red, blue and green appear as enamel only where a relic is about color. Each must still read at 23 pixels, the smallest the rack hangs them, so the silhouette carries it and the fine engraving drops away when the rack packs close. The head of the pin tells the rarity: a plain brass bead, a brass ring round verdigris, a faceted lapis lozenge, a gilt star round an oxblood boss. On the rack each lies in a hollow cut to its shape in the velvet, and one part moves when the relic takes effect. A discard relic also hangs a small stepped mark at its foot: the three colors in their own shapes, coins out of three, a figure such as +30, or a lozenge that is lit until the relic is spent for the Measure. Its tip says why the mark reads as it does.</p>
     <div class="medals-grid">${medals}</div>`;
 }
 
@@ -176,7 +176,7 @@ function instrument(): string {
     <div class="install-face">${miniFace(CLASSIC, 5)}${CLASSIC.points.map((point) => `<i class="seat" style="left:${point.x}%;top:${point.y}%">${seatArt(point.id)}</i>`).join('')}</div>
     <div class="fittings">
       <div class="plate">${tallyDial()}<span>Tally: the needle must pass the oxblood flag.</span></div>
-      <div class="plate">${composureDial()}<span>Phenomena: how stirred the board has become.</span></div>
+      <div class="plate">${composureDial()}<span>Current intensity of music and animation.</span></div>
       <div class="plate pegs-row">${[0, 1, 2, 3, 4].map((i) => `<i class="peg${i > 2 ? ' spent' : ''}">${peg(i)}</i>`).join('')}<span>Actions are brass pegs, pulled one by one.</span></div>
       <div class="plate"><i class="cog-wrap">${cog()}</i><i class="coin-wrap">${coinStack(7)}</i><i class="coin-wrap">${pouch()}</i><span>The cog clicks per action. The purse is a real stack.</span></div>
       <div class="plate notes-row">${(['crotchet', 'quaver', 'beamed', 'run', 'flourish'] as const).map((kind, i) => musicNote(kind, i)).join('')}<span>Notes escape the grille, fancier as it strains.</span></div>
@@ -295,11 +295,11 @@ function strain(): string {
   const rows = TIERS.map((tier) => `<tr>
     <th><span class="numeral">${roman(tier + 1)}</span>${TIER_NAMES[tier]}</th>
     <td class="power">${tier === 0 ? `under ${TIER_AT[0]}` : `${TIER_AT[tier - 1]}+`}</td>
-    <td>${TIER_NOTES[tier]}<div class="quips">${QUIPS[tier].map((quip) => `<span>${quip}</span>`).join('')}</div></td>
+    <td>${TIER_NOTES[tier]}</td>
     <td><a class="key" href="./?strain=${tier}"><span>Open at ${roman(tier + 1)}</span></a></td>
   </tr>`).join('');
-  return `<p class="memo dark">Strength counts relics, engravings, inscriptions, studies, stone growth and Measures completed. Five thresholds set how stirred the board becomes. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
-    <table class="tiers"><thead><tr><th>Composure</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<p class="memo dark">Strength counts relics, engravings, inscriptions, studies, stone growth and Measures completed. Four thresholds divide this total into five levels of music and animation. Add <code>?strain=0</code> to <code>?strain=4</code> to the address to force a tier, or use the debug panel.</p>
+    <table class="tiers"><thead><tr><th>Intensity</th><th>Power</th><th>What changes</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function wear(): string {
