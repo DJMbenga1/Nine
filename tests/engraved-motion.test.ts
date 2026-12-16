@@ -1,7 +1,30 @@
 import { expect, it } from 'vitest';
+import { handleWare } from '../src/art/engraved/handling';
 import { choreography, motions, type MotionId } from '../src/art/engraved/motions';
 import { ENGRAVING_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES } from '../src/game/defs';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
+
+it('reveals Study ink with opacity alone while dealing and inspecting the moving leaf', () => {
+  for (const variant of ['study', 'advanced', 'breakthrough']) {
+    const diagram = variant === 'breakthrough' ? '.sun-diagram' : '.sketch';
+    const animations: Keyframe[][] = [];
+    const ink = { getAnimations: () => [], animate: (frames: Keyframe[]) => animations.push(frames) };
+    const art = { querySelectorAll: (selector: string) => selector.includes(diagram) ? [ink] : [] };
+    const card = {
+      dataset: { motionId: 'mastery:spectrum', motionVariant: variant },
+      querySelector: () => art,
+    } as unknown as HTMLElement;
+    const voice = variant === 'breakthrough' ? 'brass' : 'paper';
+    handleWare(card, voice, 430, variant === 'breakthrough' ? 'rare' : 'common');
+    handleWare(card, voice);
+    expect(animations, variant).toHaveLength(2);
+    for (const frames of animations) {
+      expect(frames[0].opacity).toBeLessThan(1);
+      expect(frames.at(-1)?.opacity).toBe(1);
+      for (const frame of frames) expect(Object.keys(frame)).toEqual(['opacity']);
+    }
+  }
+});
 
 it('assigns each Workshop illustration a distinct movement, even without timing and hand variation', () => {
   const catalogue = {

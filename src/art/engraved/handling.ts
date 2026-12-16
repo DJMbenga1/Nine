@@ -93,7 +93,8 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
     }), duration);
     if (key.startsWith('mastery:')) {
       play('.proof-rays', [{ opacity: .15 }, { opacity: 1 }], duration * .62);
-      play('.sketch, .sun-diagram', [{ clipPath: 'inset(0 90% 0 0)' }, { clipPath: 'inset(0)' }], duration * .66);
+      // Fade the ink as the leaf turns. Animating a clip on the moving SVG stalls the deal.
+      play('.sketch, .sun-diagram', [{ opacity: .15 }, { opacity: 1 }], duration * .66);
       play('.seal', [{ scale: '1.25', opacity: 0 }, { scale: '.9', opacity: 1 }, { scale: '1' }], 260, duration * .57);
     }
     if (key.startsWith('stone:') || key.startsWith('engraving:')) {
