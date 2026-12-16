@@ -570,10 +570,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root.edition-engraved:not([data-motion="still"]) .den .ware:not(.sold,.dealing) .ware-mount {
-    transition: rotate 135ms ease-out, filter 180ms;
-  }
-  :root.edition-engraved:not([data-motion="still"]) .den .ware:not(.sold,.dealing) .ware-mount:hover {
-    rotate: var(--paper-roll, 0deg);
+    transition: filter 180ms;
   }
   :root.edition-engraved:not([data-motion="still"]) .den .wares.stowing {
     opacity: 1;

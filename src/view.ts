@@ -1390,7 +1390,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (mount && light) {
         const rect = mount.getBoundingClientRect();
         if (rect.width && rect.height) {
-          (mount as HTMLElement).style.setProperty('--paper-roll', ((lookX - rect.left) / rect.width - .5) * 3 + 'deg');
           light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
           light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
         }
@@ -1795,14 +1794,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
         const voice = wareVoice(card);
         if (!prefersStill() && (changed || source === 'keyboard')) {
+          // Keep the mount flat. Tilting it resamples the moving SVG a second time,
+          // softening the engraving during the first beats of the inspection.
           handleWare(card, voice);
-          const sheet = card.querySelector('.ware-mount');
-          if (sheet) {
-            for (const old of sheet.getAnimations()) if (old.id === 'paper-flex') old.cancel();
-            sheet.animate([{}, { transform: 'perspective(580px) rotateX(6deg) skewX(-1deg)', offset: .34 },
-              { transform: 'perspective(580px) rotateX(-2deg)', offset: .7 }, {}],
-              { id: 'paper-flex', duration: 360, easing: 'ease-out' });
-          }
         }
         // Hover already played the lighter brush sound.
         if (source !== 'hover') hooks.inspectWare(voice, card.dataset.motionId as MotionId);
