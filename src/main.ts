@@ -782,9 +782,9 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (picking?.kind !== 'service') return;
     const stone = session.game?.bag.find((entry) => entry.id === id);
     if (!stone) return;
-    const kept = enhancementsOf(stone);
+    const kept = game?.shop?.services[picking.offer]?.id === 'cull' ? enhancementsOf(stone) : [];
     session.picking = {
-      ...picking, stoneId: id, color: picking.color === stone.color ? null : picking.color,
+      ...picking, stoneId: id, color: null,
       // The Copper Alembic: the culled stone's first inscription is offered until another is chosen.
       ...(game?.relics.includes('the-copper-crucible') && kept.length ? { crucible: { inscription: kept[0], to: null } } : { crucible: undefined }),
     };

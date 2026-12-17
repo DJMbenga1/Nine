@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RELIC_DEFS } from '../src/game/defs';
+import { RELIC_DEFS, SERVICE_DEFS } from '../src/game/defs';
 import { allStones, buyMastery, createRun, setTarget } from '../src/game/game';
 import { progressOf } from '../src/game/mastery';
-import type { GameState, RelicId, ShopMasteryOffer, Stone } from '../src/game/types';
+import type { GameState, RelicId, ServiceId, ShopMasteryOffer, Stone } from '../src/game/types';
 import { detailFor, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
 
@@ -137,5 +137,63 @@ describe('K213: a key that chooses a stone says its color', () => {
     const keys = keysOf(tray, 'choose-stone').map(named);
     expect(keys.length).toBe(game.bag.length);
     for (const key of keys) expect(key.label).toMatch(new RegExp(`, ${key.color}, base \\d+$`));
+  });
+});
+
+describe('Workshop service choices', () => {
+  function tray(id: ServiceId, stoneId: string | null, color: Stone['color'] | null = null, extra: Partial<Model> = {}) {
+    const game = workshop();
+    const stone: Stone = { ...game.bag[0], id: 'marked', intrinsic: 'moonstone', color: 'red', baseValue: 45, type: 'ruby', enhancements: ['golden'] };
+    return servicePickMarkup(modelOf(game, {
+      stones: [stone, ...game.bag.slice(1)],
+      shop: { ...game.shop!, services: [{ id, sold: false }] },
+      picking: { kind: 'service', offer: 0, stoneId, color },
+      ...extra,
+    }));
+  }
+
+  it('starts Dye with only the bag, then offers just the other colors for the chosen stone', () => {
+    const bag = tray('dye', null);
+    expect(bag).toContain('Choose a stone to dye');
+    expect(keysOf(bag, 'service-stone').length).toBeGreaterThan(1);
+    expect(keysOf(bag, 'service-color')).toHaveLength(0);
+    expect(keysOf(bag, 'confirm-service')).toHaveLength(0);
+    const review = tray('dye', 'marked');
+    expect(review).toContain('Choose a new color');
+    expect(review).toContain('Moonstone · Growth · Gilded · Base 45');
+    expect(keysOf(review, 'service-stone')).toHaveLength(0);
+    expect(keysOf(review, 'service-back')).toHaveLength(1);
+    expect(keysOf(review, 'service-color').map(key => named(key).color)).toEqual(['blue', 'green']);
+    expect(keysOf(review, 'confirm-service')[0]).toContain('disabled');
+    const chosen = tray('dye', 'marked', 'blue');
+    expect(keysOf(chosen, 'service-color')[0]).toContain('aria-pressed="true"');
+    expect(keysOf(chosen, 'confirm-service')[0]).not.toContain('disabled');
+    expect(chosen).toContain(`Dye blue · $${SERVICE_DEFS.dye.price}`);
+  });
+
+  it('offers three colors for a prismatic stone and honors a free service', () => {
+    const stones: Stone[] = [{ ...workshop().bag[0], id: 'wild', color: 'prismatic' }];
+    const review = tray('dye', 'wild', 'red', { stones, freeService: true });
+    expect(keysOf(review, 'service-color')).toHaveLength(3);
+    expect(review).toContain('Dye red · free');
+  });
+
+  it('starts Carve at the color choice with the inherited base value', () => {
+    const review = tray('carve', null, null, { relics: ['the-inheritance'] });
+    expect(review).toContain('base value 32');
+    expect(keysOf(review, 'service-color')).toHaveLength(3);
+    expect(keysOf(review, 'service-back')).toHaveLength(0);
+    expect(keysOf(review, 'confirm-service')[0]).toContain('disabled');
+  });
+
+  it('reviews the value change, the copy or the removal before charging', () => {
+    const polish = tray('polish', 'marked');
+    expect(polish).toContain('Base 45');
+    expect(polish).toContain('Base 55');
+    expect(tray('replicate', 'marked')).toContain('Make an exact copy');
+    const cull = tray('cull', 'marked', null, { relics: ['devils-contract'] });
+    expect(cull).toContain('Gone for the rest of this Attempt');
+    expect(cull).toContain('Remove stone · free');
+    expect(keysOf(cull, 'service-back')).toHaveLength(1);
   });
 });

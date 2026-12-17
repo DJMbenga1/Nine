@@ -2517,7 +2517,6 @@ body.at-den .overlay .hand-eyebrow, body.at-den .overlay .pile-label { font-fami
 body.at-den .overlay .hand-title { font-family: var(--display); font-weight: 400; font-size: 34px; letter-spacing: 0.03em; }
 body.at-den .overlay .hand-note, body.at-den .overlay .tray .swatch { font-family: var(--text); font-size: 17px; }
 body.at-den .overlay .hand-title .underline { display: none; }
-body.at-den .overlay .pot { font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; }
 body.at-den .overlay .entry-text h3 { font-family: var(--display); font-weight: 400; font-size: 22px; }
 body.at-den .overlay .entry-text p { font-family: var(--text); font-size: 16px; line-height: 1.25; }
 body.at-den .overlay .entry-text p.rule { font-family: var(--text); font-style: italic; font-size: 15px; }
@@ -3993,25 +3992,111 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .tray .swatch.green { color: #a6d3bf; }
 .tray .swatch.prismatic { color: var(--gilt); }
 .pick.chosen { background-color: rgba(23, 18, 13, 0.45); box-shadow: inset 0 0 0 2px var(--gilt); }
-.service-tray { width: min(940px, 100%); }
-.service-tray .felt-grid { max-height: 42vh; overflow: auto; }
-.dye-pots { display: flex; gap: 14px; align-items: center; margin: 10px 0 4px; }
-.pot {
+.overlay.service-mode { grid-template-columns: minmax(0, 1fr); }
+.service-tray { width: min(940px, 100%); color: var(--bone); }
+.edition-engraved .service-tray { color: var(--print); }
+.service-tray .hand-title:focus { outline: none; }
+.service-tray .felt-grid { max-height: min(48dvh, calc(100dvh - 245px)); min-height: 100px; overflow: auto; padding: 6px; }
+.service-tray .pick { align-content: start; }
+.service-tray .pick span::first-letter { text-transform: uppercase; }
+.service-tray .tray-actions { flex-wrap: wrap; align-items: center; }
+.service-review { width: min(580px, 100%); }
+.service-review:has(.crucible-pick) { width: min(760px, 100%); }
+.service-review [data-act="service-back"] { margin-right: auto; }
+.service-preview, .service-colors {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.service-preview {
+  padding: 18px 0;
+  margin: 16px 0;
+  border-block: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+}
+.service-arrow { font: 30px var(--text); }
+.service-sample, .service-color {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 12px 4px;
-  border: 0;
-  background-color: rgba(23, 18, 13, 0.4);
-  color: var(--bone);
-  font-family: var(--hand);
-  font-size: 19px;
-  transition: transform 140ms ease;
+  align-content: center;
+  gap: 5px;
+  padding: 10px 8px;
+  min-width: 104px;
+  color: inherit;
+  font: 18px/1.1 var(--label);
+  text-transform: capitalize;
 }
-.pot .stone-art { width: 46px; height: 46px; }
-.pot:hover:not(:disabled) { transform: translateY(-4px) rotate(-2deg); }
-.pot.chosen { box-shadow: inset 0 0 0 2px var(--gilt); }
-.pot:disabled { opacity: 0.35; cursor: default; }
+.service-preview .stone-art { width: 80px; height: 80px; }
+.service-color {
+  position: relative;
+  border: 1px solid;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.service-color:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.service-color[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--verdigris), inset 0 0 0 4px currentColor;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.edition-engraved .service-color[aria-pressed="true"] { background: #d6dfc5; box-shadow: inset 0 0 0 3px var(--mark), inset 0 0 0 4px currentColor; }
+.service-color[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.service-review .crucible-pick .felt-grid { max-height: clamp(110px, 100dvh - 560px, 34dvh); }
+@media (max-width: 600px), (max-height: 520px) {
+  .overlay.service-mode { padding: 14px; }
+  .service-tray { padding: 16px; }
+  .service-tray .tray-die { width: 52px; }
+  .service-tray .tray-head, .service-tray .tray-actions, .service-preview, .service-colors { gap: 8px; }
+  body.at-den .overlay .service-tray .hand-title { font-size: 25px; }
+  .service-tray .felt-grid { justify-content: center; gap: 6px 0; padding: 6px 0; margin: 6px 0; }
+  .service-tray .pick { width: min(96px, 33.33%); }
+  .service-tray .pick .stone-art { width: 54px; height: 54px; }
+  .service-preview { padding: 8px 0; margin: 10px 0; }
+  .service-preview .stone-art { width: 56px; height: 56px; }
+  .service-sample, .service-color { min-width: 76px; padding: 10px 6px; font-size: 16px; }
+  .service-arrow { font-size: 20px; }
+}
+@media (max-width: 480px) {
+  .service-preview.dye { flex-direction: column; }
+  .service-preview.dye .service-sample { display: flex; align-items: center; padding: 0; }
+  .service-preview.dye .service-arrow { display: none; }
+  .service-review [data-act="confirm-service"] { width: 100%; }
+}
+.service-review .hand-note { text-wrap: pretty; }
+.service-review .crucible-pick .pick.chosen { outline: 2px solid currentColor; outline-offset: -3px; }
+.service-review .crucible-pick .pick.chosen::after {
+  content: "✓";
+  grid-area: 1 / 1;
+  justify-self: end;
+  font-size: 17px;
+}
+.service-review .crucible-pick .pick.chosen .stone-art { grid-area: 1 / 1; }
+@media (min-width: 680px) and (max-height: 580px) {
+  .service-review:has(.crucible-pick) {
+    display: grid;
+    grid-template-columns: 39% 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 18px;
+    padding: 14px 18px;
+  }
+  .service-review:has(.crucible-pick) .tray-die { display: none; }
+  .service-review:has(.crucible-pick) .tray-head { margin: 0; }
+  .service-review .service-preview.cull { margin: 0; border-bottom: 0; }
+  .service-review .crucible-pick { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .service-review .crucible-pick .felt-grid { max-height: clamp(84px, 100dvh - 254px, 190px); min-height: 84px; margin: 4px 0; padding: 0; }
+  .service-review .crucible-pick .pick { width: 23%; }
+  .service-review .crucible-pick .pick .stone-art { width: 42px; height: 42px; }
+  .service-review .tray-actions { grid-column: 1 / -1; }
+  body.at-den .service-review .crucible-pick .hand-note { font-size: 15px; margin: 2px 0; }
+}
 
 /* ───────────── narrow and short screens ───────────── */
 

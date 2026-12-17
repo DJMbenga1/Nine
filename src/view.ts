@@ -887,6 +887,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (kind === 'engraving') hooks.buyEngraving(offer);
       else if (kind === 'mastery') hooks.buyMastery(offer);
     }
+    else if (act === 'service-back') hooks.buyService(Number(actEl.dataset.offer));
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
@@ -3442,11 +3443,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     if (next.picking?.kind === 'service') {
-      const active = overlay.contains(document.activeElement) ? document.activeElement : null;
-      const selector = active?.matches('.pot') ? '.pot.chosen:enabled' : '.pick.chosen';
-      show('tray-mode', servicePickMarkup(next));
-      const selected = overlay.querySelector<HTMLButtonElement>(selector);
-      (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
+      const previous = overlay.querySelector<HTMLElement>('[data-act="service-back"]')?.dataset.id;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset : {};
+      const scroll = overlay.querySelector('.felt-grid')?.scrollTop ?? 0;
+      hideTip();
+      show('tray-mode service-mode', servicePickMarkup(next));
+      const grid = overlay.querySelector('.felt-grid');
+      const returning = previous && !next.picking.stoneId;
+      const target = returning ? `[data-act="service-stone"][data-id="${CSS.escape(previous)}"]`
+        : active.act === 'crucible-heir' && active.id ? `[data-act="crucible-heir"][data-id="${CSS.escape(active.id)}"]`
+        : active.act === 'crucible-type' ? '[data-act="crucible-type"][aria-pressed="true"]'
+        : '[data-act="service-color"][aria-pressed="true"]';
+      const focus = overlay.querySelector<HTMLElement>(target)
+        ?? overlay.querySelector<HTMLElement>('[data-act="service-color"]')
+        ?? overlay.querySelector<HTMLElement>('#service-title');
+      if (grid && active.act === 'crucible-heir') grid.scrollTop = scroll;
+      if (previous !== next.picking.stoneId) overlay.scrollTop = 0;
+      focus?.focus({ preventScroll: true });
+      if (returning) focus?.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (!overlay.hidden) reopen = true;
@@ -6228,7 +6242,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       motionId: `service:${item.id}`,
       art: serviceTicket(item.id, seed + offer),
-      rule: def.effect,
+      rule: carve ? `Choose a red, blue or green stone to add to your bag. It starts with base value ${BASE_VALUE + inheritance(model)} and no inscriptions.` : def.effect,
       price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'stone service',
     };
   }
@@ -6706,8 +6720,8 @@ export function stonePickMarkup(model: Model): string {
     <header class="tray-head">
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
       <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${offer ? inscriptionPrice(offer.type) : PRICES.stone}</p>
-      <h2 class="hand-title">Which stone takes the cut?</h2>
-      <p class="hand-note">Paid when you choose. ${offer && repeatCut(offer.type) ? `Adds ${repeats} to the chosen stone, even if already inscribed.` : 'A stone can carry different inscriptions.'}${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH * copies(model.relics, 'the-lapidary')} to its base value.` : ''}</p></div>
+      <h2 class="hand-title">Choose a stone to inscribe</h2>
+      <p class="hand-note">Selecting a stone buys the inscription. ${offer && repeatCut(offer.type) ? `Adds ${repeats} to the chosen stone, even if already inscribed.` : 'A stone can carry different inscriptions.'}${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH * copies(model.relics, 'the-lapidary')} to its base value.` : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
     <div class="tray-actions">${keyButton('cancel-pick', 'Cancel')}</div>
@@ -6816,7 +6830,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     ${caution ? `<div class="cut-forecast" role="status">${caution}</div>` : ''}
     <p class="hand-note center">${chosen}${linesHere && !tunnel ? ' · ' + linesHere + (linesHere === 1 ? ' line' : ' lines') : ''}${hint ? '<br>' + hint : ''}</p>
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>
+      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Engrave both points' : 'Engrave here'} · $${def.price}</span></button>
       ${keyButton('cancel-pick', 'Cancel')}
     </div>
   </div>`;
@@ -6874,70 +6888,118 @@ function bagCullKey(model: Model): string {
   return `<button type="button" class="key bag-cull${cull.why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${cull.offer}"${refused}><span>Cull a stone</span><b>${cull.price === 0 ? 'Free' : `$${cull.price}`}</b></button>`;
 }
 
-/** The workshop: choose the stone (and the color, for dye and carve), then pay for the job. */
+/** Only show the bag while choosing a source or an Alembic recipient. */
+function serviceStones(stones: Stone[], act: 'service-stone' | 'crucible-heir', selected?: string | null): string {
+  return `<div class="felt-grid">${stones.map((stone) => `<button type="button" class="pick${stone.id === selected ? ' chosen' : ''}"
+    data-act="${act}" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}" ${act === 'crucible-heir' ? `aria-pressed="${stone.id === selected}"` : ''}>
+    ${stoneSvg(stone)}<span>${colorName(stone.color)} ${stoneLabel(stone)} · ${stone.baseValue}</span>
+  </button>`).join('')}</div>`;
+}
+
+function serviceStone(stone: Stone, caption: string): string {
+  return `<div class="service-sample">${stoneSvg(stone)}<span>${caption}</span></div>`;
+}
+
+/** Dye previews the actual stone, including its nature and inscriptions. Carve starts here. */
+function serviceColors(stone: Stone | null, selected: Color | null, base: number): string {
+  const colors: OrdinaryColor[] = ['red', 'blue', 'green'];
+  return `<div class="service-colors">${colors.filter(color => color !== stone?.color).map(color => {
+    const result: Stone = stone ? { ...stone, color } : { id: `carve-${color}`, color, type: 'ordinary', intrinsic: 'stone', baseValue: base };
+    return `<button type="button" class="service-color" data-act="service-color" data-color="${color}" aria-pressed="${color === selected}">
+      ${stoneSvg(result)}<span>${colorName(color)}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
 export function servicePickMarkup(model: Model): string {
   const picking = model.picking?.kind === 'service' ? model.picking : null;
   const offer = picking ? model.shop?.services[picking.offer] : null;
   if (!picking || !offer) return '';
-  const def = SERVICE_DEFS[offer.id];
-  const price = (model.freeService || (offer.id === 'cull' && model.relics.includes('devils-contract'))) ? 'free' : `$${def.price}`;
-  const chosen = model.stones.find((stone) => stone.id === picking.stoneId) ?? null;
-  const colors: Color[] = ['red', 'blue', 'green'];
-  const needsStone = offer.id !== 'carve';
-  const needsColor = offer.id === 'carve' || offer.id === 'dye';
-  const cards = needsStone
-    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
-        ${stoneSvg(stone)}
-        <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
-      </button>`).join('')
-    : '';
-  const sample = (color: Color) => stoneSvg({ id: `dye-${color}`, color, type: 'ordinary', intrinsic: 'stone', baseValue: 10 });
-  const pots = needsColor
-    ? `<div class="dye-pots"><p class="pile-label">${offer.id === 'dye' ? 'Into which pot?' : 'Which color?'}</p>${colors.map((color) => `<button type="button" class="pot${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${offer.id === 'dye' && chosen?.color === color ? 'disabled' : ''}>${sample(color)}<span>${colorName(color)}</span></button>`).join('')}</div>`
-    : '';
-  const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
-  // The Copper Alembic: an inscribed stone culled passes one inscription to a stone that lacks it.
-  const kept = offer.id === 'cull' && chosen && model.relics.includes('the-copper-crucible') ? enhancementsOf(chosen) : [];
-  const crucible = picking.crucible;
-  const heirs = kept.length && crucible?.inscription
-    ? model.stones.filter((stone) => stone.id !== chosen?.id && !hasEnhancement(stone, crucible.inscription as StoneType))
-    : [];
-  // The transfer is promised only to a stone that can still take it.
-  const heir = heirs.find((stone) => stone.id === crucible?.to) ?? null;
-  const crucibleMarkup = kept.length
-    ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
-        <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
-        <p class="pile-label">to <small>· or choose none, and it goes with the stone</small></p>
-        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
-      </section>`
-    : '';
-  return `<div class="tray service-tray" data-act="sheet">
-    <header class="tray-head">
-      <div class="tray-die">${serviceTicket(offer.id)}</div>
-      <div><p class="hand-eyebrow">Service · ${price}</p>
-      <h2 class="hand-title">${def.name}</h2>
-      <p class="hand-note">${def.effect}</p></div>
-    </header>
-    ${pots}
-    ${offer.id === 'cull' ? `<p class="pile-label">In your bag <b>${model.stones.length}</b> <small>· never fewer than ${MIN_BAG}</small></p>` : ''}
-    ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
-    ${crucibleMarkup}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && heir ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(heir)}.` : ''}</p>
+  const { id } = offer;
+  const def = SERVICE_DEFS[id];
+  const price = model.freeService || (id === 'cull' && model.relics.includes('devils-contract')) ? 'free' : `$${def.price}`;
+  const stone = model.stones.find(s => s.id === picking.stoneId) ?? null;
+  const header = (title: string, note: string) => `<header class="tray-head">
+    <div class="tray-die">${serviceTicket(id)}</div>
+    <div><p class="hand-eyebrow">${def.name} · ${price}</p>
+    <h2 class="hand-title" id="service-title" tabindex="-1">${title}</h2>
+    <p class="hand-note">${note}</p></div>
+  </header>`;
+  const cancel = keyButton('cancel-pick', 'Cancel');
+  const dialog = 'data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="service-title"';
+  const count = model.stones.length;
+  if (id !== 'carve' && !stone) {
+    const verb = { dye: 'dye', polish: 'polish', replicate: 'copy', cull: 'remove' }[id];
+    const note = id === 'cull' ? `You have ${count} stones. You must keep at least ${MIN_BAG}.`
+      : id === 'replicate' ? 'The copy keeps the same color, base value, nature and inscriptions.'
+      : def.effect;
+    return `<div class="tray service-tray" ${dialog}>
+      ${header(`Choose a stone to ${verb}`, note)}
+      ${serviceStones(model.stones, 'service-stone')}
+      <div class="tray-actions">${cancel}</div>
+    </div>`;
+  }
+
+  const color = picking.color && picking.color !== 'prismatic' && picking.color !== stone?.color ? picking.color : null;
+  const arrow = '<span class="service-arrow" aria-hidden="true">→</span>';
+  let heading = '', preview = '', action = '';
+  if (id === 'carve') {
+    const base = BASE_VALUE + inheritance(model);
+    heading = header('Choose a color', `Add a plain stone with base value ${base} to your bag.`);
+    preview = serviceColors(null, color, base);
+    action = color ? `Carve ${color}` : 'Carve';
+  } else if (stone) {
+    const name = `${stoneLabel(stone)} · Base ${stone.baseValue}`;
+    const original = serviceStone(stone, colorName(stone.color));
+    if (id === 'dye') {
+      heading = header('Choose a new color', name);
+      preview = original + arrow + serviceColors(stone, color, stone.baseValue);
+      action = color ? `Dye ${color}` : 'Dye';
+    } else if (id === 'polish') {
+      heading = header('Increase base value', `${stoneLabel(stone)} · ${colorName(stone.color)}`);
+      preview = serviceStone(stone, `Base ${stone.baseValue}`) + arrow
+        + serviceStone({ ...stone, baseValue: stone.baseValue + 10 }, `Base ${stone.baseValue + 10}`);
+      action = 'Polish';
+    } else if (id === 'replicate') {
+      heading = header('Make an exact copy', name);
+      preview = serviceStone(stone, `Original · ${colorName(stone.color)}`) + '<span class="service-arrow">+</span>' + serviceStone(stone, 'New copy');
+      action = 'Make copy';
+    } else {
+      heading = header('Remove this stone?', name);
+      preview = original + `<p class="hand-note">Gone for the rest of this Attempt.<br>Your bag will have ${count - 1} stones.</p>`;
+      action = 'Remove stone';
+    }
+  }
+  const ready = (id !== 'carve' && id !== 'dye') || !!color;
+  const back = stone ? `<button type="button" class="key" data-act="service-back" data-offer="${picking.offer}" data-id="${stone.id}"><span>Change stone</span></button>` : '';
+  return `<div class="tray service-tray service-review" ${dialog}>
+    ${heading}
+    <div class="service-preview ${id}">${preview}</div>
+    ${id === 'cull' && stone ? serviceTransfer(model, stone) : ''}
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
-      ${keyButton('cancel-pick', 'Cancel')}
+      ${back}${cancel}
+      <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>${action} · ${price}</span></button>
     </div>
   </div>`;
 }
 
-function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null, inherited = 0, held = 0): string {
-  if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth ${10 + inherited}.` : 'Choose a color for the new stone.';
-  if (!stone) return 'Choose a stone.';
-  const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
-  if (id === 'cull') return `${name} leaves the Attempt for good. Your bag goes from ${held} stones to ${held - 1}.`;
-  if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. Its nature, ${INTRINSIC_DEFS[intrinsicOf(stone)].name}, is unchanged.` : 'Now choose a different color.';
-  if (id === 'replicate') return `A second ${name} joins the bag.`;
-  return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
+function serviceTransfer(model: Model, stone: Stone): string {
+  if (!model.relics.includes('the-copper-crucible') || model.picking?.kind !== 'service') return '';
+  const kept = enhancementsOf(stone);
+  if (!kept.length) return '';
+  const { inscription, to } = model.picking.crucible ?? {};
+  const heirs = inscription ? model.stones.filter(s => s.id !== stone.id && !hasEnhancement(s, inscription)) : [];
+  const heir = heirs.find(s => s.id === to);
+  const note = inscription && heir
+    ? `Its ${STONE_DEFS[inscription].name} passes to ${pickName(heir)}. Select again to undo.`
+    : 'No inscription will be saved.';
+  return `<section class="crucible-pick">
+    <p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name} · Optional</p>
+    <p class="hand-note">Choose one inscription to save, then the stone to receive it.</p>
+    <div class="tray-row">${kept.map(type => `<button type="button" class="key tray-key${inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${inscription === type}"><span>${inscription === type ? '✓ ' : ''}${STONE_DEFS[type].name}</span></button>`).join('')}</div>
+    ${heirs.length ? serviceStones(heirs, 'crucible-heir', to) : '<p class="hand-note">No other stone can receive this inscription.</p>'}
+    <p class="hand-note" role="status">${note}</p>
+  </section>`;
 }
 
 /** The Workshop's relic choices: which mill The Living Board keeps, and The Wandering Sigil's move. */
