@@ -1468,6 +1468,15 @@ export function restockShop(state: GameState): ActionResult {
   return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit }, workshopMisses: recordOffers(paid, rolled.shop) } };
 }
 
+/** Preview the reserve case without spending the draw. Accepting it commits the
+ * normal bay roll once per Attempt, with all service limits and earned offers intact. */
+export function reserveCase(state: GameState): GameState | null {
+  if (state.phase !== 'shop' || !state.shop || state.reserveUsed || state.endless ||
+      !state.challenge.enabled || !state.challenge.revealed.some(n => n > state.round && (n === 6 || n === 9))) return null;
+  const rolled = rollBays(state, state.rng, state.shop);
+  return { ...state, rng: rolled.rng, shop: rolled.shop, reserveUsed: true, workshopMisses: recordOffers(state, rolled.shop) };
+}
+
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
   if (!state.memory.purchased) state = grow(state, 'miser', 20);

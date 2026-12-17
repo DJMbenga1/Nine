@@ -9,13 +9,16 @@ import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
 import { roman } from './art/notebook';
-import type { BoardId, GameState, InstrumentId, Phase, RelicId } from './game/types';
+import type { BoardId, GameState, InstrumentId, OmenId, Phase, RelicId } from './game/types';
 
 export interface PlaylogMeasure {
   round: number;
   challenge: string;
   target: string;
   score: string;
+  best?: string;
+  mills?: number;
+  omens?: OmenId[];
   given: number;
   left: number;
   used: number;
@@ -28,6 +31,11 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  lesson?: boolean;
+  remarkedPairs?: string[];
+  greatAction?: { round: number; total: string };
+  keeperLine?: { round: number; text: string };
+
   degree?: number;
   seed: number | null;
   board: BoardId | null;
@@ -72,6 +80,9 @@ export function observe(log: Playlog, state: GameState | null): void {
       challenge: challengeOf(state),
       target: state.targetExact || String(state.target),
       score: state.scoreExact || String(state.score),
+      best: state.roundBestExact,
+      mills: state.roundMills,
+      omens: measureOf(state)?.omens,
       given: log.given,
       left: state.actions,
       used: measureOf(state)?.steps ?? log.given - state.actions,

@@ -1,3 +1,6 @@
+import './keeper.css';
+import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
+import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
 import { bargainReady } from './game/game';
@@ -55,6 +58,7 @@ import {
   grantEngraving,
   grantMoney,
   grantRelic,
+  reserveCase,
   leaveShop,
   measureOf,
   moveStone,
@@ -128,7 +132,7 @@ import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { cascadeOf, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
+import { createView, standWares, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import './degree.css';
 import { loadDegrees, keepNinth, saveDegrees } from './degrees';
@@ -145,6 +149,9 @@ if (balanceChoice && !useBalance(balanceChoice)) {
 let checkpoint: GameState | null = null;
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
 let playlog = createPlaylog();
+const keeperBook = readBook();
+let bookSaved = true;
+let recordedEnding = false;
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
 /** Which closing record the notes were copied on: going Beyond the Ninth leads on to another. */
 let playlogRecord = 0;
@@ -436,6 +443,39 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
+  },
+  keeperBook() {
+    const game = session.game;
+    const done = game && (session.screen === 'defeat' || session.screen === 'victory');
+    sound.page();
+    showBook(keeperBook, bookSaved, done ? { game, log: playlog, retry() {
+      const lesson = playlog.lesson || game.lesson;
+      endAttempt();
+      session.choice = { board: game.boardId, instrument: game.instrumentId };
+      session.pendingSeed = game.seed;
+      selectedDegree = game.degree ?? 0;
+      startRun(lesson ? firstLesson() : undefined);
+      revealOpenedAt = performance.now();
+      window.scrollTo(0, 0);
+    } } : undefined);
+  },
+  counsel() {
+    const game = session.game;
+    if (!game || game.phase !== 'shop' || !browsing() || session.animating || session.record) return;
+    const c = challengeOf(game);
+    const next = c.upcoming?.kind === 'omen' ? c.upcoming : c.later;
+    if (!next) return;
+    sound.page();
+    const changed = reserveCase(game);
+    const offers = changed ? standWares({ ...present(), shop: changed.shop }).bays : [];
+    preparations(game, next.round, next.omens, c.rules, offers, () => {
+      if (!changed || session.game !== game) return;
+      session.game = changed;
+      notePurchase(playlog, 'Reserve case (free)');
+      sound.restock(ENGRAVED);
+      paint();
+      speak('That was the last case under the counter.', 2600, true);
+    });
   },
   firstLesson() {
     if (loadAttempt() && !window.confirm('Replace your saved Attempt with The First Lesson?')) return;
@@ -1199,7 +1239,7 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
-  if (document.querySelector('.degree-book[open]')) return;
+  if (document.querySelector('.degree-book[open], .keeper-page[open]')) return;
   // A key is a touch as well: the sounds may begin.
   if (!session.muted && !event.repeat) rouse();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
@@ -1289,7 +1329,7 @@ window.addEventListener('keydown', (event) => {
 // In the engraved edition the keys that read a page down, where the game had no use for them, read down the
 // frame a long text is set in on the sheet (src/view.ts, readOn).
 if (ENGRAVED) window.addEventListener('keydown', (event) => {
-  if (!document.querySelector('.degree-book[open]')) view.readOn(event);
+  if (!document.querySelector('.degree-book[open], .keeper-page[open]')) view.readOn(event);
 });
 
 /** Escape with nothing open over the table: an action playing out resolves at once, and the menu comes up. */
@@ -1321,7 +1361,7 @@ function later(task: () => void, ms: number) {
 }
 
 function endAttempt() {
-  recordedNinth = false;
+  recordedNinth = recordedEnding = false;
   newDegree = undefined;
   unsavedDegree = false;
   attempt++;
@@ -1488,6 +1528,7 @@ function startRun(lesson?: GameState) {
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   session.game = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
   playlog = createPlaylog();
+  playlog.lesson = !!lesson;
   playlogCopied = 'ready';
   session.remarked = new Set();
   session.visitKey = '';
@@ -1537,6 +1578,11 @@ function geometry(): BoardGeometry {
 
 /** Keep any room the Attempt has just earned. */
 function noteEarned(game: GameState) {
+  if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
+    recordedEnding = true;
+    closeBook(keeperBook, game);
+    bookSaved = saveBook(keeperBook);
+  }
   if (game.phase === 'victory' && !recordedNinth) {
     recordedNinth = true;
     if (keepNinth(degreeBook, game.boardId, game.instrumentId, game.degree ?? 0)) {
@@ -1636,6 +1682,7 @@ async function playAction(result: ActionResult) {
   if (score && toBig(score.exact || score.points) > 0n) session.recentShares = remember(session.recentShares, reading.share);
 
   // The first frame autosaves the resolved game, even if the player quits during playback.
+  let marked = false;
   const beats = reckon(result);
   const settled = toBig(result.state.scoreExact || result.state.score);
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
@@ -1653,6 +1700,11 @@ async function playAction(result: ActionResult) {
       motion: result.motion,
       mastery: { ...result.state.mastery },
     };
+    if (target > 0n && toBig(score.exact) >= 2n * target) {
+      playlog.greatAction = { round: result.state.round, total: score.exact };
+      marked = inscribe(keeperBook, result.state, session.reckoning);
+      if (marked) bookSaved = saveBook(keeperBook);
+    }
     if (score.exact === result.state.highestExact && score.exact !== '0' && score.exact !== session.bestReckoning?.total) {
       session.bestReckoning = session.reckoning;
     }
@@ -1753,6 +1805,7 @@ async function playAction(result: ActionResult) {
   if (score && score.mills.length > 0) {
     // The very largest actions: the whole apparatus answers once, then settles.
     if (level >= 5) {
+      if (!brief() && level === 5) view.jolt(.42, true);
       view.culminate(level);
       sound.culminate(level);
     }
@@ -1771,7 +1824,13 @@ async function playAction(result: ActionResult) {
   if (at.cursor !== settled && !result.replayed) console.warn(`Reckoning ended on ${at.cursor}, score is ${settled}`);
   const taught = beats.find((beat): beat is MasteryBeat => beat.kind === 'mastery');
   if (ENGRAVED && session.quip && !brief() && !result.outcome) await readScore(session.quip);
-  if (taught) await playMastery(taught);
+  if (taught) {
+    await lightRelics(taught, at);
+    await playMastery(taught);
+  }
+  if (marked && !brief()) {
+    await readScore('“That one goes in the book.”', 'Shopkeeper · New mark in the ledger', 1450);
+  }
   if (ENGRAVED && result.replayed) {
     sound.reveal('legendary', 2);
     await readScore(RELIC_DEFS['last-rites'].name, 'Measure replayed with 5 extra actions', 1800);
@@ -1902,7 +1961,7 @@ interface Playback {
   beat: number;
   /** The kind of the beat played last, so a run of resonance hops is cleared for once, not hop by hop. */
   last: Beat['kind'] | null;
-  /** Activations counted so far, for the rising clicks of a great action. */
+  /** Activations counted so far, for the ascending voicing of the stones. */
   touch: number;
   /** Relics already heard this action: each is struck once. */
   heard: Set<RelicId>;
@@ -2122,8 +2181,12 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
   if (session.hurry) return;
   const seal = view.millSeal(beat.shout);
   const steps = cascadeOf(beat);
-  const flatTotal = beat.flats.reduce((sum, flat) => sum + flat.amount, 0);
-  const flats = beat.flats.length > 1 ? `Bonuses ${flatTotal >= 0 ? '+' : ''}${flatTotal}` : flatsText(beat);
+  const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
+  const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
+  const flatLabel = (flat: typeof beat.flats[number]) =>
+    flat.label + ' ' + (flat.amount >= 0 ? '+' : '') + pts(toBig(flat.exact ?? flat.amount));
+  const flats = separate ? flatLabel(beat.flats.at(-1)!) :
+    beat.flats.length > 1 ? `Bonuses ${flatTotal >= 0 ? '+' : ''}${pts(flatTotal)}` : flatsText(beat);
   const fast = session.settings.tempo === 'brisk';
   try {
     if (!brief()) {
@@ -2134,13 +2197,26 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         session.hot = touch.stoneId;
         paint();
         subtotal += touch.amount;
-        sound.clack(at.touch++);
+        sound.stoneNote(touch.color, at.touch++, at.board.points[touch.position].x, touch.quiet);
         seal.strike(subtotal, `${touch.mark ?? ''} +${pts(touch.amount)}`.trim(), 'stone');
         await hold(290 * quicken(i, .75));
       }
       session.hot = null;
       paint();
-      if (steps.length > 1 && (flats || steps[0].value !== subtotal)) {
+      // Name the flat relic bonuses at the same instant their rack lights. Leave
+      // the final bonus for the finishing strike if the line has no multipliers.
+      if (separate) {
+        for (const [i, flat] of beat.flats.entries()) {
+          if (session.hurry) return;
+          const amount = toBig(flat.exact ?? flat.amount);
+          subtotal += amount;
+          if (flat.relic) strikeRelic(flat.relic, at, 50, 50);
+          if (i === beat.flats.length - 1 && steps.length === 1) break;
+          if (!amount) continue;
+          seal.strike(subtotal, flatLabel(flat), 'stone');
+          await pace(360 * quicken(i, .55));
+        }
+      } else if (steps.length > 1 && (flats || steps[0].value !== subtotal)) {
         seal.strike(steps[0].value, flats || 'Subtotal', 'stone');
         await hold(550);
       }
@@ -2151,9 +2227,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       if (session.hurry) return;
       const last = i === awards.length - 1;
       if (step.relic) {
-        session.flash = [step.relic];
-        paint();
-        view.tether(step.relic, 50, 50);
+        strikeRelic(step.relic, at, 50, 50);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
       }
       if (step.breakthrough) sound.breakthrough(step.factor - 1, true);
@@ -2164,12 +2238,41 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         view.jolt(.22 + at.level * .08);
         view.notes(noteKindOf(at.level), at.level);
       }
-      await hold(last ? 940 : 650 * quicken(i, .75));
+      await hold(last ? 940 : 610 * quicken(i, .5));
     }
   } finally {
     seal.remove();
     session.shake = false;
     session.hot = null;
+  }
+}
+
+function strikeRelic(id: RelicId, at: Playback, x: number, y: number) {
+  session.flash = [id];
+  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') sound.relic(RELIC_DEFS[id].rarity);
+  at.heard.add(id);
+  paint();
+  if (!motionStill()) view.tether(id, x, y);
+}
+
+async function lightRelics(beat: Beat, at: Playback) {
+  session.flashMajor = at.level >= 4 && ratio(pointsOf(beat), at.target) >= .25 ? beat.relics : [];
+  session.flash = brief() ? beat.relics : [];
+  if (brief() || !beat.relics.length) return;
+  // Defer to the line itself when its individual additions and factors are shown.
+  const deferred = new Set<RelicId>();
+  if (beat.kind === 'mill' && (ENGRAVED || at.level >= 3 || beat.breakthrough > 1)) {
+    const steps = cascadeOf(beat);
+    for (const step of steps) if (step.relic) deferred.add(step.relic);
+    if (ENGRAVED && steps[0].value === beat.raw) {
+      for (const flat of beat.flats) if (flat.relic) deferred.add(flat.relic);
+    }
+  }
+  for (const id of new Set(beat.relics)) {
+    if (brief() || deferred.has(id)) continue;
+    if (at.heard.has(id)) { session.flash = [id]; continue; }
+    strikeRelic(id, at, 50, 50);
+    if (beat.relics.length > 1) await pace(225 * quicken(at.heard.size - 1, .65));
   }
 }
 
@@ -2192,14 +2295,7 @@ async function playBeat(beat: Beat, at: Playback) {
   }
   // The Ninth Bell rings once an action, with the first line its ×4 multiplied.
   const bell = !quick && beat.kind === 'mill' && !at.heard.has('the-ninth-bell') && beat.multipliers.some((mult) => mult.relic === 'the-ninth-bell');
-  if (beat.relics.length) {
-    session.flash = beat.relics;
-    // A relic behind a large share of the action stands up from the rack; each is struck once an action.
-    if (at.level >= 4 && ratio(pointsOf(beat), at.target) >= 0.25) session.flashMajor = beat.relics;
-    const fresh = beat.relics.filter((id) => !at.heard.has(id));
-    if (!quick && fresh.length && at.level >= 3) sound.relic(RELIC_DEFS[fresh[0]].rarity);
-    for (const id of fresh) at.heard.add(id);
-  }
+  await lightRelics(beat, at);
   const deliver = (x: number, y: number) => {
     const points = pointsOf(beat);
     at.cursor += points;
@@ -2226,7 +2322,6 @@ async function playBeat(beat: Beat, at: Playback) {
         // A long run of retriggers is gathered to one float per stone; the total is unchanged. A great
         // action's activations click upward in pitch and quicken as they go.
         const touches = gather(beat.touches, session.settings.tempo === 'brisk' ? 6 : 9);
-        const rising = at.level >= 4 && touches.length >= 3;
         let i = 0;
         for (const touch of touches) {
           if (session.hurry) break;
@@ -2235,7 +2330,7 @@ async function playBeat(beat: Beat, at: Playback) {
           const amount = `+${pts(touch.amount)}`;
           const tone = touch.quiet ? 'quiet' : touch.royal ? 'royal' : touch.color;
           const label = touch.mark ? `${touch.mark} ${amount}` : amount;
-          if (rising) sound.clack(at.touch++);
+          sound.stoneNote(touch.color, at.touch++, point.x, touch.quiet);
           view.floatAt(point.x, point.y, label, `${tone} touch`);
           paint();
           await pace(80 * scale * quicken(i++));
@@ -2604,7 +2699,9 @@ async function playCascade(steps: CascadeStep[], center: { x: number; y: number 
     const step = steps[i];
     const big = step.factor >= 3 || (i === steps.length - 1 && at.level >= 5);
     if (big) await pace(at.level >= 5 ? 150 : 90);
-    if (step.relic) view.tether(step.relic, center.x, center.y + 7);
+    if (step.relic) {
+      strikeRelic(step.relic, at, center.x, center.y + 7);
+    }
     if (bell && step.relic === 'the-ninth-bell') ringBell();
     figure.stamp(step.mark, i - 1, step.factor >= 10 ? 4 : step.factor >= 4 ? 3 : step.factor >= 2 ? 2 : 1, markLife);
     if (step.breakthrough) {
@@ -2688,7 +2785,6 @@ async function playMastery(beat: MasteryBeat) {
   const ticks = beat.practice.filter((gain) => gain.to === gain.from);
   session.ledgerGlowUntil = performance.now() + (rises.size ? 2600 : 1400);
   later(() => paint(), rises.size ? 2650 : 1450);
-  if (beat.relics.length) session.flash = beat.relics;
   if (rises.size) {
     const lines = [...rises].map(([id, rise]) => {
       const bonus = `${signed(formationBonus(id, rise.from, rosetta))} → ${signed(formationBonus(id, rise.to, rosetta))}${id === 'double' ? ' per line' : ''}`;
@@ -2812,7 +2908,7 @@ async function connect(lines: number[], color: MillColor, tier: Tier) {
     session.owedPluck = null;
   } else session.owedPluck = { chain, tier };
   if (milestone) sound.flourish(chain);
-  view.crescendo({ mills: lines, color, chain, milestone });
+  view.crescendo({ mills: lines, color, chain, milestone, trace: !brief() });
   if (ENGRAVED && milestone) await readScore(`Crescendo · ${chain} notes`, milestone);
   paint();
   // A milestone gets its freeze; an ordinary link a gap that shortens as the chain runs on.
@@ -2954,11 +3050,13 @@ function paint() {
   if (session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
+  // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
+  const next = present();
   // Rules return a new state on each move or purchase. Ignore redraws of the same state.
   if (session.game && session.game !== checkpoint) {
     if (storeRun(session.game)) checkpoint = session.game;
   }
-  view.paint(present());
+  view.paint(next);
   paintLesson();
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
   // again (the shelf waits a little between asks); when they come they take the medallions' places.
@@ -3146,9 +3244,21 @@ function arrive(game: GameState): string {
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.caseOpen = false;
-  session.greeting = game.lesson && game.round === 1 ? 'Browse as you please. I have a gift for you before you go.'
+  const remembered = playlog.keeperLine?.round === game.round ? playlog.keeperLine.text : null;
+  const personal = () => keeperGreeting(keeperBook, game,
+    playlog.greatAction?.round === game.round ? playlog.greatAction.total : null, playlog.remarkedPairs ??= []);
+  const strange = () => {
+    const line = encounter(keeperBook, game);
+    if (line) bookSaved = saveBook(keeperBook);
+    return line;
+  };
+  session.greeting = remembered ?? (game.lesson && game.round === 1 ? 'Browse as you please. I have a gift for you before you go.'
     : game.lesson && game.round === 3 ? 'That ends our lesson. Six Measures remain. Surprise me.'
-    : freshRoom ? THEME_INFO[freshRoom].line : voice.line(arrivalOccasion(visit));
+    : personal() ?? (freshRoom ? THEME_INFO[freshRoom].line : strange() ?? voice.line(arrivalOccasion(visit))));
+  if (!remembered) {
+    playlog.keeperLine = { round: game.round, text: session.greeting };
+    checkpoint = null;
+  }
   freshRoom = null;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
@@ -3200,6 +3310,8 @@ function present(): Model {
   const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
+    reserve: game?.phase === 'shop' && !game.reserveUsed && !game.endless && game.round >= 4,
+    parting: game && (phase === 'defeat' || phase === 'victory') ? parting(keeperBook, game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
       lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree,
@@ -3240,7 +3352,7 @@ function present(): Model {
     chain: session.chain,
     chainHeld: session.chainHeld,
     surge: session.surge,
-    greeting: game?.phase === 'shop' && !kept ? session.backLine ?? arrive(game) : null,
+    greeting: game?.phase === 'shop' && !kept && !session.animating ? session.backLine ?? arrive(game) : null,
     money: session.snap?.money ?? game?.money ?? 0,
     freeService: !!game && bargainReady(game),
     startingRelic: game?.startingRelic,

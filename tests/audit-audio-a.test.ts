@@ -534,6 +534,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       rattle: [0.8],
       pulse: [3, true],
       clack: [2],
+      stoneNote: ['prismatic', 4, 75, false],
       reveal: ['rare', 2],
       cloth: [true],
       engrave: [],

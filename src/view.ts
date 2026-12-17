@@ -1,3 +1,4 @@
+import { contributions, oddities } from './keeperBook';
 import { availableRelic, copies, repeatCut, repeatMark, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
@@ -91,7 +92,7 @@ import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
-import { gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
+import { cascadeOf, gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -154,6 +155,8 @@ export interface RunStats {
 }
 
 export interface Model {
+  parting?: string;
+  reserve?: boolean;
   degrees?: DegreeDisplay;
   canContinue: boolean;
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
@@ -383,6 +386,8 @@ export interface Hooks {
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
+  keeperBook(): void;
+  counsel(): void;
   firstLesson(): void;
   /** From the opening pages on to the preparation of the board. */
   beginStudies(): void;
@@ -608,6 +613,7 @@ export interface LearnedCard {
 }
 
 export interface CrescendoHit {
+  trace?: boolean;
   mills: number[];
   color: MillColor;
   chain: number;
@@ -807,6 +813,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
+    else if (act === 'keeper-book') hooks.keeperBook();
+    else if (act === 'counsel') hooks.counsel();
     else if (act === 'first-lesson') hooks.firstLesson();
     else if (act === 'begin-chosen') hooks.beginRun();
     else if (act === 'continue-attempt') hooks.continueAttempt();
@@ -1948,7 +1956,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (inDen) {
       const key = shopKey(next);
       const visit = `${next.round}:${next.beyond}`;
-      const restocks = next.shop?.visit?.restocks ?? 0;
+      // The reserve changes the stand without increasing the paid restock count.
+      const restocks = (next.shop?.visit?.restocks ?? 0) + (next.reserve ? 0 : 1);
       // A fresh stand, on a new visit or after a restock, picks out its first ware that can be bought;
       // otherwise the pick holds, through a purchase and while the bag, the relics or the studies are open.
       const stand = `${visit}:${restocks}`;
@@ -2161,7 +2170,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     restart(speech, 'speak');
     // He tilts his head while he talks, and his face goes with what he says.
     trader?.classList.add('speaking');
-    wear(moodFor(line), hold);
+    const mood = oddities.includes(line) ? 'ancient' :
+      line.startsWith('I had to rule') || line.startsWith('The ink went') ? 'delighted' :
+      line.startsWith('I left a fold') ? 'concerned' : moodFor(line);
+    wear(mood, hold);
     speechTimer = window.setTimeout(() => {
       speech.hidden = true;
       trader?.classList.remove('speaking');
@@ -2487,7 +2499,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const still = prefersStill();
     const grade = gradeOf(hit.chain);
     const standing = model ? standingMills(model, geometry) : [];
-    hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
+    hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false, hit.trace));
     if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
     if (!ENGRAVED && hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
     const bridge = root.querySelector('#bridge') as HTMLElement | null;
@@ -2533,7 +2545,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * on one canvas under the stones in one shared frame: as SVG paths, each string re-rasterised its
    * layer every frame and was the dearest thing left in a long crescendo.
    */
-  function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
+  function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean, trace = false) {
     const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
     const mill = geometry.mills[millId];
     const surface = canvas && surfaceOf(canvas);
@@ -2566,6 +2578,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       base: 2 * Math.PI * (7 + level * 0.5),
       modes,
       start: performance.now(),
+      trace: trace && !still ? (model?.settings.tempo === 'brisk' ? 280 : 490) : 0,
       sympathetic,
     });
     if (!stringFrame) stringFrame = requestAnimationFrame(ringStrings);
@@ -2625,6 +2638,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const fade = Math.min(1, 3.2 * (1 - elapsed / w.life));
       const thin = w.sympathetic;
       ctx.setTransform(k, 0, 0, k, 0, 0);
+      // A bead of light runs down the engraved groove, beneath the vibrating string.
+      if (elapsed < w.trace) {
+        const u = Math.max(0, elapsed / w.trace);
+        const start = Math.max(0, u * 1.35 - .35);
+        const end = Math.min(1, u * 1.35);
+        ctx.beginPath();
+        ctx.moveTo(w.a.x + w.dx * start, w.a.y + w.dy * start);
+        ctx.lineTo(w.a.x + w.dx * end, w.a.y + w.dy * end);
+        ctx.strokeStyle = '#e8a03d';
+        ctx.globalAlpha = .48;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = '#fff1a1';
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
       // The wire's blur of travel is a wash; a print has none.
       if (envelope > 0.05 && !ENGRAVED) {
         ctx.globalAlpha = fade * (thin ? 0.12 : 0.24);
@@ -4944,7 +4974,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
+    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + ' ' + keyButton('keeper-book', 'Shopkeeper’s Ledger') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
@@ -5402,6 +5432,7 @@ interface Ring {
 }
 
 interface Wire {
+  trace: number;
   a: { x: number; y: number };
   dx: number;
   dy: number;
@@ -5509,11 +5540,12 @@ function endMarkup(model: Model): string {
         <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === 9 ? ' · All nine kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
-        <p class="cert-line">${lines.join(' ')}</p>
+        <p class="cert-line">${model.parting ?? lines.join(' ')}</p>
       </header>
       ${recordMarkup(model, stats)}
       <div class="menu record-keys">
         ${keys}
+        ${keyButton('keeper-book', stats.victory ? 'Read the ledger' : 'Review &amp; retry')}
         ${playlogButton(model)}
       </div>
       <p class="fine record-seed">Seed ${stats.seed}${balanceSeal()}</p>
@@ -5655,14 +5687,18 @@ export function reckoningMarkup(record: Reckoned): string {
             .map(play => `<li><span>${play.notes.join(' · ')}</span>${figure(play.amount)}</li>`).join('');
           return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
         }).join('');
-        const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
+        const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.exact ?? flat.amount)}</td></tr>`).join('');
+        const steps = cascadeOf(beat);
+        const arithmetic = steps.length > 2
+          ? `<tr class="sub"><td colspan="3">${figure(steps[0].value, '')} ${steps.slice(1).map(step => step.mark + ' ' + figure(step.value, '=')).join(' ')}</td></tr>`
+          : '';
         const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
         const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
         rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}${shape}</span></h3>
-          <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
+          <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
       case 'formation': {
@@ -5795,6 +5831,7 @@ export function reckoningMarkup(record: Reckoned): string {
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
+    <p class="reckon-sums">${contributions(record).map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
     <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
@@ -6311,7 +6348,7 @@ export interface WarePick {
 }
 
 /** The stand's four bays in order, and apart from them any extra relics, an Omen's or The Appraiser's. */
-function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
+export function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
@@ -6451,8 +6488,10 @@ function toolsMarkup(model: Model, seed: number): string {
   const back = model.recordable
     ? `<button type="button" class="den-back" data-act="record-open" aria-label="Return to the board, to the record of Measure ${roman(model.round)}"><i aria-hidden="true">←</i> Return to the board</button>`
     : '';
+  const warning = model.challenge.upcoming?.kind === 'omen' ? model.challenge.upcoming : model.challenge.later;
   return `<nav class="den-bar" aria-label="What you carry">
       <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}</div>
+      ${warning ? `<button type="button" class="counsel" data-act="counsel">${model.reserve ? 'Omen &amp; reserve · ' : 'Prepare for '}${roman(warning.round)}</button>` : ''}
       ${back}
     </nav>`;
 }

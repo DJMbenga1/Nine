@@ -3,7 +3,7 @@ import { contact, foley, prepareFoley } from './workshopAudio';
 import type { MotionId } from './art/engraved/motions';
 import type { WareVoice } from './art/engraved/handling';
 import { LADDER_TOP, ladderStep, milestoneIndex } from './crescendo';
-import type { IntrinsicId, Rarity } from './game/types';
+import type { Color, IntrinsicId, Rarity } from './game/types';
 import type { Tier } from './strain';
 
 // Wood and stone carry actions, brass marks arithmetic, and the strings carry the chain.
@@ -701,6 +701,7 @@ export interface Sounds {
   pulse(step: number, rising: boolean): void;
   /** A small mechanical clack, for counting. */
   clack(step: number): void;
+  stoneNote(color: Color, step: number, x: number, quiet: boolean): void;
   /** One stone tumbling out of the bag onto the cloth. Rarer stones ring a little, never a fanfare. */
   reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
   /** The bag's cloth: the cord loosened, or the stones poured back in. */
@@ -1449,6 +1450,18 @@ export function createSounds(muted: () => boolean): Sounds {
         tine(ctx, root, 0, { gain: rising ? 0.07 : 0.05, decay: rising ? 1.4 : 1, warble: rising ? 12 : 0, sag: rising ? 60 : 0 });
         tine(ctx, root * 1.5, 0.03, { gain: 0.025, decay: 0.8 });
         thunk(ctx, 0, 110, rising ? 0.08 : 0.05);
+      });
+    },
+    stoneNote(color, step, x, quiet) {
+      // Three positions of a D-minor chord. Color gives each trio a different inversion.
+      const offset = { red: 0, green: 1, blue: 2, prismatic: 3 }[color];
+      const pitch = [0, 3, 7, 12, 15, 19, 24, 27, 31][offset + step % 3 + (step >= 3 ? 3 : 0)];
+      play(ctx => {
+        pluckString(ctx, midi(D3 + pitch), 0, {
+          gain: (quiet ? .045 : .14) / Math.sqrt(1 + step * .13),
+          bright: quiet ? .18 : .54 + offset * .1, mute: quiet,
+          pan: (x - 50) / 85, t60: quiet ? .23 : .88,
+        });
       });
     },
     clack(step) {

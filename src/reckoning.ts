@@ -338,7 +338,7 @@ export function reckon(result: ActionResult): Beat[] {
       const names = formationName(mill.formation, count);
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
-      const flats = mill.flats.reduce((sum, flat) => sum + flat.amount, 0);
+      const flats = mill.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
       const relics = new Set<RelicId>();
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
       for (const mult of mill.multipliers) if (mult.relic) relics.add(mult.relic);
@@ -360,7 +360,7 @@ export function reckon(result: ActionResult): Beat[] {
         mastery: levelOf(mill.formation),
         bonus: mill.flats.find((flat) => flat.label === names.name)?.amount ?? 0,
         breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
-        raw: stones + BigInt(flats),
+        raw: stones + flats,
         points: toBig(mill.exact ?? mill.total),
         hits: mill.hits.slice(),
         reformed: mill.reformed,

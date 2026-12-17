@@ -46,6 +46,7 @@ export function millSeal(layer: Element, title: string, still: boolean) {
   let frame = 0;
   let current = 0n;
   let angle = 0;
+  let factors = 0;
   return {
     strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish') {
       cancelAnimationFrame(frame);
@@ -54,7 +55,7 @@ export function millSeal(layer: Element, title: string, still: boolean) {
       const total = formatPoints(next.toString());
       const small = weight === 'stone';
       const final = weight === 'finish';
-      const duration = small ? 100 : 185;
+      const duration = small ? 100 : Math.max(80, 185 * .8 ** factors++);
       fit(caption, label, .064);
       value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / Math.max(total.length, formatPoints(from.toString()).length))}em`;
       value.style.color = final ? '#ffda82' : LEAF;
