@@ -379,7 +379,17 @@ BALANCE_PRESETS['playtest-8'] = {
   targets: [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000],
 };
 
-export const DEFAULT_BALANCE = 'playtest-8';
+BALANCE_PRESETS['playtest-9'] = {
+  ...BALANCE_PRESETS['playtest-8'],
+  label: 'Playtest 9',
+  note: 'Repeat relics, inscriptions on one stone and engravings on one point.',
+};
+BALANCE_PRESETS['playtest-10'] = {
+  ...BALANCE_PRESETS['playtest-9'],
+  label: 'Playtest 10',
+  note: 'Four new relics to multiply the collection, the case and the cuts.',
+};
+export const DEFAULT_BALANCE = 'playtest-10';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
@@ -769,7 +779,7 @@ export function enhancementsOf(stone: Pick<Stone, 'type' | 'enhancements'>): Sto
   const list: StoneType[] = [];
   if (stone.type !== 'ordinary') list.push(stone.type);
   for (const extra of stone.enhancements ?? []) {
-    if (extra !== 'ordinary' && !list.includes(extra)) list.push(extra);
+    if (extra !== 'ordinary') list.push(extra);
   }
   return list;
 }
@@ -796,7 +806,7 @@ export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhance
 export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string {
   const extras = enhancementsOf(stone);
   if (!extras.length) return 'Uninscribed';
-  return extras.map((type) => STONE_DEFS[type].name).join(' · ');
+  return [...new Set(extras)].map(type => stackName(STONE_DEFS[type].name, copies(extras, type))).join(' · ');
 }
 
 /** Exact endless target. Half-up rounding matches the earlier Math.round(target * 1.5) loop. */
@@ -827,7 +837,53 @@ export function clearReward(actionsLeft: number, degree = 0): number {
 /** The Inheritance's gift to a stone bought or carved: half the highest base value held, rounded down. */
 export function inheritanceBonus(relics: readonly RelicId[], stones: readonly { baseValue: number }[]): number {
   if (!hasRelic(relics, 'the-inheritance')) return 0;
-  return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5);
+  return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5) * copies(relics, 'the-inheritance');
+}
+
+export function copies<T>(items: readonly T[], id: T): number {
+  let count = 0;
+  for (const item of items) if (item === id) count++;
+  return count;
+}
+
+export function stackName(name: string, count: number): string {
+  return count > 1 ? `${name} ×${count}` : name;
+}
+
+export function stacking(): boolean {
+  return balanceId === 'playtest-9' || balanceId === 'playtest-10' || balanceId === 'custom';
+}
+
+const duplicationRelics = new Set<RelicId>(['philosophers-cabinet', 'second-creation', 'multiplication', 'master-engraver']);
+export function availableRelic(id: RelicId): boolean {
+  return !duplicationRelics.has(id) || balanceId === 'playtest-10' || balanceId === 'custom';
+}
+
+// A switch or a single choice cannot fire twice. Don't sell a second copy with no benefit.
+export const uniqueRelics = new Set<RelicId>([
+  'perpetuity', 'equilibrium',
+  'the-curator', 'the-limners-brush',
+  'understudy', 'kings-decree', 'secret-passage',
+  'painter', 'springboard', 'colorblind', 'the-copper-crucible',
+  'the-second-sun', 'the-unclosed-door', 'the-invisible-thread',
+  'the-living-board', 'the-empty-seat', 'the-alchemical-marriage', 'the-great-transmutation',
+  'the-red-king',
+]);
+
+export function canOwn(ids: readonly RelicId[], id: RelicId): boolean {
+  return availableRelic(id) && (!ids.includes(id) || (stacking() && !uniqueRelics.has(id)));
+}
+
+export function repeatCut(id: StoneType): boolean {
+  return stacking() && id !== 'ordinary' && id !== 'prism' && id !== 'magnetic';
+}
+
+const repeatedMarks = new Set<EngravingId>([
+  'empowered', 'gilded', 'royal', 'infusion', 'momentum', 'discovery', 'amplifying-seal',
+  'echo', 'reservoir', 'anchor', 'keystone', 'palimpsest', 'pyre', 'orchard',
+]);
+export function repeatMark(id: EngravingId): boolean {
+  return stacking() && repeatedMarks.has(id);
 }
 
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {
@@ -952,12 +1008,12 @@ export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double'
 export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
 /** Level 1 pays the base. The Corpus Hermeticum doubles the whole bonus at every level; a penalty stays as it is. */
-export function formationBonus(id: FormationId, level: number, rosetta = false): number {
+export function formationBonus(id: FormationId, level: number, rosetta: boolean | number = false): number {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
   const bonus = def.base + steps * def.perLevel;
   // The Corpus Hermeticum doubles a formation's bonus at every level. A penalty stays as it is.
-  return rosetta && bonus > 0 ? bonus * 2 : bonus;
+  return rosetta && bonus > 0 ? bonus * 2 ** Number(rosetta) : bonus;
 }
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */

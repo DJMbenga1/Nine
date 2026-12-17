@@ -20,7 +20,8 @@ it('shows marks before selection and lets a temporarily sealed point take a cut'
   expect(before).toContain('class="aff severance"');
   expect(before).toMatch(/data-pos="0"[^>]*aria-label="Point 1\. Sealed Point/);
   expect(before).not.toMatch(/data-pos="0"[^>]*disabled/);
-  expect(before).toMatch(/data-pos="1"[^>]*disabled/);
+  expect(before).not.toMatch(/data-pos="1"[^>]*disabled/);
+  expect(tray(next, 1)).toContain("Empowered ×2");
   const selected = tray(next, 0);
   expect(selected).toMatch(/cut-forecast.*Measure V.*Sealed Point.*Severance/);
   expect(selected).not.toMatch(/data-act="confirm-engraving"[^>]*disabled/);

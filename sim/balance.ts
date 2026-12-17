@@ -14,7 +14,7 @@
 import * as G from '../src/game/game';
 import { boardOf, type BoardGeometry } from '../src/game/board';
 import * as D from '../src/game/defs';
-import { ENGRAVING_DEFS, PRICES, hasEnhancement } from '../src/game/defs';
+import { ENGRAVING_DEFS, PRICES, hasEnhancement, repeatMark, repeatCut } from '../src/game/defs';
 import type { ActionResult, BoardId, GameState, RelicId, Stone } from '../src/game/types';
 
 const SEEDS = Number(process.env.SEEDS ?? 60);
@@ -119,7 +119,7 @@ function shopOnce(state: GameState, at: number[][], tally: Tally): GameState {
   for (let index = 0; index < state.shop!.engravings.length; index++) {
     const offer = state.shop!.engravings[index];
     if (!offer || offer.sold || state.money < ENGRAVING_DEFS[offer.id].price + 4) continue;
-    const spot = busiest.find(({ pos }) => !state.engravings[pos].includes(offer.id));
+    const spot = busiest.find(({ pos }) => repeatMark(offer.id) || !state.engravings[pos].includes(offer.id));
     if (spot) take(G.buyEngraving(state, index, spot.pos), 'engravings');
   }
   for (let index = 0; index < (state.shop!.stock?.length ?? 0); index++) {
@@ -130,7 +130,7 @@ function shopOnce(state: GameState, at: number[][], tally: Tally): GameState {
   for (let index = 0; index < state.shop!.stones.length; index++) {
     const offer = state.shop!.stones[index];
     if (offer.sold || state.money < PRICES.stone + 8) continue;
-    const target = G.allStones(state).filter((stone) => !hasEnhancement(stone, offer.type)).sort((a, b) => b.baseValue - a.baseValue)[0];
+    const target = G.allStones(state).filter((stone) => (repeatCut(offer.type) || !hasEnhancement(stone, offer.type))).sort((a, b) => b.baseValue - a.baseValue)[0];
     if (target) take(G.buyStone(state, index, target.id), 'inscriptions');
   }
   return state;

@@ -1,3 +1,4 @@
+import { copies } from './game/defs';
 /**
  * The reckoning: an action's resolved score, read back as the beats the table plays out.
  *
@@ -549,7 +550,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
   if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });
   if (result.refunded) beats.push({ kind: 'action', source: 'automaton', count: 1, relics: [] });
-  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 3, relics: ['the-accompanist'] });
+  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 3 * Math.max(1, copies(result.state.relics, 'the-accompanist')), relics: ['the-accompanist'] });
   for (const { relic, count } of result.extraActions ?? []) {
     beats.push({ kind: 'action', source: 'relic', count, relics: [relic] });
   }

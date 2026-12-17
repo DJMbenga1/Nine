@@ -48,7 +48,9 @@ describe('Playtest 8 Workshop', () => {
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
     const all = [...shop.relics, ...rollBonus(state, state.rng, RELIC_IDS.length, shop).bonus];
-    expect(all).toHaveLength(RELIC_IDS.length - 1);
+    // Neither the Spindle nor an empty Cabinet can be used here.
+    expect(all.some(o => o.id === 'philosophers-cabinet')).toBe(false);
+    expect(all).toHaveLength(RELIC_IDS.length - 2);
     expect(all.some(o => o.id === 'spindle')).toBe(false);
     expect(all.some(o => o.id === 'crossroads')).toBe(true);
   });

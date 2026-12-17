@@ -192,7 +192,7 @@ describe('board engravings', () => {
     expect(allWild.mills).toHaveLength(0);
   });
 
-  it('keeps engravings across rounds, refuses a duplicate cut, and clears them on a new run', () => {
+  it('keeps engravings across rounds, accepts a duplicate cut, and clears them on a new run', () => {
     let state = setTarget(createRun(4), 0);
     // A case may hold no engraving at all; lay out two different ones and a repeat of the first.
     state = {
@@ -215,13 +215,14 @@ describe('board engravings', () => {
     expect(state.engravings[9]).toEqual([id, 'royal']);
     expect(new Set(state.engravings[9]).size).toBe(state.engravings[9].length);
     const repeat = buyEngraving(state, 2, 9);
-    expect(repeat.ok).toBe(false);
-    expect(repeat.reason).toBe('engraved');
+    expect(repeat.ok).toBe(true);
+    state = repeat.state;
+    expect(state.engravings[9]).toEqual([id, 'royal', id]);
     const next = leaveShop(state);
     expect(next.engravings[9]).toEqual(state.engravings[9]);
     expect(next.board.every((point) => point == null)).toBe(true);
     expect(createRun(4).engravings.every((marks) => marks.length === 0)).toBe(true);
-    expect(grantEngraving(grantEngraving(createRun(1), 3, 'royal'), 3, 'royal').engravings[3]).toEqual(['royal']);
+    expect(grantEngraving(grantEngraving(createRun(1), 3, 'royal'), 3, 'royal').engravings[3]).toEqual(['royal', 'royal']);
   });
 
   it('matches a prismatic movement preview to the action', () => {
@@ -249,6 +250,6 @@ describe('board engravings', () => {
     expect(found?.type).toBe('ruby');
     expect(found?.enhancements).toEqual(['mercury']);
     const again = upgradeStone(state, 's01', 'mercury');
-    expect([...again.bag, ...again.hand].find((entry) => entry.id === 's01')?.enhancements).toEqual(['mercury']);
+    expect([...again.bag, ...again.hand].find((entry) => entry.id === 's01')?.enhancements).toEqual(['mercury', 'mercury']);
   });
 });

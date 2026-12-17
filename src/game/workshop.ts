@@ -1,3 +1,4 @@
+import { canOwn, copies, repeatCut, repeatMark } from './defs';
 /*
  * The Workshop's stock: what the curio case holds, how a restock fills it again, and how the
  * practitioner's leanings quietly weigh what is drawn.
@@ -101,8 +102,9 @@ export const WORKSHOP_CONFIG = {
 
 export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0): number {
   const visit = visitOf(shop);
-  if (!visit.restocks || (relics.includes('shopkeepers-favor') && !visit.favorUsed)) return 0;
-  const paid = visit.restocks - 1 - Number(!!visit.favorUsed);
+  const used = visit.favorUses ?? Number(!!visit.favorUsed);
+  if (!visit.restocks || used < copies(relics, 'shopkeepers-favor')) return 0;
+  const paid = visit.restocks - 1 - used;
   const discount = board === 'fractured' && paid === 0 ? 1 : 0;
   return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * paid - discount + Number(degree >= 4));
 }
@@ -253,6 +255,7 @@ const lastUsefulVisit: Partial<Record<RelicId, number>> = {
 };
 
 export function inTimeForRelic(state: GameState, id: RelicId): boolean {
+  if (id === 'philosophers-cabinet' && !state.relics.length) return false;
   const last = lastUsefulVisit[id];
   return state.endless || last === undefined || state.round <= last;
 }
@@ -266,7 +269,7 @@ function engravingRefusal(state: GameState, id: EngravingId, stones: Stone[]): s
   if (!engravable(state, id)) return id === 'wormhole' ? 'no two points to join' : 'every point carries it';
   if (id === 'sanctuary' && !state.challenge.enabled && !stones.some(s => s.intrinsic === 'ember' || s.intrinsic === 'eclipse' || hasEnhancement(s, 'unstable'))) return 'no stone can remove another or burn out';
   if (id === 'amplifying-seal' && !boardOf(state.boardId).millsAt.some((lines, pos) =>
-    lines.length > 1 && !state.engravings[pos].includes(id))) return 'no open junction';
+    lines.length > 1 && (repeatMark(id) || !state.engravings[pos].includes(id)))) return 'no open junction';
   return null;
 }
 
@@ -279,13 +282,13 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   }
   if (kind === 'relic') {
     return RELIC_IDS
-      .filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && !state.relics.includes(id) && !bonus.includes(id) && free(id))
+      .filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && canOwn(state.relics, id) && !bonus.includes(id) && free(id))
       .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
     // An inscription needs a stone that does not already carry it.
     return SPECIAL_TYPES
-      .filter((type) => free(type) && stones.some((stone) => !hasEnhancement(stone, type)))
+      .filter((type) => free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
       .map((type) => ({ id: type, weight: 1, tags: INSCRIPTION_TAGS[type] }));
   }
   if (kind === 'service') {
@@ -586,7 +589,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
   const bonus: ShopRelicOffer[] = [];
-  let eligible = RELIC_IDS.filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && !state.relics.includes(id) && !shop.relics.some((offer) => offer.id === id));
+  let eligible = RELIC_IDS.filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && canOwn(state.relics, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
@@ -606,7 +609,7 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
 export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
   const rolled = rollBays(state, state.rng, null);
   const earned = Math.max(0, state.challenge.extraRelics);
-  const extra = rollBonus(state, rolled.rng, earned + Number(state.relics.includes('appraiser')), rolled.shop);
+  const extra = rollBonus(state, rolled.rng, earned + copies(state.relics, 'appraiser'), rolled.shop);
   const bonus = extra.bonus.map((offer, slot) => (slot < earned ? offer : { ...offer, appraiser: true as const }));
   return { rng: extra.rng, shop: { ...rolled.shop, bonus } };
 }
@@ -663,7 +666,7 @@ export function inventoryReport(state: GameState): InventoryReport {
   }
   const stones = collection(state);
   const rejected: string[] = [];
-  for (const type of SPECIAL_TYPES) if (!stones.some((stone) => !hasEnhancement(stone, type))) rejected.push(`inscription ${type}: every stone carries it`);
+  for (const type of SPECIAL_TYPES) if (!repeatCut(type) && !stones.some((stone) => !hasEnhancement(stone, type))) rejected.push(`inscription ${type}: every stone carries it`);
   for (const id of ENGRAVING_IDS) {
     const reason = engravingRefusal(state, id, stones);
     if (reason) rejected.push(`engraving ${id}: ${reason}`);
@@ -671,7 +674,7 @@ export function inventoryReport(state: GameState): InventoryReport {
   for (const id of visit.served) rejected.push(`service ${id}: done this visit`);
   if (visit.studied) rejected.push('studies: one a visit, already bought');
   for (const id of FORMATION_IDS) if (!breakthroughReady(state, id)) rejected.push(`breakthrough ${id}: not ready, or all three held`);
-  for (const id of state.relics) rejected.push(`relic ${id}: owned`);
+  for (const id of state.relics) if (!canOwn(state.relics, id)) rejected.push(`relic ${id}: owned`);
   for (const id of RELIC_IDS) {
     if (!state.relics.includes(id) && !inTimeForRelic(state, id)) rejected.push(`relic ${id}: too late to help before victory`);
   }
@@ -726,7 +729,7 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
  * needs a second point with no engraving at all, for its other end.
  */
 function engravable(state: Pick<GameState, 'engravings'>, id: EngravingId): boolean {
-  if (id !== 'wormhole') return state.engravings.some((marks) => !marks.includes(id));
+  if (id !== 'wormhole') return state.engravings.some((marks) => repeatMark(id) || !marks.includes(id));
   return state.engravings.some((marks, pos) => !marks.includes(id) && state.engravings.some((other, at) => at !== pos && other.length === 0));
 }
 

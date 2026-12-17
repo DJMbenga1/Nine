@@ -12,7 +12,7 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, repeatMark, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, wormholeSeats,
   chalkTargets, drawChalk, pointNeedle, pocketsReady, pocketOffer, discardPockets,
@@ -717,17 +717,17 @@ export function purchases(state: GameState, preferred?: OrdinaryColor): Purchase
   const junctions = geometry.points.map((point) => point.id).sort((a, b) => (geometry.millsAt[b]?.length ?? 0) - (geometry.millsAt[a]?.length ?? 0));
 
   shop.relics.forEach((offer, index) => {
-    if (offer.sold || state.relics.includes(offer.id)) return;
+    if (offer.sold || !canOwn(state.relics, offer.id)) return;
     out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index) });
   });
   shop.bonus?.forEach((offer, index) => {
-    if (offer.sold || state.relics.includes(offer.id)) return;
+    if (offer.sold || !canOwn(state.relics, offer.id)) return;
     out.push({ label: `relic ${offer.id} (Omen)`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index, true) });
   });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
-    const pool = stones.filter((stone) => !hasEnhancement(stone, offer.type) && stone.color !== 'prismatic');
+    const pool = stones.filter((stone) => (repeatCut(offer.type) || !hasEnhancement(stone, offer.type)) && stone.color !== 'prismatic');
     const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
     if (!target && !pool.length) return;
     out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, (target ?? best(pool)).id) });
@@ -738,7 +738,7 @@ export function purchases(state: GameState, preferred?: OrdinaryColor): Purchase
   });
   shop.engravings.forEach((offer, index) => {
     if (offer.sold) return;
-    const spots = junctions.filter((pos) => !state.engravings[pos].includes(offer.id)).slice(0, 2);
+    const spots = junctions.filter((pos) => repeatMark(offer.id) || !state.engravings[pos].includes(offer.id)).slice(0, 2);
     for (const pos of spots) {
       const pair = offer.id === 'wormhole'
         ? wormholeSeats(state, pos).sort((a,b) => {

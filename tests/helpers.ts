@@ -1,6 +1,14 @@
+import { onTestFinished } from 'vitest';
+import { balanceId, useBalance } from '../src/game/defs';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import { allStones } from '../src/game/game';
 import type { Color, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+
+export function legacyPool() {
+  const previous = balanceId;
+  useBalance('playtest-8');
+  onTestFinished(() => { useBalance(previous); });
+}
 
 export function asOrdinary(state: GameState): GameState {
   const map = (stone: Stone): Stone => ({ ...stone, intrinsic: 'stone', rarity: 'common' });

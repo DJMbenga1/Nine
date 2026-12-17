@@ -242,6 +242,10 @@ export type RelicId =
   | 'the-inkwell'
   | 'the-pelican'
   | 'the-censer'
+  | 'philosophers-cabinet'
+  | 'second-creation'
+  | 'multiplication'
+  | 'master-engraver'
   | 'the-undertaker'
   | 'the-chromatic-funeral'
   | 'the-changeling'
@@ -586,6 +590,7 @@ export interface RoundMemory {
   carry?: number;
 
   crossingSpent?: boolean;
+  crossingSpentUses?: number;
   /** Stones taught to swap by The Understudy. */
   understudies?: string[];
   shattered?: boolean;
@@ -625,6 +630,7 @@ export interface RoundMemory {
   /** Money actually paid during the current shop visit. */
   spent: number;
   bargain: boolean;
+  bargainUses?: number;
   /**
    * This Measure's discards, in order: the stone and its own color when it was discarded. A history,
    * not the pile: nothing removes an entry, so stones the Phoenix returned are still remembered.
@@ -633,12 +639,14 @@ export interface RoundMemory {
   discards?: DiscardRecord[];
   /** The Reed Basket's free discard is spent this Measure. */
   wastebasket?: boolean;
+  wastebasketUses?: number;
   /** Dollars The Pawnbroker has paid this Measure. */
   pawned?: number;
   /** The Kaleidoscope has paid this Measure. */
   kaleidoscope?: boolean;
   /** The Phoenix has risen this Measure. */
   phoenix?: boolean;
+  phoenixUses?: number;
   /**
    * Stones The Limner's Brush made wild, until each is played, discarded or the Measure ends. Kept
    * apart from the Prism's wilds, so each Omen silences only its own source. Never copied onto a stone.
@@ -840,12 +848,14 @@ export interface ShopVisit {
   restocks: number;
   /** The extra free restock can be earned partway through a visit. */
   favorUsed?: boolean;
+  favorUses?: number;
   /** A study was bought this visit. One study a visit, whatever the case holds after a restock. */
   studied: boolean;
   /** Services done this visit, the cull included. Each service is done once a visit. */
   served: ServiceId[];
   /** The Wandering Sigil has moved an engraving this visit. */
   sigil?: boolean;
+  sigilUses?: number;
 }
 
 export interface Shop {
@@ -976,6 +986,7 @@ export interface GameState {
   relicGrowth?: Partial<Record<RelicId, number>>;
   interestRemainder?: number;
   ritesSpent?: boolean;
+  ritesSpentUses?: number;
 
   seed: number;
   rng: Rng;

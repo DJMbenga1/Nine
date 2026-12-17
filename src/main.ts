@@ -1,5 +1,7 @@
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
+import { bargainReady } from './game/game';
+import { copies, repeatMark, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
@@ -703,7 +705,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const game = session.game;
     if (!game || game.phase !== 'shop' || session.animating) return;
     const offerType = game.shop?.stones[offer]?.type;
-    if (!offerType || !game.bag.some((stone) => !hasEnhancement(stone, offerType))) return;
+    if (!offerType || !game.bag.some((stone) => repeatCut(offerType) || !hasEnhancement(stone, offerType))) return;
     session.picking = { kind: 'stone', offer };
     sound.page();
     paint();
@@ -811,7 +813,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
       return;
     }
-    if (game.engravings[pos]?.includes(id)) return;
+    if (!repeatMark(id) && game.engravings[pos]?.includes(id)) return;
     if (picking.pos !== pos) sound.lift(true);
     session.picking = { kind: 'engraving', offer: picking.offer, pos };
     paint();
@@ -2675,7 +2677,7 @@ async function scoreNotice(x: number, y: number, text: string, tone: string, lif
 async function playMastery(beat: MasteryBeat) {
   // As the Ledger reads it: The Hollow silences the Corpus Hermeticum for the Measure in play.
   const game = session.game;
-  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure, game.memory.relicsSpent);
+  const rosetta = !!game && rosettaDoubles(game.relics, game.phase, game.challenge?.measure, game.memory.relicsSpent) ? copies(game.relics, 'the-rosetta-stone') : 0;
   const rises = new Map<FormationId, { from: number; to: number; relics: RelicId[] }>();
   for (const gain of beat.practice) if (gain.to > gain.from) rises.set(gain.id, { from: gain.from, to: gain.to, relics: [] });
   for (const grant of beat.granted) {
@@ -3100,7 +3102,7 @@ function announceStudy(before: GameState, after: GameState, offer: number) {
     }, 220);
     return;
   }
-  const rosetta = before.relics.includes('the-rosetta-stone');
+  const rosetta = copies(before.relics, 'the-rosetta-stone');
   const from = before.mastery[id];
   const to = after.mastery[id];
   const progress = progressOf(after);
@@ -3240,7 +3242,7 @@ function present(): Model {
     surge: session.surge,
     greeting: game?.phase === 'shop' && !kept ? session.backLine ?? arrive(game) : null,
     money: session.snap?.money ?? game?.money ?? 0,
-    freeService: !!game && game.relics.includes('the-bargain') && !game.memory.bargain,
+    freeService: !!game && bargainReady(game),
     startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],
     relicsSpent: game?.phase === 'playing' ? game.memory.relicsSpent : undefined,
@@ -3647,7 +3649,7 @@ function eligibleStones(game: GameState | null): Stone[] {
   if (!game?.shop || session.picking?.kind !== 'stone') return [];
   const type = game.shop.stones[session.picking.offer]?.type;
   if (!type) return [];
-  return sortStones(game.bag.filter((stone) => !hasEnhancement(stone, type)));
+  return sortStones(game.bag.filter((stone) => repeatCut(type) || !hasEnhancement(stone, type)));
 }
 
 function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {

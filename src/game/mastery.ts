@@ -81,7 +81,7 @@ export function breakthroughTier(state: Pick<GameState, 'progress' | 'mastery'>,
 
 /** Normal bonus per line or award for both the Workshop card and receipt.
  * Includes the owned breakthrough, before situational multipliers, Omens and resonance. */
-export function studyBonuses(id: FormationId, level: number, nextLevel: number, tier: number, rosetta: boolean) {
+export function studyBonuses(id: FormationId, level: number, nextLevel: number, tier: number, rosetta: boolean | number) {
   const factor = breakthroughFactor(tier);
   const from = formationBonus(id, level, rosetta) * factor;
   const to = formationBonus(id, nextLevel, rosetta) * factor;

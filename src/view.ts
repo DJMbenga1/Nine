@@ -1,3 +1,4 @@
+import { availableRelic, copies, repeatCut, repeatMark, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
@@ -4369,7 +4370,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     const progress = !note && model && id === 'the-grand-census'
       ? censusNote(model)
       : held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${relic.fullName ?? relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -4417,7 +4418,7 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
   const inscriptions = cuts.length
-    ? `<p class="meta">Inscribed</p>${cuts.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')}`
+    ? `<p class="meta">Inscribed</p>${[...new Set(cuts)].map((id) => `<p><b>${stackName(STONE_DEFS[id].name, copies(cuts, id))}.</b> ${cutRule(id, copies(cuts, id))}</p>`).join('')}`
     : '';
   return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${stoneAbility(innate, color)}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
@@ -4465,7 +4466,7 @@ export function positionTip(model: Model, pos: number): string {
   const prior = model.contrastColors?.[pos];
   const contrast = prior ? ` Last scoring color here: <b>${colorName(prior)}</b>.` : ' No scoring color yet.';
   const markBlock = marks.length
-    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}${id === 'chromatic-seal' ? contrast : ''}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
+    ? `<p class="meta">Cut into this point</p>${[...new Set(marks)].map((id) => `<p><b>${stackName(ENGRAVING_DEFS[id].name, copies(marks, id))}.</b> ${markRule(id, copies(marks, id))}${id === 'chromatic-seal' ? contrast : ''}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
     : '';
   const geometry = boardOf(model.boardId);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
@@ -4535,7 +4536,7 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
   const innate = INTRINSIC_DEFS[intrinsicOf(stone)].name;
   const cuts = enhancementsOf(stone);
   if (!cuts.length) return innate;
-  return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
+  return `${innate} · ${stoneTitle(stone)}`;
 }
 
 
@@ -4905,7 +4906,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = BOARD_IDS.map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -5606,11 +5607,11 @@ export function caseMarkup(model: Model): string {
     .filter((rarity) => counts[rarity] > 0)
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
     .join(' · ');
-  const entries = model.relics.map((id) => {
+  const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
       <span class="case-medal">${relicMedallion(id)}</span>
-      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}${flavor(RELIC_FLAVOR[id])}</div>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');
   const count = model.relics.length;
@@ -5886,7 +5887,7 @@ interface Standing {
   practice: number;
   need: number;
   completions: number;
-  rosetta: boolean;
+  rosetta: number;
 }
 
 function standingOf(model: Model, id: FormationId): Standing {
@@ -5907,12 +5908,12 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure, model.relicsSpent),
+    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure, model.relicsSpent) ? copies(model.relics, 'the-rosetta-stone') : 0,
   };
 }
 
 /** "+135", "+100 per line", "+350 award": a formation's bonus at a level, as the Ledger prints it. */
-function bonusText(id: FormationId, level: number, rosetta = false): string {
+function bonusText(id: FormationId, level: number, rosetta: boolean | number = false): string {
   const amount = formationBonus(id, level, rosetta);
   const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
   return id === 'double' ? `${printed} per line` : printed;
@@ -6124,8 +6125,54 @@ function censusNote(model: Pick<Model, 'stones'>): string {
   return `${model.stones.length} owned · +${censusBonus(model.stones.length)} per stone.`;
 }
 
-function relicRule(id: RelicId, model: Pick<Model, 'stones'>): string {
-  return RELIC_DEFS[id].effect + (id === 'the-grand-census' ? ' ' + censusNote(model) : '');
+function cutRule(id: StoneType, n: number): string {
+  const ability = STONE_DEFS[id].ability;
+  if (n < 2) return ability;
+  switch (id) {
+    case 'amber': return `Permanently gains ${2*n} base value after each action on the board.`;
+    case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
+    case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
+    case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
+    case 'amethyst': return ability.replace('30%', 30*n + '%');
+    case 'topaz': return ability.replace('$2', '$' + 2*n);
+    case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
+    case 'mercury': return ability.replace('+40', '+' + 40*n);
+    case 'sapphire': return ability.replace('+25', '+' + 25*n);
+    case 'jasper': return ability.replace('+10', '+' + 10*n);
+    case 'golden': return `Earn $${n} whenever this stone scores, or $${2*n} when placed to form the mill.`;
+    default: return `Each of ${n} copies applies. ${ability}`;
+  }
+}
+
+function markRule(id: EngravingId, n: number): string {
+  const effect = ENGRAVING_DEFS[id].effect;
+  if (n < 2) return effect;
+  switch (id) {
+    case 'royal': return `The stone here scores ×${2n ** BigInt(n)} its own points, or ×${3n ** BigInt(n)} at 60 base or more.`;
+    case 'gilded': return effect.replace('$2', '$' + 2*n);
+    case 'empowered': return effect.replace('+30', '+' + 30*n).replace('+90', '+' + 90*n);
+    case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
+    case 'echo': return `The stone here scores ${n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
+    case 'momentum': case 'palimpsest': return effect.replace('×2', '×' + 2n ** BigInt(n));
+    default: return `Each of ${n} copies applies. ${effect}`;
+  }
+}
+
+function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying = false): string {
+  const held = copies(model.relics, id);
+  const n = held + Number(buying);
+  let effect = RELIC_DEFS[id].effect;
+  if (n > 1) {
+    const prefix = buying ? `Copy ${n}. ` : '';
+    if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
+    else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
+    else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
+    else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {
+      effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
+    } else if (id !== 'philosophers-cabinet' && id !== 'second-creation') effect = `Per copy · ${effect}`;
+    effect = prefix + effect;
+  }
+  return effect + (id === 'the-grand-census' ? ' ' + censusNote(model) : '');
 }
 
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
@@ -6140,7 +6187,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = INTRINSIC_DEFS[innate];
     const color = item.stone.color;
     // What the stone is worth once bought, as buyStock reckons it: Whetstone's edge, then The Inheritance.
-    const whet = model.relics.includes('whetstone') ? WHETSTONE_GROWTH : 0;
+    const whet = copies(model.relics, 'whetstone') * WHETSTONE_GROWTH;
     const inherited = inheritance(model);
     const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
@@ -6156,13 +6203,13 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const item = shop.stones[offer];
     if (!item) return null;
     const def = STONE_DEFS[item.type];
-    const noneLeft = model.stones.every((stone) => hasEnhancement(stone, item.type));
+    const noneLeft = !repeatCut(item.type) && model.stones.every((stone) => hasEnhancement(stone, item.type));
     const price = inscriptionPrice(item.type);
     return {
       kind, offer, name: def.name, rarity: null,
       motionId: `stone:${item.type}`,
       art: punchDie(item.type, offer),
-      rule: def.ability,
+      rule: def.ability + (stacking() ? repeatCut(item.type) ? ' Repeatable.' : ' Once per stone.' : ''),
       price, sold: item.sold, why: noneLeft ? 'all cut' : short(price), verb: 'Choose a stone', placard: 'cut into a stone',
       kin: kinOf(model, [def.name]),
     };
@@ -6191,7 +6238,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
-      rule: relicRule(item.id, model),
+      rule: relicRule(item.id, model, !item.sold),
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
       kin: kinOf(model, namedIn(def.effect), item.id),
     };
@@ -6204,7 +6251,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: null,
       motionId: `engraving:${item.id}`,
       art: stencilPlate(item.id, offer),
-      rule: def.effect + (item.id === 'lens' ? ` Eligible stones: ${lensStones(model.stones).length}.` : ''),
+      rule: def.effect + (stacking() ? repeatMark(item.id) ? ' Repeatable.' : ' Once per point.' : '') + (item.id === 'lens' ? ` Eligible stones: ${lensStones(model.stones).length}.` : ''),
       price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
     };
   }
@@ -6237,7 +6284,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
 function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; reveal?: Rarity; badge?: string; gain?: { head: string; figure: string } } {
   const def = FORMATION_DEFS[id];
   const level = at?.level ?? model.mastery[id];
-  const rosetta = model.relics.includes('the-rosetta-stone');
+  const rosetta = copies(model.relics, 'the-rosetta-stone');
   const board = BOARD_FORMATIONS.includes(id);
   const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, at?.tier ?? model.progress.breakthroughs[id] ?? 0));
   const seed = hash(id) % 97;
@@ -6650,16 +6697,17 @@ function denMarkup(theme: WorkshopTheme): string {
 
 export function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
+  const repeats = offer && repeatCut(offer.type) ? 1 + copies(model.relics, 'multiplication') : 1;
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+    <span>${stoneLabel(stone)} · ${stone.baseValue}${offer && (repeats > 1 || hasEnhancement(stone, offer.type)) ? ` → ${stackName(STONE_DEFS[offer.type].name, copies(enhancementsOf(stone), offer.type) + repeats)}` : ''}</span>
   </button>`).join('');
   return `<div class="tray" data-act="sheet">
     <header class="tray-head">
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
       <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${offer ? inscriptionPrice(offer.type) : PRICES.stone}</p>
       <h2 class="hand-title">Which stone takes the cut?</h2>
-      <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
+      <p class="hand-note">Paid when you choose. ${offer && repeatCut(offer.type) ? `Adds ${repeats} to the chosen stone, even if already inscribed.` : 'A stone can carry different inscriptions.'}${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH * copies(model.relics, 'the-lapidary')} to its base value.` : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
     <div class="tray-actions">${keyButton('cancel-pick', 'Cancel')}</div>
@@ -6674,6 +6722,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   challenge: Pick<ChallengeModel, 'upcoming'>;
   shop: Pick<Shop, 'engravings'> | null;
   stones?: Stone[];
+  relics?: RelicId[];
 }): string {
   const picking = model.picking?.kind === 'engraving' ? model.picking : null;
   const offer = model.shop?.engravings[picking?.offer ?? -1];
@@ -6736,7 +6785,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     const first = picking.pos === point.id;
     const second = pair === point.id;
     // Once the first end is chosen, only a point with no engraving may take the second; the first may be pressed again to let it go.
-    const taken = seeking ? !first && marks.length > 0 : marks.includes(offer.id);
+    const taken = seeking ? !first && marks.length > 0 : !repeatMark(offer.id) && marks.includes(offer.id);
     const selected = first || second;
     const icons = marks.map((id) => engravingMark(id)).join('');
     const hint = [placementHint(point.id), ...notes[point.id].map((note) => `${note.name}. ${note.text}`)].filter(Boolean).join(' ');
@@ -6746,13 +6795,15 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${wormholePath(geometry.points[picking.pos], geometry.points[pair])}</svg>`
     : '';
   const ready = picking.pos != null && (!tunnel || pair != null);
+  const after = [...(model.engravings[picking.pos ?? -1] ?? []), offer.id];
+  if (repeatMark(offer.id)) for (const id of model.relics ?? []) if (id === 'master-engraver') after.push(offer.id);
   const chosen = picking.pos == null
     ? (tunnel ? 'Choose the first point on the board.' : 'Choose a point on the board.')
     : tunnel && pair == null
     ? `Point ${roman(picking.pos + 1)}. Now choose the second point, one with no engraving.`
     : tunnel
     ? `Points ${roman(picking.pos + 1)} and ${roman((pair as number) + 1)}, joined.`
-    : `Point ${roman(picking.pos + 1)}: ${(model.engravings[picking.pos] ?? []).map((id) => ENGRAVING_DEFS[id].name).concat(def.name).join(' · ')}`;
+    : `Point ${roman(picking.pos + 1)}: ${[...new Set(after)].map(id => stackName(ENGRAVING_DEFS[id].name, copies(after, id))).join(' · ')}`;
   return `<div class="tray engrave-tray" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${stencilPlate(offer.id)}</div>
@@ -7013,7 +7064,7 @@ function debugOmenMarkup(): string {
 }
 
 function debugMarkup(): string {
-  const relics = RELIC_IDS.map((id) => `<option value="${id}">${RELIC_DEFS[id].name}</option>`).join('');
+  const relics = RELIC_IDS.filter(availableRelic).map((id) => `<option value="${id}">${RELIC_DEFS[id].name}</option>`).join('');
   const types = STONE_TYPES.map((type) => `<option value="${type}">${STONE_DEFS[type].name}</option>`).join('');
   const strain = ['auto', '0', '1', '2', '3', '4'].map((tier) => `<button type="button" class="dbg-chip" data-act="debug-strain" data-tier="${tier}">${tier === 'auto' ? 'auto' : tier}</button>`).join('');
   return `<p class="eyebrow">Debug</p>

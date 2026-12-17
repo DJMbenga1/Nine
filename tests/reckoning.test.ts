@@ -147,11 +147,15 @@ function play(state: GameState, seed: number, actions: number, seen: Map<string,
 }
 
 describe('the reckoning', () => {
-  it('adds up to every action\'s exact total, across boards, instruments and heavy collections', () => {
+  // The Cabinet doubles an already complete rack. Give each group of boards its own
+  // worker heartbeat and time budget while still exercising every original seed.
+  it.each([0, 1, 2, 3, 4, 5])('adds up to every action’s exact total across boards and heavy collections, group %i', async group => {
+    cascades.full = cascades.fallback = 0;
     const seen = new Map<string, number>();
     const boards: BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
     const instruments: InstrumentId[] = ['astrolabe', 'carillon', 'balance', 'automaton', 'prism', 'reckoner'];
-    for (let run = 0; run < 36; run++) {
+    for (let run = group * 6; run < group * 6 + 6; run++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
       const seed = 0x1000 + run * 7919;
       const pick = chooser(seed);
       // Every relic, in a few large overlapping hands, so each one is met somewhere.
@@ -161,7 +165,8 @@ describe('the reckoning', () => {
       play({ ...state, actions: 60 }, seed, 60, seen);
     }
     // Plain bags close lines more often: Spectrum, Perfect Ring, the instruments and the Pact.
-    for (let run = 0; run < 30; run++) {
+    for (let run = group * 5; run < group * 5 + 5; run++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
       const seed = 0x9000 + run * 104729;
       const pick = chooser(seed);
       const hand = run % 2 === 0 ? RELIC_IDS : [...RELIC_IDS].sort(() => pick(3) - 1).slice(0, 20);

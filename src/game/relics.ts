@@ -1180,6 +1180,32 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: 'The first stone you discard each Measure returns to your hand with double its base value.',
   },
+  'philosophers-cabinet': {
+    id: 'philosophers-cabinet',
+    name: 'The Twin Cabinet',
+    fullName: 'The Philosopher’s Cabinet',
+    rarity: 'legendary',
+    effect: 'On purchase, copy every relic you already own, including repeats. Copies never repeat an acquisition. Unique rules still apply only once.',
+  },
+  'second-creation': {
+    id: 'second-creation',
+    name: 'The Second Creation',
+    rarity: 'legendary',
+    effect: 'On purchase, add one exact copy of every stone you own to the bag, including its base value, nature, color and inscriptions.',
+  },
+  multiplication: {
+    id: 'multiplication',
+    name: 'Multiplication',
+    fullName: 'The Multiplication of Matter',
+    rarity: 'rare',
+    effect: 'Each repeatable inscription you purchase is cut one additional time into the same stone.',
+  },
+  'master-engraver': {
+    id: 'master-engraver',
+    name: 'The Master Engraver',
+    rarity: 'rare',
+    effect: 'Each repeatable engraving you purchase is cut one additional time into the same point.',
+  },
   'the-censer': {
     id: 'the-censer',
     name: 'The Censer',

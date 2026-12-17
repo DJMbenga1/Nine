@@ -23,7 +23,7 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import type { GameState } from '../src/game/types';
-import { arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
+import { legacyPool, arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
 
 /** Every starting bag holds twelve stones (LEAN_BAGS: 4/4/4, 5/4/3, 6/4/2, 6/3/3, 7/3/2). */
 const BAG_SIZE = 12;
@@ -291,7 +291,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.relics).toHaveLength(6);
     expect(state.relicsAcquired).toContain('traveler');
     expect(state.relicsAcquired).toContain('twin-crown');
-    expect(buyRelic({ ...state, shop: { ...state.shop!, relics: [{ id: 'twin-crown', sold: false }] } }, 0).reason).toBe('relic-owned');
+    expect(buyRelic({ ...state, money: 20, shop: { ...state.shop!, relics: [{ id: 'twin-crown', sold: false }] } }, 0).ok).toBe(true);
 
     const next = leaveShop(state);
     expect(next.round).toBe(2);
@@ -299,6 +299,8 @@ describe('rounds, economy, and determinism', () => {
     const granted = grantRelic(restartRound(createRun(1)), 'hourglass');
     expect(granted.actions).toBe(BALANCE.actions[0]);
     expect(restartRound(granted).actions).toBe(BALANCE.actions[0] + 2);
+    expect(restartRound(grantRelic(granted, 'hourglass')).actions).toBe(BALANCE.actions[0] + 4);
+    legacyPool();
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
 
     const owned = RELIC_IDS.slice(0, RELIC_IDS.length - 1);

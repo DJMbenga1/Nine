@@ -28,7 +28,7 @@ import {
   rollBays,
   wareId,
 } from '../src/game/workshop';
-import { arrange, asOrdinary, colorsBySize } from './helpers';
+import { legacyPool, arrange, asOrdinary, colorsBySize } from './helpers';
 
 /** A Workshop visit, opened the plain way: the Measure is kept at once. */
 function visit(seed: number, patch: Partial<GameState> = {}): GameState {
@@ -117,7 +117,8 @@ describe('the curio case', () => {
     expect(service).toBeGreaterThan(60);
   });
 
-  it('never offers an owned relic, nor a relic an Omen already set out', () => {
+  it('Playtest 8 · never offers an owned relic, nor a relic an Omen already set out', () => {
+    legacyPool();
     const owned = RELIC_IDS.slice(0, 40);
     for (let seed = 1; seed <= 40; seed++) {
       const shop = omenVisit(seed, { relics: owned, relicsAcquired: owned }).shop!;
@@ -145,7 +146,8 @@ describe('the curio case', () => {
     expect(pool(9, true)).toEqual(afterFive);
   });
 
-  it('applies the same deadline to new bays, restocks, Omen rewards and Appraiser offers', () => {
+  it('Playtest 8 · applies the same deadline to new bays, restocks, Omen rewards and Appraiser offers', () => {
+    legacyPool();
     const state = visit(4);
     const relics = RELIC_IDS.filter(id => !['vault', 'smuggler', 'the-living-board'].includes(id));
     const last = { ...state, relics, round: 8, challenge: { ...state.challenge, extraRelics: 1 } };
@@ -169,7 +171,8 @@ describe('the curio case', () => {
     expect(last.state.relics).not.toContain('merchants-coin');
   });
 
-  it('fills a bay with nothing usable from its fallbacks, and marks the stand-in', () => {
+  it('Playtest 8 · fills a bay with nothing usable from its fallbacks, and marks the stand-in', () => {
+    legacyPool();
     const shop = visit(4, { relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }).shop!;
     const bays = baysOf(shop);
     expect(bays).toHaveLength(4);
@@ -178,7 +181,8 @@ describe('the curio case', () => {
     expect(new Set(face(shop)).size).toBe(4);
   });
 
-  it('offers an inscription only where some stone lacks it, and an engraving only where a point is open', () => {
+  it('Playtest 8 · offers an inscription only where some stone lacks it, and an engraving only where a point is open', () => {
+    legacyPool();
     const base = visit(5);
     // Every stone carries every inscription but sapphire.
     const carried = SPECIAL_TYPES.filter((type) => type !== 'sapphire');
@@ -550,7 +554,8 @@ describe('the practitioner’s leanings', () => {
 });
 
 describe('the developer’s report', () => {
-  it('reads without drawing or changing anything', () => {
+  it('Playtest 8 · reads without drawing or changing anything', () => {
+    legacyPool();
     const state = { ...doubleBuild(22), money: 30 };
     const frozen = JSON.stringify(state);
     const report = inventoryReport(state);

@@ -23,7 +23,7 @@ import { NO_SUPPRESSION } from '../src/game/omens';
 import { formatPoints, fullPoints } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { EngravingId, FormationId, GameState, RelicId, Stone, StoneType } from '../src/game/types';
-import { arrange, asOrdinary, colorsBySize } from './helpers';
+import { legacyPool, arrange, asOrdinary, colorsBySize } from './helpers';
 
 function piece(id: string, patch: Partial<Stone> = {}): Stone {
   return {
@@ -61,7 +61,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
     expect(ENGRAVING_IDS).toHaveLength(25);
-    expect(RELIC_IDS).toHaveLength(194);
+    expect(RELIC_IDS).toHaveLength(198);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -69,7 +69,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 51, uncommon: 67, rare: 56, legendary: 20 });
+    expect(rarities).toEqual({ common: 51, uncommon: 67, rare: 58, legendary: 22 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -905,6 +905,7 @@ describe('shop, services, and a played action', () => {
     }
     expect(counts.legendary).toBeGreaterThan(0);
 
+    legacyPool();
     const owned = RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity !== 'legendary');
     const legendary = shopOf(9, owned).shop?.relics ?? [];
     expect(legendary.length).toBeGreaterThanOrEqual(1);
@@ -1033,12 +1034,13 @@ describe('shop, services, and a played action', () => {
     // The starting 10 and The Lapidary's 15.
     expect(inscribed?.baseValue).toBe(25);
     expect(cut.state.money).toBe(20 - PRICES.stone);
-    const blocked = buyStone({
+    const repeated = buyStone({
       ...cut.state,
       shop: { ...cut.state.shop!, stones: [{ type: 'amber', sold: false }] },
     }, 0, run.bag[1].id);
-    expect(blocked.ok).toBe(false);
-    expect(blocked.state.money).toBe(cut.state.money);
+    expect(repeated.ok).toBe(true);
+    expect(repeated.state.money).toBe(cut.state.money - PRICES.stone);
+    expect(repeated.state.bag.find(s => s.id === inscribed?.id)).toMatchObject({ baseValue: 40, enhancements: ['amber'] });
   });
 
   it('matches the preview and grants The Accompanist once', () => {

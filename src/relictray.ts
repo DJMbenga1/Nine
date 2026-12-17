@@ -9,7 +9,7 @@
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
-import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
+import { copies, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
 import {
   chalkTargets, pocketsReady, pocketOffer, discardPockets, sundialCountdown,
   copySources, reverseStones, reversalSteps, springTargets,
@@ -101,10 +101,15 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   const has = (id: RelicId) => relics.includes(id);
   const once = (id: RelicId, ready: string, spent = 'Used this Measure.') => {
     if (!has(id)) return;
-    marks[id] = relicReady(state, id) ? { state: 'ready', note: ready } : { state: 'spent', note: spent };
+    const left = copies(relics, id) - copies(memory.used ?? [], id);
+    marks[id] = relicReady(state, id) ? { state: 'ready', note: left > 1 ? `${left} uses left. ${ready}` : ready } : { state: 'spent', note: spent };
   };
   once('the-tallow-candle', 'Ready: your next placement on an Auspice that scores nothing gives its action back.');
-  once('the-ashen-coin', 'Ready: the next mill through an afflicted point or groove scores ×2.');
+  if (has('the-ashen-coin')) {
+    marks['the-ashen-coin'] = memory.used?.includes('the-ashen-coin')
+      ? { state: 'spent', note: 'Used this Measure.' }
+      : { state: 'ready', note: `Ready: the next mill through an afflicted point or groove scores ×${2n ** BigInt(copies(relics, 'the-ashen-coin'))}.` };
+  }
   once('chalk', 'Draw a wild stone on an empty point.');
   once('needle', 'Choose the next stone to draw.');
   once('three-pockets', 'Discard one of each ordinary color together.');
@@ -114,7 +119,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   if (has('sundial') && memory.sundial) {
     const left = sundialCountdown(state);
     marks.sundial = left == null ? { state: 'spent', note: 'The Omen prevents the mill from scoring again.' }
-      : { figure: String(left), note: '+' + formatPoints(memory.sundial.exact) + ' in ' + left + (left === 1 ? ' action.' : ' actions.') };
+      : { figure: String(left), note: '+' + formatPoints(String(BigInt(memory.sundial.exact) * BigInt(copies(relics, 'sundial')))) + ' in ' + left + (left === 1 ? ' action.' : ' actions.') };
   }
   once('the-circlet', 'Ready for the second side of a ring.');
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
@@ -137,20 +142,22 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
       : waiting.length ? { figure: '…', note: 'A mill stands broken: form a different mill with your next action to gain 2 actions.' } : { state: 'ready', note: 'Ready: break a standing mill without scoring.' };
   }
   if (has('the-cartographer')) {
-    const left = Math.max(0, 2 - (memory.charted ?? 0));
-    marks['the-cartographer'] = left ? { figure: String(left), note: `${left} of 2 actions left this Measure, for mills whose two end points have not yet scored.` } : { state: 'spent', note: 'Both actions gained this Measure.' };
+    const total = 2 * copies(relics, 'the-cartographer');
+    const left = Math.max(0, total - (memory.charted ?? 0));
+    marks['the-cartographer'] = left ? { figure: String(left), note: `${left} of ${total} actions left this Measure, for mills whose two end points have not yet scored.` } : { state: 'spent', note: total === 2 ? 'Both actions gained this Measure.' : 'All actions gained this Measure.' };
   }
   if (has('the-silver-purse')) {
     const price = actionPrice(state);
-    marks['the-silver-purse'] = price != null ? { figure: `$${price}`, note: `The next action costs $${price}.` } : { state: 'spent', note: 'Two actions bought this Measure.' };
+    marks['the-silver-purse'] = price != null ? { figure: `$${price}`, note: `The next action costs $${price}.` } : { state: 'spent', note: copies(relics, 'the-silver-purse') > 1 ? 'All actions bought this Measure.' : 'Two actions bought this Measure.' };
   }
   if (has('the-copper-nail')) {
+    const gain = NAIL_GAIN * copies(relics, 'the-copper-nail');
     const count = memory.nailed?.length ?? 0;
-    marks['the-copper-nail'] = { ...(count ? { figure: `+${count * NAIL_GAIN}` } : {}), note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} nailed this Measure: +${NAIL_GAIN} base value each, for good.` : 'No stone nailed yet this Measure.' };
+    marks['the-copper-nail'] = { ...(count ? { figure: `+${count * gain}` } : {}), note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} nailed this Measure: +${gain} base value each, for good.` : 'No stone nailed yet this Measure.' };
   }
   if (has('the-worn-sandal')) {
     const carried = Object.values(memory.sandal ?? {}).filter((amount) => amount > 0);
-    const total = carried.reduce((sum, amount) => sum + amount, 0);
+    const total = carried.reduce((sum, amount) => sum + amount, 0) * copies(relics, 'the-worn-sandal');
     marks['the-worn-sandal'] = { ...(total ? { figure: `+${total}` } : {}), note: total ? `${carried.length} ${carried.length === 1 ? 'stone carries' : 'stones carry'} +${total} toward their next direct mill.` : 'No stone has slid quietly yet this Measure.' };
   }
   if (has('the-broken-circle')) {
@@ -158,7 +165,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['the-broken-circle'] = { ...(paid ? { figure: String(paid) } : {}), note: paid ? `${paid} ${paid === 1 ? 'mill' : 'mills'} broken and paid this Measure.` : 'No mill broken by a slide yet this Measure.' };
   }
   if (has('the-overflowing-chalice')) {
-    const pay = overflow(state);
+    const pay = overflow(state) * copies(relics, 'the-overflowing-chalice');
     marks['the-overflowing-chalice'] = { ...(pay ? { figure: `$${pay}` } : {}), note: pay ? `$${pay} if the Measure ended now.` : 'Score 25% above the target to earn the first $1.' };
   }
   if (has('the-chromatic-testament')) {
@@ -510,7 +517,7 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
     living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });
   }
   let sigil: DenTray['sigil'] = null;
-  if (state.relics.includes('the-wandering-sigil') && !state.shop.visit?.sigil) {
+  if (copies(state.relics, 'the-wandering-sigil') > (state.shop.visit?.sigilUses ?? Number(!!state.shop.visit?.sigil))) {
     const engraved = state.engravings.flatMap((list, pos) => (list.length ? [pos] : []));
     const bare = state.engravings.flatMap((list, pos) => (list.length ? [] : [pos]));
     const chosen = sigilFrom && state.engravings[sigilFrom.pos]?.includes(sigilFrom.id) ? sigilFrom : null;

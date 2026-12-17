@@ -48,21 +48,21 @@ describe('0.11 inscription overflow', () => {
   const count = (svg: string, needle: string) => svg.split(needle).length - 1;
 
   it('four inscriptions are all drawn, with no count', () => {
-    const plain = stoneSvg({ color: 'red', type: 'golden', intrinsic: 'stone', enhancements: CUTS.slice(0, 4) });
+    const plain = stoneSvg({ color: 'red', type: 'golden', intrinsic: 'stone', enhancements: CUTS.slice(1, 4) });
     expect(count(plain, 'class="cut-mark"')).toBe(4);
     expect(plain).not.toContain('cut-more');
-    const ruby = stoneSvg({ color: 'red', type: 'golden', intrinsic: 'ruby', enhancements: CUTS.slice(0, 4) });
+    const ruby = stoneSvg({ color: 'red', type: 'golden', intrinsic: 'ruby', enhancements: CUTS.slice(1, 4) });
     expect(count(ruby, 'class="hallmark"')).toBe(4);
     expect(ruby).not.toContain('cut-more');
   });
 
   it('more than four: three are drawn and the fourth place counts the rest', () => {
-    const plain = stoneSvg({ color: 'blue', type: 'golden', intrinsic: 'stone', enhancements: CUTS });
+    const plain = stoneSvg({ color: 'blue', type: 'golden', intrinsic: 'stone', enhancements: CUTS.slice(1) });
     expect(count(plain, 'class="cut-mark"')).toBe(3);
     expect(plain).toContain('cut-more');
     expect(plain).toContain('>+3<');
     expect(plain).toContain('data-cuts="6"');
-    const ember = stoneSvg({ color: 'green', type: 'golden', intrinsic: 'ember', enhancements: CUTS.slice(0, 5) });
+    const ember = stoneSvg({ color: 'green', type: 'golden', intrinsic: 'ember', enhancements: CUTS.slice(1, 5) });
     expect(count(ember, 'class="hallmark"')).toBe(3);
     expect(ember).toContain('>+2<');
   });
