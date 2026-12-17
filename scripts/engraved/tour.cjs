@@ -40,7 +40,7 @@ const TOUR = {
   async contents(browser) {
     const page = await open(browser);
     await debug(page, false);
-    await click(page, 'codex');
+    await page.locator('.study-menu [data-act="codex"]').click();
     await page.waitForTimeout(900);
     await shoot(page, '13-codex-contents');
     return page;

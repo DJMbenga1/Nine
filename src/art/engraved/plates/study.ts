@@ -386,26 +386,9 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   const standing = CLASSIC.mills.flatMap((mill, id) => (on.get(mill[0]) && mill.every((q) => on.get(q) === on.get(mill[0])) ? [id] : []));
   out += `<g class="study-mills">${egStudyMills(standing)}</g><g class="study-stones">${live.map(([i, c]) => egStudyStone(i, c)).join('')}</g>`;
 
-  // ── The open book on the left, a quill and its well.
+  // ── The Codex on the left, a quill and its well.
   flush();
-  const lp: Pt[] = [pt(28, 206), pt(92, 199), pt(96, 262), pt(22, 270)];
-  const rp: Pt[] = [pt(92, 199), pt(152, 205), pt(158, 268), pt(96, 262)];
-  const cover: Pt[] = [pt(24, 209), pt(155, 208), pt(162, 272), pt(18, 274)];
-  buf += `<path d="${poly(cover, true)}" fill="${MARK}"/>` + toneLines([16, 204, 150, 74], 90, 0.8, (x, y) => (inPoly(cover)(x, y) ? 0.74 : 0), { r: sub(r) });
-  for (const pg of [lp, rp]) buf += `<path d="${poly(pg, true)}" fill="${MARK}"/>`;
-  buf += toneLines([20, 198, 140, 76], 90, 0.6, (x, y) => (inPoly(lp)(x, y) || inPoly(rp)(x, y) ? 0.38 * (1 - smooth(0, 10, Math.abs(x - (92 + (y - 199) * 0.063)))) : 0), { r: sub(r) });
-  buf += solid(pen([...lp, lp[0]], 0.6, { profile: EVEN, straight: true, min: 0.8, r }) + pen([...rp, rp[0]], 0.6, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
-  buf += cuts.manuscript();
-  const dg = millBoard(60, 219, 12, -0.04);
-  let dl = '';
-  for (const [a, b] of dg.lines) dl += `M${n2(dg.points[a].x)} ${n2(dg.points[a].y)}L${n2(dg.points[b].x)} ${n2(dg.points[b].y)}`;
-  buf += lines(dl, 0.46, PIGMENT.lapis, ' class="folio-plan"');
-  buf += `<circle cx="${n2(dg.points[0].x)}" cy="${n2(dg.points[0].y)}" r="1.2" fill="${PRINT}"/><circle cx="${n2(dg.points[1].x)}" cy="${n2(dg.points[1].y)}" r="1.2" fill="${PRINT}"/><circle cx="${n2(dg.points[2].x)}" cy="${n2(dg.points[2].y)}" r="1.2" fill="${PRINT}"/>`;
-  buf += lines(`M${n2(dg.points[0].x - 2)} ${n2(dg.points[0].y - 2.4)}H${n2(dg.points[2].x + 2)}`, 0.5, HAND);
-  buf += lines(`M106 244L112 241L118 242L124 236L130 237L136 229L139 236L143 232`, 0.65, HAND, ' class="folio-trace"');
-  buf += lines(`M106 228V246H146`, 0.35, PRINT);
-  buf += solid(poly([pt(94, 262), pt(97, 262), pt(98.5, 282), pt(96, 279), pt(93.5, 282)], true), PIGMENT.vermilion);
-  toy('class="study-folio" data-act="codex"', take());
+  toy('class="study-folio" data-act="codex"', cuts.studyBinding());
   curio('quill', cuts.feather(), 136, 136);
 
   // ── The candle, the one light in the picture. A breath bends its flame; three put it nearly out.

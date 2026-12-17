@@ -159,7 +159,7 @@ These are the prototype's own pictures, drawn by the same code from the same see
 | A leaf over Pl. II. | The pause | `src/art/engraved/plates/pages.ts` (`egPauseLeaf`) | `src/engraved/pages-sheet.css` |
 | Pl. VII. | Settings: five figures of the study's apparatus, each with its control | `src/art/engraved/plates/settings.ts` (`SETTINGS`) | `src/engraved/settings-sheet.css` |
 | A leaf over Pl. II. | Settings opened from the pause | `src/art/engraved/plates/settings.ts` (`egPauseSettingsLeaf`) | `src/engraved/settings-sheet.css` |
-| Pl. VIII. | The Codex: an open book, the contents and the find on the left page, the text in a frame on the right | `src/art/engraved/plates/codex.ts` (`CODEX`) | `src/engraved/codex-sheet.css` |
+| Pl. VIII. | The Codex, with contents or an inspected entry on the left and illustrated pages on the right | `src/folios.ts`, `src/reader.ts` | `src/reader.css` |
 | A leaf over Pl. II. | The Formation Ledger, a gatefold | `src/art/engraved/plates/ledger.ts` (`LEDGER`) | `src/engraved/ledger-sheet.css` |
 | A leaf over Pl. II. | The relic case, a catalog of the relics | `src/art/engraved/plates/ledger.ts` (`CASE`) | `src/engraved/ledger-sheet.css` |
 | Frontispiece. | The opening, before a first Attempt | `src/art/engraved/plates/pages.ts` (`PAGES`, `egOpeningPlate`) | `src/engraved/pages-sheet.css` |

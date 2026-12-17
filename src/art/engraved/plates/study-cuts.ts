@@ -108,6 +108,35 @@ export function binding(x: number, w: number, h: number, lean: number, i: number
     + solid('M3 -12l1.6 2l-1.6 2l-1.6 -2Z', PRINT) + '</g>';
 }
 
+/** A vellum cover, cut in the same ink as the shelf books. The bookmark is the only wash. */
+export function studyBinding() {
+  const spine = shape('M12 0H4Q0 0 0 4L-1 67Q0 62 6 63H12Z', MARK, .78)
+    + cut('M2 2L1 63M3.5 1L2.5 62M5 1L4.5 62M7 2L6 62M11 0V63M9 1V62', .44)
+    + repeat(4, i => `<g transform="translate(${n2(-i * .25)} ${6 + i * 16})">`
+      + shape('M0 2Q3 0 11 1V4Q4 3 0 5Z', LEAF, .52)
+      + cut('M0 4Q4 2 11 3', .39) + '</g>');
+  const pages = shape('M3 52H98L99 72H4Q-1 72 -1 67Z', PRINT, .82)
+    + shape('M6 61H97L97.5 70H7Q4 66 6 61Z', LEAF, .7)
+    + cut('M6 64H97M7 66Q30 65 73 66H97M7 67.4L30 67M41 68L97 67.4M7 69L61 68.7M76 69L97 68.6', .32)
+    + cut(repeat(9, i => `M${7 + i} 63l1 7`), .33)
+    + shape('M65 66L71 66L72 79L68.5 76L65.5 79Z', RUBRIC, .53);
+  const stamp = `<g transform="translate(55 40) scale(1 .82)">`
+    + cut('M0 -14L19 0L0 14L-19 0ZM0 -12L16 0L0 12L-16 0Z', .44)
+    + solid('M-10 0Q0 -11 10 0Q0 11 -10 0', PRINT)
+    + solid('M-8.5 0Q0 -8 8.5 0Q0 9 -8.5 0', MARK)
+    + `<circle r="4.2" fill="currentColor"/><circle cx="-1.45" cy="-1.5" r="1.05" fill="${LEAF}"/>`
+    + pair(0, 0, solid('M22 0l2 -1.6L26 0l-2 1.6Z', PRINT) + cut('M27 0h6', .48)) + '</g>';
+  return '<g class="bound-volume" transform="translate(35 197) rotate(-6 49 36) skewX(-4)"><title>Open the Codex</title>'
+    + cut(repeat(96, i => `M${i + 3} 72l3 3`) + repeat(71, i => `M${n2(94 + 5 * Math.min(1, i / 63))} ${i + 1}l3 3`), .38)
+    + pages + shape('M5 0H94L99 63H5Z', MARK, .88) + spine
+    + cut('M13 1L13 62M16 4H90L94 59H16ZM18 6H88L92 57H18Z', .42)
+    + cut('M16 12L24 4M84 4L91 11M16 51L24 59M86 59L93 52', .52)
+    + cut(repeat(32, i => `M${17 + i * 2.5} 60l1.7 2`), .32)
+    + cut(repeat(30, i => `M${n2(91 + i * .15)} ${2 + i * 2}l2.5 2.6`), .36)
+    + txt(54, 23, 'The Codex', { font: FONT.fellSc, size: 9.2, anchor: 'middle', ls: .32 })
+    + stamp + '</g>';
+}
+
 export function specimen() {
   return shape('M84 62V44C84 29 104 29 104 44V62Z', LEAF, .72)
     + shape('M93 33q-3 -5 1 -5t1 5Z') + cut('M85 60V45q0 -8 6 -10M102 60V44q0 -7 -4 -8M103 60V44M101 59V45M100 43q0 -4 -3 -5')
@@ -132,34 +161,6 @@ export function deathHead() {
     + shape('M132 92V86Q135 87 137 86V95Q135 96 135 92Z') + cut('M134 87l.5 -3M136 88v4', .57)
     + '<g class="answer">' + shape('M134 85Q130 84 135 76Q135 80 137 82Q138 85 134 85Z', PIGMENT.gilt)
     + cut('M130 101h.4M137 101h.4', 1.7, PIGMENT.gilt) + '</g>';
-}
-
-/** The ruled leaves of the Codex, in two differently sloping columns. */
-export function manuscript() {
-  const r = seeded('study-script');
-  function paragraph(x: number, y: number, count: number, width: number) {
-    let d = '';
-    for (let i = 0; i < count; i++) {
-      const end = x + (i === count - 1 ? width * .62 : width);
-      for (let u = x; u < end - 2; u += .95 + r() * .48) {
-        const h = r() < .18 ? 2.3 : .65 + r() * .85;
-        d += `M${n2(u)} ${n2(y + i * 3.35)}l.5 -${n2(h)}l.2 ${n2(h)}l.8 -.55`;
-        if (r() < .24) u += 1.25;
-      }
-    }
-    return cut(d, .33, HAND);
-  }
-  return '<title>Open the Codex</title>'
-    + cut('M22 271Q58 265 96 263Q125 265 159 269M22 272Q60 267 96 264Q135 267 159 270M19 273L24 237M157 237L161 271', .53)
-    + cut('M30 209L88 203L91 258L27 265ZM98 204L149 209L154 264L101 258Z', .44, RUBRIC)
-    + '<g transform="rotate(-6 58 235)">'
-    + paragraph(31, 235, 8, 56)
-    + txt(37, 218, 'I.', { italic: true, size: 5, fill: RUBRIC })
-    + '<g transform="translate(36 225) scale(.55)">' + sprig(4) + '</g></g>'
-    + '<g transform="rotate(5 125 234)">'
-    + txt(124, 213, 'The Codex', { anchor: 'middle', font: FONT.fellSc, size: 6.2 })
-    + cut('M105 215H144', .44, RUBRIC)
-    + paragraph(103, 219, 3, 42) + paragraph(106, 251, 3, 47) + '</g>';
 }
 
 export function featherParts() {

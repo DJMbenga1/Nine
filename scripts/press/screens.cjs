@@ -288,9 +288,9 @@ const SCENES = {
   async codex(browser) {
     const page = await open(browser);
     await debug(page, false);
-    await click(page, 'codex');
+    await page.locator('.study-menu [data-act="codex"]').click();
     await page.waitForTimeout(800);
-    await click(page, 'codex-go', '[data-page="stones"]');
+    await page.locator('.f-groups [data-page="stones"]').click();
     await page.waitForTimeout(900);
     await shoot(page, '09-codex');
     return page;

@@ -84,7 +84,7 @@ import { readingSketch } from './art/reading';
 import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
-import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
+import { openCodex } from './reader';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -1280,120 +1280,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     const label = root.querySelector('#codex-found') as HTMLElement | null;
     if (label) label.textContent = !query ? '' : found === 0 ? 'No matches' : found === 1 ? '1 match' : `${found} matches`;
-    // On the engraved plate the text is read through a frame of its own, wherever the find box is: what
-    // was found is read from its top, as it is on the page below the box.
-    const frame = codex.querySelector('.codex-reading') as HTMLElement | null;
-    if (frame) {
-      frame.scrollTop = 0;
-      followReading?.();
-    }
   });
 
-  /**
-   * In the engraved edition the Codex is read through a frame on its right page (src/engraved/codex-sheet.css).
-   * The part whose text has come up to the frame's running head is the part being read: its line in the
-   * contents is marked as the reader's place, where the fist points, and the parts below it, not yet
-   * reached, show no running head of their own until they are. Only on the sheet; off it the window is
-   * read down instead, nothing is marked, and the frame, which is then no frame, is not a stop for the
-   * keyboard.
-   *
-   * The reader's place is noted as they read, in whichever of the two is read down, as the passage at the
-   * reading line and how far down it the line falls. A window turned or narrowed from the sheet to the
-   * page (or back) opens the Codex at the same passage, as the painted page does.
-   */
-  let followReading: (() => void) | null = null;
-  let followWatch = false;
-  /** The passage last read on the sheet and off it, and how far down it the reader was. */
-  let codexPlace: Record<'sheet' | 'page', { unit: Element; at: number } | null> = { sheet: null, page: null };
-  let notePlace: (() => void) | null = null;
-  let findPlace: (() => void) | null = null;
-  function followCodex(host: HTMLElement) {
-    const frame = host.querySelector('.codex-reading') as HTMLElement | null;
-    const leaf = host.querySelector('.page.single.codex') as HTMLElement | null;
-    if (!frame || !leaf) return;
-    const sheet = window.matchMedia(SHEET);
-    const links = [...host.querySelectorAll<HTMLElement>('.codex-link')];
-    const parts = [...frame.querySelectorAll<HTMLElement>('.codex-page')];
-    codexPlace = { sheet: null, page: null };
-    let pending = 0;
-    // The running head stands 17 of the plate's 300 deep at the top of the frame; off the sheet the line is the window's top.
-    const readingLine = () => (sheet.matches ? frame.getBoundingClientRect().top + (leaf.getBoundingClientRect().height / 300) * 17 : 0);
-    const follow = () => {
-      pending = 0;
-      if (!frame.isConnected) return;
-      frame.tabIndex = sheet.matches ? 0 : -1;
-      const line = readingLine();
-      let reading = -1;
-      parts.forEach((part, i) => {
-        const reached = sheet.matches && part.getClientRects().length > 0 && part.getBoundingClientRect().top <= line + 0.5;
-        part.classList.toggle('reached', reached);
-        if (reached) reading = i;
-      });
-      links.forEach((link, i) => {
-        if (i !== reading) link.removeAttribute('aria-current');
-        else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
-      });
-    };
-    /** The passage at the reading line, and how far down it the line falls. */
-    const place = (): { unit: Element; at: number } | null => {
-      const line = readingLine();
-      const down = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return box.height ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
-      };
-      for (const part of parts) {
-        if (!part.getClientRects().length || part.getBoundingClientRect().bottom <= line) continue;
-        for (const unit of part.querySelectorAll(CODEX_UNITS)) {
-          if (unit.getClientRects().length && unit.getBoundingClientRect().bottom > line) return { unit, at: down(unit) };
-        }
-        return { unit: part, at: down(part) };
-      }
-      return null;
-    };
-    let noting = 0;
-    notePlace = () => {
-      noting ||= requestAnimationFrame(() => {
-        noting = 0;
-        if (frame.isConnected) codexPlace[sheet.matches ? 'sheet' : 'page'] = place();
-      });
-    };
-    // The layout has changed under the reader: the place last noted in the other layout is found in this one.
-    findPlace = () => {
-      if (!frame.isConnected) return;
-      const was = codexPlace[sheet.matches ? 'page' : 'sheet'];
-      if (!was?.unit.isConnected || !was.unit.getClientRects().length) return;
-      const box = was.unit.getBoundingClientRect();
-      const off = box.top + was.at * box.height - readingLine();
-      if (sheet.matches) frame.scrollTop += off;
-      else window.scrollBy(0, off);
-    };
-    frame.addEventListener('scroll', () => {
-      pending ||= requestAnimationFrame(follow);
-      notePlace?.();
-    }, { passive: true });
-    if (!followWatch) {
-      followWatch = true;
-      window.addEventListener('scroll', () => notePlace?.(), { passive: true });
-      sheet.addEventListener('change', () => {
-        findPlace?.();
-        followReading?.();
-      });
-    }
-    followReading = follow;
-    follow();
-  }
-
-  /**
-   * The frame a long text is read through on the engraved sheet, where the window never scrolls: the
-   * case's list of specimens, or the Codex's page. None off the sheet, where the window is read down as
-   * in the painted edition, and none where everything already shows.
-   */
+  /** The case's long list of specimens scrolls independently on the engraved sheet. */
   function readingFrame(): HTMLElement | null {
     if (!ENGRAVED || !window.matchMedia(SHEET).matches) return null;
     const overlay = root.querySelector<HTMLElement>('#overlay');
     const frame = overlay && !overlay.hidden
       ? overlay.querySelector<HTMLElement>('.case-sheet .case-list')
-      : pause.hidden ? screen.querySelector<HTMLElement>('.codex .codex-reading') : null;
+      : null;
     return frame && frame.scrollHeight > frame.clientHeight + 1 ? frame : null;
   }
 
@@ -1595,8 +1490,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
-        screen.innerHTML = codexMarkup(next.metOmens);
-        if (ENGRAVED) followCodex(screen);
+        // The original painted look has no illustrated plates and keeps its text-only reference.
+        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'));
+        else screen.innerHTML = codexMarkup(next.metOmens);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
@@ -5133,12 +5029,6 @@ export function codexMarkup(met: readonly string[] = []): string {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
     const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
     const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
-    // The engraved edition prints the part's name over its text as a running head, and its picture as a figure in a ruled box.
-    if (ENGRAVED) {
-      const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
-      const figure = head ? `<div class="cx-fig">${head}</div>` : '';
-      return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}">${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}${body}</article>`;
-    }
     return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
   const colors: Color[] = ['red', 'blue', 'green'];
@@ -5179,11 +5069,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       ${margin(`tradition-${i}`)}
     </div>`).join('');
 
-  // The engraved edition lays the Codex open on its plate VIII: the front matter on the left page, the text
-  // read through a frame on the right (src/engraved/codex-sheet.css). The fist the contents points with is
-  // given to the stylesheet here, as the plate draws it.
-  const sheet = ENGRAVED ? ` style="--cx-fist:${egCodexFist()}"` : '';
-  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${egCodexPlate()}</div>` : ''}
+  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
     <p class="hand-eyebrow">Copied out by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
@@ -5192,7 +5078,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + ' ' + keyButton('keeper-book', 'Shopkeeper’s Ledger') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
+    ${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + ' ' + keyButton('keeper-book', 'Shopkeeper’s Ledger') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}
@@ -5265,7 +5151,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same color. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
       <div class="c-entries">${formations}</div>`)}
-    ${page('omens', codexOmens(met))}${ENGRAVED ? '</div>' : ''}
+    ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
 }

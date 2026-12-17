@@ -176,10 +176,6 @@
     :root.edition-engraved:not([data-motion="still"]) .den .eg-flame ~ .eg-flame { animation-delay: -1.3s; }
     :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-pointer { animation: eg-turn 72s linear infinite; }
     :root.edition-engraved:not([data-motion="still"]) .eg-device .rete { animation: eg-turn 110s linear infinite; }
-    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-plan { animation: eg-write .85s ease-out; }
-    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-trace {
-      animation: eg-write 1.3s .2s ease-out backwards, eg-ink 9s 1.5s ease-in-out infinite;
-    }
     :root.edition-engraved:not([data-motion="still"]) .cabinet .slot.chosen .board-plate .mill .groove {
       animation: eg-write .46s ease-out backwards;
     }
@@ -194,7 +190,6 @@
   }
   @keyframes eg-turn { to { transform: rotate(360deg); } }
   @keyframes eg-write { from { stroke-dasharray: 120; stroke-dashoffset: 120; } to { stroke-dasharray: 120; stroke-dashoffset: 0; } }
-  @keyframes eg-ink { 0%,100% { stroke: var(--hand-ink); } 50% { stroke: var(--rubric); } }
   @keyframes eg-unseal { from { opacity: .55; } }
 
   /* Leave clear pigment under the orbital lines and alternate uncut tent

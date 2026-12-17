@@ -1,3 +1,4 @@
+import { paintedBinding } from './binding';
 import { CLASSIC } from '../game/board';
 import type { Color, InstrumentId } from '../game/types';
 import { LOOK_NEW } from '../look';
@@ -5,7 +6,7 @@ import { ENGRAVED } from '../edition';
 import { EG_CANDLE_AT, EG_SHELF_BASE, EG_SKY, EG_STUDY_STONES, egBoardPoint, egMeteor, egStudyMills, egStudyScene, egStudyStone } from './engraved/plates/study';
 import { instrumentArt } from './instruments';
 import { ENAMEL, INK, STONE_INK } from './palette';
-import { deskBlotter, deskBoard, deskCandle, deskCoins, deskMill, deskPapers, deskPouch, deskStone, deskTop, inkwell, notebook } from './studydesk';
+import { deskBlotter, deskBoard, deskCandle, deskCoins, deskMill, deskPapers, deskPouch, deskStone, deskTop, inkwell } from './studydesk';
 import { roomLight, roomShelf, roomWall, roomWindow } from './studyroom';
 import { hatch, jit, nextId, polygon, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 
@@ -710,7 +711,7 @@ function roomScene(instrument: InstrumentId, seed: number, stones: readonly Stud
     ${glow}
     ${deskBlotter(r)}
     ${inkwell(r)}
-    ${notebook(r)}
+    <g class="study-folio" data-act="codex" transform="translate(200 633) scale(3.05 2.85) rotate(-6 53 38) skewX(-4)">${paintedBinding()}</g>
     ${deskBoard(r, geometry, studyMills(standingMills(stones)), studyStones(stones))}
     <path d="${ellipse(1116, 772, 82, 14)}" fill="${K}" opacity="0.45"/>`);
   const front = slim(`${deskCandle(r)}
