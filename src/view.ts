@@ -92,6 +92,7 @@ import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
+import type { RelicLink } from './reliclinks';
 import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
@@ -343,6 +344,7 @@ export interface Model {
 
 /** Lines drawn over the board for the relics that change what a line is. */
 export interface RelicLines {
+  links?: RelicLink[];
   /** Each line's three points, its color, and whether it stands or is only foreseen. */
   lines: { points: number[]; color: MillColor; kind: 'crooked' | 'seat'; preview: boolean }[];
   /** The Scraped Leaf keeps a tally of colors. The Philosopher's Stone marks the last one. */
@@ -508,6 +510,8 @@ export interface Forecast {
   headline: string | null;
   /** The multipliers it would carry, largest first: "Crown ×2", "Lamp ×2". */
   mults: string[];
+  linked?: boolean;
+  effects?: string[];
   /** It would reach the Measure's target. */
   completes: boolean;
 }
@@ -1056,7 +1060,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
     ?? (el?.matches?.('button') ? el.querySelector<HTMLElement>('[data-tip]') : null);
+  let linkHost: HTMLElement | null = null;
+  function inspectLinks(host: HTMLElement | null) {
+    linkHost = host;
+    const pos = host?.dataset.tip === 'position' ? Number(host.dataset.pos) : -1;
+    const relic = host?.closest('#relics') ? host.dataset.relic : null;
+    root.querySelectorAll<SVGGElement>('#relic-lines .relic-link:not(.paying)').forEach((el) => {
+      const link = model?.relicLines.links?.[Number(el.dataset.index)];
+      if (!link) return;
+      const id = link.kind === 'thread' ? 'the-invisible-thread' : 'the-' + link.kind;
+      el.classList.toggle('inspected', id === relic || link.from.includes(pos) || link.to.includes(pos));
+    });
+  }
   const hideTip = () => {
+    if (linkHost) inspectLinks(null);
     tip.hidden = true;
     tipBy = null;
   };
@@ -3131,7 +3148,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         return `<line class="line-notch" x1="${(x - nx * 0.8).toFixed(2)}" y1="${(y - ny * 0.8).toFixed(2)}" x2="${(x + nx * 0.8).toFixed(2)}" y2="${(y + ny * 0.8).toFixed(2)}" stroke="${ink(color)}"/>`;
       }).join('');
     }).join('');
-    layer.innerHTML = `${lines}<g class="notches">${notches}</g>`;
+    const links = (next.relicLines.links ?? []).map((link, index) => {
+      const path = (points: readonly number[]) => 'M' + points.map(pos => `${at(pos).x} ${at(pos).y}`).join(' L');
+      const a = at(link.from[1]), b = at(link.to[1]);
+      const color = ink(link.color);
+      const thread = link.kind === 'thread';
+      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+      // Bow the thread consistently, whichever mill sends the pulse.
+      const bow = a.id < b.id ? .24 : -.24;
+      const arc = `M${a.x} ${a.y} Q${x + (a.y-b.y)*bow} ${y + (b.x-a.x)*bow} ${b.x} ${b.y}`;
+      const ends = [a, b].map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.7"/>`).join('');
+      const trace = thread ? `<path class="silk" d="${arc}"/>` : link.to.map(pos => {
+        const p = at(pos);
+        return `<path class="facet" d="M${p.x} ${p.y-5.2}l5.2 5.2-5.2 5.2-5.2-5.2Z"/>`;
+      }).join('');
+      return `<g class="relic-link ${link.kind}${link.active ? ' paying' : ''}" data-index="${index}" stroke="${color}">
+        <path d="${path(link.from)}"/><path class="partner" d="${path(link.to)}"/>${thread ? ends : ''}${trace}</g>`;
+    }).join('');
+    layer.innerHTML = `${lines}<g class="notches">${notches}</g>${links}`;
+    if (linkHost) inspectLinks(linkHost);
   }
 
   let inversionKey = '';
@@ -3298,17 +3333,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else {
       const point = geometry.points[next.forecast.pos];
       setHidden(forecast, false);
-      forecast.style.left = `${point.x}%`;
-      forecast.style.top = `${point.y}%`;
+      // A named relic may take several lines. Keep the slip inside the face
+      // and away from the stone under the pointer, even at a corner.
+      forecast.style.left = `${next.forecast.linked ? (point.x < 40 ? 69 : 31) : point.x}%`;
+      forecast.style.top = `${next.forecast.linked ? (point.y < 45 ? 65 : 35) : point.y}%`;
       // The payoff first: a notable action names itself and is drawn larger; its multipliers follow on one
       // line, and an action that would complete the Measure says so. Ordinary ones stay a small tag.
       const f = next.forecast;
-      const cls = `forecast lv${Math.min(6, Math.max(1, f.level))}${f.completes ? ' completes' : ''}`;
+      const cls = `forecast lv${Math.min(6, Math.max(1, f.level))}${f.completes ? ' completes' : ''}${f.linked ? ' relic-forecast' : ''}`;
       if (forecast.className !== cls) forecast.className = cls;
       const head = f.headline ? `<em class="fc-head">${f.headline}</em>` : '';
       const mults = f.mults.length ? `<i class="fc-mults">${f.mults.join(' · ')}</i>` : '';
+      const effects = f.effects?.length ? `<strong>${f.effects.join('<br>')}</strong>` : '';
       const done = f.completes ? '<i class="fc-done">completes the Measure</i>' : '';
-      const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
+      const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${effects}${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
       if (forecast.innerHTML !== html) forecast.innerHTML = html;
     }
   }
@@ -3934,6 +3972,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function showTip(host: HTMLElement, x: number, y: number) {
     // Placing a stone creates a fresh pointer target right under the cursor.
     if (model?.animating && !host.closest('#overlay')) return;
+    if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
     tip.hidden = false;
     // Measure once per new tip; following the pointer afterwards only moves it.
@@ -4557,7 +4596,15 @@ export function positionTip(model: Model, pos: number): string {
     ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
   const swap = stone && model.understudies?.includes(stone.id) ? '<p>The Understudy · Can swap with a neighboring stone this Measure.</p>' : '';
-  return `${head}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
+  const related = (model.relicLines?.links ?? []).flatMap(link => {
+    if (link.active) return [];
+    const points = link.from.includes(pos) ? link.to : link.to.includes(pos) ? link.from : null;
+    if (!points) return [];
+    const name = link.kind === 'thread' ? 'Thread' : 'Opposite';
+    return [`${name} · ${points.map(p => roman(p + 1)).join(' – ')}`];
+  });
+  const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
+  return `${head}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
@@ -5774,7 +5821,7 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
       }
       case 'resonance':
-        rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.relics.includes('the-invisible-thread') ? 'The Invisible Thread · ' : ''}Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
         if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>${RELIC_DEFS['the-long-road'].name}, on that line only</span>${figure(beat.road)}</li>`);
         break;
       case 'aftershock':

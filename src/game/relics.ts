@@ -185,7 +185,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-opposition',
     name: 'The Opposition',
     rarity: 'uncommon',
-    effect: 'Completing a mill opposite one of another color scores the opposite mill again.',
+    effect: 'Complete a new mill across the center from a standing mill of a different ordinary color. The standing mill scores again.',
   },
   'three-principles': {
     id: 'three-principles',
@@ -216,7 +216,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'Direct mills score ×3 while a Reflection stands.',
+    effect: 'Direct mills score ×3 while a Reflection stands, including the mill that makes it. A Reflection is two opposite mills of the same ordinary color.',
   },
   equilibrium: {
     id: 'equilibrium',
@@ -1094,7 +1094,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-invisible-thread',
     name: 'The Invisible Thread',
     rarity: 'legendary',
-    effect: 'Standing mills of the same ordinary color carry resonance to one another as if they shared a stone.',
+    effect: 'Separate mills of the same ordinary color carry resonance as if they shared a stone. An insulated point on either line breaks the thread.',
   },
   'the-living-board': {
     id: 'the-living-board',
@@ -1148,7 +1148,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-red-king',
     name: "Maier's Red King",
     rarity: 'legendary',
-    effect: 'The first direct red mill each Measure raises its stones to the highest base value among them.',
+    effect: 'The first direct red mill each Measure permanently raises its lower bases to the highest in that line. Equal bases use it up without a gain.',
   },
   'the-undertow': {
     id: 'the-undertow',

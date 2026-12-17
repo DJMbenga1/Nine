@@ -1,0 +1,79 @@
+import { oppositeMill, type BoardGeometry } from './game/board';
+import { isOrdinaryColor } from './game/color';
+import { RELIC_DEFS } from './game/defs';
+import { activeRelics, standingThreads, suppressionOfState } from './game/game';
+import type { ActionScore, GameState, MillColor } from './game/types';
+
+export interface RelicLink {
+  kind: 'thread' | 'opposition' | 'tripod';
+  from: readonly number[];
+  to: readonly number[];
+  color: MillColor;
+  // Inspection shows a geometric relationship. Only a resolved award lights it.
+  active?: boolean;
+}
+
+type Line = { millId: number; color: MillColor };
+
+export function inspectionLinks(game: GameState, board: BoardGeometry, standing: Line[]): RelicLink[] {
+  const relics = activeRelics(game);
+  const links: RelicLink[] = [];
+  const colors = new Map(standing.map(line => [line.millId, line.color]));
+  if (standing.length > 1 && relics.includes('the-invisible-thread')) {
+    for (const [a, b] of standingThreads(game, [...colors.keys()])) {
+      links.push({ kind: 'thread', from: board.mills[a], to: board.mills[b], color: colors.get(a)! });
+    }
+  }
+  const rules = suppressionOfState(game);
+  const opposition = relics.includes('the-opposition') && !rules.retriggers && !rules.once;
+  const tripod = relics.includes('the-tripod');
+  if (!opposition && !tripod) return links;
+  for (const { millId, color } of standing) {
+    if (!isOrdinaryColor(color)) continue;
+    const other = oppositeMill(board, millId);
+    if (other == null) continue;
+    const far = colors.get(other);
+    if (far && (!isOrdinaryColor(far) || other < millId)) continue;
+    const pair = { from: board.mills[millId], to: board.mills[other], color };
+    if (opposition && far !== color) links.push({ ...pair, kind: 'opposition' });
+    if (tripod && (!far || far === color)) links.push({ ...pair, kind: 'tripod' });
+  }
+  return links;
+}
+
+export function awardLinks(score: ActionScore, board: BoardGeometry): RelicLink[] {
+  const links: RelicLink[] = [];
+  for (const replay of score.opposition ?? []) {
+    const source = oppositeMill(board, replay.millId);
+    if (source == null || links.some(link => link.to === board.mills[replay.millId])) continue;
+    const color = score.mills.find(m => m.millId === source)?.color ?? replay.color;
+    links.push({ kind: 'opposition', from: board.mills[source], to: board.mills[replay.millId], color, active: true });
+  }
+  for (const pulse of score.resonance) {
+    if (!pulse.thread) continue;
+    const source = pulse.path.at(-2);
+    if (source == null) continue;
+    links.push({ kind: 'thread', from: board.mills[source], to: board.mills[pulse.millId], color: pulse.color, active: true });
+  }
+  return links;
+}
+
+// Keep whole-line multipliers separate from permanent gains and replay awards.
+export function relicForecast(score: ActionScore, game: GameState): string[] {
+  const notes: string[] = [];
+  for (const id of ['twin-crown', 'the-tripod'] as const) {
+    const products = score.mills.map(m => m.multipliers.reduce((n, f) => f.relic === id ? n * BigInt(f.factor) : n, 1n));
+    if (products[0] > 1n && products.every(n => n === products[0])) {
+      notes.push(`${RELIC_DEFS[id].name} ×${products[0]}${products.length > 1 ? ' per line' : ''}`);
+    }
+  }
+  if (!game.memory.colorsScored?.red && score.mills.some(m => m.color === 'red') && activeRelics(game).includes('the-red-king')) {
+    const name = RELIC_DEFS['the-red-king'].name;
+    const gains = score.rubyGains.filter(g => g.label === name);
+    if (!gains.length) notes.push(`${name} · used with no gain`);
+    else if (gains.length > 1 && gains.every(g => g.amount === gains[0].amount)) {
+      notes.push(`${name} · +${gains[0].amount} base each on ${gains.length} stones`);
+    } else notes.push(`${name} · ${gains.map(g => '+' + g.amount).join(' and ')} base`);
+  }
+  return notes;
+}

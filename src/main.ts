@@ -129,6 +129,7 @@ import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarn
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
+import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
 import { cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
@@ -191,6 +192,7 @@ interface Session {
   shownScore: string;
   scorePulse: boolean;
   glow: Model['glow'];
+  links?: RelicLink[];
   flash: RelicId[];
   hot: string | null;
   pop: string | null;
@@ -1786,6 +1788,7 @@ async function playAction(result: ActionResult) {
     if (ENGRAVED) await readHeading();
   }
   // A staged action's last line has been read: its standing figures give way.
+  session.links = undefined;
   if (level >= STAGED) view.fade(STANDING);
   payPluck();
   // A link that carried the chain past three ends the action on a cadence, not a cut.
@@ -2304,6 +2307,14 @@ async function playBeat(beat: Beat, at: Playback) {
   // Staged, a line or a formation clears the figures of the one before; a run of resonance is
   // cleared for at its first hop and then gathers, hop by hop. A bonus or the instrument, said in the
   // middle of the board, clears only what still stands there; rising figures leave on their own.
+  // Illuminate the particular replay or last resonance hop that is paying now.
+  session.links = undefined;
+  if (at.result.score && (beat.kind === 'resonance' || beat.kind === 'mill')) {
+    const kind = beat.kind === 'mill' ? 'opposition' : 'thread';
+    if (beat.relics.includes(kind === 'thread' ? 'the-invisible-thread' : 'the-opposition')) {
+      session.links = awardLinks(at.result.score, board).filter(link => link.kind === kind && link.to === board.mills[beat.millId]);
+    }
+  }
   const previous = at.last;
   at.last = beat.kind;
   if (stage && previous) {
@@ -2452,11 +2463,12 @@ async function playBeat(beat: Beat, at: Playback) {
       session.glow = beat.path.map((id) => ({ id, color: beat.color }));
       session.lit = [beat.position];
       const center = millCenter(beat.millId, board);
+      const source = beat.relics.includes('the-invisible-thread') ? RELIC_DEFS['the-invisible-thread'].name : 'Resonance';
       if (quick) {
-        gist(at, 'Resonance', beat.points);
+        gist(at, source, beat.points);
         if (beat.road > 0n) gist(at, RELIC_DEFS['the-long-road'].name, beat.road);
       } else {
-        session.banner = 'RESONANCE';
+        session.banner = source.toUpperCase();
         session.bannerNote = null;
         session.shake = beat.rising;
         await scoreNotice(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
@@ -3332,6 +3344,7 @@ function present(): Model {
   const legal = legalTargets(game, playingNow);
   const blocked = blockedTargets(game, playingNow);
   const preview = previewOf(game, playingNow, legal);
+  const relicLines = kept ? { lines: [], notches: [] } : relicLinesOf(game, preview.mills, preview.links);
   const bag = sortStones(game?.bag ?? []);
   const strain = strainOf(game, session.strainOverride);
   return {
@@ -3478,7 +3491,7 @@ function present(): Model {
       const turned = previewInvert(game);
       return { board: turned.board, illegal: turned.illegal };
     })() : null,
-    relicLines: kept ? { lines: [], notches: [] } : relicLinesOf(game, preview.mills),
+    relicLines,
   };
 }
 
@@ -3486,12 +3499,13 @@ function present(): Model {
  * Lines the board's grooves do not hold: crooked and empty-seat mills standing or foreseen, and
  * The Scraped Leaf's notches. Read from the engine's own standing lines; nothing is decided here.
  */
-function relicLinesOf(game: GameState | null, foreseen: Model['preview']): RelicLines {
-  if (!game || game.phase !== 'playing') return { lines: [], notches: [] };
+function relicLinesOf(game: GameState | null, foreseen: Model['preview'], awards: RelicLink[]): RelicLines {
+  if (!game || game.phase !== 'playing') return { lines: [], notches: [], links: session.links };
   const lines = playGeometry(game);
   const base = boardOf(game.boardId).mills.length;
   const drawn: RelicLines['lines'] = [];
-  for (const { millId, color } of standingLineColors(game)) {
+  const standing = standingLineColors(game);
+  for (const { millId, color } of standing) {
     const points = [...lines.mills[millId]];
     const seat = points.some((pos) => !game.board[pos]);
     if (millId < base && !seat) continue;
@@ -3515,7 +3529,8 @@ function relicLinesOf(game: GameState | null, foreseen: Model['preview']): Relic
       }
     }
   }
-  return { lines: drawn, notches };
+  const links = session.animating ? session.links : awards.length || foreseen.length ? awards : inspectionLinks(game, lines, standing);
+  return { lines: drawn, notches, links };
 }
 
 /** A relic key pressed while a Measure is played. */
@@ -3888,7 +3903,7 @@ function swapTargets(game: GameState | null, legal: number[]): number[] {
 function previewOf(game: GameState | null, playingNow: boolean, legal: number[]) {
   const empty = {
     mills: [] as Model['preview'], forecast: null as Model['forecast'], ghost: null as Model['ghost'], waking: [] as number[],
-    echo: [] as Model['echo'], foretold: [] as RelicId[],
+    echo: [] as Model['echo'], foretold: [] as RelicId[], links: [] as RelicLink[],
   };
   if (!game || !playingNow || session.hover == null || !legal.includes(session.hover)) return empty;
   const mode = session.relicMode;
@@ -3935,6 +3950,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     }
   }
   return {
+    links: score ? awardLinks(score, playGeometry(game)) : [],
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
     forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep, played?.state.targetExact) : null,
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
@@ -3964,14 +3980,18 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
   const details = headline ? names[0].slice(headline.length + 3) : '';
   const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
-  const mults = level >= 4 ? forecastMultipliers(score.mills) : [];
+  const effects = relicForecast(score, game);
+  const linked = effects.length > 0 || !!score.opposition?.length || score.resonance.some(a => a.thread);
+  const factors = new Set(score.mills.flatMap(m => m.multipliers.map(f => f.relic)));
+  const namedProduct = factors.size === 1 && (factors.has('twin-crown') || factors.has('the-tripod')) && effects.length > 0;
+  const mults = level >= 4 && !namedProduct ? forecastMultipliers(score.mills) : [];
   const now = toBig(game.scoreExact || game.score);
   const completes = target > 0n && now < toBig(game.targetExact || game.target) && now + toBig(score.exact || score.points) >= target;
   if (level >= 5 && performance.now() - session.sparkledAt > 1200) {
     session.sparkledAt = performance.now();
     sound.sparkle();
   }
-  return { pos, points: score.exact, label, level, headline, mults, completes };
+  return { pos, points: score.exact, label, level, headline, mults, completes, linked, effects };
 }
 
 /** The Measure's largest action was the Attempt's largest so far, by a clear stretch (a fifth more). */
@@ -4033,7 +4053,12 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} shatters ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
   // Exact, as the reckoning will count it, and written like every other figure.
   const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
-  if (resonance > 0n) names.push(`Resonance +${pts(resonance)}`);
+  if (resonance > 0n) {
+    const threaded = score.resonance.reduce((sum, a) => sum + (a.thread ? toBig(a.exact ?? a.points) : 0n), 0n);
+    const label = threaded === resonance ? 'The Invisible Thread' : 'Resonance';
+    names.push(`${label} +${pts(resonance)}`);
+    if (threaded && threaded !== resonance) names.push(`Including ${pts(threaded)} via The Invisible Thread`);
+  }
   if (score.returning) {
     const note = score.bonuses.find(bonus => bonus.relic === 'the-returning-note');
     if (note) names.push(`${note.label} · ${formatPoints(score.returning.exact ?? score.returning.amount)} ×${RETURNING_NOTE_FACTOR} = ${formatPoints(note.exact ?? note.amount)}`);
@@ -4402,6 +4427,7 @@ function clearSelection() {
 }
 
 function clearFx() {
+  session.links = undefined;
   session.glow = [];
   session.flash = [];
   session.flashMajor = [];

@@ -52,7 +52,7 @@ import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } f
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
-import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, applyEquilibrium, type ScoreQuery } from './scoring';
+import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
 import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockQuote, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
@@ -2061,6 +2061,10 @@ export function chooseLiving(state: GameState, index: number | null): GameState 
 /** Every line standing now with its color, as the scorer reads it: crooked and empty-seat lines included. */
 export function standingLineColors(state: GameState): { millId: number; color: MillColor }[] {
   return standingColors(scoreQuery(state, state.board, 'place', null, state.hand, null));
+}
+
+export function standingThreads(state: GameState, formed: readonly number[]): [number, number][] {
+  return threadPairs(scoreQuery(state, state.board, 'place', null, state.hand, null), formed);
 }
 
 /* ───────────── relic abilities: what the practitioner may do with a relic ───────────── */

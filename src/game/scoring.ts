@@ -2783,6 +2783,23 @@ function millNeighbors(query: ScoreQuery, formed: readonly number[], geometry: B
   return neighbors;
 }
 
+// For inspection, use the very same graph as a pulse. A shared stone is
+// an ordinary junction, even when the two mills have the same color.
+export function threadPairs(raw: ScoreQuery, formed: readonly number[]): [number, number][] {
+  const plain = effectiveQuery(raw);
+  if (sup(plain).resonance || !hasRelic(plain.relics, 'the-invisible-thread')) return [];
+  const geometry = geo(plain);
+  const seats = formed.filter(id => geometry.mills[id].some(pos => !plain.board[pos]));
+  const query = seats.length ? { ...plain, seats } : plain;
+  const pairs: [number, number][] = [];
+  for (const [a, neighbors] of millNeighbors(query, formed, geometry)) {
+    for (const b of neighbors) {
+      if (a < b && !sharedPoints(query, a, b, geometry).length) pairs.push([a, b]);
+    }
+  }
+  return pairs;
+}
+
 function transmit(
   query: ScoreQuery,
   incoming: bigint,

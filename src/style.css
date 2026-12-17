@@ -6036,3 +6036,51 @@ button.investment-stone:disabled { opacity: .55; }
   .reckon-lines td.how { width: auto; }
   .reckon-kept li, .reckon-purse li { flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; }
 }
+
+/* Relic inspection shares the board's coordinate system and never takes a click. */
+.relic-link { display: none; fill: none; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+.relic-link.inspected, .relic-link.paying { display: inline; }
+.relic-link .partner { stroke-width: 1.45; stroke-dasharray: 1.6 1.4; }
+.relic-link.opposition .partner, .relic-link.opposition .facet { stroke: var(--rubric, var(--oxblood)); }
+.relic-link .facet { stroke-width: .65; }
+.relic-link.thread .partner { stroke-dasharray: none; }
+.relic-link.thread circle { stroke-width: .55; }
+.relic-link .silk { stroke-width: .76; stroke-dasharray: .2 1.15; }
+.relic-link.paying { stroke-width: 1.45; }
+.table[data-omen] .relic-link { stroke: #f9d179; }
+.table[data-omen] .relic-link.opposition :is(.partner, .facet) { stroke: #ffb4a6; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="still"]) .relic-link.paying .silk { animation: thread-pulse .75s linear infinite; }
+}
+@keyframes thread-pulse { to { stroke-dashoffset: -5.4; } }
+
+/* A slip of paper for an exact relic forecast, kept clear of the move. */
+:root .face .forecast.relic-forecast {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 56%;
+  translate: -50% -50%;
+  transform: rotate(-1deg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  padding: .35em .68em .45em;
+  font: 500 clamp(13px, calc(var(--face) * .029), 18px)/1.1 'EB Garamond', serif;
+  color: var(--print, var(--lacquer));
+  background: var(--leaf, var(--bone));
+  border: 3px double currentColor;
+  box-shadow: 2px 3px 0 #27180c38;
+}
+:root .face .forecast.relic-forecast b { font: 600 1.52em/1.12 'Bodoni Moda', serif; color: inherit; }
+:root .face .forecast.relic-forecast :is(span, i, em, strong) {
+  display: block;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+}
+:root .face .forecast.relic-forecast :is(strong, .fc-done) {
+  color: var(--rubric, var(--oxblood));
+  font-weight: 700;
+}
+:root .face .forecast.relic-forecast .fc-head { font-style: italic; }
