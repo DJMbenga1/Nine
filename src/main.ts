@@ -383,7 +383,8 @@ if (ENGRAVED) installEngraving();
 
 let roomTimer = 0;
 let roomCue = 0;
-const sound = createSounds(() => session.muted);
+// A skip resolves the remaining beats in a burst. Let existing notes ring out without starting more.
+const sound = createSounds(() => session.muted || session.hurry);
 const music = createMusic(() => session.muted, Math.random,
   () => themeShown(session.settings.workshop, earnedRooms, askedRoom));
 // The practitioner's settings apply before anything is drawn or heard.
@@ -1386,7 +1387,7 @@ function ignoreCancellation(error: unknown) {
 
 function later(task: () => void, ms: number) {
   const owner = attempt;
-  window.setTimeout(() => {
+  return window.setTimeout(() => {
     if (owner === attempt) task();
   }, ms);
 }
@@ -1770,7 +1771,7 @@ async function playAction(result: ActionResult) {
   else if (kind === 'altar' || kind === 'transmute') sound.reveal('rare', 2);
   else sound.discard();
   const drawn = drawnRarity(prior, result);
-  if (drawn) later(() => sound.draw(drawn), 150);
+  const drawTimer = drawn ? later(() => sound.draw(drawn), 150) : undefined;
   if (kind === 'invert') {
     // The Smaragdine Tablet: the stones lift, turn half a circle and settle before anything scores.
     // The turn is a hold like any stone's settling: the tempo shortens it, and a hurry sets the stones down.
@@ -1914,6 +1915,8 @@ async function playAction(result: ActionResult) {
 
   // An Attempt left during playback must not bring the old table back.
   if (owner !== attempt) throw cancelled;
+  // A skip during placement can finish before the replacement stone's delayed cue.
+  if (session.hurry) window.clearTimeout(drawTimer);
   settleAction(result, prior?.actions);
   // A line now two compatible stones and an open point: traced faintly, with a quiet harmonic.
   if (!score?.mills.length && result.motion.kind !== 'discard' && result.motion.to != null && session.game?.phase === 'playing') {
@@ -3034,7 +3037,7 @@ async function connect(lines: number[], color: MillColor, tier: Tier) {
   session.bestChain = Math.max(session.bestChain, session.chain);
   const chain = session.chain;
   const milestone = milestoneAt(chain);
-  // Hurried, the links still count; only the last string of a burst is plucked, and milestones still sound.
+  // Immediate tempo keeps milestones and the last pluck. A manual skip counts links silently.
   if (!brief() || milestone) {
     sound.pluck(chain, tier);
     session.owedPluck = null;
