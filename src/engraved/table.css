@@ -415,7 +415,7 @@
   /* A point the stone may go to is ringed in pencil, as the prototype marks a move offered. */
   :root.edition-engraved .seat.legal::after,
   :root.edition-engraved .seat.scores::after {
-    inset: -38%;
+    inset: var(--target-inset, -38%);
     border: max(1px, calc(var(--pu, 3px) * 0.8)) dashed var(--hand-ink);
   }
   :root.edition-engraved .seat.scores::after { border-color: var(--rubric); }

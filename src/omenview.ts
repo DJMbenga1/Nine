@@ -8,6 +8,7 @@ import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
+import { markedBy } from './game/game';
 import { alternationColor, hasColorMarks } from './game/color';
 import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, Phase, SealKind, Stone } from './game/types';
 import { OMEN_DEFS, TIER_NAMES, alternationWords, colorRule, omenNames, omenRule, type RuleContext } from './omens';
@@ -95,6 +96,15 @@ function sealMark(kind: SealKind, x: number, y: number, open: boolean, seed: num
   return `<g class="aff seal ${kind}"><path class="wax" d="${wax}"/><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(0.6)">${sealGlyph(kind, 0, 0, false)}</g></g>`;
 }
 
+/**
+ * Ring the artwork only on open destinations for this selection. Some moves
+ * and relics can also target occupied points, which keep their stone cues.
+ */
+export function markedTargets(measure: MeasureChallenge | null, board: readonly (Stone | null)[], legal: readonly number[]): number[] {
+  if (!measure || !legal.length) return [];
+  return markedBy(measure).points.filter(pos => !board[pos] && legal.includes(pos));
+}
+
 /** Everything the Measure lays over the board, in the face's 100-unit space. */
 export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeometry, board: readonly (Stone | null)[]): string {
   if (!measure || measure.kind === 'clear' && !measure.vanished.length) return '';
@@ -113,25 +123,29 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
   geometry.points.forEach((point, pos) => {
     const { x, y } = point;
     const occupied = !!board[pos];
-    if (measure.sealed.includes(pos)) parts.push(afflictionMark('sealed', x, y, {}, pos));
-    if (measure.vanished.includes(pos)) parts.push(afflictionMark('vanished', x, y, {}, pos));
+    const marks: string[] = [];
+    if (measure.sealed.includes(pos)) marks.push(afflictionMark('sealed', x, y, {}, pos));
+    if (measure.vanished.includes(pos)) marks.push(afflictionMark('vanished', x, y, {}, pos));
     const seal = measure.seals.find((entry) => entry.pos === pos);
-    if (seal) parts.push(sealMark(seal.kind, x, y, seal.open, pos));
-    if (measure.dormant.includes(pos)) parts.push(afflictionMark('dormant', x, y, {}, pos));
-    if (measure.bound.includes(pos)) parts.push(afflictionMark('binding', x, y, {}, pos));
-    if (measure.insulated.includes(pos)) parts.push(afflictionMark('insulated', x, y, {}, pos));
+    if (seal) marks.push(sealMark(seal.kind, x, y, seal.open, pos));
+    if (measure.dormant.includes(pos)) marks.push(afflictionMark('dormant', x, y, {}, pos));
+    if (measure.bound.includes(pos)) marks.push(afflictionMark('binding', x, y, {}, pos));
+    if (measure.insulated.includes(pos)) marks.push(afflictionMark('insulated', x, y, {}, pos));
     if (measure.fracture.includes(pos)) {
       const cracked = measure.cracked.includes(pos);
-      parts.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied, occupied }, pos));
+      marks.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied, occupied }, pos));
     }
     const glass = measure.stained?.find((point) => point.pos === pos);
-    if (glass) parts.push(stainedMark(glass.color, x, y, pos));
+    if (glass) marks.push(stainedMark(glass.color, x, y, pos));
     const lock = measure.locked?.find((point) => point.pos === pos);
-    if (lock) parts.push(lockMark(lock.color, x, y, pos));
-    if (measure.alternating?.includes(pos)) parts.push(alternationMark(x, y, measure.steps, pos));
+    if (lock) marks.push(lockMark(lock.color, x, y, pos));
+    if (measure.alternating?.includes(pos)) marks.push(alternationMark(x, y, measure.steps, pos));
     if (phase && measure.unstable.includes(pos)) {
-      parts.push(afflictionMark('unstable', x, y, { closed: phase.closed && !occupied, pending: phase.closed && occupied }, pos));
-      parts.push(`<text class="aff-count" x="${(x + 4.7).toFixed(2)}" y="${(y - 3.4).toFixed(2)}">${phase.left}</text>`);
+      marks.push(afflictionMark('unstable', x, y, { closed: phase.closed && !occupied, pending: phase.closed && occupied }, pos));
+      marks.push(`<text class="aff-count" x="${(x + 4.7).toFixed(2)}" y="${(y - 3.4).toFixed(2)}">${phase.left}</text>`);
+    }
+    if (marks.length) {
+      parts.push(`<g class="point-marks" data-ring="${point.ring}" style="transform-origin:${x}% ${y}%">${marks.join('')}</g>`);
     }
   });
   return parts.join('');

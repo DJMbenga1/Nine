@@ -627,14 +627,28 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .seat-hole { fill: var(--lacquer); }
 .seat-wall { fill: none; stroke: var(--bone); stroke-width: 1; opacity: 0.22; stroke-linecap: round; }
 .seat-glint { fill: none; stroke: var(--gilt); stroke-width: 1.1; stroke-linecap: round; }
+/* Keep the dashed target just outside the artwork, in the board's 100-unit space.
+   The Labyrinth has 12 units between rings and only 7 between its innermost points. */
+.seats { container-type: inline-size; }
+.board-labyrinth [data-ring] { --mark-scale: 0.86; }
+.board-labyrinth [data-ring="3"] { --mark-scale: 0.5; }
+.board-labyrinth .point-marks { transform: scale(var(--mark-scale)); }
+.board-labyrinth .seat[data-ring="3"] .seat-art { transform: scale(0.7); }
+.seat.marked-target, .board-labyrinth .seat[data-ring="3"] {
+  --target-inset: calc(50% - 6.75cqw * var(--mark-scale, 1));
+}
 .seat.legal .seat-rim { fill: var(--gilt); }
 .seat.legal::after, .seat.scores::after {
   content: "";
   position: absolute;
-  inset: -22%;
+  inset: var(--target-inset, -22%);
   border-radius: 50%;
   border: 1.5px dashed var(--brass);
   animation: turn 6s linear infinite;
+}
+.seat.marked-target::after {
+  border-color: color-mix(in srgb, var(--brass) 65%, var(--umber));
+  border-width: max(1.5px, 0.31cqw);
 }
 .seat.scores .seat-rim { fill: var(--gilt); }
 .seat.scores::after { border-color: var(--oxblood); border-width: 2px; animation-duration: 3s; }

@@ -2,6 +2,7 @@ import { endingLine } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { boardOf } from '../src/game/board';
+import { createRun, editMeasure, placementTargets } from '../src/game/game';
 import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
 import { ENGRAVING_DEFS, emptyFormationLevels } from '../src/game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
@@ -24,7 +25,7 @@ import {
   ruleContext,
   ruleKey,
 } from '../src/omens';
-import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip, tableMeasure } from '../src/omenview';
+import { boardLayer, discSigns, inspectMarkup, layerKey, legend, markedTargets, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip, tableMeasure } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
 const CLEAN = /NaN|undefined|Infinity|null/;
@@ -129,6 +130,23 @@ describe('the Measure\'s marks on the table', () => {
       expect(legend(measure).some((entry) => entry.kind === kind)).toBe(true);
     }
     expect(boardLayer(clearMeasure(4), geometry, empty)).toBe('');
+  });
+
+  it('rings a marked destination only when the selected stone can enter', () => {
+    const run = createRun(7, { challenges: true, keepsakes: false });
+    const state = editMeasure(run, () => ({
+      ...clearMeasure(1), kind: 'affliction', severity: 'minor',
+      stained: [{ pos: 0, color: 'red' }], locked: [{ pos: 1, color: 'blue' }],
+      sealed: [2], insulated: [3], dormant: [4], discord: [[5, 6]],
+    }));
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', intrinsic: 'stone', rarity: 'common', baseValue: 10 };
+    state.hand = [stone, { ...stone, color: 'blue', id: 'blue' }];
+    state.board[4] = { ...stone, id: 'held' };
+    const rings = (legal: number[]) => markedTargets(state.challenge.measure, state.board, legal);
+    expect(rings(placementTargets(state, 0))).toEqual([0, 3]);
+    expect(rings(placementTargets(state, 1))).toEqual([0, 1, 3]);
+    expect(rings([4])).toEqual([]); // A swap with an occupied point.
+    expect(rings([])).toEqual([]);
   });
 
   it('shows the Instability countdown and the current Alternation color together', () => {

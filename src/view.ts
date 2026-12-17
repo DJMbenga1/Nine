@@ -85,7 +85,7 @@ import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
@@ -3136,14 +3136,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateSeats(next: Model) {
     const blocked = new Map(next.blocked.map((entry) => [entry.pos, entry.text]));
+    const marked = markedTargets(next.challenge.measure, next.board, next.legal);
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
-      seat.classList.toggle('legal', next.legal.includes(pos));
+      const legal = next.legal.includes(pos);
+      seat.classList.toggle('legal', legal);
+      seat.classList.toggle('marked-target', marked.includes(pos));
       seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
       seat.classList.toggle('blocked', blocked.has(pos));
       // The keyboard and screen readers hear the same reason the pointer sees.
-      const label = blocked.has(pos) ? `Point ${pos + 1}: ${blocked.get(pos)}` : `Point ${pos + 1}`;
+      const status = blocked.get(pos) ?? (legal ? 'legal target' : '');
+      const label = `Point ${pos + 1}` + (status ? `: ${status}` : '');
       if (seat.getAttribute('aria-label') !== label) seat.setAttribute('aria-label', label);
     });
     const note = root.querySelector<HTMLElement>('#entry-note');
@@ -5161,7 +5165,7 @@ function tableLeaf(): string {
 
 function playMarkup(model: Model): string {
   const geometry = boardOf(model.boardId);
-  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
