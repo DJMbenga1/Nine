@@ -1,14 +1,13 @@
 import { hash, rand, type Rand } from '../../rough';
 import { EVEN, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
-import { FONT, MARK, PRINT, figLabel, hatchShadow, manicule, marginNote, plateLeaf, ruled, stoneFace, txt } from '../kit';
+import { FONT, MARK, PRINT, figLabel, hatchShadow, marginNote, plateLeaf, ruled, stoneFace, txt } from '../kit';
 
 /**
  * The preparation, as plate V: drawn after the prototype's four plates (concepts/plate-world.ts), in
  * their vocabulary, for the screen they never drew. A running head and a title; the boards and the
  * devices laid out as specimens, each in a cell of a dark felt tray like the hand's on plate II, the
- * trays in ruled panels numbered as figures; the note under each tray; the keys, with a printer's fist at
- * the first; a note in the hand at the foot.
+ * trays in ruled panels numbered as figures; the note under each tray; a handwritten note at the foot.
  *
  * The leaf is the picture; the page sets the type, the specimens and the keys over it, in the plate's
  * units (src/engraved/preparation-sheet.css), where `PREP` puts them.
@@ -21,7 +20,6 @@ export const PREP = {
   panels: [{ x: 30, y: 90, w: 204, h: 154 }, { x: 246, y: 90, w: 204, h: 154 }],
   /** A tray inside its panel, and its cells: three across, two down. */
   tray: { dx: 8, dy: 18, w: 188, h: 104, pad: 3.5, gap: 2.6 },
-  keys: { y: 256, h: 18, first: { x: 262, w: 90 }, second: { x: 360, w: 90 } },
 } as const;
 
 /** A cell of a tray, in plate units. */
@@ -93,11 +91,7 @@ export function egPreparationPlate(): string {
     // Under the tray, a fine rule over the note.
     out += lines(`M${p.x + 30} ${p.y + 126.5}H${p.x + p.w - 30}`, 0.3, PRINT);
   });
-  // The fist at the first key.
-  const k = PREP.keys;
-  out += manicule(k.first.x - 4, k.y + k.h / 2, 11, sub(r));
-
-  const foot = marginNote('I have tried them all. ~~Twice.~~ Most of them twice.', 30, SH - 14, rand(hash('pw-preparation-note')), { size: 7, rotate: -1 });
+  const foot = marginNote('I have tried them all. ~~Twice.~~ Most of them twice.', 30, SH - 32, rand(hash('pw-preparation-note')), { size: 7, rotate: -1 });
   drawn = plateLeaf('preparation-plate', 'Pl. V.', out, foot, rand(hash('pw-preparation-leaf')));
   return drawn;
 }

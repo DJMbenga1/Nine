@@ -5285,9 +5285,9 @@ function cabinetMarkup(model: Model): string {
       </div>
     </div>
     <div class="menu">
+      ${keyButton('title', 'Return to the study')}
       <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
       ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
-      ${keyButton('title', 'Return to the study')}
     </div>
   </section></div>`;
 }
