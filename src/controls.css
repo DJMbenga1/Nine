@@ -65,5 +65,4 @@
   }
   .point-cue path { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
   .point-cue[data-cue=""], .point-cue[data-cue="yes"] .no, .point-cue[data-cue="no"] .yes { display: none; }
-  .drag-ghost.over-point { opacity: .25; }
 }

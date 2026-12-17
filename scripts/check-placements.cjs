@@ -37,6 +37,20 @@ async function check(browser) {
   const card = page.locator('#hand .card').first();
   const point = pos => page.locator(`.seat[data-pos="${pos}"]`);
   const cue = pos => page.locator('.point-cue').nth(pos);
+  async function drag(source, path) {
+    const ghost = page.locator('.drag-ghost');
+    await source.hover();
+    await page.mouse.down();
+    for (const pos of path) {
+      const box = await point(pos).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+      assert.ok(await ghost.isVisible());
+      assert.deepEqual(await ghost.evaluate(el => [el, el.querySelector('svg.stone-art')].map(
+        node => getComputedStyle(node).opacity)), ['1', '1']);
+    }
+    await page.mouse.up();
+    assert.ok(await ghost.isHidden());
+  }
   await card.click();
   await point(0).hover();
   assert.equal(await page.locator('.reflection[data-pos="0"]').count(), 1);
@@ -74,7 +88,7 @@ async function check(browser) {
   // A refused drag explains itself without spending an action. A valid drop still reaches the seat.
   const actions = () => page.evaluate(() => window.__ninefold.game().actions);
   const before = await actions();
-  await card.dragTo(point(1));
+  await drag(card, [2, 1]);
   assert.equal(await actions(), before);
   assert.ok(await page.locator('#entry-note').isVisible());
   assert.match(await page.locator('#entry-note').textContent(), /Color Lock/);
@@ -90,12 +104,15 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => window.__ninefold.game().board[0]), null);
   await exchange.click();
   assert.equal(await cue(0).getAttribute('data-cue'), 'yes');
-  await card.dragTo(point(0));
+  await drag(card, [1, 0]);
   await idle(page);
   assert.equal(await actions(), before - 1);
   assert.equal(await page.evaluate(() => window.__ninefold.game().board[0]?.id), 'red');
+  await drag(page.locator('[data-drag="board:0"]'), [3, 7]);
+  await idle(page);
+  assert.equal(await page.evaluate(() => window.__ninefold.game().board[7]?.id), 'red');
   assert.deepEqual(page.errors, []);
-  console.log('Placement cues, layers, keyboard selection and drops passed.');
+  console.log('Placement cues, layers, keyboard selection, opaque drags and drops passed.');
 }
 
 (async () => {

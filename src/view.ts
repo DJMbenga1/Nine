@@ -988,7 +988,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const tiltX = Math.max(-14, Math.min(14, dx * 0.04));
     dragGhost.style.transform = `translate(${event.clientX}px, ${event.clientY}px) translate(-50%, -60%) rotate(${tiltX.toFixed(1)}deg)`;
     const seat = nearestDropSeat(event.clientX, event.clientY);
-    dragGhost.classList.toggle('over-point', !!seat);
     hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
   });
 

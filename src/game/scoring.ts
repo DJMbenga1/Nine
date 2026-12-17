@@ -1149,7 +1149,7 @@ function sharedStacks(stones: readonly Stone[]): StoneType[] {
 }
 
 /** Inscriptions whose scoring effects The Chymical Wedding lets the three stones share. */
-const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden'];
+const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden', 'unstable'];
 
 /**
  * The Chymical Wedding: a line of three stones of three different innate types shares the scoring
@@ -2281,7 +2281,8 @@ function contribute(
   if (has('crown') && context.double) scale(4, named('crown', 'Sovereign ×4'), count('crown'));
   if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'), count('onyx'));
   if (has('obsidian') && context.reformed) scale(3, named('obsidian', 'Obsidian ×3'), count('obsidian'));
-  if (has('unstable')) scale(UNSTABLE_FACTOR, `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`, count('unstable'));
+  // The Wedding lends the multiplier. Only the scorer's own cuts schedule a shatter in activateMill.
+  if (has('unstable')) scale(UNSTABLE_FACTOR, named('unstable', `${STONE_DEFS.unstable.name} ×${UNSTABLE_FACTOR}`), count('unstable'));
   if (enhancementsOf(stone).length === 1 && hasRelic(query.relics, 'the-single-cut')) {
     if (scale(3, `${RELIC_DEFS['the-single-cut'].name} ×3`, relicCount(query, 'the-single-cut'))) triggered.push('the-single-cut');
   }

@@ -20,6 +20,22 @@ function setup() {
 }
 
 describe('The Returning Note and Unstable', () => {
+  it('replays all three Ember scores per Note but burns and shatters only once', () => {
+    const game = setup();
+    const host = game.board[0]!;
+    host.intrinsic = 'ember';
+    host.enhancements = ['unstable'];
+    game.relics.push('the-returning-note', 'bellows');
+    game.engravings[0] = ['crucible'];
+    const result = placeStone(game, 0, 4);
+    const score = result.score!;
+    expect(score.bonuses.filter(b => b.relic === 'the-returning-note').map(b => b.amount)).toEqual([29400, 29400]);
+    expect(score.burnt).toEqual([host.id]);
+    expect(result.state.relicGrowth?.bellows).toBe(12);
+    expect(result.state.ashes.filter(s => s.id === host.id).map(s => s.baseValue)).toEqual([40 + 6 * 8]);
+    expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
+  });
+
   it('scores each copy, shatters once and restores each stone once in the next Measure', () => {
     const game = setup();
     game.relics.push('the-returning-note');
