@@ -587,8 +587,6 @@ export interface RoundMemory {
   resonantLines?: number[];
   firstFigure?: FormationId;
   quietActions?: number;
-  /** Partial board formations seen during this Measure, for the next Workshop's free reroll only. */
-  workshopHints?: BoardAchievementId[];
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
   invested?: string[];
   spring?: number[];
@@ -857,18 +855,13 @@ export type ShopWareKind = 'stock' | 'relic' | 'stone' | 'service' | 'engraving'
 export interface ShopBay {
   kind: ShopWareKind;
   offer: number;
-  /**
-   * How the ware was drawn, for the developer's report only: plainly, or with the practitioner's
-   * leanings weighed in. A ware drawn for a bay whose own categories had nothing left is a stand-in.
-   */
+  /** Older saved displays may carry the former adaptive draw label. */
   how: 'ordinary' | 'adaptive';
   standIn?: boolean;
 }
 
 /** What a Workshop visit has already allowed. A restock replaces wares, never these. */
 export interface ShopVisit {
-  /** Set on arrival, cleared by any Breakthrough offer, including on a restock. */
-  missedBreakthrough?: boolean;
   /** All restocks this visit, including the free ones. */
   restocks: number;
   /** The extra free restock can be earned partway through a visit. */
@@ -1051,10 +1044,6 @@ export interface GameState {
    * taught. Missing on older states: nothing to give back.
    */
   measureStart?: { progress: FormationProgress };
-  /** Consecutive eligible visits with no Breakthrough shown, capped at three. */
-  breakthroughMisses?: number;
-  /** Consecutive Workshops without a matching offer. During a visit only unmet strategies remain. */
-  workshopMisses?: Partial<Record<SynergyTag, number>>;
   /** Times each formation has been completed this run. */
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */
@@ -1084,8 +1073,8 @@ export interface GameState {
   hand: Stone[];
   discard: Stone[];
   /**
-   * Stones out of play for the rest of this round: Embers burnt out, and stones an Eclipse absorbed or an
-   * Unstable stone shattered. They return when the round ends.
+   * Stones out of play for the rest of this round: burnt-out Embers and stones an Eclipse absorbed.
+   * Shattered stones never join this pile.
    */
   ashes: Stone[];
   board: (Stone | null)[];
@@ -1109,7 +1098,7 @@ export interface GameState {
   memory: RoundMemory;
   /** Omens, Afflictions and the schedule that places them. */
   challenge: ChallengeState;
-  /** The practitioner's leanings this Attempt, read by the Workshop. Missing on older states: none yet. */
+  /** The practitioner's leanings this Attempt, read by the Omen draw. Missing on older states: none yet. */
   affinity?: Affinity;
   /** The largest single action of the Measure being played. Missing on older states: none yet. */
   roundBestExact?: string;
@@ -1400,7 +1389,7 @@ export interface ActionScore {
   held?: number[];
   /** Stones an Eclipse absorbed, among those leaving the board (`removed`, `spared`, `returned`). */
   absorbed?: string[];
-  /** Stones an Unstable stone's shattering took off the board, itself included. */
+  /** Stones permanently destroyed by Unstable after this action, each listed once. */
   shattered?: string[];
   /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
   burnt?: string[];

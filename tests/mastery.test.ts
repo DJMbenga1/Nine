@@ -676,19 +676,6 @@ describe('the study bay', () => {
     expect(none.advanced).toBeCloseTo(25 / 90, 1);
   }, 20_000);
 
-  it('keeps ordinary Studies in the draw after missed breakthroughs, even at the cap', () => {
-    const ready = workshop([], { mastery: { ...createRun(1).mastery, simple: 3 } });
-    for (const breakthroughMisses of [1, 2, 3]) {
-      const state = { ...ready, breakthroughMisses };
-      const kinds = new Set<StudyKind>();
-      for (let seed = 1; seed <= 128; seed++) {
-        const { shop } = rollBays(state, { state: Math.imul(seed, 2654435761) >>> 0 }, null);
-        for (const offer of shop.mastery) kinds.add(offer.type ?? 'study');
-      }
-      expect(kinds).toEqual(new Set(['study', 'advanced', 'breakthrough']));
-    }
-  });
-
   it('draws the same case from the same stream', () => {
     const state = workshop([], { mastery: { ...createRun(1).mastery, double: 5 } });
     const a = rollBays(state, { state: 99 }, null);

@@ -40,7 +40,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Discard pile', means: 'The stones you have discarded this Measure. They go back into the bag when the Measure ends.' },
       { term: 'Burnt out', means: 'An Ember that has scored leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
       { term: 'Absorbed', means: 'Taken in by an Eclipse: the stone leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
-      { term: 'Shattered', means: 'Broken apart by an Unstable stone: the stone leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
+      { term: 'Shattered', means: 'An Unstable stone that scores is lost for the rest of the Attempt, including every inscription on it. All lines and repeats score first. Adjacent stones are safe.' },
     ],
   },
   {

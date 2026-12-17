@@ -1,35 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RELIC_IDS } from '../src/game/defs';
-import { createRun, leaveShop, restockShop, setTarget } from '../src/game/game';
-import { restockCost, rollBays, rollBonus } from '../src/game/workshop';
+import { createRun, restockShop, setTarget } from '../src/game/game';
+import { restockCost, rollBonus } from '../src/game/workshop';
 
 describe('Playtest 8 Workshop', () => {
-  it('counts visits only once and remembers an offer even if it was rolled away', () => {
-    const start = createRun(3, { keepsakes: false });
-    const ready = { ...start, mastery: { ...start.mastery, simple: 3 }, breakthroughMisses: 1, money: 50 };
-    const entered = setTarget(ready, 0);
-    const draw = (state: typeof entered, wantOffer: boolean) => {
-      for (let i = 1; i <= 500; i++) {
-        const rng = { state: Math.imul(2654435761, i) >>> 0 };
-        const rolled = restockShop({ ...state, rng });
-        expect(rolled.ok).toBe(true);
-        if (rolled.state.shop!.mastery.some(o => o.type === 'breakthrough') === wantOffer) return rolled.state;
-      }
-      throw new Error('No matching shelf');
-    };
-    const first = Array.from({length: 50}, (_, i) => rollBays(ready, { state: i }, null).shop)
-      .find(shop => shop.visit?.missedBreakthrough)!;
-    expect(first).toBeDefined();
-    const missed = draw({ ...entered, shop: first }, false);
-    expect(missed.breakthroughMisses).toBe(1);
-    expect(leaveShop(missed).breakthroughMisses).toBe(2);
-    expect(leaveShop({ ...missed, breakthroughMisses: 3 }).breakthroughMisses).toBe(3);
-    const offered = draw(missed, true);
-    expect(leaveShop(offered).breakthroughMisses).toBe(0);
-    expect(leaveShop(draw(offered, false)).breakthroughMisses).toBe(0);
-    expect(leaveShop(setTarget(start, 0)).breakthroughMisses).toBe(0);
-  });
-
   it('charges the discounted step once without consuming a Favor bought later', () => {
     const start = setTarget(createRun(1, { board: 'fractured', keepsakes: false }), 0);
     const free = restockShop(start).state;

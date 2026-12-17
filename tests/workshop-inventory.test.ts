@@ -19,9 +19,7 @@ import { SYNERGY_TAGS, ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAG
 import type { FormationId, GameState, Rarity, RelicId, Shop, ShopWareKind } from '../src/game/types';
 import {
   WORKSHOP_CONFIG,
-  affinityMultiplier,
   baysOf,
-  influence,
   inventoryReport,
   openInventory,
   restockCost,
@@ -400,63 +398,6 @@ describe('the practitioner’s leanings', () => {
     expect(Object.keys(behaviour({ banked: { double: 30 }, pending: {} }))).toEqual(['double']);
   });
 
-  it('rises in influence from a fifth to three-fifths, smoothly, and holds beyond the Ninth', () => {
-    expect(influence(1)).toBeCloseTo(0.2);
-    expect(influence(2)).toBeCloseTo(0.2);
-    expect(influence(5)).toBeCloseTo(0.4);
-    expect(influence(8)).toBeCloseTo(0.6);
-    expect(influence(9)).toBeCloseTo(0.6);
-    expect(influence(30)).toBeCloseTo(0.6);
-    for (let round = 1; round < 12; round++) {
-      expect(influence(round + 1)).toBeGreaterThanOrEqual(influence(round));
-      expect(influence(round + 1) - influence(round)).toBeLessThan(0.1);
-    }
-  });
-
-  it('bounds every multiplier, never below 1, and keeps relics the least swayed', () => {
-    for (const kind of ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'] as const) {
-      expect(affinityMultiplier(kind, 0, 0)).toBe(1);
-      expect(affinityMultiplier(kind, 1, 1)).toBeLessThanOrEqual(WORKSHOP_CONFIG.cap);
-      expect(affinityMultiplier(kind, 0.5, 0.2)).toBeGreaterThan(1);
-    }
-    expect(affinityMultiplier('relic', 0.5, 0.3)).toBeLessThan(affinityMultiplier('stock', 0.5, 0.3));
-    expect(affinityMultiplier('stock', 0.5, 0.3)).toBeLessThan(affinityMultiplier('mastery', 0.5, 0.3));
-  });
-
-  it('favours what the practitioner uses, without ever shutting anything out', () => {
-    const leaning = doubleBuild();
-    // The same collection with no innate abilities, no relics, no mastery and no record.
-    const plainStones = (stones: GameState['bag']) => stones.map((stone) => ({ ...stone, intrinsic: 'stone' as const }));
-    const plain = {
-      ...leaning,
-      bag: plainStones(leaning.bag),
-      hand: plainStones(leaning.hand),
-      relics: [],
-      relicsAcquired: [],
-      mastery: visit(3).mastery,
-      affinity: emptyAffinity(),
-    };
-    const rolls = 1500;
-    const share = (state: GameState) => {
-      const studies = draws(state, rolls, 'mastery');
-      return { double: studies.filter((id) => id === 'double').length / studies.length, studies };
-    };
-    const leaned = share(leaning);
-    const neutral = share(plain);
-    // Nine studies, drawn evenly when nothing leans: about one in nine.
-    expect(neutral.double).toBeGreaterThan(0.075);
-    expect(neutral.double).toBeLessThan(0.15);
-    expect(leaned.double).toBeGreaterThan(neutral.double * 1.35);
-    // Never anything like a guarantee.
-    expect(leaned.double).toBeLessThan(0.45);
-    const report = inventoryReport(leaning).pools.mastery;
-    const strongest = report.reduce((best, row) => (row.multiplier > best.multiplier ? row : best));
-    // Rows name the study's kind first: "study double", "advanced double", "breakthrough double".
-    expect(strongest.id.split(' ')[1]).toBe('double');
-    // Even leaning hard, every study still turns up.
-    for (const id of FORMATION_IDS) expect(leaned.studies).toContain(id);
-  });
-
   it('never moves rarity: the same stream rolls the same rarities, leaning or not', () => {
     const leaning = doubleBuild(17);
     const plain = { ...leaning, affinity: emptyAffinity(), relics: [], relicsAcquired: [], mastery: visit(17).mastery };
@@ -563,10 +504,11 @@ describe('the developer’s report', () => {
     const report = inventoryReport(state);
     expect(JSON.stringify(state)).toBe(frozen);
     expect(report.measure).toBe(9);
-    expect(report.influence).toBeCloseTo(0.6);
+    expect(report.relicOdds.map(x => x.weight)).toEqual([35, 30, 25, 10]);
+    expect(report.stockOdds.map(x => x.weight)).toEqual([30, 35, 27, 8]);
     expect(report.nextRestock).toBe(0);
     expect(report.bays).toHaveLength(4);
-    expect(report.pools.mastery.find((row) => row.id === 'study double')!.multiplier).toBeGreaterThan(1);
+    expect(report.pools.mastery.some(row => row.id === 'study double')).toBe(true);
     // Double Mill IV is ready for its First Breakthrough; Linked Mill I is not.
     expect(report.pools.mastery.some((row) => row.id === 'breakthrough double')).toBe(true);
     expect(report.pools.mastery.some((row) => row.id === 'breakthrough linked')).toBe(false);

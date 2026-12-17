@@ -26,7 +26,7 @@ function red(state: GameState, ...slots: number[]): GameState {
 }
 
 describe('Bellows and The Furnace answer only an Ember that burns out', () => {
-  it('Bellows ignores an Ember an Unstable stone shattered without its burning', () => {
+  it('Bellows ignores an Ember beside a shattering stone', () => {
     const state = red(lay(run('bellows'), {
       0: stone({ id: 'r0' }),
       1: stone({ id: 'r1', type: 'unstable' }),
@@ -34,8 +34,9 @@ describe('Bellows and The Furnace answer only an Ember that burns out', () => {
       9: stone({ id: 'emb', color: 'blue', intrinsic: 'ember', baseValue: 40 }),
     }), 0);
     const result = placeStone(state, 0, 2);
-    expect(result.score?.shattered).toContain('emb');
-    expect(result.score?.removed).toContain('emb');
+    expect(result.score?.shattered).toEqual(['r1']);
+    expect(result.score?.removed).toEqual(['r1']);
+    expect(result.state.board[9]?.id).toBe('emb');
     expect(result.score?.burnt).toBeUndefined();
     expect(result.state.relicGrowth?.bellows ?? 0).toBe(0);
   });

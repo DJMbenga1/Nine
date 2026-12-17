@@ -49,7 +49,7 @@ async function check(browser, spectrum) {
   });
   const expected = spectrum
     ? [19, 9, [], [0, 4, 8], [4, 8], [0, 4, 8]]
-    : [10, 0, [10, 10, 56], [1], [0, 1], []];
+    : [10, 0, [], [1], [0, 1], []];
   assert.deepEqual(await summary(), expected);
   await page.reload();
   await page.waitForFunction('window.__ninefold');
@@ -63,7 +63,7 @@ async function check(browser, spectrum) {
     assert.equal(purse.match(/Discovery/g)?.length, 1);
     assert.ok(purse.includes('+$9'));
   } else {
-    assert.equal((await sheet.innerText()).match(/shattered/g)?.length, 3);
+    assert.equal((await sheet.innerText()).match(/shattered and is gone for the rest of this Attempt/g)?.length, 1);
   }
   assert.deepEqual(page.errors, []);
   await page.close();

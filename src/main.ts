@@ -138,7 +138,7 @@ import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './re
 import { cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
-import { inventoryReport } from './game/workshop';
+import { inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
 import { loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
@@ -2678,7 +2678,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'fate': {
       for (const place of beat.spent) await floatOnStone(board, place.position, 'Burnt out', 'detail');
       for (const place of beat.absorbed) await floatOnStone(board, place.position, 'Absorbed', 'detail');
-      for (const place of beat.shattered) await floatOnStone(board, place.position, 'Shattered', 'detail');
+      for (const place of beat.shattered) await floatOnStone(board, place.position, 'Shattered forever', 'detail');
       for (const place of beat.spared) await floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
       for (const place of beat.returned) await floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
       paint();
@@ -4155,11 +4155,11 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
   const taken = new Set(score.absorbed ?? []);
   const broken = new Set(score.shattered ?? []);
-  const absorbed = score.removed.filter((id) => taken.has(id)).length;
-  const shattered = score.removed.filter((id) => !taken.has(id) && broken.has(id)).length;
+  const absorbed = score.removed.filter((id) => taken.has(id) && !broken.has(id)).length;
+  const shattered = score.removed.filter((id) => broken.has(id)).length;
   if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');
   if (absorbed > 0) names.push(`${INTRINSIC_DEFS.eclipse.name} absorbs ${absorbed === 1 ? 'a stone' : `${absorbed} stones`}`);
-  if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} shatters ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
+  if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} permanently destroys ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
   // Exact, as the reckoning will count it, and written like every other figure.
   const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
   if (resonance > 0n) {
@@ -4367,19 +4367,15 @@ function omenOccasion(game: GameState): 'lesser-omen' | 'greater-omen' | 'final-
 /** The debug panel's account of the Workshop's case: how it was drawn and what it would weigh now. */
 function workshopDump(game: GameState): string[] {
   const report = inventoryReport(game);
-  const top = (weights: Record<string, number>) => Object.entries(weights)
-    .sort((a, b) => b[1] - a[1]).slice(0, 6).map(([tag, value]) => `${tag} ${value.toFixed(2)}`).join(' · ') || '-';
+  const odds = (rows: InventoryReport['relicOdds']) => rows.map(r => `${r.rarity} ${r.weight}%`).join(' · ');
   const lines = [
-    `workshop · Measure ${report.measure} · influence ${report.influence} · restocks ${report.visit.restocks} (next $${report.nextRestock}) · studied ${report.visit.studied} · served ${report.visit.served.join(',') || '-'}`,
-    `  bays ${report.bays.map((bay) => `${bay.kind}:${bay.id}${bay.how === 'adaptive' ? '*' : ''}${bay.standIn ? '(stand-in)' : ''}${bay.sold ? '[sold]' : ''}`).join(' ')}`,
+    `workshop · Measure ${report.measure} · restocks ${report.visit.restocks} (next $${report.nextRestock}) · studied ${report.visit.studied} · served ${report.visit.served.join(',') || '-'}`,
+    `  bays ${report.bays.map((bay) => `${bay.kind}:${bay.id}${bay.standIn ? '(stand-in)' : ''}${bay.sold ? '[sold]' : ''}`).join(' ')}`,
     `  omen relics ${report.bonus.map((offer) => `${offer.id}${offer.sold ? '[sold]' : ''}`).join(' ') || '-'}`,
-    `  record ${top(report.behaviour as Record<string, number>)}`,
-    `  build ${top(report.build as Record<string, number>)}`,
+    `  stone rarity ${odds(report.stockOdds)}`,
+    `  relic rarity ${odds(report.relicOdds)}`,
   ];
-  for (const [kind, rows] of Object.entries(report.pools)) {
-    const lifted = rows.filter((row) => row.multiplier > 1.05).sort((a, b) => b.multiplier - a.multiplier).slice(0, 5);
-    lines.push(`  ${kind} ${rows.length} · ${lifted.map((row) => `${row.id} ×${row.multiplier}`).join(' ') || 'all ×1'}`);
-  }
+  for (const [kind, rows] of Object.entries(report.pools)) lines.push(`  ${kind} ${rows.length} eligible`);
   if (report.rejected.length) lines.push(`  left out ${report.rejected.filter((line) => !line.startsWith('relic ')).join('; ') || '-'} · owned relics ${report.rejected.filter((line) => line.startsWith('relic ')).length}`);
   return lines;
 }

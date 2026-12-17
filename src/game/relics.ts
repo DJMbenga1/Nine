@@ -240,7 +240,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'second-life',
     name: 'The Rekindling',
     rarity: 'uncommon',
-    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. Unstable still destroys it. When you gain this relic, your weakest plain Stone becomes an Ember.',
   },
   'hall-of-mirrors': {
     id: 'hall-of-mirrors',

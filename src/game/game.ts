@@ -53,8 +53,8 @@ import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } f
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
-import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { completedVisit, eligibleRelic, openInventory, recordOffers, restockQuote, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
+import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
+import { eligibleRelic, openInventory, restockQuote, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -1508,7 +1508,7 @@ export function restockShop(state: GameState): ActionResult {
     visit.favorUses = favorUses;
     visit.favorUsed = true;
   }
-  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit }, workshopMisses: recordOffers(paid, rolled.shop) } };
+  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit } } };
 }
 
 export function leaveShop(state: GameState): GameState {
@@ -1523,8 +1523,6 @@ export function leaveShop(state: GameState): GameState {
   return beginRound({
     ...state,
     round,
-    workshopMisses: completedVisit(state),
-    breakthroughMisses: state.shop?.visit?.missedBreakthrough ? Math.min(3, (state.breakthroughMisses ?? 0) + 1) : 0,
     endless: state.endless || round > 9,
   });
 }
@@ -3023,13 +3021,7 @@ function commit(
   if ((placed || motion.kind === 'altar') && memory.brushed?.includes(motion.stoneId)) {
     memory = { ...memory, brushed: memory.brushed.filter((id) => id !== motion.stoneId) };
   }
-  // Remember setups before stones leave the board. Only formations still unfinished
-  // at the end of the Measure will be eligible for a Workshop hint.
   const completedMills = standingLines(query);
-  const hints = developingFormations(query, completedMills);
-  if (hints.some(id => !memory.workshopHints?.includes(id))) {
-    memory = { ...memory, workshopHints: [...new Set([...(memory.workshopHints ?? []), ...hints])] };
-  }
   let next: GameState = {
     ...state,
     rng: settled.rng,
@@ -3068,7 +3060,7 @@ function commit(
     if (relics.includes('pilgrim')) next = grow(next, 'pilgrim', (lines.size - prior) * 6);
   }
   if (relics.includes('bellows')) {
-    // Only an Ember that burned out: one taken in or shattered without burning feeds nothing.
+    // Only Embers that burned out count, including those that also shattered.
     const spent = board.filter(stone => stone && intrinsicOf(stone) === 'ember' && (score.burnt ?? []).includes(stone.id));
     next = grow(next, 'bellows', spent.length * 12);
   }
@@ -3089,7 +3081,7 @@ function commit(
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
-  next = settleEmbers(next, score);
+  next = settleDepartures(next, score);
   if (next.memory.copyFrom != null && !next.board[next.memory.copyFrom]) {
     next = { ...next, memory: { ...next.memory, copyFrom: undefined } };
   }
@@ -3709,7 +3701,6 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     ? interestOn(paid, paid.money - state.money) : paid);
   if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 8 * Math.floor(state.money / 10));
   if (state.round % 3 === 0) for (const id of activeRelics(state)) if (id === 'smuggler') banked = gift(banked, 'rare');
-  banked = { ...banked, workshopMisses: workshopCommitments(banked, state.affinity?.pending) };
   if (paid.round === 9 && !paid.endless) {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
@@ -3811,7 +3802,7 @@ function openShop(state: GameState): GameState {
   state = { ...state, challenge: prepareWorkshopOmens(state) };
   const rolled = openInventory(state);
   const challenge = { ...state.challenge, upcoming: challengeFor(state, state.round + 1) };
-  return { ...state, rng: rolled.rng, shop: rolled.shop, workshopMisses: recordOffers(state, rolled.shop), phase: 'shop', challenge };
+  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {
@@ -3853,7 +3844,7 @@ function dropStone(state: GameState, id: string): GameState {
   };
 }
 
-function settleEmbers(state: GameState, score: ActionScore): GameState {
+function settleDepartures(state: GameState, score: ActionScore): GameState {
   const leaving = new Set([...score.removed, ...score.returned]);
   if (leaving.size === 0 && !state.board.some(stone => stone?.chalk)) {
     return {
@@ -3879,7 +3870,9 @@ function settleEmbers(state: GameState, score: ActionScore): GameState {
     if (hand.length < handSize(state)) hand.push(stone);
     else bag = [stone, ...bag];
   }
+  // Ashes rejoin the bag at the next Workshop. A shattered stone leaves the Attempt.
   for (const id of score.removed) {
+    if (score.shattered?.includes(id)) continue;
     const stone = taken.get(id);
     if (stone) ashes.push(stone);
   }

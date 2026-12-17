@@ -178,7 +178,7 @@ export interface MoneyBeat {
 export interface Place { stoneId: string; position: number | null }
 /**
  * Stones that leave the board after an action: `spent` burnt out, `absorbed` taken in by an Eclipse,
- * `shattered` by an Unstable stone. Each comes back when the Measure ends.
+ * or `shattered` permanently by Unstable. Only the first two return next Measure.
  */
 export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
@@ -323,7 +323,7 @@ export function winReceipt(beats: readonly Beat[]) {
         break;
       case 'fate':
         for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
-          if (beat[fate].length) details.push(`${beat[fate].length} ${fate}`);
+          if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? 'shattered permanently' : fate}`);
         }
         break;
       case 'vanished':
@@ -535,7 +535,7 @@ export function reckon(result: ActionResult): Beat[] {
     // Investments double the value after the Forge and every other change.
     if (result.investmentPaid) sources.sort((a, b) => Number(a.label === 'Malachite') - Number(b.label === 'Malachite'));
     for (const gain of sources) {
-      if (!gain.amount) continue;
+      if (!gain.amount || score.shattered?.includes(gain.stoneId)) continue;
       let entry = grown.get(gain.stoneId);
       if (!entry) {
         const position = positionOf(before, gain.stoneId);
@@ -584,8 +584,8 @@ export function reckon(result: ActionResult): Beat[] {
 
     if (score.removed.length || score.spared.length || score.returned.length) {
       const place = (id: string): Place => ({ stoneId: id, position: positionOf(before, id) });
-      const absorbed = new Set(score.absorbed ?? []);
-      const shattered = new Set((score.shattered ?? []).filter((id) => !absorbed.has(id)));
+      const shattered = new Set(score.shattered ?? []);
+      const absorbed = new Set((score.absorbed ?? []).filter((id) => !shattered.has(id)));
       const gone = (ids: Set<string>) => score.removed.filter((id) => ids.has(id)).map(place);
       beats.push({
         kind: 'fate',

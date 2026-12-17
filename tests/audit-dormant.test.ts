@@ -161,18 +161,18 @@ describe('A Sanctuary under Dormancy', () => {
     expect(result.state.ashes.map((entry) => entry.id)).toContain('sheltered');
   });
 
-  it('spares nothing beside an Unstable stone that shatters, when its point is dormant', () => {
+  it('leaves a neighbor alone whether its Sanctuary is active or dormant', () => {
     const base = engrave(lay(run(), {
       0: stone({ id: 'r0' }),
       1: stone({ id: 'wild', type: 'unstable' }),
       9: stone({ id: 'sheltered', color: 'blue' }),
     }), { 9: ['sanctuary'] });
     const awake = play(base, 2);
-    expect(awake.score?.spared).toEqual(['sheltered']);
+    expect(awake.score?.spared).toEqual([]);
     expect(awake.state.board[9]?.id).toBe('sheltered');
     const asleep = play(measure(base, { dormant: [9] }), 2);
     expect(asleep.score?.spared ?? []).toEqual([]);
-    expect(asleep.score?.shattered).toContain('sheltered');
-    expect(asleep.state.board[9]).toBeNull();
+    expect(asleep.score?.shattered).toEqual(['wild']);
+    expect(asleep.state.board[9]?.id).toBe('sheltered');
   });
 });

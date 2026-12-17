@@ -31,12 +31,13 @@ describe('Ember with Unstable', () => {
     expect(parts.map(p => p.amount)).toEqual(Array(15).fill(490));
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
     expect(score.burnt).toEqual([id]);
-    expect(score.shattered).toEqual([id, near.id]);
-    expect(result.state.ashes.map(s => s.id)).toEqual([id, near.id]);
+    expect(score.shattered).toEqual([id]);
+    expect(result.state.ashes).toEqual([]);
+    expect(result.state.board[9]).toEqual(near);
     expect(result.state.relicGrowth?.bellows).toBe(24);
     expect([0, 2].map(pos => result.state.board[pos]?.baseValue)).toEqual([20, 20]);
     const next = leaveShop(setTarget(result.state, 0));
-    expect(allStones(next).map(s => s.id).sort()).toEqual(allStones(game).map(s => s.id).sort());
+    expect(allStones(next).map(s => s.id).sort()).toEqual(allStones(game).map(s => s.id).filter(other => other !== id).sort());
   });
 
   it('protects both lines of a Double and spends duplicated Echo only on the first', () => {
@@ -60,7 +61,7 @@ describe('Ember with Unstable', () => {
     const score = result.score!;
     expect(score.mills[0].parts.map(p => p.amount)).toEqual(Array(5).fill(490));
     expect(score.mills[0].parts[0].notes).toContain('Unstable ×49 (The Chymical Wedding)');
-    expect(score.removed).toEqual([game.hand[0].id, game.board[9]!.id]);
+    expect(score.removed).toEqual([game.hand[0].id]);
     expect(result.state.board[0]?.type).toBe('ordinary');
     expect(result.state.board[2]?.type).toBe('ordinary');
   });
@@ -77,28 +78,29 @@ describe('Ember with Unstable', () => {
     expect(result.state.board[9]?.id).toBe(game.board[9]!.id);
   });
 
-  it('returns one rekindled Ember with its cuts intact and still shatters the bystander', () => {
+  it('destroys the Ember without spending The Rekindling or losing burn triggers', () => {
     const game = setup('second-life', 'second-life', 'bellows', 'furnace');
     game.engravings[1] = ['echo', 'echo'];
     const result = placeStone(game, 0, 1);
-    expect(result.score?.returned).toEqual([game.hand[0].id]);
-    expect(result.score?.aftermath.secondLife).toBe(1);
-    expect(result.score?.burnt).toBeUndefined();
-    expect(result.state.hand.filter(s => s.id === game.hand[0].id)).toEqual([game.hand[0]]);
-    expect(result.state.ashes.map(s => s.id)).toEqual([game.board[9]!.id]);
-    expect(result.state.relicGrowth?.bellows ?? 0).toBe(0);
-    expect(result.state.board[0]?.baseValue).toBe(10);
+    const id = game.hand[0].id;
+    expect(result.score?.returned).toEqual([]);
+    expect(result.score?.aftermath.secondLife).toBe(0);
+    expect(result.score?.burnt).toEqual([id]);
+    expect(allStones(result.state).some(s => s.id === id)).toBe(false);
+    expect(result.state.ashes).toEqual([]);
+    expect(result.state.relicGrowth?.bellows).toBe(12);
+    expect(result.state.board[0]?.baseValue).toBe(15);
   });
 
-  it('spares the Ember on Sanctuary without spending a return or blocking the blast', () => {
+  it('permanently removes an Unstable Ember even on Sanctuary', () => {
     const game = setup('second-life', 'bellows');
     game.engravings[1] = ['sanctuary'];
     const result = placeStone(game, 0, 1);
-    expect(result.score?.spared).toEqual([game.hand[0].id]);
+    expect(result.score?.spared).toEqual([]);
     expect(result.score?.aftermath.secondLife).toBe(0);
-    expect(result.state.board[1]?.id).toBe(game.hand[0].id);
-    expect(result.score?.removed).toEqual([game.board[9]!.id]);
-    expect(result.state.relicGrowth?.bellows ?? 0).toBe(0);
+    expect(result.state.board[1]).toBeNull();
+    expect(result.score?.removed).toEqual([game.hand[0].id]);
+    expect(result.state.relicGrowth?.bellows).toBe(12);
   });
 
   it.each([
@@ -111,7 +113,7 @@ describe('Ember with Unstable', () => {
     const score = placeStone(game, 0, 1).score!;
     expect(score.mills[0].parts.filter(p => p.position === 1).map(p => p.amount)).toEqual(expected);
     expect(score.burnt ?? []).toEqual(burns ? [game.hand[0].id] : []);
-    expect(score.shattered ?? []).toEqual(shatters ? [game.hand[0].id, game.board[9]!.id] : []);
+    expect(score.shattered ?? []).toEqual(shatters ? [game.hand[0].id] : []);
   });
 
   it('keeps duplicated Workshop cuts on both Second Creation twins and resolves both burns independently', () => {
@@ -135,7 +137,9 @@ describe('Ember with Unstable', () => {
     for (const twin of twins) {
       expect(score.mills[0].parts.filter(p => p.stoneId === twin.id).map(p => p.amount)).toEqual(Array(3).fill(3430));
     }
-    expect(result.state.ashes.map(s => s.id).sort()).toEqual(twins.map(s => s.id).sort());
+    expect(score.shattered?.slice().sort()).toEqual(twins.map(s => s.id).sort());
+    expect(result.state.ashes).toEqual([]);
+    for (const twin of twins) expect(allStones(result.state).some(s => s.id === twin.id)).toBe(false);
     expect(result.state.relicGrowth?.bellows).toBe(24);
   });
 });

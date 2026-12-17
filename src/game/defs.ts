@@ -122,7 +122,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   unstable: {
     type: 'unstable',
     name: 'Unstable',
-    ability: 'Scores ×7 its own points. After scoring, it shatters itself and adjacent stones until the Measure ends. Partners in its newly scored direct mills are spared.',
+    ability: 'Scores ×7 its own points. After the scoring action and all repeats, this stone and its inscriptions are permanently destroyed.',
     special: true,
     price: 5,
   },
@@ -418,11 +418,16 @@ export function relicPrice(id: RelicId): number {
   return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
 }
 
+/** Ordinary and bonus offers use the Measure just completed. Endless keeps the ninth weights. */
+export function workshopProgress(round: number): number {
+  return Math.min(1, Math.max(0, (round - 1) / 8));
+}
+
 /** How often each rarity is offered among relics in the Workshop after Measure `round`, under the balance in play. */
 export function relicOfferWeights(round = 1): readonly { rarity: Rarity; weight: number }[] {
   const odds = BALANCE.relicOdds;
   if (!odds) return RELIC_OFFER_WEIGHTS;
-  const along = Math.min(1, Math.max(0, (round - 1) / 8));
+  const along = workshopProgress(round);
   return RELIC_OFFER_WEIGHTS.map(({ rarity }) => ({
     rarity,
     weight: odds.first[rarity] + (odds.ninth[rarity] - odds.first[rarity]) * along,
@@ -656,7 +661,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
-    effect: 'Prevents removal by stone effects. Omens cannot silence its nature or inscriptions, change its base value or cancel its own multipliers. Dormancy and The Unwritten disable Sanctuary.',
+    effect: 'Prevents removal by stone effects except Unstable. Omens cannot silence its nature or inscriptions, change its base value or cancel its own multipliers. Dormancy and The Unwritten disable Sanctuary.',
     price: 5,
   },
   convergence: {
@@ -1043,7 +1048,7 @@ export const STUDY_LEVELS: Record<'study' | 'advanced', number> = { study: 1, ad
 export const STUDY_PRICES: Record<'study' | 'advanced', number> = { study: 4, advanced: 8 };
 
 /**
- * Standard and advanced relative weights, and the initial Breakthrough percentage within a Study bay.
+ * Standard and advanced relative weights, and the fixed Breakthrough percentage within a Study bay.
  * Without an eligible formation, only the two ordinary weights participate.
  */
 export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 20 };

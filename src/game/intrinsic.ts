@@ -1,5 +1,5 @@
-import { BALANCE, BASE_VALUE } from './defs';
-import { nextInt } from './rng';
+import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
+import { nextInt, nextRng } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
 
 export interface IntrinsicDef {
@@ -112,6 +112,17 @@ export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; pri
   { rarity: 'legendary', weight: 3, price: 12 },
 ];
 
+// As with relics, shift 15 percentage points from common to rare and legendary by IX.
+const NINTH_STOCK_WEIGHTS: Record<Rarity, number> = { common: 30, uncommon: 35, rare: 27, legendary: 8 };
+
+export function stockOfferWeights(round: number) {
+  const progress = workshopProgress(round);
+  return SHOP_RARITY_WEIGHTS.map(row => ({
+    ...row,
+    weight: row.weight + (NINTH_STOCK_WEIGHTS[row.rarity] - row.weight) * progress,
+  }));
+}
+
 /** Weights are relative inside one rarity. */
 export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: number }[]> = {
   common: [
@@ -153,9 +164,10 @@ export function rollIntrinsic(rng: Rng): { rng: Rng; intrinsic: IntrinsicId; rar
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }
 
-export function rollStockStone(rng: Rng, id: string): { rng: Rng; stone: Stone; price: number } {
-  const rarity = weighted(rng, SHOP_RARITY_WEIGHTS);
-  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+export function rollStockStone(rng: Rng, id: string, round = 1): { rng: Rng; stone: Stone; price: number } {
+  const rarity = weighted(rng, stockOfferWeights(round));
+  // Advance past the retired affinity roll so the next hand (including the First Lesson) keeps its seed.
+  const picked = weighted(nextRng(rarity.rng).rng, TYPE_WEIGHTS[rarity.item.rarity]);
   const color = rollShopColor(picked.rng);
   return {
     rng: color.rng,
@@ -180,11 +192,11 @@ function rollShopColor(rng: Rng): { rng: Rng; color: Color } {
 
 function weighted<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
   const total = rows.reduce((sum, row) => sum + row.weight, 0);
-  const drawn = nextInt(rng, total);
+  const drawn = nextRng(rng);
   let cursor = 0;
   for (const row of rows) {
     cursor += row.weight;
-    if (drawn.value < cursor) return { rng: drawn.rng, item: row };
+    if (drawn.value * total < cursor) return { rng: drawn.rng, item: row };
   }
   return { rng: drawn.rng, item: rows[rows.length - 1] };
 }

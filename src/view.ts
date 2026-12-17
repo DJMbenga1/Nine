@@ -5208,7 +5208,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and shatter the stone once.</p>' : ''}
+      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and permanently destroy the stone after the action.</p>' : ''}
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
       ${noted('engravings', `
@@ -6012,7 +6012,7 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
         for (const place of beat.absorbed) fates.push(`<li>${INTRINSIC_DEFS.eclipse.name} took in ${stoneName(stoneAt(place.position))} until the Measure ends.</li>`);
-        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered: gone until the Measure ends.</li>`);
+        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered and is gone for the rest of this Attempt.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
         for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
         break;
@@ -7078,7 +7078,7 @@ export function bagMarkup(model: Model): string {
         ['In your hand', model.hand],
         ['On the board', model.board.filter((stone): stone is Stone => !!stone && !stone.spectral)],
         ['Discard pile', model.discard],
-        // Burnt-out Embers, and stones absorbed or shattered: all of them back in the bag when the Measure ends.
+        // Only temporarily removed stones return at the end of the Measure.
         ['Out of play', model.ashes],
       ]
     : [['Your stones', model.stones]];

@@ -10,7 +10,9 @@ Malachite is a Rare nature in all stone colors. When it scores, you may pay $5 t
 
 The scored mill keeps its points. Forge transfers and mill income resolve before investment. A clear reward arrives afterward, and interest uses the remaining purse. A Mirror copying Malachite can invest in itself. A Double offers a shared stone once.
 
-## Workshop findings
+## Historical Workshop findings
+
+The current Workshop uses the same random draw on every display. The first-reroll adjustment measured below has been retired.
 
 Only the first free reroll gets the adjustment. One color must lead outright, make up at least half the collection and have scored at least two direct mills that Measure. Its single-color common and uncommon relics and engraving get a minimum 2.25× weight within their existing pool. The repeat penalty still applies. Rarity, offered stone colors, other rerolls, opening stock and bonus draws retain their existing rules.
 

@@ -525,10 +525,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // Shared across direct mills only. A preview owns its own copy of both records.
   const notched = hasRelic(query.relics, 'ninth-notch') ? new Set(query.notched) : undefined;
   const entries = hasRelic(query.relics, 'shopkeepers-ledger') ? new Map<string, LedgerEntry>() : undefined;
-  // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones and where.
+  // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones to destroy after every replay.
   const moonSpent = new Set<string>();
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
-  const shattering = new Map<string, number>();
+  const shattering = new Set<string>();
   let ashen = query.ashen ?? false;
   // An entire Double is already in bloom when either line pays.
   const greenLines = new Set(query.greenLines);
@@ -634,7 +634,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       });
       if (ids.length) absorbing.push({ eclipseId, ids });
     }
-    for (const entry of activated.unstable) shattering.set(entry.stoneId, entry.position);
+    for (const id of activated.unstable) shattering.add(id);
     if (color === 'red' && query.pyres?.includes(millId)) {
       for (const position of line) {
         const count = copies(activeMarksAt(query, position), 'pyre');
@@ -940,26 +940,15 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     absorbed.push(...ids);
     eaten.push({ eclipseId: entry.eclipseId, ids });
   }
-  // An Unstable stone shatters once its lines have scored: spare its partners on every newly scored line.
-  const shattered: string[] = [];
-  for (const [stoneId, position] of shattering) {
-    const near = (geometry.neighbors[position] ?? []).flatMap((pos) => {
-      if (mills.some(({ millId }) => {
-        const line = geometry.mills[millId];
-        return line.includes(position) && line.includes(pos);
-      })) return [];
-      const stone = query.board[pos];
-      return stone && !stone.spectral ? [stone.id] : [];
-    });
-    for (const id of [stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
-  }
-  // Only an Ember that would burn out may be rekindled: one taken in or shattered is simply gone.
+  // Resolve every line and replay before charging the cost of Unstable once per stone.
+  // An Ember can also burn out, and an Eclipse can still take its share of the stone.
+  const shattered = [...shattering];
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
-  const split = splitRemoval(query, removed, burnt);
+  const split = splitRemoval(query, removed, burnt, shattering);
   if (split.returned.length && rules.relicsOnce) relics.add('second-life');
   // The Embers that burned out and are gone: those The Furnace and Bellows answer.
-  const amberGains = amberGrowth(query, split.ashes, split.returned);
+  const amberGains = amberGrowth(query, split.removed, split.returned);
   // Only the original activations propagate growth. Shared gains never start another chain.
   const share = (stone: Stone, amount: number, relic: RelicId) => {
     if (stone.spectral || amount <= 0) return;
@@ -990,7 +979,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const baseBeforeForge = (stone: Stone) => crowned.get(stone.id) ?? stone.baseValue;
   const forge = forgeTransfers(query, mills, geometry, baseBeforeForge);
   const remainingBase = (stone: Stone) => baseBeforeForge(stone) + (forge.find(g => g.stoneId === stone.id)?.amount ?? 0);
-  const burntOut = split.ashes.filter((id) => burnt.has(id));
+  const burntOut = split.removed.filter((id) => burnt.has(id));
   // What an Eclipse gains: three quarters of the base value of the stones that truly left. Sanctuary keeps its
   // own, and an Ember The Rekindling sends back to the hand was never taken in.
   for (const entry of eaten) {
@@ -1110,7 +1099,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     aftershock,
     ...(aftershockExact > 0n ? { aftershockExact: aftershockExact.toString() } : {}),
     instrument,
-    removed: split.ashes,
+    removed: split.removed,
     spared: split.spared,
     returned: split.returned,
     bonuses,
@@ -1703,62 +1692,6 @@ function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): 
   return winningColor(stones, lineWilds(query, line), hasRelic(query.relics, 'trinity'), false);
 }
 
-/**
- * Read a committed position before stones leave the board. Keep these observations out of
- * scoring, practice and affinity. Empty Seat lines and colorless Trinities provide no anchor.
- */
-export function developingFormations(raw: ScoreQuery, standing: readonly number[]): BoardAchievementId[] {
-  if (!standing.length) return [];
-  const query = effectiveQuery(raw);
-  const geometry = geo(query);
-  const lines = new Map<number, OrdinaryColor>();
-  for (const id of standing) {
-    if (!geometry.mills[id].every(pos => query.board[pos])) continue;
-    const color = lineColor(query, id, geometry);
-    if (isOrdinaryColor(color)) lines.set(id, color);
-  }
-  if (!lines.size) return [];
-
-  // At least one stone must fix the intended color. Use the same glass, wilds and
-  // dormant inscriptions that the mill will use when the empty point is filled.
-  const compatible = (positions: number[], color: OrdinaryColor) => {
-    const wilds = lineWilds(query, positions);
-    return positions.some((pos, i) => !wilds[i] && query.board[pos]?.color === color)
-      && positions.every((pos, i) => wilds[i] || query.board[pos]?.color === color);
-  };
-  const pair = (id: number, color: OrdinaryColor) => {
-    if (standing.includes(id)) return false; // The Empty Seat already completes this line.
-    const filled = geometry.mills[id].filter(pos => query.board[pos]);
-    return filled.length === 2 && compatible(filled, color);
-  };
-
-  const hints: BoardAchievementId[] = [];
-  for (const [id, color] of lines) {
-    const opposite = oppositeMill(geometry, id);
-    if (opposite != null && pair(opposite, color)) {
-      hints.push('reflection');
-      break;
-    }
-  }
-  if (lines.size < 2) return hints;
-  const colors = new Set(lines.values());
-  const missing = ORDINARY_COLORS.find(color => !colors.has(color));
-  if (colors.size === 2 && missing && geometry.mills.some((_, id) => pair(id, missing))) hints.push('spectrum');
-
-  for (const sides of geometry.rings) {
-    const full = sides.filter(id => lines.has(id));
-    if (full.length < 2) continue;
-    const filled = [...new Set(sides.flatMap(id => geometry.mills[id]))].filter(pos => query.board[pos]);
-    // Two opposite sides alone are a Reflection. Six stones need adjacent sides.
-    const adjacent = sides.some((id, i) => lines.has(id) && lines.has(sides[(i + 1) % sides.length]));
-    if ((filled.length === 7 || (filled.length === 6 && adjacent)) && compatible(filled, lines.get(full[0])!)) {
-      hints.push('perfect-ring');
-      break;
-    }
-  }
-  return hints;
-}
-
 function highlightLines(
   query: ScoreQuery,
   formed: readonly number[],
@@ -1815,8 +1748,8 @@ interface MillActivation {
   moons: string[];
   /** Eclipses (or Mirrors using one) placed or slid to form this line: each absorbs the rest of it. */
   eclipses: string[];
-  /** Stones carrying Unstable that scored directly in this line, with their points: each shatters. */
-  unstable: { stoneId: string; position: number }[];
+  /** IDs of stones that spent Unstable in this line. */
+  unstable: string[];
   /** The Worn Sandal: the points its stones carried here, added to the line as a flat. */
   sandal: number;
 }
@@ -1875,7 +1808,7 @@ function activateMill(
   const crowns: string[] = [];
   const moons: string[] = [];
   const eclipses: string[] = [];
-  const unstable: { stoneId: string; position: number }[] = [];
+  const unstable: string[] = [];
   let sandal = 0;
   const triggered = new Set<RelicId>();
   const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
@@ -2005,8 +1938,8 @@ function activateMill(
     // An Eclipse absorbs only a line it formed itself: placed from the hand, or slid into it.
     const formedHere = moved(query, current.stone) || (query.action === 'place' && query.placedStoneId === current.stone.id);
     if (!act.retrigger && resolved.ability === 'eclipse' && formedHere && !eclipses.includes(current.stone.id)) eclipses.push(current.stone.id);
-    if (act.source === 'direct' && !act.retrigger && cut(query, scorer, 'unstable') && !unstable.some((entry) => entry.stoneId === current.stone.id)) {
-      unstable.push({ stoneId: current.stone.id, position: current.position });
+    if (act.source === 'direct' && !act.retrigger && cut(query, scorer, 'unstable') && !unstable.includes(current.stone.id)) {
+      unstable.push(current.stone.id);
     }
     // Only direct activations enqueue repeats. Echo, Eternal and the relics stack additively.
     if (!act.retrigger && !extinguished) {
@@ -2999,7 +2932,7 @@ function returningNote(
   innateMap: Map<string, number>,
   sparks: Spark[],
   removed: string[],
-  shattering: Map<string, number>,
+  shattering: Set<string>,
 ): StonePart | null {
   if (!hasRelic(query.relics, 'the-returning-note') || resonance.length === 0 || sup(query).retriggers) return null;
   const host = resonance[0];
@@ -3022,7 +2955,7 @@ function returningNote(
   const scorer = intrinsicOf(chosen.stone) === 'mirror' ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
   // A Note can be the only scoring of this stone. Share the pending shatter
   // with direct mills and other replays, including cuts lent by Hall of Mirrors.
-  if (cut(query, scorer, 'unstable')) shattering.set(scorer.id, chosen.position);
+  if (cut(query, scorer, 'unstable')) shattering.add(scorer.id);
   const lent = scorer.baseValue !== chosen.stone.baseValue;
   const color = host.color;
   const played = contribute(query, scorer, chosen.position, stones, {
@@ -3132,13 +3065,23 @@ function noteJasper(
   }
 }
 
-function splitRemoval(query: ScoreQuery, removed: readonly string[], burnt: ReadonlySet<string> = new Set(removed)): { ashes: string[]; spared: string[]; returned: string[]; sanctuary: boolean[]; secondLife: number } {
+function splitRemoval(
+  query: ScoreQuery,
+  pending: readonly string[],
+  burnt: ReadonlySet<string>,
+  shattering: ReadonlySet<string>,
+) {
   const sanctuary = (query.sanctuary ?? query.board.map(() => false)).slice();
   let secondLife = query.secondLife ?? 0;
-  const ashes: string[] = [];
+  const removed: string[] = [];
   const spared: string[] = [];
   const returned: string[] = [];
-  for (const id of removed) {
+  for (const id of pending) {
+    // Sanctuary and The Rekindling protect against temporary removal only.
+    if (shattering.has(id)) {
+      removed.push(id);
+      continue;
+    }
     const position = query.board.findIndex((stone) => stone?.id === id);
     const stone = position >= 0 ? query.board[position] : null;
     if (position >= 0 && activeMarksAt(query, position).includes('sanctuary')) {
@@ -3151,9 +3094,9 @@ function splitRemoval(query: ScoreQuery, removed: readonly string[], burnt: Read
       returned.push(id);
       continue;
     }
-    ashes.push(id);
+    removed.push(id);
   }
-  return { ashes, spared, returned, sanctuary, secondLife };
+  return { removed, spared, returned, sanctuary, secondLife };
 }
 
 function buildAftermath(

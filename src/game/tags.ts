@@ -1,5 +1,5 @@
 /*
- * What each ware works with, for the Workshop's quiet weighing of its stock.
+ * What each ware works with, for the Omen draw and the record of purchases.
  *
  * Every ware carries a few tags, each weighted from 0 to 1: how much the ware gains when the
  * practitioner's play or build leans that way. The same words describe three things:
@@ -10,8 +10,8 @@
  *   - the practitioner's record: what has actually scored (`observe`).
  *
  * The tags describe the rules as the scoring code implements them, never the wording of a card.
- * A ware may carry several tags; a broadly useful ware may carry none, and is then simply never
- * favoured. Weights near 1 mean the ware is built around that thing; near 0.3, that it helps.
+ * A ware may carry several tags; a broadly useful ware may carry none.
+ * A weight near 1 means the ware is built around that thing. Near 0.3 it helps.
  *
  * Adding content: give every new relic, inscription, engraving, service, innate type or formation
  * an entry here. The records are typed as complete, so a missing entry fails to compile. Prefer the

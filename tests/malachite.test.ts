@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   allStones, createRun, editMeasure, grantEngraving, leaveShop, moveStone, placeStone, previewPlace, setTarget,
 } from '../src/game/game';
-import { inventoryReport, rollBays } from '../src/game/workshop';
 import type { GameState, OrdinaryColor } from '../src/game/types';
 import { asOrdinary, stone } from './helpers';
 
@@ -102,42 +101,4 @@ describe('Malachite', () => {
     expect(paid.state.ashes.map(x => x.id)).toContain(s.hand[1].id);
     expect(paid.state.board[0]?.baseValue).toBe(80);
   });
-});
-
-it('only favors a played majority on the first reroll and keeps stock colors random', () => {
-  const s = setTarget(asOrdinary(createRun(81, { challenges: false, keepsakes: false })), 0);
-  allStones(s).forEach((x, i) => { x.color = i < 8 ? 'red' : 'blue'; });
-  const scored = (red: number) => ({ ...s, memory: { ...s.memory, colorsScored: { red } } });
-  const shop = s.shop!;
-  const later = { ...shop, visit: { ...shop.visit!, restocks: 1 } };
-  const roll = (red: number, state: number, previous: GameState['shop']) => rollBays(scored(red), { state }, previous).shop;
-  expect(roll(2, 1, null)).toEqual(roll(1, 1, null));
-  const counts = [0, 0];
-  for (let seed = 1; seed <= 300; seed++) {
-    const rng = Math.imul(seed, 2654435761) >>> 0;
-    const pair = [roll(1, rng, shop), roll(2, rng, shop)];
-    pair.forEach((case_, i) => {
-      if (case_.relics.some(x => ['crimson-harvest', 'bloodline'].includes(x.id)) ||
-          case_.engravings.some(x => x.id === 'pyre')) counts[i]++;
-    });
-    expect(pair[0].stock).toEqual(pair[1].stock);
-    expect(roll(2, rng, later)).toEqual(roll(1, rng, later));
-  }
-  expect(counts[1]).toBeGreaterThan(counts[0]);
-});
-
-it('leaves the first reroll alone for a tie and only raises single-color accessible wares', () => {
-  const s = setTarget(asOrdinary(createRun(81, { challenges: false, keepsakes: false })), 0);
-  const stones = allStones(s);
-  stones.forEach((x, i) => { x.color = i < 6 ? 'red' : 'blue'; });
-  const pools = (red: number) => inventoryReport({ ...s, memory: { ...s.memory, colorsScored: { red } } }).pools;
-  expect(pools(2)).toEqual(pools(1));
-  stones[11].color = 'green';
-  const plain = pools(1);
-  const focused = pools(2);
-  const changes = (kind: 'relic' | 'engraving') => focused[kind].filter((x, i) =>
-    x.multiplier !== plain[kind][i].multiplier).map(x => x.id).sort();
-  expect(changes('engraving')).toEqual(['pyre']);
-  expect(changes('relic')).toEqual(['bloodline', 'crimson-harvest']);
-  expect(focused.stock).toEqual(plain.stock);
 });

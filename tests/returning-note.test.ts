@@ -4,7 +4,7 @@ import { reckon, totalOf } from '../src/reckoning';
 import { arrange, asOrdinary } from './helpers';
 
 // 0–1–2 stands before 2–3–4 sends resonance back to it. The stone at 0
-// can shatter neighbors 1 and 7 without standing in the new direct mill.
+// is replayed without standing in the new direct mill. Neighbors 1 and 7 stay.
 function setup() {
   const start = asOrdinary(createRun(137, { challenges: false, keepsakes: false }));
   const [host, near, joint, side, played, other] = allStones(start);
@@ -32,11 +32,12 @@ describe('The Returning Note and Unstable', () => {
     expect(score.bonuses.filter(b => b.relic === 'the-returning-note').map(b => b.amount)).toEqual([29400, 29400]);
     expect(score.burnt).toEqual([host.id]);
     expect(result.state.relicGrowth?.bellows).toBe(12);
-    expect(result.state.ashes.filter(s => s.id === host.id).map(s => s.baseValue)).toEqual([40 + 6 * 8]);
+    expect(score.shattered).toEqual([host.id]);
+    expect(allStones(result.state).some(s => s.id === host.id)).toBe(false);
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
   });
 
-  it('scores each copy, shatters once and restores each stone once in the next Measure', () => {
+  it('scores each copy, then permanently destroys only the replayed stone', () => {
     const game = setup();
     game.relics.push('the-returning-note');
     game.board[0]!.enhancements = ['unstable'];
@@ -46,24 +47,24 @@ describe('The Returning Note and Unstable', () => {
     expect(previewPlace(game, 0, 4)).toEqual(score);
     expect(score.bonuses.filter(b => b.relic === 'the-returning-note').map(b => b.amount)).toEqual([9800, 9800]);
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
-    const gone = [0, 1, 7].map(pos => game.board[pos]!.id).sort();
+    const gone = [game.board[0]!.id];
     expect(score.shattered?.slice().sort()).toEqual(gone);
-    expect(result.state.ashes.map(s => s.id).sort()).toEqual(gone);
+    expect(result.state.ashes).toEqual([]);
     expect(result.state.completedMills).toEqual([1]);
     const fate = reckon(result).find(b => b.kind === 'fate');
     expect(fate?.shattered.map(s => s.stoneId).sort()).toEqual(gone);
     const dealt = leaveShop(setTarget(result.state, 0));
-    expect(allStones(dealt).map(s => s.id).sort()).toEqual(allStones(game).map(s => s.id).sort());
-    expect(allStones(dealt).find(s => s.id === game.board[0]!.id)?.baseValue).toBe(56);
+    expect(allStones(dealt).map(s => s.id).sort()).toEqual(allStones(game).map(s => s.id).filter(id => !gone.includes(id)).sort());
   });
 
-  it('respects Sanctuary on both the replayed stone and an adjacent stone', () => {
+  it('bypasses Sanctuary on the replayed stone and leaves its neighbors alone', () => {
     const game = setup();
     game.engravings[0] = game.engravings[7] = ['sanctuary'];
     const result = placeStone(game, 0, 4);
-    expect(result.score?.spared.slice().sort()).toEqual([game.board[0]!.id, game.board[7]!.id].sort());
-    expect(result.score?.removed).toEqual([game.board[1]!.id]);
-    expect(result.state.board[0]).toEqual(game.board[0]);
+    expect(result.score?.spared).toEqual([]);
+    expect(result.score?.removed).toEqual([game.board[0]!.id]);
+    expect(result.state.board[0]).toBeNull();
+    for (const pos of [1, 7]) expect(result.state.board[pos]).toEqual(game.board[pos]);
   });
 
   it('uses the inscriptions a Mirror borrowed from Hall of Mirrors', () => {
@@ -75,7 +76,8 @@ describe('The Returning Note and Unstable', () => {
     const result = placeStone(game, 0, 4);
     expect(result.score?.returning?.amount).toBe(280);
     expect(result.score?.shattered).toContain(game.board[0]!.id);
-    expect(result.state.ashes.find(s => s.id === game.board[0]!.id)?.type).toBe('ordinary');
+    expect(allStones(result.state).some(s => s.id === game.board[0]!.id)).toBe(false);
+    expect(result.state.board[1]).toEqual(game.board[1]);
   });
 
   it('leaves the board intact when the replay or the inscription is suppressed', () => {

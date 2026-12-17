@@ -290,14 +290,15 @@ describe('Magnetic', () => {
 });
 
 describe('Unstable', () => {
-  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters itself and adjacent non-partners`, () => {
+  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters only itself`, () => {
     const scored = score(
       [[0, stone({ id: 'a' })], [1, stone({ id: 'u', type: 'unstable' })], [2, stone({ id: 'b' })], [9, stone({ id: 'x', color: 'blue' })], [3, stone({ id: 'far' })]],
       { placedStoneId: 'b' },
     );
     expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(70);
     expect(scored.points).toBe(90);
-    expect([...(scored.shattered ?? [])].sort()).toEqual(['u', 'x']);
+    expect(scored.shattered).toEqual(['u']);
+    expect(scored.removed).toEqual(['u']);
     expect(scored.removed).not.toContain('far');
   });
 

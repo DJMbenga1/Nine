@@ -1,7 +1,7 @@
 import { canOwn, copies, repeatCut, repeatMark } from './defs';
 /*
- * The Workshop's stock: what the curio case holds, how a restock fills it again, and how the
- * practitioner's leanings quietly weigh what is drawn.
+ * Every display uses the same seeded draws. The Measure sets rarity, then each eligible
+ * ware within the chosen category and tier has equal odds. Play history never steers a draw.
  *
  * The case has four ordinary bays, each drawn from fixed categories (`WORKSHOP_CONFIG.bays`):
  *
@@ -18,36 +18,19 @@ import { canOwn, copies, repeatCut, repeatMark } from './defs';
  *
  * A bay whose categories have nothing usable left takes a stand-in from its fallback list. Relics
  * an Omen earned, and The Appraiser's, are drawn once when the visit opens and kept apart (`shop.bonus`).
- *
- * Every draw follows the same order: the category; the eligible pool; the rarity, by the game's
- * existing rarity weights, where the ware has one; then whether this draw weighs the practitioner's
- * leanings at all (more often as the Attempt goes on, `influence`); then the pick within the pool,
- * by base weight times a bounded multiplier:
- *
- *   multiplier = min(cap, 1 + strength[kind] * (alpha * behaviour + beta * build))
- *
- * where behaviour and build are the ware's relevance (0 to 1) to the practitioner's record and to
- * the build in hand (`src/game/affinity.ts`). Rarity is never weighed, an unrelated ware keeps its
- * base weight, and nothing is ever guaranteed. On the first reroll a focused color has a minimum
- * multiplier even on an ordinary draw, as can an unfinished board formation.
- * After two missed visits a matching relic or engraving
- * gets a bounded lift within its pool. All draws use the Attempt's seeded stream.
  */
-import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
-import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, BASE_VALUE, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
+import { collection } from './affinity';
+import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
 import { boardOf } from './board';
 import { breakthroughReady } from './mastery';
-import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './intrinsic';
+import { rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
-  BoardAchievementId,
-  Color,
   EngravingId,
   FormationId,
   GameState,
   IntrinsicId,
-  OrdinaryColor,
   Rarity,
   RelicId,
   Rng,
@@ -60,7 +43,6 @@ import type {
   Stone,
   StoneType,
   StudyKind,
-  SynergyTag,
   TagWeights,
 } from './types';
 
@@ -77,27 +59,6 @@ export const WORKSHOP_CONFIG = {
   ] as readonly { kinds: readonly { kind: ShopWareKind; weight: number }[]; fallback: readonly ShopWareKind[] }[],
   /** After the free restocks, each visit starts at base and rises by step, without a cap. */
   restock: { base: 2, step: 2 },
-  /**
-   * Chance that a draw weighs the practitioner's leanings: `from` up to Measure `fromMeasure`, rising
-   * evenly to `to` at Measure `toMeasure`, and held there beyond, the endless Measures included.
-   */
-  influence: { from: 0.2, to: 0.6, fromMeasure: 2, toMeasure: 8 },
-  /** How far the leanings may move each kind of ware. Relics stay the most surprising. */
-  strength: { stock: 0.75, relic: 0.5, stone: 1, service: 1, engraving: 1, mastery: 1 } as Record<ShopWareKind, number>,
-  /** Weight of the practitioner's record, and of the build in hand. */
-  alpha: 1,
-  beta: 2,
-  /** No ware is ever weighed above this many times its base weight. */
-  cap: 3.5,
-  /** Minimum weight for a committed color's accessible wares on the first free reroll. */
-  colorRestock: 2.25,
-  /** First free reroll only, within the rolled relic rarity or study tier. */
-  formationRestock: 2.25,
-  /** A modest increase in relative weight, never a guaranteed slot or a change to rarity. */
-  afterMisses: 2,
-  missedWeight: 1.5,
-  /** After a restock, a ware the case held a moment ago is drawn this much less often. */
-  repeat: 0.25,
 };
 
 // Only a Favor skips a price step after the complimentary opening restock.
@@ -125,122 +86,12 @@ export function visitOf(shop: Shop | null | undefined): ShopVisit {
   return shop?.visit ?? freshVisit();
 }
 
-/** Chance that a draw after Measure `round` weighs the practitioner's leanings. */
-export function influence(round: number): number {
-  const { from, to, fromMeasure, toMeasure } = WORKSHOP_CONFIG.influence;
-  if (round <= fromMeasure) return from;
-  if (round >= toMeasure) return to;
-  return from + ((to - from) * (round - fromMeasure)) / (toMeasure - fromMeasure);
-}
-
-/** The multiplier a ware's relevance earns, before it meets its base weight. */
-export function affinityMultiplier(kind: ShopWareKind, behaviourMatch: number, buildMatch: number): number {
-  const { alpha, beta, cap, strength } = WORKSHOP_CONFIG;
-  return Math.min(cap, 1 + strength[kind] * (alpha * behaviourMatch + beta * buildMatch));
-}
-
-/* ───────────── what may be offered ───────────── */
-
 interface Candidate {
   /** The ware's id within its kind: a relic id, an inscription type, an innate type… */
   id: string;
-  weight: number;
-  tags: TagWeights;
   rarity?: Rarity;
   /** A study's kind. */
   study?: StudyKind;
-}
-
-interface Readings {
-  waiting: SynergyTag[];
-  focus?: OrdinaryColor;
-  formation?: BoardAchievementId;
-  behaviour: TagWeights;
-  build: TagWeights;
-  /** Either reading says anything at all. */
-  any: boolean;
-}
-
-// The first free reroll can reward a color the player has assembled and used.
-// Keep rarity rolls, stone colors, mixed-color wares and subsequent rolls independent.
-function colorFocus(state: GameState): OrdinaryColor | undefined {
-  const stones = collection(state);
-  const major = ORDINARY.filter(color => stones.filter(s => s.color === color).length * 2 >= stones.length);
-  if (major.length === 1 && (state.memory.colorsScored?.[major[0]] ?? 0) >= 2) return major[0];
-}
-
-// Start tracking only what the player has built and used. Read the just-finished Measure
-// before its evidence is merged with older play and purchases. A pivot drops the old streak.
-export function workshopCommitments(state: GameState, played: TagWeights = {}): NonNullable<GameState['workshopMisses']> {
-  const build = buildSignals(state);
-  const tags: SynergyTag[] = [];
-  const color = colorFocus(state);
-  if (color) tags.push(color);
-  // Require at least one specialized stone or equivalent investment and recent scoring evidence.
-  for (const tag of ['move', 'wild', 'inscribed', 'discard'] as const) {
-    if ((build[tag] ?? 0) >= 0.4 && (played[tag] ?? 0) >= 0.2) tags.push(tag);
-  }
-  for (const id of FORMATION_IDS) {
-    if ((build[id] ?? 0) >= 0.4 && state.roundFormationCounts[id] > 0) tags.push(id);
-  }
-  return Object.fromEntries(tags.map(tag => [tag, state.workshopMisses?.[tag] ?? 0]));
-}
-
-// A wax pays its scoring color. Its secondary tag is the color held in reserve.
-const waxColor: Partial<Record<RelicId, OrdinaryColor>> = {
-  'scarlet-seal': 'red', 'indigo-seal': 'blue', 'jade-seal': 'green',
-};
-
-function matches(tag: SynergyTag, kind: ShopWareKind, id: string): boolean {
-  if (kind === 'engraving') return (ENGRAVING_TAGS[id as EngravingId][tag] ?? 0) >= 0.8;
-  if (kind !== 'relic') return false;
-  const wax = waxColor[id as RelicId];
-  return wax ? tag === wax : (RELIC_TAGS[id as RelicId][tag] ?? 0) >= 0.8;
-}
-
-// Count displayed offers, including bonus relics, even if skipped. Only the final visible
-// case counts when the generator retries an identical restock.
-export function recordOffers(state: GameState, shop: Shop): GameState['workshopMisses'] {
-  if (!state.workshopMisses) return undefined;
-  const remaining = { ...state.workshopMisses };
-  for (const tag of Object.keys(remaining) as SynergyTag[]) {
-    if (shop.relics.some(x => matches(tag, 'relic', x.id)) ||
-        shop.bonus?.some(x => matches(tag, 'relic', x.id)) ||
-        shop.engravings.some(x => matches(tag, 'engraving', x.id))) delete remaining[tag];
-  }
-  return remaining;
-}
-
-export function completedVisit(state: GameState): GameState['workshopMisses'] {
-  if (!state.workshopMisses) return undefined;
-  return Object.fromEntries(Object.entries(state.workshopMisses).map(([tag, n]) =>
-    [tag, Math.min(WORKSHOP_CONFIG.afterMisses, n + 1)]));
-}
-
-function supportsFormation(tag: BoardAchievementId, kind: ShopWareKind, id: string): boolean {
-  return (kind === 'mastery' && id === tag) || (kind === 'relic' && matches(tag, kind, id));
-}
-
-function formationFocus(state: GameState, opening: Shop): BoardAchievementId | undefined {
-  const pending = state.memory.workshopHints?.filter(id => !state.roundFormationCounts[id]);
-  if (pending?.length !== 1) return;
-  const [tag] = pending;
-  // A skipped or purchased offer counts, including the extra relics beside the case.
-  const offered = (offer: ShopRelicOffer) => supportsFormation(tag, 'relic', offer.id);
-  if (opening.relics.some(offered) || opening.bonus?.some(offered) || opening.mastery.some(m => m.id === tag)) return;
-  return tag;
-}
-
-function readingsOf(state: GameState, previous: Shop | null): Readings {
-  const record = behaviour(state.affinity);
-  const build = buildSignals(state);
-  const firstReroll = previous && visitOf(previous).restocks === 0;
-  const focus = firstReroll ? colorFocus(state) : undefined;
-  const formation = firstReroll ? formationFocus(state, previous) : undefined;
-  const misses = state.workshopMisses ?? {};
-  const waiting = (Object.keys(misses) as SynergyTag[])
-    .filter(tag => (misses[tag] ?? 0) >= WORKSHOP_CONFIG.afterMisses);
-  return { waiting, focus, formation, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
 }
 
 function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId): boolean {
@@ -276,7 +127,7 @@ export function eligibleRelic(state: GameState, id: RelicId): boolean {
 // Protection needs a removal threat or active challenges. Keep the seed independent of the purse.
 function engravingRefusal(state: GameState, id: EngravingId, stones: Stone[]): string | null {
   if (!engravable(state, id)) return id === 'wormhole' ? 'no two points to join' : 'every point carries it';
-  if (id === 'sanctuary' && !state.challenge.enabled && !stones.some(s => s.intrinsic === 'ember' || s.intrinsic === 'eclipse' || hasEnhancement(s, 'unstable'))) return 'no stone can remove another or burn out';
+  if (id === 'sanctuary' && !state.challenge.enabled && !stones.some(s => s.intrinsic === 'ember' || s.intrinsic === 'eclipse')) return 'no stone can remove another or burn out';
   if (id === 'amplifying-seal' && !boardOf(state.boardId).millsAt.some((lines, pos) =>
     lines.length > 1 && (repeatMark(id) || !state.engravings[pos].includes(id)))) return 'no open junction';
   return null;
@@ -287,45 +138,46 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   const stones = collection(state);
   const free = (id: string) => !taken.has(`${kind}:${id}`);
   if (kind === 'stock') {
-    return (Object.keys(STOCK_TAGS) as IntrinsicId[]).map((id) => ({ id, weight: 1, tags: STOCK_TAGS[id] }));
+    return (Object.keys(TYPE_WEIGHTS) as Rarity[]).flatMap(rarity =>
+      TYPE_WEIGHTS[rarity].map(({ id }) => ({ id, rarity })));
   }
   if (kind === 'relic') {
     return RELIC_IDS
       .filter((id) => eligibleRelic(state, id) && !bonus.includes(id) && free(id))
-      .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
+      .map((id) => ({ id, rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
     // Single-use inscriptions need a stone that does not already carry them.
     return SPECIAL_TYPES
       .filter((type) => free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
-      .map((type) => ({ id: type, weight: 1, tags: INSCRIPTION_TAGS[type] }));
+      .map((type) => ({ id: type }));
   }
   if (kind === 'service') {
     return SERVICE_IDS
       .filter((id) => id !== 'cull' && free(id) && !visit.served.includes(id) && serviceUsable(state, stones, id))
-      .map((id) => ({ id, weight: 1, tags: SERVICE_TAGS[id] }));
+      .map((id) => ({ id }));
   }
   if (kind === 'engraving') {
     // Single-use engravings need a point that does not already carry them.
     return ENGRAVING_IDS
       .filter((id) => free(id) && !engravingRefusal(state, id, stones))
-      .map((id) => ({ id, weight: 1, tags: ENGRAVING_TAGS[id] }));
+      .map((id) => ({ id }));
   }
   // One study a visit: once one is bought, the case offers none.
   if (visit.studied) return [];
   return FORMATION_IDS.filter((id) => free(id)).flatMap((id): Candidate[] => [
-    { id, weight: 1, tags: STUDY_TAGS[id], study: 'study' },
-    { id, weight: 1, tags: STUDY_TAGS[id], study: 'advanced' },
+    { id, study: 'study' },
+    { id, study: 'advanced' },
     // A breakthrough only for a formation ready for its next one: never one it could not buy.
-    ...(breakthroughReady(state, id) ? [{ id, weight: 1 + Math.min(8, state.formationCounts[id] ?? 0) / 4, tags: STUDY_TAGS[id], study: 'breakthrough' as const }] : []),
+    ...(breakthroughReady(state, id) ? [{ id, study: 'breakthrough' as const }] : []),
   ]);
 }
 
 /** The study kind first, by its share, among the kinds the pool holds; then the formation. */
-function rollStudy(rng: Rng, rows: readonly Candidate[], misses = 0): { rng: Rng; kind: StudyKind } {
+function rollStudy(rng: Rng, rows: readonly Candidate[]): { rng: Rng; kind: StudyKind } {
   const present = new Set(rows.map((row) => row.study ?? 'study'));
   // The Study bay appears on 40% of normal shelves. Keep the ordinary/advanced ratio.
-  const share = STUDY_WEIGHTS.breakthrough + 10 * Math.min(3, misses);
+  const share = STUDY_WEIGHTS.breakthrough;
   const ordinary = STUDY_WEIGHTS.study + STUDY_WEIGHTS.advanced;
   const kinds = (Object.keys(STUDY_WEIGHTS) as StudyKind[])
     .filter((kind) => present.has(kind))
@@ -350,140 +202,44 @@ function pick<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng
 function rollRarity(
   rng: Rng,
   rows: readonly { rarity: Rarity; weight: number }[],
-  present: ReadonlySet<Rarity> | null,
+  present: ReadonlySet<Rarity>,
 ): { rng: Rng; rarity: Rarity } {
-  const open = present ? rows.filter((row) => present.has(row.rarity)) : rows;
+  const open = rows.filter((row) => present.has(row.rarity));
   const drawn = pick(rng, open);
   return { rng: drawn.rng, rarity: drawn.item.rarity };
 }
 
-function colorFloor(kind: ShopWareKind, row: Candidate, focus?: OrdinaryColor): number {
-  if (!focus || !row.tags[focus]) return 1;
-  if (kind !== 'engraving' && !(kind === 'relic' && (row.rarity === 'common' || row.rarity === 'uncommon'))) return 1;
-  if (ORDINARY.some(color => color !== focus && row.tags[color])) return 1;
-  return WORKSHOP_CONFIG.colorRestock;
-}
-
-function offerMultiplier(kind: ShopWareKind, row: Candidate, readings: Readings, adaptive: boolean): number {
-  const affinity = adaptive ? affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build)) : 1;
-  const formation = readings.formation && supportsFormation(readings.formation, kind, row.id)
-    ? WORKSHOP_CONFIG.formationRestock : 1;
-  const base = Math.max(affinity, colorFloor(kind, row, readings.focus), formation);
-  if (!readings.waiting.some(tag => matches(tag, kind, row.id))) return base;
-  return Math.min(WORKSHOP_CONFIG.cap, base * WORKSHOP_CONFIG.missedWeight);
-}
-
-/** Weigh a pool: the repeat rule always, the practitioner's leanings when this draw uses them. */
-function weigh(kind: ShopWareKind, rows: Candidate[], readings: Readings, adaptive: boolean, recent: ReadonlySet<string>): Candidate[] {
-  return rows.map((row) => {
-    let weight = row.weight;
-    if (recent.has(`${kind}:${row.id}`)) weight *= WORKSHOP_CONFIG.repeat;
-    weight *= offerMultiplier(kind, row, readings, adaptive);
-    return { ...row, weight };
-  });
-}
-
-interface Drawn {
-  rng: Rng;
-  id: string;
-  how: 'ordinary' | 'adaptive';
-  /** For a study: its kind. */
-  study?: StudyKind;
-  /** For a stone: everything about it. */
-  stone?: { stone: Stone; price: number };
-}
-
-const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
-
-/** A stone's colour: prismatic now and then, as before; otherwise weighed like any ware. */
-function drawColor(
-  rng: Rng,
-  state: GameState,
-  readings: Readings,
-  adaptive: boolean,
-  avoid: Color | null,
-): { rng: Rng; color: Color } {
-  const band = nextInt(rng, 100);
-  if (band.value < SHOP_PRISMATIC_PERCENT) return { rng: band.rng, color: 'prismatic' };
-  const shares = colorShares(collection(state));
-  const least = ORDINARY.reduce((low, color) => (shares[color] < shares[low] ? color : low), ORDINARY[0]);
-  const rows = ORDINARY.map((color) => {
-    // A colour answers to its own concentration, and the scarcest one to a build of many colours.
-    const tags: TagWeights = { [color]: 0.6, ...(color === least ? { polychrome: 0.6 } : {}) };
-    let weight = 1;
-    if (color === avoid) weight *= WORKSHOP_CONFIG.repeat;
-    if (adaptive) weight *= affinityMultiplier('stock', relevance(tags, readings.behaviour), relevance(tags, readings.build));
-    return { color, weight };
-  });
-  const drawn = pick(band.rng, rows);
-  return { rng: drawn.rng, color: drawn.item.color };
-}
-
 function drawWare(
   rng: Rng,
-  state: GameState,
   kind: ShopWareKind,
   rows: Candidate[],
-  readings: Readings,
   round: number,
-  recent: ReadonlySet<string>,
-  previousStock: Stone | null,
   stoneId: string,
-): Drawn {
+): { rng: Rng; id: string; study?: StudyKind; stone?: { stone: Stone; price: number } } {
+  if (kind === 'stock') {
+    const stock = rollStockStone(rng, stoneId, round);
+    return { rng: stock.rng, id: stock.stone.intrinsic!, stone: stock };
+  }
   let cursor = rng;
   let candidates = rows;
-  let rarity: Rarity | null = null;
   if (kind === 'relic') {
-    const rolled = rollRarity(cursor, relicOfferWeights(round), new Set(rows.map((row) => row.rarity!)));
+    const rolled = rollRarity(cursor, relicOfferWeights(round), new Set(rows.map(row => row.rarity!)));
     cursor = rolled.rng;
-    rarity = rolled.rarity;
-    candidates = rows.filter((row) => row.rarity === rarity);
-  } else if (kind === 'stock') {
-    const rolled = rollRarity(cursor, SHOP_RARITY_WEIGHTS, null);
-    cursor = rolled.rng;
-    const tier = rolled.rarity;
-    rarity = tier;
-    candidates = TYPE_WEIGHTS[tier].map((row) => ({ id: row.id, weight: row.weight, tags: STOCK_TAGS[row.id], rarity: tier }));
+    candidates = rows.filter(row => row.rarity === rolled.rarity);
   } else if (kind === 'mastery') {
-    const rolled = rollStudy(cursor, rows, state.breakthroughMisses);
+    const rolled = rollStudy(cursor, rows);
     cursor = rolled.rng;
-    candidates = rows.filter((row) => (row.study ?? 'study') === rolled.kind);
+    candidates = rows.filter(row => row.study === rolled.kind);
   }
-  // Whether this draw weighs the leanings is always rolled, so the stream is the same either way.
-  const mode = nextRng(cursor);
-  cursor = mode.rng;
-  const adaptive = readings.any && mode.value < influence(round);
-  const how = adaptive ? 'adaptive' : 'ordinary';
-  // Stones do not take the repeat rule on their type, which would bend its rarity: their colour does.
-  const weighed = weigh(kind, candidates, readings, adaptive, kind === 'stock' ? new Set() : recent);
-  const chosen = pick(cursor, weighed);
-  cursor = chosen.rng;
-  if (kind !== 'stock') return { rng: cursor, id: chosen.item.id, how, ...(chosen.item.study ? { study: chosen.item.study } : {}) };
-
-  const innate = chosen.item.id as IntrinsicId;
-  const avoid = previousStock && previousStock.intrinsic === innate ? previousStock.color : null;
-  const colored = drawColor(cursor, state, readings, adaptive, avoid);
-  const tier = SHOP_RARITY_WEIGHTS.find((row) => row.rarity === rarity)!;
-  return {
-    rng: colored.rng,
-    id: innate,
-    how,
-    stone: {
-      price: tier.price,
-      stone: { id: stoneId, color: colored.color, intrinsic: innate, rarity: tier.rarity, type: 'ordinary', baseValue: BASE_VALUE },
-    },
-  };
+  // Keep the retired affinity draw's place in the seed, as rollStockStone does.
+  const chosen = nextInt(nextRng(cursor).rng, candidates.length);
+  return { rng: chosen.rng, ...candidates[chosen.value] };
 }
 
 /* ───────────── the case ───────────── */
 
 function emptyLists(): Pick<Shop, 'stones' | 'stock' | 'relics' | 'engravings' | 'mastery'> & { services: Shop['services'] } {
   return { stones: [], stock: [], relics: [], engravings: [], mastery: [], services: [] };
-}
-
-/** The wares a shop's bays hold, as `kind:id`, for the repeat rule and for reports. */
-export function bayKeys(shop: Shop): string[] {
-  return baysOf(shop).map((bay) => `${bay.kind}:${wareId(shop, bay.kind, bay.offer) ?? ''}`);
 }
 
 export function wareId(shop: Shop, kind: ShopWareKind, offer: number): string | null {
@@ -544,10 +300,6 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
   const cull = previous?.services[0]?.id === 'cull'
     ? { ...previous.services[0] }
     : { id: 'cull' as const, sold: visit.served.includes('cull') };
-  const readings = readingsOf(state, previous);
-  const recent = new Set(previous ? bayKeys(previous) : []);
-  const previousStock = previous ? baysOf(previous).find((bay) => bay.kind === 'stock') : undefined;
-  const lastStone = previousStock ? previous!.stock[previousStock.offer]?.stone ?? null : null;
   const lists = emptyLists();
   lists.services.push(cull);
   const bays: ShopBay[] = [];
@@ -571,11 +323,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
       standIn = true;
     }
     const rows = pool(state, kind, visit, taken, bonusIds);
-    const drawn = drawWare(cursor, state, kind, rows, readings, state.round, recent, lastStone, `offer-${index}`);
+    const drawn = drawWare(cursor, kind, rows, state.round, `offer-${index}`);
     cursor = drawn.rng;
-    // A hit in an earlier bay already satisfies that strategy on this display.
-    readings.waiting = readings.waiting.filter(tag => !matches(tag, kind, drawn.id));
-    if (readings.formation && supportsFormation(readings.formation, kind, drawn.id)) readings.formation = undefined;
     taken.add(`${kind}:${drawn.id}`);
     let offer: number;
     if (kind === 'stock') offer = lists.stock.push({ stone: drawn.stone!.stone, price: drawn.stone!.price, sold: false }) - 1;
@@ -584,10 +333,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     else if (kind === 'service') offer = lists.services.push({ id: drawn.id as ServiceId, sold: false }) - 1;
     else if (kind === 'engraving') offer = lists.engravings.push({ id: drawn.id as EngravingId, sold: false }) - 1;
     else offer = lists.mastery.push({ id: drawn.id as FormationId, sold: false, type: drawn.study ?? 'study' }) - 1;
-    bays.push({ kind, offer, how: drawn.how, ...(standIn ? { standIn: true } : {}) });
+    bays.push({ kind, offer, how: 'ordinary', ...(standIn ? { standIn: true } : {}) });
   }
-  if (!previous && FORMATION_IDS.some(id => breakthroughReady(state, id))) visit.missedBreakthrough = true;
-  if (lists.mastery.some(offer => offer.type === 'breakthrough')) delete visit.missedBreakthrough;
   return { rng: cursor, shop: { ...lists, bays, bonus, visit } };
 }
 
@@ -625,27 +372,17 @@ export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
 
 /* ───────────── the developer's report ───────────── */
 
-export interface WareReport {
-  id: string;
-  rarity?: Rarity;
-  base: number;
-  behaviour: number;
-  build: number;
-  multiplier: number;
-}
-
 export interface InventoryReport {
   measure: number;
-  influence: number;
-  behaviour: TagWeights;
-  build: TagWeights;
+  relicOdds: readonly { rarity: Rarity; weight: number }[];
+  stockOdds: readonly { rarity: Rarity; weight: number }[];
   /** The last roll's bays, with how each was drawn. */
   bays: { kind: ShopWareKind; id: string | null; how: string; standIn: boolean; sold: boolean }[];
   bonus: { id: RelicId; sold: boolean }[];
   visit: ShopVisit;
   nextRestock: number;
-  /** Every kind's pool as a restock would see it now, with each ware's weighing. */
-  pools: Record<ShopWareKind, WareReport[]>;
+  /** Every kind's pool as a restock would see it now, by tier. */
+  pools: Record<ShopWareKind, Candidate[]>;
   /** Wares left out of a pool, and why. */
   rejected: string[];
 }
@@ -657,21 +394,12 @@ export interface InventoryReport {
 export function inventoryReport(state: GameState): InventoryReport {
   const shop = state.shop;
   const visit = visitOf(shop);
-  const readings = readingsOf(state, shop);
   const bonusIds = (shop?.bonus ?? []).map((offer) => offer.id);
-  const pools = {} as Record<ShopWareKind, WareReport[]>;
+  const pools = {} as Record<ShopWareKind, Candidate[]>;
   const kinds: ShopWareKind[] = ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'];
   for (const kind of kinds) {
-    const rows = kind === 'stock'
-      ? (Object.keys(TYPE_WEIGHTS) as Rarity[]).flatMap((rarity) => TYPE_WEIGHTS[rarity].map((row) => ({ id: row.id, weight: row.weight, tags: STOCK_TAGS[row.id], rarity })))
-      : pool(state, kind, visit, new Set(), bonusIds);
-    pools[kind] = rows.map((row) => {
-      const b = relevance(row.tags, readings.behaviour);
-      const s = relevance(row.tags, readings.build);
-      const study = 'study' in row ? row.study : undefined;
-      const id = study ? `${study} ${row.id}` : row.id;
-      return { id, rarity: row.rarity, base: row.weight, behaviour: b, build: s, multiplier: Math.round(offerMultiplier(kind, row, readings, true) * 100) / 100 };
-    });
+    pools[kind] = pool(state, kind, visit, new Set(), bonusIds).map(row =>
+      row.study ? { ...row, id: row.study + ' ' + row.id } : row);
   }
   const stones = collection(state);
   const rejected: string[] = [];
@@ -690,9 +418,8 @@ export function inventoryReport(state: GameState): InventoryReport {
   if (stones.length <= MIN_BAG) rejected.push(`cull: the bag is at ${MIN_BAG}`);
   return {
     measure: state.round,
-    influence: Math.round(influence(state.round) * 100) / 100,
-    behaviour: readings.behaviour,
-    build: readings.build,
+    relicOdds: relicOfferWeights(state.round),
+    stockOdds: stockOfferWeights(state.round),
     bays: (shop ? baysOf(shop) : []).map((bay) => ({
       kind: bay.kind,
       id: shop ? wareId(shop, bay.kind, bay.offer) : null,

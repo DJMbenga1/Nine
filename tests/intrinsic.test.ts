@@ -507,8 +507,9 @@ describe('intrinsic stones', () => {
     expect(rarity.legendary / sample).toBeLessThan(0.045);
     expect(prismatic / sample).toBeGreaterThan(0.035);
     expect(prismatic / sample).toBeLessThan(0.07);
-    for (const id of ['mirror', 'crown', 'void'] as const) {
-      expect(rare.get(id) ?? 0).toBeGreaterThan(200);
+    const rareTypes = INTRINSIC_IDS.filter(id => rarityOf(id) === 'rare');
+    for (const id of rareTypes) {
+      expect((rare.get(id) ?? 0) / rarity.rare).toBeCloseTo(1 / rareTypes.length, 1);
     }
   });
 });

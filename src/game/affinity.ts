@@ -1,11 +1,11 @@
 /*
- * The practitioner's leanings, as the Workshop reads them. Nothing here is ever shown.
+ * The Omen draw uses these signals. The Workshop ignores them.
  *
  * Two readings are kept apart:
  *
  *   - behaviour: what has actually scored this Attempt (`observe`), banked when a Measure is kept
  *     and fading with a half-life of a few Measures, so a change of direction is soon recognised;
- *   - build: what the practitioner holds now (`buildSignals`), read afresh at every roll, so a
+ *   - build: what the practitioner holds now (`buildSignals`), read afresh at each Omen draw, so a
  *     culled stone or a sold-off plan stops counting at once.
  *
  * Both come out as numbers from 0 to 1 per tag (see `src/game/tags.ts`), and a ware's relevance is
@@ -33,7 +33,7 @@ import type {
 export const AFFINITY_CONFIG = {
   /** Banked evidence halves over this many kept Measures. */
   halfLife: 2.5,
-  /** Below this much banked evidence the record says nothing, and the Workshop draws plainly. */
+  /** Below this much banked evidence the record says nothing. */
   minEvidence: 4,
   /** Confidence in the record grows as evidence / (evidence + this). */
   confidence: 18,
