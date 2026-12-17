@@ -56,6 +56,8 @@ import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
+import { openLedger } from './ledgerPage';
+import type { LedgerEntry } from './game/types';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
 import { habit, react } from './art/engraved/shopkeeper';
@@ -527,6 +529,7 @@ export interface Tally {
 }
 
 export interface View {
+  ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
   millSeal(title: string): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
@@ -2982,6 +2985,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
         const id = chip.dataset.relic as RelicId;
         const mark = next.relicMarks[id];
+        if (id === 'shopkeepers-ledger') {
+          const filled = parseInt(mark?.figure ?? '0', 10);
+          chip.querySelectorAll<SVGElement>('[data-silk]').forEach((ribbon, i) => {
+            ribbon.style.opacity = i < filled ? '1' : '.48';
+            ribbon.style.transform = i < filled ? 'translateY(2px)' : 'translateY(-3px)';
+          });
+        }
         chip.querySelector('.medal-mark')?.remove();
         if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
         chip.setAttribute('aria-label', medalLabel(id, id === next.startingRelic, mark?.note));
@@ -4332,6 +4342,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
+    ledgerPage(entries, first, brisk) {
+      const layer = root.querySelector('.face .floats');
+      return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
+    },
     millSeal: (title) => millSeal(root.querySelector('.floats')!, title, prefersStill()),
     cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
@@ -4867,6 +4881,11 @@ const CODEX_SECTIONS: [string, string][] = [
 ];
 
 /** One illustrated entry: a drawing, a name, the rule, and (apart from the rule) a line of flavor. */
+function collectionMedal(id: RelicId) {
+  const art = relicMedallion(id);
+  return id === 'shopkeepers-ledger' ? `${art}<small class="ledger-number">No. CC</small>` : art;
+}
+
 function codexEntry(art: string, name: string, rule: string, note = '', aside = ''): string {
   return `<div class="c-entry"><span class="c-art" aria-hidden="true">${art}</span><div class="c-text">
     <h4>${name}${aside ? ` <small>${aside}</small>` : ''}</h4>
@@ -5034,7 +5053,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = BOARD_IDS.map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -5747,7 +5766,7 @@ export function caseMarkup(model: Model): string {
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     return `<li class="case-entry${quiet ? ' quiet' : ''}">
-      <span class="case-medal">${relicMedallion(id)}</span>
+      <span class="case-medal">${collectionMedal(id)}</span>
       <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}${flavor(RELIC_FLAVOR[id])}</div>
     </li>`;
   }).join('');

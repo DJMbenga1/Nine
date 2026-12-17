@@ -22,6 +22,7 @@ import type {
   EngravingHit,
   FlatBonus,
   FormationId,
+  LedgerEntry,
   MasteryGrant,
   PracticeGain,
   RelicGain,
@@ -132,6 +133,7 @@ export interface ResonanceBeat {
 }
 export interface AftershockBeat { kind: 'aftershock'; millId: number; points: bigint; relics: RelicId[] }
 export interface BonusBeat {
+  page?: LedgerEntry[];
   kind: 'bonus';
   /** The Returning Note repeats this contribution outside the mill multipliers. */
   returningBase?: bigint;
@@ -490,6 +492,7 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({ kind: 'aftershock', millId: farthest.millId, points: aftershock, relics: ['aftershock'] });
     }
 
+    let pageIndex = 0;
     for (const bonus of score.bonuses) {
       // The final multiplier is shown after the device has contributed.
       if (bonus.relic === 'equilibrium') continue;
@@ -497,6 +500,7 @@ export function reckon(result: ActionResult): Beat[] {
       beats.push({
         kind: 'bonus',
         label: bonus.label,
+        ...(bonus.relic === 'shopkeepers-ledger' ? { page: score.ledger?.closed[pageIndex++] } : {}),
         points: toBig(bonus.exact ?? bonus.amount),
         count: 1,
         position: returning?.position ?? null,
@@ -596,7 +600,7 @@ export function reckon(result: ActionResult): Beat[] {
     // A relic that shaped the stones themselves (The Unremarkable, Hall of Mirrors, The Prodigy…)
     // has no beat of its own: it lights with the first line it changed.
     const shown = new Set(beats.flatMap((beat) => beat.relics));
-    const rest = score.relics.filter((id) => !shown.has(id));
+    const rest = score.relics.filter((id) => id !== 'first-figure' && !shown.has(id));
     const first = beats.find((beat): beat is MillBeat => beat.kind === 'mill');
     if (first && rest.length) first.relics = [...first.relics, ...rest];
   }
@@ -637,7 +641,7 @@ export function reckon(result: ActionResult): Beat[] {
       kind: 'mastery',
       practice: result.practice?.map((gain) => ({ ...gain })) ?? [],
       granted,
-      relics: [...new Set(granted.map((entry) => entry.relic))],
+      relics: [...new Set(granted.map((entry) => entry.relic)), ...(score?.firstFigure ? ['first-figure' as const] : [])],
     });
   }
   return beats;

@@ -1095,6 +1095,15 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   return { next, outcome };
 }
 
+/** Count paid and refunded actions alike, including a whole batch of discards as one. */
+function countQuietActions(memory: RoundMemory, score: ActionScore, relics: readonly RelicId[], extra: NonNullable<ActionResult['extraActions']>): RoundMemory {
+  const count = copies(relics, 'unwound-watch');
+  if (!count || memory.quietActions === 3) return memory;
+  const quietActions = score.points > 0 ? 0 : (memory.quietActions ?? 0) + 1;
+  if (quietActions === 3) extra.push({ relic: 'unwound-watch', count });
+  return { ...memory, quietActions };
+}
+
 function discardBatch(state: GameState, slots: readonly number[], picks: readonly number[]): ActionResult {
   let next = state;
   const outcomes: DiscardOutcome[] = [];
@@ -1136,6 +1145,10 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     next = applyScore(next, score, true);
   }
 
+  const extraActions: NonNullable<ActionResult['extraActions']> = [];
+  next.memory = countQuietActions(next.memory, score, activeRelics(state), extraActions);
+  for (const bonus of extraActions) next.actions += bonus.count;
+  snapshot.actions = next.actions;
   // 11. The bag is replenished.
   const risen = afterDraw(next, state.hand.length);
   next = risen.state;
@@ -1145,7 +1158,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
   }
 
   // 12. Kept or lost, after every refund.
-  next = spendRelicTriggers(next, [...outcomes.flatMap(item => item.relics), ...score.relics, ...relicGrowth.map(({ relic }) => relic)]);
+  next = spendRelicTriggers(next, [...outcomes.flatMap(item => item.relics), ...extraActions.map(b => b.relic), ...score.relics, ...relicGrowth.map(({ relic }) => relic)]);
   const finished = conclude(fadeGhosts(state, next));
   return {
     ok: true,
@@ -1156,6 +1169,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     motion: { kind: 'discard', stoneId: outcome.stoneId },
     score,
     discard: outcome,
+    ...(extraActions.length ? { extraActions } : {}),
     ...(additional.length ? { additionalDiscards: additional } : {}),
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
@@ -1503,6 +1517,7 @@ export function restartRound(state: GameState): GameState {
   const restored: GameState = {
     // What the Measure taught is given back with its completions.
     ...forget(bankStones(state)),
+    ledger: state.memory.ledgerAtStart,
     runScore: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).n,
     runExact: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).exact,
     totalMills: state.totalMills - state.roundMills,
@@ -1955,7 +1970,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     actions,
     openingActions: actions,
     memory: {
-      ...emptyMemory(geometry), dividend, carry, wildColor,
+      ...emptyMemory(geometry), dividend, carry, wildColor, ledgerAtStart: state.ledger,
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
     instrument: roundInstrument(state.instrument),
@@ -2911,6 +2926,7 @@ function commit(
   const step = stepRelics(state, board, score, motion, clock ? action : 'event', memory);
   memory = step.memory;
   extraActions.push(...step.extra);
+  if (clock) memory = countQuietActions(memory, score, relics, extraActions);
   for (const bonus of extraActions) actions += bonus.count;
   memory = { ...memory, colorsScored };
   if (clock) {
@@ -3476,6 +3492,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     for (const gain of score.money) if (gain.relic === 'tax-rebate' && gain.stoneId) delete tithes[gain.stoneId];
     state = { ...state, tithes };
   }
+  if (score.ledger) state = { ...state, ledger: score.ledger.page };
   const remembered = discard ? state.memory : rememberScore(state.memory, score, activeRelics(state));
   // The largest single action, of the Attempt and of the Measure, whether or not a mill scored in it.
   const best = cmpExact(score.exact || score.points, state.highestExact || state.highestAction) > 0
@@ -3843,6 +3860,10 @@ function scoreQuery(
   return {
     board,
     sundial: sundialDue(state),
+    ledger: state.ledger,
+    notched: memory.notched,
+    firstFigure: memory.firstFigure,
+    resonantLines: memory.resonantLines,
     actionsLeft: state.actions,
     rollSeed: state.seed ^ Math.imul(state.round, 100003) ^ Math.imul(memory.actionNumber ?? 0, 7919),
     relicGrowth: state.relicGrowth,
@@ -4156,6 +4177,9 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
   const after = score.aftermath;
   // What the relics remember: each field is written only when its relic answered the action.
   const kept: Partial<RoundMemory> = {
+    ...(score.notched ? { notched: score.notched } : {}),
+    ...(score.firstFigure ? { firstFigure: score.firstFigure.id } : {}),
+    ...(score.resonantLines ? { resonantLines: score.resonantLines } : {}),
     ...(after.nail ? { nail: after.nail } : {}),
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),

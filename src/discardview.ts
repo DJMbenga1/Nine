@@ -7,6 +7,7 @@
  * discard on a copy of the state, so what it says is what will happen. It never names the stone that
  * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
+import { formatPoints, toBig } from './game/points';
 import { merchantFactor } from './game/scoring';
 import { stoneSvg } from './art';
 import { copies, DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
@@ -126,6 +127,9 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
   if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild until played`, tone: 'wild', relic: 'the-limners-brush' });
 
+  for (const bonus of result.extraActions ?? []) {
+    lines.push({ text: `${RELIC_DEFS[bonus.relic].name} +${bonus.count} action${bonus.count === 1 ? '' : 's'}`, tone: 'action', relic: bonus.relic });
+  }
   // Colors and refunds.
   const before = colorsOf(history(state));
   if (outcome.refund > 0) {
@@ -158,7 +162,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     lines.push({ text: `${RELIC_DEFS['the-phoenix'].name}: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
   }
   // Only when the actions run out: whether the drawn stone could still be played is not foretold.
-  if (state.actions - outcome.cost + outcome.refund <= 0) lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
+  if (state.actions - outcome.cost + outcome.refund + (result.extraActions ?? []).reduce((n, b) => n + b.count, 0) <= 0) lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
   return { slot, lines };
 }
 
@@ -178,6 +182,26 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
   const colors = colorsOf(records);
   const memory = state.memory;
   for (const id of activeRelics(state)) {
+    if (id === 'shopkeepers-ledger') {
+      const n = state.ledger?.length ?? 0;
+      const sum = (state.ledger ?? []).reduce((total, row) => total + toBig(row.exact), 0n);
+      marks[id] = { figure: `${n}/9`, note: `${n} of 9 entries · ${formatPoints(String(sum))} points recorded.` };
+    }
+    if (id === 'ninth-notch') {
+      const n = memory.notched?.length ?? 0;
+      marks[id] = { note: `${n} ${n === 1 ? 'stone' : 'stones'} counted this Measure.` };
+    }
+    if (id === 'first-figure') marks[id] = memory.firstFigure
+      ? { state: 'spent', note: 'Extra practice earned this Measure.' } : { state: 'ready', note: 'Ready.' };
+    if (id === 'wells-due') {
+      const paid = memory.resonantLines?.length ?? 0;
+      marks[id] = { coins: { paid, cap: 3 }, note: `${paid} of 3 mills counted this Measure.` };
+    }
+    if (id === 'unwound-watch') {
+      const n = memory.quietActions ?? 0;
+      marks[id] = n === 3 ? { state: 'spent', note: 'Used this Measure.' }
+        : { figure: `${n}/3`, note: `${n} of 3 consecutive actions without scoring.` };
+    }
     if (['apprentice', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper'].includes(id)) {
       const figure = `+${state.relicGrowth?.[id] ?? 0}`;
       const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';

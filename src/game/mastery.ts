@@ -125,6 +125,7 @@ export function practiceFrom(state: Pick<GameState, 'progress' | 'mastery'>, sco
   const progress = progressOf(state);
   const levels = formationLevels(state.mastery, 1);
   return completionsOf(score).map(({ id, count }) => {
+    if (score?.firstFigure?.id === id) count += score.firstFigure.extra;
     const need = practiceNeeded(id);
     const total = progress.practice[id] + count;
     const reached = Math.floor(total / need);

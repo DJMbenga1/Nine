@@ -127,6 +127,7 @@ describe('the language of the table', () => {
       'the-empty-seat', 'the-alchemical-marriage', 'the-inverted-world', 'the-crooked-rule', 'the-great-transmutation',
     ]);
     const practitioners: Record<string, string> = {
+      'shopkeepers-ledger': 'Shopkeeper',
       'the-red-king': 'Maier',
       'the-blue-hour': 'Agrippa',
       'the-merchant-king': 'Newton',

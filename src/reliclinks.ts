@@ -62,6 +62,11 @@ export function awardLinks(score: ActionScore, board: BoardGeometry): RelicLink[
 // Keep whole-line multipliers separate from permanent gains and replay awards.
 export function relicForecast(score: ActionScore, game: GameState): string[] {
   const notes: string[] = [];
+  if (score.ledger) {
+    const bonus = score.bonuses.filter(b => b.relic === 'shopkeepers-ledger').reduce((sum, b) => sum + toBig(b.exact), 0n);
+    notes.push(bonus ? `Shopkeeper’s Ledger ×9 · +${formatPoints(String(bonus))}` : `Shopkeeper’s Ledger · ${score.ledger.page.length}/9`);
+  }
+  if (score.firstFigure) notes.push(`The First Figure · +${score.firstFigure.extra} practice`);
   if (score.relics.includes('accord')) {
     // Combine copies on each line, keeping both arms of a Double Mill distinct.
     const amounts = score.mills.map(m => m.flats.reduce((sum, f) =>

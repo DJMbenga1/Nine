@@ -206,6 +206,11 @@ export type RelicId =
   | 'the-last-word'
   | 'the-inheritance'
   | 'the-collectors-eye'
+  | 'shopkeepers-ledger'
+  | 'ninth-notch'
+  | 'first-figure'
+  | 'wells-due'
+  | 'unwound-watch'
   | 'accord'
   | 'the-unadorned'
   | 'the-single-cut'
@@ -570,7 +575,18 @@ export interface ChallengeState {
  * Facts remembered across actions. Scoring reads this snapshot and returns the next one.
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
+export interface LedgerEntry {
+  stoneId: string;
+  exact: string;
+  color: Color;
+}
+
 export interface RoundMemory {
+  ledgerAtStart?: LedgerEntry[];
+  notched?: string[];
+  resonantLines?: number[];
+  firstFigure?: FormationId;
+  quietActions?: number;
   /** Partial board formations seen during this Measure, for the next Workshop's free reroll only. */
   workshopHints?: BoardAchievementId[];
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
@@ -978,6 +994,7 @@ export interface MasteryGrant {
 }
 
 export interface GameState {
+  ledger?: LedgerEntry[];
   lesson?: { gift?: RelicId };
   degree?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
@@ -1324,6 +1341,10 @@ export interface RubyGain {
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
 export interface ActionScore {
+  ledger?: { page: LedgerEntry[]; closed: LedgerEntry[][] };
+  notched?: string[];
+  resonantLines?: number[];
+  firstFigure?: { id: FormationId; extra: number };
   forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];
   /** The three replays after Spectrum. They do not form new lines or earn practice. */

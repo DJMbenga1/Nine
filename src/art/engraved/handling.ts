@@ -13,7 +13,7 @@ export function wareVoice(card: HTMLElement): WareVoice {
   }
   const art = card.querySelector<SVGElement>('[data-relic-art]');
   if (!art) return card.matches('.stone-ware,.engraving-ware') ? 'brass' : 'paper';
-  if (['the-open-book', 'tollbook', 'emerald-ledger', 'undertome', 'the-palimpsest'].includes(art.dataset.relicArt ?? '')) return 'paper';
+  if (['shopkeepers-ledger', 'first-figure', 'the-open-book', 'tollbook', 'emerald-ledger', 'undertome', 'the-palimpsest'].includes(art.dataset.relicArt ?? '')) return 'paper';
   if (art.dataset.relicArt === 'perpetuity') return 'lamp';
   if (art.dataset.relicArt === 'twin-crown') return 'crowns';
   // Prefer the specific finish over brass fittings shared by many drawings.

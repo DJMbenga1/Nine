@@ -21,6 +21,7 @@ import type {
   EngravingId,
   FlatBonus,
   FormationId,
+  LedgerEntry,
   LineHighlight,
   MillBoost,
   MillBreakdown,
@@ -72,6 +73,10 @@ export interface ScoreQuery {
   previousCompleted: readonly number[];
   scoredLines: readonly number[];
   relics: readonly RelicId[];
+  ledger?: readonly LedgerEntry[];
+  notched?: readonly string[];
+  resonantLines?: readonly number[];
+  firstFigure?: FormationId;
   /** Built once for large racks and shared by the action's tie-breaks and replays. */
   relicCounts?: ReadonlyMap<RelicId, number>;
   millUpgrade: number;
@@ -516,6 +521,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const boons = auspiceBoons(query, eligible, geometry);
   const testament = testamentRun(query, eligible, geometry);
   const sandalSpent = new Set<string>();
+  // Shared across direct mills only. A preview owns its own copy of both records.
+  const notched = hasRelic(query.relics, 'ninth-notch') ? new Set(query.notched) : undefined;
+  const entries = hasRelic(query.relics, 'shopkeepers-ledger') ? new Map<string, LedgerEntry>() : undefined;
   // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones and where.
   const moonSpent = new Set<string>();
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
@@ -542,6 +550,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const wed = marriageOf(query, line);
     const activated = activateMill(query, millId, line, stones, color, formation, simultaneous, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
       wed, sandal: sandalSpent,
+      ...(!replay ? { notched, entries } : {}),
       shared: simultaneous && hasRelic(query.relics, 'crossroads')
         ? line.filter(pos => together.some(other => other !== millId && geometry.mills[other].includes(pos)))
         : undefined,
@@ -816,6 +825,47 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const bonuses: FlatBonus[] = [];
+  let ledger: ActionScore['ledger'];
+  if (entries?.size) {
+    let page = [...(query.ledger ?? [])];
+    const closed: LedgerEntry[][] = [];
+    for (const entry of entries.values()) {
+      if (page.some(row => row.stoneId === entry.stoneId)) continue;
+      page.push(entry);
+      if (page.length === 9) {
+        const total = pack(9n * page.reduce((sum, row) => sum + toBig(row.exact), 0n));
+        bonuses.push({ label: RELIC_DEFS['shopkeepers-ledger'].name, amount: total.n, exact: total.exact, relic: 'shopkeepers-ledger' });
+        closed.push(page);
+        page = [];
+      }
+    }
+    if (closed.length || page.length !== (query.ledger?.length ?? 0)) {
+      ledger = { page, closed };
+      relics.add('shopkeepers-ledger');
+    }
+  }
+  let resonantLines: number[] | undefined;
+  if (resonance.length && hasRelic(query.relics, 'wells-due')) {
+    const lines = new Set(query.resonantLines);
+    const before = lines.size;
+    for (const award of resonance) {
+      if (lines.size >= 3) break;
+      lines.add(award.millId);
+    }
+    if (lines.size > before) {
+      resonantLines = [...lines];
+      pay('wells-due', lines.size - before);
+    }
+  }
+  // A direct formation is read before any accompanying board awards.
+  let firstFigure: ActionScore['firstFigure'];
+  if (!query.firstFigure && hasRelic(query.relics, 'first-figure')) {
+    const id = mills.find(mill => !mill.crooked)?.formation ?? achievements[0]?.id;
+    if (id) {
+      firstFigure = { id, extra: relicCount(query, 'first-figure') };
+      relics.add('first-figure');
+    }
+  }
   if (query.sundial && !query.offClock && query.action !== 'event' && hasRelic(query.relics, 'sundial')) {
     bonuses.push({ label: RELIC_DEFS.sundial.name, exact: query.sundial, amount: pack(toBig(query.sundial)).n, relic: 'sundial' });
     relics.add('sundial');
@@ -1012,6 +1062,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const score: ActionScore = {
+    ...(ledger ? { ledger } : {}),
+    ...(firstFigure ? { firstFigure } : {}),
+    ...(resonantLines ? { resonantLines } : {}),
+    ...(notched && notched.size > (query.notched?.length ?? 0) ? { notched: [...notched] } : {}),
     mills,
     ...(principles.length ? { principles } : {}),
     ...(opposition.length ? { opposition } : {}),
@@ -1756,7 +1810,7 @@ function activateMill(
   hits: EngravingHit[],
   echoSpent: Set<number>,
   sparks: Spark[],
-  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string>; shared?: number[] } = {},
+  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string>; shared?: number[]; notched?: Set<string>; entries?: Map<string, LedgerEntry> } = {},
 ): MillActivation {
   const geometry = geo(query);
   const order = readingOrder(line, geometry.points);
@@ -1839,7 +1893,12 @@ function activateMill(
       prodigies,
       wed: extra.wed ?? null,
       sandal: extra.sandal,
+      notched: extra.notched,
     }, hits);
+    const part = direct.part;
+    if (extra.entries && !act.retrigger && !extra.entries.has(part.stoneId) && part.amount > 0) {
+      extra.entries.set(part.stoneId, { stoneId: part.stoneId, color: part.color, exact: part.exact ?? String(part.amount) });
+    }
     if (act.origin) direct.part.notes.push(act.origin);
     // Eternal can replay a neighbor before its own turn. Only count the
     // actual stone's direct contribution, with its own cuts and engraving.
@@ -2008,6 +2067,7 @@ interface Contribution {
   wed?: readonly StoneType[] | null;
   /** Stones whose Worn Sandal points this action has spent. Absent on activations that cannot spend them. */
   sandal?: Set<string>;
+  notched?: Set<string>;
 }
 
 function contribute(
@@ -2092,6 +2152,11 @@ function contribute(
     // Its own base value again: an untouched Stone gains 10, a polished one more.
     add(base, `${RELIC_DEFS['the-unremarkable'].name} +${base}`, relicCount(query, 'the-unremarkable'));
     triggered.push('the-unremarkable');
+  }
+  if (context.notched && !context.retrigger && !context.notched.has(stone.id)) {
+    context.notched.add(stone.id);
+    add(10, `${RELIC_DEFS['ninth-notch'].name} +10`, relicCount(query, 'ninth-notch'));
+    triggered.push('ninth-notch');
   }
   if (enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
     const value = 12 + 6 * (masteryLevel(query, context.formation) - 1);

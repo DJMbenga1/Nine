@@ -81,6 +81,7 @@ export interface Mark {
   board: GameState['boardId']; device: GameState['instrumentId']; lines: string[]; relics: RelicId[];
 }
 export interface Book {
+  ledgerSigned?: boolean;
   wins: number; losses: number; lastLoss: number; marks: Mark[]; encounters: string[];
 }
 const key = () => 'ninefold-keeper-v1-' + balanceSlot(balanceId, DEFAULT_BALANCE);

@@ -1,6 +1,6 @@
 # No. CC · The Shopkeeper’s Ledger
 
-Reserved design for relic #200 · Legendary · $15 · Pending implementation
+Relic #200 · Legendary · $15
 
 ## Rule
 
@@ -24,4 +24,4 @@ Only on the first activation, the Shopkeeper says
 
 ## Lore
 
-*Every practitioner who has ever sat at this table is recorded somewhere within its pages. Curiously, the dates continue well beyond the present year.*
+*The Shopkeeper has recorded every practitioner who has ever sat at this table. Curiously, the dates continue well beyond the present year.*

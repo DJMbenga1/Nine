@@ -1217,6 +1217,37 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'uncommon',
     effect: 'If all three stones in a direct mill carry active inscriptions, add three times the lowest stone score before mill multipliers. Count each stone once.',
   },
+  'shopkeepers-ledger': {
+    id: 'shopkeepers-ledger',
+    name: 'Shopkeeper’s Ledger',
+    fullName: 'The Shopkeeper’s Ledger',
+    rarity: 'legendary',
+    effect: 'Record each stone’s first score in a direct mill. At nine different stones, score nine times the recorded total and start a new page. Entries carry across Measures.',
+  },
+  'ninth-notch': {
+    id: 'ninth-notch',
+    name: 'The Ninth Notch',
+    rarity: 'common',
+    effect: 'Each stone scores +10 points the first time it scores in a direct mill each Measure.',
+  },
+  'first-figure': {
+    id: 'first-figure',
+    name: 'The First Figure',
+    rarity: 'common',
+    effect: 'The first formation you complete each Measure earns 1 extra practice.',
+  },
+  'wells-due': {
+    id: 'wells-due',
+    name: 'The Well’s Due',
+    rarity: 'common',
+    effect: 'Earn $1 the first time each mill receives resonance each Measure, up to $3 per Measure.',
+  },
+  'unwound-watch': {
+    id: 'unwound-watch',
+    name: 'The Unwound Watch',
+    rarity: 'common',
+    effect: 'Once per Measure, gain 1 action after three consecutive actions without scoring.',
+  },
 };
 
 export function censusBonus(owned: number): number {

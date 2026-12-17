@@ -17,7 +17,7 @@ function visit(s: GameState, red = 2) {
 
 describe('Workshop offers after consecutive misses', () => {
   it('counts whole visits, stops on an unbought reroll hit and stays reset on a later paid roll', () => {
-    let s = redBuild();
+    let s = redBuild(30); // Two misses and a third-visit reroll hit with the 204-relic pool.
     for (const prior of [0, 1]) {
       const opening = visit(s);
       const free = restockShop(opening).state;

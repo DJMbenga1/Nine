@@ -1,5 +1,6 @@
 import { storage } from './storage';
 import './keeper.css';
+import './ledgerPage.css';
 import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
@@ -2497,6 +2498,40 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'bonus': {
+      const first = !keeperBook.ledgerSigned;
+      const page = beat.page && !quick ? view.ledgerPage(beat.page, first, session.settings.tempo === 'brisk') : null;
+      if (page && beat.page) {
+        try {
+          sound.page();
+          await pace(225);
+          for (const [i, entry] of beat.page.entries()) {
+            if (brief()) break;
+            page.enter(i);
+            sound.stoneNote(entry.color, i, i < 5 ? 30 : 70, false);
+            await pace(125 - i * 5);
+          }
+          page.total();
+          await pace(490);
+          page.stamp();
+          if (!brief()) {
+            sound.clack(9);
+            if (first) {
+              keeperBook.ledgerSigned = true;
+              bookSaved = saveBook(keeperBook);
+            }
+          }
+          deliver(50, 70);
+          await pace(first ? 1550 : 800);
+          page.turn();
+          if (!brief() && !motionStill()) {
+            sound.page();
+            await pace(360);
+          }
+        } finally {
+          page.remove();
+        }
+        return;
+      }
       const label = beat.relics.includes('equilibrium') ? `${beat.label} ×${EQUILIBRIUM_FACTOR}` : beat.label;
       let from = { x: 50, y: 44 };
       if (quick) gist(at, label, beat.points);
