@@ -62,7 +62,7 @@ The long description, for a store page or a press kit:
 - **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
 - **Made to be read by everyone.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Reduced motion, three tempos, keyboard and touch.
-- **Free in the browser.** No download, no account, no server.
+- **One-time purchase.** The full game is planned at US$14.99.
 
 ## Fact sheet
 
@@ -74,7 +74,7 @@ The long description, for a store page or a press kit:
 | Players | 1 |
 | Platform | Web browser, desktop and touch screens |
 | Input | Mouse, keyboard, touch |
-| Price | Free to play |
+| Price | US$14.99 (planned, one-time purchase) |
 | Status | In development, playable now |
 | Play | https://djmbenga1.github.io/Nine/ |
 | Press kit | https://djmbenga1.github.io/Nine/press.html |
@@ -90,7 +90,7 @@ The long description, for a store page or a press kit:
 Each fits in 280 characters with its link. The picture to go with it is named after it; all are in `public/press/`.
 
 **Announcement** (`art/social-card-1200x630.jpg`)
-> Ninefold is a solitaire of mills. Set stones on an old board of points and lines, slide them into rows of three, and see an Attempt through nine Measures. Free to play in your browser: https://djmbenga1.github.io/Nine/
+> Ninefold is a solitaire of mills. Set stones on an old board of points and lines, slide them into rows of three, and see an Attempt through nine Measures. The full game is planned at US$14.99. Try the browser build at https://djmbenga1.github.io/Nine/
 
 **The table** (`screens/03-table.jpg`)
 > Each action places a stone or moves one along a line. Three of one color on a line is a mill, and a mill scores. Reach the Measure's target before your actions run out.
@@ -131,15 +131,15 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 | 0:34–0:41 | The Workshop: "Oh! A new practitioner! Come in, come in!" A relic picked out and bought, the coins taken. | 187 relics. One purse. | Candles, the creak of the Workshop, a far-off oud. |
 | 0:41–0:49 | The Black Sun's page. The table under it: the candle low, the sign burnt into the lid. | The board does not want to be read. | The table's darker piece, its heartbeat drum. |
 | 0:49–0:55 | The preparation: the six boards, then the six devices. | Six boards. Six devices. Nine Measures. | The bag's cord, a device's case set down. |
-| 0:55–1:00 | The wordmark on lacquer. | A solitaire of mills. Free to play in your browser. djmbenga1.github.io/Nine | One low bell. |
+| 0:55–1:00 | The wordmark on lacquer. | A solitaire of mills. Planned price for the full game is US$14.99, paid once. djmbenga1.github.io/Nine | One low bell. |
 
 ## Press release
 
 > **FOR IMMEDIATE RELEASE**
 >
-> **Ninefold, a solitaire of mills, is free to play in the browser**
+> **Ninefold, a solitaire of mills, will cost US$14.99**
 >
-> [City], [date]. [Studio name] has released Ninefold, a single-player puzzle game played on the board of nine men's morris, free in any modern browser at https://djmbenga1.github.io/Nine/.
+> [City], [date]. [Studio name] has announced a one-time price of US$14.99 for Ninefold, a single-player puzzle game played on the board of nine men's morris. The browser build is playable at https://djmbenga1.github.io/Nine/.
 >
 > In Ninefold the player is a new practitioner of an ancient practice of arranging stones. Each action places a stone on the board or moves one along its lines, and three stones of one color on a line form a scoring mill. An Attempt runs through nine Measures, each with a target and a set number of actions. Between them, a stair leads up to the Workshop, where a peculiar Shopkeeper sells stones, inscriptions, engravings and 187 relics that change how the board scores.
 >
@@ -147,7 +147,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 >
 > Every line in the game is drawn by the game itself, in a printed, hand-inked style of nine inks, and its history is threaded through real esoteric history, from the Magi of ancient Persia to the Golden Dawn. Scoring plucks strings up a pentatonic ladder, so a long chain of mills plays as music.
 >
-> Ninefold includes six boards, six devices, twelve natures of stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart. It needs no download and no account.
+> Ninefold includes six boards, six devices, twelve natures of stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart.
 >
 > **Assets:** https://djmbenga1.github.io/Nine/press.html
 >
