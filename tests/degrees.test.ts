@@ -79,14 +79,18 @@ describe('the Degrees', () => {
   });
 
   it('rounds each Seal from its base, with no effect Beyond', () => {
-    for (const [r, values] of [[3,[700,583,467,350]], [6,[3400,2975,2550,2125,1700]], [9,[12500,11250,10000,8750,7500,6250]]] as const) {
+    for (const [r, values] of [
+      [3, [1300, 1083, 867, 650]],
+      [6, [7600, 6650, 5700, 4750, 3800]],
+      [9, [25000, 22500, 20000, 17500, 15000, 12500]],
+    ] as const) {
       expect(at(r, r - 1).target).toBe(values.at(-1));
       expect(at(r, r).target).toBe(values[0]);
       expect(values.map((_, i) => Number(openingTarget(r, 9, i)))).toEqual(values);
     }
     const hollow = forceChallenge(at(9, 9), { omens: ['hollow'] });
     expect(hollow.challenge.measure.omens).toContain('hollow');
-    expect(hollow.target).toBe(12500);
+    expect(hollow.target).toBe(25000);
     expect(sealSize(12, 9)).toBe(0);
     const won = setTarget(at(9, 9), 0);
     expect(won.phase).toBe('victory');
@@ -99,22 +103,22 @@ describe('the Degrees', () => {
     const pos = ready.board.findIndex((stone, i) => !stone && boardOf('classic').millsAt[i].filter(id =>
       boardOf('classic').mills[id].every(p => p === i || ready.board[p])).length >= 2);
     const game = placeStone(ready, 0, pos).state;
-    expect(game.targetExact).toBe('10000');
+    expect(game.targetExact).toBe('20000');
     expect(saveAttempt({ game, playlog: createPlaylog(), chain: 0, chainHeld: false, bestChain: 0, actionCount: 1, purchases: 0 })).toBe(true);
     const resumed = loadAttempt()!.game;
     expect(resumed.degree).toBe(9);
-    expect(resumed.target).toBe(10000);
-    expect(restartRound(resumed).target).toBe(12500);
+    expect(resumed.target).toBe(20000);
+    expect(restartRound(resumed).target).toBe(25000);
   });
 
   it('can win on the action lowering the target and never credits a repeated line', () => {
     const ready = debugLayout(at(9, 9), 'simple');
     const atPoint = boardOf('classic').mills[0][2];
-    const win = placeStone({ ...ready, score: 11249, scoreExact: '11249' }, 0, atPoint).state;
+    const win = placeStone({ ...ready, score: 22499, scoreExact: '22499' }, 0, atPoint).state;
     expect(win.phase).toBe('victory');
-    expect(win.lastMeasure?.target).toBe('11250');
-    const repeat = placeStone({ ...ready, scoredLines: [0], target: 11250, targetExact: '11250' }, 0, atPoint);
+    expect(win.lastMeasure?.target).toBe('22500');
+    const repeat = placeStone({ ...ready, scoredLines: [0], target: 22500, targetExact: '22500' }, 0, atPoint);
     expect(repeat.ok).toBe(true);
-    expect(repeat.state.target).toBe(11250);
+    expect(repeat.state.target).toBe(22500);
   });
 });

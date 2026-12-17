@@ -40,8 +40,8 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// Playtest 10 keeps the first six targets and raises the last three.
-const TARGETS = [100, 200, 350, 620, 1000, 1700, 3100, 4600, 6250];
+// Playtest 10 raises the targets for all nine Measures without changing base actions.
+const TARGETS = [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500];
 const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
 const TENTH = Math.round(TARGETS[8] * 1.5);

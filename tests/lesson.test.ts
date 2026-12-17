@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, discardStone, leaveShop, moveStone, placeStone } from '../src/game/game';
+import { buyRelic, createRun, discardStone, leaveShop, moveStone, placeStone } from '../src/game/game';
 import { firstLesson, lessonHint, lessonOffers, acceptGift } from '../src/lesson';
 import { renderStrike } from '../src/resonators';
 
@@ -66,9 +66,20 @@ describe('The First Lesson', () => {
           if (p === 2 && round === 2) expect(result.score?.relics).toContain(gift);
           game = result.state;
         }
-        for (let i = 0; i < 6 && game.phase === 'playing'; i++)
-          game = moveStone(game, i % 2 ? 9 : 1, i % 2 ? 1 : 9).state;
+        const remaining = game.actions;
+        for (let i = 0; i < remaining && game.phase === 'playing'; i++) {
+          const slide = moveStone(game, i % 2 ? 9 : 1, i % 2 ? 1 : 9);
+          expect(slide.ok).toBe(true);
+          game = slide.state;
+        }
         expect(game.phase).toBe('shop');
+        // The Mason's Mark needs more Restorations for III. This visit sells a refill for the blue Double.
+        if (round === 2 && gift === 'master-mason') {
+          const offer = game.shop!.relics.findIndex(item => item.id === 'the-blue-hour');
+          const purchase = buyRelic(game, offer);
+          expect(purchase.ok).toBe(true);
+          game = purchase.state;
+        }
         game = leaveShop(game);
       }
       expect(game.round).toBe(4);

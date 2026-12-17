@@ -95,7 +95,7 @@ describe('saved Attempt', () => {
     game.target = 2050;
     game.targetExact = '2050';
     expect(saveAttempt(run)).toBe(true);
-    expect(loadAttempt()?.game).toEqual({ ...game, target: 6250, targetExact: '6250' });
+    expect(loadAttempt()?.game).toEqual({ ...game, target: 12500, targetExact: '12500' });
   });
 
   it('preserves exact scoring beats across a save and reload', () => {
