@@ -1,4 +1,4 @@
-import { degreePlate } from './art/degreePlates';
+import { degreePlate, degreeWard } from './art/degreePlates';
 import { roman } from './art/notebook';
 import { bestMark, type DegreeBook } from './degrees';
 import { BOARD_IDS, boardOf } from './game/boards';
@@ -35,7 +35,7 @@ export function badge(value: number) {
 export function degreeKey({ level, book }: DegreeDisplay, board: BoardId, device: InstrumentId) {
   const best = bestMark(book, board, device);
   const note = best >= 0 ? 'Pair best · ' + degreeName(best) : book.unlocked ? 'Choose Degree' : 'First victory opens I';
-  return `${sun(level)}<span>${level ? degreeName(level) : 'Ordinary'}<small>${note}</small></span><i aria-hidden="true">›</i>`;
+  return `${sun(level)}<span>${level ? degreeName(level) : 'Degrees · Ordinary'}<small>${note}</small></span><i aria-hidden="true">›</i>`;
 }
 
 export function sealLabel(round: number, level: number, lines: number) {
@@ -62,16 +62,20 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
   dialog.className = 'degree-book';
   dialog.setAttribute('aria-label', 'The nine Degrees');
   const rows = DEGREES.map(([name, rule], i) => {
-    const locked = i > book.unlocked;
-    const state = locked ? 'Locked' : i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
-    return `<button type="button" data-degree="${i}" ${locked || !choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
+    if (i > book.unlocked) {
+      const hint = i === book.unlocked + 1 ? `Win on ${degreeName(book.unlocked)} to unlock` : '';
+      return `<button type="button" class="locked" disabled aria-label="Degree ${roman(i)} locked. ${hint}">
+        <b>${roman(i)}</b>${degreeWard(i)}${hint ? `<span>${hint}</span>` : ''}<small>Locked</small></button>`;
+    }
+    const state = i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
+    return `<button type="button" data-degree="${i}" ${!choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
       <b>${mark(i)}</b>${i ? degreePlate(i) : ''}<span><strong>${name}</strong> ${rule}</span><small>${state}</small></button>`;
   }).join('');
   dialog.innerHTML = `<header>${sun(level)}<h2>The nine Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
     <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
     <div class="degree-rows">${rows}</div>
-    <p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p></section><section data-marks>${table(book)}</section>`;
+    ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(book)}</section>`;
   function page(marks: boolean) {
     dialog.querySelector<HTMLElement>('[data-rules]')!.hidden = marks;
     dialog.querySelector<HTMLElement>('[data-marks]')!.hidden = !marks;

@@ -98,3 +98,20 @@ export function degreePlate(n: number) {
   prints.set(n, plate);
   return plate;
 }
+
+// A stitched eyelid conceals every unread entry. Only the pen drift changes.
+export function degreeWard(n: number) {
+  const r = rand(930 + n);
+  const stitches = Array.from({ length: 7 }, (_, i) => {
+    const x = 20 + 10*i + r()*2;
+    const y = 60 - (x-50)**2 / 60;
+    const h = 6 + r()*6;
+    return roughLine(x-3, y-h, x+2, y+h, r, .9) + roughLine(x+4, y-h+2, x-3, y+h-1, r, .7);
+  }).join('');
+  return `<svg class="degree-ward" data-engraved aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke="currentColor" transform="rotate(${r()*8-4})">
+    <path d="${roughCircle(50,49,34,r,1.8)}M12 42Q52 -3 89 44M29 22Q59 1 81 35M52 7L49 36M42 15L60 13M49 68L48 95M39 87L58 84"/>
+    <path d="M4 37Q44 82 96 37M15 42Q51 72 89 41" stroke-width="2.7"/>
+    <path d="${stitches}" stroke-width="1.6"/>
+    <path d="M42 34L59 23M42 22L57 36M50 16L49 42" stroke="#872f20" stroke-width="2"/>
+  </svg>`;
+}

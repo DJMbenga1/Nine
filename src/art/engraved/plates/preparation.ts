@@ -97,7 +97,7 @@ export function egPreparationPlate(): string {
   const k = PREP.keys;
   out += manicule(k.first.x - 4, k.y + k.h / 2, 11, sub(r));
 
-  const foot = marginNote('I have tried them all. ~~Twice.~~ Most of them twice.', 30, SH - 18, rand(hash('pw-preparation-note')), { size: 7, rotate: -1 });
+  const foot = marginNote('I have tried them all. ~~Twice.~~ Most of them twice.', 30, SH - 14, rand(hash('pw-preparation-note')), { size: 7, rotate: -1 });
   drawn = plateLeaf('preparation-plate', 'Pl. V.', out, foot, rand(hash('pw-preparation-leaf')));
   return drawn;
 }
