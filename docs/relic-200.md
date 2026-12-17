@@ -26,4 +26,4 @@ On the first activation, the Shopkeeper recognizes the handwriting.
 
 ## Lore
 
-*Every few centuries the Shopkeeper changes the way he writes a nine. By morning the Ledger has learned it.*
+*The first nine stones the Shopkeeper recorded are dust now. The ink is still wet.*
