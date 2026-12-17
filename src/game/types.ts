@@ -1455,7 +1455,7 @@ export interface ActionResult {
   investmentPaid?: { count: number; cost: number; before: number; after: number };
   /** Optional alternatives to the default action. Never stored in a run or snapshot. */
   pyre?: {
-    lines: { millId: number; points: readonly number[] }[];
+    lines: { millId: number; points: readonly number[]; factor: string }[];
     stones: readonly Stone[];
     sacrifice: (millId: number, stoneId: string) => ActionResult;
   };

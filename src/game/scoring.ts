@@ -618,10 +618,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
     for (const entry of activated.unstable) if (!shattering.some((known) => known.stoneId === entry.stoneId)) shattering.push(entry);
     if (color === 'red' && query.pyres?.includes(millId)) {
-      const position = line.find(pos => activeMarksAt(query, pos).includes('pyre'));
-      if (position != null) {
+      for (const position of line) {
+        const count = copies(activeMarksAt(query, position), 'pyre');
+        if (!count) continue;
         hits.push({ position, id: 'pyre' });
-        for (const mark of activeMarksAt(query, position)) if (mark === 'pyre') multipliers.push({ label: ENGRAVING_DEFS.pyre.name, factor: 3 });
+        for (let i = 0; i < count; i++) multipliers.push({ label: ENGRAVING_DEFS.pyre.name, factor: 3 });
       }
     }
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));

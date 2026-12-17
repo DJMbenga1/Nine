@@ -137,7 +137,7 @@ async function attempt(browser, { query = '', still = false, hurry = false, temp
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const runs = {
     full: await attempt(browser, {}),
     hurried: await attempt(browser, { hurry: true }),

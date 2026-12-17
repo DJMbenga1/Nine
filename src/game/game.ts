@@ -407,7 +407,7 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
   const stone = state.board[from];
   if (!stone) return null;
   const other = state.board[to];
-  if (!other && !activeNature(state, stone, 'phantom')) return entryBlock(entryContext(state), arrival(state, stone, to), to, from);
+  if (!other && !activeNature(state, from, 'phantom')) return entryBlock(entryContext(state), arrival(state, stone, to), to, from);
   // Discord must see both occupants after the move, including a new ghost. A ghost enters nothing:
   // only the stone a Trickster swaps back must be allowed onto the point it returns to.
   const board = arrivals(state, movedBoard(state, from, to));
@@ -512,14 +512,14 @@ function passage(state: GameState, from: number, to: number): RelicId | null {
 }
 
 /**
- * The point a Wormhole joins this one to, or null. Both ends must carry the engraving, and The
- * Unwritten leaves every engraving inactive.
+ * The point a Wormhole joins this one to, or null. Both ends must be active.
  */
 export function wormholeOf(state: Pick<GameState, 'wormholes' | 'engravings' | 'challenge'>, pos: number): number | null {
-  if (!state.wormholes?.length || suppressionFor(state.challenge?.measure ?? null).engravings) return null;
+  const measure = state.challenge?.measure;
+  if (!state.wormholes?.length || suppressionFor(measure ?? null).engravings || measure?.dormant.includes(pos)) return null;
   for (const [a, b] of state.wormholes) {
     const other = a === pos ? b : b === pos ? a : null;
-    if (other == null) continue;
+    if (other == null || measure?.dormant.includes(other)) continue;
     if (state.engravings[pos]?.includes('wormhole') && state.engravings[other]?.includes('wormhole')) return other;
   }
   return null;
@@ -583,10 +583,12 @@ function withReflections(state: GameState, board: readonly (Stone | null)[]): (S
   return next;
 }
 
-function activeNature(state: GameState, stone: Stone, nature: 'trickster' | 'phantom'): boolean {
-  if (intrinsicOf(stone) !== nature) return false;
+// Movement abilities answer at the point the stone leaves, before any new face is borrowed.
+function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phantom' | 'void'): boolean {
+  const stone = state.board[pos];
+  if (!stone || intrinsicOf(stone) !== nature || measureOf(state)?.dormant.includes(pos)) return false;
   const rules = suppressionOfState(state);
-  return (!rules.innate && rules.pale !== nature) || activeCut(state, state.board.indexOf(stone), 'sanctuary');
+  return (!rules.innate && rules.pale !== nature) || activeCut(state, pos, 'sanctuary');
 }
 
 function movedBoard(state: GameState, from: number, to: number): GameState['board'] {
@@ -594,7 +596,7 @@ function movedBoard(state: GameState, from: number, to: number): GameState['boar
   const stone = board[from]!;
   board[from] = board[to];
   board[to] = stone;
-  if (!board[from] && activeNature(state, stone, 'phantom')) {
+  if (!board[from] && activeNature(state, from, 'phantom')) {
     board[from] = {
       ghostActions: 1 + 2 * copies(activeRelics(state), 'haunted-ground'),
       id: `ghost-${stone.id}-${from}`, spectral: true, type: 'ordinary',
@@ -666,7 +668,7 @@ export function moveReach(state: GameState, from: number): number[] {
   const closed = closedNow(state);
   const stone = state.board[from]!;
   if (stone.spectral) return [];
-  const swaps = state.actions > 0 && (activeNature(state, stone, 'trickster') || state.memory.understudies?.includes(stone.id));
+  const swaps = state.actions > 0 && (activeNature(state, from, 'trickster') || state.memory.understudies?.includes(stone.id));
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
     !closed.has(pos) && !isSevered(measure, from, pos)
@@ -699,8 +701,7 @@ export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];
   if (!stone) return false;
   if (!suppressionOfState(state).relics && hasRelic(state.relics, 'traveler')) return true;
-  const rules = suppressionOfState(state);
-  return intrinsicOf(stone) === 'void' && ((!rules.innate && rules.pale !== 'void') || activeCut(state, from, 'sanctuary'));
+  return activeNature(state, from, 'void');
 }
 
 /**
@@ -2519,7 +2520,7 @@ function processionBoard(state: GameState, step: ProcessionStep): (Stone | null)
   board[step.to] = leader;
   board[step.lead] = follower;
   board[step.follow] = null;
-  if (activeNature(state, follower, 'phantom')) {
+  if (activeNature(state, step.follow, 'phantom')) {
     board[step.follow] = {
       ghostActions: 1 + 2 * copies(activeRelics(state), 'haunted-ground'),
       id: `ghost-${follower.id}-${step.follow}`, spectral: true, type: 'ordinary',
@@ -2825,8 +2826,8 @@ function circletColor(state: GameState, query: ScoreQuery): OrdinaryColor | unde
 function commit(
   state: GameState,
   board: (Stone | null)[],
-  hand: Stone[],
-  bag: Stone[],
+  refilledHand: Stone[],
+  remainingBag: Stone[],
   discard: Stone[],
   unplayed: readonly Stone[],
   motion: Motion,
@@ -2872,7 +2873,8 @@ function commit(
   const pyreLines = pyreStones.length ? score.mills.flatMap(mill => {
     if (mill.color !== 'red' || pyres.some(p => p.millId === mill.millId)) return [];
     const points = playGeometry(state).mills[mill.millId];
-    return points.some(pos => activeCut(state, pos, 'pyre')) ? [{ millId: mill.millId, points }] : [];
+    const cuts = points.reduce((sum, pos) => sum + (activeCut(state, pos, 'pyre') ? copies(state.engravings[pos], 'pyre') : 0), 0);
+    return cuts ? [{ millId: mill.millId, points, factor: String(3n ** BigInt(cuts)) }] : [];
   }) : [];
   const pyre = pyreLines.length ? {
     lines: pyreLines,
@@ -2880,16 +2882,20 @@ function commit(
     sacrifice(millId: number, stoneId: string): ActionResult {
       const stone = pyreStones.find(s => s.id === stoneId);
       if (!stone || !pyreLines.some(line => line.millId === millId)) return fail(state, 'bad-target');
-      const remaining = hand.slice();
+      // Compare every offering from the same refill. The Circlet draws later
+      // and must never become part of the next alternative's starting hand.
+      const remaining = refilledHand.slice();
       const slot = remaining.findIndex(s => s.id === stoneId);
       if (slot < 0) return fail(state, 'bad-hand');
-      const draw = bag.length > 0 && remaining.length <= handSize(state);
-      if (draw) remaining[slot] = bag[0];
+      const draw = remainingBag.length > 0 && remaining.length <= handSize(state);
+      if (draw) remaining[slot] = remainingBag[0];
       else remaining.splice(slot, 1);
-      return commit(state, initialBoard, remaining, draw ? bag.slice(1) : bag, discard,
+      return commit(state, initialBoard, remaining, draw ? remainingBag.slice(1) : remainingBag, discard,
         unplayed.filter(s => s.id !== stoneId), motion, { ...options, pyres: [...pyres, { millId, stone }] });
     },
   } : undefined;
+  let hand = refilledHand;
+  let bag = remainingBag;
   const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
   // A Tide gives its action back once the line through it is complete.
@@ -2919,7 +2925,7 @@ function commit(
   if (motion.kind === 'move' && motion.from != null && motion.to != null) {
     const partner = state.board[motion.to];
     if (clock && partner && relics.includes('understudy') && !memory.understudies?.includes(partner.id)
-        && !activeNature(state, partner, 'trickster')) {
+        && !activeNature(state, motion.to, 'trickster')) {
       memory = { ...memory, understudies: [...(memory.understudies ?? []), partner.id] };
       permissions.push('understudy');
     }

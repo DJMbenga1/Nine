@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
 import {
   createRun, discardStone, editMeasure, grantEngraving, measureOf, moveEntryBlock, moveStone, moveTargets,
-  placeStone, previewMove, previewProcession, processionMove, processionSteps,
+  placeStone, previewMove, previewProcession, processionMove, processionSteps, unlockAffliction, wormholeOf,
 } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
 import { asOrdinary, stone } from './helpers';
@@ -89,12 +89,52 @@ describe('The Procession and tenure', () => {
   });
 });
 
+describe('Dormancy and movement', () => {
+  function sleeping(nature: Stone['intrinsic']) {
+    const state = lay(run(), { 0: stone({ id: 'sleeper', intrinsic: nature }) });
+    return editMeasure(state, m => ({ ...m, dormant: [0] }));
+  }
+
+  it('silences a Trickster swap and a Phantom ghost while still allowing an ordinary slide', () => {
+    const trickster = sleeping('trickster');
+    trickster.board[1] = stone({ id: 'other' });
+    expect(moveTargets(trickster, 0)).not.toContain(1);
+    expect(previewMove(trickster, 0, 1)).toBeNull();
+    expect(moveStone(trickster, 0, 1).ok).toBe(false);
+    const phantom = sleeping('phantom');
+    const slide = moveStone(phantom, 0, 1);
+    expect(slide.ok).toBe(true);
+    expect(slide.state.board[0]).toBeNull();
+    expect(slide.score).toEqual(previewMove(phantom, 0, 1));
+    expect(moveStone(slide.state, 1, 2).state.board[1]?.spectral).toBe(true);
+  });
+
+  it('silences the Void glide without disabling a separate glide from the Staff', () => {
+    const s = sleeping('void');
+    expect(moveTargets(s, 0)).not.toContain(2);
+    expect(moveTargets({ ...s, relics: ['traveler'] }, 0)).toContain(2);
+  });
+});
+
 describe('A Trickster beside its Wormhole partner', () => {
   function table(pair: number, stones: Record<number, Stone>): GameState {
     const state = lay(run(), stones);
     return { ...grantEngraving(grantEngraving(state, 1, 'wormhole'), pair, 'wormhole'), wormholes: [[1, pair]] };
   }
   const trickster = () => stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon' });
+
+  it.each([1, 22])('needs both Wormhole ends awake and reopens after unlocking point %i', pos => {
+    const s = table(22, { 1: stone({ id: 'traveler' }) });
+    s.relics = ['the-black-key'];
+    const dormant = editMeasure(s, m => ({ ...m, kind: 'affliction', afflictions: ['dormant'], dormant: [pos] }));
+    expect(wormholeOf(dormant, 1)).toBeNull();
+    expect(wormholeOf(dormant, 22)).toBeNull();
+    expect(moveTargets(dormant, 1)).not.toContain(22);
+    expect(moveStone(dormant, 1, 22).ok).toBe(false);
+    const opened = unlockAffliction(dormant, { affliction: 'dormant', pos });
+    expect(opened.ok).toBe(true);
+    expect(moveTargets(opened.state, 1)).toContain(22);
+  });
 
   it('swaps with the stone on the neighboring end, as offered and previewed', () => {
     const state = table(9, { 1: trickster(), 9: stone({ id: 'b', color: 'blue' }) });

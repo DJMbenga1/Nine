@@ -111,7 +111,7 @@ import {
   transmuteStone,
   declineWhirlpool, pullStone,
   reflectionsOn,
-  wormholeSeats,
+  wormholeOf, wormholeSeats,
   unlockAffliction,
   chooseLiving,
   activeRelics,
@@ -1242,6 +1242,13 @@ function closeSheets() {
   session.sigilOpen = false;
   session.sigilFrom = null;
 }
+
+// A scoring choice can open while Enter is still held. Native dialogs stop
+// bubbling, so intercept repeats before they activate the newly focused button.
+window.addEventListener('keydown', event => {
+  if (!event.repeat || !['Enter', ' ', 'Escape'].includes(event.key)) return;
+  if ((event.target as Element | null)?.closest?.('dialog[open] button')) event.preventDefault();
+}, true);
 
 window.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
@@ -3490,7 +3497,9 @@ function present(): Model {
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
     contrastColors: game?.memory.seal,
-    wormholes: game?.wormholes ?? [],
+    wormholes: game?.phase === 'playing'
+      ? game.wormholes?.filter(([a, b]) => wormholeOf(game, a) === b) ?? []
+      : game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
     tithes: game?.tithes,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,

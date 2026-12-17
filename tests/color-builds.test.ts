@@ -175,6 +175,43 @@ describe('red', () => {
     expect(placeStone({ ...s, hand: s.hand.slice(0, 1) }, 0, 1).pyre).toBeUndefined();
   });
 
+  it('refills a Pyre offering before the single Circlet draw, even when comparing several choices', () => {
+    const s = grantEngraving(line('red', ['the-circlet'], [0, 1, 2, 4, 5]), 6, 'pyre');
+    s.completedMills = [0];
+    s.bag = (['green', 'blue', 'red', 'red'] as const).map((color, i) => stone({ id: 'bag' + i, color }));
+    const plain = placeStone(s, 0, 6);
+    expect(plain.circlet?.drawn).toBe(true);
+    const offer = plain.pyre!;
+    const choose = (slot: number) => offer.sacrifice(offer.lines[0].millId, s.hand[slot].id);
+    for (const slot of [1, 2, 1]) {
+      const paid = choose(slot);
+      const hand = s.hand.slice();
+      hand[0] = s.bag[0];
+      hand[slot] = s.bag[1];
+      expect(paid.state.hand).toEqual([...hand, s.bag[2]]);
+      expect(paid.state.bag).toEqual([s.bag[3]]);
+      expect(paid.state.ashes).toEqual([s.hand[slot]]);
+      expect(paid.circlet).toEqual({ color: 'red', drawn: true });
+    }
+    expect(plain.state.bag).toEqual([s.bag[1], s.bag[3]]);
+  });
+
+  it('counts active Pyres across a line for one offering and ignores dormant cuts', () => {
+    const s = line('red', []);
+    s.engravings[0] = ['pyre'];
+    s.engravings[1] = ['pyre', 'pyre'];
+    for (const [dormant, factor] of [[[], 27], [[0], 9], [[1], 3]] as [number[], number][]) {
+      const game = editMeasure(s, measure => ({ ...measure, dormant }));
+      const plain = placeStone(game, 0, 1);
+      const offer = plain.pyre!;
+      const paid = offer.sacrifice(offer.lines[0].millId, s.hand[1].id);
+      expect(offer.lines[0].factor).toBe(String(factor));
+      expect(paid.score?.points).toBe(plain.score!.points * factor);
+      expect(paid.state.ashes).toHaveLength(1);
+      expect(paid.pyre).toBeUndefined();
+    }
+  });
+
   it('takes a separate Pyre offering for each line of a Double, even on the last action', () => {
     const s = grantEngraving(line('red', [], double), 1, 'pyre');
     s.actions = 1;
