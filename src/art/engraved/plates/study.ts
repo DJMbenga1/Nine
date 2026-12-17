@@ -1,5 +1,5 @@
 import * as cuts from './study-cuts';
-import { hash, rand, type Pt } from '../../rough';
+import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, TAPER, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, rowsBetween, smooth, solid, spline, toneLines, toneRows, unique } from '../../ink';
 import { book, candle, hourglass, millBoard, smoke, star, sub } from '../../motifs';
 import { CLASSIC } from '../../../game/board';
@@ -96,6 +96,51 @@ export function egMeteor(from: Pt, to: Pt): string {
   return `<g class="meteor" opacity="0">${strand(40, 1.4, MARK, 0.55)}${strand(22, 2.4, MARK, 0.9)}${strand(0.01, 4.6, LEAF, 1)}</g>`;
 }
 
+const winC = pt(WIN.x, WIN.y);
+const winR = WIN.r;
+const winBottom = WIN.bottom;
+const winShape: Pt[] = [...arcPts(winC.x, winC.y, winR, winR, 180, 360, 30), pt(winC.x + winR, winBottom), pt(winC.x - winR, winBottom)];
+const inWin = inPoly(winShape);
+const winOuter: Pt[] = [...arcPts(winC.x, winC.y, winR + 4, winR + 4, 180, 360, 30), pt(winC.x + winR + 4, winBottom + 2), pt(winC.x - winR - 4, winBottom + 2)];
+const inWinOuter = inPoly(winOuter);
+
+/** The same window looks out over the town in the Study and behind the Ledger.
+ * The Study inserts its falling star between the sky and the glazing. */
+export function studyWindow(r: Rand) {
+  let win = `<path d="${poly(winOuter, true)}" fill="${MARK}"/>`;
+  const skyTone = (x: number, y: number) => {
+    if (!inWin(x, y)) return 0;
+    if (Math.hypot(x - 392, y - 85) < 8.5) return 0;
+    return 0.95 - 0.25 * smooth(winC.y - winR, winBottom, y);
+  };
+  win += `<path d="${poly(winShape, true)}" fill="#34475d"/><circle cx="392" cy="85" r="8.5" fill="${LEAF}"/>`;
+  win += toneRows(rowsBetween(winC.y - winR, winBottom, 1.75, 2.45, sub(r)), winC.x - winR, winC.x + winR, skyTone, { r: sub(r), step: 0.6, max: .9 });
+  win += solid(pen(arcPts(392, 85, 6.6, 6.6, 0, 360, 30), 0.5, { profile: EVEN, min: 0.8, r }), PRINT);
+  win += lines(curve(arcPts(394, 83, 2, 1.4, 0, 360, 10)), 0.3, PRINT);
+  for (const [sx, sy, ss] of [[392, 48, 1.8], [438, 66, 1.4], [400, 62, 1.2], [426, 46, 1.6], [420, 84, 1.1], [404, 40, 1.3]] as const) win += star(sx, sy, ss, sub(r), 4, MARK);
+  win += cuts.nightTown();
+  const ib = winBottom;
+  const roofs: Pt[] = [pt(376, ib - 12), pt(384, ib - 20), pt(392, ib - 12), pt(396, ib - 12), pt(396, ib - 26), pt(400, ib - 26), pt(400, ib - 16), pt(410, ib - 16), pt(418, ib - 24), pt(426, ib - 16), pt(434, ib - 16), pt(434, ib - 22), pt(437, ib - 22), pt(437, ib - 14), pt(445, ib - 14), pt(445, ib), pt(375, ib)];
+  let front = `<path d="${poly(roofs, true)}" fill="${PRINT}"/>`;
+  front += `<rect x="415.5" y="${ib - 12}" width="3.2" height="4" fill="${PIGMENT.gilt}"/>`;
+  front += smoke(435.5, ib - 23, 14, sub(r), 0.7).replace(/fill="[^"]+"/, `fill="${MARK}"`);
+  front += cuts.roofCuts();
+  let bars = `M${winC.x} ${winC.y - winR}V${ib}M${winC.x - winR} ${winC.y + 8}H${winC.x + winR}`;
+  for (const a of [210, 240, 300, 330]) {
+    const rad = (a * Math.PI) / 180;
+    bars += `M${winC.x} ${winC.y}L${n2(winC.x + Math.cos(rad) * winR)} ${n2(winC.y + Math.sin(rad) * winR)}`;
+  }
+  front += lines(bars, 1.4, PRINT);
+  front += lines(curve(arcPts(winC.x, winC.y, 8, 8, 180, 360, 10)), 1.2, PRINT);
+  front += solid(pen([...winShape, winShape[0]], 1.4, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
+  front += lines(poly([...winOuter, winOuter[0]]), 0.5, PRINT);
+  front += solid(pen([pt(winC.x - winR - 8, ib + 3), pt(winC.x + winR + 8, ib + 3)], 3, { profile: EVEN, straight: true, r }), PRINT);
+  front += solid(pen([pt(386, ib - 1), pt(406, ib - 9)], 2.6, { profile: (t) => 0.65 + t * 0.35, straight: true, r }), PRINT);
+  front += lines(`M397 ${ib - 5}l-4 ${6}M397 ${ib - 5}l1 ${6}M397 ${ib - 5}l5 ${5.6}`, 0.45, PRINT);
+  front += lines(`M406.5 ${ib - 9.2}l3.2 -1.3`, 1.4, PRINT);
+  return { win, front };
+}
+
 /* ───────────── the plate ───────────── */
 
 export function egStudyScene(stones: Iterable<readonly [number, Color]>, canContinue = false): string {
@@ -131,14 +176,6 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   // ── Places where the wall is hidden by something, so its tone stops there.
   const CART = { x: 158, y: 24, w: 164, h: 102 };
   const inCart = (x: number, y: number) => x > CART.x - 2 && x < CART.x + CART.w + 2 && y > CART.y - 2 && y < CART.y + CART.h + 2;
-  const winC = pt(WIN.x, WIN.y);
-  const winR = WIN.r;
-  const winBottom = WIN.bottom;
-  const winShape: Pt[] = [...arcPts(winC.x, winC.y, winR, winR, 180, 360, 30), pt(winC.x + winR, winBottom), pt(winC.x - winR, winBottom)];
-  const inWin = inPoly(winShape);
-  const winOuter: Pt[] = [...arcPts(winC.x, winC.y, winR + 4, winR + 4, 180, 360, 30), pt(winC.x + winR + 4, winBottom + 2), pt(winC.x - winR - 4, winBottom + 2)];
-  const inWinOuter = inPoly(winOuter);
-
   // ── The wall: printed paper with moths on it, upright lines darkening away from the candle.
   const light = (x: number, y: number) => 0.28 + 0.72 * smooth(22, 170, Math.hypot((x - flame.x) * 0.9, (y - flame.y) * 1.1));
   const wallTone = (x: number, y: number) => {
@@ -171,39 +208,9 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   toy('data-act="settings" class="study-key"', cuts.houseKey());
 
   // ── The window: an arch onto the town at night, the moon up. A press sends a star past it.
-  let win = `<path d="${poly(winOuter, true)}" fill="${MARK}"/>`;
-  const skyTone = (x: number, y: number) => {
-    if (!inWin(x, y)) return 0;
-    if (Math.hypot(x - 392, y - 85) < 8.5) return 0;
-    return 0.95 - 0.25 * smooth(winC.y - winR, winBottom, y);
-  };
-  win += `<path d="${poly(winShape, true)}" fill="#34475d"/><circle cx="392" cy="85" r="8.5" fill="${LEAF}"/>`;
-  win += toneRows(rowsBetween(winC.y - winR, winBottom, 1.75, 2.45, sub(r)), winC.x - winR, winC.x + winR, skyTone, { r: sub(r), step: 0.6, max: .9 });
-  win += solid(pen(arcPts(392, 85, 6.6, 6.6, 0, 360, 30), 0.5, { profile: EVEN, min: 0.8, r }), PRINT);
-  win += lines(curve(arcPts(394, 83, 2, 1.4, 0, 360, 10)), 0.3, PRINT);
-  for (const [sx, sy, ss] of [[392, 48, 1.8], [438, 66, 1.4], [400, 62, 1.2], [426, 46, 1.6], [420, 84, 1.1], [404, 40, 1.3]] as const) win += star(sx, sy, ss, sub(r), 4, MARK);
-  win += cuts.nightTown();
-  const ib = winBottom;
-  const roofs: Pt[] = [pt(376, ib - 12), pt(384, ib - 20), pt(392, ib - 12), pt(396, ib - 12), pt(396, ib - 26), pt(400, ib - 26), pt(400, ib - 16), pt(410, ib - 16), pt(418, ib - 24), pt(426, ib - 16), pt(434, ib - 16), pt(434, ib - 22), pt(437, ib - 22), pt(437, ib - 14), pt(445, ib - 14), pt(445, ib), pt(375, ib)];
+  const { win, front } = studyWindow(r);
   // The falling star crosses the sky behind the roofs and the glazing.
   const sky = `<g class="sky-fx" clip-path="url(#§sky)"></g>`;
-  let front = `<path d="${poly(roofs, true)}" fill="${PRINT}"/>`;
-  front += `<rect x="415.5" y="${ib - 12}" width="3.2" height="4" fill="${PIGMENT.gilt}"/>`;
-  front += smoke(435.5, ib - 23, 14, sub(r), 0.7).replace(/fill="[^"]+"/, `fill="${MARK}"`);
-  front += cuts.roofCuts();
-  let bars = `M${winC.x} ${winC.y - winR}V${ib}M${winC.x - winR} ${winC.y + 8}H${winC.x + winR}`;
-  for (const a of [210, 240, 300, 330]) {
-    const rad = (a * Math.PI) / 180;
-    bars += `M${winC.x} ${winC.y}L${n2(winC.x + Math.cos(rad) * winR)} ${n2(winC.y + Math.sin(rad) * winR)}`;
-  }
-  front += lines(bars, 1.4, PRINT);
-  front += lines(curve(arcPts(winC.x, winC.y, 8, 8, 180, 360, 10)), 1.2, PRINT);
-  front += solid(pen([...winShape, winShape[0]], 1.4, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
-  front += lines(poly([...winOuter, winOuter[0]]), 0.5, PRINT);
-  front += solid(pen([pt(winC.x - winR - 8, ib + 3), pt(winC.x + winR + 8, ib + 3)], 3, { profile: EVEN, straight: true, r }), PRINT);
-  front += solid(pen([pt(386, ib - 1), pt(406, ib - 9)], 2.6, { profile: (t) => 0.65 + t * 0.35, straight: true, r }), PRINT);
-  front += lines(`M397 ${ib - 5}l-4 ${6}M397 ${ib - 5}l1 ${6}M397 ${ib - 5}l5 ${5.6}`, 0.45, PRINT);
-  front += lines(`M406.5 ${ib - 9.2}l3.2 -1.3`, 1.4, PRINT);
   toy('class="study-window" data-toy="window"', win, sky + scaled(front));
 
   curio('portrait', cuts.cameo(), 358, 35);

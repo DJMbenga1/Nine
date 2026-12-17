@@ -17,61 +17,54 @@ function wheel(k: RelicKit, x: number, y: number, r: number, teeth: number) {
     + repeat(5,i => k.line(`M${x} ${y}L${pt(x,y,r*.63,i/5)}`,1.3,I.gilt)) + rivet(k,x,y,r*.28);
 }
 
-// A portrait tooled into old leather. The hat doesn't quite fit on the cover.
-// His monocle serves as the clasp. Each new entry draws another silk out of the binding.
+// The study's eye, chased into the lock. Each new entry draws out a length of silk.
 const ledger: RelicDraw = k => {
-  const leather = 'M7 13Q7 9 11 9L45 5L51 46L12 52Q8 52 8 48Z';
-  const spine = 'M7 13Q7 9 11 9L15 8.5L18 51L12 52Q8 52 8 48Z';
-  const ribbon = [I.oxblood,I.gilt,I.lapis,I.verdigris,I.bone,I.oxblood,I.lapis,I.gilt,I.verdigris];
-  const ear = 'M25 30L15 26Q16 36 24 36M40 28L52 21Q52 33 42 34';
-  const face = 'M22 25Q19 31 24 37Q34 46 43 34Q46 28 41 21Z';
-  const hat = 'M20 23L19 17Q18 14 22 14L21 10L25 9L25 5L37 3L38 10L41 11L43 20Z';
-  const brim = 'M15 23Q12 26 17 27L46 22Q50 21 48 18Q47 17 42 19L20 22Z';
-  const plume = 'M38 18C40 12 48 4 59 3L55 8L51 9L55 10Q52 13 47 13L49 14Z';
-  const medallion = 'M19 13L42 10L47 42L21 46Z';
-  return k.pin(10,12) + k.part('M7 14L46 8L52 51L13 57Q8 57 8 52Z',I.umber)
-    + k.part('M12 45L50 41L51 49L14 55Q10 55 12 45Z',I.bone,.85)
+  const leather = 'M6 13Q6 10 10 9L45 4L51 46L14 52Q9 53 9 49Z';
+  const spine = 'M6 13Q6 10 10 9L14 8.4L18 51.4L14 52Q9 53 9 49Z';
+  const boards = k.part('M6 14L45 9L52 51L15 57Q10 58 9 53Z',I.umber)
+    + k.part('M12 45L50 41L51 49L14 55Q10 55 12 45Z',I.vellum,.85)
     + k.fine(k.line('M14 52L49 46M15 53.5L39 49.6M28 52L50 48',.38,I.umber))
-    + ribbon.map((color,i) => {
-      const x = 14+i*3.8, y = 50-i*.58, h = 8+(i%3)*1.25;
-      return `<g data-silk="${i}">` + k.part(`M${x} ${y}l.5 ${h} 1.5 -2 1.7 1.8 -.7 -${h}Z`, color,.62)
-        + k.glint(`M${x+.8} ${y+2}l.3 ${h-5}`,.45) + '</g>';
-    }).join('')
-    + k.part(leather,I.verdigris) + k.shade(leather,-54,1.25,.72)
-    + k.inlay(spine,I.umber,.9) + k.fine(k.line('M10 11L13 50M13 10L16 50',.44,I.gilt))
-    + repeat(4,i=>k.inlay(`M${7+i*.3} ${14+i*11}l8 -1 .3 2.8 -8 1Z`,I.gilt,.64))
-    + k.line('M17 12L43 8L49 44L20 49Z',.68,I.gilt)
-    + k.inlay(medallion,I.vellum,.72)
-    + k.fine(repeat(42,i=>k.line('M'+pt(33,29,11,i/42)+'L'+pt(33,29,13,i/42),.35,I.umber)))
-    + k.inlay('M41 47L51 46L50 36L47 38L46 42L41 43Z',I.brass)
-    + rivet(k,48,44)
-    + k.part(ear,I.vellum,.98) + k.fine(k.line('M18 29l5 4M19 32l3 2M49 25l-6 5M49 28l-5 4',.58))
-    + k.inlay(face,I.bone,1.05) + k.shade('M34 39Q47 35 42 24L38 24Z',57,.95,.65)
-    + k.tone('M24 34Q31 38 41 32Q34 43 24 34',I.lacquer,1)
-    + k.inlay('M27 35l2 .6v2l-2-1Z',I.gilt,.35)
-    + k.inlay(oval(26.7,30.5,3.75),I.bone,.6) + k.tone(oval(27,31,2.45),I.lacquer,1)
-    + k.glint('M26.3 30.2h.3',1.12)
-    + k.inlay('M32 29Q30 34 32 36Q35 38 36 35L33 29Z',I.vellum,.64)
-    + k.inlay('M37 26L49 24L50 30L38 31Z',I.umber,.88)
-    + k.odd(k.inlay(oval(38,28.5,5.25),I.gilt,1.08)
-      + k.inlay(oval(38,28.5,3.9),I.bone,.54) + k.tone(oval(37.5,29,2.25),I.lacquer,1)
-      + k.glint('M36.7 28.2h.35',1.14) + k.glint('M38.3 25.5l2 1.3',.76))
-    + k.part(hat,I.lacquer,1.06) + k.line('M22 17L22 15L25 15L24 11L27 11L27 6L34 5M39 13l.4 2',.58,I.bone)
-    + k.inlay('M30 8l6 -1 1 5 -6 1Z',I.lapis,.6)
-    + k.fine(k.line('M31 8l1-.2m1-.2l1-.2m2 .6l.2 1m.2 1l.2 1m-1 1l-1 .2m-1 .2l-1 .2m-1-1l-.2-1m-.2-1l-.2-1',.38,I.bone))
-    + k.inlay('M20 20L42 16L43 19L20 23Z',I.gilt,.7)
-    + k.part(brim,I.lacquer,.9) + k.line('M16 24L46 19.5',.52,I.bone)
-    + k.line('M23 19l15-3',.6,I.gilt)
-    + [28,33].map((x,i) => k.inlay(oval(x,17-i,2.28),I.lacquer,.58)
-      + k.line(oval(x,17-i,1.93),.53,I.gilt) + k.glint(`M${x-1} ${18-i}l2 -2`,.38)).join('')
-    + k.moves(k.part(plume,I.oxblood,.92)
-      + k.fine(k.line('M43 14l2-5m0 4l3-6m1 4l4-5M44 15l4-1M47 12l5-1',.53))
-      + k.line('M38 18Q48 9 57 5',.53,I.gilt),38,18)
-    + k.line('M42 31Q55 33 55 42Q55 52 42 50',1.6)
-    + k.line('M42 31Q55 33 55 42Q55 52 42 50',.7,I.gilt)
-    + k.part(oval(55,42,2.55),I.gilt,.88) + k.inlay(oval(55,42,1.12),I.umber,.52)
-    + k.part('M56 44l2 -1 4 9 -4 2 -1 -2 2 -1 -.7 -1.4 -2 .8 -.6 -1.6 1.8 -.8Z',I.gilt,.76)
-    + k.fine(k.line('M24 43q3-2 7-1t10-2M29 43l10-1',.58));
+    + repeat(9,i => {
+      const x = 14+i*3.8, y = 50-i*.58, h = 7.7+(4-Math.abs(i-4))*.84;
+      return `<g data-silk="${i}">` + k.part(`M${x} ${y}l.5 ${h} 1.3 -1.5 1.35 1.2 -.6 -${h}Z`, I.oxblood,.52)
+        + k.glint(`M${x+.7} ${y+2}l.3 ${h-4}`,.33) + '</g>';
+    })
+    + k.part(leather,I.verdigris) + k.shade(leather,-54,1.14,.62)
+    + k.inlay(spine,I.umber,.93) + k.line('M8 11L11.4 50M12.5 10L16.5 50',.42,I.gilt)
+    + repeat(4,i => k.inlay(`M${6+i} ${14+i*10.3}q2.8 -2 8 -1.4l.3 2.6q-5 0 -8 1.4Z`,I.brass,.62)
+      + k.glint(`M${7+i} ${14.3+i*10.3}l4 -.96`,.51))
+    + k.line('M16 10L43 6L48.5 44L20 48.8ZM18 11.5L41.7 8L46.5 42.6L21.5 46.7Z',.49,I.gilt)
+    + k.inlay('M35 5.5L45 4L46.5 14L44 13L42 9L37 8Z M41 47.6L51 46L49.6 36L47.4 38L46.7 42L42 44Z',I.brass,.77)
+    + rivet(k,43,6.6) + rivet(k,48,44)
+    + k.inlay('M36 25L49 22L50 30L37 31Z',I.umber)
+    + k.line('M43 25L48 24M44 29L49 28',.55,I.gilt);
+
+  // A nine-stud bezel surrounds a sunburst. Only the brass ring turns in its seat.
+  const lock = '<g transform="rotate(-8 32 27)">'
+    + k.fine([1,-1].map(s => `<g transform="translate(32 27) scale(${s} ${s})">`
+      + k.line('M-9 -15Q-9 -11 -4 -13T0 -16Q3 -11 5 -14M-8 -14Q-5 -16 -4 -13M-8 -12q2 -1 1 -2',.5,I.gilt)
+      + k.tone('M0 -14L-1.3 -16.5L0 -18.5L1.3 -16.5Z',I.gilt,1) + '</g>').join(''))
+    + '</g>'
+    + k.inlay(oval(32,27,12.8),I.brass,1.08) + k.inlay(oval(32,27,11.8),I.lacquer,.5)
+    + k.moves(repeat(9,i => {
+      const angle = i*2*Math.PI/9 - Math.PI/2;
+      return rivet(k,32+10.8*Math.cos(angle),27+10.8*Math.sin(angle),.97);
+    }) + k.fine(repeat(36,i => k.line('M'+pt(32,27,10.1,i/36)+'L'+pt(32,27,11.35,i/36),.32,I.gilt))),32,27)
+    + k.line(oval(32,27,9.4),.45,I.gilt)
+    + '<g transform="rotate(-8 32 27)">'
+    + repeat(32,i => k.tone('M'+pt(32,27,3,(i-.65)/32)+'L'+pt(32,27,i%2 ? 7.3 : 9,i/32)+'L'+pt(32,27,3,(i+.65)/32)+'Z',I.gilt,1))
+    + k.odd(k.inlay('M23.5 27Q32 17.7 40.5 27Q32 36.3 23.5 27Z',I.bone,.8)
+      + k.inlay(oval(32,27,3.88),I.brass,.55) + k.tone(oval(32,27,2.52),I.lacquer,1)
+      + k.glint('M31.25 25.9h.29',1.35))
+    + '</g>';
+
+  const chain = 'M47 26C56 22 61 28 56 36';
+  const key = k.line(chain,1.7) + k.line(chain,.75,I.gilt)
+    + k.part(oval(55,38,3.55),I.brass,.85) + k.inlay(oval(55,38,2.1),I.umber,.56)
+    + k.glint('M53 36Q54 35 55 35',.6)
+    + k.part('M54.6 41L56.6 40.8L59 53L53 54.2L52.6 52L54.6 51.6L54.4 50.4L52.4 50.8L52 49L56 48.2Z',I.gilt,.85)
+    + k.inlay('M54 42L57.5 41.4L57.8 42.8L54.3 43.5Z',I.brass,.52);
+  return k.pin(10,11) + boards + key + rivet(k,47,26,1.42) + lock;
 };
 
 const notch: RelicDraw = k => {

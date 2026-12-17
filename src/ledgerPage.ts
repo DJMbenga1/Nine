@@ -4,10 +4,11 @@ import { roman } from './art/notebook';
 import { lines, solid } from './art/ink';
 import { book, candle } from './art/motifs';
 import { FONT, HAND, LEAF, MARK, PRINT, RUBRIC, plate, seeded, stoneFace, txt } from './art/engraved/kit';
-import { binding, cartouche, featherParts, moth, vine } from './art/engraved/plates/study-cuts';
-import { keeperAtAccounts } from './art/engraved/plates/workshop';
+import { binding, cartouche, featherParts, vine } from './art/engraved/plates/study-cuts';
+import { studyWindow } from './art/engraved/plates/study';
+import { workshopKey } from './art/engraved/plates/settings';
 
-const line = '“Nine. The moth doesn’t count.”';
+const line = '“My handwriting. I never touched the quill.”';
 const repeat = (n: number, fn: (i: number) => string) => Array.from({length: n}, (_, i) => fn(i)).join('');
 const cut = (d: string, w = .75, color = PRINT) => lines(d, w, color);
 const shape = (d: string, fill = MARK, w = 1.5) => solid(d, fill, ` stroke="${PRINT}" stroke-width="${w}" stroke-linejoin="round"`);
@@ -37,27 +38,19 @@ function room() {
       + book(x,64,9,h,r,{standing:true, bands:2, lean}) + binding(x,9,h,lean,i);
   }).join('');
   const taper = candle(68,146,63,10,r,{ drips:3 });
-  // The moonlit transom and the little drawers share the Study's upright and horizontal cuts.
-  const sky = shape('M161 178V97a99 86 0 0 1 198 0v81Z',PRINT,3)
-    + cut('M155 173V97a105 92 0 0 1 210 0v76',2)
-    + cut(repeat(40,i => {
-      const dx = Math.floor(97 * Math.sqrt(1 - Math.min(0, (i*3-84)/86)**2));
-      return `M${260-dx} ${14+i*3}h${dx*2}`;
-    }), .8, '#788895')
-    + cut(repeat(7,i => `M260 99L${260+98*Math.cos(i*Math.PI/6)} ${99-86*Math.sin(i*Math.PI/6)}`),4)
-    + cut(repeat(34, i => `M${205+r()*107} ${31+r()*65}h.2`),1.2,LEAF);
+  const { win, front } = studyWindow(r);
   return shape('M9 49H511V439H9Z', LEAF,2.7)
     + shape('M17 57H503V406H17Z',MARK,1)
     + cut(repeat(158,i => `M${20+i*3.05} 58v112`),.64)
     + cut(repeat(72,i => `M18 ${169+i*3.3}q42 ${r() * 4-2} 80 0H502`),.57)
     + `<g transform="translate(364 53) scale(1.48)">${shelves}</g>`
     + `<g transform="translate(126 115) scale(1.4) translate(-351 -105)">${vine()}</g>`
-    + sky
-    + shape('M184 113a76 76 0 1 1 152 0Z', LEAF,1.8)
-    + cut(repeat(55,i => `M${260 + 73*Math.cos(i*.057)} ${112-73*Math.sin(i*.057)}l${-27*Math.cos(i*.057)} ${27*Math.sin(i*.057)}`),.7)
+    + `<g transform="translate(260 8) scale(1.52) translate(-410 -28)">${win + front}</g>`
+    + `<g transform="translate(345 75) rotate(85) scale(1.72) translate(-9.6 0)">${workshopKey(0,'quatrefoil',r)}</g>`
+    + shape('M342 71a3 3 0 1 1 6 0a3 3 0 1 1 -6 0',PRINT)
+    + cut('M345 71v5',2)
     + shape('M62 82h12v65H62Z',LEAF,.7) + taper.ink + solid(taper.flame,'#bd762d')
-    + cut(repeat(16,i=>`M68 74m${Math.cos(i*.393)*11} ${Math.sin(i*.393)*11}l${Math.cos(i*.393)*(7+i%3*3)} ${Math.sin(i*.393)*(7+i%3*3)}`),.88)
-    + `<g transform="translate(246 91) scale(1.31) translate(-92 -222)">${keeperAtAccounts()}</g>`;
+    + cut(repeat(16,i=>`M68 74m${Math.cos(i*.393)*11} ${Math.sin(i*.393)*11}l${Math.cos(i*.393)*(7+i%3*3)} ${Math.sin(i*.393)*(7+i%3*3)}`),.88);
 }
 
 function receipt() {
@@ -89,6 +82,7 @@ function scene() {
   return background ??= room() + left + `<g transform="translate(520 0) scale(-1 1)">${left}</g>`
     + shape('M255 382L254 413L261 407L268 413L265 382Z',RUBRIC,.8)
     + cut('M260 145V383',2)
+    + cut('M62 350Q144 343 227 348M63 353Q144 346 227 351',.84, RUBRIC)
     + receipt();
 }
 
@@ -116,11 +110,6 @@ export function openLedger(layer: Element, page: LedgerEntry[], first: boolean, 
   book.setAttribute('role', 'status');
   book.setAttribute('aria-label', `The Shopkeeper’s Ledger · ${number(sum)} ×9 · +${number(sum*9n)}${first ? ' ' + line : ''}`);
   book.innerHTML = plate(520, 448, scene() + entries(page) + `
-    <g class="ledger-moth">
-      ${txt(67,358,'X.',{...center, italic:true, size:15})}
-      <g transform="translate(141 347) rotate(-8) scale(2) translate(-430 -157)">${moth()}</g>
-      ${cut('M54 358l25 -13M56 359l24 -11',1.65,RUBRIC)}
-    </g>
     <g class="ledger-sum">
       ${hand(345,293,sum,37)}
       <path class="ledger-rule" d="M294 303Q344 300 397 302" stroke="${HAND}" stroke-width="2.2" fill="none"/>
@@ -130,7 +119,7 @@ export function openLedger(layer: Element, page: LedgerEntry[], first: boolean, 
     <g class="ledger-pen"><g transform="rotate(-19) scale(-2.2 2.2) translate(-166 -186)">${plume}</g></g>
     <g class="ledger-leaf">${left}</g>
     ${txt(27,428,'Pl. CC.',{anchor:'start', italic:true, size:14})}
-    ${first ? txt(295,432,line,{...center, font:FONT.hand, size:22, fill:HAND, className:'ledger-quip'}) : txt(490,428,'Carried forward.',{anchor:'end', font:FONT.hand, size:18, fill:HAND})}
+    ${first ? txt(295,432,line,{...center, font:FONT.hand, size:22, fill:HAND, className:'ledger-note'}) : txt(490,428,'Carried forward.',{anchor:'end', font:FONT.hand, size:18, fill:HAND})}
   `);
   layer.append(book);
   const rows = book.querySelectorAll('.entry-ink');

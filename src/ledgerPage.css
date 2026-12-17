@@ -10,12 +10,10 @@
   z-index: 20;
 }
 .ninth-entry > svg { width: 100%; display: block; overflow: visible; }
-.ninth-entry :is(.entry-ink,.ledger-sum,.ledger-stamp,.ledger-leaf,.ledger-moth,.ledger-quip) { visibility: hidden; }
-.ninth-entry .written, .ninth-entry.totalled :is(.ledger-sum,.ledger-moth),
-.ninth-entry.signed :is(.ledger-stamp,.ledger-quip) { visibility: visible; }
+.ninth-entry :is(.entry-ink,.ledger-sum,.ledger-stamp,.ledger-leaf,.ledger-note) { visibility: hidden; }
+.ninth-entry .written, .ninth-entry.totalled .ledger-sum,
+.ninth-entry.signed :is(.ledger-stamp,.ledger-note) { visibility: visible; }
 .ninth-entry .ledger-pen { transform: translate(480px,377px); }
-.ninth-entry.totalled:not(.still) .ledger-moth { animation: ledger-alight .4s ease-out; }
-.ninth-entry.totalled:not(.still) .ledger-gaze { transform: translate(-3px,2px); }
 .ninth-entry:not(.still) { animation: ledger-open .24s ease-out both; }
 .ninth-entry:not(.still) .written { animation: ledger-write .14s ease-out; }
 .ninth-entry:not(.still).totalled .ledger-pen { visibility: visible; animation: ledger-dip .5s both; }
@@ -37,4 +35,3 @@
 @keyframes ledger-imprint { 0% { opacity: 0; transform: scale(2); } 62% { transform: scale(.9); } }
 @keyframes ledger-flip { from { transform: perspective(540px) rotateY(180deg); } to { transform: perspective(540px) rotateY(0); } }
 @keyframes ledger-close { 0%,62% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes ledger-alight { from { transform: translate(30px,-40px); opacity: 0; } }

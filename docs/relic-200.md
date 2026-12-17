@@ -8,22 +8,22 @@ Relic #200 · Legendary · $15
 
 Entries carry across Measures within the same Attempt. Each stone contributes its first qualifying score once per page. After the payout, a fresh page begins. For example, nine entries totaling 240 points pay a bonus of 2,160.
 
-The Ledger rewards bringing more of the collection into play. Timing matters because a stone’s first score determines what the Shopkeeper writes down.
+The Ledger rewards bringing more of the collection into play. Timing matters because a stone’s first score determines what appears on the page.
 
 ## Illustration and collection
 
-An ancient green leather ledger with nine silk bookmarks. The binding bears the Shopkeeper’s crooked hat, monocle and scarlet feather. The illustration changes as entries accumulate. The relic collection bears a permanent **No. CC** engraving beneath the illustration.
+The watchful eye from the Study is set into a brass lock on a green leather binding. Nine studs turn around the eye when the relic acts. With each new entry a crimson silk bookmark slips a little further out of the book. The relic collection bears a permanent **No. CC** engraving beneath the illustration.
 
-<img src="screens/art/ledger-cover.png" width="240" alt="The Ledger in the Workshop, with a monocle clasp and a key on its chain"> <img src="screens/art/ledger-page.png" width="405" alt="The Shopkeeper peers at the moth by the crossed-out tenth entry as a total of 240 pays 2,160 points">
+<img src="screens/art/ledger-cover.png" width="240" alt="The brass eye on the Ledger’s cover, with nine crimson ribbons and a small key"> <img src="screens/art/ledger-page.png" width="405" alt="The open Ledger under the moonlit window, with nine entries totaling 240 and a bonus of 2,160 points">
 
 ## The ninth entry
 
-The Ledger opens across the board. Nine handwritten entries appear in sequence, each accompanied by its stone’s own musical note. The Shopkeeper peers over the binding. He dips his pen, underlines the total and stamps a crimson **×9** on the page. The moth from the study lands beside a crossed-out tenth entry. The score surges and the page turns.
+The Ledger opens beneath the Study window. Each stone sounds its own note as its score appears in the Shopkeeper’s handwriting. The quill stays in the inkwell until the last entry, then rises to underline the total. A crimson **×9** seal lands beside the sum. The score surges and the page turns.
 
-Only on the first activation, the Shopkeeper says
+On the first activation, the Shopkeeper recognizes the handwriting.
 
-> “Nine. The moth doesn’t count.”
+> “My handwriting. I never touched the quill.”
 
 ## Lore
 
-*The Shopkeeper counts the stones twice, once with each eye. A moth has been trying to get itself entered as the tenth since the book was bound.*
+*Every few centuries the Shopkeeper changes the way he writes a nine. By morning the Ledger has learned it.*
