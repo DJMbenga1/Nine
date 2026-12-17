@@ -982,14 +982,13 @@ const view = createView(app, {
     speak(voice.about(thing), 2800);
   },
   wareArrival(rank, index, voice, id) {
-    if (rank === 'legendary') music.reveal();
+    if (voice && rank === 'legendary') music.reveal();
     sound.wareArrival(rank, index, voice, id);
   },
   inspectWare: (voice, id) => sound.inspectWare(voice, id),
   cue(kind) {
-    if (kind === 'rare-ware') sound.acquire('rare');
-    else if (kind === 'legendary-ware') sound.acquire('legendary');
-    else sound.page();
+    if (kind === 'page') sound.page();
+    else sound.passage(kind === 'enter-workshop');
   },
   beyond() {
     if (session.game?.phase !== 'victory') return;

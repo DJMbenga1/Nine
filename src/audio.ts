@@ -298,7 +298,15 @@ function foley(ctx: AudioContext, sample: Sample, delay: number, gain: number, r
   source.playbackRate.value = rate;
   const amp = ctx.createGain();
   amp.gain.value = gain * .82 * crowd();
-  source.connect(amp);
+  if (sample === 'timber') {
+    // The socket damps the sharp edge of the recorded strike.
+    const wood = ctx.createBiquadFilter();
+    wood.type = 'lowpass';
+    wood.frequency.value = 1550;
+    wood.Q.value = .5;
+    source.connect(wood);
+    wood.connect(amp);
+  } else source.connect(amp);
   position(ctx, amp, pan, out(ctx));
   hold(source);
   source.start(ctx.currentTime + delay, take.offset, take.length);
@@ -685,7 +693,9 @@ export interface Sounds {
   coins(count: number): void;
   /** A relic or stone bought in the Workshop, by its rarity. */
   acquire(rarity: Rarity): void;
-  /** One short note per ware when restocking the Engraved stand. */
+  /** The opening and closing guitar gestures at the Workshop. */
+  passage(entering: boolean): void;
+  /** One note per ware. Inspections and Engraved restocks also have a material sound. */
   wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
   inspectWare(voice: WareVoice, id?: MotionId): void;
   /** A Workshop service done to a stone or a study learned. */
@@ -812,7 +822,7 @@ function touchWare(ctx: AudioContext, voice: WareVoice, at: number, gain: number
 export function createSounds(muted: () => boolean): Sounds {
   /** Whether a sound has already failed: said once in the console, not on every press. */
   let faulted = false;
-  // Alternate the direction of the little D-major figure between restocks.
+  // Vary the little D-major figure between displays of the wares.
   const figures = [[0, 4, 2, 7, 4, 9], [4, 2, 0, 4, 7, 2], [-3, 0, 4, 2, 7, 4]];
   let figure = -1;
   const play = (fn: (ctx: AudioContext) => void) => {
@@ -829,12 +839,18 @@ export function createSounds(muted: () => boolean): Sounds {
   };
 
   let lastCatch = -Infinity;
-  /** Wood carries the weight. A little recorded grain and a soft rebound sit underneath. */
+  // Fingers release the pressure on the felt. Reserve the wooden impact for landing.
+  function lift(ctx: AudioContext, fromBoard = false) {
+    strike(ctx, 'felt', 0, (fromBoard ? .95 : 1.1) * vary(.04), fromBoard ? .023 : .019);
+  }
+  function lower(ctx: AudioContext) {
+    strike(ctx, 'felt', 0, .92 * vary(.04), .04);
+  }
+  /** Each take already has the edge of the stone and the weight of the board in it. */
   function seat(ctx: AudioContext, at: number, size: number, weight: number, pan = 0) {
-    foley(ctx, 'timber', at, .14 * weight, size, pan);
-    strike(ctx, 'walnut', at + .002, size * .89, .235 * weight, pan);
-    strike(ctx, 'slate', at, vary(.046), .074 * weight, pan);
-    strike(ctx, 'felt', at + .032 + Math.random() * .014, size * 1.14, .05 * weight, pan);
+    if (!foley(ctx, 'timber', at, .162 * weight, .85 * size, pan)) {
+      strike(ctx, 'walnut', at, .82 * size, .106 * weight, pan);
+    }
   }
   /**
    * The stone's own voice over the knock of wood: each nature sounds like what it is made of. Rarer
@@ -844,78 +860,70 @@ export function createSounds(muted: () => boolean): Sounds {
     const heavy = feel.rarity === 'legendary' ? 1.35 : feel.rarity === 'rare' ? 1.18 : 1;
     switch (feel.nature) {
       case 'gold':
-        foley(ctx, 'metal', at + .006, .073 * heavy, 1.19, feel.pan);
+        foley(ctx, 'metal', at + .006, .031 * heavy, 1.19, feel.pan);
         break;
       case 'ruby':
-        foley(ctx, 'glass', at + .003, .053 * heavy, 1.14, feel.pan);
+        foley(ctx, 'glass', at + .003, .024 * heavy, 1.14, feel.pan);
         break;
       case 'ember':
-        noise(ctx, at + 0.02, 0.012, 0.05, 'highpass', 4200);
-        noise(ctx, at + 0.06, 0.009, 0.035, 'highpass', 5200);
+        noise(ctx, at + 0.02, 0.012, 0.02, 'highpass', 4200);
+        noise(ctx, at + 0.06, 0.009, 0.014, 'highpass', 5200);
         break;
       case 'mirror':
-        foley(ctx, 'glass', at + .006, .063 * heavy, .83, feel.pan);
-        harmonic(ctx, midi(81), at + .042, .021, .57);
+        foley(ctx, 'glass', at + .006, .026 * heavy, .83, feel.pan);
+        harmonic(ctx, midi(81), at + .042, .009, .57);
         break;
       case 'crown':
-        strike(ctx, 'felt', at, .61, .145 * heavy, feel.pan);
-        foley(ctx, 'keys', at + .02, .059, .72, feel.pan);
+        strike(ctx, 'felt', at, .61, .046 * heavy, feel.pan);
+        foley(ctx, 'keys', at + .02, .02, .72, feel.pan);
         break;
       case 'void':
-        thunk(ctx, at + 0.01, 82, 0.08);
+        thunk(ctx, at + 0.01, 82, 0.027);
         break;
       case 'eternal':
-        tine(ctx, pitch(0, -1), at + 0.02, { gain: 0.02 * heavy, decay: 1.4 });
+        tine(ctx, pitch(0, -1), at + 0.02, { gain: 0.009 * heavy, decay: 1.4 });
         break;
       case 'trickster':
-        noise(ctx, at + 0.05, 0.012, 0.09, 'bandpass', 1900, 1700, 3);
+        noise(ctx, at + 0.05, 0.012, 0.033, 'bandpass', 1900, 1700, 3);
         break;
       case 'phantom':
-        noise(ctx, at, 0.22, 0.025, 'bandpass', 2600, 4200, 0.8);
-        harmonic(ctx, midi(D3 + 31), at + 0.04, 0.012, 1.2);
+        noise(ctx, at, 0.22, 0.012, 'bandpass', 2600, 4200, 0.8);
+        harmonic(ctx, midi(D3 + 31), at + 0.04, 0.006, 1.2);
         break;
       default:
-        if (heavy > 1) thunk(ctx, at + 0.004, 130, 0.04 * heavy);
+        if (heavy > 1) thunk(ctx, at + 0.004, 130, 0.016 * heavy);
     }
     // A stone set on an engraved point meets brass as well as wood.
-    if (feel.engraved) strike(ctx, 'brass', at + .008, .75, .055, feel.pan);
+    if (feel.engraved) strike(ctx, 'brass', at + .008, .75, .019, feel.pan);
   };
   return {
     place(tier = 0, feel: Feel = {}) {
       play((ctx) => {
         const weight = feel.nature === 'void' ? .77 : feel.rarity === 'legendary' ? 1.19 : feel.rarity === 'rare' ? 1.11 : 1;
         const size = (.84 + (feel.ring ?? 1) * .12) * vary(.057) / Math.sqrt(weight);
-        seat(ctx, 0, size, weight, feel.pan);
+        seat(ctx, 0, size, weight * (tier >= 3 ? 1.06 : 1), feel.pan);
         natureVoice(ctx, 0, feel);
-        if (tier >= 3) strike(ctx, 'felt', .008, .65, .091, feel.pan);
       });
     },
     move(tier = 0, feel: Feel = {}) {
       play((ctx) => {
         const span = Math.min(4, Math.max(1, feel.distance ?? 1));
         const slide = 0.12 + span * 0.06;
-        // A groove has grain. The taps approach the landing point and quicken with distance.
         const pan = feel.pan ?? 0;
-        const taps = 1 + Math.round(span);
-        for (let i = 0; i < taps; i++) {
-          const t = i / taps;
-          strike(ctx, 'felt', t * slide, 1.45 + t * .4, .028 * vary(.25), pan * t);
-        }
-        if (!foley(ctx, 'brush', 0, .063, .36 / slide, pan * .45)) noise(ctx, 0, slide, .045, 'bandpass', 900, 580, 1);
-        if (feel.swap) strike(ctx, 'slate', slide - .055, .85, .09, -pan);
+        noise(ctx, 0, slide, .019, 'bandpass', 830, 530, .8);
+        if (feel.swap) strike(ctx, 'felt', slide - .055, .85, .039, -pan);
         seat(ctx, slide - .01, (.84 + (feel.ring ?? 1) * .12) * vary(.033), .73 + tier * .023, pan);
         if (feel.ghost) {
           // The Phantom leaves its ghost behind: breath, and a harmonic where it stood.
-          noise(ctx, 0, 0.3, 0.022, 'bandpass', 3000, 1800, 0.7);
-          harmonic(ctx, midi(D3 + 26), 0.02, 0.016, 1.6);
+          noise(ctx, 0, 0.3, 0.011, 'bandpass', 3000, 1800, 0.7);
+          harmonic(ctx, midi(D3 + 26), 0.02, 0.008, 1.6);
         } else natureVoice(ctx, slide - 0.02, feel);
       });
     },
     draw(rarity = 'common') {
       play((ctx) => {
-        // A stone drawn from the bag: cloth, then a light knock in the drawer.
-        if (!foley(ctx, 'brush', 0, .067, 1.58 * vary(.08))) noise(ctx, 0, .09, .025, 'bandpass', 1300, 2100);
-        strike(ctx, 'felt', .084, 1.23 * vary(.07), .129);
+        // Just the cloth for a refill. A second knock would echo the placement.
+        noise(ctx, 0, .1, .019, 'bandpass', 850, 1200, .7);
         if (rarity === 'rare') tine(ctx, pitch(9, -1), 0.09, { gain: 0.016, decay: 0.7 });
         else if (rarity === 'legendary') {
           tine(ctx, pitch(11, -1), 0.09, { gain: 0.02, decay: 1 });
@@ -926,8 +934,8 @@ export function createSounds(muted: () => boolean): Sounds {
     prepare(lines) {
       play((ctx) => {
         // Two muted strings leave the phrase open. A fork answers from the other side.
-        pluckString(ctx, midi(D3 + 12), .015, { gain: .095, mute: true, bright: .34, pan: -.15 });
-        if (lines > 1) pluckString(ctx, midi(D3 + 19), .083, { gain: .1, mute: true, pan: .15 });
+        pluckString(ctx, midi(D3 + 12), .015, { gain: .059, mute: true, bright: .34, pan: -.15 });
+        if (lines > 1) pluckString(ctx, midi(D3 + 19), .083, { gain: .061, mute: true, pan: .15 });
       });
     },
     multiply(factor, index, level) {
@@ -1050,14 +1058,13 @@ export function createSounds(muted: () => boolean): Sounds {
             }
             break;
           case 'lift':
-            strike(ctx, 'slate', 0, 1.08 * vary(.06), .08);
-            foley(ctx, 'brush', 0, .036, 1.6);
+            lift(ctx);
             break;
           case 'set':
-            seat(ctx, 0, vary(.04), .42, 0);
+            seat(ctx, 0, vary(.04), .76);
             break;
           case 'return':
-            strike(ctx, 'felt', 0, vary(.04), .1);
+            lower(ctx);
             break;
           case 'refuse':
             thunk(ctx, 0, 150, .072);
@@ -1194,15 +1201,23 @@ export function createSounds(muted: () => boolean): Sounds {
     inspectWare(voice, id) {
       play(ctx => touchWare(ctx, voice, 0, .52, id));
     },
+    passage(entering) {
+      // A low D opens the room. The fifth falls back to D as the table returns.
+      play(ctx => {
+        if (!entering) pluckString(ctx, midi(D3 + 7), 0, { gain: .048, bright: .16, t60: .85 });
+        pluckString(ctx, midi(D3), entering ? 0 : .115, { gain: .095, bright: .22, t60: 1.65 });
+      });
+    },
     wareArrival(rank, index, voice, id) {
       play((ctx) => {
         if (voice) touchWare(ctx, voice, 0, .3, id);
         if (index === 0 || figure < 0) figure = (figure + 1) % figures.length;
         const line = figures[figure];
         const step = line[index % line.length];
-        const decay = { common: .58, uncommon: .94, rare: 1.25, legendary: 1.8 }[rank];
+        const decay = { common: .92, uncommon: 1.08, rare: 1.35, legendary: 1.8 }[rank];
         pluckString(ctx, pitch(step, -1), 0, {
-          gain: .053 * vary(.075), bright: .26, t60: decay, pan: Math.min(.24, index * .16 - .24),
+          instrument: 'guitar', gain: (voice ? .053 : .064) * vary(.06), bright: .22,
+          t60: decay, pan: Math.min(.24, index * .16 - .24),
         });
       });
     },
@@ -1444,15 +1459,10 @@ export function createSounds(muted: () => boolean): Sounds {
       });
     },
     lift(fromBoard = false) {
-      play(ctx => {
-        strike(ctx, fromBoard ? 'walnut' : 'felt', 0, 1.25 * vary(.04), .125);
-        strike(ctx, 'slate', .002, 1.09 * vary(.06), fromBoard ? .092 : .057);
-      });
+      play(ctx => lift(ctx, fromBoard));
     },
     lower() {
-      play(ctx => {
-        strike(ctx, 'felt', 0, vary(.04), .116);
-      });
+      play(lower);
     },
     refuse() {
       play((ctx) => {

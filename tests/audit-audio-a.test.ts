@@ -190,6 +190,29 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(pitch(0, -1)).toBeCloseTo(D5 / 2, 6);
   });
 
+  it('uses a single contact for each plain stone gesture without samples', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.lift();
+    sound.lift(true);
+    sound.lower();
+    sound.place();
+    sound.draw();
+    expect(context().sources).toHaveLength(5);
+  });
+
+  it('opens the Workshop with one note, plays one per new ware and closes on two', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.passage(true);
+    expect(context().sources).toHaveLength(1);
+    sound.wareArrival('common', 0);
+    sound.wareArrival('legendary', 1);
+    expect(context().sources).toHaveLength(3);
+    sound.passage(false);
+    expect(context().sources).toHaveLength(5);
+  });
+
   it('sounds both the material and the musical cue across Workshop restocks', async () => {
     const warn = vi.spyOn(console, 'warn');
     const { createSounds, context } = await fresh();
@@ -525,6 +548,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       sparkle: [],
       coins: [4],
       acquire: ['legendary'],
+      passage: [true],
       wareArrival: ['legendary', 3, 'lamp'],
       inspectWare: ['silver'],
       service: ['inscribe'],

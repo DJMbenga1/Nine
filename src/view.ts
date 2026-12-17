@@ -463,10 +463,9 @@ export interface Hooks {
   toy(kind: StudyToy, step?: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
-  wareArrival(rank: Rarity, index: number, voice: WareVoice, id: MotionId): void;
+  wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
   inspectWare(voice: WareVoice, id: MotionId): void;
-  /** A page turned or a rare item revealed on a deliberate restock. */
-  cue(kind: 'page' | 'rare-ware' | 'legendary-ware'): void;
+  cue(kind: 'page' | 'enter-workshop' | 'leave-workshop'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -2012,20 +2011,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }, true);
 
-  /** Let the music carry the change of room. Only a requested restock sounds the new wares. */
+  /** One soft note per item. Save the sound of handling it for a deliberate restock. */
   function revealStand(stand: HTMLElement, after: number, restocked: boolean) {
-    const audible = () => restocked && atDen && !model?.leaving && !model?.restocking;
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
-    if (ENGRAVED && !prefersStill()) {
+    const land = (card: HTMLElement, index: number, rank: Rarity, delay: number, voice?: WareVoice) => {
+      // Check at contact, since the player can leave or replace this stand mid-deal.
+      window.setTimeout(() => {
+        if (!card.isConnected || !atDen || model?.leaving || model?.restocking) return;
+        if (voice && restocked) hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
+        else hooks.wareArrival(rank, index);
+      }, delay);
+    };
+    const still = prefersStill();
+    if (ENGRAVED && !still) {
       dealWares(cards, after, (rank, index, voice, card) => {
-        // A rare ware can take almost a second to land. Check the room at
-        // contact so a quick exit can't leave a note queued over the table.
-        if (restocked) {
-          const contact = rank === 'legendary' ? 950 : rank === 'rare' ? 290 : 150;
-          window.setTimeout(() => {
-            if (audible() && card.isConnected) hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
-          }, contact);
-        }
+        land(card, index, rank, rank === 'legendary' ? 950 : rank === 'rare' ? 290 : 150, voice);
         glanceAt(card, rank === 'legendary' ? 1550 : 385);
         if (rank === 'legendary') react(root, card.dataset.motionId as MotionId);
       });
@@ -2033,19 +2033,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const rank = (card: HTMLElement) => (card.dataset.rarity === 'legendary' ? 2 : card.dataset.rarity === 'rare' ? 1 : 0);
     const rarest = cards.reduce<HTMLElement | null>((best, card) => (rank(card) > (best ? rank(best) : 0) ? card : best), null);
-    const still = prefersStill();
+    // Painted and reduced motion have no individual landing events. Roll the
+    // notes into a short chord instead of starting the whole stand at once.
+    cards.forEach((card, index) => land(card, index, (card.dataset.rarity ?? 'common') as Rarity, after + 180 + index * 120));
     if (!still) {
       stand.style.setProperty('--rb', `${after}ms`);
       stand.classList.add('revealing');
       window.setTimeout(() => stand.classList.remove('revealing'), after + 70 * cards.length + 600);
     }
-    if (!rarest) return;
+    if (!rarest || still) return;
     const index = Number(rarest.style.getPropertyValue('--i')) || 0;
     window.setTimeout(() => {
-      if (!rarest.isConnected) return;
-      if (audible()) hooks.cue(rank(rarest) === 2 ? 'legendary-ware' : 'rare-ware');
-      if (!still) restart(rarest, 'glint');
-    }, still ? 0 : after + 70 * index + 180);
+      if (rarest.isConnected) restart(rarest, 'glint');
+    }, after + 70 * index + 180);
   }
 
   function updateDen(next: Model, inDen: boolean) {
@@ -2132,6 +2132,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       lastWare = null;
       ambience(inDen);
+      // Looking back at the record already has a page turn.
+      if (inDen || next.phase === 'playing') hooks.cue(inDen ? 'enter-workshop' : 'leave-workshop');
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
       const still = prefersStill();

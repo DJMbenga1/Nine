@@ -49,9 +49,10 @@ async function check(browser, scene, sampleRate) {
         if (music().passes < 2) throw Error('The loop was not queued');
       });
     } else {
-      at(.12, () => sound.page());
-      at(.72, () => sound.place(1, { ring: 2, pan: -.3 }));
-      at(1.35, () => sound.move(2, { distance: 3, pan: .3 }));
+      at(.12, () => sound.lift());
+      at(.42, () => sound.place(1, { ring: 2 }));
+      at(.84, () => sound.page());
+      at(1.5, () => sound.move(2, { distance: 3, pan: .3 }));
       for (let i = 1; i <= 30; i++) {
         at(2 + i * .157, () => {
           sound.mill({ double: false, count: 1, tier: 4, surge: .85, color: 'blue' });
@@ -75,13 +76,20 @@ async function check(browser, scene, sampleRate) {
     };
     const levels = scene === 'study'
       ? Array.from({ length: 52 }, (_, i) => rms(86 + i * .5, .5))
-      : [.12, .72, 1.35, 2.2, 4, 6, 7.2].map(t => rms(t, .4));
-    return { peak, floor: Math.min(...levels), maxVoices, durations: window.decoded };
+      : [.42, .84, 1.5, 2.2, 4, 6, 7.2].map(t => rms(t, .4));
+    // Compare isolated gestures over equal windows, before the next action.
+    const touch = scene === 'effects' ? { lift: rms(.12, .12), land: rms(.42, .12) } : undefined;
+    return { peak, touch, floor: Math.min(...levels), maxVoices, durations: window.decoded };
   }, scene);
   assert.deepEqual(errors, []);
   assert.ok(result.durations.some(n => Math.abs(n - 93) < .1), 'missing strings');
   assert.ok(result.durations.some(n => Math.abs(n - 24) < .1), 'missing contacts');
   assert.ok(result.maxVoices <= 48);
+  if (result.touch) {
+    const { lift, land } = result.touch;
+    assert.ok(lift > .0003 && lift < land * .45, 'pickup must be present but much softer than placement');
+    assert.ok(land < .016, 'the stone contact is too loud');
+  }
   assert.ok(result.peak < .95 && result.peak > .04, 'unexpected peak or clipping');
   assert.ok(result.floor > .0005, 'gap in the music or a missing gesture');
   console.log(scene, sampleRate, result);

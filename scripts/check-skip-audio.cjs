@@ -65,17 +65,20 @@ async function checkSkip(browser) {
 
 async function checkWorkshop(browser) {
   const page = await table(browser);
-  // The passage itself is music only. Count every source through the card
-  // animations, a pointer crossing the stand, and the new hand at the table.
+  // One guitar note at the door and one per ware. No footsteps or extra taps.
   await page.evaluate(() => { document.querySelector('#dbg-target').value = '0'; });
   await click(page, 'debug-target');
   await page.waitForFunction(() => window.__ninefold.game().phase === 'shop');
   await page.waitForSelector('.den:not([inert]) .ware');
+  const count = await page.locator('#den-wares .ware:not(.sold)').count();
+  assert.ok(count > 0);
+  await page.waitForFunction(count => window.starts >= count + 1, count, { timeout: 12000 });
   await page.waitForFunction(() => !document.querySelector('.den .ware.dealing'));
   await page.locator('.den .ware').first().hover();
   await page.waitForTimeout(900);
-  assert.equal(await page.evaluate(() => window.starts), 0, 'entering or hovering in the Workshop scheduled effects');
+  assert.equal(await page.evaluate(() => window.starts), count + 1, 'unexpected extra arrival or hover sounds');
 
+  await page.evaluate(() => { window.starts = 0; });
   await click(page, 'restock');
   assert.ok(await page.evaluate(() => window.starts > 0), 'restocking should still sound');
   await page.waitForFunction(() => window.__ninefold.game().shop.visit.restocks === 1);
@@ -86,8 +89,8 @@ async function checkWorkshop(browser) {
   });
   await page.waitForFunction(() => window.__ninefold.game().phase === 'playing');
   await page.waitForTimeout(1500);
-  assert.equal(await page.evaluate(() => window.starts), 0, 'returning to the table scheduled effects');
-  console.log('Quiet Workshop entry, hover and exit with audible restock');
+  assert.equal(await page.evaluate(() => window.starts), 2, 'only the two closing notes should sound on exit');
+  console.log('Workshop entry,', count, 'wares, silent hover, restock and two closing notes');
   assert.deepEqual(page.errors, []);
   await page.close();
 }
