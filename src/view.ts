@@ -103,12 +103,12 @@ import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, 
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
-import { baysOf, restockCost } from './game/workshop';
+import { baysOf, butcherShares, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceBonus, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
-import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, ShopServiceOffer, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
@@ -560,7 +560,7 @@ export interface View {
   /** The pouch flares gilt: The Phoenix returned the discard pile to it. */
   flareBag(): void;
   /** The trader's arm shoots out, takes the coins, and the ware drops to the device. */
-  snatch(kind: WareKind, offer: number): void;
+  snatch(kind: WareKind, offer: number, service?: ShopServiceOffer): void;
   /** The Shopkeeper says something. */
   say(line: string, hold?: number): void;
   /** The burin bites into a point on the engraving tray's miniature board. */
@@ -2419,7 +2419,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * A paper slip by the purse after each purchase: what was bought, what it cost, and where it went,
    * read off the ware itself so it always agrees with the counter.
    */
-  function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect) {
+  function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect, service?: ShopServiceOffer) {
     if (!ware) return;
     const name = ware.dataset.name ?? '';
     const price = ware.dataset.price ?? '';
@@ -2433,13 +2433,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     slip.style.left = `${(pr.left - box.left + pr.width / 2).toFixed(0)}px`;
     slip.style.top = `${(pr.top - box.top).toFixed(0)}px`;
     slip.innerHTML = `<b>${name}</b> <span class="sale-price">${price === 'free' ? 'free' : `−${price}`}</span>${where ? `<i>${where}</i>` : ''}`;
+    const split = butcherNote(service?.butcher?.map(entry => entry.amount));
+    if (split) {
+      slip.classList.add('butcher-slip');
+      slip.style.left = '50%';
+      slip.innerHTML += split;
+    }
     den.appendChild(slip);
-    window.setTimeout(() => slip.remove(), prefersStill() ? 2600 : 2900);
+    window.setTimeout(() => slip.remove(), split ? 5200 : prefersStill() ? 2600 : 2900);
   }
 
   /** Bumped by every purchase's reach, so an arm overtaken by the next does not take that one away as it ends. */
   let snatchSerial = 0;
-  function snatch(kind: WareKind, offer: number) {
+  function snatch(kind: WareKind, offer: number, service?: ShopServiceOffer) {
     const den = root.querySelector('.den') as HTMLElement | null;
     const svg = root.querySelector('#snatch') as SVGSVGElement | null;
     const art = root.querySelector('.trader-art') as SVGSVGElement | null;
@@ -2449,7 +2455,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const box = den.getBoundingClientRect();
     justSold = ware?.classList.contains('ware') ? `${kind}:${offer}` : null;
     if (ware) {
-      receipt(den, ware, purse, box);
+      receipt(den, ware, purse, box, service);
       // It falls from its place on the stand.
       const source = ware.querySelector('.object') as HTMLElement | null;
       if (source) drop(source, box, kind);
@@ -7053,15 +7059,25 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   </div>`;
 }
 
+function butcherNote(shares: number[] = []): string {
+  if (!shares.length) return '';
+  const total = shares.reduce((sum, n) => sum + n, 0);
+  const groups = new Map<number, number>();
+  for (const amount of shares) groups.set(amount, (groups.get(amount) ?? 0) + 1);
+  const split = [...groups].map(([amount, n]) => !amount ? `${n} unchanged`
+    : n === 1 ? `1 stone +${amount}` : `${n} stones +${amount} each`);
+  return `<span class="butcher-note"><strong>${RELIC_DEFS.butcher.name} · +${total} base point${total === 1 ? '' : 's'}</strong><br>${split.join(' · ')}</span>`;
+}
+
 /**
  * A stone laid out in the opened bag. It takes the keys' focus itself, so its tip shows to them as it does
  * under the pointer; inside a key of its own (the Curator's) the key takes the focus instead.
  */
-function stoneChip(stone: Stone, focus = true): string {
-  const keys = focus ? ` tabindex="0" role="img" aria-label="${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}"` : '';
+function stoneChip(stone: Stone, focus = true, gain = 0): string {
+  const keys = focus ? ` tabindex="0" role="img" aria-label="${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}${gain ? `, The Butcher +${gain}` : ''}"` : '';
   return `<div class="pick" ${stoneAttrs(stone)}${keys}>
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+    <span>${stoneLabel(stone)} · ${stone.baseValue}${gain ? ` <strong>(+${gain})</strong>` : ''}</span>
   </div>`;
 }
 
@@ -7082,15 +7098,17 @@ export function bagMarkup(model: Model): string {
         ['Out of play', model.ashes],
       ]
     : [['Your stones', model.stones]];
+  const butcher = model.phase === 'shop' ? model.shop?.services.find(item => item.id === 'cull')?.butcher : undefined;
+  const gains = new Map(butcher?.map(entry => [entry.stoneId, entry.amount]));
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
-    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone)).join('')}</div></section>`).join('')
+    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone, true, gains.get(stone.id))).join('')}</div></section>`).join('')
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet" role="dialog" aria-modal="true" aria-label="The bag">
     <header class="tray-head">
       <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
       <h2 class="hand-title">${model.stones.length} stones</h2>
-      <p class="hand-note">${tally}</p></div>
+      <p class="hand-note">${tally}</p>${butcher ? `<p class="hand-note">${butcherNote(butcher.map(entry => entry.amount))}</p>` : ''}</div>
     </header>
     <div class="piles">${sections || '<p class="hand-note">The bag is empty.</p>'}</div>
     <div class="tray-actions">${model.phase === 'shop' ? bagCullKey(model) : ''}${keyButton('close-bag', 'Return them to the bag')}</div>
@@ -7183,7 +7201,8 @@ export function servicePickMarkup(model: Model): string {
       action = 'Make copy';
     } else {
       heading = header('Remove this stone?', name);
-      preview = original + `<p class="hand-note">Gone for the rest of this Attempt.<br>Your bag will have ${count - 1} stones.</p>`;
+      const split = butcherNote(butcherShares(stone.baseValue, count - 1, model.relics));
+      preview = original + `<p class="hand-note">Gone for the rest of this Attempt.<br>Your bag will have ${count - 1} stones.${split}</p>`;
       action = 'Remove stone';
     }
   }

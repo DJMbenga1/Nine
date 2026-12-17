@@ -86,6 +86,15 @@ export function visitOf(shop: Shop | null | undefined): ShopVisit {
   return shop?.visit ?? freshVisit();
 }
 
+/** Each Butcher splits the original value independently, with the remainder in bag order. */
+export function butcherShares(base: number, remaining: number, relics: readonly RelicId[]): number[] {
+  const count = copies(relics, 'butcher');
+  if (!count || remaining <= 0) return [];
+  const share = Math.floor(base / remaining);
+  const remainder = base % remaining;
+  return Array.from({ length: remaining }, (_, i) => (share + Number(i < remainder)) * count);
+}
+
 interface Candidate {
   /** The ware's id within its kind: a relic id, an inscription type, an innate type… */
   id: string;

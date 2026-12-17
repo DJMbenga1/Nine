@@ -3280,7 +3280,7 @@ function browsing(): boolean {
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
   if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
-  view.snatch(kind, offer);
+  view.snatch(kind, offer, kind === 'service' ? session.game?.shop?.services[offer] : undefined);
   sound.buy(ENGRAVED);
   paint();
   const game = session.game;

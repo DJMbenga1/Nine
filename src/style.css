@@ -2574,6 +2574,10 @@ body.at-den .rarity { font-family: var(--label); font-weight: 400; letter-spacin
 .sale-slip b { font-family: var(--label); font-weight: 400; font-size: 16px; letter-spacing: 0.04em; }
 .sale-slip .sale-price { font-family: var(--figure); font-weight: 700; color: var(--oxblood); }
 .sale-slip i { display: block; font-size: 14px; color: var(--umber); }
+/* Keep the distribution legible even when the purse is at the edge of the room. */
+.butcher-note { display: block; margin-top: 0.4em; line-height: 1.3; }
+.sale-slip.butcher-slip { animation-duration: 5200ms; width: max-content; max-width: 90%; white-space: normal; }
+.sale-slip .butcher-note { border-top: 1px solid currentColor; padding-top: 0.3em; }
 @keyframes sale-slip {
   0% { opacity: 0; transform: translate(-50%, -80%) rotate(-2deg); }
   10% { opacity: 1; transform: translate(-50%, -100%) rotate(-2deg); }

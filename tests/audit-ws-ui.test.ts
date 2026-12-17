@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RELIC_DEFS, SERVICE_DEFS } from '../src/game/defs';
-import { allStones, buyMastery, createRun, setTarget } from '../src/game/game';
+import { allStones, buyMastery, buyService, createRun, restockShop, setTarget } from '../src/game/game';
 import { progressOf } from '../src/game/mastery';
 import type { GameState, RelicId, ServiceId, ShopMasteryOffer, Stone } from '../src/game/types';
-import { caseMarkup, tipHtml, detailFor, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
+import { bagMarkup, caseMarkup, tipHtml, detailFor, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
 
 /** A plain Attempt, its first Measure kept at once, standing in the Workshop. */
@@ -75,6 +75,48 @@ describe('Workshop descriptions leave combinations to the player', () => {
     expect(ruleOf(furnace)).toBe(RELIC_DEFS.furnace.effect);
     expect(furnace).not.toMatch(/kin-bag|Works with/);
     expect(ruleOf(detailFor(model, { kind: 'relic', offer: 1 }))).toContain('Adds 1 stone.');
+  });
+});
+
+describe('The Butcher in the Workshop', () => {
+  it('previews the split and keeps each actual gain by stone through restocks', () => {
+    const game = workshop(['butcher', 'butcher', 'event-horizon']);
+    const [victim, sink] = game.bag;
+    victim.baseValue = 17;
+    sink.intrinsic = 'void';
+    const offer = game.shop!.services.findIndex(entry => entry.id === 'cull');
+    const preview = servicePickMarkup(modelOf(game, {
+      picking: { kind: 'service', offer, stoneId: victim.id, color: null },
+    }));
+    expect(preview).toContain('The Butcher');
+    expect(preview).toContain('+34 base points');
+    expect(preview).toContain('6 stones +4 each');
+    expect(preview).toContain('5 stones +2 each');
+    const sale = buyService(game, offer, victim.id, null);
+    expect(sale.ok).toBe(true);
+    expect(sale.state.bag[0].baseValue).toBe(sink.baseValue + 4 + 17);
+    const restocked = restockShop(sale.state);
+    expect(restocked.ok).toBe(true);
+    const stones = [...restocked.state.bag].reverse();
+    const bag = bagMarkup(modelOf(restocked.state, { phase: 'shop', stones }));
+    expect(bag).toContain('+34 base points');
+    expect([...bag.matchAll(/The Butcher \+(\d+)"/g)].map(m => +m[1])).toEqual([2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4]);
+  });
+
+  it('shows unchanged stones for a small cull and stays silent without the relic', () => {
+    for (const relics of [[], ['butcher']] as RelicId[][]) {
+      const game = workshop(relics);
+      game.bag[0].baseValue = 1;
+      const sale = buyService(game, 0, game.bag[0].id, null);
+      expect(sale.ok).toBe(true);
+      const bag = bagMarkup(modelOf(sale.state, { phase: 'shop' }));
+      if (!relics.length) expect(bag).not.toContain('The Butcher');
+      else {
+        expect(bag).toContain('+1 base point');
+        expect(bag).toContain('1 stone +1');
+        expect(bag).toContain('10 unchanged');
+      }
+    }
   });
 });
 

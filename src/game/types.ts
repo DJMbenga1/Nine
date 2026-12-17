@@ -838,6 +838,8 @@ export interface ShopMasteryOffer {
 }
 
 export interface ShopServiceOffer {
+  /** Base gains at the time of the cull, before Event Horizon or later purchases. */
+  butcher?: { stoneId: string; amount: number }[];
   id: ServiceId;
   sold: boolean;
 }

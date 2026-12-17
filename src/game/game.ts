@@ -54,7 +54,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { eligibleRelic, openInventory, restockQuote, rollBays, studyPrice, visitOf, wareTags } from './workshop';
+import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, studyPrice, visitOf, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -1436,12 +1436,10 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     next = grow(next, 'ashes-to-ashes', 15);
     const ransom = 7 * copies(state.relics, 'ransom');
     if (ransom) next = interestOn({ ...next, money: next.money + ransom }, ransom);
-    if (state.relics.includes('butcher')) {
-      const share = Math.floor(target.baseValue / next.bag.length);
-      const remainder = target.baseValue % next.bag.length;
-      next.bag = next.bag.map((stone, index) => ({
-        ...stone, baseValue: stone.baseValue + (share + Number(index < remainder)) * copies(state.relics, 'butcher'),
-      }));
+    const shares = butcherShares(target.baseValue, next.bag.length, state.relics);
+    if (shares.length) {
+      shop.services[offerIndex].butcher = next.bag.map((stone, i) => ({ stoneId: stone.id, amount: shares[i] }));
+      next.bag = next.bag.map((stone, i) => ({ ...stone, baseValue: stone.baseValue + shares[i] }));
     }
     if (state.relics.includes('event-horizon')) {
       const sink = next.bag.find(stone => intrinsicOf(stone) === 'void');
