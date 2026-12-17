@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RELIC_DEFS } from '../src/game/defs';
 import { allStones, buyMastery, createRun, setTarget } from '../src/game/game';
 import { progressOf } from '../src/game/mastery';
 import type { GameState, RelicId, ShopMasteryOffer, Stone } from '../src/game/types';
@@ -29,6 +30,31 @@ function studying(game: GameState, offer: ShopMasteryOffer): GameState {
 
 /** The rule a study card says, as the panel under the stand shows it. */
 const ruleOf = (detail: string): string => detail.match(/<div class="detail-rule">([\s\S]*?)<\/div>/)?.[1] ?? '';
+
+describe('Workshop descriptions leave combinations to the player', () => {
+  it('shows The Compasses without suggesting Threefold Pact or other owned relics', () => {
+    const game = workshop(['threefold-pact']);
+    const model = modelOf(game, {
+      shop: { ...game.shop!, relics: [{ id: 'first-principles', sold: false }] },
+    });
+    const detail = detailFor(model, { kind: 'relic', offer: 0 });
+    expect(ruleOf(detail)).toBe(RELIC_DEFS['first-principles'].effect);
+    expect(detail).toContain('data-act="buy-ware"');
+    expect(detail).not.toMatch(/Threefold Pact|threefold-pact|ware-kin|Works with/);
+  });
+
+  it('omits matching stone counts but keeps counts that determine the purchase effect', () => {
+    const game = workshop();
+    const model = modelOf(game, {
+      stones: [{ ...game.bag[0], intrinsic: 'ember' }],
+      shop: { ...game.shop!, relics: [{ id: 'furnace', sold: false }, { id: 'second-creation', sold: false }] },
+    });
+    const furnace = detailFor(model, { kind: 'relic', offer: 0 });
+    expect(ruleOf(furnace)).toBe(RELIC_DEFS.furnace.effect);
+    expect(furnace).not.toMatch(/kin-bag|Works with/);
+    expect(ruleOf(detailFor(model, { kind: 'relic', offer: 1 }))).toContain('Adds 1 stone.');
+  });
+});
 
 describe('K205: a sold study keeps saying what was bought', () => {
   it('shows the levels a Standard Study was bought at, not the ones it raised the formation to', () => {

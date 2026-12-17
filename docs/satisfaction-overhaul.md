@@ -80,7 +80,7 @@ The five tiers remain. The physical loops (rattling rivets, the score needle's t
 
 - A fresh case, on a new visit or a restock, is uncovered bay by bay at 70 ms intervals. The rarest ware turns once as its bay appears, with a sound by rarity.
 - Purchases sound by the ware's rarity. Services and studies each have their own sound.
-- **Kinship chips.** A ware gets small faces of your own relics when a relic's rules text names its nature, inscription or formation. A relic on offer that names a nature also shows how many stones of that nature your bag holds. A shared word in the rules is a mechanical tie. The chips never say which ware to buy and do not weigh one against another.
+- Workshop descriptions show the item's rule and any quantities needed to understand its effect. Players discover combinations through play.
 - Omen rewards keep their own plate and are inked in oxblood on the record.
 
 ## Measure completion
@@ -116,7 +116,7 @@ The lab shows no practitioner becoming clearly easier or harder. Measure I losse
 - `tests/reckoning.test.ts`: every cascade ends on its line's exact total, every factor step is a true product, and flats sum exactly.
 - `tests/crescendo.test.ts`: hold, resume, break, the strict rule, agreement with the plain count, accelerating gaps, and milestone order.
 - `tests/settings.test.ts`: Brisk is the default, a saved tempo is kept, and the old flag still maps.
-- `tests/workshop-kin.test.ts`: kinship comes only from the rules' own words, and is deterministic.
+- `tests/audit-ws-ui.test.ts` checks that purchase details preserve effect values and omit pairing hints.
 - `scripts/check-playback.cjs` runs against the dev server. On one seed across three Measures it plays full, hurried, Measured, Immediate, reduced-motion and strict-Crescendo runs. All must reach the identical game, the counter must end exact after every action, a doubled press must never act twice, and there must be no page errors.
 
 ## Performance
@@ -124,7 +124,6 @@ The lab shows no practitioner becoming clearly easier or harder. Measure I losse
 - Beads are WAAPI transforms on at most a dozen small elements.
 - The counter is one rAF loop with BigInt arithmetic.
 - Line marks only change class attributes when they differ.
-- Kinship matching is cached per rules text and runs only when the case is redrawn.
 - New loops are one-shots or stepped. The board's own loops still hold during long chains.
 - Nothing new is drawn outside the board's frame except the beads' short arcs to the counter.
 
@@ -136,6 +135,5 @@ Passing tests do not show that the game is more enjoyable. These questions need 
 - The level thresholds (25%, 50%, 100% and 250% of the target) and the familiarity damping. Do level 5 and 6 feel earned, and are they rare enough?
 - Whether holding the Crescendo through one quiet action makes chains feel generous or cheap. Compare with `?crescendo=strict`.
 - The character and loudness of the per-nature knocks, the cascade's stamps, the counter's knock and bell, and the culminating swell.
-- Whether kinship chips are read as information or as recommendations.
 - Whether the forecast's prominence pulls the eye toward big moves more than intended.
 - The surge after-glow length, and the forecast tags at level 5 and 6 near the board's edges on small screens.

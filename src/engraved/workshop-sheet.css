@@ -678,10 +678,6 @@
     :root.edition-engraved .den[data-theme="lab"] .detail-rule {
       font: 400 calc(5.8 * var(--pu)) / 1.2 var(--f-gar);
     }
-    :root.edition-engraved .den[data-theme="lab"] .detail-words .ware-kin {
-      flex-wrap: wrap;
-      margin-top: var(--pu);
-    }
     :root.edition-engraved .den[data-theme="lab"] .detail-words :is(b, strong) { font-weight: 600; }
     :root.edition-engraved .den[data-theme="lab"] .detail-buy::before {
       content: "";

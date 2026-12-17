@@ -6055,8 +6055,6 @@ interface WareFacts {
   verb: string;
   /** The shelf's few words, for the slip by the purse. */
   placard: string;
-  /** What you already carry that its own words, or theirs, name: never a judgement of worth. */
-  kin?: Kin;
   /** A plate of its own over the bay, in place of its kind's: an Advanced Study, a Breakthrough. */
   plate?: { title: string; sub: string };
   /** A finer kind of ware, for its card's dress: `advanced`, `breakthrough`. */
@@ -6068,54 +6066,6 @@ interface WareFacts {
   gain?: { head: string; figure: string };
   /** His catalogue number for it, unique on the stand. */
   lot?: number;
-}
-
-/**
- * A ware's kin among what you carry, read from the rules' own words: a relic that names this stone's
- * nature or this study's formation, or, for a relic on offer, the relics that name what it names and the
- * stones of that nature already in the bag. A shared word is a mechanical tie, not a recommendation;
- * nothing here weighs one ware above another.
- */
-export interface Kin {
-  relics: RelicId[];
-  /** Stones in the bag of a nature the ware names. */
-  bag: number;
-  /** The nature or formation shared, for the label read aloud. */
-  terms: string[];
-}
-
-const KIN_TERMS: string[] = [
-  ...INTRINSIC_IDS.map((id) => INTRINSIC_DEFS[id].name).filter((name) => name !== 'Stone'),
-  ...STONE_TYPES.map((type) => STONE_DEFS[type].name).filter((name) => name !== 'Uninscribed'),
-  ...FORMATION_IDS.map((id) => FORMATION_DEFS[id].name),
-];
-const kinCache = new Map<string, string[]>();
-/** The natures, inscriptions and formations a rule names, singly or in the plural. */
-function namedIn(text: string): string[] {
-  let found = kinCache.get(text);
-  if (!found) {
-    found = KIN_TERMS.filter((term) => new RegExp(`(^|[^\\w])${term}s?(?![\\w])`).test(text));
-    kinCache.set(text, found);
-  }
-  return found;
-}
-
-export function kinOf(model: Pick<Model, 'relics' | 'stones'>, terms: string[], own?: RelicId): Kin | undefined {
-  if (!terms.length) return undefined;
-  const relics = model.relics.filter((id) => id !== own && namedIn(RELIC_DEFS[id].effect).some((term) => terms.includes(term)));
-  const natures = INTRINSIC_IDS.filter((id) => terms.includes(INTRINSIC_DEFS[id].name));
-  const bag = own ? model.stones.filter((stone) => natures.includes(intrinsicOf(stone))).length : 0;
-  return relics.length || bag ? { relics: relics.slice(0, 3), bag, terms: natures.map((id) => INTRINSIC_DEFS[id].name) } : undefined;
-}
-
-function kinMarkup(kin: Kin | undefined, seed: number): string {
-  if (!kin) return '';
-  const said = [
-    ...kin.relics.map((id) => RELIC_DEFS[id].name),
-    ...(kin.bag ? [`the ${kin.bag === 1 ? 'one' : kin.bag} ${kin.terms.join(' or ')} in your bag`] : []),
-  ].join(', ');
-  const chips = kin.relics.map((id, index) => `<span class="kin-relic">${relicMedallion(id, seed + index)}</span>`).join('');
-  return `<span class="ware-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
 /** What The Inheritance adds to a new stone, as the engine reckons it. */
@@ -6211,7 +6161,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
       rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
-      kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };
   }
   if (kind === 'stone') {
@@ -6226,7 +6175,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: punchDie(item.type, offer),
       rule: def.ability + (stacking() ? repeatCut(item.type) ? ' Repeatable.' : ' Once per stone.' : ''),
       price, sold: item.sold, why: noneLeft ? 'all cut' : short(price), verb: 'Choose a stone', placard: 'cut into a stone',
-      kin: kinOf(model, [def.name]),
     };
   }
   if (kind === 'service') {
@@ -6255,7 +6203,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       rule: relicRule(item.id, model, !item.sold),
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
-      kin: kinOf(model, namedIn(def.effect), item.id),
     };
   }
   if (kind === 'engraving') {
@@ -6281,7 +6228,6 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     art: card.art,
     rule: card.rule,
     price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one study per visit',
-    kin: kinOf(model, [FORMATION_DEFS[item.id].name]),
     plate: card.plate,
     variant: card.variant,
     reveal: card.reveal,
@@ -6456,9 +6402,8 @@ function whyWords(model: Model, facts: WareFacts): string {
 }
 
 /**
- * The ware picked out, in full: its kind and where it goes, its name, its rule in the rules' own words
- * and what you carry that it names. Beside them the one key that buys it, or begins the choice an
- * inscription, an engraving or a service asks first, with the purse as it will be once it is paid.
+ * The selected ware's name, kind and rule beside the purchase key and purse preview.
+ * Inscriptions, engravings and services prompt for a choice before payment.
  */
 function wareDetail(model: Model, facts: WareFacts | null, seed: number): string {
   if (!facts) return '<section class="ware-detail empty" id="ware-detail"><p class="detail-after">Nothing on the stand today.</p></section>';
@@ -6479,7 +6424,6 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
         <p class="detail-kind"><span>${plate.title}</span>${rarity}<span class="detail-where">${plate.sub}</span></p>
         <h2 class="detail-name">${facts.name}</h2>
         <div class="detail-rule">${facts.rule}</div>
-        ${facts.sold ? '' : kinMarkup(facts.kin, seed)}
       </div>
       <div class="detail-buy">
         ${key}

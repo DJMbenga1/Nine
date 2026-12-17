@@ -2310,7 +2310,6 @@ svg.tally { height: 20px; }
 .detail-rule .study-card { gap: 3px; }
 .detail-rule .study-head { font-size: 14px; }
 .detail-rule .study-gain { font-size: 24px; }
-.ware-detail .ware-kin { margin-top: 10px; }
 .detail-buy { display: grid; align-content: center; justify-items: stretch; gap: 8px; min-width: 250px; padding-left: 22px; border-left: 1px solid rgba(59, 42, 29, 0.35); }
 .key.ware-buy { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 26px 12px; font-size: 19px; letter-spacing: 0.06em; }
 .key.ware-buy b { font-family: var(--figure); font-weight: 700; font-size: 22px; letter-spacing: 0; }
@@ -4669,25 +4668,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .forecast.completes { outline: 2px solid var(--verdigris); outline-offset: 2px; }
 @keyframes fc-pop { from { scale: 0.8; } }
 
-/* What you already carry that a ware's own words name: the relics' faces, small, and the stones in your bag. */
-.ware-kin { display: flex; align-items: center; gap: 3px; margin-top: 5px; min-height: 20px; }
-.kin-relic { display: block; width: 20px; height: 21px; }
-.kin-relic svg { width: 100%; height: 100%; display: block; }
-.kin-bag {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  font-family: var(--figure);
-  font-style: normal;
-  font-weight: 700;
-  font-size: 11px;
-  color: var(--lacquer);
-  background-color: var(--bone);
-  box-shadow: inset 0 0 0 1px var(--lacquer), inset -2px -2px 0 rgba(23, 18, 13, 0.2);
-}
-
 /* The record: how the Measure was kept, and what led it. */
 .kept-margin.narrow { color: var(--umber); }
 .kept-margin.overwhelming { color: var(--oxblood); font-size: 22px; }
@@ -5082,8 +5062,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .look-new .medals .relic-object .hollow { display: inline; }
 .look-new .medal:has(.relic-object) { border-radius: 0; }
 .look-new .medal:has(.relic-object)::before { display: none; }
-.look-new .medals:is([data-density='packed'], [data-density='dense'], [data-density='minute']) .relic-object .fine,
-.kin-relic .relic-object .fine { display: none; }
+.look-new .medals:is([data-density='packed'], [data-density='dense'], [data-density='minute']) .relic-object .fine { display: none; }
 .medal.flash .relic-object .moves { animation: relic-stir 700ms ease; }
 .medal.major .relic-object .moves { animation: relic-stir 820ms ease; }
 @keyframes relic-stir {
