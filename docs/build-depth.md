@@ -1,12 +1,20 @@
 # Playability audit 8 · Building more than one stone
 
-## What changed
+## Current rule
+
+<img src="screens/art/accord.png" width="170" alt="Accord in the Workshop, three enamel bells suspended from a winged sun">
+
+**Accord is a $7 uncommon Workshop relic.** When all three stones in a direct mill have active inscriptions, each active copy adds three times the lowest stone score before mill multipliers. Count each stone once. Without the relic, the mill scores normally. The six other relic changes below remain in effect.
+
+## Original experiment at `869a2f9`
+
+The following results describe the earlier universal bonus. They do not predict win rates with Accord in the Workshop pool. To reproduce the experiment, use the game and scripts at `869a2f9`.
 
 **Accord** pays when three stones in a mill each carry an active inscription. It adds three times the lowest individual stone score before mill multipliers. It counts each stone’s direct activation once. Extra activations, ghosts and reflections cannot substitute for a third inscribed stone. A Double Mill checks each line separately.
 
 For example, individual scores of 70, 10 and 10 earn +30. Scores of 30, 30 and 30 earn +90 for the same initial total. Improving the strongest stone still raises its own score, and adding another inscription never disqualifies a stone from Accord.
 
-Accord follows the usual rules for silenced inscriptions. The Unread Marks can switch it off. A dormant stone contributes nothing. The rule appears in the Workshop and the inscription glossary. The forecast, scoring sequence and reckoning show the amount.
+Accord follows the usual rules for silenced inscriptions. The Unread Marks can switch it off. A dormant stone contributes nothing. In the original experiment, the rule appeared in the Workshop and the inscription glossary. The forecast, scoring sequence and reckoning show the amount.
 
 | Relic | Previous effect | Updated effect |
 | --- | --- | --- |

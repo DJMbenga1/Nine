@@ -206,6 +206,7 @@ export type RelicId =
   | 'the-last-word'
   | 'the-inheritance'
   | 'the-collectors-eye'
+  | 'accord'
   | 'the-unadorned'
   | 'the-single-cut'
   | 'the-lapidary'

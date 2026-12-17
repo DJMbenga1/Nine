@@ -1,5 +1,6 @@
 import { oppositeMill, type BoardGeometry } from './game/board';
 import { isOrdinaryColor } from './game/color';
+import { formatPoints, toBig } from './game/points';
 import { RELIC_DEFS } from './game/defs';
 import { activeRelics, standingThreads, suppressionOfState } from './game/game';
 import type { ActionScore, GameState, MillColor } from './game/types';
@@ -61,6 +62,12 @@ export function awardLinks(score: ActionScore, board: BoardGeometry): RelicLink[
 // Keep whole-line multipliers separate from permanent gains and replay awards.
 export function relicForecast(score: ActionScore, game: GameState): string[] {
   const notes: string[] = [];
+  if (score.relics.includes('accord')) {
+    // Combine copies on each line, keeping both arms of a Double Mill distinct.
+    const amounts = score.mills.map(m => m.flats.reduce((sum, f) =>
+      f.relic === 'accord' ? sum + toBig(f.exact ?? f.amount) : sum, 0n)).filter(n => n > 0n);
+    if (amounts.length) notes.push(`${RELIC_DEFS.accord.name} ${amounts.map(n => '+' + formatPoints(String(n))).join(' and ')}`);
+  }
   for (const id of ['twin-crown', 'the-tripod'] as const) {
     const products = score.mills.map(m => m.multipliers.reduce((n, f) => f.relic === id ? n * BigInt(f.factor) : n, 1n));
     if (products[0] > 1n && products.every(n => n === products[0])) {

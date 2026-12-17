@@ -3,7 +3,7 @@ import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
-import { ACCORD, ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
@@ -549,7 +549,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
     if (activated.accord > 0n) {
-      flats.push({ label: ACCORD.name, amount: publish(activated.accord), exact: String(activated.accord) });
+      flats.push({ label: RELIC_DEFS.accord.name, relic: 'accord', amount: publish(activated.accord), exact: String(activated.accord) });
     }
     if (millId === eligible[0] && query.censer && hasRelic(query.relics, 'the-censer')) {
       flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
@@ -1768,6 +1768,7 @@ function activateMill(
   const pending: Activation[] = ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: false, source: 'direct' as const }] : []));
   const peers = peersOf(query, line);
   const parts: StonePart[] = [];
+  const hasAccord = hasRelic(query.relics, 'accord');
   let inscribed = 0;
   let lowest: bigint | undefined;
   const money: MoneyGain[] = [];
@@ -1842,7 +1843,7 @@ function activateMill(
     if (act.origin) direct.part.notes.push(act.origin);
     // Eternal can replay a neighbor before its own turn. Only count the
     // actual stone's direct contribution, with its own cuts and engraving.
-    if (!act.retrigger && !current.stone.spectral && enhancementsOf(current.stone).length
+    if (hasAccord && !act.retrigger && !current.stone.spectral && enhancementsOf(current.stone).length
         && !stoneRules(query, current.stone).inscriptions) {
       const value = toBig(direct.part.exact ?? direct.part.amount);
       if (lowest == null || value < lowest) lowest = value;

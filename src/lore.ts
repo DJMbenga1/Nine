@@ -309,6 +309,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'architects-seal': 'A chart of the heavens for the hour a practitioner first sat down to the board. Every line that rang that night was inked onto it as it rang, and by morning the chart was mostly ink.',
   'opening-move': 'The first fire of each night was lit from it. The schools say the Magi called the first fire the one the others remember.',
   traveler: 'A walking staff worn smooth at the grip. Its owner carried it from board to board, and the road carved along it has no end drawn.',
+  accord: 'Three bells on a single yoke. The Shopkeeper filed the loudest two until he could hear the third.',
   brotherhood: 'Three figures in the robes of a brotherhood, arm in arm. Which brotherhood, the worn names beneath them no longer say.',
   communion: 'Three unlike shapes joined at a single point. The monks passed it from hand to hand at the night office, in silence.',
   'empty-throne': 'A carved seat from a ruined fire temple. Whoever sat in it has been carefully removed.',

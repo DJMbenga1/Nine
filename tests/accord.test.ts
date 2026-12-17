@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, editMeasure, placeStone, previewPlace, setTarget } from '../src/game/game';
+import { RELIC_DEFS, relicPrice } from '../src/game/defs';
+import { relicForecast } from '../src/reliclinks';
+import { buyRelic, createRun, editMeasure, placeStone, previewPlace, setTarget } from '../src/game/game';
 import type { GameState, Stone } from '../src/game/types';
 import { reckon, totalOf } from '../src/reckoning';
 import { asOrdinary, stone } from './helpers';
@@ -7,6 +9,7 @@ import { asOrdinary, stone } from './helpers';
 function setup(...stones: Partial<Stone>[]) {
   const g = setTarget(asOrdinary(createRun(31, { keepsakes: false, challenges: false })), 999999);
   g.auspices = [];
+  g.relics = ['accord'];
   const piece = (i: number) => stone({ id: 's' + i, type: 'ruby', ...stones[i] });
   g.board[0] = piece(0);
   g.board[1] = piece(1);
@@ -17,9 +20,43 @@ const mill = (g: GameState) => previewPlace(g, 0, 2)!.mills[0];
 const accord = (g: GameState) => mill(g).flats.find(f => f.label === 'Accord');
 
 describe('Accord', () => {
+  it('is an uncommon $7 Workshop purchase', () => {
+    expect(RELIC_DEFS.accord.rarity).toBe('uncommon');
+    expect(relicPrice('accord')).toBe(7);
+    const g = setTarget(createRun(7, { keepsakes: false, challenges: false }), 0);
+    const bought = buyRelic({ ...g, money: 7, shop: { ...g.shop!, relics: [{ id: 'accord', sold: false }] } }, 0);
+    expect(bought.ok).toBe(true);
+    expect(bought.state.money).toBe(0);
+    expect(bought.state.relics).toContain('accord');
+  });
+
+  it('only pays and appears in the forecast and reckoning with an active relic', () => {
+    const g = setup();
+    const plain = { ...g, relics: [] };
+    const hollow = editMeasure(g, m => ({ ...m, omens: ['hollow'] }));
+    for (const game of [plain, hollow]) {
+      const preview = previewPlace(game, 0, 2)!;
+      expect(preview.points).toBe(30);
+      expect(preview.relics).not.toContain('accord');
+      expect(accord(game)).toBeUndefined();
+      expect(relicForecast(preview, game)).toEqual([]);
+      expect(placeStone(game, 0, 2).score).toEqual(preview);
+    }
+    const played = placeStone(g, 0, 2);
+    expect(played.score!.points).toBe(60);
+    expect(played.score!.relics).toContain('accord');
+    expect(accord(g)?.relic).toBe('accord');
+    expect(relicForecast(played.score!, g)).toEqual(['Accord +30']);
+    expect(reckon(played).some(b => b.kind === 'mill' && b.relics.includes('accord'))).toBe(true);
+    g.relics.push('accord');
+    const stacked = previewPlace(g, 0, 2)!;
+    expect(stacked.points).toBe(90);
+    expect(relicForecast(stacked, g)).toEqual(['Accord +60']);
+  });
+
   it('rewards raising the lowest score, including active stone bonuses, before line multipliers', () => {
     const g = setup({ baseValue: 50 }, { type: 'golden', baseValue: 35 }, { type: 'sapphire' });
-    g.relics = ['opening-move'];
+    g.relics.push('opening-move');
     const preview = previewPlace(g, 0, 2)!;
     expect(accord(g)?.amount).toBe(3 * 35);
     expect(preview.mills[0].total).toBe((50 + 35 + 35 + 105) * 3);
@@ -34,7 +71,7 @@ describe('Accord', () => {
     const g = setup();
     g.board[3] = stone({ id: 'other', type: 'ruby' });
     g.board[4] = stone({ id: 'plain' });
-    g.relics = ['twin-crown'];
+    g.relics.push('twin-crown');
     const score = previewPlace(g, 0, 2)!;
     expect(score.double).toBe(true);
     const [cut, plain] = score.mills;

@@ -165,10 +165,10 @@ describe('scoring', () => {
         scoredLines: [0],
       },
     );
-    // 30 + Accord 30 + restoration 15 = 75, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
-    expect(engine.mills[0]?.raw).toBe(75);
+    // 30 + restoration 15 = 45, then Ouroboros ×2, Brotherhood ×3, and Empty Throne ×3.
+    expect(engine.mills[0]?.raw).toBe(45);
     expect(engine.mills[0]?.factor).toBe(18);
-    expect(engine.points).toBe(1350);
+    expect(engine.points).toBe(810);
     expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 3]);
   });
 
@@ -189,11 +189,11 @@ describe('scoring', () => {
       [1, stone({ id: 'b', type: 'sapphire' })],
       [2, stone({ id: 'c', type: 'sapphire' })],
     ];
-    // Each Sapphire scores 10 + 25. Accord adds another 3 × 35.
-    expect(line(stones).points).toBe(210);
-    // On Restoration, the Sapphires give no extra points. Accord falls to 30.
+    // Each Sapphire 10 + 25 on the line's first score.
+    expect(line(stones).points).toBe(105);
+    // Again: no Sapphire, 30 plus the level-1 Restoration 15.
     const again = line(stones, { scoredLines: [0] });
-    expect(again.points).toBe(75);
+    expect(again.points).toBe(45);
     expect(again.mills[0]?.reformed).toBe(true);
   });
 
@@ -265,7 +265,7 @@ describe('scoring', () => {
       { relics: ['brotherhood'] },
     );
     expect(same.mills[0]?.multipliers).toEqual([{ label: 'Brotherhood', factor: 3, relic: 'brotherhood' }]);
-    expect(same.points).toBe((30 + 30) * 3);
+    expect(same.points).toBe(90);
 
     // Three uncut stones share no inscription.
     const uncut = line(

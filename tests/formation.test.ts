@@ -218,9 +218,9 @@ describe('formations', () => {
       ],
       { previousCompleted: [4, 8], relics: ['brotherhood'], reflectionAwarded: true },
     );
-    // The three Ruby stones share a cut: Accord +30 before Brotherhood ×3, and Spectrum’s 375 stays outside it.
-    expect(spectrum.mills[0]?.total).toBe(180);
-    expect(spectrum.points).toBe(555);
+    // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum’s 375 stays outside it.
+    expect(spectrum.mills[0]?.total).toBe(90);
+    expect(spectrum.points).toBe(465);
   });
 
   it('sells one formation study per visit and keeps the level for the run', () => {

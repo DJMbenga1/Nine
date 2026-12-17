@@ -181,6 +181,7 @@ export const motions = {
   'relic:trinity': move(850, rock(-12), turn(37), rock(12), glow(140)),
   'relic:three-principles': move(940, rise(3, -5), glow(145, 5), rock(-5), rock(5), glow(124)),
   'relic:threefold-pact': move(740, rock(-6), glow(125), rock(7), glow(119), rock(-2)),
+  'relic:accord': move(810, rock(-6), rock(5), glow(138, 2), rock(-3), rock(2)),
   'relic:brotherhood': move(740, pose(-2, -1, -5), rise(2), pose(2, -1, 5), rise(1)),
   'relic:the-inheritance': move(780, turn(39, -10), rock(17), turn(34, 4), rock(-3)),
   'relic:the-unadorned': move(690, turn(26, 4), turn(13, -4), rock(1)),

@@ -97,7 +97,7 @@ import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, pointsOf, prac
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { ACCORD, AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
@@ -5102,7 +5102,6 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      <p><b>${ACCORD.name}.</b> ${ACCORD.rule} Count each stone once. Extra activations, ghosts and reflections do not count.</p>
       ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and shatter the stone once.</p>' : ''}
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
@@ -6819,7 +6818,6 @@ export function stonePickMarkup(model: Model): string {
       <h2 class="hand-title">Choose a stone to inscribe</h2>
       <p class="hand-note">Selecting a stone buys the inscription. ${offer && repeatCut(offer.type) ? `Adds ${repeats} to the chosen stone, even if already inscribed.` : 'A stone can carry different inscriptions.'}${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH * copies(model.relics, 'the-lapidary')} to its base value.` : ''}</p></div>
     </header>
-    <p class="hand-note accord-rule"><b>${ACCORD.name}.</b> ${ACCORD.rule}</p>
     <div class="felt-grid">${cards}</div>
     <div class="tray-actions">${keyButton('cancel-pick', 'Cancel')}</div>
   </div>`;

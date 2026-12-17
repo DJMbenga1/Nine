@@ -1211,6 +1211,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'uncommon',
     effect: 'Each stone you discard adds its base value to your next direct mill this Measure.',
   },
+  accord: {
+    id: 'accord',
+    name: 'Accord',
+    rarity: 'uncommon',
+    effect: 'If all three stones in a direct mill carry active inscriptions, add three times the lowest stone score before mill multipliers. Count each stone once.',
+  },
 };
 
 export function censusBonus(owned: number): number {

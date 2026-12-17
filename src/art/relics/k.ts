@@ -4,7 +4,7 @@ import { INK } from '../palette';
 import type { RelicDraw } from './kit';
 
 /**
- * Drawer K: twin-crown, crown-of-rings, empty-throne, kings-decree, royal-blood, the-wild-court, the-empty-seat, trinity, threefold-pact, brotherhood, the-inheritance, the-unadorned.
+ * Drawer K: twin-crown, crown-of-rings, empty-throne, kings-decree, royal-blood, the-wild-court, the-empty-seat, trinity, threefold-pact, brotherhood, the-inheritance, accord, the-unadorned.
  */
 
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -600,6 +600,80 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.glint(t('M30.6 27.4C31.8 27 33.6 27.6 35 28.8M37.4 28.2C38.6 27.4 40.4 26.8 41.6 27.4'), 0.5),
       ].join('')),
       k.pin(px, py),
+    ].join('');
+  },
+
+  // Accord. Two chased wings carry the smaller bells. The middle one hangs
+  // from the eyelid of the sun, with a star punched through its clapper.
+  accord: (k) => {
+    const { lacquer, brass, gilt, umber, bone, oxblood, lapis, verdigris } = INK;
+    const wing = (d: string) => d + flip(d);
+    const feathers = wing('M27 16C19 17 17 10 6 12C8 13 10 15 12 16L4 16C5 19 8 21 11 21L6 22C9 26 13 26 17 24C20 22 22 21 27 22Z');
+    const scroll = wing('M32 20C23 29 23 14 15 17C9 19 12 26 17 24C20 23 19 20 17 20C15 20 15 22 16 22C13 22 14 18 18 19C22 20 22 31 32 26Z');
+    const rays = Array.from({ length: 13 }, (_, i) => {
+      const a = 180 + i * 15;
+      return `M${pt(32, 17, 7, a-9)}L${pt(32, 17, i % 2 ? 10 : 13, a)}L${pt(32, 17, 7, a+9)}Z`;
+    }).join('');
+    const pearls = Array.from({ length: 18 }, (_, i) =>
+      `M${pt(32, 17, 7.6, i*20)}l.01 0`).join('');
+    const bell = (x: number, y: number, angle: number, scale: number, enamel: string) => {
+      // Put every contour in plate coordinates so the drawer cuts the same
+      // tilted silhouette as the bell and the hatched shadow follows it.
+      const p = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) =>
+        spin(x + scale * Number(a), y + scale * Number(b), angle, x, y).join(' '));
+      const body = p('M-10 23C-4 17 -9 7 0 5C9 7 4 17 10 23C7 26 -7 26 -10 23Z');
+      const dark = p('M1 6C9 8 4 17 10 23L3 22C1 19 4 11 1 6Z');
+      const lips = p('M-10.5 23C-10 20 10 20 10.5 23C12 28 -12 28 -10.5 23Z');
+      const ribs = p('M-3 8C-6 12 -3 17 -7 21M3 8C6 12 3 17 7 21M-5 10C-2 9 2 9 5 10M-6 19C-2 18 2 18 6 19');
+      const heart = p('M0 9C0 11 3 13 4 14C2 15 1 17 0 19C-1 17 -2 15 -4 14C-3 13 0 11 0 9Z');
+      return [
+        k.part(p(oval(0, 3, 2.5, 3.6) + oval(0, 3, 1, 2, true)), brass, .85),
+        k.part(body, gilt, 1.3),
+        k.tone(dark, umber, .62),
+        k.shade(dark, angle + 30, 1.2, .65),
+        k.line(ribs, .65),
+        k.fine(k.line(p('M-1 7C-3 12 -1 17 -3 20M1 7C3 12 1 17 3 20M-7 20C-2 18.8 2 18.8 7 20'), .38, umber)),
+        k.glint(p('M-3.5 9C-5.4 12 -3.8 16 -6.9 20'), 1.2),
+        k.inlay(p(oval(0, 6.3, 3.6, 1.4)), brass, .8),
+        k.inlay(heart, enamel, .85),
+        k.tone(p('M0 10L3.4 14L0 13.7ZM0 18L-3.4 14L0 14Z'), bone, .26),
+        k.tone(p('M0 18L3.4 14L0 14Z'), lacquer, .44),
+        k.glint(p('M-1.8 14L-.2 12'), .8),
+        k.fine(k.line(p('M-4 20L-3 19.9M-1 19.8L1 19.8M3 19.9L4 20M-1.5 7.9L1.5 7.9'), .68)),
+        k.fine(k.line(p('M-5.6 17L-4.6 16M-5.8 18L-4.8 17M4.5 14L5.3 13'), .4, umber)),
+        k.part(lips, brass, .95),
+        k.inlay(p(oval(0, 24, 9, 1.65)), lacquer, .45),
+        k.glint(p('M-9 22.8C-6 21.3 -2 21.6 1 21.6'), .85),
+        k.moves([
+          k.line(p('M0 24L0 27'), 1.9, gilt),
+          k.part(p(disc(0, 27.5, 2.6)), gilt, 1),
+          k.inlay(p('M0 25.4L.6 27L2 27.5L.6 28L0 29.6L-.6 28L-2 27.5L-.6 27Z'), enamel, .35),
+        ].join(''), x, y),
+      ].join('');
+    };
+    return [
+      k.part(feathers, verdigris, 1.05),
+      k.line(wing('M9 13C14 14 18 19 25 18M6 17C9 19 16 20 21 19M9 23L14 21'), .85, gilt),
+      k.fine(k.line(wing('M11 16L15 18M8 20L13 21M16 14L20 17'), .5)),
+      k.part(scroll, brass, 1),
+      k.glint(wing('M13 21C12 17 18 15 22 20C25 24 27 25 30 23'), .8),
+      bell(16, 22, 12, .79, oxblood),
+      bell(48, 22, -12, .79, verdigris),
+      k.part(rays, gilt, .8),
+      k.part(disc(32, 17, 8.4), brass, 1.1),
+      k.inlay(disc(32, 17, 6.9), lapis, .8),
+      k.fine(k.line(pearls, .76, gilt)),
+      k.glint(arc(32, 17, 7.6, 206, 268), .55),
+      k.odd([
+        k.inlay('M25.4 17C29 12 35 12 38.6 17C35 22 29 22 25.4 17Z', bone, .9),
+        k.line('M28.5 13.3L27.7 12M30.2 12.6L29.8 11.3M32 12.4V10.8M33.8 12.6L34.2 11.3M35.5 13.3L36.3 12', .52, gilt),
+        k.inlay(disc(32, 17, 2.8), oxblood, .7),
+        k.inlay(disc(32, 17, 1.4), lacquer, .5),
+        k.tone(disc(31.2, 16, .8), bone, 1),
+        k.line('M29 21L28 22M32 21.6V23M35 21L36 22', .65, gilt),
+      ].join('')),
+      bell(32, 24, 0, 1.16, lapis),
+      k.pin(32, 25),
     ].join('');
   },
 

@@ -62,7 +62,7 @@ describe('synergy inventory', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
     expect(ENGRAVING_IDS).toHaveLength(25);
-    expect(RELIC_IDS).toHaveLength(198);
+    expect(RELIC_IDS).toHaveLength(199);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -70,7 +70,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 51, uncommon: 67, rare: 58, legendary: 22 });
+    expect(rarities).toEqual({ common: 51, uncommon: 68, rare: 58, legendary: 22 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -253,8 +253,7 @@ describe('intrinsic and enhancement relics', () => {
     ], { relics: ['brotherhood', 'communion', 'the-menagerie'] });
     // Brotherhood ×3 (all three carry Mercury), Communion ×2, The Menagerie ×3.
     expect(scored.mills[0]?.factor).toBe(18);
-    expect(scored.mills[0].flats).toContainEqual(expect.objectContaining({ label: 'Accord', amount: 30 }));
-    expect(scored.points).toBe((30 + 30) * 18);
+    expect(scored.points).toBe(540);
 
     // Plain Stone counts as one nature, regardless of its inscriptions.
     const plain = play([
@@ -1243,13 +1242,13 @@ describe('extreme builds', () => {
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
     expect(purist.points).toBe(3 * 32 + 20);
-    // The three Rubies earn Accord and Brotherhood, losing The Unadorned.
+    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
     expect(sworn.relics).toContain('brotherhood');
     expect(sworn.relics).not.toContain('the-unadorned');
-    expect(sworn.points).toBe((3 * 20 + 60 + 20) * 3);
+    expect(sworn.points).toBe(240);
 
     const collector = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],

@@ -171,6 +171,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'architects-seal': { 'fresh-line': 1 },
   'opening-move': {},
   traveler: { move: 1, exchange: 0.4 },
+  accord: { inscribed: 1 },
   brotherhood: { inscribed: 0.7 },
   communion: { inscribed: 1 },
   'empty-throne': { sparse: 1 },

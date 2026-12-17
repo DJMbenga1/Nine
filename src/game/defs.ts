@@ -512,11 +512,6 @@ export const SERVICE_IDS = Object.keys(SERVICE_DEFS) as ServiceId[];
 export const HOURGLASS_ACTIONS = 2;
 export const BASE_VALUE = 10;
 
-export const ACCORD = {
-  name: 'Accord',
-  rule: 'If all three stones in a mill have active inscriptions, add three times the lowest stone score before mill multipliers.',
-} as const;
-
 /** Base value The Lapidary adds to a stone each time you buy it an inscription. */
 export const LAPIDARY_GROWTH = 15;
 

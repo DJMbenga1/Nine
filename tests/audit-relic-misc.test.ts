@@ -45,7 +45,7 @@ describe('Brotherhood asks for a shared inscription, as its text says', () => {
       4: stone({ id: 'r4', type: 'ruby' }),
     });
     const cut = moveStone(moveStone(base, 4, 3).state, 3, 2);
-    expect(cut.score?.points).toBe((30 + 30) * 3);
+    expect(cut.score?.points).toBe(90);
     expect(cut.score?.relics).toContain('brotherhood');
   });
 });

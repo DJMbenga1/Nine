@@ -119,7 +119,7 @@ The first free Workshop reroll slightly favors matching relics and engravings if
 
 **Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)**, placed or slid to form a direct mill, absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down; they are out of play until the Measure ends, then go back to the bag.
 
-**Color builds.** The Workshop now offers 198 relics and 25 engravings. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 199 relics and 25 engravings. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |

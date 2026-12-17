@@ -4000,7 +4000,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .service-tray .hand-title:focus { outline: none; }
 .service-tray .felt-grid { max-height: min(48dvh, calc(100dvh - 245px)); min-height: 100px; overflow: auto; padding: 6px; }
 .service-tray .pick { align-content: start; }
-.inscription-tray .accord-rule { border-top: 1px solid currentColor; padding-top: 8px; text-wrap: pretty; }
 .inscription-tray .pick span { overflow-wrap: anywhere; }
 @media (max-height: 520px) {
   .inscription-tray .tray-die { display: none; }
