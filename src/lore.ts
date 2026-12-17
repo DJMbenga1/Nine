@@ -309,7 +309,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'architects-seal': 'A chart of the heavens for the hour a practitioner first sat down to the board. Every line that rang that night was inked onto it as it rang, and by morning the chart was mostly ink.',
   'opening-move': 'The first fire of each night was lit from it. The schools say the Magi called the first fire the one the others remember.',
   traveler: 'A walking staff worn smooth at the grip. Its owner carried it from board to board, and the road carved along it has no end drawn.',
-  'shopkeepers-ledger': 'The first nine stones the Shopkeeper recorded are dust now. The ink is still wet.',
+  'shopkeepers-ledger': 'Hundreds of pages. Thousands of names, all in the Shopkeeper’s hand. And in the margins, again and again, the number nine.',
   'ninth-notch': 'Eight notches were cut with a knife. The ninth appears on its own.',
   'first-figure': 'The same page is folded in every copy.',
   'wells-due': 'It rings before it strikes the water.',

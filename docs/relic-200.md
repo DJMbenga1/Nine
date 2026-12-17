@@ -26,4 +26,4 @@ On the first activation, the Shopkeeper recognizes the handwriting.
 
 ## Lore
 
-*The first nine stones the Shopkeeper recorded are dust now. The ink is still wet.*
+*Hundreds of pages. Thousands of names, all in the Shopkeeper’s hand. And in the margins, again and again, the number nine.*
