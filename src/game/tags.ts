@@ -19,7 +19,7 @@
  * `buildSignals` (what in the build shows it) and, if play can show it, in `observe`.
  *
  * Tags:
- *   simple, double, linked, restoration, spectrum, perfect-ring — the formations.
+ *   simple, double, linked, restoration, exchange, bridge, spectrum, reflection, perfect-ring — the formations.
  *   move, place     — mills completed by moving a stone, or by placing one from the hand.
  *   isolated        — a mill that shares no point with another standing mill.
  *   shared          — mills that share points: junctions, overlapping and simultaneous mills.
@@ -50,7 +50,7 @@
 import type { EngravingId, FormationId, IntrinsicId, RelicId, ServiceId, StoneType, SynergyTag, TagWeights } from './types';
 
 export const SYNERGY_TAGS: readonly SynergyTag[] = [
-  'simple', 'double', 'linked', 'restoration', 'spectrum', 'perfect-ring', 'exchange', 'bridge', 'equilibrium',
+  'simple', 'double', 'linked', 'restoration', 'spectrum', 'perfect-ring', 'exchange', 'bridge', 'reflection',
   'move', 'place', 'isolated', 'shared', 'sparse', 'crowded', 'tenure', 'fresh-line', 'repeat-line',
   'resonance', 'high-value', 'growth', 'inscribed', 'uninscribed', 'retrigger', 'engraved', 'mastery',
   'bag-small', 'bag-large', 'variety', 'red', 'blue', 'green', 'mono', 'polychrome', 'wild',
@@ -156,7 +156,7 @@ export const STUDY_TAGS: Record<FormationId, TagWeights> = {
   'perfect-ring': { 'perfect-ring': 1, crowded: 0.3, mastery: 0.15 },
   exchange: { exchange: 1, move: 0.6, mastery: 0.15 },
   bridge: { bridge: 1, shared: 0.5, linked: 0.3, mastery: 0.15 },
-  equilibrium: { equilibrium: 1, crowded: 0.3, mastery: 0.15 },
+  reflection: { reflection: 1, mono: 0.5, mastery: 0.15 },
 };
 
 export const RELIC_TAGS: Record<RelicId, TagWeights> = {
@@ -185,16 +185,21 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'ouroboric-echo': { restoration: 1, resonance: 0.7 },
   'the-hermit': { sparse: 1 },
   'first-principles': { simple: 1, isolated: 0.5 },
-  'the-grand-design': { double: 0.5, linked: 0.5, restoration: 0.5, exchange: 0.5, bridge: 0.5, spectrum: 0.3, equilibrium: 0.3 },
+  'the-grand-design': { double: 0.5, linked: 0.5, restoration: 0.5, exchange: 0.5, bridge: 0.5, spectrum: 0.3, reflection: 0.3 },
   'the-ninth-bell': { 'fresh-line': 1 },
   'the-rosetta-stone': { mastery: 1 },
   'the-second-draft': { restoration: 1 },
   'crown-of-rings': { 'perfect-ring': 1 },
+  'the-circlet': { 'perfect-ring': 1, crowded: 0.3 },
+  'the-conjunction': { shared: 1, wild: 1, polychrome: 0.6, retrigger: 0.6 },
+  'the-philosophers-stone': { restoration: 1, 'repeat-line': 0.8, polychrome: 0.8, wild: 0.6 },
+  'the-opposition': { polychrome: 1, retrigger: 0.7, spectrum: 0.5 },
   'three-principles': { spectrum: 1, polychrome: 1, retrigger: 0.6 },
   'threefold-pact': { spectrum: 1, mastery: 0.6, polychrome: 0.5 },
   'the-changeling': { exchange: 1, move: 0.6 },
   'the-keystone': { bridge: 1, shared: 0.5, linked: 0.3 },
-  'the-tripod': { equilibrium: 1, crowded: 0.5 },
+  'the-tripod': { reflection: 1, mono: 0.5 },
+  equilibrium: { crowded: 1, actions: 0.6, spectrum: 0.5, reflection: 0.5 },
   'the-menagerie': { variety: 1 },
   'the-unremarkable': { 'innate:stone': 1 },
   'second-life': { 'innate:ember': 1 },

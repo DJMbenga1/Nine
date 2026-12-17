@@ -90,7 +90,10 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   else lines.push({ text: 'Costs one action', tone: 'cost' });
   if (curated) lines.push({ text: `${RELIC_DEFS['the-curator'].name}: choose from the next two stones`, tone: 'pile', relic: 'the-curator' });
 
-  if (result.score?.relics.includes('sundial')) lines.push({ text: 'Sundial +' + result.score.exact, tone: 'growth', relic: 'sundial' });
+  if (result.score?.relics.includes('sundial')) {
+    const source = result.score.relics.includes('equilibrium') ? 'Sundial ×3 (Equilibrium)' : 'Sundial';
+    lines.push({ text: source + ' +' + result.score.exact, tone: 'growth', relic: 'sundial' });
+  }
 
   // The discarded stone.
   for (const gain of outcome.money) lines.push({ text: `${gain.source}: +$${gain.amount}`, tone: 'coin', relic: gain.relic });

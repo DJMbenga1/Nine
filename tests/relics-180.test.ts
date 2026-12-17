@@ -83,7 +83,7 @@ describe('the 180-relic pool', () => {
       ['the-alchemical-marriage', 'legendary'], ['the-inverted-world', 'legendary'], ['the-crooked-rule', 'legendary'],
       ['the-great-transmutation', 'legendary'],
     ];
-    expect(RELIC_IDS).toHaveLength(189);
+    expect(RELIC_IDS).toHaveLength(194);
     for (const [id, rarity] of fresh) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_DEFS[id].rarity).toBe(rarity);
@@ -138,7 +138,8 @@ describe('common relics reward a behavior', () => {
     const first = placeStone(state, 0, 2);
     expect(first.score?.points).toBe(60);
     const second = placeStone(first.state, first.state.hand.findIndex((s) => s.color === 'red'), 6);
-    expect(second.score?.points).toBe(30);
+    expect(second.score?.mills[0].total).toBe(30);
+    expect(second.score?.points).toBe(30 + 225); // The two opposite lines also earn Reflection.
     // A mill through no afflicted point is untouched.
     expect(previewPlace(editMeasure(base, (m) => ({ ...m, locked: [] })), 0, 2)?.points).toBe(30);
   });
@@ -324,7 +325,7 @@ describe('rare relics enable a build', () => {
     };
     const plain = play([]);
     const testament = play(['the-chromatic-testament']);
-    // The third color also earns Spectrum and Equilibrium: compare the line itself.
+    // The third color also earns Spectrum and Reflection: compare the line itself.
     expect(plain.score?.mills[0].total).toBe(30);
     expect(testament.score?.mills[0].total).toBe(90);
     expect(testament.score!.points - plain.score!.points).toBe(60);

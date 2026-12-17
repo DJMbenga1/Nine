@@ -87,13 +87,13 @@ const FIXTURES: Record<FormationId, { layout: Record<number, Color>; patch: Part
   linked: { layout: paint([0, 1, 2, 3, 4]), patch: { previousCompleted: [0] } },
   restoration: { layout: paint([0, 1, 2]), patch: { scoredLines: [0] } },
   exchange: { layout: paint([0, 1, 3, 11, 19]), patch: { previousCompleted: [0], action: 'move', movedStoneId: 's3', movedFrom: 2 } },
-  bridge: { layout: paint([0, 1, 2, 3, 4, 5, 6]), patch: { previousCompleted: [0, 2] } },
+  bridge: { layout: paint([0, 1, 2, 3, 4, 5, 6]), patch: { previousCompleted: [0, 2], reflectionAwarded: true } },
   spectrum: {
     layout: { ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 18], 'green') },
-    patch: { previousCompleted: [0, 4], equilibriumAwarded: true },
+    patch: { previousCompleted: [0, 4] },
   },
-  equilibrium: { layout: { ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 18]) }, patch: { previousCompleted: [0, 4] } },
-  'perfect-ring': { layout: paint([0, 1, 2, 3, 4, 5, 6, 7]), patch: { previousCompleted: [0, 1, 2] } },
+  reflection: { layout: paint([0, 1, 2, 4, 5, 6]), patch: { previousCompleted: [0] } },
+  'perfect-ring': { layout: paint([0, 1, 2, 3, 4, 5, 6, 7]), patch: { previousCompleted: [0, 1, 2], reflectionAwarded: true } },
 };
 
 /** A table to play on: any board, stones laid by colour, a target out of reach. */
@@ -161,7 +161,7 @@ describe('formation values', () => {
       exchange: [3, 105, 119],
       bridge: [2, 150, 165],
       spectrum: [3, 375, 450],
-      equilibrium: [3, 225, 338],
+      reflection: [3, 225, 300],
       'perfect-ring': [1, 1000, 1000],
     });
   });
@@ -218,7 +218,7 @@ describe('completions', () => {
   });
 
   it('gives two Perfect Rings closed at once two practice', () => {
-    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], equilibriumAwarded: true });
+    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
     expect(scored.achievements.filter((award) => award.id === 'perfect-ring')).toHaveLength(2);
     expect(completionsOf(scored).find((entry) => entry.id === 'perfect-ring')?.count).toBe(2);
   });
@@ -292,20 +292,20 @@ describe('practice', () => {
     }
   });
 
-  it('pays both awards at the current level for three Measures before raising them together', () => {
+  it('advances Reflection every third award and leaves Spectrum alone', () => {
     let state = blank();
-    for (const expected of [600, 600, 600, 1388, 1388, 1388, 2176, 2176, 2176]) {
-      const score = scoreOf(FIXTURES.spectrum.layout, { previousCompleted: [0, 4], mastery: state.mastery });
-      expect(score.achievements.map(award => award.id)).toEqual(['spectrum', 'equilibrium']);
+    for (const expected of [225, 225, 225, 525, 525, 525, 825, 825, 825]) {
+      const score = scoreOf(FIXTURES.reflection.layout, { previousCompleted: [0], mastery: state.mastery });
+      expect(score.achievements.map(award => award.id)).toEqual(['reflection']);
       expect(score.achievements.reduce((sum, award) => sum + award.points, 0)).toBe(expected);
       state = practise(state, score).state;
     }
-    expect(state.mastery).toMatchObject({ spectrum: 4, equilibrium: 4 });
+    expect(state.mastery).toMatchObject({ spectrum: 1, reflection: 4 });
   });
 
   it('carries practice past a threshold toward the next level', () => {
     // Perfect Ring needs one: two rings at once at 0/1 go up two levels.
-    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], equilibriumAwarded: true });
+    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
     const gain = practiceFrom(blank(), scored).find((entry) => entry.id === 'perfect-ring')!;
     expect(gain).toEqual({ id: 'perfect-ring', earned: 2, practice: 0, need: 1, from: 1, to: 3 });
     // Simulate a batch of two completions with two of three practice already earned.
@@ -506,8 +506,8 @@ describe('breakthroughs', () => {
     expect(scored.mills[0].total).toBe(68);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
     expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
-    const equilibrium = scoreOf(FIXTURES.equilibrium.layout, { ...FIXTURES.equilibrium.patch, breakthroughs: { equilibrium: 2 } });
-    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 675, base: 225, breakthrough: 3 });
+    const reflection = scoreOf(FIXTURES.reflection.layout, { ...FIXTURES.reflection.patch, breakthroughs: { reflection: 2 } });
+    expect(reflection.achievements.find((award) => award.id === 'reflection')).toMatchObject({ points: 675, base: 225, breakthrough: 3 });
   });
 
   it('multiplies a Crown of Rings award after the crown, once', () => {
@@ -723,7 +723,7 @@ describe('the study bay', () => {
 
 describe('relic-granted mastery', () => {
   it('raises Bridge mastery for The Keystone and keeps the practice already earned', () => {
-    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'] } });
+    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
     state = withProgress(state, (p) => { p.practice.bridge = 1; });
     const result = placeStone(state, 0, 3);
     expect(result.score?.mills[0].formation).toBe('bridge');
@@ -739,7 +739,7 @@ describe('relic-granted mastery', () => {
 
   it('raises the four direct masteries for Threefold Pact after Spectrum, practice kept', () => {
     let state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17], 'green') }, ['green'], {
-      patch: { relics: ['threefold-pact'], equilibriumAwarded: true },
+      patch: { relics: ['threefold-pact'], reflectionAwarded: true },
     });
     state = withProgress(state, (p) => { p.practice.linked = 2; });
     const result = placeStone(state, 0, 18);
@@ -751,7 +751,7 @@ describe('relic-granted mastery', () => {
   });
 
   it('gives a Measure begun again back what it taught, and keeps what was bought', () => {
-    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'] } });
+    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
     state = study(state, 'linked', 1);
     state = withProgress(state, (p) => { p.breakthroughs.linked = 1; p.practice.bridge = 1; });
     state = { ...state, measureStart: snapshot(state) };

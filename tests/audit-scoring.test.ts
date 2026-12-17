@@ -67,10 +67,10 @@ describe('scoring audit fixes', () => {
 
   it('Crown of Rings acts only when it changes a Perfect Ring\'s award', () => {
     const ring = { 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red', 7: 'red' } as const;
-    const crowned = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] });
+    const crowned = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3], reflectionAwarded: true });
     expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 2000 }]);
     expect(crowned.relics).toContain('crown-of-rings');
-    const forgotten = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] }, ['great-forgetting']);
+    const forgotten = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3], reflectionAwarded: true }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     expect(forgotten.relics).not.toContain('crown-of-rings');
   });

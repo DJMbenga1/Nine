@@ -259,7 +259,7 @@ describe('the reckoning', () => {
     const pact = taught[taught.length - 1];
     expect(pact.kind).toBe('mastery');
     expect(pact.kind === 'mastery' ? pact.granted.map((entry) => entry.id) : []).toEqual([...PACT_FORMATIONS]);
-    expect(pact.kind === 'mastery' ? pact.practice.map((gain) => gain.id) : []).toEqual(['simple', 'spectrum', 'equilibrium']);
+    expect(pact.kind === 'mastery' ? pact.practice.map((gain) => gain.id) : []).toEqual(['simple', 'spectrum']);
     expect(pact.relics).toEqual(['threefold-pact']);
     expect(pointsOf(pact)).toBe(0n);
     // The Ninth Bell has no beat of its own: it is the ×4 on the mill it rang for, 30 × 4.

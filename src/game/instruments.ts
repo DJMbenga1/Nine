@@ -122,7 +122,7 @@ export function formationsScored(mills: readonly { formation: FormationId }[], a
   for (const mill of mills) {
     if (!found.includes(mill.formation)) found.push(mill.formation);
   }
-  // Spectrum, Equilibrium and Perfect Ring are each one formation, however many rings close at once.
+  // Spectrum, Reflection and Perfect Ring are each one formation, however many rings close at once.
   for (const award of achievements) {
     const id = award.id as FormationId;
     if (!found.includes(id)) found.push(id);

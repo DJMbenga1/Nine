@@ -97,7 +97,7 @@ export interface MillBeat {
 }
 
 export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
-/** Spectrum, Equilibrium or Perfect Ring. An Equilibrium names the three lines that earned it. */
+/** Spectrum, Reflection or Perfect Ring. Reflection names the two opposing lines that earned it. */
 export interface FormationBeat {
   kind: 'formation';
   id: BoardAchievementId;
@@ -207,8 +207,10 @@ export type Beat =
   | VanishBeat
   | ActionBeat
   | FreeBeat
+  | { kind: 'equilibrium'; relics: RelicId[] }
   | { kind: 'painted'; stoneId: string; dye: NonNullable<DiscardRecord['dye']>; relics: RelicId[] }
   | BrushBeat
+  | { kind: 'circlet'; drawn: boolean; message: string; relics: RelicId[] }
   | PhoenixBeat
   | AuspiceBeat;
 
@@ -251,7 +253,7 @@ export function paysPoints(score: ActionScore | null | undefined): score is Acti
 
 /** Whether an action is kept for the reckoning sheet: it scored, an Omen silenced it, or it was a discard or woke The Phoenix. */
 export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): boolean {
-  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix);
+  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.circlet || !!result.phoenix);
 }
 
 function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
@@ -313,7 +315,7 @@ function formationName(formation: DirectFormation, count: number): { name: strin
 
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
- * Spectrum, Equilibrium and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses
+ * Spectrum, Reflection and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses
  * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
  * spared, the Measure's challenge, and actions given back.
  */
@@ -331,7 +333,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => mill.formation === 'double').length;
-    const readMill = (mill: ActionScore['mills'][number], replay = false) => {
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition') => {
       const names = formationName(mill.formation, count);
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
@@ -340,14 +342,14 @@ export function reckon(result: ActionResult): Beat[] {
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
       for (const mult of mill.multipliers) if (mult.relic) relics.add(mult.relic);
       if (mill.boost) relics.add(mill.boost.relic);
-      if (replay) relics.add('three-principles');
+      if (replay) relics.add(replay);
       beats.push({
         kind: 'mill',
         millId: mill.millId,
         color: mill.color,
         formation: mill.formation,
-        name: replay ? RELIC_DEFS['three-principles'].name : names.name,
-        shout: replay ? 'THREE PRINCIPLES' : names.shout,
+        name: replay ? RELIC_DEFS[replay].name : names.name,
+        shout: replay === 'three-principles' ? 'THREE PRINCIPLES' : replay ? RELIC_DEFS[replay].name.toUpperCase() : names.shout,
         touches,
         flats: mill.flats.slice(),
         multipliers: mill.multipliers.slice(),
@@ -388,7 +390,8 @@ export function reckon(result: ActionResult): Beat[] {
       });
     }
 
-    for (const mill of score.principles ?? []) readMill(mill, true);
+    for (const mill of score.principles ?? []) readMill(mill, 'three-principles');
+    for (const mill of score.opposition ?? []) readMill(mill, 'the-opposition');
 
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
@@ -423,6 +426,8 @@ export function reckon(result: ActionResult): Beat[] {
     }
 
     for (const bonus of score.bonuses) {
+      // The final multiplier is shown after the device has contributed.
+      if (bonus.relic === 'equilibrium') continue;
       const returning = bonus.label === RELIC_DEFS['the-returning-note'].name ? score.returning : null;
       beats.push({
         kind: 'bonus',
@@ -437,6 +442,12 @@ export function reckon(result: ActionResult): Beat[] {
     if (score.instrument.bonus > 0) {
       beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: toBig(score.instrument.exact ?? score.instrument.bonus), relics: [] });
     }
+  }
+
+  if (score?.aftermath.equilibriumActive) beats.push({ kind: 'equilibrium', relics: ['equilibrium'] });
+  if (score?.mills.length) {
+    const bonus = score.bonuses.find(entry => entry.relic === 'equilibrium');
+    if (bonus) beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: ['equilibrium'] });
   }
 
   if (score && (score.mills.length || score.aftermath.amber.length)) {
@@ -545,6 +556,11 @@ export function reckon(result: ActionResult): Beat[] {
   if (result.discard) beats.push(...discardBeats(result));
   for (const discard of result.additionalDiscards ?? []) {
     beats.push(...discardBeats({ ...result, discard, relicGrowth: undefined }));
+  }
+  if (result.circlet) {
+    const { color, drawn } = result.circlet;
+    const message = drawn ? 'Drew an extra ' + color + ' stone' : 'No ' + color + ' stone left in the bag';
+    beats.push({ kind: 'circlet', drawn, message, relics: ['the-circlet'] });
   }
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });

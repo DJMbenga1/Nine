@@ -46,7 +46,7 @@ export const AFFINITY_CONFIG = {
     exchange: 1,
     bridge: 1,
     spectrum: 1.2,
-    equilibrium: 1,
+    reflection: 1,
     'perfect-ring': 1.2,
   } as Record<FormationId, number>,
   /** Completing a mill by a move is a choice; by placing from the hand, the ordinary way. */

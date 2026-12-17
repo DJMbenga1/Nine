@@ -1,11 +1,11 @@
 /*
- * Exchange, Bridge and Equilibrium: the three formations that make nine. Classic lines used below:
+ * Exchange, Bridge and Reflection: the three formations that make nine. Classic lines used below:
  *   0 outer north [0,1,2]   3 outer west [6,7,0]   4 middle north [8,9,10]   6 middle south [12,13,14]
  *   7 middle west [14,15,8] 8 inner north [16,17,18] 11 inner west [22,23,16] 12 north file [1,9,17]
  *   15 west file [7,15,23]
  */
 import { describe, expect, it } from 'vitest';
-import { BOARD_IDS, boardOf, completeMillIds, emptyBoard, type BoardGeometry } from '../src/game/board';
+import { BOARD_IDS, boardOf, completeMillIds, inversionOf, emptyBoard, type BoardGeometry } from '../src/game/board';
 import {
   BALANCE,
   DIRECT_FORMATIONS,
@@ -20,6 +20,8 @@ import {
   formationLevels,
 } from '../src/game/defs';
 import {
+  activeRelics,
+  answeringRelics,
   buyMastery,
   createRun,
   debugLayout,
@@ -128,7 +130,7 @@ describe('nine formations', () => {
     expect(FORMATION_ROWS).toEqual([
       ['simple', 'linked', 'restoration'],
       ['double', 'exchange', 'bridge'],
-      ['spectrum', 'equilibrium', 'perfect-ring'],
+      ['spectrum', 'reflection', 'perfect-ring'],
     ]);
     expect([...DIRECT_FORMATIONS].sort()).toEqual(['bridge', 'double', 'exchange', 'linked', 'restoration', 'simple']);
     // Threefold Pact still raises the four its text names, and no others.
@@ -140,7 +142,7 @@ describe('nine formations', () => {
     }
     expect(formationBonus('exchange', 1)).toBe(105);
     expect(formationBonus('bridge', 1)).toBe(150);
-    expect(formationBonus('equilibrium', 1)).toBe(225);
+    expect(formationBonus('reflection', 1)).toBe(225);
     // (105 + 2 × 119), doubled by the Corpus Hermeticum.
     expect(formationBonus('exchange', 3, true)).toBe(686);
   });
@@ -336,113 +338,146 @@ describe('Bridge', () => {
   });
 });
 
-describe('Equilibrium', () => {
-  // Outer north, middle south and inner west share no stone. The last stone lands at 16.
-  const apart: [number, Stone][] = [...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]];
+describe('Reflection', () => {
+  const pair = reds([0, 1, 2, 4, 5, 6]);
 
-  it('is three standing mills that share no stone', () => {
-    const result = score(apart, { previousCompleted: [0, 6] });
-    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 225 }]);
+  it('pays for two distinct opposing mills of one color and highlights both', () => {
+    const result = score(pair, { previousCompleted: [0] });
+    expect(result.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 225 }]);
     expect(result.points).toBe(30 + 225);
-    expect(result.highlight.map((line) => line.millId).sort((a, b) => a - b)).toEqual([0, 6, 11]);
+    expect(result.highlight.map(line => line.millId).sort()).toEqual([0, 2]);
+    expect(score(reds([0, 1, 2, 12, 13, 14]), { previousCompleted: [0] }).achievements).toEqual([]);
+    expect(score([...reds([0, 1, 2]), [4, blue('a')], [5, blue('b')], [6, blue('c')]]).achievements).toEqual([]);
+    expect(score(reds([0, 1, 2, 12, 13, 14, 22, 23, 16])).achievements).toEqual([]);
   });
 
-  it('needs three: two mills apart are not enough', () => {
-    expect(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0] }).achievements).toEqual([]);
+  it('uses the resolved color of wild mills, and excludes two colorless Trinities', () => {
+    const wild = score([...reds([0, 1, 2, 4, 6]), [5, stone({ id: 'wild', color: 'prismatic' })]]);
+    expect(wild.achievements[0]?.mills).toEqual([0, 2]);
+    const mixed = score([[0, red('a')], [1, blue('b')], [2, green('c')], [4, red('d')], [5, blue('e')], [6, green('f')]], { relics: ['trinity'] });
+    expect(mixed.mills).toHaveLength(2);
+    expect(mixed.achievements).toEqual([]);
   });
 
-  it('needs them apart: three mills that touch are not enough', () => {
-    // Outer north, east and south: north and south are apart, but east touches both.
-    expect(score([...reds([0, 1, 2, 3, 4, 5]), [6, red('p')]], { previousCompleted: [0, 1] }).achievements).toEqual([]);
-  });
-
-  it('finds three apart among any number of lines, not only the first it meets', () => {
-    // Lines 0, 2, 3, 12 and 14 stand. Taking outer north and outer south first leaves nothing apart
-    // from both; outer west, the north file and the south file are the three.
-    expect(disjointTriple([0, 2, 3, 12, 14], boardOf('classic'))).toEqual([3, 12, 14]);
-    const result = score([...reds([0, 1, 2, 4, 5, 6, 7, 9, 17, 13]), [21, red('p')]], { previousCompleted: [0, 2, 3, 12] });
-    expect(result.achievements).toEqual([{ id: 'equilibrium', mills: [3, 12, 14], points: 225 }]);
-  });
-
-  it('asks nothing of color', () => {
-    const mixed = score([[0, red('a')], [1, red('b')], [2, red('c')], [12, blue('d')], [13, blue('e')], [14, blue('f')], [22, red('g')], [23, red('h')], [16, red('p')]], { previousCompleted: [0, 6] });
-    expect(mixed.achievements.map((award) => award.id)).toEqual(['equilibrium']);
-    const green3 = score([...apart.map(([pos, entry]) => [pos, green(entry.id)] as [number, Stone])], { previousCompleted: [0, 6] });
-    expect(green3.achievements.map((award) => award.id)).toEqual(['equilibrium']);
-  });
-
-  it('pays once a Measure', () => {
-    expect(score(apart, { previousCompleted: [0, 6], equilibriumAwarded: true }).achievements).toEqual([]);
-  });
-
-  it('is kept through the Measure, whatever becomes of the lines, and offered again in the next', () => {
-    // Outer north and middle south scored earlier this Measure; inner west is about to close.
-    let state = table(allRed([0, 1, 2, 12, 13, 14, 22, 23]), ['red'], { scoredLines: [0, 6] });
-    const preview = previewPlace(state, 0, 16);
-    const placed = placeStone(state, 0, 16);
-    expect(essence(preview)).toEqual(essence(placed.score));
-    expect(placed.score?.achievements.map((award) => award.id)).toEqual(['equilibrium']);
-    state = placed.state;
-    expect(state.equilibriumAwarded).toBe(true);
-    // Break middle south, then form it again: Equilibrium stands again, but is not paid twice.
-    const broken = moveStone(state, 13, 21);
+  it('pays once across a break and restoration, and resets at the next Measure', () => {
+    const initial = table(allRed([0, 1, 2, 4, 5]), ['red']);
+    const placed = placeStone(initial, 0, 6);
+    expect(essence(previewPlace(initial, 0, 6))).toEqual(essence(placed.score));
+    expect(placed.state.reflectionAwarded).toBe(true);
+    const broken = moveStone(placed.state, 5, 13);
     expect(broken.ok).toBe(true);
-    const formed = moveStone(broken.state, 21, 13);
-    expect(formed.score?.mills.map((mill) => mill.formation)).toEqual(['restoration']);
-    expect(formed.score?.achievements).toEqual([]);
-    expect(formed.state.formationCounts.equilibrium).toBe(1);
-    expect(formed.state.roundFormationCounts.equilibrium).toBe(1);
-    // Restarting the Measure takes the count back; a new Measure offers it again.
-    expect(restartRound(formed.state).formationCounts.equilibrium).toBe(0);
-    const shop = setTarget(formed.state, 0);
-    expect(shop.phase).toBe('shop');
-    const next = leaveShop(shop);
-    expect(next.round).toBe(2);
-    expect(next.equilibriumAwarded).toBe(false);
-    expect(next.formationCounts.equilibrium).toBe(1);
+    const restored = moveStone(broken.state, 13, 5);
+    expect(restored.score?.mills[0].formation).toBe('restoration');
+    expect(restored.score?.achievements).toEqual([]);
+    expect(restored.state.formationCounts.reflection).toBe(1);
+    expect(restored.state.roundFormationCounts.reflection).toBe(1);
+    expect(restartRound(restored.state).formationCounts.reflection).toBe(0);
+    const next = leaveShop(setTarget(restored.state, 0));
+    expect(next.reflectionAwarded).toBe(false);
+    expect(next.formationCounts.reflection).toBe(1);
   });
 
-  it('pays beside Spectrum and Perfect Ring, in the order of the Ledger', () => {
-    const spectrum = score(
-      [[0, red('a')], [1, red('b')], [2, red('c')], [8, blue('d')], [9, blue('e')], [10, blue('f')], [16, green('g')], [17, green('h')], [18, green('i')]],
-      { previousCompleted: [0, 4] },
-    );
-    expect(spectrum.achievements.map((award) => award.id)).toEqual(['spectrum', 'equilibrium']);
-    expect(spectrum.points).toBe(30 + 375 + 225);
-    // The outer ring closes, and outer north, outer south and inner north stand apart.
-    const ring = score([...reds([0, 1, 2, 3, 4, 5, 6, 16, 17, 18]), [7, red('p')]], { previousCompleted: [0, 1, 2, 8] });
-    expect(ring.achievements.map((award) => award.id)).toEqual(['equilibrium', 'perfect-ring']);
-    expect(ring.achievements[0].mills).toEqual([0, 2, 8]);
+  it('distinguishes Spectrum and can pay alongside a ring only once per Measure', () => {
+    const spectrum = score([...reds([0, 1, 2]), [8, blue('a')], [9, blue('b')], [10, blue('c')], [16, green('d')], [17, green('e')], [18, green('f')]], { previousCompleted: [0, 4] });
+    expect(spectrum.achievements.map(a => a.id)).toEqual(['spectrum']);
+    expect(spectrum.points).toBe(405);
+    const ring = score(reds([0, 1, 2, 3, 4, 5, 6, 7]), { previousCompleted: [1, 2] });
+    expect(ring.achievements.map(a => a.id)).toEqual(['reflection', 'perfect-ring']);
+    expect(ring.achievements[0].mills).toEqual([0, 2]);
   });
 
-  it('keeps its own lifecycle under the Omens', () => {
-    // The Unison and The Unclosed Ring name other achievements; Equilibrium is untouched.
-    expect(score(apart, { previousCompleted: [0, 6] }, ['unison', 'broken-circle']).achievements.map((award) => award.id)).toEqual([]);
-    // The Great Forgetting: earned, and spent, for nothing.
-    expect(score(apart, { previousCompleted: [0, 6] }, ['great-forgetting']).achievements).toEqual([{ id: 'equilibrium', mills: [0, 6, 11], points: 0 }]);
-    // The False Geometry reads level I whatever was studied.
-    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }, ['false-geometry']).achievements[0].points).toBe(225);
-    // 225 + 2 × 338.
-    expect(score(apart, { previousCompleted: [0, 6], mastery: { equilibrium: 3 } }).achievements[0].points).toBe(901);
-    // The Broken Serpent: a line formed again scores nothing, so nothing is awarded on it.
-    expect(score(apart, { previousCompleted: [0, 6], scoredLines: [11] }, ['broken-serpent']).achievements).toEqual([]);
-  });
-
-  it('can be made on every board, in fewer actions than any Measure gives', () => {
-    for (const id of BOARD_IDS) {
-      const geometry = boardOf(id);
-      const triple = disjointTriple(geometry.mills.map((_, mill) => mill), geometry);
-      expect(triple, id).not.toBeNull();
-      const points = triple!.flatMap((mill) => geometry.mills[mill]);
-      expect(new Set(points).size, id).toBe(9);
-      expect(points.length, id).toBeLessThanOrEqual(Math.min(...BALANCE.actions));
-      // Played out: eight stones down, the ninth placed from the hand.
-      const last = points[points.length - 1];
-      const state = table(allRed(points.slice(0, -1)), ['red'], { boardId: id });
-      const placed = placeStone(state, 0, last);
-      expect(placed.ok, id).toBe(true);
-      expect(placed.score?.achievements.map((award) => award.id), id).toContain('equilibrium');
+  it('respects Omens and keeps mastery separate from breakthroughs', () => {
+    const q = { previousCompleted: [0], mastery: { reflection: 3 } };
+    expect(score(pair, q, ['unison']).achievements).toEqual([]);
+    expect(score(pair, q, ['great-forgetting']).achievements[0].points).toBe(0);
+    expect(score(pair, q, ['false-geometry']).achievements[0].points).toBe(225);
+    expect(score(pair, q).achievements[0].points).toBe(825);
+    expect(score(pair, { ...q, scoredLines: [2] }, ['broken-serpent']).achievements).toEqual([]);
+    for (const tier of [1, 2, 3]) {
+      expect(score(pair, { ...q, breakthroughs: { reflection: tier } }).achievements[0])
+        .toMatchObject({ points: 825 * (tier + 1), base: 825, breakthrough: tier + 1 });
     }
+  });
+
+  it('matches exactly the pairs a half turn exchanges on every board, including files and diagonals', () => {
+    for (const id of BOARD_IDS) {
+      const g = boardOf(id);
+      const inverse = inversionOf(g);
+      for (const [a, first] of g.mills.entries()) {
+        const opposite = g.mills.findIndex(line => line.every(p => first.includes(inverse[p])));
+        if (opposite === a) {
+          expect(score(reds([...first]), {}, [], g).achievements).toEqual([]);
+          continue;
+        }
+        const points = [...first, ...g.mills[opposite]];
+        expect(new Set(points).size, id).toBe(6);
+        const state = table(allRed(points.slice(0, -1)), ['red'], { boardId: id });
+        const placed = placeStone(state, 0, points[5]);
+        expect(placed.score?.achievements.find(x => x.id === 'reflection')?.mills, id)
+          .toEqual([a, opposite].sort((x, y) => x - y));
+      }
+    }
+  });
+});
+
+describe('Equilibrium, the rare relic', () => {
+  it('requires three mutually separate lines, regardless of color or the order searched', () => {
+    expect(RELIC_DEFS.equilibrium.rarity).toBe('rare');
+    expect(disjointTriple([0, 2, 3, 12, 14], boardOf('classic'))).toEqual([3, 12, 14]);
+    const query: Partial<ScoreQuery> = { relics: ['equilibrium'] };
+    const overlapping = score(reds([0, 1, 2, 3, 4, 5, 6]), query);
+    expect(overlapping.aftermath.equilibriumActive).toBeFalsy();
+    const separate = reds([0, 1, 2, 12, 13, 14, 22, 23, 16]);
+    expect(score(separate, query, ['unison']).aftermath.equilibriumActive).toBe(true);
+    expect(score(separate, query, ['hollow']).aftermath.equilibriumActive).toBeFalsy();
+  });
+
+  it('starts after the third mill and lasts through a break until the Measure ends', () => {
+    const g = table({ ...allRed([0, 1, 2, 4, 5, 6]), 8: 'blue', 9: 'blue' }, ['blue', 'red'], {
+      patch: { relics: ['equilibrium'], reflectionAwarded: true },
+    });
+    const ready = placeStone(g, 0, 10);
+    expect(ready.score!.points).toBe(previewPlace({ ...g, relics: [] }, 0, 10)!.points);
+    expect(previewPlace(g, 0, 10)!.aftermath.equilibriumActive).toBe(true);
+    expect(ready.score!.relics).not.toContain('equilibrium');
+    expect(ready.state.memory.equilibriumActive).toBe(true);
+    const broken = moveStone(ready.state, 9, 17);
+    expect(broken.ok).toBe(true);
+    expect(broken.state.completedMills).toEqual([0, 2]);
+    const before = broken.state;
+    const normal = previewPlace({ ...before, relics: [] }, 1, 3)!;
+    expect(normal.resonance.length).toBeGreaterThan(0);
+    const paid = placeStone(before, 1, 3);
+    expect(essence(previewPlace(before, 1, 3))).toEqual(essence(paid.score));
+    expect(paid.score!.points).toBe(normal.points * 3);
+    expect(paid.score!.relics).toContain('equilibrium');
+    expect(paid.state.memory.equilibriumActive).toBe(true);
+    expect(restartRound(paid.state).memory.equilibriumActive).toBeFalsy();
+    expect(leaveShop(setTarget(paid.state, 0)).memory.equilibriumActive).toBeFalsy();
+  });
+
+  it('spends its single Closed Eye activation on the first tripled action', () => {
+    const g = table({ ...allRed([0, 1, 2, 4, 5, 6]), 8: 'blue', 9: 'blue' }, ['blue', 'red', 'red'], {
+      patch: { relics: ['equilibrium'], reflectionAwarded: true },
+    });
+    const ready = placeStone(editMeasure(g, m => ({ ...m, omens: ['closed-eye'] })), 0, 10);
+    expect(answeringRelics(g, ready)).toContain('equilibrium');
+    expect(activeRelics(ready.state)).toContain('equilibrium');
+    const paid = placeStone(ready.state, 1, 3);
+    expect(paid.score?.relics).toContain('equilibrium');
+    expect(activeRelics(paid.state)).not.toContain('equilibrium');
+    const ring = placeStone(paid.state, 2, 7);
+    expect(ring.score?.achievements.map(a => a.id)).toEqual(['perfect-ring']);
+    expect(ring.score?.relics).not.toContain('equilibrium');
+  });
+
+  it('multiplies the entire action once after Tripod and a Reflection breakthrough', () => {
+    const pair = reds([0, 1, 2, 4, 5, 6]);
+    const paid = score(pair, { previousCompleted: [0], breakthroughs: { reflection: 1 },
+      equilibriumActive: true, relics: ['equilibrium', 'the-tripod'] });
+    expect(paid.mills[0].total).toBe(90);
+    expect(paid.achievements[0].points).toBe(450);
+    expect(paid.points).toBe((90 + 450) * 3);
   });
 });
 
@@ -466,7 +501,7 @@ describe('a relic for each new formation', () => {
     // The Workshop's leanings point each one at its formation.
     expect(RELIC_TAGS['the-changeling'].exchange).toBe(1);
     expect(RELIC_TAGS['the-keystone'].bridge).toBe(1);
-    expect(RELIC_TAGS['the-tripod'].equilibrium).toBe(1);
+    expect(RELIC_TAGS['the-tripod'].reflection).toBe(1);
   });
 
   it('The Changeling: an Exchange scores ×3, and nothing else does', () => {
@@ -494,25 +529,15 @@ describe('a relic for each new formation', () => {
     expect(tripled(linked, 'The Keystone')).toEqual([]);
   });
 
-  it('The Delphic Tripod: direct mills score ×4 while three lines that share no stone stand', () => {
-    const plain = score(apart, { previousCompleted: [0, 6] });
-    const steady = score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] });
-    expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 4, relic: 'the-tripod' }]);
-    expect(steady.mills[0].total).toBe(plain.mills[0].total * 4);
-    // The Equilibrium award itself is not a direct mill, and is not doubled.
-    expect(steady.achievements).toEqual(plain.achievements);
-    // Two lines apart double the mill.
-    expect(tripled(score([...reds([0, 1, 2, 12, 13]), [14, red('p')]], { previousCompleted: [0], relics: ['the-tripod'] }), 'The Delphic Tripod')).toMatchObject([{ factor: 2 }]);
-    // Once three stand apart, any later line is quadrupled, Equilibrium paid or not, even one that touches them.
-    const later = score([...reds([0, 1, 2, 12, 13, 14, 22, 23, 16, 7]), [15, red('p')]], {
-      previousCompleted: [0, 6, 11],
-      relics: ['the-tripod'],
-      equilibriumAwarded: true,
-    });
-    expect(later.mills.map((mill) => [mill.millId, mill.formation])).toEqual([[15, 'linked']]);
+  it('The Delphic Tripod triples direct mills only while a matching pair stands', () => {
+    const pair = reds([0, 1, 2, 4, 5, 6]);
+    const steady = score(pair, { previousCompleted: [0], relics: ['the-tripod'] });
+    expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 3, relic: 'the-tripod' }]);
+    expect(steady.points).toBe(90 + 225);
+    const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
     expect(tripled(later, 'The Delphic Tripod')).toHaveLength(1);
-    // The Hollow silences it with every other relic.
-    expect(tripled(score(apart, { previousCompleted: [0, 6], relics: ['the-tripod'] }, ['hollow']), 'The Delphic Tripod')).toEqual([]);
+    expect(tripled(score(apart, { relics: ['the-tripod'], reflectionAwarded: true }), 'The Delphic Tripod')).toEqual([]);
+    expect(tripled(score(pair, { relics: ['the-tripod'] }, ['hollow']), 'The Delphic Tripod')).toEqual([]);
   });
 
   it('forecasts with each relic exactly what the action does', () => {
@@ -522,9 +547,9 @@ describe('a relic for each new formation', () => {
     const bridge = table(allRed([6, 7, 0, 22, 23, 16]), ['red'], { patch: { relics: ['the-keystone'] } });
     expect(essence(previewPlace(bridge, 0, 15))).toEqual(essence(placeStone(bridge, 0, 15).score));
     expect(placeStone(bridge, 0, 15).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Keystone');
-    const balanced = table(allRed([0, 1, 2, 12, 13, 14, 22, 23]), ['red'], { patch: { relics: ['the-tripod'] } });
-    expect(essence(previewPlace(balanced, 0, 16))).toEqual(essence(placeStone(balanced, 0, 16).score));
-    expect(placeStone(balanced, 0, 16).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Delphic Tripod');
+    const balanced = table(allRed([0, 1, 2, 4, 5]), ['red'], { patch: { relics: ['the-tripod'] } });
+    expect(essence(previewPlace(balanced, 0, 6))).toEqual(essence(placeStone(balanced, 0, 6).score));
+    expect(placeStone(balanced, 0, 6).score?.mills[0].multipliers.map((mult) => mult.label)).toContain('The Delphic Tripod');
   });
 });
 
@@ -547,8 +572,8 @@ describe('the nine formations together', () => {
     expect(double.formationCounts.bridge).toBe(0);
   });
 
-  it('sells Exchange, Bridge and Equilibrium studies like any other', () => {
-    for (const id of ['exchange', 'bridge', 'equilibrium'] as const) {
+  it('sells Exchange, Bridge and Reflection studies like any other', () => {
+    for (const id of ['exchange', 'bridge', 'reflection'] as const) {
       let state = setTarget(table({}, []), 0);
       state = { ...state, money: 10, shop: { ...state.shop!, mastery: [{ id, sold: false }] } };
       const bought = buyMastery(state, 0);
@@ -560,15 +585,15 @@ describe('the nine formations together', () => {
 
   it('feeds every formation-reading relic and instrument', () => {
     // The Reckoner learns each new formation once.
-    expect(formationsScored([{ formation: 'exchange' }, { formation: 'bridge' }], [{ id: 'equilibrium' }, { id: 'perfect-ring' }, { id: 'perfect-ring' }]))
-      .toEqual(['exchange', 'bridge', 'equilibrium', 'perfect-ring']);
+    expect(formationsScored([{ formation: 'exchange' }, { formation: 'bridge' }], [{ id: 'reflection' }, { id: 'perfect-ring' }, { id: 'perfect-ring' }]))
+      .toEqual(['exchange', 'bridge', 'reflection', 'perfect-ring']);
     // The Grand Design counts every distinct formation seen this Measure, the new ones among them.
-    const designed = score([...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]], { previousCompleted: [3, 11], relics: ['the-grand-design'], seen: ['exchange', 'equilibrium'] });
+    const designed = score([...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]], { previousCompleted: [3, 11], relics: ['the-grand-design'], seen: ['exchange', 'reflection'] });
     // +40 for each of the two formations already seen this Measure.
     expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(80);
-    expect(designed.aftermath.seen).toEqual(['exchange', 'equilibrium', 'bridge']);
-    // The Corpus Hermeticum doubles Equilibrium with the other achievements.
-    const rosetta = score([...reds([0, 1, 2, 12, 13, 14, 22, 23]), [16, red('p')]], { previousCompleted: [0, 6], relics: ['the-rosetta-stone'] });
+    expect(designed.aftermath.seen).toEqual(['exchange', 'reflection', 'bridge']);
+    // The Corpus Hermeticum doubles Reflection with the other achievements.
+    const rosetta = score(reds([0, 1, 2, 4, 5, 6]), { previousCompleted: [0], relics: ['the-rosetta-stone'] });
     expect(rosetta.achievements[0].points).toBe(450);
     // The Compasses stays with Simple Mills.
     const slid = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]], {
@@ -588,7 +613,7 @@ describe('the nine formations together', () => {
     expect(formationLevels(six as never, 1)).toEqual({ ...emptyFormationLevels(1), simple: 2, linked: 3 });
     const counts = { simple: 4, double: 0, linked: 2, restoration: 0, spectrum: 0, 'perfect-ring': 0 };
     const old = table(allRed([6, 7, 0, 22, 23, 16]), ['red'], {
-      patch: { mastery: six as never, formationCounts: counts as never, roundFormationCounts: counts as never, equilibriumAwarded: undefined },
+      patch: { mastery: six as never, formationCounts: counts as never, roundFormationCounts: counts as never, reflectionAwarded: undefined },
     });
     const placed = placeStone(old, 0, 15);
     expect(placed.ok).toBe(true);
@@ -611,7 +636,7 @@ describe('the nine formations together', () => {
     const b = play();
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.formationCounts.exchange).toBe(1);
-    expect(a.equilibriumAwarded).toBe(true);
+    expect(a.reflectionAwarded).toBe(true);
   });
 
   it('lays out any formation one action short, on every board, for the debug panel', () => {

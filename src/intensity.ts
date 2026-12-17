@@ -38,7 +38,7 @@ export interface ActionShape {
   /** Lines that scored directly. */
   mills: number;
   formations: DirectFormation[];
-  /** Spectrum, Equilibrium, Perfect Ring. */
+  /** Spectrum, Reflection, Perfect Ring. */
   board: BoardAchievementId[];
   /** The largest multiplier any one line carried, percentages included (×2 then +30% is 2.6). */
   factor: number;

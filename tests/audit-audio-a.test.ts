@@ -380,7 +380,7 @@ describe('the rendered strings are kept within bounds (K157)', () => {
     play(() => sound.cross('overwhelming'));
     play(() => sound.breakthrough(3));
     play(() => sound.reveal('legendary', 2));
-    for (const kind of ['exchange', 'bridge', 'equilibrium'] as const) play(() => sound.figure(kind));
+    for (const kind of ['exchange', 'bridge', 'reflection'] as const) play(() => sound.figure(kind));
     // Far more strings were heard than are kept.
     expect(ctx.rendered).toBeGreaterThan(200);
     expect(most).toBeGreaterThan(48);

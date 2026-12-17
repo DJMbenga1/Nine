@@ -4501,7 +4501,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * once. A Linked Mill's light runs on into the mills it touches. A Restoration flickers, then rekindles.
  * A Double Mill's lines flare together. An Exchange drains the line abandoned into the line made. A
  * Bridge lights the two mills it joined, then itself. Spectrum's lines converge in their own colours;
- * Equilibrium's three pulse in step; a Perfect Ring's light runs the whole circuit.
+ * Reflection's opposite lines pulse in step; a Perfect Ring's light runs the whole circuit.
  */
 .mill[class*="fig-"] .lamp { stroke-linecap: round; }
 .mill.fig-simple .lamp { stroke: var(--gilt); stroke-width: 0.9; animation: fig-pulse 700ms ease-out 1; }
@@ -4518,7 +4518,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .mill.fig-spectrum.glow.red .lamp { stroke: #e9a79c; }
 .mill.fig-spectrum.glow.blue .lamp { stroke: #b9cbe6; }
 .mill.fig-spectrum.glow.green .lamp { stroke: #b5d8c6; }
-.mill.fig-equilibrium .lamp { stroke: var(--gilt); stroke-width: 0.75; animation: fig-pulse 400ms ease-out 3; }
+.mill.fig-reflection .lamp { stroke: var(--gilt); stroke-width: 0.75; animation: fig-pulse 400ms ease-out 3; }
 .mill.fig-perfect-ring .lamp { stroke: var(--bone); stroke-width: 0.75; stroke-dasharray: 6 18; animation: fig-circuit 1400ms linear 1; }
 @keyframes fig-pulse { 0% { opacity: 0; stroke-width: 0.3; } 35% { opacity: 1; stroke-width: 1.3; } 100% { opacity: 0.1; stroke-width: 0.5; } }
 @keyframes fig-rekindle { 0% { opacity: 0.2; } 15% { opacity: 0.8; } 25% { opacity: 0.1; } 40% { opacity: 0.6; } 55% { opacity: 0.2; } 75% { opacity: 1; stroke-width: 1.2; } 100% { opacity: 0.15; } }

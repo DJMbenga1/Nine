@@ -839,7 +839,7 @@ export interface FormationDef {
   name: string;
   shout: string;
   requirement: string;
-  /** Level I bonus. Double Mill is per scoring line. Spectrum, Equilibrium and Perfect Ring are separate awards. */
+  /** Level I bonus. Double Mill is per scoring line. Spectrum, Reflection and Perfect Ring are separate awards. */
   base: number;
   /** Added for each mastery level above I. */
   perLevel: number;
@@ -916,13 +916,13 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     perLevel: 450,
     practice: 3,
   },
-  equilibrium: {
-    id: 'equilibrium',
-    name: 'Equilibrium',
-    shout: 'EQUILIBRIUM',
-    requirement: 'Have three mills standing at once that share no stone.',
+  reflection: {
+    id: 'reflection',
+    name: 'Reflection',
+    shout: 'REFLECTION',
+    requirement: 'Have two mills of the same color standing directly opposite each other across the center of the board.',
     base: 225,
-    perLevel: 338,
+    perLevel: 300,
     practice: 3,
   },
   'perfect-ring': {
@@ -938,14 +938,14 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
 
 export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
-/** The Ledger's three rows: Simple, Linked, Restoration; Double, Exchange, Bridge; Spectrum, Equilibrium, Perfect Ring. */
+/** The Ledger's three rows: Simple, Linked, Restoration; Double, Exchange, Bridge; Spectrum, Reflection, Perfect Ring. */
 export const FORMATION_ROWS: readonly (readonly FormationId[])[] = [
   FORMATION_IDS.slice(0, 3),
   FORMATION_IDS.slice(3, 6),
   FORMATION_IDS.slice(6, 9),
 ];
 
-/** The six formations that name a scoring line. Spectrum, Equilibrium and Perfect Ring are awarded beside them. */
+/** The six formations that name a scoring line. Spectrum, Reflection and Perfect Ring are awarded beside them. */
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
 
 /** The four formations Threefold Pact raises, as its text names them. */
@@ -961,7 +961,7 @@ export function formationBonus(id: FormationId, level: number, rosetta = false):
 }
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */
-export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'equilibrium', 'perfect-ring'];
+export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'reflection', 'perfect-ring'];
 
 /**
  * Standard resonance retention for a line of this formation's mastery, before relics and engravings:
@@ -1019,7 +1019,7 @@ export function emptyFormationLevels(level: number): FormationLevels {
 
 /**
  * Every formation's level, filling any the record lacks. A state built before Exchange, Bridge and
- * Equilibrium existed has no entry for them: they start where an unstudied formation starts.
+ * Reflection existed has no entry for them: they start where an unstudied formation starts.
  */
 export function formationLevels(levels: Partial<FormationLevels> | null | undefined, fallback: number): FormationLevels {
   const filled = emptyFormationLevels(fallback);

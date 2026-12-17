@@ -11,7 +11,7 @@
  * What counts as a completion (`completionsOf`):
  *   - each distinct direct formation that names a scoring line: one practice, however many lines it
  *     named, so a Double Mill (or a Triple) earns one Double Mill practice;
- *   - each Spectrum, Equilibrium and Perfect Ring award: one practice each, so two rings closed at once
+ *   - each Spectrum, Reflection and Perfect Ring award: one practice each, so two rings closed at once
  *     earn two.
  * Resonance, the Returning Note, Mesmer's Harmonica and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an

@@ -189,6 +189,10 @@ export type RelicId =
   | 'the-rosetta-stone'
   | 'the-second-draft'
   | 'crown-of-rings'
+  | 'the-circlet'
+  | 'the-conjunction'
+  | 'the-philosophers-stone'
+  | 'the-opposition'
   | 'three-principles'
   | 'threefold-pact'
   | 'the-menagerie'
@@ -243,6 +247,7 @@ export type RelicId =
   | 'the-changeling'
   | 'the-keystone'
   | 'the-tripod'
+  | 'equilibrium'
   | 'the-tallow-candle'
   | 'the-copper-nail'
   | 'the-overflowing-chalice'
@@ -280,7 +285,7 @@ export type MillColor = OrdinaryColor | 'trinity';
 /**
  * The nine formations. Six are standard: one of them names each scoring line (Double Mill,
  * Restoration, Exchange, Bridge, Linked Mill, Simple Mill, in that priority). Three are board
- * achievements, awarded beside them: Spectrum, Equilibrium and Perfect Ring.
+ * achievements, awarded beside them: Spectrum, Reflection and Perfect Ring.
  */
 export type FormationId =
   | 'simple'
@@ -291,14 +296,14 @@ export type FormationId =
   | 'perfect-ring'
   | 'exchange'
   | 'bridge'
-  | 'equilibrium';
+  | 'reflection';
 
 export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration' | 'exchange' | 'bridge';
 
 /** Formations awarded for the board as a whole, beside a line's own formation. */
-export type BoardAchievementId = 'spectrum' | 'equilibrium' | 'perfect-ring';
+export type BoardAchievementId = 'spectrum' | 'reflection' | 'perfect-ring';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 
@@ -424,7 +429,7 @@ export interface Suppression {
   retriggers: boolean;
   /** The Great Forgetting removes every formation bonus; The False Geometry treats mastery as level 1. */
   formations: 'forgotten' | 'level-one' | null;
-  /** The Unison: Spectrum and Equilibrium are not scoring events. */
+  /** The Unison: Spectrum and Reflection are not scoring events. */
   spectrum: boolean;
   /** The Unclosed Ring: a Perfect Ring is not a scoring event. */
   ring: boolean;
@@ -658,6 +663,8 @@ export interface RoundMemory {
   bought?: number;
   /** Each line's last direct score this Measure, exact: The Broken Circle and The Living Board read it. */
   lastDirect?: string[];
+  /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
+  lastLineColor?: Partial<Record<number, MillColor>>;
   /** Lines The Broken Circle has already paid for this Measure. */
   dismantled?: number[];
   /** The Three Accounts: the colors of the current run of scoring actions. */
@@ -668,6 +675,8 @@ export interface RoundMemory {
   censer?: number;
   /** Distinct lines scored directly in green this Measure. */
   greenLines?: number[];
+  /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
+  equilibriumActive?: boolean;
   /** The Self-Cutting Burin's offer, open until the next action. */
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
@@ -1012,10 +1021,10 @@ export interface GameState {
   /** Spectrum has already paid its completion bonus this round. */
   spectrumAwarded: boolean;
   /**
-   * Equilibrium has already paid this Measure. Once earned it is kept until the Measure ends, however
-   * the board changes. States built before Equilibrium existed omit it: not yet earned.
+   * Reflection has already paid this Measure. Once earned it is kept until the Measure ends, however
+   * the board changes. States built before Reflection existed omit it: not yet earned.
    */
-  equilibriumAwarded?: boolean;
+  reflectionAwarded?: boolean;
   /** Which board this run is played on. */
   boardId: BoardId;
   /** The instrument carried for the whole run. It is not a relic. */
@@ -1202,7 +1211,7 @@ export interface LineHighlight {
 export interface BoardAchievement {
   id: BoardAchievementId;
   ring?: number;
-  /** Equilibrium: the three standing lines, sharing no stone, that earned it. */
+  /** Reflection: the two opposing lines that earned it. */
   mills?: number[];
   /** The award in full, after any breakthrough. */
   points: number;
@@ -1264,7 +1273,11 @@ export interface ScoreAftermath {
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
   lastDirect?: string[];
+  /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
+  lastLineColor?: Partial<Record<number, MillColor>>;
   greenLines?: number[];
+  /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
+  equilibriumActive?: boolean;
   undertow?: number[];
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
@@ -1296,6 +1309,8 @@ export interface ActionScore {
   mills: MillBreakdown[];
   /** The three replays after Spectrum. They do not form new lines or earn practice. */
   principles?: MillBreakdown[];
+  /** The Opposition replays the standing mill across the board, without completing it again. */
+  opposition?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];
@@ -1323,7 +1338,7 @@ export interface ActionScore {
   /** Exact action total. `points` is this value, or the safe-integer edge when it does not fit. */
   exact: string;
   aftermath: ScoreAftermath;
-  /** Lines to light in a preview, including a Spectrum, Equilibrium or Perfect Ring that this action completes. */
+  /** Lines to light in a preview, including a Spectrum, Reflection or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
   /** Lines this action completed that an Omen kept from scoring. They still stand on the board. */
   suppressed: number[];
@@ -1426,6 +1441,8 @@ export interface ActionResult {
   additionalDiscards?: DiscardOutcome[];
   /** The Phoenix rose at the end of this action. */
   phoenix?: PhoenixRise;
+  /** The second side's color and whether a matching stone remained after the ordinary draw. */
+  circlet?: { color: OrdinaryColor; drawn: boolean };
   /** Practice the action's formations earned, and any level reached. Applies from the next action. */
   practice?: PracticeGain[];
   /** Levels a relic granted after the action. */

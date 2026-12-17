@@ -31,6 +31,25 @@ describe('saved Attempt', () => {
     expect(placeStone(saved.game, 0, 1)).toEqual(placeStone(run.game, 0, 1));
   });
 
+  it('carries old formation progress over without confusing the new relic with Reflection', () => {
+    const run = attempt();
+    run.game.mastery.reflection = 5;
+    run.game.progress!.practice.reflection = 2;
+    run.game.progress!.breakthroughs.reflection = 2;
+    run.game.reflectionAwarded = true;
+    saveAttempt(run);
+    const [key, raw] = [...storage.entries()][0];
+    const old = JSON.parse(raw.replaceAll('reflection', 'equilibrium'));
+    old.version = 1;
+    storage.set(key, JSON.stringify(old));
+    const migrated = loadAttempt()!;
+    expect(migrated).toEqual(run);
+    migrated.game.relics = ['equilibrium'];
+    migrated.game.memory.equilibriumActive = true;
+    saveAttempt(migrated);
+    expect(loadAttempt()).toEqual(migrated);
+  });
+
   it('restores the standard target in a saved Hollow Ninth without restarting it', () => {
     const run = attempt();
     const game = run.game;
@@ -79,7 +98,7 @@ describe('saved Attempt', () => {
   it('ignores damaged or incompatible saves and handles blocked storage', () => {
     saveAttempt(attempt());
     const [key] = storage.keys();
-    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 2, attempt: attempt() })]) {
+    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 3, attempt: attempt() })]) {
       storage.set(key, value);
       expect(loadAttempt()).toBeNull();
     }

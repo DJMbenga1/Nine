@@ -30,7 +30,7 @@ export function saveAttempt(attempt: Attempt | null): boolean {
   try {
     if (attempt && resumable(attempt.game)) {
       // Reckoning beats contain exact bigint amounts. Keep ordinary numbers and strings unchanged.
-      const data = JSON.stringify({ version: 1, attempt }, (_, value) =>
+      const data = JSON.stringify({ version: 2, attempt }, (_, value) =>
         typeof value === 'bigint' ? { $points: value.toString() } : value);
       localStorage.setItem(key(), data);
     } else {
@@ -42,11 +42,24 @@ export function saveAttempt(attempt: Attempt | null): boolean {
   }
 }
 
+// Version 1 used equilibrium only as a formation. Keep mastery, shop offers, the
+// restart snapshot, discovered formations and the original prices and scores.
+// New saves use equilibrium as a relic id, so only migrate version 1.
+function migrateFormations(record: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(record)) {
+    const updated = key === 'equilibrium' ? 'reflection' : key === 'equilibriumAwarded' ? 'reflectionAwarded' : key;
+    if (updated !== key) delete record[key];
+    record[updated] = value === 'equilibrium' ? 'reflection' : value;
+    if (value && typeof value === 'object') migrateFormations(value as Record<string, unknown>);
+  }
+}
+
 export function loadAttempt(): Attempt | null {
   try {
     const data = JSON.parse(localStorage.getItem(key()) ?? 'null', (_, value) =>
       typeof value?.$points === 'string' ? BigInt(value.$points) : value);
-    if (data?.version !== 1) return null;
+    if (data?.version === 1) migrateFormations(data.attempt);
+    else if (data?.version !== 2) return null;
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
     if (!resumable(game) || !BOARD_IDS.includes(game.boardId) || !INSTRUMENT_IDS.includes(game.instrumentId)

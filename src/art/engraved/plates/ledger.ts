@@ -124,11 +124,13 @@ const FIGURES: Record<FormationId, Figure> = {
       [7, 26, 'green'], [24, 26, 'green'], [41, 26, 'green'],
     ],
   },
-  // Three lines apart, no stone shared, and the balance between them dotted in.
-  equilibrium: {
-    grooves: [[[14, 5], [34, 5]], [[5, 9.5], [5, 28.5]], [[43, 9.5], [43, 28.5]]],
-    stones: [[14, 5, 'blue'], [24, 5, 'blue'], [34, 5, 'blue'], [5, 9.5, 'red'], [5, 19, 'red'], [5, 28.5, 'red'], [43, 9.5, 'red'], [43, 19, 'red'], [43, 28.5, 'red']],
-    dotted: [[24, 11], [36.5, 25], [11.5, 25], [24, 11]],
+  // A half-turn of the ring carries one green mill onto the other.
+  reflection: {
+    grooves: [[[8, 5], [40, 5], [40, 27], [8, 27], [8, 5]]],
+    stones: [[8, 5, 'green'], [24, 5, 'green'], [40, 5, 'green'], [8, 27, 'green'], [24, 27, 'green'], [40, 27, 'green']],
+    wells: [[8, 16], [40, 16]],
+    arrows: [[[18, 10], [15, 13], [14, 16], [15, 19], [18, 22]], [[30, 22], [33, 19], [34, 16], [33, 13], [30, 10]]],
+    dotted: [[24, 11], [28, 16], [24, 21], [20, 16], [24, 11]],
   },
   // One ring with a mill on each of its four sides.
   'perfect-ring': {

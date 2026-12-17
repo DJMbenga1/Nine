@@ -148,7 +148,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-rosetta-stone',
     name: 'The Corpus Hermeticum',
     rarity: 'rare',
-    effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Equilibrium and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
+    effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Reflection and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -161,6 +161,31 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Crown of Rings',
     rarity: 'rare',
     effect: 'Each Perfect Ring scores ×(1 + the number of different Perfect Rings this Measure, itself included): ×2 for the first, ×3 for the second.',
+  },
+  'the-circlet': {
+    id: 'the-circlet',
+    name: 'The Circlet',
+    rarity: 'common',
+    effect: 'The first time you complete two sides of a ring each Measure, draw a stone of the second mill’s color from your bag.',
+  },
+  'the-conjunction': {
+    id: 'the-conjunction',
+    name: 'The Conjunction',
+    rarity: 'rare',
+    effect: 'A stone shared by mills of different colors scores three times.',
+  },
+  'the-philosophers-stone': {
+    id: 'the-philosophers-stone',
+    name: "Philosopher's Stone",
+    fullName: "The Philosopher's Stone",
+    rarity: 'rare',
+    effect: 'A line scores ×5 when reformed in a different color this Measure.',
+  },
+  'the-opposition': {
+    id: 'the-opposition',
+    name: 'The Opposition',
+    rarity: 'uncommon',
+    effect: 'Completing a mill opposite one of another color scores the opposite mill again.',
   },
   'three-principles': {
     id: 'three-principles',
@@ -191,7 +216,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'Direct mills score ×2 while two standing mills share no stone, or ×4 while three standing mills share no stone with one another.',
+    effect: 'Direct mills score ×3 while a Reflection stands.',
+  },
+  equilibrium: {
+    id: 'equilibrium',
+    name: 'Equilibrium',
+    rarity: 'rare',
+    effect: 'Once three standing mills share no stones with one another, every later action scores ×3 for the rest of the Measure.',
   },
   'the-menagerie': {
     id: 'the-menagerie',

@@ -144,9 +144,9 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Formations',
     terms: [
-      { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Equilibrium, Perfect Ring).' },
+      { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Reflection, Perfect Ring).' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
-      { term: 'Practice', means: 'Progress toward mastery. Each direct formation earns one practice per action. Spectrum, Equilibrium and Perfect Ring earn one per award.' },
+      { term: 'Practice', means: 'Progress toward mastery. Each direct formation earns one practice per action. Spectrum, Reflection and Perfect Ring earn one per award.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
     ],
   },

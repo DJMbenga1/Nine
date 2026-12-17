@@ -20,7 +20,7 @@ const COUNTERS: Partial<Record<OmenId, TagWeights>> = {
   'closed-eye': { discard: 0.9, retrigger: 0.85, 'repeat-line': 0.6 },
   'fixed-form': { move: 1, exchange: 1 },
   'false-geometry': { mastery: 1 },
-  unison: { spectrum: 1, equilibrium: 1 },
+  unison: { spectrum: 1, reflection: 1 },
   'broken-circle': { 'perfect-ring': 1 },
   division: { double: 1 },
   extinguished: { retrigger: 1 },

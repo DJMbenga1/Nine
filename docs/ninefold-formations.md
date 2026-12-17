@@ -1,5 +1,15 @@
 # Nine formations
 
+## Reflection
+
+Reflection now occupies the middle of the Ledger’s board row, between Spectrum and Perfect Ring. Two distinct standing mills of the same color must coincide after a half turn about the board center. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
+
+The first qualifying pair each Measure earns 225 points at Mastery I and one practice. Every three practice grant a level worth another 300 points. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
+
+## Original design record
+
+The notes and screenshots below document the earlier release, when Equilibrium was a formation. Its three-mill requirement now belongs to the rare relic Equilibrium.
+
 Ninefold had six formations. It now has nine: **Exchange**, **Bridge** and **Equilibrium** join them. This note gives the rules as built, the values and the reasoning behind them, what each existing system does with the new names, the relic made for each, and what the [balance lab](balance-lab.md) found before and after. Screenshots are in [screens/ninefold](screens/ninefold).
 
 ## The Ledger, three by three

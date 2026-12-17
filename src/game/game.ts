@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
+import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
@@ -51,7 +51,7 @@ import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } f
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
-import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, type ScoreQuery } from './scoring';
+import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, applyEquilibrium, type ScoreQuery } from './scoring';
 import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockCost, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
@@ -143,7 +143,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     formationCounts: emptyFormationLevels(0),
     roundFormationCounts: emptyFormationLevels(0),
     spectrumAwarded: false,
-    equilibriumAwarded: false,
+    reflectionAwarded: false,
     ringsAwarded: geometry.rings.map(() => false),
     holdRound: false,
     relics: [],
@@ -724,7 +724,7 @@ export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | n
 function overfullHand(state: GameState): boolean {
   const { springUsed, used } = state.memory;
   return state.hand.length > handSize(state) &&
-    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal'));
+    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal') || used?.includes('the-circlet'));
 }
 
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
@@ -756,6 +756,8 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
 export function answeringRelics(state: GameState, result: ActionResult): RelicId[] {
   if (!result.ok || !result.score || !result.motion) return [];
   const ids = [...(result.extraActions ?? []).map((bonus) => bonus.relic), ...(result.relicGrowth ?? []).map((gain) => gain.relic)];
+  if (result.circlet) ids.push('the-circlet');
+  if (result.score.aftermath.equilibriumActive) ids.push('equilibrium');
   if (result.accompanied) {
     const motion = result.motion;
     const kept = motion.kind === 'place' ? state.hand.filter((stone) => stone.id !== motion.stoneId) : null;
@@ -1119,6 +1121,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     score.points = publish(toBig(due));
     score.bonuses.push({ label: RELIC_DEFS.sundial.name, amount: score.points, exact: due, relic: 'sundial' });
     score.relics.push('sundial');
+    if (state.memory.equilibriumActive && activeRelics(state).includes('equilibrium')) applyEquilibrium(score);
     // A discard leaves the board's scoring history intact. Amber already grew above.
     next = applyScore(next, score, true);
   }
@@ -1690,11 +1693,18 @@ function layoutFor(id: FormationId, geometry: BoardGeometry): Layout | null {
         }
       }
       return null;
-    case 'spectrum':
-    case 'equilibrium': {
+    case 'reflection': {
+      for (const a of lines) {
+        const b = oppositeMill(geometry, a);
+        if (b == null || !lines.includes(b)) continue;
+        return { board: fill([...points(a), ...points(b).slice(0, 2)]), hand: ['red'] };
+      }
+      return null;
+    }
+    case 'spectrum': {
       const triple = disjointTriple(lines, geometry);
       if (!triple) return null;
-      const colors: Color[] = id === 'spectrum' ? ['red', 'blue', 'green'] : ['red', 'blue', 'red'];
+      const colors: Color[] = ['red', 'blue', 'green'];
       const board: Record<number, Color> = {};
       triple.forEach((line, i) => points(line).forEach((pos) => { board[pos] = colors[i]; }));
       const last = points(triple[2])[2];
@@ -1918,7 +1928,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     scoredLines: [],
     firstMillScored: false,
     spectrumAwarded: false,
-    equilibriumAwarded: false,
+    reflectionAwarded: false,
     ringsAwarded: geometry.rings.map(() => false),
     roundFormationCounts: emptyFormationLevels(0),
     measureStart: snapshot(state),
@@ -2702,6 +2712,23 @@ interface CommitOptions {
   free?: boolean;
 }
 
+// Count occupied sides just as Perfect Ring does. Standing lines include mills silenced by an
+// Omen, but never count a replay as a new side. Simultaneous sides follow the board's line order.
+function circletColor(state: GameState, query: ScoreQuery): OrdinaryColor | undefined {
+  const geometry = playGeometry(state);
+  const full = (board: ScoreQuery['board'], id: number) =>
+    geometry.mills[id].every(pos => board[pos]);
+  const before = new Set(state.completedMills.filter(id => full(state.board, id)));
+  const lines = standingColors(query).filter(line => full(query.board, line.millId));
+  for (const sides of geometry.rings) {
+    if (sides.filter(id => before.has(id)).length >= 2) continue;
+    const standing = lines.filter(line => sides.includes(line.millId));
+    const kept = standing.filter(line => before.has(line.millId)).length;
+    const second = standing.filter(line => !before.has(line.millId))[1 - kept];
+    if (second && isOrdinaryColor(second.color)) return second.color;
+  }
+}
+
 function commit(
   state: GameState,
   board: (Stone | null)[],
@@ -2776,6 +2803,21 @@ function commit(
   let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
   const relics = activeRelics(state);
+  // Resolve the ordinary refill first. The Circlet takes the first matching stone without
+  // shuffling or changing this action's hand bonuses. A miss still spends this Measure's use.
+  let circlet: ActionResult['circlet'];
+  if (relicReady(state, 'the-circlet')) {
+    const color = circletColor(state, query);
+    if (color) {
+      const index = bag.findIndex(stone => stone.color === color);
+      circlet = { color, drawn: index >= 0 };
+      memory = useRelic(memory, 'the-circlet');
+      if (index >= 0) {
+        hand = [...hand, bag[index]];
+        bag = bag.filter((_, i) => i !== index);
+      }
+    }
+  }
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
   const permissions: RelicId[] = motion.stoneId === chalkStone.id ? ['chalk'] : [];
   if (score.relics.includes('the-censer')) memory = { ...memory, censer: 0 };
@@ -2957,6 +2999,7 @@ function commit(
   if (suppressionOfState(state).relicsOnce) next = spendRelicTriggers(next, [
     ...score.relics,
     ...permissions,
+    ...(circlet ? ['the-circlet' as const] : []),
     ...extraActions.map(({ relic }) => relic),
     ...relicGrowth.map(({ relic }) => relic),
     ...(accompanied ? ['the-accompanist' as const] : []),
@@ -2976,6 +3019,7 @@ function commit(
     motion,
     refunded: settled.refunded,
     ...(accompanied ? { accompanied } : {}),
+    ...(circlet ? { circlet } : {}),
     ...(extraActions.length ? { extraActions } : {}),
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
@@ -2996,7 +3040,7 @@ function commit(
 // A Double, Echo or Returning Note can score one stone several times in a step.
 function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult): ActionResult['investment'] {
   const positions = new Map<string, number>();
-  for (const mill of [...score.mills, ...(score.principles ?? [])]) for (const part of mill.parts) {
+  for (const mill of [...score.mills, ...(score.principles ?? []), ...(score.opposition ?? [])]) for (const part of mill.parts) {
     if (part.malachite) positions.set(part.stoneId, part.position);
   }
   if (score.returning?.malachite) positions.set(score.returning.stoneId, score.returning.position);
@@ -3427,17 +3471,17 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   }
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
   let spectrumAwarded = state.spectrumAwarded;
-  let equilibriumAwarded = state.equilibriumAwarded ?? false;
+  let reflectionAwarded = state.reflectionAwarded ?? false;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
       spectrumAwarded = true;
       formationCounts.spectrum += 1;
       roundFormationCounts.spectrum += 1;
     }
-    if (award.id === 'equilibrium') {
-      equilibriumAwarded = true;
-      formationCounts.equilibrium += 1;
-      roundFormationCounts.equilibrium += 1;
+    if (award.id === 'reflection') {
+      reflectionAwarded = true;
+      formationCounts.reflection += 1;
+      roundFormationCounts.reflection += 1;
     }
     if (award.id === 'perfect-ring' && award.ring != null) {
       ringsAwarded[award.ring] = true;
@@ -3458,7 +3502,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     scoredLines: [...lines].sort((a, b) => a - b),
     firstMillScored: true,
     spectrumAwarded,
-    equilibriumAwarded,
+    reflectionAwarded,
     ringsAwarded,
     formationCounts,
     roundFormationCounts,
@@ -3766,7 +3810,7 @@ function scoreQuery(
     mastery: state.mastery,
     breakthroughs: progressOf(state).breakthroughs,
     spectrumAwarded: state.spectrumAwarded,
-    equilibriumAwarded: state.equilibriumAwarded ?? false,
+    reflectionAwarded: state.reflectionAwarded ?? false,
     ringsAwarded: state.ringsAwarded,
     geometry: boardOf(state.boardId),
     instrument: {
@@ -3787,6 +3831,7 @@ function scoreQuery(
     echo: memory.echo,
     harvested: memory.harvested,
     greenLines: memory.greenLines,
+    equilibriumActive: memory.equilibriumActive,
     undertow: memory.undertow,
     lastSpent: memory.lastSpent,
     censer: memory.censer,
@@ -3818,6 +3863,7 @@ function scoreQuery(
     ashen: (memory.used ?? []).includes('the-ashen-coin'),
     testament: memory.testament,
     lastDirect: memory.lastDirect,
+    lastLineColor: memory.lastLineColor,
     dismantled: memory.dismantled,
     lineColors: state.lineColors,
     moon: memory.moon,
@@ -4061,12 +4107,14 @@ function rememberScore(memory: RoundMemory, score: ActionScore): RoundMemory {
     ...(after.sandal ? { sandal: after.sandal } : {}),
     ...(after.harvested ? { harvested: after.harvested } : {}),
     ...(after.greenLines ? { greenLines: after.greenLines } : {}),
+    ...(after.equilibriumActive ? { equilibriumActive: true } : {}),
     ...(after.undertow ? {
       undertow: [...(memory.undertow ?? []), ...after.undertow],
       freeSlides: (memory.freeSlides ?? 0) + after.undertow.length,
     } : {}),
     ...(after.testament ? { testament: after.testament } : {}),
     ...(after.lastDirect ? { lastDirect: after.lastDirect } : {}),
+    ...(after.lastLineColor ? { lastLineColor: after.lastLineColor } : {}),
     ...(after.dismantled ? { dismantled: after.dismantled } : {}),
     ...(after.ashen ? { used: [...new Set([...(memory.used ?? []), 'the-ashen-coin' as const])] } : {}),
   };

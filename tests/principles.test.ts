@@ -12,7 +12,7 @@ function spectrum(): ScoreQuery {
     for (const pos of MILLS[i * 4]) board[pos] = stone({ id: 'p' + pos, color });
   }
   return {
-    board, previousCompleted: [0, 4], scoredLines: [], equilibriumAwarded: true,
+    board, previousCompleted: [0, 4], scoredLines: [], reflectionAwarded: true,
     firstMillScored: true, action: 'place', placedStoneId: 'p18', movedStoneId: null,
     relics: ['three-principles'], millUpgrade: 0,
   };
@@ -97,7 +97,7 @@ describe('Paracelsus’s Three Principles', () => {
     expect(result.state.money).toBe(4 + 3 + 1 + 1);
     expect(result.state.board[0]?.baseValue).toBe(15);
     expect(result.state.spectrumAwarded).toBe(true);
-    expect(result.practice?.map(x => x.id)).toEqual(['simple', 'spectrum', 'equilibrium']);
+    expect(result.practice?.map(x => x.id)).toEqual(['simple', 'spectrum']);
     expect(result.investment!.invest(['p8'])!.state.board[8]?.baseValue).toBe(20);
     const beats = reckon(result);
     const replays = beats.filter(b => b.kind === 'mill' && b.relics.includes('three-principles'));

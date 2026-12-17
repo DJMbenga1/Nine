@@ -52,7 +52,7 @@ const masteryOf = (beats: Beat[]): MasteryBeat => {
 
 describe('a level a relic grants moves the practice line on with it (K104)', () => {
   it('counts a Bridge The Keystone raised from I to II toward III, its practice kept', () => {
-    const state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { relics: ['the-keystone'] });
+    const state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { relics: ['the-keystone'], reflectionAwarded: true });
     const result = placeStone(state, 0, 3);
     const beat = masteryOf(reckon(result));
     // One practice of two, still at I by practice; The Keystone then grants II.
@@ -65,7 +65,7 @@ describe('a level a relic grants moves the practice line on with it (K104)', () 
 
   it('counts a formation the Threefold Pact raised toward the level after its new one', () => {
     const state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17], 'green') }, ['green'], {
-      relics: ['threefold-pact'], equilibriumAwarded: true,
+      relics: ['threefold-pact'], reflectionAwarded: true,
     });
     const result = placeStone(state, 0, 18);
     const beat = masteryOf(reckon(result));

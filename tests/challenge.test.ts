@@ -827,12 +827,12 @@ describe('Greater Omens', () => {
       { previousCompleted: [4, 8] },
       ['unison'],
     );
-    // These three disjoint lines qualify for both formations. The Unison suppresses both awards.
+    // The Unison suppresses Spectrum. The ring below already has two opposite sides.
     expect(unison.achievements.map((award) => award.id)).toEqual([]);
     expect(unison.mills).toHaveLength(1);
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
-    expect(score(ring, { previousCompleted: [1, 2, 3] }).achievements.map((award) => award.id)).toEqual(['perfect-ring']);
-    expect(score(ring, { previousCompleted: [1, 2, 3] }, ['broken-circle']).achievements).toEqual([]);
+    expect(score(ring, { previousCompleted: [1, 2, 3], reflectionAwarded: true }).achievements.map((award) => award.id)).toEqual(['perfect-ring']);
+    expect(score(ring, { previousCompleted: [1, 2, 3], reflectionAwarded: true }, ['broken-circle']).achievements).toEqual([]);
   });
 
   it('The Narrow Door scores only the strongest new line, ties to the lower line', () => {
@@ -891,7 +891,7 @@ describe('Final Omens', () => {
     expect(score(SIMPLE_LINE, { scoredLines: [0] }, ['great-forgetting']).mills[0].total).toBe(30);
     expect(score(SIMPLE_LINE, { mastery: { simple: 4 } }, ['great-forgetting']).mills[0].total).toBe(30);
     const ring: [number, Stone][] = [0, 1, 2, 3, 4, 5, 6, 7].map((pos) => [pos, red(`r${pos}`)]);
-    const forgotten = score(ring, { previousCompleted: [1, 2, 3] }, ['great-forgetting']);
+    const forgotten = score(ring, { previousCompleted: [1, 2, 3], reflectionAwarded: true }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     // The Compasses grows with Simple mastery, so it is silent too.
     // Stones 30, Simple III 0 + 2 × 30, The Compasses 20 × 3.

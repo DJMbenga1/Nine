@@ -18,7 +18,7 @@ const three = [0,1,2,8,9,10,16,17,18];
 const stack: Partial<ScoreQuery> = {
   mastery: {simple: 3}, breakthroughs: {simple: 1}, relics: ['glass-house','the-tripod'],
 };
-const spectrum = fixture(three, [0,4], { equilibriumAwarded: true });
+const spectrum = fixture(three, [0,4]);
 const rich = fixture([0,1,2], []);
 const junction = fixture([0,1,2,3,4],[0]);
 const scenarios = {
@@ -27,10 +27,10 @@ const scenarios = {
   Double: fixture([1,2,6,7,0], []),
   Restoration: fixture([0,1,2], [], { scoredLines: [0], firstMillScored: true }),
   Exchange: fixture([0,1,11,19,3], [0], {action: 'move', movedFrom: 2, movedStoneId: 's3', placedStoneId: null}),
-  Bridge: fixture([0,1,2,4,5,6,3], [0,2]),
+  Bridge: fixture([0,1,2,4,5,6,3], [0,2], { reflectionAwarded: true }),
   Spectrum: { ...spectrum, board: spectrum.board.map((s,i) => s && i >= 16 ? { ...s, color: 'green' as const } : s) },
-  Equilibrium: fixture(three,[0,4]),
-  Ring: fixture([0,1,2,3,4,5,6,7],[0,1,2]),
+  Reflection: fixture([0,1,2,4,5,6],[0]),
+  Ring: fixture([0,1,2,3,4,5,6,7],[0,1,2], { reflectionAwarded: true }),
   Junction: junction,
   HighJunction: {...junction, mastery: {linked: 5}, breakthroughs: {linked: 1}},
   Base50: {...rich, ...change(rich,2,{baseValue:50})},

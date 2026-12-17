@@ -6,6 +6,87 @@ const circle = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
 export const DRAWINGS = {
+  // A chased gold circlet. Two laurel sprays meet at an emerald in a hinged setting.
+  'the-circlet': k => {
+    const band = 'M3 27C6 6 58 6 61 27L60 36C51 19 13 19 4 36Z';
+    const face = 'M3 26Q12 38 32 37Q52 38 61 26L59 38Q50 49 32 49Q14 49 5 38Z';
+    const spray = [
+      k.part('M31 42Q19 38 13 23Q21 24 25 31Q23 24 26 19Q32 26 31 42Z', gilt, .9),
+      k.line('M17 26L28 38L26 23M22 29L20 30M27 28L29 26', .68),
+      k.inlay('M25 42Q12 42 7 31Q20 30 25 42Z', brass, .8),
+      k.line('M10 33L22 40M16 36L13 36M18 37L17 34', .7, gilt),
+      k.inlay(circle(11, 39, 2.4), gilt, .72), k.inlay(circle(11, 39, 1.32), oxblood, .45),
+      k.glint('M10 38L11 37.7M16 25L18 26', .75),
+    ].join('');
+    return [
+      k.part(band, brass, 1.05),
+      k.inlay('M5 26C11 10 53 10 59 26Q32 15 5 26Z', umber, .67),
+      k.shade(band, -64, 1.4, .58),
+      k.glint('M8 20Q17 12 35 13M46 15L51 17', .92),
+      k.part(face, brass, 1.02),
+      k.line('M5 30Q15 40 32 39Q49 40 59 30M6 36Q17 46 32 46Q47 46 58 36', .74),
+      k.shade('M5 37Q31 53 59 37Q50 49 32 49Q14 49 5 37Z', 78, 1.25, .7),
+      spray, '<g transform="translate(64 0) scale(-1 1)">' + spray + '</g>',
+      k.part('M19 40L32 24L45 40L32 55Z', gilt, 1.12),
+      k.odd(k.moves(
+        k.inlay('M22 40L32 28L42 40L32 52Z', verdigris, .92)
+        + k.tone('M22 40L32 28L29 40L32 52Z', bone, .46)
+        + k.tone('M29 40L42 40L32 52Z', umber, .46)
+        + k.line('M22 40H42M32 28L35 40L32 52', .57)
+        + k.glint('M26 38L31 32M31 42L32 45', 1.05), 32, 40)),
+      k.fine(k.line('M13 42L19 44M45 44L51 42M23 36L28 30M36 30L41 36', .53, bone)),
+      k.pin(32, 16),
+    ].join('');
+  },
+  // Two enamel discs in a single clasp. The overlap holds a third color.
+  'the-conjunction': k => [
+    k.part('M22 18L18 6L27 11L32 3L37 11L46 6L42 18Z', gilt),
+    k.part(circle(21, 33, 18) + circle(43, 33, 18), brass),
+    k.inlay(circle(21, 33, 15), oxblood), k.inlay(circle(43, 33, 15), lapis),
+    k.inlay(circle(16, 33, 6), gilt),
+    k.line('M16 22V25M16 41V44M6 33H8M24 33H26M9 26L11 28M21 38L23 40M9 40L11 38M21 28L23 26', 1.3, gilt),
+    k.inlay('M51 25A9 9 0 1 0 51 41Q41 33 51 25Z', bone),
+    k.odd(k.moves(k.part('M32 16Q49 33 32 50Q15 33 32 16Z', gilt)
+      + k.inlay('M32 22L37 33L32 44L27 33Z', verdigris)
+      + k.glint('M29 33L32 26'), 32, 33)),
+    k.part('M32 49Q23 60 32 61Q41 60 32 49Z', gilt),
+    k.glint('M7 25Q11 17 21 17'), k.pin(32, 12),
+  ].join(''),
+  // The red stone, with the circle, square and triangle of the Great Work.
+  'the-philosophers-stone': k => [
+    k.part('M8 24L19 10L38 5L55 18L58 34L47 49H17Z', oxblood),
+    k.inlay('M8 24L19 10L38 5L29 17ZM47 49L48 23L55 18L58 34Z', umber),
+    k.line('M8 24L19 22L29 17L48 23L55 18M38 5L29 17M19 22L17 39L28 48M48 23L47 49', 1, brass),
+    k.odd(k.moves(k.line(circle(33, 32, 12) + 'M33 20L22 38H44ZM29 30H37V38H29Z' + circle(33, 34, 3), 1.35, gilt), 33, 32)),
+    k.part('M9 41Q32 53 55 41L50 51H14ZM19 51H45L52 59H12Z', brass),
+    k.line('M16 56H48M18 47Q32 51 46 47', 1.3, gilt),
+    k.glint('M14 21L21 12L28 10M39 9L46 15'), k.pin(32, 52),
+  ].join(''),
+  // An astronomer's dial with two planets fixed half a turn apart.
+  'the-opposition': k => [
+    k.part(circle(32, 32, 24), brass), k.inlay(circle(32, 32, 20), lapis),
+    k.line(circle(32, 32, 14) + 'M32 10V17M32 47V54M10 32H17M47 32H54M18 18L22 22M42 42L46 46', 1.2, gilt),
+    k.odd(k.moves(k.part('M11 49L48 10L53 15L16 54Z', gilt)
+      + k.part(circle(13, 51, 10), brass) + k.inlay(circle(13, 51, 7), verdigris)
+      + k.part(circle(51, 13, 10), gilt) + k.inlay(circle(51, 13, 7), oxblood)
+      + k.glint('M8 50Q9 46 13 46M46 12Q47 8 51 8'), 32, 32)),
+    k.inlay(circle(32, 32, 6), gilt), k.glint('M12 23Q18 10 32 10'), k.pin(32, 32),
+  ].join(''),
+  // Three plummets hang level from a pierced brass beam.
+  equilibrium: k => [
+    k.part('M17 13Q32 -4 47 13L42 16Q32 5 22 16Z', brass),
+    k.part(circle(32, 8, 5), gilt), k.inlay(circle(32, 8, 2.4), umber),
+    k.part('M3 14L8 11H56L61 14L56 19H8Z', brass),
+    k.line('M8 13H56M7 17H57', 1, gilt),
+    k.odd(([[12, oxblood], [32, lapis], [52, verdigris]] as const).map(([x, color]) => k.moves(
+      k.line(`M${x} 18V37`, 1.6, umber)
+      + k.part(circle(x, 16, 3), gilt)
+      + k.part(`M${x} 32l8 10-8 17-8-17Z`, brass)
+      + k.inlay(`M${x} 36l5.5 6-5.5 12-5.5-12Z`, color)
+      + k.line(`M${x} 36V54m-5.5-12h11`, 0.8, gilt)
+      + k.glint(`M${x - 4} 42l3-4`), x, 16)).join('')),
+    k.glint('M8 12H24M29 6L32 4'), k.pin(32, 7),
+  ].join(''),
   // A triangular brass frame holds the signs of sulfur, mercury and salt.
   'three-principles': k => [
     k.part('M32 5L61 55H3ZM32 18L15 49H49Z', brass),

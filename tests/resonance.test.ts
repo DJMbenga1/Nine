@@ -155,7 +155,7 @@ describe('resonance', () => {
     expect(shocked.points).toBe(211);
 
     // A 15-point Restoration sends 30. At half retention the fourth line receives 1.
-    // Equilibrium is already earned so only resonance and the aftershock are added.
+    // Reflection is already earned so only resonance and the aftershock are added.
     const faint = line(
       [
         [0, red('a', 0)],
@@ -170,7 +170,7 @@ describe('resonance', () => {
         [3, red('j')],
         [19, red('k')],
       ],
-      { previousCompleted: [12, 4, 5, 13], scoredLines: [0], relics: ['ouroboric-echo', 'aftershock'], equilibriumAwarded: true },
+      { previousCompleted: [12, 4, 5, 13], scoredLines: [0], relics: ['ouroboric-echo', 'aftershock'], reflectionAwarded: true },
     );
     expect(faint.mills[0]?.total).toBe(15);
     expect(faint.resonance.map((award) => [award.millId, award.distance, award.points])).toEqual([

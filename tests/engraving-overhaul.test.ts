@@ -56,7 +56,7 @@ it('uses depleted donors for Eclipse and Furnace, without duplicating their old 
 it('rings once for each disconnected standing mill, even on a reformed line', () => {
   const state = setup('bell',[0,2,4,5,6,8,9,10]);
   state.completedMills = [2,4];
-  state.equilibriumAwarded = true;
+  state.reflectionAwarded = true;
   state.scoredLines = [0,2,4];
   const score = previewPlace(state,0,1)!;
   expect(score.resonance.map(a => [a.millId,a.points,a.bell])).toEqual([[2,score.mills[0].total,true],[4,score.mills[0].total,true]]);

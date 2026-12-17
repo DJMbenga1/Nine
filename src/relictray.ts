@@ -108,11 +108,15 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   once('chalk', 'Draw a wild stone on an empty point.');
   once('needle', 'Choose the next stone to draw.');
   once('three-pockets', 'Discard one of each ordinary color together.');
+  if (has('equilibrium') && memory.equilibriumActive) {
+    marks.equilibrium = { state: 'ready', figure: '×3', note: 'Equilibrium reached. Every score is tripled for the rest of this Measure.' };
+  }
   if (has('sundial') && memory.sundial) {
     const left = sundialCountdown(state);
     marks.sundial = left == null ? { state: 'spent', note: 'The Omen prevents the mill from scoring again.' }
       : { figure: String(left), note: '+' + formatPoints(memory.sundial.exact) + ' in ' + left + (left === 1 ? ' action.' : ' actions.') };
   }
+  once('the-circlet', 'Ready for the second side of a ring.');
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
   once('the-black-key', 'Ready: lift one Affliction, for no action.');
   once('the-lodestone', 'Ready: trade the selected stone in hand for a stone on the board, for one action.');
@@ -162,6 +166,11 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['the-chromatic-testament'] = {
       pips: ORDINARY.map((color) => ({ color, done: run.includes(color) })),
       note: run.length ? `Run: ${run.join(', ')}. A scoring action in a new color continues it; the third triples its direct mills.` : 'No run yet: score in three different colors in a row.',
+    };
+  }
+  if (has('the-philosophers-stone')) {
+    marks['the-philosophers-stone'] = {
+      note: 'A diamond on a broken line shows the last color it scored this Measure.',
     };
   }
   if (has('the-palimpsest')) {

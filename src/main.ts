@@ -27,7 +27,7 @@ import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type Boar
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
-import { actionFormationName, RETURNING_NOTE_FACTOR } from './game/scoring';
+import { actionFormationName, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   targetReached,
   allStones,
@@ -1861,7 +1861,7 @@ const pts = (value: bigint) => formatPoints(value.toString());
 
 /** Something kept beyond the points: growth, money, an action given back. */
 function keptBeyondPoints(result: ActionResult): boolean {
-  return !!result.extraActions?.length || !!result.refunded || !!result.phoenix;
+  return !!result.extraActions?.length || !!result.refunded || !!result.circlet || !!result.phoenix;
 }
 
 /** How a beat's own points weigh, capped by the action it belongs to. */
@@ -2229,8 +2229,8 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'formation': {
       const ring = beat.id === 'perfect-ring' && beat.ring != null ? board.rings[beat.ring] : null;
       const color = at.result.score?.mills[0]?.color ?? 'red';
-      const balanced = beat.id === 'equilibrium' && beat.mills.length > 0 ? beat.mills : null;
-      const lines = ring ? [...ring] : balanced ? [...balanced] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
+      const reflected = beat.id === 'reflection' && beat.mills.length > 0 ? beat.mills : null;
+      const lines = ring ? [...ring] : reflected ? [...reflected] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
       await connect(lines, color, at.tier);
       session.banner = FORMATION_DEFS[beat.id].shout;
       session.bannerNote = masteryLine(beat.mastery, Number(beat.base), beat.breakthrough, false);
@@ -2244,10 +2244,10 @@ async function playBeat(beat: Beat, at: Playback) {
         view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);
         if (ring) sound.flourish(4);
       }
-      // Equilibrium lights its three lines, each in its own color.
-      if (balanced) {
+      // Reflection lights both opposite lines in their shared color.
+      if (reflected) {
         const shown = at.result.score?.highlight ?? [];
-        session.glow = balanced.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
+        session.glow = reflected.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
       }
       const held = stage ? ' stand' : '';
       if (quick) gist(at, beat.name, beat.points);
@@ -2265,7 +2265,7 @@ async function playBeat(beat: Beat, at: Playback) {
         await scoreNotice(50, 38, `${beat.name} +${pts(beat.points)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
-        if (beat.id === 'equilibrium') sound.figure('equilibrium');
+        if (beat.id === 'reflection') sound.figure('reflection');
         else sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
       }
       paint();
@@ -2310,8 +2310,9 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'bonus': {
+      const label = beat.relics.includes('equilibrium') ? `${beat.label} ×${EQUILIBRIUM_FACTOR}` : beat.label;
       let from = { x: 50, y: 44 };
-      if (quick) gist(at, beat.label, beat.points);
+      if (quick) gist(at, label, beat.points);
       else if (beat.position != null) {
         from = board.points[beat.position];
         session.hot = at.result.score?.returning?.stoneId ?? null;
@@ -2320,7 +2321,7 @@ async function playBeat(beat: Beat, at: Playback) {
         sound.pulse(2, false);
         await scoreNotice(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'resonance');
       } else {
-        await scoreNotice(from.x, from.y, `${beat.label} +${pts(beat.points)}`, 'gold');
+        await scoreNotice(from.x, from.y, `${label} +${pts(beat.points)}`, 'gold');
       }
       paint();
       deliver(from.x, from.y);
@@ -2477,6 +2478,12 @@ async function playBeat(beat: Beat, at: Playback) {
       await pace(200);
       return;
     }
+    case 'equilibrium': {
+      await scoreNotice(50, 38, `Equilibrium · later scores ×${EQUILIBRIUM_FACTOR}`, 'gold', 1600);
+      paint();
+      await pace(quick ? 120 : 240);
+      return;
+    }
     case 'free': {
       // Written by the pegs, in the ink extra actions use: the discard took none.
       await scoreNotice(50, quick ? 81 : 84, `Free: ${RELIC_DEFS['the-wastebasket'].name}`, 'action', 1400);
@@ -2507,6 +2514,12 @@ async function playBeat(beat: Beat, at: Playback) {
       session.hot = null;
       return;
     }
+    case 'circlet':
+      await scoreNotice(50, quick ? 81 : 74, RELIC_DEFS['the-circlet'].name + ' · ' + beat.message, 'growth', 1600);
+      if (beat.drawn) view.flareBag();
+      paint();
+      await pace(quick ? 120 : 240);
+      return;
     case 'phoenix': {
       const count = beat.returned.length;
       if (!quick) {
@@ -3270,9 +3283,20 @@ function relicLinesOf(game: GameState | null, foreseen: Model['preview']): Relic
     if (mill.id < base || !lines.mills[mill.id]) continue;
     drawn.push({ points: [...lines.mills[mill.id]], color: mill.color, kind: 'crooked', preview: true });
   }
-  const notches = activeRelics(game).includes('the-palimpsest')
+  const relics = activeRelics(game);
+  const notches: RelicLines['notches'] = relics.includes('the-palimpsest')
     ? (game.lineColors ?? []).flatMap((colors, id) => (colors?.length && lines.mills[id] ? [{ points: [...lines.mills[id]], colors: [...colors] }] : []))
     : [];
+  // Only broken lines need a reminder. Use the other half of the groove so
+  // the diamond stays distinct from The Scraped Leaf's permanent notches.
+  if (relics.includes('the-philosophers-stone')) {
+    for (const [key, color] of Object.entries(game.memory.lastLineColor ?? {})) {
+      const id = Number(key);
+      if (color && color !== 'trinity' && lines.mills[id] && !game.completedMills.includes(id)) {
+        notches.push({ points: [...lines.mills[id]], colors: [color], diamond: true });
+      }
+    }
+  }
   return { lines: drawn, notches };
 }
 
@@ -3763,9 +3787,10 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const award of score.achievements) {
     names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.base ?? award.points, award.breakthrough ?? 1, false));
   }
-  if (score.principles) {
-    const extra = score.principles.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
-    names.push(`Three Principles +${formatPoints(String(extra))}`);
+  for (const [name, replays] of [['Three Principles', score.principles], ['The Opposition', score.opposition]] as const) {
+    if (!replays) continue;
+    const extra = replays.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
+    names.push(`${name} +${formatPoints(String(extra))}`);
   }
   if (score.instrument.bonus > 0) names.push(`${score.instrument.label} +${formatPoints(score.instrument.exact ?? score.instrument.bonus)}`);
   if (score.instrument.note) names.push(score.instrument.note);
@@ -3793,6 +3818,11 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   if (score.returning) {
     const note = score.bonuses.find(bonus => bonus.relic === 'the-returning-note');
     if (note) names.push(`${note.label} · ${formatPoints(score.returning.exact ?? score.returning.amount)} ×${RETURNING_NOTE_FACTOR} = ${formatPoints(note.exact ?? note.amount)}`);
+  }
+  if (score.aftermath.equilibriumActive) names.push(`Equilibrium · later scores ×${EQUILIBRIUM_FACTOR}`);
+  if (score.relics.includes('equilibrium')) {
+    const subtotal = toBig(score.exact) / BigInt(EQUILIBRIUM_FACTOR);
+    names.push(`Equilibrium · ${formatPoints(String(subtotal))} ×${EQUILIBRIUM_FACTOR} on the whole action`);
   }
   // A level this action would reach, from the next action on. Read only: nothing is practised yet.
   for (const gain of practiceFrom(game, score)) {

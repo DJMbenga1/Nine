@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
-import { createRun, grantEngraving, placeStone, setTarget } from '../src/game/game';
+import { createRun, discardStone, grantEngraving, placeStone, setTarget } from '../src/game/game';
 import type { ActionResult } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf } from '../src/reckoning';
 import { reckoningMarkup } from '../src/view';
@@ -26,6 +26,31 @@ function sheet(result: ActionResult) {
 }
 
 describe('scoring previews and receipts', () => {
+  it('lists The Circlet draw with the stones, outside permanent growth', () => {
+    const game = line();
+    game.relics = ['the-circlet'];
+    for (const pos of [4, 5, 6]) game.board[pos] = stone({ id: 'p' + pos });
+    game.completedMills = [2];
+    game.bag = [stone({ id: 'first' }), stone({ id: 'bonus', color: 'green' })];
+    expect(sheet(placeStone(game, 0, 1))).toContain('Stones The Circlet · Drew an extra green stone.');
+  });
+
+  it('shows the subtotal after all direct scoring and triples it once', () => {
+    const game = line();
+    game.relics = ['equilibrium'];
+    game.memory.equilibriumActive = true;
+    expect(sheet(placeStone(game, 0, 1))).toContain('60 ×3 = 180 for the whole action');
+  });
+
+  it('triples a Sundial payout on a discard with exact arithmetic', () => {
+    const game = line();
+    game.relics = ['equilibrium', 'sundial'];
+    game.memory = { ...game.memory, equilibriumActive: true, actionNumber: 2, sundial: { start: 0, exact: '9007199254740993' } };
+    const result = discardStone(game, 0);
+    expect(result.score!.exact).toBe('27021597764222979');
+    expect(totalOf(reckon(result))).toBe(27021597764222979n);
+  });
+
   it('multiplies repeated factors within each direct line only', () => {
     const game = line();
     for (const pos of [9, 17]) game.board[pos] = stone({ id: 'p' + pos, color: 'green' });

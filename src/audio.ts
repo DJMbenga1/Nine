@@ -724,9 +724,9 @@ export interface Sounds {
   /**
    * A formation's own figure on the strings, under the mill. Exchange: a note lifted and set down a
    * step higher, sliding as it lands. Bridge: two strings far apart, then the harmonic that joins them.
-   * Equilibrium: three strings, left, centre and right, struck evenly and let ring.
+   * Reflection: two matching strings answer from opposite sides.
    */
-  figure(kind: 'exchange' | 'bridge' | 'equilibrium'): void;
+  figure(kind: 'exchange' | 'bridge' | 'reflection'): void;
   /** Practice earned toward a formation's next level: a pencil tick in the margin, barely there. */
   practice(): void;
   /** A formation's mastery rose: a page, then a rising figure, a step longer for each level. */
@@ -1735,8 +1735,9 @@ export function createSounds(muted: () => boolean): Sounds {
           pluckString(ctx, midi(D3 + 19), 0.1, { gain: 0.18, bright: 0.6, t60: 2.2, pan: 0.55 });
           harmonic(ctx, midi(D3 + 24), 0.24, 0.04, 2.2);
         } else {
-          // Three open strings, evenly spaced and evenly struck: D, A, E, left, centre, right.
-          [D3, D3 + 7, D3 + 14].forEach((note, i) => pluckString(ctx, midi(note), 0.06 + i * 0.05, { gain: 0.2, bright: 0.55, t60: 2.8, pan: -0.5 + i * 0.5 }));
+          for (const pan of [-0.65, 0.65]) {
+            pluckString(ctx, midi(D3 + 12), pan < 0 ? 0.04 : 0.21, { gain: 0.23, bright: 0.55, t60: 2.8, pan });
+          }
           harmonic(ctx, midi(D3 + 31), 0.3, 0.03, 2.6);
         }
       });

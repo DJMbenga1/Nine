@@ -232,6 +232,11 @@ export const motions = {
   // Designs
   'relic:architects-seal': move(840, rock(-24), turn(32, 6), glow(132), rock(-5)),
   'relic:the-grand-design': move(890, turn(48, 4), pose(0, -3, -4, 1.12), turn(24, 2), glow(123)),
+  'relic:the-circlet': move(820, rise(4, -3), rock(8), glow(125, 2), rock(-5)),
+  'relic:the-conjunction': move(910, turn(37, -5), rise(4, 4), glow(159, 3), turn(12)),
+  'relic:the-philosophers-stone': move(1040, glow(74), rise(4), glow(172, 5), glow(126, 2)),
+  'relic:the-opposition': move(850, rock(-14), rock(17), glow(136, 2), rock(-6)),
+  'relic:equilibrium': move(980, rock(-8), rock(7), rock(-4), rock(2), glow(145, 4)),
   'relic:the-tripod': move(700, rock(-4), rock(5), pose(0, 1), rock(-2)),
   'relic:the-unremarkable': move(510, pose(2, -2, 7), pose(-1, 0, -3)),
   'relic:the-unplayed': move(750, turn(38, -9), pose(0, -3, 7, 1.1), turn(22, 4)),
@@ -325,7 +330,7 @@ export const motions = {
   'mastery:perfect-ring': move(870, pose(-3, 0, -6), rise(3), pose(3, 0, 6), pose(0, 2)),
   'mastery:exchange': move(630, turn(41, -3), turn(18, 4), rock(-2)),
   'mastery:bridge': move(780, rise(2, -5, -4), rise(4), rise(2, 5, 4)),
-  'mastery:equilibrium': move(800, rock(-7), rock(5), rock(-3), rock(1)),
+  'mastery:reflection': move(840, rise(3, -4), glow(138, 4), rise(3, 4), glow(138, 4)),
 } satisfies Record<MotionId, ReturnType<typeof move>>;
 
 export function choreography(id: MotionId, variant?: Color | StudyKind) {

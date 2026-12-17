@@ -88,8 +88,8 @@ data=[]
 for (k,),a in by(arms,'arm').items():
     sums=[totals[k,i] for (i,) in by(a,'seed')]
     delta=[totals[k,i]-totals['bare',i] for (i,) in by(a,'seed')]
-    data.append([k,median(sums),avg(sums),quant(sums,.9),median(delta),sum(t>0 for t in delta),sum(x['counts'].get('equilibrium',0) for x in a),sum(x['counts'].get('simple',0) for x in a)])
-export('builds','arm median mean p90 medianDeltaVsBare beatBare equilibrium simple',data)
+    data.append([k,median(sums),avg(sums),quant(sums,.9),median(delta),sum(t>0 for t in delta),sum(x['counts'].get('reflection',0) for x in a),sum(x['counts'].get('simple',0) for x in a)])
+export('builds','arm median mean p90 medianDeltaVsBare beatBare reflection simple',data)
 for alt in ['opening','safe','glass','steady','tripod']:
     diff=[totals['pair',i]-totals[alt,i] for k,i in totals if k=='pair']
     print('pair vs',alt,median(diff),sum(j>0 for j in diff),sum(j==0 for j in diff))

@@ -1,4 +1,4 @@
-import { LENS, RETURNING_NOTE_FACTOR } from './game/scoring';
+import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
   boardPlate,
@@ -336,8 +336,8 @@ export interface Model {
 export interface RelicLines {
   /** Each line's three points, its color, and whether it stands or is only foreseen. */
   lines: { points: number[]; color: MillColor; kind: 'crooked' | 'seat'; preview: boolean }[];
-  /** The Scraped Leaf: each line's remembered colors, as small notches beside it. */
-  notches: { points: number[]; colors: OrdinaryColor[] }[];
+  /** The Scraped Leaf keeps a tally of colors. The Philosopher's Stone marks the last one. */
+  notches: { points: number[]; colors: OrdinaryColor[]; diamond?: boolean }[];
 }
 
 /** The record of a kept Measure, as the table shows it over the board it was kept on. */
@@ -3001,7 +3001,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key === relicLinesKey) return;
     relicLinesKey = key;
     const at = (pos: number) => geometry.points[pos];
-    const ink = (color: MillColor) => (color === 'red' ? 'var(--oxblood)' : color === 'blue' ? 'var(--lapis)' : color === 'green' ? 'var(--verdigris)' : 'var(--gilt)');
+    const ink = (color: MillColor) => ENGRAVED
+      ? `var(--pigment-${color === 'trinity' ? 'gold' : color})`
+      : color === 'red' ? 'var(--oxblood)' : color === 'blue' ? 'var(--lapis)' : color === 'green' ? 'var(--verdigris)' : 'var(--gilt)';
     const lines = next.relicLines.lines.map((line) => {
       const [a, b, c] = line.points.map(at);
       if (!a || !b || !c) return '';
@@ -3012,6 +3014,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const notches = next.relicLines.notches.map((entry) => {
       const [a, b, c] = entry.points.map(at);
       if (!a || !b || !c) return '';
+      if (entry.diamond) {
+        const x = (b.x + c.x) / 2;
+        const y = (b.y + c.y) / 2;
+        return `<path class="last-line-color" transform="translate(${x} ${y})" d="M0 -1.2L1.2 0 0 1.2 -1.2 0Z" fill="${ink(entry.colors[0])}" stroke="var(--bone)" stroke-width=".23"/>`;
+      }
       // Tally marks cut beside the open stretch between the first end and the middle point, clear of
       // the stones, one per color remembered.
       const dx = b.x - a.x;
@@ -3877,7 +3884,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function figure(kind: FormationId, lines: number[], from: number[] = []) {
-    const life = kind === 'perfect-ring' ? 1500 : kind === 'equilibrium' || kind === 'spectrum' ? 1300 : 1000;
+    const life = kind === 'perfect-ring' ? 1500 : kind === 'reflection' || kind === 'spectrum' ? 1300 : 1000;
     markLines(from, `fig-${kind}-from`, life);
     markLines(lines, `fig-${kind}`, life);
   }
@@ -4960,10 +4967,10 @@ export function codexMarkup(met: readonly string[] = []): string {
     ${page('formations', `
       <p>Each formation starts at mastery I. Each direct formation earns one practice per action, even when a Double Mill scores on two lines. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
       ${noted('formations-breakthrough', `
-      <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
+      <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum and Equilibrium each score once per Measure. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
+      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same color. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}${ENGRAVED ? '</div>' : ''}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -5612,7 +5619,9 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
       }
       case 'formation': {
-        const shape = beat.id === 'equilibrium' ? ': three lines, no stone shared' : '';
+        const shape = beat.id !== 'reflection' ? '' : beat.mills.length === 3
+          ? ': three lines, no stone shared' // A pre-Reflection receipt kept in an older Attempt.
+          : ': opposite mills of one color';
         const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
         const math = beat.breakthrough > 1
           ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>` : '';
@@ -5626,7 +5635,15 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'aftershock':
         rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
+      case 'equilibrium':
+        measure.push(`<li>Equilibrium reached. Later scores this Measure are multiplied by ${EQUILIBRIUM_FACTOR}.</li>`);
+        break;
       case 'bonus': {
+        if (beat.relics.includes('equilibrium')) {
+          const base = beat.points / BigInt(EQUILIBRIUM_FACTOR - 1);
+          rows.push(`<li class="r-plain"><span>${beat.label}<small>${fullPoints(String(base))} ×${EQUILIBRIUM_FACTOR} = ${fullPoints(String(base + beat.points))} for the whole action</small></span>${figure(beat.points)}</li>`);
+          break;
+        }
         let replay = '';
         if (beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null) {
           // Older saved breakdowns carry only the exact award, always five times the replay.
@@ -5653,6 +5670,9 @@ export function reckoningMarkup(record: Reckoned): string {
         for (const gain of beat.relicGains ?? []) {
           kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
         }
+        break;
+      case 'circlet':
+        fates.push(`<li>${RELIC_DEFS['the-circlet'].name} · ${beat.message}.</li>`);
         break;
       case 'phoenix':
         kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>${RELIC_DEFS['the-phoenix'].name}</i></li>`);

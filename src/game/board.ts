@@ -1,4 +1,4 @@
-import { BOARDS, boardOf, uncoveredLinks } from './boards';
+import { BOARDS, boardOf, inversionOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
 import { wildAtPoint, winningColor } from './color';
 import type { BoardId, EngravingId, Stone } from './types';
@@ -15,6 +15,22 @@ export const MILL_NAMES = CLASSIC.millNames;
 export const RING_MILLS = CLASSIC.rings;
 export const NEIGHBORS = CLASSIC.neighbors;
 export const MILLS_AT = CLASSIC.millsAt;
+
+const oppositeLines = new WeakMap<BoardGeometry, number[]>();
+
+/** A half turn must map every point to a different mill. Nexus has two self-opposite lines. */
+export function oppositeMill(geometry: BoardGeometry, mill: number): number | undefined {
+  let lookup = oppositeLines.get(geometry);
+  if (!lookup) {
+    const opposite = inversionOf(geometry);
+    lookup = geometry.mills.map((line, i) => {
+      const [a, b, c] = line.map(pos => opposite[pos]);
+      return geometry.millsAt[a].find(j => j !== i && geometry.mills[j].includes(b) && geometry.mills[j].includes(c)) ?? -1;
+    });
+    oppositeLines.set(geometry, lookup);
+  }
+  return lookup[mill] >= 0 ? lookup[mill] : undefined;
+}
 
 export function millsSharePosition(a: number, b: number, geometry: BoardGeometry = CLASSIC): boolean {
   const left = geometry.mills[a];
