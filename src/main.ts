@@ -8,6 +8,7 @@ import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
 import './compact.css';
+import './stone-ui.css';
 import { bargainReady } from './game/game';
 import { copies, repeatMark, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';

@@ -3659,18 +3659,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .face.board-ascetic .seat { width: 7.2%; }
 .install-face.board-labyrinth .pick-seat { width: 5.6%; }
 
-/* A stone made wild by the Prism: a gilt thread wound round it. */
-.piece.wild::after {
-  content: "";
-  position: absolute;
-  inset: -7%;
-  border-radius: 50%;
-  border: 1.5px dashed var(--gilt);
-  pointer-events: none;
-  animation: turn 9s steps(36) infinite;
-}
-.card.wild .name::after { content: " · wild"; color: var(--gilt); }
-
 /* Rarity, written as it would be on a dealer's card. */
 .rarity { font-style: normal; font-family: var(--hand); font-weight: 600; }
 .rarity.common { color: var(--umber); }

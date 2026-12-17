@@ -686,6 +686,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const debug = root.querySelector('#debug') as HTMLElement;
   const tip = root.querySelector('#tip') as HTMLElement;
   tip.setAttribute('role', 'tooltip');
+  tip.tabIndex = -1;
   debug.innerHTML = debugMarkup();
 
   let mounted: Model['screen'] | null = null;
@@ -709,6 +710,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lookY = 0;
   let handKey = '';
   let handIds: string[] = [];
+  let prismIds: readonly string[] = [];
   let relicKey = '';
   let markKey = '';
   /** The discard relics' marks on their medallions, apart from the engravings' `markKey`. */
@@ -981,6 +983,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.dragStart(pointerDrag.token);
       const source = root.querySelector(`[data-drag="${pointerDrag.token}"]`);
       dragGhost.innerHTML = source?.querySelector('svg.stone-art')?.outerHTML ?? '';
+      dragGhost.classList.toggle('wild', !!source?.classList.contains('wild'));
       dragGhost.hidden = false;
     }
     // Moved by transform alone, so following the pointer never asks for a layout.
@@ -1093,9 +1096,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     const rect = host.getBoundingClientRect();
     showTip(host, rect.left + rect.width / 2, rect.bottom - 8);
-    // A focused card should never obscure its neighbours on a short screen.
-    if (target.closest('#hand') && rect.bottom + tipH + 20 > innerHeight && rect.top > tipH + 12)
-      placeTip(rect.left + rect.width / 2, rect.top - tipH - 30);
     tipBy = 'focus';
   }
   // The table moves focus after every move. Keep the score and legal destinations
@@ -1123,12 +1123,29 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (tipBy === 'focus') hideTip();
   });
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || tip.hidden) return;
+    if (tip.hidden) return;
+    if (tip.classList.contains('scrollable') && (event.key === 'PageUp' || event.key === 'PageDown')
+        && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      tip.scrollTop += (event.key === 'PageUp' ? -1 : 1) * tip.clientHeight * .8;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key !== 'Escape') return;
     hideTip();
     if ((event.target as Element)?.closest?.('#hand, .face')) return;
     event.stopPropagation();
     event.preventDefault();
   }, true);
+  // Mouse tips let clicks through to the stone. Keep the wheel on the list
+  // while the pointer is over that stone, then let the page scroll as usual.
+  root.addEventListener('wheel', (event) => {
+    if (tip.hidden || !tip.classList.contains('scrollable') || event.ctrlKey || event.metaKey) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? tip.clientHeight : 1;
+    const before = tip.scrollTop;
+    tip.scrollTop += event.deltaY * unit;
+    if (tip.scrollTop !== before) event.preventDefault();
+  }, { passive: false });
   function cancelGesture(id?: number) {
     if (press && (id == null || press.id === id)) {
       window.clearTimeout(pressTimer);
@@ -1159,7 +1176,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     pressTimer = window.setTimeout(() => {
       if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
-      showTip(press.host, press.x, press.y - 60);
+      showTip(press.host, press.x, press.y - 60, true);
       tipBy = 'touch';
       pressTold();
       press = null;
@@ -1179,7 +1196,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.clearTimeout(pressTimer);
     // A tap on something that only has words to give (a relic, an Omen's mark, a record) shows them at once.
     if (!press.host.closest('[data-act], [data-drag], button')) {
-      showTip(press.host, press.x, press.y - 60);
+      showTip(press.host, press.x, press.y - 60, true);
       tipBy = 'touch';
     }
     press = null;
@@ -1192,6 +1209,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
     if (host && (!!host.closest('.den') === atDen || !!host.closest('#overlay'))) {
+      if (tipBy === 'pointer' && !tip.hidden && host.contains(event.relatedTarget as Node | null)) return;
       showTip(host, event.clientX, event.clientY);
       tipBy = 'pointer';
     }
@@ -1445,6 +1463,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // Attempt's stone ids, Auspices and stand repeat in the next, and would be taken as drawn already.
       handKey = '';
       handIds = [];
+      prismIds = [];
       relicKey = '-';
       overlayKey = '';
       socketStamp = '';
@@ -1610,7 +1629,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.dataset.instrument = next.instrumentId;
       host.setAttribute('aria-label', `${def.name}, your device`);
       host.innerHTML = `<div class="fitting">${ENGRAVED ? egDevice(next.instrumentId) : instrumentArt(next.instrumentId, 7)}</div>
-        <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"></span></div>`;
+        <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"${next.instrumentId === 'prism' ? ' aria-live="polite" aria-atomic="true"' : ''}></span></div>`;
     }
     const status = host.querySelector('.fitting-status') as HTMLElement;
     const bells = chimes >= 0
@@ -3253,21 +3272,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
-      const stamp = `${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
+      const wild = wildSource(next, stone, pos, rules);
+      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
         node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
+        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
       const measure = next.challenge.measure;
       const dormant = !!measure?.dormant.includes(pos);
-      node.classList.toggle('wild', wildAtPoint(stone, rules.engravings ? undefined : next.engravings[pos],
-        next.wilds, !rules.inscriptions, dormant));
+      node.classList.toggle('wild', !!wild);
       node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       const protectedHere = !stone.spectral && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
@@ -3305,6 +3324,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(ghost, false);
       ghost.style.left = `${point.x}%`;
       ghost.style.top = `${point.y}%`;
+      ghost.classList.toggle('wild', !!wildSource(next, next.ghost.stone, next.ghost.pos));
       const stamp = `${next.ghost.stone.id}:${stoneLabel(next.ghost.stone)}:${next.ghost.stone.color}`;
       if (ghost.dataset.stamp !== stamp) {
         ghost.innerHTML = stoneSvg(next.ghost.stone);
@@ -3361,7 +3381,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
-    const wilds = next.wilds;
+    host.classList.toggle('prism-hand', next.instrumentId === 'prism');
     const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
@@ -3383,12 +3403,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const stone = next.hand[index];
       if (stone) {
         card.classList.toggle('draw-focus', next.hotStone === stone.id);
-        card.classList.toggle('wild', wildAtPoint(stone, undefined, wilds, !rules.inscriptions, false));
+        // A grant can change without a draw. Update the existing button so focus stays put.
+        const source = wildSource(next, stone, undefined, rules);
+        if (source !== (card.dataset.wild ?? '')) {
+          if (source === 'prism' && !prismIds.includes(stone.id)) {
+            // A large hand may scroll. Reveal the new grant without moving the page or stealing focus.
+            if (host.scrollHeight > host.clientHeight || host.scrollWidth > host.clientWidth) {
+              const slot = card.getBoundingClientRect();
+              const tray = host.getBoundingClientRect();
+              host.scrollLeft += Math.min(0, slot.left - tray.left) + Math.max(0, slot.right - tray.right);
+              host.scrollTop += Math.min(0, slot.top - tray.top) + Math.max(0, slot.bottom - tray.bottom);
+            }
+            if (!prefersStill()) card.animate([
+              { boxShadow: 'inset 0 0 0 2px #24466f, inset 0 0 18px 6px #ffdf8a' },
+              { boxShadow: 'inset 0 0 0 3px #24466f, inset 0 0 9px 3px #ffdf8a', offset: .4 },
+              {},
+            ], { duration: 1050, easing: 'ease-out' });
+          }
+          card.classList.toggle('wild', !!source);
+          if (source) card.dataset.wild = source;
+          else delete card.dataset.wild;
+          card.setAttribute('aria-label', handLabel(stone, index, source, next.moon[stone.id], next.tithes?.[stone.id]));
+        }
         markSilence(card, stone, next.challenge.measure);
       }
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
+    prismIds = next.instrumentId === 'prism' ? next.instrument.wilds : [];
   }
 
   function updateSheets(next: Model, world: HTMLElement, blocked = false) {
@@ -3947,25 +3989,42 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
   }
 
-  function showTip(host: HTMLElement, x: number, y: number) {
+  function showTip(host: HTMLElement, x: number, y: number, touch = false) {
     // Placing a stone creates a fresh pointer target right under the cursor.
     if (model?.animating && !host.closest('#overlay')) return;
     if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
+    const stone = host.dataset.tip === 'stone' || host.dataset.tip === 'position';
+    tip.classList.toggle('stone-tip', stone);
+    tip.classList.toggle('many-cuts', stone && !!tip.querySelector('.cut-list > :nth-child(5)'));
+    tip.classList.toggle('touch-tip', touch);
     tip.hidden = false;
+    tip.scrollTop = 0;
+    tip.classList.toggle('scrollable', stone && tip.scrollHeight > tip.clientHeight);
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
-    tipPoint = host.matches('.face .seat, .face .piece') ? host.getBoundingClientRect() : null;
+    const anchor = host.closest('#hand') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"]') ? host : null);
+    tipPoint = anchor?.getBoundingClientRect() ?? null;
     placeTip(x, y);
   }
 
   function placeTip(x: number, y: number) {
-    const left = Math.max(8, Math.min(x + 16, window.innerWidth - tipW - 8));
-    // A tip clamped at the foot of the screen can land on the very point it describes.
-    const below = tipPoint ? tipPoint.bottom + 8 : y + 20;
-    const top = tipPoint && below + tipH + 8 > innerHeight && tipPoint.top > tipH + 16
-      ? tipPoint.top - tipH - 8 : Math.max(8, Math.min(below, innerHeight - tipH - 8));
+    let left = x + 16;
+    let top = y + 20;
+    if (tipPoint) {
+      // Leave the whole hand visible. A long inscription list can sit beside
+      // the tray on desktop and above it on a narrow screen.
+      const a = tipPoint;
+      if (a.bottom + tipH + 16 <= innerHeight) top = a.bottom + 8;
+      else if (a.top >= tipH + 16) top = a.top - tipH - 8;
+      else if (a.left >= tipW + 16 || a.right + tipW + 16 <= innerWidth) {
+        left = a.left >= tipW + 16 ? a.left - tipW - 8 : a.right + 8;
+        top = (a.top + a.bottom - tipH) / 2;
+      } else top = a.top > innerHeight - a.bottom ? a.top - tipH - 8 : a.bottom + 8;
+    }
+    left = Math.max(8, Math.min(left, innerWidth - tipW - 8));
+    top = Math.max(8, Math.min(top, innerHeight - tipH - 8));
     tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
@@ -4488,7 +4547,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
+  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -4515,14 +4574,43 @@ function stoneAbility(innate: IntrinsicId, color: Color): string {
   return innate === 'stone' ? wild : `${wild} ${ability}`;
 }
 
-function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number): string {
+const WILD_LABEL = {
+  prism: 'Wild from the Prism',
+  temporary: 'Temporarily wild',
+  natural: 'Naturally wild',
+  point: 'Wild on this point',
+  tourmaline: 'Wild from Tourmaline',
+};
+type WildSource = keyof typeof WILD_LABEL | '';
+
+// Read the same exemptions as scoring, including Sanctuary and Dormancy.
+export function wildSource(model: Model, stone: Stone, pos?: number, rules = suppressionFor(model.challenge?.measure)): WildSource {
+  const marks = pos == null || rules.engravings ? undefined : model.engravings?.[pos];
+  const dormant = pos != null && !!model.challenge?.measure?.dormant.includes(pos);
+  const granted = model.wilds ?? [];
+  if (!wildAtPoint(stone, marks, granted, !rules.inscriptions, dormant)) return '';
+  if (granted.includes(stone.id) && model.instrumentId === 'prism' && rules.instrument !== 'closed' && model.instrument.wilds.includes(stone.id)) return 'prism';
+  if (stone.color === 'prismatic') return 'natural';
+  if (granted.includes(stone.id)) return 'temporary';
+  if (hasEnhancement(stone, 'prism') && (!rules.inscriptions || marks?.includes('sanctuary'))) return 'tourmaline';
+  return 'point';
+}
+
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number, wild: WildSource = ''): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
+  const grant = wild === 'prism'
+    ? '<p class="wild-note"><b>Wild from the Prism</b> Counts as any color in a mill until played, discarded or the Measure ends.</p>'
+    : wild && wild !== 'natural' ? `<p class="wild-note"><b>${WILD_LABEL[wild]}</b> Counts as any color in a mill.</p>` : '';
   const inscriptions = cuts.length
-    ? `<p class="meta">Inscribed</p>${[...new Set(cuts)].map((id) => `<p><b>${stackName(STONE_DEFS[id].name, copies(cuts, id))}.</b> ${cutRule(id, copies(cuts, id))}</p>`).join('')}`
+    ? `<p class="meta">${cuts.length} ${cuts.length === 1 ? 'inscription' : 'inscriptions'}</p><div class="cut-list">${[...new Set(cuts)].map(id => {
+        const count = copies(cuts, id);
+        return `<p><b>${stackName(STONE_DEFS[id].name, count)}.</b> ${cutRule(id, count)}</p>`;
+      }).join('')}</div>`
     : '';
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${stoneAbility(innate, color)}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+  const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
+  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
 
 /** A line of lore, set apart below the rules in its own voice. It never states a rule. */
@@ -4576,7 +4664,7 @@ export function positionTip(model: Model, pos: number): string {
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone,
+    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + stoneNotes(stone,
         marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
       + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
@@ -4662,9 +4750,13 @@ export function instrumentStatus(model: Model): string {
     return left === 1 ? 'one placement to an action' : `${left} placements to an action`;
   }
   if (model.instrumentId === 'prism') {
-    const count = state.wilds.length;
-    if (count === 0) return 'no stone wild';
-    return count === 1 ? 'one stone wild' : `${count} stones wild`;
+    const rules = suppressionFor(model.challenge?.measure);
+    const slots = model.hand.flatMap((stone, index) =>
+      wildSource(model, stone, undefined, rules) === 'prism' ? [index + 1] : []);
+    if (!slots.length) return 'No wilds granted';
+    if (slots.length === 1) return `Slot ${slots[0]} is wild`;
+    if (slots.length === model.hand.length) return 'All slots wild';
+    return `Wild · ${slots.join(', ')}`;
   }
   const known = state.known.length ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ') : 'nothing yet';
   // Only part of what it knows may carry into the next Measure.
@@ -4681,6 +4773,27 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
   return `${innate} · ${stoneTitle(stone)}`;
 }
 
+// One line in the tray. Inspection and the accessible name always give every cut.
+function handCaption(stone: Stone): string {
+  const nature = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  const cuts = enhancementsOf(stone);
+  if (!cuts.length) return nature;
+  const single = cuts.every(type => type === cuts[0]);
+  const title = single ? stoneTitle(stone) : '';
+  const summary = title && title.length <= 10 ? title : `${cuts.length} cuts`;
+  const label = `<span class="cut-label">${summary}</span>`;
+  return (intrinsicOf(stone) === 'stone' && single) || nature.length + summary.length > 16 ? label : `<span class="stone-kind">${nature}</span>${label}`;
+}
+
+function chipLabel(stone: Stone): string {
+  const cuts = enhancementsOf(stone);
+  return new Set(cuts).size > 2 ? `${INTRINSIC_DEFS[intrinsicOf(stone)].name} · ${cuts.length} cuts` : stoneLabel(stone);
+}
+
+function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, tithe = 0): string {
+  const details = [wild && WILD_LABEL[wild], charges && `${charges} ${charges === 1 ? 'charge' : 'charges'}`, tithe && `$${tithe} back on first score`];
+  return [`${index + 1}. ${pickName(stone)}`, ...details].filter(Boolean).join(', ');
+}
 
 function stoneAttrs(stone: Stone, charges = 0): string {
   return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${charges ? ` data-charges="${charges}"` : ''}`;
@@ -4709,10 +4822,11 @@ function titheMark(amount?: number): string {
 export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes'>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
   return `
-            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${index + 1}. ${pickName(stone)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id])}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
               <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
-              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
-              <span class="name">${stoneLabel(stone)}</span>
+              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${formatPoints(stone.baseValue)}</span>
+              <span class="wild-flag" aria-hidden="true">Wild</span>
+              <span class="name">${handCaption(stone)}</span>
             </button>`;
 }
 
@@ -6834,7 +6948,7 @@ export function stonePickMarkup(model: Model): string {
   const repeats = offer && repeatCut(offer.type) ? 1 + copies(model.relics, 'multiplication') : 1;
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}${offer && (repeats > 1 || hasEnhancement(stone, offer.type)) ? ` → ${stackName(STONE_DEFS[offer.type].name, copies(enhancementsOf(stone), offer.type) + repeats)}` : ''}</span>
+    <span>${chipLabel(stone)} · ${stone.baseValue}${offer && (repeats > 1 || hasEnhancement(stone, offer.type)) ? ` → ${stackName(STONE_DEFS[offer.type].name, copies(enhancementsOf(stone), offer.type) + repeats)}` : ''}</span>
   </button>`).join('');
   return `<div class="tray service-tray inscription-tray" data-act="sheet">
     <header class="tray-head">
@@ -6979,11 +7093,11 @@ function butcherNote(shares: number[] = []): string {
  * A stone laid out in the opened bag. It takes the keys' focus itself, so its tip shows to them as it does
  * under the pointer; inside a key of its own (the Curator's) the key takes the focus instead.
  */
-function stoneChip(stone: Stone, focus = true, gain = 0): string {
-  const keys = focus ? ` tabindex="0" role="img" aria-label="${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}${gain ? `, The Butcher +${gain}` : ''}"` : '';
-  return `<div class="pick" ${stoneAttrs(stone)}${keys}>
+function stoneChip(stone: Stone, focus = true, gain = 0, wild: WildSource = ''): string {
+  const keys = focus ? ` tabindex="0" role="img" aria-label="${pickName(stone)}${wild ? ', ' + WILD_LABEL[wild] : ''}${gain ? `, The Butcher +${gain}` : ''}"` : '';
+  return `<div class="pick" ${stoneAttrs(stone)}${keys}${wild ? ` data-wild="${wild}"` : ''}>
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}${gain ? ` <strong>(+${gain})</strong>` : ''}</span>
+    <span>${wild ? '<strong>Wild</strong> · ' : ''}${chipLabel(stone)} · ${stone.baseValue}${gain ? ` <strong>(+${gain})</strong>` : ''}</span>
   </div>`;
 }
 
@@ -7006,8 +7120,13 @@ export function bagMarkup(model: Model): string {
     : [['Your stones', model.stones]];
   const butcher = model.phase === 'shop' ? model.shop?.services.find(item => item.id === 'cull')?.butcher : undefined;
   const gains = new Map(butcher?.map(entry => [entry.stoneId, entry.amount]));
+  const wilds = new Map<Stone, WildSource>();
+  if (model.phase === 'playing') {
+    for (const stone of model.hand) wilds.set(stone, wildSource(model, stone));
+    model.board.forEach((stone, pos) => { if (stone) wilds.set(stone, wildSource(model, stone, pos)); });
+  }
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
-    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone, true, gains.get(stone.id))).join('')}</div></section>`).join('')
+    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone, true, gains.get(stone.id), wilds.get(stone))).join('')}</div></section>`).join('')
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet" role="dialog" aria-modal="true" aria-label="The bag">
     <header class="tray-head">
@@ -7033,7 +7152,7 @@ function bagCullKey(model: Model): string {
 function serviceStones(stones: Stone[], act: 'service-stone' | 'crucible-heir', selected?: string | null): string {
   return `<div class="felt-grid">${stones.map((stone) => `<button type="button" class="pick${stone.id === selected ? ' chosen' : ''}"
     data-act="${act}" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}" ${act === 'crucible-heir' ? `aria-pressed="${stone.id === selected}"` : ''}>
-    ${stoneSvg(stone)}<span>${colorName(stone.color)} ${stoneLabel(stone)} · ${stone.baseValue}</span>
+    ${stoneSvg(stone)}<span>${colorName(stone.color)} ${chipLabel(stone)} · ${stone.baseValue}</span>
   </button>`).join('')}</div>`;
 }
 

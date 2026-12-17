@@ -248,14 +248,28 @@ function hallmark(type: StoneType, angle: number, color: Color, seed: number, r:
  */
 const SHOWN = 4;
 
+// When the last space holds a count, give each distinct cut a turn before
+// repeating one. The original inscription order still drives the rules.
+function displayCuts(cuts: StoneType[]): StoneType[] {
+  if (cuts.length <= SHOWN) return cuts;
+  const seen = new Set<StoneType>();
+  const repeats: StoneType[] = [];
+  for (const cut of cuts) {
+    if (seen.has(cut)) repeats.push(cut);
+    else seen.add(cut);
+  }
+  return [...seen, ...repeats];
+}
+
 function moreMark(x: number, y: number, size: number, more: number, r: Rand, disc: boolean): string {
   const ground = disc
     ? `<path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.6"/>
       <path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.7"/>`
     : '';
   const ink = disc ? INK.lacquer : INK.gilt;
+  const font = size * 2 / (String(more).length + 1);
   const edge = disc ? 'none' : INK.lacquer;
-  return `<g class="cut-mark cut-more">${ground}<text x="${x.toFixed(2)}" y="${(y + size * 0.34).toFixed(2)}" text-anchor="middle" font-size="${size.toFixed(2)}" font-weight="700" font-family="Georgia, serif" fill="${ink}" stroke="${edge}" stroke-width="${disc ? 0 : 1.6}" paint-order="stroke" letter-spacing="-0.3">+${more}</text></g>`;
+  return `<g class="cut-mark cut-more">${ground}<text x="${x.toFixed(2)}" y="${(y + font * 0.34).toFixed(2)}" text-anchor="middle" font-size="${font.toFixed(2)}" font-weight="700" font-family="Georgia, serif" fill="${ink}" stroke="${edge}" stroke-width="${disc ? 0 : 1.6}" paint-order="stroke" letter-spacing="-0.3">+${more}</text></g>`;
 }
 
 /**
@@ -471,7 +485,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   let hallmarks = '';
   if (innate === 'stone') {
     // A plain Stone: its inscriptions take the centre, in gold.
-    const marks = cuts.length ? cuts : ['ordinary' as StoneType];
+    const marks = cuts.length ? displayCuts(cuts) : ['ordinary' as StoneType];
     const spots = layout(marks.length);
     const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
     face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
@@ -497,7 +511,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
     face = `<g class="innate innate-${innate}" transform="translate(${32 - 12 * s} ${cy - 12 * s}) scale(${s})">${body}</g>`;
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
+    hallmarks = displayCuts(cuts).slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
       const at = onBezel(stone.color, a, br + 0.8);
@@ -515,7 +529,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   }
 
   const wild = cuts.includes('prism')
-    ? `<path d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
+    ? `<path class="cut-mark cut-ring" d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
     : '';
   const marks = rarityMarks(stone.color, rarity, r);
   const bezel = rarity === 'legendary' || innate === 'gold' ? INK.gilt : INK.brass;
@@ -997,7 +1011,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   let hallmarks = '';
   if (innate === 'stone') {
     // A plain Stone: its inscriptions take the centre, in gold.
-    const marks = cuts.length ? cuts : ['ordinary' as StoneType];
+    const marks = cuts.length ? displayCuts(cuts) : ['ordinary' as StoneType];
     const spots = layout(marks.length);
     const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
     face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
@@ -1018,7 +1032,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   } else {
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
+    hallmarks = displayCuts(cuts).slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
       const at = onBezel(stone.color, a, br + 0.8);
@@ -1037,7 +1051,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   }
 
   const wild = cuts.includes('prism')
-    ? `<path d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
+    ? `<path class="cut-mark cut-ring" d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
     : '';
   // A Crown's coronet sits where a rare stone's bezel jewel would: the jewel goes underneath instead.
   let marks = rarityMarks(stone.color, rarity, r);
