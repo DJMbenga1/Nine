@@ -3,7 +3,7 @@ import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
-import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
@@ -577,7 +577,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     const bonus = bonusOf(query, formation, rosetta);
-    if (bonus !== 0) flats.push({ label: formationName(formation, together.length), amount: bonus });
+    if (bonus !== 0n) flats.push({ label: formationName(formation, together.length), amount: publish(bonus),
+      ...(bonus > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(bonus) } : {}) });
     if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     const multipliers = multiplierList(query, peers, line, occupied, simultaneous, reformed, alone, !!reflected, formation, wilds, collection.length, color);
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
@@ -717,6 +718,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       flats,
       multipliers,
       factor,
+      ...(factorExact > BigInt(Number.MAX_SAFE_INTEGER) ? { factorExact: String(factorExact) } : {}),
       hits,
       raw: rawPacked.n,
       total: totalPacked.n,
@@ -883,7 +885,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (returning) parts.push(returning);
     for (const { stoneId, position } of parts) {
       const amount = query.tithes[stoneId] * relicCount(query, 'tax-rebate');
-      if (!(amount > 0) || paid.has(stoneId)) continue;
+      if (dormantAt(query, position) || !(amount > 0) || paid.has(stoneId)) continue;
       money.push({ source: RELIC_DEFS['tax-rebate'].name, amount, stoneId, position, relic: 'tax-rebate' });
       relics.add('tax-rebate');
       paid.add(stoneId);
@@ -892,7 +894,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
     const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
     if (colors.size >= 2) {
-      bonuses.push({ label: RELIC_DEFS['chromatic-bridge'].name, amount: 30 * colors.size, relic: 'chromatic-bridge' });
+      bonuses.push({ label: RELIC_DEFS['chromatic-bridge'].name, amount: 30 * colors.size * relicCount(query, 'chromatic-bridge'), relic: 'chromatic-bridge' });
       relics.add('chromatic-bridge');
     }
   }
@@ -956,7 +958,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const stones = geometry.mills[redMills[0].millId].flatMap(pos => stoneAt(query, pos) ?? []);
     const highest = Math.max(...stones.map(stone => stone.baseValue));
     for (const stone of stones) {
-      share(stone, highest - stone.baseValue, 'the-red-king');
+      // The Treasury can copy even a unique rule. Equalizing bases is idempotent.
+      if (stone.baseValue < highest) {
+        rubyGains.push({ stoneId: stone.id, amount: highest - stone.baseValue, label: RELIC_DEFS['the-red-king'].name });
+        relics.add('the-red-king');
+      }
       crowned.set(stone.id, highest);
     }
   }
@@ -1011,7 +1017,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const instrument = instrumentPulse(query, eligible, formed, geometry, astrolabe.discovery);
 
   let exact = millExacts.reduce((sum, total) => sum + total, 0n);
-  exact += BigInt(achievements.reduce((sum, award) => sum + award.points, 0));
+  exact += achievements.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n);
   exact += resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n);
   exact += roadExact;
   exact += aftershockExact;
@@ -1120,6 +1126,19 @@ function testamentRun(query: ScoreQuery, eligible: readonly number[], geometry: 
   return next.length >= 3 ? { run: [], fires: true } : { run: next, fires: false };
 }
 
+/** Borrow the largest stack of each cut, without adding matching stacks from several donors. */
+function sharedStacks(stones: readonly Stone[]): StoneType[] {
+  const shared: StoneType[] = [];
+  for (const stone of stones) {
+    const cuts = enhancementsOf(stone);
+    for (const id of new Set(cuts)) {
+      const missing = copies(cuts, id) - copies(shared, id);
+      for (let i = 0; i < missing; i++) shared.push(id);
+    }
+  }
+  return shared;
+}
+
 /** Inscriptions whose scoring effects The Chymical Wedding lets the three stones share. */
 const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden'];
 
@@ -1136,7 +1155,7 @@ function marriageOf(query: ScoreQuery, line: readonly number[]): StoneType[] | n
   const stones = line.map((pos) => stoneAt(query, pos));
   if (stones.some((stone) => !stone)) return null;
   if (new Set(stones.map((stone) => intrinsicOf(stone as Stone))).size !== 3) return null;
-  const shared = [...new Set(peersOf(query, line).flatMap((stone) => enhancementsOf(stone)))].filter((id) => WEDDED.includes(id));
+  const shared = sharedStacks(peersOf(query, line)).filter((id) => WEDDED.includes(id));
   return shared.length ? shared : null;
 }
 
@@ -1385,9 +1404,9 @@ function ownedLevel(query: ScoreQuery, id: FormationId): number {
 }
 
 /** A formation's bonus. The Great Forgetting removes it at every level. */
-function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): number {
-  if (sup(query).formations === 'forgotten') return 0;
-  return formationBonus(id, masteryLevel(query, id), rosetta ? relicCount(query, 'the-rosetta-stone') : 0);
+function bonusOf(query: ScoreQuery, id: FormationId, rosetta = false): bigint {
+  if (sup(query).formations === 'forgotten') return 0n;
+  return exactFormationBonus(id, masteryLevel(query, id), rosetta ? relicCount(query, 'the-rosetta-stone') : 0);
 }
 
 /**
@@ -1598,11 +1617,15 @@ function boardAchievements(
   const awards: BoardAchievement[] = [];
   const rules = sup(query);
   // A board formation's breakthrough multiplies its own award, after every other change to it.
-  const award = (id: BoardAchievementId, base: number, extra: Partial<BoardAchievement> = {}): BoardAchievement => {
+  const award = (id: BoardAchievementId, base: bigint, extra: Partial<BoardAchievement> = {}): BoardAchievement => {
     const factor = breakthroughOf(query, id);
-    return factor > 1 && base !== 0
-      ? { id, ...extra, points: base * factor, breakthrough: factor, base }
-      : { id, ...extra, points: base };
+    const total = base * BigInt(factor);
+    return {
+      id, ...extra, points: publish(total),
+      ...(total > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(total) } : {}),
+      ...(factor > 1 && base !== 0n ? { breakthrough: factor, base: publish(base),
+        ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
+    };
   };
   if (!rules.spectrum && !query.spectrumAwarded && spectrumColors(query, formed, geometry)) {
     const points = bonusOf(query, 'spectrum', rosetta);
@@ -1627,7 +1650,7 @@ function boardAchievements(
   for (const ring of freshRings) {
     const place = order.length + 2;
     order.push(ring);
-    const points = crowned ? base * place ** relicCount(query, 'crown-of-rings') : base;
+    const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
     // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
     if (crowned && points !== base) relics.add('crown-of-rings');
     awards.push(award('perfect-ring', points, { ring }));
@@ -1994,6 +2017,7 @@ function activateMill(
         .map((_, index) => index)
         .filter((index) => index !== act.index && ordered[index].stone)
         .map((index) => ({ index, retrigger: true, source: 'eternal' as const, origin }));
+      if (repeats > 1 && others.some(other => readable(other.index))) triggered.add('the-last-word');
       for (let copy = 0; copy < repeats; copy++) pending.splice(cursor + 1, 0, ...others);
     }
     if (!act.retrigger && !extinguished && marksAt(query, current.position).includes('echo') && !echoSpent.has(current.position)) {
@@ -2026,13 +2050,7 @@ function mirrorScorer(
   }
   if (hall && !rules.inscriptions) {
     const own = enhancementsOf(mirror);
-    const cuts = own.slice();
-    for (const neighbor of neighbors) {
-      const borrowed = enhancementsOf(neighbor);
-      for (const id of new Set(borrowed)) {
-        while (copies(cuts, id) < copies(borrowed, id)) cuts.push(id);
-      }
-    }
+    const cuts = sharedStacks([mirror, ...neighbors]);
     if (cuts.length > own.length) {
       scorer = { ...scorer, enhancements: cuts.slice(1), type: cuts[0] };
       triggered.add('hall-of-mirrors');
@@ -2098,15 +2116,14 @@ function contribute(
   if (context.copied && context.ability) notes.push(`Mirrors ${INTRINSIC_DEFS[context.ability].name}`);
   if (context.retrigger && context.source !== 'direct') notes.push(repeatLabel(context.source) ?? 'Scores again');
   // The Chymical Wedding: an inscription the stone does not carry, used as its own in this mill.
-  const wed = (type: StoneType) => !rules.inscriptions && !cut(query, stone, type) && !!context.wed?.includes(type);
   const inscriptions = enhancementsOf(stone);
   const count = (type: StoneType) => {
     if (rules.inscriptions) return 0;
-    return copies(inscriptions, type) || Number(!!context.wed?.includes(type));
+    return Math.max(copies(inscriptions, type), context.wed ? copies(context.wed, type) : 0);
   };
   const has = (type: StoneType) => count(type) > 0;
   const named = (type: StoneType, note: string) => {
-    if (!wed(type)) return note;
+    if (!context.wed || count(type) <= copies(inscriptions, type)) return note;
     if (!triggered.includes('the-alchemical-marriage')) triggered.push('the-alchemical-marriage');
     return `${note} (${RELIC_DEFS['the-alchemical-marriage'].name})`;
   };

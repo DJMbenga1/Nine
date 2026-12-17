@@ -154,6 +154,17 @@ describe("K122: a stone's tip and the Trickster", () => {
     for (const pos of [0, 1, 9]) expect(positionTip(model, pos)).not.toContain('Trickster');
   });
 
+  it('scales each printed amount once when another amount matches the result', () => {
+    const model = tableModel({});
+    model.board[0] = { ...plain('a'), type: 'opal', enhancements: ['opal'] };
+    model.engravings[0] = ['empowered', 'empowered', 'empowered', 'reservoir', 'reservoir', 'amplifying-seal', 'amplifying-seal'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('Gains +20 points, plus +40');
+    expect(tip).toContain('gains +90 points in each direct mill, or +270');
+    expect(tip).toContain('gains +20 points, plus +40 for each earlier');
+    expect(tip).toContain('gains +120 after retention, or +240');
+  });
+
   it('shows the last ordinary scoring color only on Contrast points', () => {
     const model = tableModel({ contrastColors: ['blue', null, 'red'] });
     model.engravings[0] = ['chromatic-seal'];

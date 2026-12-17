@@ -6244,6 +6244,11 @@ function censusNote(model: Pick<Model, 'stones'>): string {
   return `${model.stones.length} owned · +${censusBonus(model.stones.length)} per stone.`;
 }
 
+// Scale only the original amounts. A scaled +10 may itself look like the next +20.
+function stackedPoints(rule: string, count: number): string {
+  return rule.replace(/\+(\d+)/g, (_, amount) => '+' + Number(amount) * count);
+}
+
 function cutRule(id: StoneType, n: number): string {
   const ability = STONE_DEFS[id].ability;
   if (n < 2) return ability;
@@ -6256,7 +6261,7 @@ function cutRule(id: StoneType, n: number): string {
     case 'topaz': return ability.replace('$2', '$' + 2*n);
     case 'emerald': return `Gains +${8*n} points and +${10*n} more per empty neighboring point.`;
     case 'quartz': return ability.replace('+15', '+' + 15*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
-    case 'opal': return ability.replace('+10', '+' + 10*n).replace('+20', '+' + 20*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
+    case 'opal': return stackedPoints(ability, n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
     case 'mercury': return ability.replace('+40', '+' + 40*n);
     case 'sapphire': return ability.replace('+25', '+' + 25*n);
@@ -6272,13 +6277,13 @@ function markRule(id: EngravingId, n: number): string {
   switch (id) {
     case 'royal': return `The stone here scores ×${2n ** BigInt(n)} its own points, or ×${3n ** BigInt(n)} at 60 base or more.`;
     case 'gilded': return effect.replace('$2', '$' + 2*n);
-    case 'empowered': return effect.replace('+30', '+' + 30*n).replace('+90', '+' + 90*n);
+    case 'empowered': return stackedPoints(effect, n);
     case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
     case 'discovery': return effect.replace('+15', '+' + 15*n).replace('$2', '$' + 2*n);
     case 'anchor': return effect.replace('+8', '+' + 8*n);
     case 'keystone': return effect.replace('+20', '+' + 20*n);
-    case 'reservoir': return effect.replace('+10', '+' + 10*n).replace('+20', '+' + 20*n);
-    case 'amplifying-seal': return effect.replace('+60', '+' + 60*n).replace('+120', '+' + 120*n);
+    case 'reservoir': return stackedPoints(effect, n);
+    case 'amplifying-seal': return stackedPoints(effect, n);
     case 'pyre': return `Sacrifice one red stone from your hand to multiply a direct red mill here by ${3n ** BigInt(n)}.`;
     case 'orchard': return effect.replace('$1', '$' + n);
     case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;

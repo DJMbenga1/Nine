@@ -2420,7 +2420,7 @@ async function playBeat(beat: Beat, at: Playback) {
       const lines = ring ? [...ring] : reflected ? [...reflected] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
       await connect(lines, color, at.tier);
       session.banner = FORMATION_DEFS[beat.id].shout;
-      session.bannerNote = masteryLine(beat.mastery, Number(beat.base), beat.breakthrough, false);
+      session.bannerNote = masteryLine(beat.mastery, String(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
       // Spectrum gathers every standing line, each in its own colour, toward the one just made: its
@@ -2887,15 +2887,16 @@ async function playMastery(beat: MasteryBeat) {
  * The line beneath a formation's banner: the mastery it was played at, the bonus that brought and its
  * breakthrough. Empty when the action does not say.
  */
-function masteryLine(level: number | null, bonus: number, breakthrough: number, perLine: boolean): string | null {
+function masteryLine(level: number | null, bonus: number | string, breakthrough: number, perLine: boolean): string | null {
   if (level == null) return breakthrough > 1 ? `Breakthrough ×${breakthrough}` : null;
   const parts = [`Mastery ${roman(level)}`];
-  if (bonus !== 0) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
+  if (toBig(bonus) !== 0n) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
   if (breakthrough > 1) parts.push(`Breakthrough ×${breakthrough}`);
   return parts.join(' · ');
 }
 
-function signed(amount: number): string {
+function signed(amount: number | string): string {
+  if (typeof amount === 'string') return (amount.startsWith('-') ? '−' : '+') + formatPoints(amount.replace(/^-/, ''));
   return amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
 }
 
@@ -4043,9 +4044,9 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   const measure = measureOf(game);
   const silenced = !!suppressionFor(measure).formations;
   const levels = formationLevels(game.mastery, 1);
-  const describe = (name: string, id: FormationId, bonus: number, breakthrough: number, perLine: boolean) => {
+  const describe = (name: string, id: FormationId, bonus: number | string, breakthrough: number, perLine: boolean) => {
     const parts = [`Mastery ${roman(silenced ? 1 : levels[id])}`];
-    if (bonus !== 0) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
+    if (toBig(bonus) !== 0n) parts.push(`${signed(bonus)}${perLine ? ' a line' : ''}`);
     if (breakthrough > 1) parts.push(`×${breakthrough}`);
     return `${name} · ${parts.join(' ')}`;
   };
@@ -4055,12 +4056,13 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     const name = actionFormationName(score.mills, mill.formation);
     if (named.has(name)) continue;
     named.add(name);
-    const bonus = mill.flats.find((flat) => flat.label === name)?.amount ?? 0;
+    const flat = mill.flats.find((flat) => flat.label === name);
+    const bonus = flat?.exact ?? flat?.amount ?? 0;
     const breakthrough = mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1;
     names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double'));
   }
   for (const award of score.achievements) {
-    names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.base ?? award.points, award.breakthrough ?? 1, false));
+    names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
   }
   for (const [name, replays] of [['Three Principles', score.principles], ['The Opposition', score.opposition]] as const) {
     if (!replays) continue;

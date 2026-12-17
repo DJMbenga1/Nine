@@ -31,6 +31,7 @@ import {
   type WheelTurn,
   pullTargets,
   relicReady,
+  relicUsesLeft,
   retortTargets,
   suppressionOfState,
   targetReached,
@@ -101,8 +102,8 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   const has = (id: RelicId) => relics.includes(id);
   const once = (id: RelicId, ready: string, spent = 'Used this Measure.') => {
     if (!has(id)) return;
-    const left = copies(relics, id) - copies(memory.used ?? [], id);
-    marks[id] = relicReady(state, id) ? { state: 'ready', note: left > 1 ? `${left} uses left. ${ready}` : ready } : { state: 'spent', note: spent };
+    const left = relicUsesLeft(state, id);
+    marks[id] = left ? { state: 'ready', note: left > 1 ? `${left} uses left. ${ready}` : ready } : { state: 'spent', note: spent };
   };
   once('the-tallow-candle', 'Ready: your next placement on an Auspice that scores nothing gives its action back.');
   if (has('the-ashen-coin')) {

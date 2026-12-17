@@ -1013,11 +1013,15 @@ export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 
 
 /** Level 1 pays the base. The Corpus Hermeticum doubles the whole bonus at every level; a penalty stays as it is. */
 export function formationBonus(id: FormationId, level: number, rosetta: boolean | number = false): number {
+  return publish(exactFormationBonus(id, level, rosetta));
+}
+
+export function exactFormationBonus(id: FormationId, level: number, rosetta: boolean | number = false): bigint {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
   const bonus = def.base + steps * def.perLevel;
   // The Corpus Hermeticum doubles a formation's bonus at every level. A penalty stays as it is.
-  return rosetta && bonus > 0 ? bonus * 2 ** Number(rosetta) : bonus;
+  return rosetta && bonus > 0 ? BigInt(bonus) << BigInt(rosetta) : BigInt(bonus);
 }
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */

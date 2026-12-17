@@ -53,7 +53,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockQuote, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
+import { completedVisit, eligibleRelic, openInventory, recordOffers, restockQuote, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -87,6 +87,7 @@ import type {
   Shop,
   Snapshot,
   Stone,
+  StonePart,
   StoneType,
   TransmuteOffer,
 } from './types';
@@ -266,10 +267,16 @@ export function playGeometry(state: GameState): BoardGeometry {
   return scoringGeometry({ geometry: boardOf(state.boardId), relics: activeRelics(state) });
 }
 
-/** A relic that answers this Measure and has not used its once-a-Measure rule yet. */
+// Keep passive effects (such as seeing the top of the bag) when the active use is spent.
+export function relicUsesLeft(state: GameState, id: RelicId): number {
+  if (id === 'revolving-door' && state.memory.rotated) return 0; // Saved use of the previous Wheels.
+  const owned = copies(activeRelics(state), id);
+  const limit = suppressionOfState(state).relicsOnce ? Math.min(1, owned) : owned;
+  return Math.max(0, limit - copies(state.memory.used ?? [], id));
+}
+
 export function relicReady(state: GameState, id: RelicId): boolean {
-  if (id === 'revolving-door' && state.memory.rotated) return false; // Saved use of the previous Wheels.
-  return copies(activeRelics(state), id) > copies(state.memory.used ?? [], id);
+  return relicUsesLeft(state, id) > 0;
 }
 
 function useRelic(memory: RoundMemory, id: RelicId): RoundMemory {
@@ -286,9 +293,14 @@ export function activeInstrument(state: GameState): InstrumentId | null {
   return suppressionOfState(state).instrument === 'closed' ? null : state.instrumentId;
 }
 
-/** Hand size for this Measure. The Empty Hand holds one fewer. */
+// The Satchel adds permanent slots. The Letter Opener only enlarges the opening draw.
+function handLimits(relics: readonly RelicId[], rules: ReturnType<typeof suppressionFor>) {
+  const capacity = Math.max(1, BALANCE.handSize + rules.hand + (rules.relics ? 0 : copies(relics, 'satchel')));
+  return { capacity, hold: capacity + (rules.relics ? 0 : 2 * copies(relics, 'the-wax-seal')) };
+}
+
 export function handSize(state: GameState): number {
-  return Math.max(1, BALANCE.handSize + suppressionOfState(state).hand + Number(activeRelics(state).includes('satchel')));
+  return handLimits(state.relics, suppressionOfState(state)).capacity;
 }
 
 /** Points that cannot be occupied right now. */
@@ -621,7 +633,7 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   let board: (Stone | null)[];
   if (step.kind === 'chalk') {
     board = state.board.slice();
-    board[step.to] = chalkStone;
+    board[step.to] = nextChalk(state);
   } else if (step.kind === 'place') {
     board = state.board.slice();
     board[step.to] = state.hand[step.hand] ?? null;
@@ -629,8 +641,8 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   else if (step.kind === 'move') board = movedBoard(state, step.from, step.to);
   else board = processionBoard(state, step.step);
   const leaving = new Set([...score.removed, ...score.returned]);
-  if (score.mills.some(mill => mill.parts.some(part => part.stoneId === chalkStone.id))) leaving.add(chalkStone.id);
-  const left = arrivals(state, board).map((stone) => (stone && leaving.has(stone.id) ? null : stone));
+  const left = arrivals(state, board).map((stone, pos) =>
+    stone && (leaving.has(stone.id) || chalkScored(state, score, pos, stone)) ? null : stone);
   const free = step.kind === 'chalk' || (step.kind === 'move' && (step.free || freeSlide(state, step.to)));
   const final = free ? left : fadeGhosts(state, { ...state, board: left }).board;
   return vanishingSeals(measure, playGeometry(state), final, score);
@@ -805,7 +817,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   const free = freeSlide(state, to);
   if (state.actions <= 0 && !free) return fail(state, 'no-actions');
-  if (from < 0 || from >= state.board.length || to < 0 || to >= state.board.length) {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= state.board.length || to < 0 || to >= state.board.length) {
     return fail(state, 'not-adjacent');
   }
   const stone = state.board[from];
@@ -1303,7 +1315,7 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
 function gift(state: GameState, rarity: 'common' | 'rare'): GameState {
   const displayed = [...(state.shop?.relics ?? []), ...(state.shop?.bonus ?? [])].map(o => o.id);
   const choices = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity && !state.relics.includes(id) &&
-    !displayed.includes(id) && inTimeForRelic(state, id));
+    !displayed.includes(id) && eligibleRelic(state, id));
   if (!choices.length) return state;
   const draw = nextInt(state.rng, choices.length);
   return grantRelic({ ...state, rng: draw.rng }, choices[draw.value]);
@@ -1922,8 +1934,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const rules = suppressionFor(prepared);
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
-  const capacity = Math.max(1, BALANCE.handSize + rules.hand + copies(relics, 'satchel'));
-  const hold = capacity + (2 * copies(relics, 'the-wax-seal'));
+  const { capacity, hold } = handLimits(state.relics, rules);
   const dealt = state.round === 1 && !state.endless && BALANCE.openingRedraw
     ? redrawOpening(state.seed, shuffled.items, kept, hold)
     : shuffled.items;
@@ -2062,8 +2073,8 @@ export function openingReserved(state: GameState): Stone[] {
   if (!state.anchored?.length) return available;
   const prepared = state.challenge.upcoming?.round === round ? state.challenge.upcoming : challengeFor(next, round);
   const rules = suppressionFor(prepared);
-  const slots = Math.max(1, BALANCE.handSize + rules.hand + (rules.relics ? 0 : copies(state.relics, 'satchel')));
-  return available.sort((a,b) => reserved.indexOf(a.id) - reserved.indexOf(b.id)).slice(0, slots);
+  const { hold } = handLimits(state.relics, rules);
+  return available.sort((a,b) => reserved.indexOf(a.id) - reserved.indexOf(b.id)).slice(0, hold);
 }
 
 /** Choose which standing mill The Living Board keeps for the next Measure, or none. In the Workshop only. */
@@ -2138,21 +2149,34 @@ export function pointNeedle(state: GameState, id: string): ActionResult {
 }
 
 // Chalk is a temporary occupant, never a member of the collection or a Phantom’s ghost.
-const chalkStone: Stone = { id: 'chalk', type: 'ordinary', color: 'prismatic', baseValue: 10, spectral: true, chalk: true };
+function nextChalk(state: GameState): Stone {
+  const use = copies(state.memory.used ?? [], 'chalk');
+  return { id: `chalk-${state.round}-${use}`, type: 'ordinary', color: 'prismatic', baseValue: 10, spectral: true, chalk: true };
+}
+
+// Check the position too. Older saves gave all drawings the same identity.
+function chalkScored(state: GameState, score: ActionScore, pos: number, stone: Stone): boolean {
+  if (!stone.chalk || measureOf(state)?.dormant.includes(pos)) return false;
+  const played = (part: StonePart) => part.position === pos && part.stoneId === stone.id;
+  return [...score.mills, ...(score.principles ?? []), ...(score.opposition ?? [])].some(mill => mill.parts.some(played))
+    || !!(score.returning && played(score.returning));
+}
 
 export function chalkTargets(state: GameState): number[] {
   if (!relicReady(state, 'chalk')) return [];
   const ctx = entryContext(state);
-  return placementTargets(state).filter(pos => !entryBlock(ctx, chalkStone, pos));
+  const chalk = nextChalk(state);
+  return placementTargets(state).filter(pos => !entryBlock(ctx, chalk, pos));
 }
 
 export function drawChalk(state: GameState, pos: number): ActionResult {
   if (!chalkTargets(state).includes(pos)) return fail(state, 'bad-target');
   const board = state.board.slice();
-  board[pos] = chalkStone;
+  const chalk = nextChalk(state);
+  board[pos] = chalk;
   const ready = { ...state, memory: useRelic(state.memory, 'chalk') };
   return commit(ready, board, state.hand, state.bag, state.discard, state.hand,
-    { kind: 'place', stoneId: chalkStone.id, to: pos }, { cost: 0, free: true });
+    { kind: 'place', stoneId: chalk.id, to: pos }, { cost: 0, free: true });
 }
 
 export function springTargets(state: GameState): number[] {
@@ -2737,7 +2761,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
   if (used >= copies(state.relics, 'the-wandering-sigil')) return fail(state, 'sold');
   const source = state.engravings[from] ?? [];
   const id = engraving ?? source[0];
-  if (from === to || !id || !source.includes(id)) return fail(state, 'bad-target');
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || !id || !source.includes(id)) return fail(state, 'bad-target');
   if (to < 0 || to >= state.engravings.length || (state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const engravings = state.engravings.map((list, pos) => {
     if (pos === from) return list.filter((entry, index) => index !== list.indexOf(id) || entry !== id);
@@ -2877,7 +2901,7 @@ function commit(
     }
   }
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
-  const permissions: RelicId[] = motion.stoneId === chalkStone.id ? ['chalk'] : [];
+  const permissions: RelicId[] = motion.kind === 'place' && motion.to != null && board[motion.to]?.chalk ? ['chalk'] : [];
   if (score.relics.includes('the-censer')) memory = { ...memory, censer: 0 };
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
   // The Undertow waives the action cost, but a one-use crossing is still spent.
@@ -2891,7 +2915,7 @@ function commit(
     const via = passage(state, motion.from, motion.to);
     if (via && !glides(state, motion.from).includes(motion.to)) {
       if (via === 'ferryman') memory = { ...memory, crossingSpentUses: (memory.crossingSpentUses ?? Number(!!memory.crossingSpent)) + 1, crossingSpent: true };
-      if (via === 'springboard') permissions.push(via);
+      if (via === 'springboard' || via === 'ferryman') permissions.push(via);
     }
   }
   // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
@@ -3023,10 +3047,6 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleEmbers(next, score);
-  if (score.mills.some(mill => mill.parts.some(part => part.stoneId === chalkStone.id))) {
-    const cleared = next.board.map(stone => stone?.chalk ? null : stone);
-    next = { ...next, board: cleared, completedMills: standing(next, cleared) };
-  }
   if (next.memory.copyFrom != null && !next.board[next.memory.copyFrom]) {
     next = { ...next, memory: { ...next.memory, copyFrom: undefined } };
   }
@@ -3063,7 +3083,8 @@ function commit(
   }
   if (opened || vanished || cracked || shifted) next = { ...next, completedMills: standing(next, next.board) };
   if (suppressionOfState(state).relicsOnce) next = spendRelicTriggers(next, [
-    ...score.relics,
+    // Permanent flats are passive. Only an actual gain below spends a growth trigger.
+    ...score.relics.filter(id => !state.relicGrowth?.[id]),
     ...permissions,
     ...(circlet ? ['the-circlet' as const] : []),
     ...extraActions.map(({ relic }) => relic),
@@ -3785,15 +3806,15 @@ function dropStone(state: GameState, id: string): GameState {
 
 function settleEmbers(state: GameState, score: ActionScore): GameState {
   const leaving = new Set([...score.removed, ...score.returned]);
-  if (score.mills.some(mill => mill.parts.some(part => part.stoneId === chalkStone.id))) leaving.add(chalkStone.id);
-  if (leaving.size === 0) {
+  if (leaving.size === 0 && !state.board.some(stone => stone?.chalk)) {
     return {
       ...state,
       completedMills: standing(state, state.board),
     };
   }
   const taken = new Map<string, Stone>();
-  const board = state.board.map((stone) => {
+  const board = state.board.map((stone, pos) => {
+    if (stone && chalkScored(state, score, pos, stone)) return null;
     if (stone && leaving.has(stone.id)) {
       taken.set(stone.id, unmask(stone));
       return null;

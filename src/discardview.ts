@@ -11,7 +11,7 @@ import { formatPoints, toBig } from './game/points';
 import { merchantFactor } from './game/scoring';
 import { stoneSvg } from './art';
 import { copies, DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
-import { activeRelics, peekReplacements, previewDiscard } from './game/game';
+import { activeRelics, peekReplacements, previewDiscard, relicReady } from './game/game';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import type { Color, DiscardRecord, GameState, OrdinaryColor, RelicId, Stone } from './game/types';
 
@@ -237,7 +237,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = { figure, note: '$' + (memory.lastSpent ?? 0) + ' spent on wares last Workshop. Green mills score ' + figure + '.' };
     }
     if (id === 'the-red-king' || id === 'the-blue-hour') {
-      const used = id === 'the-red-king' ? !!memory.colorsScored?.red : copies(memory.used ?? [], id) >= copies(state.relics, id);
+      const used = id === 'the-red-king' ? !!memory.colorsScored?.red : !relicReady(state, id);
       marks[id] = used ? { state: 'spent', note: 'Used this Measure.' } : { state: 'ready', note: 'Ready.' };
     }
     if (id === 'the-undertow') {

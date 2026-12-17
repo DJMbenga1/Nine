@@ -268,8 +268,9 @@ export function inTimeForRelic(state: GameState, id: RelicId): boolean {
   return state.endless || last === undefined || state.round <= last;
 }
 
-function fitsBoard(state: GameState, id: RelicId): boolean {
-  return id !== 'spindle' || state.boardId !== 'ascetic';
+/** Workshop shelves and random gifts share the same balance and board restrictions. */
+export function eligibleRelic(state: GameState, id: RelicId): boolean {
+  return (id !== 'spindle' || state.boardId !== 'ascetic') && inTimeForRelic(state, id) && canOwn(state.relics, id);
 }
 
 // Protection needs a removal threat or active challenges. Keep the seed independent of the purse.
@@ -290,7 +291,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   }
   if (kind === 'relic') {
     return RELIC_IDS
-      .filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && canOwn(state.relics, id) && !bonus.includes(id) && free(id))
+      .filter((id) => eligibleRelic(state, id) && !bonus.includes(id) && free(id))
       .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
@@ -597,7 +598,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
   const bonus: ShopRelicOffer[] = [];
-  let eligible = RELIC_IDS.filter((id) => inTimeForRelic(state, id) && fitsBoard(state, id) && canOwn(state.relics, id) && !shop.relics.some((offer) => offer.id === id));
+  let eligible = RELIC_IDS.filter((id) => eligibleRelic(state, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);

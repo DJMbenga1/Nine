@@ -1203,6 +1203,7 @@ export interface MillBreakdown {
   /** Engravings on the scoring stones that changed this mill. */
   hits: EngravingHit[];
   factor: number;
+  factorExact?: string;
   raw: number;
   total: number;
   exact?: string;
@@ -1251,6 +1252,8 @@ export interface BoardAchievement {
   mills?: number[];
   /** The award in full, after any breakthrough. */
   points: number;
+  exact?: string;
+  baseExact?: string;
   /** The formation's breakthrough multiplier on this award, when it has one: `points = base × breakthrough`. */
   breakthrough?: number;
   /** The award before its breakthrough. Present with `breakthrough`. */

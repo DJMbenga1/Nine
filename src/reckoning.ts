@@ -38,11 +38,11 @@ import type {
 } from './game/types';
 
 /** A product applies to each line independently, even when two relics share a factor. */
-export function forecastMultipliers(mills: readonly Pick<ActionScore['mills'][number], 'factor'>[]): string[] {
+export function forecastMultipliers(mills: readonly Pick<ActionScore['mills'][number], 'factor' | 'factorExact'>[]): string[] {
   if (!mills.some(mill => mill.factor > 1)) return [];
-  const products = mills.map(mill => `×${formatPoints(toBig(mill.factor).toString())}`);
+  const products = mills.map(mill => `×${formatPoints(mill.factorExact ?? String(mill.factor))}`);
   if (products.length === 1) return products;
-  if (mills.every(mill => mill.factor === mills[0].factor)) return [`${products[0]} per line`];
+  if (mills.every(mill => mill.factor === mills[0].factor && mill.factorExact === mills[0].factorExact)) return [`${products[0]} per line`];
   return products.map((product, i) => `Line ${i + 1} ${product}`);
 }
 
@@ -84,7 +84,7 @@ export interface MillBeat {
    */
   mastery: number | null;
   /** The formation's bonus on this line, after the Corpus Hermeticum. 0 when it has none. */
-  bonus: number;
+  bonus: number | string;
   /** The formation's breakthrough multiplier on this line: 1 for none. */
   breakthrough: number;
   /** Stones and flats before multipliers. */
@@ -402,6 +402,7 @@ export function reckon(result: ActionResult): Beat[] {
     const count = score.mills.filter((mill) => mill.formation === 'double').length;
     const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition') => {
       const names = formationName(mill.formation, count);
+      const bonus = mill.flats.find(flat => flat.label === names.name);
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
       const flats = mill.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
@@ -424,7 +425,7 @@ export function reckon(result: ActionResult): Beat[] {
         penalties: mill.penalties?.slice() ?? [],
         boost: mill.boost ? { ...mill.boost } : null,
         mastery: levelOf(mill.formation),
-        bonus: mill.flats.find((flat) => flat.label === names.name)?.amount ?? 0,
+        bonus: bonus?.exact ?? bonus?.amount ?? 0,
         breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
         raw: stones + flats,
         points: toBig(mill.exact ?? mill.total),
@@ -445,8 +446,8 @@ export function reckon(result: ActionResult): Beat[] {
         name: FORMATION_DEFS[award.id].name,
         ring: award.ring ?? null,
         mills: award.mills?.slice() ?? [],
-        points: BigInt(award.points),
-        base: BigInt(award.base ?? award.points),
+        points: toBig(award.exact ?? award.points),
+        base: toBig(award.baseExact ?? award.base ?? award.exact ?? award.points),
         breakthrough: award.breakthrough ?? 1,
         mastery: levelOf(award.id),
         // Crown of Rings multiplies a Perfect Ring's award and nothing else: it lights with the ring.

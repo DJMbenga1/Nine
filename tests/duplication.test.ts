@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { emptyBoard, emptyEngravings } from '../src/game/board';
-import { BALANCE, BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_IDS, copies, enhancementsOf, stoneTitle, useBalance } from '../src/game/defs';
-import { allStones, arrangeBag, buyEngraving, buyRelic, buyStone, createRun, grantRelic, leaveShop, placeStone, previewPlace, restockShop, setTarget } from '../src/game/game';
+import { BALANCE, BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, copies, enhancementsOf, stoneTitle, useBalance } from '../src/game/defs';
+import { allStones, arrangeBag, buyEngraving, buyRelic, buyStone, createRun, endRound, grantRelic, leaveShop, placeStone, previewPlace, restockShop, setTarget } from '../src/game/game';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { GameState, RelicId } from '../src/game/types';
 import { rollBonus } from '../src/game/workshop';
@@ -146,4 +146,15 @@ describe('Playtest 10 · duplication relics', () => {
     expect(buyRelic(next, 0).reason).toBe('sold');
     expect(state.relics).toHaveLength(5);
   });
+});
+
+it('keeps unavailable duplication relics out of the Smuggler draw', () => {
+  useBalance('playtest-9');
+  const s = createRun(137, { keepsakes: false, challenges: false });
+  s.round = 3;
+  const rare = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === 'rare');
+  s.relics = ['smuggler', ...rare.filter(id => !['multiplication', 'master-engraver', 'hourglass'].includes(id))];
+  for (const state of [1, 2, 3, 4]) {
+    expect(endRound(setTarget({ ...s, rng: { state } }, 0)).relics).toContain('hourglass');
+  }
 });
