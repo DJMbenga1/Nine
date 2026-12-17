@@ -1,4 +1,4 @@
-/* A printer's slip in the space between the title and the bag on Plate V. */
+/* The Degree key precedes the bag in the preparation menu. */
 .degree-key, .degree-book, .degree-mark {
   color: var(--print, #251912);
   background-color: var(--leaf, #efe5ca);
@@ -9,14 +9,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .48em;
+  gap: .38em;
+  width: min(174px, 100%);
+  box-sizing: border-box;
   margin: 0 auto;
   padding: .14em .5em .14em .25em;
   border: 3px double currentColor;
   cursor: pointer;
 }
 .degree-sun { display: block; width: 2em; height: 2em; color: var(--rubric, #93321f); }
-.degree-key small { display: block; font: italic .73em/1.2 var(--f-fell, serif); }
 .degree-key i { font: 1.4em/1 serif; }
 .cabinet .degree-key:hover, .cabinet .degree-key:focus-visible { color: var(--rubric, #93321f); }
 .cabinet .slot .degree-mark {
@@ -57,6 +58,19 @@
 .degree-book button:focus-visible { outline: 2px solid #93321f; outline-offset: -2px; }
 .degree-book p { margin: .65em 0; font: 400 .94em/1.25 var(--f-fell, serif); }
 @supports (--engraved: 1) {
+  :root.edition-engraved .cabinet .menu .degree-key {
+    background: #241e19;
+    color: #f6e9cd;
+    border-color: #241e19;
+    outline: 1px solid #ebdcbc;
+    outline-offset: -4px;
+  }
+  :root.edition-engraved .cabinet .menu .degree-key .degree-sun { color: #ffac91; }
+  :root.edition-engraved .cabinet .menu .degree-key:is(:hover, :focus-visible) {
+    color: #ffbda4;
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+  }
   .degree-book::backdrop { background: rgb(37 24 12 / 54%); }
   .degree-book { --rubric: #922b19; color: #281b14; background-color: #f1e5c9; }
   .edition-engraved .degree-book {
@@ -94,7 +108,12 @@
   .degree-rows strong { display: block; font: 400 1.25em/1.2 var(--f-fell,serif); margin: .12em 0; }
   .degree-rows button:disabled { opacity: 1; cursor: default; }
   .degree-rows .locked { color: #625848; background: #e9dfc6; }
-  .degree-rows .locked svg { filter: grayscale(1); opacity: .6; }
+  .degree-rows .locked {
+    justify-content: center;
+    min-height: clamp(112px, 17vh, 164px);
+    background-image: repeating-linear-gradient(128deg, #59412808 0 1px, transparent 1px 4px);
+  }
+  .degree-ward { width: clamp(56px, 9vh, 90px); opacity: .82; }
   .degree-rows button:enabled:hover { background: #fdf4d9; }
   .degree-rows button[aria-pressed=true] {
     color: #f5e9cd;
@@ -123,6 +142,8 @@
       padding: .65em .8em; gap: .6em;
     }
     .degree-rows .degree-plate { width: 100%; height: 4.7em; object-fit: cover; }
+    .degree-rows .locked { min-height: 5.8em; }
+    .degree-ward { width: 4.2em; justify-self: center; }
     .degree-rows button span { padding-top: 1.2em; }
     .degree-rows button b { left: 6.1em; font-size: 1em; top: .6em; color: var(--rubric); }
     .degree-rows button:first-child b { position: static; text-align: center; font-size: 2em; }
@@ -147,14 +168,14 @@
 @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
   :root.edition-engraved .cabinet .degree-key {
     position: absolute;
-    top: calc(52 * var(--pu));
-    left: calc(274 * var(--pu));
-    width: calc(91 * var(--pu));
-    height: calc(29 * var(--pu));
-    font-size: calc(7.7 * var(--pu));
+    top: 0;
+    left: calc(-96 * var(--pu));
+    width: calc(72 * var(--pu));
+    height: calc(18 * var(--pu));
+    font-size: calc(6.7 * var(--pu));
     border: calc(1.1 * var(--pu)) double;
   }
-  :root.edition-engraved .cabinet .degree-key .degree-sun { width: 2.7em; height: 2.7em; }
+  :root.edition-engraved .cabinet .degree-key .degree-sun { width: 2em; height: 2em; }
   :root.edition-engraved .cabinet .slot .degree-mark { font-size: calc(5 * var(--pu)); }
 }
 .cabinet .slot { position: relative; }

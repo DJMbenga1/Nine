@@ -1590,7 +1590,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key === cabinetKey) return;
     cabinetKey = key;
     const keyEl = screen.querySelector('.degree-key');
-    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees, next.choice.board, next.choice.instrument);
+    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees);
     geometry = boardOf(next.choice.board);
     screen.querySelectorAll<HTMLElement>('.cabinet .slot').forEach((slot) => {
       const chosen = slot.dataset.board ? slot.dataset.board === next.choice.board : slot.dataset.instrument === next.choice.instrument;
@@ -5271,7 +5271,6 @@ function cabinetMarkup(model: Model): string {
   return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
     ${ENGRAVED ? `<div class="prep-leaf" aria-hidden="true">${egPreparationPlate()}</div>` : ''}
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
-    <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates">${plates}</div>
@@ -5283,6 +5282,7 @@ function cabinetMarkup(model: Model): string {
       </div>
     </div>
     <div class="menu">
+      <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
       ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
       ${keyButton('title', 'Return to the study')}
     </div>
