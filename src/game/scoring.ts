@@ -472,7 +472,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // Lines allowed to score directly. The Broken Serpent keeps a line from scoring twice; The
   // The Narrow Door keeps only the strongest of several. The rest still stand on the board.
   let eligible = rules.once ? fresh.filter((id) => !already.has(id)) : fresh;
-  // The Crooked Rule: one new crooked line scores directly in an action, the strongest; the rest stand.
+  // Each Crooked Rule admits one more of the strongest crooked lines.
   let held: number[] = [];
   const crooked = eligible.filter((id) => isCrooked(geometry, id));
   const limit = Math.max(1, relicCount(query, 'the-crooked-rule'));

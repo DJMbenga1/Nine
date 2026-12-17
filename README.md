@@ -31,6 +31,12 @@ npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
 
+## Copies in the Workshop
+
+In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item can return on later shelves. The same shelf still offers distinct choices. Pay the usual price each time. Bonuses add, whole multipliers multiply and active relics get more uses. Two Twin Crowns give ×16. Three Ambers on one stone give +6 base per action. A second Echo on one point adds one more scoring per action. Extra scorings cannot set off a chain. The Codex marks exceptions such as Tourmaline, Wormhole and The Empty Seat. The Closed Eye spends a triggered stack together.
+
+[Playtest 10](https://djmbenga1.github.io/Nine/) adds four relics. The two rare ones, Multiplication and The Master Engraver, add one more repeatable cut per copy on each inscription or engraving purchase respectively. The Lapidary still rewards each purchase. The two legendaries work immediately. The Philosopher’s Cabinet copies the entire previous rack, including repeats and accrued bonuses, without replaying acquisition effects. The Second Creation adds an independent copy of every owned stone to the bag. Both take a snapshot before adding anything. Prices, rarity rolls, targets and the list of services are unchanged.
+
 ## Balance playtest build
 
 The [playability audit](docs/checkpoint-audit.md) covers all nine Measures, the six boards and devices, and [233 purchase comparisons](docs/checkpoint-purchases.csv).

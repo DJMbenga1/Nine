@@ -156,6 +156,8 @@ export interface StartingBag {
  * the balance lab (npm run balance) without touching the rules.
  */
 export interface BalanceConfig {
+  /** Workshop rule set. Absent on the original presets. */
+  duplication?: 'none' | 'stacks' | 'relics';
   /** A short name for playtesters. */
   label: string;
   /** What the preset is trying, in a sentence. */
@@ -382,11 +384,13 @@ BALANCE_PRESETS['playtest-8'] = {
 BALANCE_PRESETS['playtest-9'] = {
   ...BALANCE_PRESETS['playtest-8'],
   label: 'Playtest 9',
+  duplication: 'stacks',
   note: 'Repeat relics, inscriptions on one stone and engravings on one point.',
 };
 BALANCE_PRESETS['playtest-10'] = {
   ...BALANCE_PRESETS['playtest-9'],
   label: 'Playtest 10',
+  duplication: 'relics',
   note: 'Four new relics to multiply the collection, the case and the cuts.',
 };
 export const DEFAULT_BALANCE = 'playtest-10';
@@ -851,12 +855,12 @@ export function stackName(name: string, count: number): string {
 }
 
 export function stacking(): boolean {
-  return balanceId === 'playtest-9' || balanceId === 'playtest-10' || balanceId === 'custom';
+  return BALANCE.duplication === 'stacks' || BALANCE.duplication === 'relics';
 }
 
 const duplicationRelics = new Set<RelicId>(['philosophers-cabinet', 'second-creation', 'multiplication', 'master-engraver']);
 export function availableRelic(id: RelicId): boolean {
-  return !duplicationRelics.has(id) || balanceId === 'playtest-10' || balanceId === 'custom';
+  return !duplicationRelics.has(id) || BALANCE.duplication === 'relics';
 }
 
 // A switch or a single choice cannot fire twice. Don't sell a second copy with no benefit.
@@ -880,7 +884,7 @@ export function repeatCut(id: StoneType): boolean {
 
 const repeatedMarks = new Set<EngravingId>([
   'empowered', 'gilded', 'royal', 'infusion', 'momentum', 'discovery', 'amplifying-seal',
-  'echo', 'reservoir', 'anchor', 'keystone', 'palimpsest', 'pyre', 'orchard',
+  'echo', 'reservoir', 'anchor', 'keystone', 'palimpsest', 'pyre', 'orchard', 'reversal',
 ]);
 export function repeatMark(id: EngravingId): boolean {
   return stacking() && repeatedMarks.has(id);

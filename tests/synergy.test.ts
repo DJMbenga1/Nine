@@ -23,7 +23,8 @@ import { NO_SUPPRESSION } from '../src/game/omens';
 import { formatPoints, fullPoints } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { EngravingId, FormationId, GameState, RelicId, Stone, StoneType } from '../src/game/types';
-import { legacyPool, arrange, asOrdinary, colorsBySize } from './helpers';
+import { legacyPool } from './legacyPool';
+import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 function piece(id: string, patch: Partial<Stone> = {}): Stone {
   return {

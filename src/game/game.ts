@@ -1,4 +1,3 @@
-import { canOwn, copies, repeatCut, repeatMark } from './defs';
 import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
@@ -22,6 +21,7 @@ import {
   WHETSTONE_GROWTH,
   ENGRAVING_DEFS,
   FORMATION_IDS,
+  canOwn, copies, repeatCut, repeatMark,
   BALANCE,
   DISCARD_VALUES,
   HOURGLASS_ACTIONS,
@@ -982,6 +982,7 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   // Only the payout counts as an activation under The Closed Eye.
   if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue;
   memory.reversed = false;
+  memory.reversalUses = 0;
   memory.spring = undefined;
   memory.springBlocks = undefined;
   // The Unfinished Work waits for the next action only: a discard forms no mill, so its chance passes.
@@ -2147,10 +2148,11 @@ export function springStone(state: GameState, pos: number): ActionResult {
 }
 
 export function reversalSteps(state: GameState): { from: number; to: number }[] {
-  if (state.phase !== 'playing' || state.actions <= 0 || state.memory.reversed) return [];
+  if (state.phase !== 'playing' || state.actions <= 0) return [];
+  const used = state.memory.reversalUses ?? Number(!!state.memory.reversed);
   const steps: { from: number; to: number }[] = [];
   state.engravings.forEach((_, from) => {
-    if (!activeCut(state, from, 'reversal') || !state.board[from] || state.board[from]?.spectral || moveBlock(state, from)) return;
+    if (copies(state.engravings[from], 'reversal') <= used || !activeCut(state, from, 'reversal') || !state.board[from] || state.board[from]?.spectral || moveBlock(state, from)) return;
     const closed = closedNow(state);
     state.board.forEach((other, to) => {
       if (from === to || !other || other.spectral || closed.has(to) || closed.has(from) || moveBlock(state, to)) return;
@@ -2162,7 +2164,8 @@ export function reversalSteps(state: GameState): { from: number; to: number }[] 
 
 export function reverseStones(state: GameState, from: number, to: number): ActionResult {
   if (!reversalSteps(state).some(step => step.from === from && step.to === to)) return fail(state, 'blocked');
-  const ready = { ...state, memory: { ...state.memory, reversed: true } };
+  const used = state.memory.reversalUses ?? Number(!!state.memory.reversed);
+  const ready = { ...state, memory: { ...state.memory, reversalUses: used + 1, reversed: true } };
   return commit(ready, movedBoard(state, from, to), state.hand, state.bag, state.discard, state.hand,
     { kind: 'move', engraving: 'reversal', from, to, stoneId: state.board[from]!.id }, { cost: 0, free: true });
 }
@@ -2908,7 +2911,7 @@ function commit(
   for (const bonus of extraActions) actions += bonus.count;
   memory = { ...memory, colorsScored };
   if (clock) {
-    memory = { ...memory, reversed: false, springBlocks: undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
+    memory = { ...memory, reversed: false, reversalUses: 0, springBlocks: undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
   }
   if (!memory.sundial && score.mills.length && relics.includes('sundial')) {
     const first = score.mills[0];

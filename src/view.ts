@@ -4899,14 +4899,14 @@ export function codexMarkup(met: readonly string[] = []): string {
     INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
   const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
-    STONE_DEFS[type].name, STONE_DEFS[type].ability, INSCRIPTION_FLAVOR[type])).join('');
+    STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type])).join('');
   const engravings = ENGRAVING_IDS.map((id) => codexEntry(
-    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect, ENGRAVING_FLAVOR[id])).join('');
+    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id])).join('');
   const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = BOARD_IDS.map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -4974,6 +4974,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
+      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and shatter the stone once.</p>' : ''}
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
       ${noted('engravings', `
@@ -4988,7 +4989,8 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${services}</div>`)}
     ${page('relics', `
       ${noted('relics', `
-      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>`)}
+      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
+      ${stacking() ? '<p>Relics may return on a later shelf. Each copy adds its bonus, multiplier or use. Two Twin Crowns multiply both lines by 16. A unique rule applies once, even if copied.</p>' : ''}`)}
       ${noted('relics-entries', `
       <div class="c-entries">${relics}</div>`)}
       <h4 class="codex-sub">Discarding</h4>
@@ -6135,6 +6137,9 @@ function cutRule(id: StoneType, n: number): string {
     case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
     case 'amethyst': return ability.replace('30%', 30*n + '%');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
+    case 'emerald': return `Gains +${8*n} points and +${10*n} more per empty neighboring point.`;
+    case 'quartz': return ability.replace('+15', '+' + 15*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
+    case 'opal': return ability.replace('+10', '+' + 10*n).replace('+20', '+' + 20*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
     case 'mercury': return ability.replace('+40', '+' + 40*n);
     case 'sapphire': return ability.replace('+25', '+' + 25*n);
@@ -6152,6 +6157,14 @@ function markRule(id: EngravingId, n: number): string {
     case 'gilded': return effect.replace('$2', '$' + 2*n);
     case 'empowered': return effect.replace('+30', '+' + 30*n).replace('+90', '+' + 90*n);
     case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
+    case 'discovery': return effect.replace('+15', '+' + 15*n).replace('$2', '$' + 2*n);
+    case 'anchor': return effect.replace('+8', '+' + 8*n);
+    case 'keystone': return effect.replace('+20', '+' + 20*n);
+    case 'reservoir': return effect.replace('+10', '+' + 10*n).replace('+20', '+' + 20*n);
+    case 'amplifying-seal': return effect.replace('+60', '+' + 60*n).replace('+120', '+' + 120*n);
+    case 'pyre': return `Sacrifice one red stone from your hand to multiply a direct red mill here by ${3n ** BigInt(n)}.`;
+    case 'orchard': return effect.replace('$1', '$' + n);
+    case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;
     case 'echo': return `The stone here scores ${n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
     case 'momentum': case 'palimpsest': return effect.replace('×2', '×' + 2n ** BigInt(n));
     default: return `Each of ${n} copies applies. ${effect}`;
@@ -6162,6 +6175,8 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   const held = copies(model.relics, id);
   const n = held + Number(buying);
   let effect = RELIC_DEFS[id].effect;
+  if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} copies.`;
+  if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} stones.`;
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
@@ -6320,7 +6335,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
     : formationSketch(id, seed);
   return {
     art: `<span class="page-scrap">${sketch}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,

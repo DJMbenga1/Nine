@@ -280,6 +280,7 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     relicOdds: base.relicOdds
       ? { first: { ...base.relicOdds.first }, ninth: { ...base.relicOdds.ninth } }
       : { first: standardOdds(), ninth: standardOdds() },
+    duplication: base.duplication ?? 'none',
     openingRedraw: base.openingRedraw ?? false,
     quietKeepsakes: [...(base.quietKeepsakes ?? [])],
   };

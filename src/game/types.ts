@@ -578,6 +578,7 @@ export interface RoundMemory {
   springUsed?: boolean;
   springBlocks?: { id: string; pos: number }[];
   reversed?: boolean;
+  reversalUses?: number;
   copyFrom?: number;
   /** Relics that have already answered an action under The Closed Eye. */
   relicsSpent?: RelicId[];

@@ -23,7 +23,8 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import type { GameState } from '../src/game/types';
-import { legacyPool, arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
+import { legacyPool } from './legacyPool';
+import { arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
 
 /** Every starting bag holds twelve stones (LEAN_BAGS: 4/4/4, 5/4/3, 6/4/2, 6/3/3, 7/3/2). */
 const BAG_SIZE = 12;

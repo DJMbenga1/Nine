@@ -28,7 +28,8 @@ import {
   rollBays,
   wareId,
 } from '../src/game/workshop';
-import { legacyPool, arrange, asOrdinary, colorsBySize } from './helpers';
+import { legacyPool } from './legacyPool';
+import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 /** A Workshop visit, opened the plain way: the Measure is kept at once. */
 function visit(seed: number, patch: Partial<GameState> = {}): GameState {

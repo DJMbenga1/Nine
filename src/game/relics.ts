@@ -1182,7 +1182,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'philosophers-cabinet': {
     id: 'philosophers-cabinet',
-    name: 'The Twin Cabinet',
+    name: 'Philosopher’s Cabinet',
     fullName: 'The Philosopher’s Cabinet',
     rarity: 'legendary',
     effect: 'On purchase, copy every relic you already own, including repeats. Copies never repeat an acquisition. Unique rules still apply only once.',

@@ -286,7 +286,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
       .map((id) => ({ id, weight: 1, tags: RELIC_TAGS[id], rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
-    // An inscription needs a stone that does not already carry it.
+    // Single-use inscriptions need a stone that does not already carry them.
     return SPECIAL_TYPES
       .filter((type) => free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
       .map((type) => ({ id: type, weight: 1, tags: INSCRIPTION_TAGS[type] }));
@@ -297,7 +297,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
       .map((id) => ({ id, weight: 1, tags: SERVICE_TAGS[id] }));
   }
   if (kind === 'engraving') {
-    // An engraving needs a point that does not already carry it.
+    // Single-use engravings need a point that does not already carry them.
     return ENGRAVING_IDS
       .filter((id) => free(id) && !engravingRefusal(state, id, stones))
       .map((id) => ({ id, weight: 1, tags: ENGRAVING_TAGS[id] }));
@@ -584,7 +584,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 
 /**
  * Relics an Omen earned (and The Appraiser's), drawn once when the visit opens, plainly and by the
- * game's own rarity weights for this Measure, never one already owned or already in the case.
+ * game's own rarity weights for this Measure, excluding unique relics already held and everything in the case.
  */
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
@@ -725,7 +725,7 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
 }
 
 /**
- * Whether some point could take this engraving: one that does not carry it already. A Wormhole also
+ * Whether some point can take this engraving. A Wormhole also
  * needs a second point with no engraving at all, for its other end.
  */
 function engravable(state: Pick<GameState, 'engravings'>, id: EngravingId): boolean {
