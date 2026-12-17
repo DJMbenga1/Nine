@@ -164,6 +164,7 @@ export interface Model {
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
+  quickStart: boolean;
   /** How a scoring action is played out: Measured, Brisk or Immediate. */
   tempo: Tempo;
   /** The room the Workshop is set out in, and every room with whether it has been earned (themes.ts). */
@@ -360,6 +361,7 @@ export interface RecordModel {
   folded: boolean;
   /** Where its gilt key leads: up to the Workshop, back up to it, or on to the closing record after the Ninth. */
   onward: 'workshop' | 'return' | 'victory';
+  waiting?: boolean;
   /** The purse as it stands now. */
   purse: number;
   /** Its largest action was Best this Attempt, by a clear stretch. */
@@ -399,6 +401,7 @@ export interface Hooks {
   settings(): void;
   setLevel(kind: 'music' | 'effects', level: number): void;
   toggleStill(): void;
+  toggleQuickAttempts(): void;
   title(): void;
   /** Opens the Escape menu at a page, or closes it with null. */
   menu(page: MenuPage | null): void;
@@ -468,7 +471,6 @@ export interface Hooks {
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
-  canDrop(pos: number): boolean;
   drop(pos: number): void;
   dragEnd(): void;
   endless(): void;
@@ -676,6 +678,7 @@ const DARK_MS = 90;
 const LIFT_MS = 460;
 /** The whole passage, from the first shade to the last. */
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
+const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
   root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
@@ -702,6 +705,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lookFrame = 0;
   let tipW = 0;
   let tipH = 0;
+  let tipPoint: DOMRect | null = null;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -847,6 +851,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'close-reckoning') hooks.closeReckoning();
     else if (act === 'case') hooks.openCase();
     else if (act === 'close-case') hooks.closeCase();
+    else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
     else if (act === 'record-unfold') hooks.record('unfold');
@@ -899,7 +904,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
-    else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
+    else if (act === 'begin-run' || (act === 'reveal' && event.detail <= 1)) hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
@@ -983,6 +988,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const tiltX = Math.max(-14, Math.min(14, dx * 0.04));
     dragGhost.style.transform = `translate(${event.clientX}px, ${event.clientY}px) translate(-50%, -60%) rotate(${tiltX.toFixed(1)}deg)`;
     const seat = nearestDropSeat(event.clientX, event.clientY);
+    dragGhost.classList.toggle('over-point', !!seat);
     hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
   });
 
@@ -990,14 +996,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (pointerDrag?.id !== event.pointerId) return;
     if (!cancelDrag()) return;
     const seat = nearestDropSeat(event.clientX, event.clientY);
-    if (seat) {
-      const pos = Number(seat.dataset.pos);
-      if (hooks.canDrop(pos)) hooks.drop(pos);
-    }
+    if (seat) hooks.drop(Number(seat.dataset.pos));
+    pressTold();
     hooks.dragEnd();
   });
 
-  /** A release counts when it is clearly closer to a legal point than to any other point. */
+  /** Include refused points so dragging can explain them too. The drop handler checks legality. */
   function nearestDropSeat(clientX: number, clientY: number): HTMLElement | null {
     const seats = [...root.querySelectorAll<HTMLElement>('.face > .seats > .seat')];
     const centers = seats.map((seat) => {
@@ -1006,8 +1010,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     let best: { seat: HTMLElement; dist: number } | null = null;
     for (const entry of centers) {
-      const pos = Number(entry.seat.dataset.pos);
-      if (!hooks.canDrop(pos)) continue;
       let neighbor = Infinity;
       for (const other of centers) {
         if (other === entry) continue;
@@ -1060,6 +1062,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
   const pressTold = swallowToldPress(root);
+  // A hurry consumes just its own release. A new press can select a stone immediately.
+  root.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !model?.animating || model.menu ||
+        !(event.target as Element)?.closest('.table')) return;
+    event.stopImmediatePropagation();
+    pressTold();
+    hooks.hurry();
+  }, true);
   // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
     ?? (el?.matches?.('button') ? el.querySelector<HTMLElement>('[data-tip]') : null);
@@ -1080,14 +1090,36 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.hidden = true;
     tipBy = null;
   };
-  root.addEventListener('focusin', (event) => {
-    const target = event.target as HTMLElement;
-    if (!target.matches?.(':focus-visible')) return;
+  function describeFocus(target: HTMLElement) {
     const host = tipHostOf(target);
     if (!host) return;
     const rect = host.getBoundingClientRect();
     showTip(host, rect.left + rect.width / 2, rect.bottom - 8);
+    // A focused card should never obscure its neighbours on a short screen.
+    if (target.closest('#hand') && rect.bottom + tipH + 20 > innerHeight && rect.top > tipH + 12)
+      placeTip(rect.left + rect.width / 2, rect.top - tipH - 30);
     tipBy = 'focus';
+  }
+  // The table moves focus after every move. Keep the score and legal destinations
+  // clear until the player asks to inspect the focused stone or point.
+  root.addEventListener('focusin', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.matches('.face .seat, .face .piece')) {
+      const cursor = root.querySelector<HTMLElement>('.point-cursor')!;
+      const point = geometry.points[Number(target.dataset.pos)];
+      cursor.style.left = `${point.x}%`;
+      cursor.style.top = `${point.y}%`;
+      cursor.dataset.ring = String(point.ring);
+    }
+    if (target.matches?.(':focus-visible') && !target.closest('#hand, .face')) describeFocus(target);
+  });
+  root.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'i' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement;
+    if (!target.matches('#hand .card, .face .seat, .face .piece')) return;
+    event.preventDefault();
+    if (tipBy === 'focus') hideTip();
+    else describeFocus(target);
   });
   root.addEventListener('focusout', () => {
     if (tipBy === 'focus') hideTip();
@@ -1095,6 +1127,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || tip.hidden) return;
     hideTip();
+    if ((event.target as Element)?.closest?.('#hand, .face')) return;
     event.stopPropagation();
     event.preventDefault();
   }, true);
@@ -1485,14 +1518,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function paint(next: Model) {
-    if (next.animating && !model?.animating) hideTip();
+    const selectionChanged = next.selectedHand !== model?.selectedHand || next.selectedPos !== model?.selectedPos;
+    if ((next.animating && !model?.animating) || selectionChanged) hideTip();
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'title' ? String(next.canContinue)
       : next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       if (mounted === 'play') {
         ambience(false);
@@ -1660,6 +1694,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.startingRelic, next.challenge.measure);
     }
     host.classList.toggle('settled', next.reveal.settled);
+    const begin = host.querySelector<HTMLButtonElement>('[data-act="begin-run"]');
+    if (begin) begin.tabIndex = next.reveal.settled ? 0 : -1;
   }
 
   /** The device fitted to the side of the case, and a little card of what it is doing. */
@@ -1852,7 +1888,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     const record = next.record;
     const key = record ? `${record.measure.round}:${record.measure.endless}:${record.folded}:${record.onward}:${record.purse}:${next.boardId}` : '';
-    if (key === recordKey) return;
+    // Keep focus on the same button as the guard lifts, including after a fold.
+    const readiness = () => {
+      const button = host.querySelector<HTMLButtonElement>('.kept-onward');
+      if (!button) return;
+      if (record?.waiting) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    };
+    if (key === recordKey) {
+      if (record) readiness();
+      return;
+    }
     const wasFolded = recordKey.split(':')[2] === 'true';
     const opened = !recordKey && !!record;
     recordKey = key;
@@ -1860,6 +1906,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('folded', !!record?.folded);
     host.classList.toggle('arriving', opened && !prefersStill());
     host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name) : '';
+    readiness();
     // On a phone the open record runs past the board over the hand, so the stage is lifted above the
     // flanks; the folded slip sits below the board, and the stage makes room for it.
     const stage = root.querySelector('.stage');
@@ -1935,7 +1982,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * while a tray, a sheet or the menu is over the stand.
    */
   window.addEventListener('keydown', (event) => {
-    if (document.querySelector('.degree-book[open]')) return;
+    if (document.querySelector('dialog[open]')) return;
     if (!atDen || !model?.shop || model.screen !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
     if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     if (model.bagOpen || model.caseOpen || model.ledgerOpen || model.sheetOpen || model.picking || model.curating || model.challenge.inspect || model.menu || model.leaving || model.restocking) return;
@@ -1957,6 +2004,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && (event.target as HTMLElement | null)?.closest?.('.ware-pick')) {
       const at = cards.findIndex((card) => card.classList.contains('picked'));
       choose(cards[(at + (event.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length]);
+    } else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {
+      event.preventDefault();
+      root.querySelector<HTMLElement>('#ware-detail .ware-buy')?.focus();
+    } else if (event.key === 'ArrowUp' && document.activeElement?.matches('.ware-buy')) {
+      event.preventDefault();
+      root.querySelector<HTMLElement>('.ware.picked .ware-pick')?.focus();
     } else if (event.key === 'b' || event.key === 'B') {
       event.preventDefault();
       quickBuy();
@@ -2045,7 +2098,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // sound follows the reveal. A purchase redraws without it.
         if (wares && (restocked || visit !== denVisit)) {
           const delay = ENGRAVED ? (restocked ? 45 : DIM_MS + DARK_MS + 220) : (restocked ? 260 : DIM_MS + DARK_MS + 60);
-          revealStand(host, delay);
+          revealStand(host, delay * passageScale(next));
         }
         denVisit = visit;
         denRestocks = restocks;
@@ -2081,7 +2134,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
       const still = prefersStill();
-      panUntil = performance.now() + (still ? 0 : PAN_MS) + 120;
+      const scale = passageScale(next);
+      panUntil = performance.now() + (PAN_MS + 120) * scale;
       // The storey being gone to is drawn again now, while the room dims: it is laid out and painted
       // under the veil, and by the time the light comes back there is nothing left to do but show it.
       const table = root.querySelector('.track > .table') as HTMLElement | null;
@@ -2107,6 +2161,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
           (den.querySelector('.ware-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
         }
+        if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert)
+          table?.querySelector<HTMLElement>('#hand .card')?.focus({ preventScroll: true });
         if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
         if (inDen && greeting) say(greeting, 3600);
       };
@@ -2122,11 +2178,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const from = Number(getComputedStyle(veil).opacity) || 0;
         for (const anim of veil.getAnimations()) anim.cancel();
         veil.hidden = false;
-        const dim = veil.animate([{ opacity: from }, { opacity: 1 }], { duration: DIM_MS * (1 - from), easing: 'ease-in', fill: 'forwards' });
+        const dim = veil.animate([{ opacity: from }, { opacity: 1 }], { duration: DIM_MS * scale * (1 - from), easing: 'ease-in', fill: 'forwards' });
         dim.finished.then(() => {
           if (!current()) return;
           swap();
-          const lift = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS, delay: DARK_MS, easing: 'ease-out', fill: 'backwards' });
+          const lift = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS * scale, delay: DARK_MS * scale, easing: 'ease-out', fill: 'backwards' });
           dim.cancel();
           return lift.finished.then(() => {
             if (!current()) return;
@@ -2136,7 +2192,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         }).catch(() => { /* a cancelled passage was overtaken by another */ });
       }
       // The bell over the door rings as the room comes into view.
-      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
+      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, (DIM_MS + DARK_MS) * scale);
     }
   }
 
@@ -3208,18 +3264,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateSeats(next: Model) {
-    const blocked = new Map(next.blocked.map((entry) => [entry.pos, entry.text]));
     const marked = markedTargets(next.challenge.measure, next.board, next.legal);
+    const cues = root.querySelectorAll<SVGSVGElement>('.point-cue');
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
-      const legal = next.legal.includes(pos);
-      seat.classList.toggle('legal', legal);
+      const { cue, status } = pointFeedback(next, pos);
+      seat.classList.toggle('legal', cue === 'yes');
       seat.classList.toggle('marked-target', marked.includes(pos));
       seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
-      seat.classList.toggle('blocked', blocked.has(pos));
-      // The keyboard and screen readers hear the same reason the pointer sees.
-      const status = blocked.get(pos) ?? (legal ? 'legal target' : '');
+      seat.classList.toggle('blocked', cue === 'no');
+      const marker = cues[pos];
+      if (marker.dataset.cue !== cue) marker.dataset.cue = cue;
+      marker.classList.toggle('occupied', !!next.board[pos]);
+      marker.classList.toggle('scores', next.scoring.includes(pos));
       const label = `Point ${pos + 1}` + (status ? `: ${status}` : '');
       if (seat.getAttribute('aria-label') !== label) seat.setAttribute('aria-label', label);
     });
@@ -3233,6 +3291,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (note.textContent !== next.entryNote.text) note.textContent = next.entryNote.text;
     note.style.left = `${point.x}%`;
     note.style.top = `${point.y}%`;
+    note.style.setProperty('--anchor', `-${point.x}%`);
     note.classList.toggle('below', point.y < 18);
     setHidden(note, false);
   }
@@ -3276,9 +3335,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
-      node.classList.toggle('swap-target', next.legal.includes(pos));
+      const { cue, status } = pointFeedback(next, pos);
+      node.classList.toggle('swap-target', cue === 'yes');
       // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
-      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
+      node.classList.toggle('swap-refused', cue === 'no');
+      if (node.ariaDescription !== (status || null)) node.ariaDescription = status || null;
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
@@ -3409,6 +3470,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
+      card.setAttribute('aria-pressed', String(index === next.selectedHand));
       const stone = next.hand[index];
       if (stone) {
         card.classList.toggle('draw-focus', next.hotStone === stone.id);
@@ -3549,7 +3611,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -3763,7 +3825,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // The dial turns as the table comes back into view.
       window.setTimeout(() => {
         if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
-      }, DIM_MS + DARK_MS + 120);
+      }, (DIM_MS + DARK_MS + 120) * passageScale(next));
     }
     const numeral = roman(next.round);
     (disc.querySelector('#round') as HTMLElement).textContent = numeral;
@@ -3811,7 +3873,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
       };
-      if (turned) window.setTimeout(keep, PAN_MS + 150);
+      if (turned) window.setTimeout(keep, (PAN_MS + 150) * passageScale(next));
       else keep();
     }
     disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} complete`);
@@ -3990,12 +4052,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
+    tipPoint = host.matches('.face .seat, .face .piece') ? host.getBoundingClientRect() : null;
     placeTip(x, y);
   }
 
   function placeTip(x: number, y: number) {
     const left = Math.max(8, Math.min(x + 16, window.innerWidth - tipW - 8));
-    const top = Math.max(8, Math.min(y + 20, window.innerHeight - tipH - 8));
+    // A tip clamped at the foot of the screen can land on the very point it describes.
+    const below = tipPoint ? tipPoint.bottom + 8 : y + 20;
+    const top = tipPoint && below + tipH + 8 > innerHeight && tipPoint.top > tipH + 16
+      ? tipPoint.top - tipH - 8 : Math.max(8, Math.min(below, innerHeight - tipH - 8));
     tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
@@ -4575,11 +4641,34 @@ export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
   return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
 }
 
+type TargetModel = Pick<Model, 'phase' | 'animating' | 'board' | 'selectedHand' | 'selectedPos' | 'legal' | 'blocked'>
+  & { challenge: Pick<ChallengeModel, 'closed'> };
+
+/** Use the same answer for the foreground sign, tooltip and accessible button.
+ * Occupied targets include swaps and relic choices. Leave distant points quiet during a move. */
+export function pointFeedback(model: TargetModel, pos: number): { cue: 'yes' | 'no' | ''; status: string } {
+  const idle = { cue: '', status: '' } as const;
+  if (model.phase !== 'playing' || model.animating) return idle;
+  const occupied = !!model.board[pos];
+  if (model.legal.includes(pos)) {
+    const status = occupied ? 'Legal target' : model.selectedHand != null ? 'Place here'
+      : model.selectedPos != null ? 'Move here' : 'Legal target';
+    return { cue: 'yes', status };
+  }
+  const block = model.blocked.find(entry => entry.pos === pos);
+  if (block) return { cue: 'no', status: block.text };
+  if (model.selectedHand == null && model.selectedPos == null && !model.legal.length) return idle;
+  if (occupied) return { cue: '', status: pos === model.selectedPos ? 'Selected' : 'Occupied' };
+  if (model.challenge.closed.includes(pos)) return { cue: 'no', status: 'Closed' };
+  return { cue: model.selectedHand != null ? 'no' : '', status: 'Unavailable' };
+}
+
 export function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
+  const { status } = pointFeedback(model, pos);
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
     : stone?.spectral
@@ -4589,7 +4678,8 @@ export function positionTip(model: Model, pos: number): string {
         marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
       + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
-    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
+    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
+  const target = stone && status ? `<div class="meta">${status}</div>` : '';
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
@@ -4620,7 +4710,7 @@ export function positionTip(model: Model, pos: number): string {
     return [`${name} · ${points.map(p => roman(p + 1)).join(' – ')}`];
   });
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
-  return `${head}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
+  return `${head}${target}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
@@ -4709,8 +4799,8 @@ function titheMark(amount?: number): string {
 export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes'>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
   return `
-            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
-              ${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${index + 1}. ${pickName(stone)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
               <span class="name">${stoneLabel(stone)}</span>
             </button>`;
@@ -5244,8 +5334,9 @@ function settingsControls(model: Model): string {
     <div class="setting">
       <span class="setting-label" id="tempo-label">Tempo</span>
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
-      <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
+      <p class="setting-note">Space, Enter or a tap on the table finishes scoring.</p>
     </div>
+    ${toggle('set-quick', 'Quick attempts', model.settings.quickAttempts, 'On', 'Off', 'Skip repeat openings and shorten Workshop transitions.')}
     ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
     ${workshopSetting(model)}`;
 }
@@ -5279,6 +5370,9 @@ function tableLeaf(): string {
 function playMarkup(model: Model): string {
   const geometry = boardOf(model.boardId);
   const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+  const cues = geometry.points.map(point => `<svg class="point-cue" data-cue="" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" viewBox="0 0 20 20">
+    <circle cx="10" cy="10" r="9"/><path class="yes" d="M5 10l3.4 3.5L15 6.4"/><path class="no" d="M6 6l8 8M6 14l8-8"/>
+  </svg>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
@@ -5343,6 +5437,7 @@ function playMarkup(model: Model): string {
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="preview-stone" hidden></div>
+              <div class="point-cues" data-engraved aria-hidden="true"><i class="point-cursor"></i>${cues}</div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
               <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>
@@ -5434,7 +5529,7 @@ function cabinetMarkup(model: Model): string {
     <div class="menu">
       ${keyButton('title', 'Return to the study')}
       <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
-      ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
+      ${keyButton('begin-chosen', model.quickStart ? 'Begin Measure I' : 'Open the bag', 'gilt')}
     </div>
   </section></div>`;
 }

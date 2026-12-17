@@ -53,3 +53,18 @@ it('assigns each Workshop illustration a distinct movement, even without timing 
     }
   }
 });
+
+it('keeps relic ink steady through a deal or inspection, including glass and the fluttering lamp', () => {
+  for (const [id, voice] of [['hourglass', 'crystal'], ['perpetuity', 'lamp'], ['the-open-book', 'paper'], ['the-phoenix', 'brass']] as const) {
+    const frames: Keyframe[] = [];
+    const part = { getAnimations: () => [], animate: (beat: Keyframe[]) => frames.push(...beat) };
+    const card = {
+      dataset: { motionId: `relic:${id}` },
+      querySelector: () => ({ querySelectorAll: () => [part] }),
+    } as unknown as HTMLElement;
+    handleWare(card, voice, 430, 'rare');
+    handleWare(card, voice);
+    expect(frames.length, id).toBeGreaterThan(0);
+    for (const frame of frames) expect(frame.filter ?? 'none', id).toBe('none');
+  }
+});

@@ -42,6 +42,7 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
   if (!art || !key) return;
   const motion = choreography(key, card.dataset.motionVariant as Color | StudyKind | undefined);
   const inspecting = !rank;
+  const relic = key.startsWith('relic:');
   const start = delay + (rank === 'legendary' ? 865 : rank === 'rare' ? 130 : 0);
   const play = (selector: string, frames: Keyframe[], duration: number, offset = 0) => {
     for (const element of art.querySelectorAll<HTMLElement | SVGElement>(selector)) {
@@ -71,7 +72,7 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
       return {
         rotate: -parseFloat(rotate) * 1.24 + 6 * flutter + 'deg',
         scale: `${1 - .16 * flutter} ${1 + .34 * flutter}`,
-        filter: `brightness(${1 + .42 * Math.abs(flutter)})`,
+        opacity: 1 - .18 * Math.abs(flutter),
       };
     }), 1110, 32);
   } else {
@@ -82,7 +83,10 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
       translate: `${x * amount * 100 / 64}% ${y * amount * 100 / 64}%`,
       rotate: `${roll * amount}deg`,
       scale: `${width} ${height}`,
-      filter: light === 1 ? 'none' : `brightness(${light})`,
+      // Let the printed lines lift a little as the piece turns. Even a
+      // polished surface cannot shine brighter than the paper.
+      ...(relic ? { opacity: 1 - Math.abs(light - 1) * .18 }
+        : { filter: light === 1 ? 'none' : `brightness(${light})` }),
       easing: ease(i),
     }));
     play(body, frames, duration);
@@ -115,16 +119,16 @@ export function handleWare(card: HTMLElement, voice: WareVoice, delay = 0, rank?
       play('.book-leaf', [0, 1, -.18, 0].map((w, i) => ({
         transformOrigin: '32px 32px',
         transform: `skewY(${-w * 7}deg) scaleX(${1 - w * .18})`,
-        filter: `brightness(${1 + w * .22})`, easing: ease(i),
+        opacity: 1 - Math.abs(w) * .14, easing: ease(i),
       })), 640, 60);
     }
-    if (voice === 'crystal') {
+    if (voice === 'crystal' && !relic) {
       play('.facet-light', [
         { translate: '-42px 0', opacity: 0 },
         { opacity: .66, offset: .42 },
         { translate: '44px 0', opacity: 0 },
       ], 540, 70);
-      play('.stone-shadow + g > g[clip-path], .obj .odd', [
+      play('.stone-shadow + g > g[clip-path]', [
         { filter: 'none' }, { filter: 'brightness(1.75) saturate(1.3)', offset: .31 },
         { filter: 'brightness(.93)', offset: .62 }, { filter: 'none' },
       ], 480, 84);

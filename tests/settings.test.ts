@@ -56,3 +56,12 @@ it('keeps playing when browser storage denies reads and writes', () => {
   expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
 });
+
+it('only enables Quick attempts by explicit choice and remembers it', () => {
+  storage({ 'ninefold-settings': '{"tempo":"immediate"}' });
+  expect(loadSettings().quickAttempts).toBe(false);
+  storage({ 'ninefold-settings': '{"quickAttempts":"false"}' });
+  expect(loadSettings().quickAttempts).toBe(false);
+  saveSettings({ ...DEFAULT_SETTINGS, quickAttempts: true });
+  expect(loadSettings().quickAttempts).toBe(true);
+});

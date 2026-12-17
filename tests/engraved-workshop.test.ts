@@ -46,6 +46,9 @@ describe('the engraved Workshop', () => {
     expect(doors.match(/<svg /g)).toHaveLength(2);
     expect(doors).toContain('aria-hidden="true"');
     expect(doors).not.toMatch(/NaN|undefined| id=/);
+    const cover = gildedDoors(true);
+    expect(cover.match(/<svg /g)).toHaveLength(2);
+    expect(cover).not.toMatch(/white|#ff|NaN|undefined/);
   });
 
   it('leaves room for each illuminated margin before the next arrival', () => {
@@ -132,6 +135,23 @@ describe('the engraved Workshop', () => {
     for (const [, id] of glass.matchAll(/<pattern id="([^"]+)"/g)) {
       expect(glass).toContain(`url(#${id})`);
       expect(copy).not.toContain(`id="${id}"`);
+    }
+  });
+
+  it('prints every relic with a cut shadow, a single pin and a bounded wash', () => {
+    for (const id of RELIC_IDS) {
+      const art = relicObject(id);
+      expect(art, id).toMatch(/class="relic-shadow"[^>]+fill="url\(#[^)]+finish-shadow\)"/);
+      expect(art.match(/class="relic-pin"/g), id).toHaveLength(1);
+      expect(art.match(/class="odd"/g), id).toHaveLength(1);
+      expect(art, id).not.toMatch(/<filter|gradient|data-odd=|NaN|undefined|§/i);
+      const ids = [...art.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+      expect(new Set(ids).size, id).toBe(ids.length);
+      for (const [, ref] of art.matchAll(/url\(#([^)]+)\)/g)) expect(ids, id).toContain(ref);
+      for (const [, sat, light] of art.matchAll(/hsl\([\d.]+ (\d+)% (\d+)%\)/g)) {
+        expect(Number(sat), id).toBeLessThanOrEqual(45);
+        expect(Number(light), id).toBeLessThanOrEqual(84);
+      }
     }
   });
 

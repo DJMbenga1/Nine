@@ -54,6 +54,22 @@
     box-shadow: inset 0 0 0 1px #e1a840, 0 0 0 1px #6b3119;
     color: #ffebac;
   }
+  /* A relic's shelf tab stays upright when the drawing turns. Both impressions
+     keep the same signs as the stone tabs, printed here in paper and dark ink. */
+  :root.edition-engraved :is(.relic-object, .ware[data-motion-id^="relic:"]) {
+    --tab-sign: #efe5ca;
+    --tab-trim: #c6b28b;
+    & [data-rank="uncommon"] { --tab-cloth: #395c4d; }
+    & [data-rank="rare"] { --tab-cloth: #3b536a; }
+    & [data-rank="legendary"] { --tab-cloth: #843c2e; }
+  }
+  :root.edition-engraved .ware[data-motion-id^="relic:"] {
+    & .ware-reflection, & .deal-sheen { display: none; }
+    & .deal-rule { stroke: var(--rank-ink, var(--hand-ink)); }
+    & .deal-rule + .deal-rule { stroke: var(--tab-trim); }
+    & .deal-inlay { fill: var(--tab-trim); stroke: var(--rank-ink); }
+    & .deal-inlay [fill] { fill: var(--tab-sign); }
+  }
   :root.edition-engraved .ware-mount .object .rarity-bookmark { display: none; }
   :root.edition-engraved .ware-mount > .shelf-bookmark {
     position: absolute;
@@ -64,7 +80,7 @@
     pointer-events: none;
     overflow: visible;
   }
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .den[data-theme="lab"] .wares .shelf-bookmark {
       top: 0;
       left: 5%;
@@ -83,6 +99,15 @@
   @media (min-width: 1061px) {
     :root.edition-engraved .den[data-theme="automaton"] .wares > .ware[data-rarity] .ware-label { padding-right: 16px; }
     :root.edition-engraved .den[data-theme="automaton"] .wares > .ware.long-name .ware-name { font-size: 17px; }
+  }
+
+  /* The impression lifts when it scores, keeping the paper and ink at rest. */
+  :root.edition-engraved .medal:is(.flash, .major):has(.relic-object) {
+    animation-name: eg-relic-lift;
+  }
+  @keyframes eg-relic-lift {
+    30% { transform: translateY(-2px) rotate(-3deg) scale(1.09); }
+    65% { transform: rotate(1deg); }
   }
 
   /* Hand-color only the defining details in each room. */
@@ -189,7 +214,7 @@
 
   /* Keep the board next to the hand on a scrolling leaf. The landscape plate
      takes over at 880px when the aspect ratio is wide enough. */
-  @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
     :root.edition-engraved body:has(#world)::before,
     :root.edition-engraved #app:has(#world)::after { content: none; }
     :root.edition-engraved .track > .table { padding: 12px 6px 18px; }
@@ -606,7 +631,7 @@
 
 /* Let the hand sit beside the board when a narrow window has room for two columns.
    Keep the record and the relic keys in the board's own column. */
-@media (min-width: 660px) and (max-width: 879px) {
+@media (min-width: 660px) and ((max-width: 879px) or ((max-width: 1060px) and (max-height: 560px))) {
   /* The torch margins leave less room on Omen boards. Size the columns
      from the space between them and stack when the hand won't fit. */
   :root.edition-engraved .track > .table { container: board-table / inline-size; }

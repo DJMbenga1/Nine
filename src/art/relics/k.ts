@@ -349,10 +349,17 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.shade('M33 21.6H33.8C36 21.6 37 23.4 36.6 25.6C35.8 29.6 37.4 33 36.8 38H33Z', 80, 1.2, 0.5),
         k.part('M25.4 22.6L26.8 19.6L28.6 21.8L30.4 19.2L32 21.6L33.6 19.2L35.4 21.8L37.2 19.6L38.4 22.6C35 24.2 28.8 24.2 25.4 22.6Z', INK.bone, 0.9),
         k.part(disc(31.8, 14.6, 5.4), INK.bone, 1.1),
-        k.tone(disc(28.8, 16.4, 1.1) + disc(34.8, 16.4, 1.1), INK.oxblood, 0.45),
-        k.line('M29.2 16.8C30.6 18.4 33 18.4 34.4 16.8', 0.6),
-        k.tone(disc(29.8, 14.2, 0.6) + disc(33.8, 14.2, 0.6), INK.lacquer, 1),
-        k.inlay(disc(31.8, 15.8, 0.8), INK.oxblood, 0.4),
+        // The face of the court fool, carved like a mask on a misericord.
+        ENGRAVED ? [
+          k.line('M27.7 13.4Q29 12.4 31 13.4L30.7 15.6L32 15.7M32.6 13.3Q34.2 12.4 35.8 13.5M30.4 17.1Q31.8 16.6 33.2 17.2', .58),
+          k.tone('M28 14Q29 13.6 30.6 14.4Q29.1 15.5 28 14ZM32.9 14.4Q34.5 13.6 35.5 14Q34.4 15.5 32.9 14.4Z', INK.lacquer, 1),
+          k.fine(k.line('M33.9 15.5L35.9 14.9M34.2 16.4L36.1 15.5M34.1 17.3L35.5 16.6M33.5 18.4L34.7 17.7M30.7 18.5H32.2', .37)),
+        ].join('') : [
+          k.tone(disc(28.8, 16.4, 1.1) + disc(34.8, 16.4, 1.1), INK.oxblood, 0.45),
+          k.line('M29.2 16.8C30.6 18.4 33 18.4 34.4 16.8', 0.6),
+          k.tone(disc(29.8, 14.2, 0.6) + disc(33.8, 14.2, 0.6), INK.lacquer, 1),
+          k.inlay(disc(31.8, 15.8, 0.8), INK.oxblood, 0.4),
+        ].join(''),
         k.part(hornL + hornR, INK.oxblood, 0.9),
         k.part('M26.4 12.6C26.4 9 28.8 7.4 31.8 7.4C34.8 7.4 37.2 9 37.2 12.6C35.4 11.6 33.6 11.2 31.8 11.2C30 11.2 28.2 11.6 26.4 12.6Z', INK.oxblood, 0.9),
         k.part(disc(19.6, 11.2, 1.5) + disc(44, 11.2, 1.5), INK.lapis, 0.8),
@@ -414,7 +421,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       // The cat, asleep, who considers the matter settled.
       k.odd([
         k.part(tail, INK.umber, 1),
-        k.part(cat, INK.umber, 1.1),
+        k.part(cat, ENGRAVED ? INK.lacquer : INK.umber, 1.1),
+        ENGRAVED ? k.fine(k.line('M27.6 15Q31 18 27 23M32.4 22C32.4 15 40 14.5 44 18.6M31.2 21Q31.3 17 34.6 15M34.3 23.5Q39 22 42.7 23M19 23L18 22M26 22.6L25 23.4', .49, INK.vellum)) : '',
         k.shade('M47.4 21.2C47.4 24 45.6 25.8 43 25.8H22.6C20 25.8 18 24.8 17 23.2C24 24.4 38 24 47.2 19.6Z', 30, 1, 0.6),
         k.tone('M18.4 10.8L20.6 12.6L18.6 13.6ZM27.2 10.6L27 13.2L25.2 12.4Z', INK.oxblood, 0.6),
         k.inlay('M19.4 25.8C19.4 24.2 21.4 23.6 23.2 24C24.6 24.4 25.2 25.2 24.8 25.8Z', INK.umber, 0.6),
