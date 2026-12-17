@@ -5,10 +5,10 @@
  * The prototype never drew the preparation, so its leaf (src/art/engraved/plates/preparation.ts) is
  * drawn after the four plates it did: a running head over a heavy rule and a fine one, the title, the
  * bag shut with three stones let out of it, two ruled panels numbered as figures, each with a tray of six
- * cells in dark felt like the hand's on plate II, a fine rule under each tray, a printer's fist at the
- * first key and a note in the hand at the foot. The page's own parts lie over the leaf where `PREP` puts
+ * cells in dark felt like the hand's on plate II, a fine rule under each tray, and a handwritten note at the foot.
+ * The page's own parts lie over the leaf where `PREP` puts
  * them, in the plate's units (--pu): the running head and the title, a board or a device in each cell,
- * the note under each tray, and the two keys.
+ * the note under each tray, and the three keys.
  *
  * A window too narrow or too tall for the leaf to be read keeps the cabinet as the page lays it out.
  */
@@ -182,12 +182,12 @@
 
     :root.edition-engraved .cabinet .menu {
       position: absolute;
-      left: calc(262 * var(--pu));
+      right: calc(30 * var(--pu));
       top: calc(256 * var(--pu));
-      width: calc(188 * var(--pu));
+      width: max-content;
       height: calc(18 * var(--pu));
       display: flex;
-      gap: calc(8 * var(--pu));
+      gap: calc(6 * var(--pu));
       margin: 0;
       padding: 0;
     }

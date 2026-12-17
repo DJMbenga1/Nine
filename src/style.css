@@ -3852,7 +3852,28 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .slot { padding: 6px 2px 5px; gap: 3px; }
   .slot b { font-size: 12px; letter-spacing: 0.02em; }
   .drawer-note { font-size: 14px; line-height: 1.25; }
-  .cabinet .menu { grid-auto-flow: row; gap: 8px; }
+  .cabinet .menu {
+    grid-auto-flow: row;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 10px;
+    width: min(100%, 420px);
+    justify-self: center;
+    align-self: center;
+  }
+  .cabinet .menu :is(.key, .degree-key) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .cabinet .menu .gilt { grid-column: 1 / -1; font-size: 17px; }
+}
+
+@media (max-width: 360px) {
+  .cabinet .menu .degree-key i { display: none; }
+  .cabinet .menu .degree-key { justify-content: center; gap: 4px; }
+  .cabinet .menu .key:not(.gilt) { letter-spacing: 0; }
 }
 
 /* ───────────── the reveal: the bag tipped out on the baize ───────────── */

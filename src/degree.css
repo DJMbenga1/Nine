@@ -167,10 +167,8 @@
 }
 @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
   :root.edition-engraved .cabinet .degree-key {
-    position: absolute;
-    top: 0;
-    left: calc(-96 * var(--pu));
-    width: calc(72 * var(--pu));
+    margin: 0;
+    width: calc(68 * var(--pu));
     height: calc(18 * var(--pu));
     font-size: calc(6.7 * var(--pu));
     border: calc(1.1 * var(--pu)) double;
