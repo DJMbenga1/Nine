@@ -1587,7 +1587,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key === cabinetKey) return;
     cabinetKey = key;
     const keyEl = screen.querySelector('.degree-key');
-    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees, next.choice.board, next.choice.instrument);
+    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees);
     geometry = boardOf(next.choice.board);
     screen.querySelectorAll<HTMLElement>('.cabinet .slot').forEach((slot) => {
       const chosen = slot.dataset.board ? slot.dataset.board === next.choice.board : slot.dataset.instrument === next.choice.instrument;

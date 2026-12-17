@@ -4,7 +4,6 @@ import { bestMark, type DegreeBook } from './degrees';
 import { BOARD_IDS, boardOf } from './game/boards';
 import { DEGREES, sealSize } from './game/degrees';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
-import type { BoardId, InstrumentId } from './game/types';
 
 export interface DegreeDisplay {
   book: DegreeBook;
@@ -32,10 +31,8 @@ export function badge(value: number) {
   return value < 0 ? '' : `<span class="degree-mark" aria-label="Best: ${degreeName(value)}">${mark(value)}</span>`;
 }
 
-export function degreeKey({ level, book }: DegreeDisplay, board: BoardId, device: InstrumentId) {
-  const best = bestMark(book, board, device);
-  const note = best >= 0 ? 'Pair best · ' + degreeName(best) : book.unlocked ? 'Choose Degree' : 'First victory opens I';
-  return `${sun(level)}<span>${level ? degreeName(level) : 'Degrees · Ordinary'}<small>${note}</small></span><i aria-hidden="true">›</i>`;
+export function degreeKey({ level }: DegreeDisplay) {
+  return `${sun(level)}<span>${level ? degreeName(level) : 'Degrees'}</span><i aria-hidden="true">›</i>`;
 }
 
 export function sealLabel(round: number, level: number, lines: number) {
@@ -63,9 +60,8 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
   dialog.setAttribute('aria-label', 'The nine Degrees');
   const rows = DEGREES.map(([name, rule], i) => {
     if (i > book.unlocked) {
-      const hint = i === book.unlocked + 1 ? `Win on ${degreeName(book.unlocked)} to unlock` : '';
-      return `<button type="button" class="locked" disabled aria-label="Degree ${roman(i)} locked. ${hint}">
-        <b>${roman(i)}</b>${degreeWard(i)}${hint ? `<span>${hint}</span>` : ''}<small>Locked</small></button>`;
+      return `<button type="button" class="locked" disabled aria-label="Degree ${roman(i)} locked">
+        <b>${roman(i)}</b>${degreeWard(i)}<small>Locked</small></button>`;
     }
     const state = i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
     return `<button type="button" data-degree="${i}" ${!choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
