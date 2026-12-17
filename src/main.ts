@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import './keeper.css';
 import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
@@ -4138,7 +4139,7 @@ const MET_OMENS = 'ninefold-omens-met';
 
 function metOmens(): Set<string> {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(MET_OMENS) ?? '[]');
+    const stored: unknown = JSON.parse(storage().getItem(MET_OMENS) ?? '[]');
     return new Set(Array.isArray(stored)
       ? stored.filter(id => typeof id === 'string' && Object.hasOwn(OMEN_DEFS, id))
       : []);
@@ -4148,7 +4149,7 @@ function metOmens(): Set<string> {
 function meetOmens(ids: readonly string[]) {
   const met = metOmens();
   for (const id of ids) met.add(id);
-  try { localStorage.setItem(MET_OMENS, JSON.stringify([...met])); }
+  try { storage().setItem(MET_OMENS, JSON.stringify([...met])); }
   catch { /* private mode */ }
 }
 
@@ -4546,7 +4547,7 @@ function hurry() {
 function setTempo(tempo: Tempo) {
   session.settings = { ...session.settings, tempo };
   saveSettings(session.settings);
-  try { localStorage.removeItem('ninefold-fast'); } catch { /* private mode */ }
+  try { storage().removeItem('ninefold-fast'); } catch { /* private mode */ }
   paint();
 }
 
@@ -4564,11 +4565,11 @@ function readStrain(): Tier | null {
 }
 
 function readFlag(key: string): boolean {
-  try { return localStorage.getItem(key) === '1'; }
+  try { return storage().getItem(key) === '1'; }
   catch { return false; }
 }
 
 function writeFlag(key: string, on: boolean) {
-  try { localStorage.setItem(key, on ? '1' : '0'); }
+  try { storage().setItem(key, on ? '1' : '0'); }
   catch { /* private mode */ }
 }

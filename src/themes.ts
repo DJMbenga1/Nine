@@ -1,3 +1,4 @@
+import { storage } from './storage';
 /**
  * The Workshop's other rooms. The Shopkeeper keeps one shop and many ways of setting it out; the
  * practitioner earns the others by what they survive, once, in any Attempt, and they stay earned in this
@@ -82,7 +83,7 @@ const KEY = 'ninefold-workshops';
 export function loadEarned(): Set<WorkshopTheme> {
   const out = new Set<WorkshopTheme>(['lab']);
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
+    const raw = JSON.parse(storage().getItem(KEY) ?? '[]') as unknown;
     if (Array.isArray(raw)) for (const id of raw) if (WORKSHOP_THEMES.includes(id as WorkshopTheme)) out.add(id as WorkshopTheme);
   } catch { /* private mode, or nothing kept */ }
   return out;
@@ -90,7 +91,7 @@ export function loadEarned(): Set<WorkshopTheme> {
 
 export function saveEarned(earned: ReadonlySet<WorkshopTheme>): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(WORKSHOP_THEMES.filter((id) => id !== 'lab' && earned.has(id))));
+    storage().setItem(KEY, JSON.stringify(WORKSHOP_THEMES.filter((id) => id !== 'lab' && earned.has(id))));
   } catch { /* private windows may refuse storage; the room still holds for this visit */ }
 }
 

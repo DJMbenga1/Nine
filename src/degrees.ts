@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { BOARD_IDS } from './game/boards';
 import { INSTRUMENT_IDS } from './game/instruments';
 import { validDegree } from './game/degrees';
@@ -15,7 +16,7 @@ export function loadDegrees(keptNinth: boolean): DegreeBook {
   // The old Séance room proves a win, but does not say which pair earned it.
   const book: DegreeBook = { unlocked: keptNinth ? 1 : 0, marks: {} };
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    const saved = JSON.parse(storage().getItem(key) ?? '{}');
     for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
       const pair = `${board}/${device}` as const;
       const best = saved?.[pair];
@@ -47,7 +48,7 @@ export function saveDegrees(book: DegreeBook): boolean {
   }
   book.unlocked = Math.max(book.unlocked, saved.unlocked);
   try {
-    localStorage.setItem(key, JSON.stringify(book.marks));
+    storage().setItem(key, JSON.stringify(book.marks));
     return true;
   } catch { return false; }
 }

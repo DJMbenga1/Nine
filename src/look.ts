@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { ENGRAVED } from './edition';
 
 /**
@@ -12,9 +13,9 @@ function chosen(): boolean {
   if (ENGRAVED) return true;
   const asked = new URLSearchParams(location.search).get('look');
   try {
-    if (asked === 'old') localStorage.setItem('ninefold-look', 'old');
-    else if (asked === 'new') localStorage.removeItem('ninefold-look');
-    return (asked ?? localStorage.getItem('ninefold-look')) !== 'old';
+    if (asked === 'old') storage().setItem('ninefold-look', 'old');
+    else if (asked === 'new') storage().removeItem('ninefold-look');
+    return (asked ?? storage().getItem('ninefold-look')) !== 'old';
   } catch {
     return asked !== 'old';
   }

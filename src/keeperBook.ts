@@ -1,8 +1,9 @@
+import { balanceSlot, storage } from './storage';
 import { BOARD_IDS, boardOf } from './game/board';
 import { INSTRUMENT_IDS } from './game/instruments';
 import { roman } from './art/notebook';
 import { formatPoints, toBig } from './game/points';
-import { balanceId } from './game/defs';
+import { DEFAULT_BALANCE, balanceId } from './game/defs';
 import { sealSize, validDegree } from './game/degrees';
 import { OMEN_DEFS } from './game/omens';
 import type { GameState, OmenId, RelicId } from './game/types';
@@ -82,7 +83,7 @@ export interface Mark {
 export interface Book {
   wins: number; losses: number; lastLoss: number; marks: Mark[]; encounters: string[];
 }
-const key = () => 'ninefold-keeper-v1-' + balanceId;
+const key = () => 'ninefold-keeper-v1-' + balanceSlot(balanceId, DEFAULT_BALANCE);
 export const emptyBook = (): Book => ({ wins: 0, losses: 0, lastLoss: 0, marks: [], encounters: [] });
 
 function validMark(m: Mark): boolean {
@@ -94,7 +95,7 @@ function validMark(m: Mark): boolean {
 
 export function readBook(): Book {
   try {
-    const saved = JSON.parse(localStorage.getItem(key()) ?? 'null');
+    const saved = JSON.parse(storage().getItem(key()) ?? 'null');
     if (saved && [saved.wins,saved.losses,saved.lastLoss].every((n: number) => Number.isSafeInteger(n) && n >= 0)
       && saved.lastLoss <= 9 && Array.isArray(saved.marks) && Array.isArray(saved.encounters)) {
       return { ...saved, marks: saved.marks.filter(validMark),
@@ -104,7 +105,7 @@ export function readBook(): Book {
   return emptyBook();
 }
 export function saveBook(book: Book): boolean {
-  try { localStorage.setItem(key(), JSON.stringify(book)); return true; } catch { return false; }
+  try { storage().setItem(key(), JSON.stringify(book)); return true; } catch { return false; }
 }
 
 export function closeBook(book: Book, game: GameState) {

@@ -1,6 +1,7 @@
+import { balanceSlot, storage } from './storage';
 import { validDegree } from './game/degrees';
 import { BOARD_IDS, boardOf } from './game/board';
-import { balanceId, targetExactForRound, targetForRound } from './game/defs';
+import { DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
 import type { GameState } from './game/types';
 import type { Playlog } from './playlog';
@@ -20,7 +21,7 @@ export interface Attempt {
 
 // Both editions share a slot. Keep experimental balance presets separate.
 function key() {
-  return `ninefold-attempt-${balanceId}`;
+  return `ninefold-attempt-${balanceSlot(balanceId, DEFAULT_BALANCE)}`;
 }
 
 export function resumable(game: GameState) {
@@ -33,9 +34,9 @@ export function saveAttempt(attempt: Attempt | null): boolean {
       // Reckoning beats contain exact bigint amounts. Keep ordinary numbers and strings unchanged.
       const data = JSON.stringify({ version: 2, attempt }, (_, value) =>
         typeof value === 'bigint' ? { $points: value.toString() } : value);
-      localStorage.setItem(key(), data);
+      storage().setItem(key(), data);
     } else {
-      localStorage.removeItem(key());
+      storage().removeItem(key());
     }
     return true;
   } catch {
@@ -57,7 +58,7 @@ function migrateFormations(record: Record<string, unknown>): void {
 
 export function loadAttempt(): Attempt | null {
   try {
-    const data = JSON.parse(localStorage.getItem(key()) ?? 'null', (_, value) =>
+    const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
       typeof value?.$points === 'string' ? BigInt(value.$points) : value);
     if (data?.version === 1) migrateFormations(data.attempt);
     else if (data?.version !== 2) return null;
