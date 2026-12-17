@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -156,10 +157,16 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.line([25.2, 27.6, 30, 32.4, 34.8].map((x) => `M${x} 19L${n(x + 1)} 22.6`).join(''), 0.45, INK.umber, 0.9),
       k.part('M38.2 20.6C40 19.4 42.4 19.6 42.6 21C42.8 22.4 40.6 23.2 38.4 22.4Z', INK.brass, 0.8),
       k.line('M41.8 22.4C43 24 43.4 25.4 43.2 26.6', 0.9, INK.brass),
+      // Folds radiate from the knot. A seam follows the purse's weight.
+      ENGRAVED ? k.fine(k.line('M22 24Q17 29 16 40M26 23Q21 37 23 41M29 23L28 27M35 23Q40 28 40 37M39 23Q45 29 45 39M9 44Q15 54 30 54T53 44M10 47Q16 56 27 55M14 42l6 10M16 43l6 10M19 45l5 8M23 48l4 5M46 40L41 52M48 41L44 50M44 41L38 53', .57)) : '',
       // The mask, which keeps the purse's secret.
       k.odd([
         k.inlay('M14 30.4L9.4 30.8L9.2 33.4L13.8 33ZM48.2 30.4L52.6 30.8L52.8 33.4L48.4 33Z', INK.lacquer, 0.5),
-        k.inlay(mask + eyes, INK.lacquer, 0.8),
+        ENGRAVED
+          ? k.inlay('M12 29Q24 24 31 29Q39 24 50 29Q46 41 36 36L31 41L26 36Q17 41 12 29Z', INK.lacquer, .8)
+            + k.tone(eyes, INK.bone, 1)
+            + k.line('M30 31L28 35L31 38M15 30L17 33M47 30L45 33M20 35L24 34M42 35L38 34', .55, INK.bone)
+          : k.inlay(mask + eyes, INK.lacquer, 0.8),
         k.glint('M16 29.6C19 27.6 24.4 27.4 28.6 29', 0.7),
         k.moves(k.part(tails, INK.lacquer, 0.8), 53, 32.6),
       ].join('')),

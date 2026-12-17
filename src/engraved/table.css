@@ -510,7 +510,10 @@
   /* The device, engraved (Fig. 8). Its figure is drawn in the plate's units, a box of 30 by 22, so the
      painted motions are scaled to it: a bead travels a few units, not fourteen. A device out of play is
      printed fainter, never grayed by a filter. */
-  :root.edition-engraved .fitting-mount.inactive .fitting { filter: none; opacity: 0.4; }
+  /* Each drawing supplies its own base and shadow, including on the black Omen page. */
+  :root.edition-engraved .fitting-mount .fitting { filter: none; }
+  :root.edition-engraved .fitting-mount .fitting::before { content: none; }
+  :root.edition-engraved .fitting-mount.inactive .fitting { opacity: 0.4; }
   :root.edition-engraved .eg-device .bead { transition: transform 600ms ease; }
   :root.edition-engraved .awake .eg-device .bead:not(.rest) { transform: translateX(3.4px); }
   :root.edition-engraved .eg-device .bead.rest { animation-name: eg-bead-idle; }

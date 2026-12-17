@@ -1,10 +1,7 @@
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
 
-const { lacquer, brass, gilt, bone, umber, oxblood } = INK;
-const parchment = '#f5e8c5';
-const bronze = '#a06930';
-const gold = '#dfb45c';
+const { lacquer, brass, gilt, bone, umber, oxblood, vellum } = INK;
 const disk = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
 
@@ -29,16 +26,17 @@ const conjunction: RelicDraw = k => {
     cuts.push(`M${point(a + 2, 19)}L${point(a, i % 2 ? 23 : 26)}`);
   }
   return [
-    k.part(rays.join(''), gold, .82), k.fine(k.line(cuts.join(''), .48, umber)),
+    k.part(rays.join(''), brass, .82), k.fine(k.line(cuts.join(''), .48, umber)),
     k.part(disk(32, 6, 4.4), brass, 1), k.inlay(disk(32, 6, 2.35), umber, .6),
     k.part('M27 10Q32 7 37 10L36 15H28Z', brass, .8),
-    k.part(disk(32, 30, 20.6), bronze, 1.05),
-    k.inlay(disk(32, 30, 19.3), gold, .58),
-    k.tone('M16 20Q22 9 33 11Q38 17 34 25C27 18 22 20 16 26Z', gilt, .75),
-    k.tone('M14 34Q25 47 35 42L32 49Q18 48 14 34Z', bronze, .64),
+    k.part(disk(32, 30, 20.6), vellum, 1.05),
+    k.inlay(disk(32, 30, 19.3), bone, .58),
+    k.tone('M16 20Q22 9 33 11Q38 17 34 25C27 18 22 20 16 26Z', brass, .6),
+    k.tone('M14 34Q25 47 35 42L32 49Q18 48 14 34Z', vellum, .64),
     k.shade('M15 20Q11 37 27 45L35 46L33 49Q9 47 15 20Z', 29, 1.1, .72),
-    k.odd(k.inlay(moon, '#c3ccc9', 1.08)
-      + k.tone('M33 12C56 15 54 43 37 48Q44 42 43 38Q48 24 33 12Z', '#63788a', .7)
+    k.odd(k.inlay(moon, bone, 1.08)
+      + k.tone(moon, INK.lapis, .27)
+      + k.tone('M33 12C56 15 54 43 37 48Q44 42 43 38Q48 24 33 12Z', INK.lapis, .48)
       + k.shade('M39 13C58 19 55 45 34 49Q57 36 39 13Z', -34, 1.1, .74)
       + k.glint('M35.8 14Q41 17 43 23M39 40L37 43', 1)),
     // Brows, lowered lids, nostrils and a line of rouge at the lips.
@@ -61,36 +59,36 @@ const stone: RelicDraw = k => {
     k.tone('M12 57Q31 60 52 56L53 58Q32 63 11 58Z', umber, .7),
     k.line('M13 55Q31 59 51 55M16 54Q32 56 47 54M21 52Q32 53 43 52', .68),
     k.inlay('M25 45L37 45L41 53Q31 56 22 53Z', umber),
-    k.part('M17 45L12 51L10 57L6 57L7 51L12 42ZM47 45L52 51L54 57L58 57L57 51L52 42Z', bronze, 1),
+    k.part('M17 45L12 51L10 57L6 57L7 51L12 42ZM47 45L52 51L54 57L58 57L57 51L52 42Z', vellum, 1),
     k.line('M8 54L10 49L14 45M56 54L54 49L50 45', .85, gilt),
     k.odd([
       k.part(body, oxblood, 1.14),
-      k.inlay('M12 27L21 12L37 4L30 18Z', '#de6943', .65),
-      k.inlay('M37 4L47 10L43 20L30 18Z', '#b43520', .7),
-      k.inlay('M47 10L54 25L43 20Z', '#e68451', .68),
-      k.inlay('M12 27L30 18L22 36L20 41Z', '#b64025', .6),
-      k.inlay('M30 18L43 20L38 37L22 36Z', '#8e231e', .72),
-      k.inlay('M43 20L54 25L49 40L38 37Z', '#581d1b', .72),
-      k.inlay('M20 41L22 36L38 37L49 40L37 46Z', '#461c19', .5),
-      k.shade('M26 35L39 21L43 20L38 37L22 36Z', -42, 1.12, .67),
+      k.inlay('M12 27L21 12L37 4L30 18Z', '#c38e73', .65),
+      k.inlay('M37 4L47 10L43 20L30 18Z', '#a46854', .7),
+      k.inlay('M47 10L54 25L43 20Z', '#c79b7b', .68),
+      k.inlay('M12 27L30 18L22 36L20 41Z', '#af7660', .6),
+      k.line('M30 18L43 20L38 37L22 36Z', .72),
+      k.inlay('M43 20L54 25L49 40L38 37Z', '#794336', .72),
+      k.inlay('M20 41L22 36L38 37L49 40L37 46Z', '#5d382c', .5),
+      k.shade('M26 35L39 21L43 20L38 37L22 36Z', -42, 1.12, .82),
       k.shade('M54 25L49 40L38 37Z', 48, 1.07, .85),
       k.shade('M12 27L16 25L21 40Z', -19, 1.1, .8),
-      k.line('M15 26L30 18L43 20M30 18L37 5M22 35L29 20M44 21L50 24M33 36L38 37', .65, '#f1a05a'),
+      k.line('M15 26L30 18L43 20M30 18L37 5M22 35L29 20M44 21L50 24M33 36L38 37', .65, '#d9ba96'),
       k.glint('M19 20L22 13L33 7M24 14L30 11M31 20L36 20.8', 1),
-      k.inlay('M26 9L27 16L33 17L27 18.3L25 26L24.5 18.5L19 17L24.5 16Z', parchment, .18),
-      k.fine(k.line('M34 9L30 16M36 24L33 29L29 31L28 35M32 29L32 31M44 27L48 23M43 30L49 25M39 12L44 13', .43, '#eb8552')),
+      k.line('M22 14L26 12M21 16L25 14M20 18L23 16.5M19 20L21 19', .5, umber),
+      k.fine(k.line('M34 9L30 16M36 24L33 29L29 31L28 35M32 29L32 31M44 27L48 23M43 30L49 25M39 12L44 13', .43, '#ddc2a2')),
     ].join('')),
     k.part('M8 34Q30 45 56 34L52 44Q32 56 12 44Z', brass, 1.08),
-    k.inlay('M11 38Q32 46 53 38L51 43Q32 52 13 43Z', bronze, .7),
+    k.inlay('M11 38Q32 46 53 38L51 43Q32 52 13 43Z', vellum, .7),
     k.shade('M14 43Q32 50 51 43L46 47Q31 53 14 45Z', 76, 1.12, .8),
     ...[false, true].map(right => {
       const claw = 'M18 44Q9 42 8 32Q6 28 10 27Q14 27 13 33Q13 37 21 41L22 46Z';
-      const leaves = k.part(claw, gold, 1) + k.line('M10 32Q11 41 18 42M16 44Q12 43 10 39', .58)
+      const leaves = k.part(claw, gilt, 1) + k.line('M10 32Q11 41 18 42M16 44Q12 43 10 39', .58)
         + k.inlay(disk(10, 30, 1.8), brass, .5) + k.glint('M9 29L10 28.5', .8);
       return right ? `<g transform="translate(64 0) scale(-1 1)">${leaves}</g>` : leaves;
     }),
     k.fine(k.line('M19 40L22 43L24 41L27 44L29 42M35 42L37 44L40 41L42 43L45 40', .7, gilt)),
-    k.part('M26 42L32 34L38 42L32 51Z', gold, .96), k.pin(32, 43),
+    k.part('M26 42L32 34L38 42L32 51Z', gilt, .96), k.pin(32, 43),
   ].join('');
 };
 
@@ -110,15 +108,15 @@ const opposition: RelicDraw = k => {
     k.part('M28 28H36L35 46Q35 51 43 52V54Q33 57 21 54V52Q29 51 29 46Z', brass, 1),
     k.shade('M33 29H35V47L41 52H34Z', 72, 1.1, .8),
     k.line('M22 52Q33 54 42 52M25 50H39M28 46H36M30 36V44', .72),
-    k.part('M24 38H40L39 41H25Z', gold, .88),
+    k.part('M24 38H40L39 41H25Z', gilt, .88),
     k.part('M32 6C58 7 57 45 32 46C7 46 6 6 32 6ZM32 9C10 9 12 43 32 43C53 42 54 10 32 9Z', brass, .77),
     k.fine(Array.from({length: 48}, (_, i) => `<path transform="rotate(${7.5*i} 32 26)" d="M32 6.5v${i%3 ? 1.4 : 2.3}" stroke="${lacquer}" stroke-width=".42"/>`).join('')),
     k.line('M30 4H34M32 4V27M17 16L48 35', .85),
-    k.part('M5 21C10 13 60 26 59 32C57 40 4 28 5 21ZM7 21C8 26 56 36 57 32C58 28 12 16 7 21Z', gold, .75),
-    k.odd(k.moves(k.part(arm, gold, .98)
+    k.part('M5 21C10 13 60 26 59 32C57 40 4 28 5 21ZM7 21C8 26 56 36 57 32C58 28 12 16 7 21Z', gilt, .75),
+    k.odd(k.moves(k.part(arm, gilt, .98)
       + k.line('M12 38L52 13', .62, bone)
-      + planet(11, 39, 7.75, '#31597b') + planet(53, 12.8, 7.4, '#ab422c'), 32, 26)),
-    k.part(disk(32, 26, 7), brass, 1), k.inlay(disk(32, 26, 5.5), bronze, .62),
+      + planet(11, 39, 7.75, INK.lapis) + planet(53, 12.8, 7.4, oxblood), 32, 26)),
+    k.part(disk(32, 26, 7), brass, 1), k.inlay(disk(32, 26, 5.5), vellum, .62),
     k.fine(Array.from({length: 16}, (_, i) => `<path transform="rotate(${22.5*i} 32 26)" d="M32 19v1.4" stroke="${lacquer}" stroke-width=".64"/>`).join('')),
     k.glint('M26 24Q27 21 30 20M22 11Q26 8 31 8', .68), k.pin(32, 26),
   ].join('');

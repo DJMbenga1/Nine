@@ -1,3 +1,4 @@
+import { LEAF, MARK, PRINT } from './kit';
 import { handleWare, wareVoice, type WareVoice } from './handling';
 import type { Rarity } from '../../game/types';
 
@@ -46,14 +47,23 @@ export function dealPrint(rank: Rarity | null): string {
 
 // Two leaves of a miniature altarpiece. Each carries half of the eye so
 // the seam actually breaks when the hinges turn. No shared SVG ids.
-export function gildedDoors(): string {
+export function gildedDoors(relic = false): string {
   const rays = Array.from({ length: 23 }, (_, i) =>
     `M50 70L${(50 - Math.sin(Math.PI * (i + .5) / 23) * (i % 2 ? 33 : 41)).toFixed(2)} ${(70 - Math.cos(Math.PI * (i + .5) / 23) * (i % 2 ? 33 : 41)).toFixed(2)}`
   ).join('');
   const corner = `<path fill="#76251c" stroke="#e0a24b" d="M4 38V4H36Q34 12 24 12Q24 22 13 22Q13 32 4 38Z"/>
     <path d="M7 28Q7 17 18 17Q14 9 28 7M7 7L13 13M44 7Q31 24 16 28" stroke="#ffda84" fill="none"/>
     <path d="M19 35L20 30L21 35L25 36L21 37L20 42L19 37L15 36Z M33 21L35 25L33 28L31 25Z" fill="#ffdf96"/>`;
-  const panel = `<path fill="#202239" stroke="#391911" stroke-width="2" d="M0 0H50V140H0Z"/>
+  // The eye from the Study's cartouche, split at the fold of a paper cover.
+  const panel = relic ? `<path fill="${MARK}" stroke="${PRINT}" stroke-width="2" d="M0 0H50V140H0Z"/>
+    <path d="M49 138H2V2H49Z M45 132H8V8H45Z" stroke="${PRINT}" fill="none"/>
+    <path d="M5 29V5H29Q11 9 5 29M5 111V135H29Q11 131 5 111" fill="${PRINT}"/>
+    <path d="${rays}" fill="none" stroke="${PRINT}" stroke-width=".8"/>
+    <path d="M50 47A23 23 0 0 0 50 93Z" fill="${MARK}" stroke="${PRINT}" stroke-width="1.5"/>
+    <g class="lid"><path d="M50 59Q40 59 30 70Q41 81 50 81Z" fill="${LEAF}" stroke="${PRINT}" stroke-width="2"/>
+      <path d="M50 60A10 10 0 0 0 50 80Z" fill="${PRINT}"/>
+      <circle cx="45" cy="67" r="1.8" fill="${LEAF}"/></g>`
+    : `<path fill="#202239" stroke="#391911" stroke-width="2" d="M0 0H50V140H0Z"/>
     <path d="M49 138H2V2H49Z M45 132H8V8H45Z" stroke="#d8a54c" fill="none"/>
     ${corner}<g transform="translate(0 140) scale(1 -1)">${corner}</g>
     <path d="${rays}" fill="none" stroke="#efbe66" stroke-width=".78"/>
@@ -84,10 +94,11 @@ export function dealWares(cards: HTMLElement[], delay: number, sound: (rank: Rar
     const rank = (card.dataset.rarity ?? 'common') as Rarity;
     card.style.setProperty('--deal-delay', delay + 'ms');
     const mount = card.querySelector('.ware-mount');
-    if (rank === 'rare' || rank === 'legendary') {
+    const relic = card.dataset.motionId?.startsWith('relic:');
+    if (!relic && (rank === 'rare' || rank === 'legendary')) {
       mount?.insertAdjacentHTML('afterbegin', '<span aria-hidden="true" class="deal-light"></span>');
     }
-    if (rank === 'legendary') mount?.insertAdjacentHTML('beforeend', gildedDoors());
+    if (rank === 'legendary') mount?.insertAdjacentHTML('beforeend', gildedDoors(relic));
     const voice = wareVoice(card);
     handleWare(card, voice, delay, rank);
     card.classList.add('dealing');

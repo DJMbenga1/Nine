@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -178,6 +179,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // has brought its own match, in case the fire needs help getting started.
   'the-phoenix': (k) => {
     const wing = 'M30 28.6Q20.9 22.5 6.6 9.4Q8.1 15.6 12.6 19.4Q8.8 20 6.4 19Q9.2 24.9 15.4 26.4Q12.1 27.9 9.4 27Q13.8 33 21.4 32.8Q18.9 34.6 16.4 34Q22.8 38.9 29.4 36.6Z';
+    const plumage = 'M9.4 13.4Q16 21 26.3 26M10 16.4Q16 22 23 25M9.1 20.6Q16 25 23.6 26.1M11.2 23.2Q15.8 26 21.8 26.9M12.4 28.2Q18.3 30.2 23 29M14.3 30Q18 31.4 21 31M19.1 34.7Q25.2 34 27 31M23.2 27.4Q22 31.4 28.2 29.2M26 26.3Q24 28.7 27 28.4';
     const nest = 'M15.6 45.4L18.6 46.6L17.6 44.2L21.4 47.2L22.4 44.8L25.4 47.8H38.6L41.6 44.8L42.6 47.2L46.4 44.2L45.4 46.6L48.4 45.4Q46.2 52.8 32 52.6Q17.8 52.7 15.6 45.4Z';
     const fire = 'M17.4 47.4Q16 41.6 18.6 37.6Q19.9 40.9 21.4 43.6Q21.3 38.1 24.6 34.4Q25.5 39.5 27.2 43.6Q28.6 40.5 31.4 38.8Q31.9 42 32 47.4Z';
     const heart = 'M19.4 47Q19.2 43.4 20.2 41.6Q21.4 43.9 22.6 47ZM23.6 47Q23.6 41.4 25 38.6Q26 42.5 27.4 47Z';
@@ -188,9 +190,11 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(wing, INK.gilt),
       k.part(flip(wing), INK.gilt),
       k.shade(flip(wing), 60, 1.4, 0.45),
+      ENGRAVED ? k.fine(k.line(plumage + flip(plumage), .58)) : '',
       k.glint('M8.6 11.2Q16.4 18.1 27.8 26.6', 1),
       k.part('M27.4 46Q24.6 36.6 29 30.4L27 28.6L29.8 27.8L27.4 25L30 24.4L28 21.2L30.4 21L29.4 17.6L31.4 18.2Q30.8 13.8 35.4 12.4Q38.9 11.9 40 14.6L38.2 16.6Q36.4 17.9 36 20.6Q35.8 24.7 40.2 29.8Q43.8 36.4 40.2 46Z', INK.gilt),
       k.shade('M36 20.6Q35.8 24.7 40.2 29.8Q43.8 36.4 40.2 46H36Q39.3 32.9 36 20.6Z', 80, 1.3, 0.45),
+      ENGRAVED ? k.fine(k.line('M32 16L33.7 15M31.2 19.4Q34 19 34.9 17M30.5 22Q33.8 22 34.6 20.2M30.8 25Q33.7 25.7 35 23.3M31 28Q34 29 35.8 26.6M29.4 32Q32 29 34.5 31.1M30 35Q33.6 30.9 36 33.7M32 36.3Q33.8 34.3 35.8 35.6', .59)) : '',
       k.glint('M28.6 36Q29.2 32.4 31.6 30', 0.9),
       // The crest, the hooked beak and a stern eye.
       k.inlay('M31.6 14.6Q27.7 9.8 23.2 10.4Q27.4 12.2 29.4 15.8ZM33 13Q31.4 7.5 27 5.8Q29.9 9 30.4 13.6ZM35 12.2Q35.3 7 32 4.2Q33.1 7.8 32.8 12.6Z', INK.oxblood, 0.6),
