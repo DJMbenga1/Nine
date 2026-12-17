@@ -34,7 +34,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architects-seal',
     name: 'The Natal Chart',
     rarity: 'uncommon',
-    effect: 'Each different line that has scored this Measure adds +15 points to every later direct mill this Measure.',
+    effect: 'Each different line that has scored this Measure adds +25 points to every later direct mill this Measure.',
   },
   'opening-move': {
     id: 'opening-move',
@@ -294,7 +294,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-unadorned',
     name: 'The Unadorned',
     rarity: 'common',
-    effect: 'An uninscribed stone gains +12 points whenever it scores.',
+    effect: 'An uninscribed stone scores +12, plus 6 for each mastery level above I of its formation.',
   },
   'the-single-cut': {
     id: 'the-single-cut',
@@ -324,7 +324,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chromatic-bridge',
     name: 'The Painted Span',
     rarity: 'rare',
-    effect: 'While there are standing mills of at least 2 ordinary colors, each scoring action gains +30 points. Retention gains +30% for each ordinary color among the standing mills.',
+    effect: 'Each ordinary color among standing mills adds +30% retention. With 2 or more colors, each scoring action also gains +30 points per color.',
   },
   'ancient-foundation': {
     id: 'ancient-foundation',
@@ -494,7 +494,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-undertaker',
     name: 'The Undertaker',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +15 points for each stone in the discard pile.',
+    effect: 'Each direct mill gains +25 points for each stone in the discard pile.',
   },
   'the-chromatic-funeral': {
     id: 'the-chromatic-funeral',
@@ -692,7 +692,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'night-shift',
     name: 'The Midnight Oil',
     rarity: 'common',
-    effect: 'Direct mills gain +60 points when the action is one of your last 2 in the Measure.',
+    effect: 'Direct mills gain +60 points with 2 actions left and +120 with 1 action left.',
   },
   'steady-hand': {
     id: 'steady-hand',
@@ -896,7 +896,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'vault',
     name: 'The Vault',
     rarity: 'uncommon',
-    effect: 'When you complete a Measure, every $15 in your purse adds +8 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'When you complete a Measure, every $10 in your purse adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'gambler': {
     id: 'gambler',
@@ -1250,7 +1250,7 @@ export const DISCARD_VALUES = {
   /** The Inkwell: base value the replacement gains. */
   inkwell: 5,
   /** The Undertaker: points per stone in the discard pile, per direct mill. */
-  undertaker: 15,
+  undertaker: 25,
   /** The Chromatic Funeral: percent per distinct ordinary color discarded. */
   funeral: 15,
 } as const;

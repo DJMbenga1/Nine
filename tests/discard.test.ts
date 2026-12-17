@@ -416,15 +416,15 @@ describe('The Phoenix', () => {
 });
 
 describe('The Undertaker', () => {
-  it('adds +15 to each direct mill for every stone in the discard pile', () => {
+  it('adds +25 to each direct mill for every stone in the discard pile', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     const plain = table({ hand: [s('r3')], bag: [s('x')], board, discard: [s('d1'), s('d2'), s('d3')] });
     const buried = { ...plain, relics: ['the-undertaker'] as RelicId[] };
     const before = previewPlace(plain, 0, 2)!;
     const after = previewPlace(buried, 0, 2)!;
-    // Three stones in the pile, +15 each.
-    expect(after.mills[0].flats).toContainEqual({ label: 'The Undertaker', amount: 45, relic: 'the-undertaker' });
-    expect(after.points - before.points).toBe(45);
+    // Three stones in the pile, +25 each.
+    expect(after.mills[0].flats).toContainEqual({ label: 'The Undertaker', amount: 75, relic: 'the-undertaker' });
+    expect(after.points - before.points).toBe(75);
     const placed = placeStone(buried, 0, 2);
     expect(placed.score?.points).toBe(after.points);
     expect(placed.score?.relics).toContain('the-undertaker');
@@ -649,7 +649,7 @@ describe('the discard, as the table plays and shows it', () => {
     expect(text).toContain("The Limner's Brush");
     expect(text).toContain('The Chromatic Funeral: +15% → +30%');
     // One stone in the pile, two after the discard, +15 each.
-    expect(text).toContain('The Undertaker: +15 → +30 a mill');
+    expect(text).toContain('The Undertaker: +25 → +50 a mill');
     expect(text).toContain('blue still to discard');
     expect(text).not.toMatch(/ruby|33|\bx\b/i);
     expect(discardSlip(table({ hand: [s('a')], bag: [] }), 0)).toBeNull();
@@ -676,7 +676,7 @@ describe('the discard, as the table plays and shows it', () => {
     const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
     expect(text).toContain('The Phoenix');
     // Three stones at +15, then none once the Phoenix takes the pile back.
-    expect(text).toContain('The Undertaker: +45 → +0 a mill');
+    expect(text).toContain('The Undertaker: +75 → +0 a mill');
     expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
   });
 

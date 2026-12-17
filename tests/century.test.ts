@@ -21,10 +21,10 @@ function setup(color: Color, ...relics: RelicId[]) {
   return state;
 }
 
-it('banks Vault growth for each full $15 before Measure rewards', () => {
-  for (const money of [14, 15, 29, 30]) {
+it('banks Vault growth for each full $10 before Measure rewards', () => {
+  for (const money of [9, 10, 19, 20, 29, 30]) {
     const cleared = setTarget({ ...run('vault'), money }, 0);
-    expect(cleared.relicGrowth?.vault ?? 0).toBe(8 * Math.floor(money / 15));
+    expect(cleared.relicGrowth?.vault ?? 0).toBe(8 * Math.floor(money / 10));
   }
 });
 
@@ -258,14 +258,15 @@ describe('relic audit adjustments', () => {
     const second = placeStone(state, 0, 2);
     expect(second.state.actions).toBe(state.actions);
     expect(second.score?.resonance).toHaveLength(0);
-    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 30, label: 'The Painted Span' });
-    expect(second.score?.points).toBe(60);
+    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 60, label: 'The Painted Span' });
+    expect(second.score?.points).toBe(90);
     const next = second.state;
     for (const pos of [16, 17]) next.board[pos] = stone({ id: 'g' + pos, color: 'green' });
     next.hand[0].color = 'green';
     const third = placeStone(next, 0, 18);
     expect(third.state.actions).toBe(next.actions);
     expect(third.state.spectrumAwarded).toBe(true);
+    expect(third.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 90, label: 'The Painted Span' });
     expect(third.state.mastery.simple).toBe(next.mastery.simple + 1);
     expect(third.extraActions).toEqual([{ relic: 'threefold-pact', count: 1 }]);
   });

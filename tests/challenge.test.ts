@@ -737,8 +737,8 @@ describe('Greater Omens', () => {
 
   it('The Unread Marks silences inscriptions without changing what is owned', () => {
     const cut: [number, Stone][] = [[0, red('a', 10, { type: 'sapphire' })], [1, red('b', 10, { type: 'sapphire' })], [2, red('c', 10, { type: 'sapphire' })]];
-    // (10 + Sapphire 25) × 3, then Brotherhood ×3 for the shared Sapphire.
-    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(315);
+    // (10 + Sapphire 25) × 3 plus Accord 105, then Brotherhood ×3 for the shared Sapphire.
+    expect(score(cut, { relics: ['brotherhood'] }).mills[0].total).toBe(630);
     // Silenced, the Sapphires add nothing, but they are still owned: Brotherhood still sees them.
     expect(score(cut, { relics: ['brotherhood'] }, ['erasure']).mills[0].total).toBe(90);
     const prism: [number, Stone][] = [[0, red('a')], [1, red('b')], [2, blue('p')]];

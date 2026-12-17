@@ -253,7 +253,8 @@ describe('intrinsic and enhancement relics', () => {
     ], { relics: ['brotherhood', 'communion', 'the-menagerie'] });
     // Brotherhood ×3 (all three carry Mercury), Communion ×2, The Menagerie ×3.
     expect(scored.mills[0]?.factor).toBe(18);
-    expect(scored.points).toBe(540);
+    expect(scored.mills[0].flats).toContainEqual(expect.objectContaining({ label: 'Accord', amount: 30 }));
+    expect(scored.points).toBe((30 + 30) * 18);
 
     // Plain Stone counts as one nature, regardless of its inscriptions.
     const plain = play([
@@ -1242,13 +1243,13 @@ describe('extreme builds', () => {
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
     expect(purist.points).toBe(3 * 32 + 20);
-    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
+    // The three Rubies earn Accord and Brotherhood, losing The Unadorned.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
     expect(sworn.relics).toContain('brotherhood');
     expect(sworn.relics).not.toContain('the-unadorned');
-    expect(sworn.points).toBe(240);
+    expect(sworn.points).toBe((3 * 20 + 60 + 20) * 3);
 
     const collector = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],

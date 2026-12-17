@@ -3620,7 +3620,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   };
   let banked = bankStones(activeRelics(state).includes('compound-interest')
     ? interestOn(paid, paid.money - state.money) : paid);
-  if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 8 * Math.floor(state.money / 15));
+  if (activeRelics(state).includes('vault')) banked = grow(banked, 'vault', 8 * Math.floor(state.money / 10));
   if (state.round % 3 === 0) for (const id of activeRelics(state)) if (id === 'smuggler') banked = gift(banked, 'rare');
   banked = { ...banked, workshopMisses: workshopCommitments(banked, state.affinity?.pending) };
   if (paid.round === 9 && !paid.endless) {

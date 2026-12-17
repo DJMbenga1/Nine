@@ -4000,6 +4000,15 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .service-tray .hand-title:focus { outline: none; }
 .service-tray .felt-grid { max-height: min(48dvh, calc(100dvh - 245px)); min-height: 100px; overflow: auto; padding: 6px; }
 .service-tray .pick { align-content: start; }
+.inscription-tray .accord-rule { border-top: 1px solid currentColor; padding-top: 8px; text-wrap: pretty; }
+.inscription-tray .pick span { overflow-wrap: anywhere; }
+@media (max-height: 520px) {
+  .inscription-tray .tray-die { display: none; }
+  .service-tray.inscription-tray .felt-grid { padding: 4px 0; }
+  .service-tray.inscription-tray .pick { padding: 2px; }
+  .service-tray.inscription-tray .pick .stone-art { width: 40px; height: 40px; }
+  body.at-den .overlay .inscription-tray .hand-note { font-size: 15px; }
+}
 .service-tray .pick span::first-letter { text-transform: uppercase; }
 .service-tray .tray-actions { flex-wrap: wrap; align-items: center; }
 .service-review { width: min(580px, 100%); }

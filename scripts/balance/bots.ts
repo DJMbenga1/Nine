@@ -12,7 +12,7 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, hasEnhancement, repeatMark, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, enhancementsOf, hasEnhancement, repeatMark, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, wormholeSeats,
   chalkTargets, drawChalk, pointNeedle, pocketsReady, pocketOffer, discardPockets,
@@ -702,7 +702,7 @@ function colorCounts(state: GameState): Record<OrdinaryColor, number> {
 }
 
 /** The wares worth considering, each with the stone, point or color a sensible practitioner would choose. */
-export function purchases(state: GameState, preferred?: OrdinaryColor): Purchase[] {
+export function purchases(state: GameState, preferred?: OrdinaryColor, spread = false): Purchase[] {
   const shop = state.shop;
   if (state.phase !== 'shop' || !shop) return [];
   const out: Purchase[] = [];
@@ -728,9 +728,13 @@ export function purchases(state: GameState, preferred?: OrdinaryColor): Purchase
     if (offer.sold) return;
     // Prisms make a minority stone useful; everything else goes on a strong stone of the main color.
     const pool = stones.filter((stone) => (repeatCut(offer.type) || !hasEnhancement(stone, offer.type)) && stone.color !== 'prismatic');
-    const target = offer.type === 'prism' ? best(pool.filter((stone) => stone.color === minor)) : best(pool.filter((stone) => stone.color === major));
-    if (!target && !pool.length) return;
-    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, (target ?? best(pool)).id) });
+    if (!pool.length) return;
+    const same = pool.filter(stone => stone.color === (offer.type === 'prism' ? minor : major));
+    const group = same.length ? same : pool;
+    // In the matched audit only, break ties on color by fewest cuts before strength.
+    const fewest = spread ? Math.min(...group.map(stone => enhancementsOf(stone).length)) : 0;
+    const target = best(spread ? group.filter(stone => enhancementsOf(stone).length === fewest) : group);
+    out.push({ label: `inscribe ${offer.type}`, kind: 'inscription', id: offer.type, price: inscriptionPrice(offer.type), buy: (s) => buyStone(s, index, target.id) });
   });
   shop.stock.forEach((offer, index) => {
     if (offer.sold) return;

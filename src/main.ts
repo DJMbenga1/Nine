@@ -31,7 +31,7 @@ import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Sett
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
 import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
-import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { ACCORD, AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { actionFormationName, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
@@ -2192,7 +2192,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
   const seal = view.millSeal(beat.shout);
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
-  const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
+  const separate = beat.flats.some(flat => flat.relic || flat.label === ACCORD.name) && steps[0].value === beat.raw;
   const flatLabel = (flat: typeof beat.flats[number]) =>
     flat.label + ' ' + (flat.amount >= 0 ? '+' : '') + pts(toBig(flat.exact ?? flat.amount));
   const flats = separate ? flatLabel(beat.flats.at(-1)!) :
@@ -2906,8 +2906,8 @@ async function floatOnStone(board: BoardGeometry, pos: number | null, text: stri
 /** A line's flat bonuses on the table: the two largest by name, any others as one sum. The sheet keeps them all. */
 function flatsText(beat: Extract<Beat, { kind: 'mill' }>): string {
   const gist = flatsGist(beat.flats);
-  const sign = (amount: number) => `${amount < 0 ? '−' : '+'}${Math.abs(amount)}`;
-  const lines = gist.shown.map((flat) => `${flat.label} ${sign(flat.amount)}`);
+  const sign = (amount: number, exact?: string) => (amount >= 0 ? '+' : '') + pts(toBig(exact ?? amount));
+  const lines = gist.shown.map((flat) => `${flat.label} ${sign(flat.amount, flat.exact)}`);
   if (gist.restCount) lines.push(`${gist.restCount} more ${sign(gist.rest)}`);
   return lines.join('\n');
 }
@@ -3981,6 +3981,8 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const details = headline ? names[0].slice(headline.length + 3) : '';
   const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
   const effects = relicForecast(score, game);
+  const accords = score.mills.flatMap(m => m.flats.filter(f => f.label === ACCORD.name));
+  if (accords.length) effects.unshift(`${ACCORD.name} ${accords.map(f => '+' + pts(toBig(f.exact ?? f.amount))).join(' and ')}`);
   const linked = effects.length > 0 || !!score.opposition?.length || score.resonance.some(a => a.thread);
   const factors = new Set(score.mills.flatMap(m => m.multipliers.map(f => f.relic)));
   const namedProduct = factors.size === 1 && (factors.has('twin-crown') || factors.has('the-tripod')) && effects.length > 0;

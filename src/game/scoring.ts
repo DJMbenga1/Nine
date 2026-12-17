@@ -3,7 +3,7 @@ import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
-import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { ACCORD, ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
@@ -548,6 +548,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     });
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
+    if (activated.accord > 0n) {
+      flats.push({ label: ACCORD.name, amount: publish(activated.accord), exact: String(activated.accord) });
+    }
     if (millId === eligible[0] && query.censer && hasRelic(query.relics, 'the-censer')) {
       flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
     }
@@ -646,10 +649,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     settleThresholds(flats, multipliers, stoneExact);
     remember(relics, flats, multipliers);
 
-    const flatSum = flats.reduce((sum, flat) => sum + flat.amount, 0);
+    const flatSum = flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
     const factorExact = multipliers.reduce((product, mult) => product * BigInt(mult.factor), 1n);
     const factor = publish(factorExact);
-    const rawExact = stoneExact + BigInt(flatSum);
+    const rawExact = stoneExact + flatSum;
     let totalExact = rawExact * factorExact;
     // Percentages come after every whole-mill multiplier and before Omen penalties.
     const boost = funeral;
@@ -839,7 +842,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (mills.length && hasRelic(query.relics, 'chromatic-bridge')) {
     const colors = new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor));
     if (colors.size >= 2) {
-      bonuses.push({ label: RELIC_DEFS['chromatic-bridge'].name, amount: 30, relic: 'chromatic-bridge' });
+      bonuses.push({ label: RELIC_DEFS['chromatic-bridge'].name, amount: 30 * colors.size, relic: 'chromatic-bridge' });
       relics.add('chromatic-bridge');
     }
   }
@@ -1701,6 +1704,7 @@ interface Spark {
 }
 
 interface MillActivation {
+  accord: bigint;
   parts: StonePart[];
   money: MoneyGain[];
   growth: Map<string, number>;
@@ -1764,6 +1768,8 @@ function activateMill(
   const pending: Activation[] = ordered.flatMap((entry, index) => (entry.stone ? [{ index, retrigger: false, source: 'direct' as const }] : []));
   const peers = peersOf(query, line);
   const parts: StonePart[] = [];
+  let inscribed = 0;
+  let lowest: bigint | undefined;
   const money: MoneyGain[] = [];
   const growth = new Map<string, number>();
   const innate = new Map<string, number>();
@@ -1834,6 +1840,14 @@ function activateMill(
       sandal: extra.sandal,
     }, hits);
     if (act.origin) direct.part.notes.push(act.origin);
+    // Eternal can replay a neighbor before its own turn. Only count the
+    // actual stone's direct contribution, with its own cuts and engraving.
+    if (!act.retrigger && !current.stone.spectral && enhancementsOf(current.stone).length
+        && !stoneRules(query, current.stone).inscriptions) {
+      const value = toBig(direct.part.exact ?? direct.part.amount);
+      if (lowest == null || value < lowest) lowest = value;
+      inscribed++;
+    }
     parts.push(direct.part);
     money.push(...direct.money);
     sandal += direct.sandal;
@@ -1928,7 +1942,8 @@ function activateMill(
     }
   }
 
-  return { parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable, sandal };
+  const accord = inscribed === 3 && lowest != null ? 3n * lowest : 0n;
+  return { accord, parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable, sandal };
 }
 
 /**
@@ -2078,7 +2093,8 @@ function contribute(
     triggered.push('the-unremarkable');
   }
   if (enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
-    add(12, `${RELIC_DEFS['the-unadorned'].name} +12`, relicCount(query, 'the-unadorned'));
+    const value = 12 + 6 * (masteryLevel(query, context.formation) - 1);
+    add(value, `${RELIC_DEFS['the-unadorned'].name} +${value}`, relicCount(query, 'the-unadorned'));
     triggered.push('the-unadorned');
   }
   if (hasRelic(query.relics, 'sympathetic-cut')) {
@@ -2267,7 +2283,7 @@ function settleThresholds(flats: FlatBonus[], multipliers: Multiplier[], stones:
   const candidates = flats.filter(flat => flat.relic && THRESHOLD_RELICS.includes(flat.relic)
     && multipliers.some(mult => mult.relic === flat.relic)).sort((a, b) => a.amount - b.amount);
   if (!candidates.length) return;
-  let remaining = stones + BigInt(flats.reduce((sum, flat) => sum + flat.amount, 0));
+  let remaining = stones + flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
   let best = remaining;
   let chosen = 0;
   candidates.forEach((flat, i) => {
@@ -2376,7 +2392,7 @@ function flatBonuses(
         break;
       }
       case 'hall-of-mirrors': if (stones.some(s => intrinsicOf(s) === 'mirror')) amount = 20; break;
-      case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = 60; break;
+      case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = query.actionsLeft === 1 ? 120 : 60; break;
       case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
       case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
       case 'scarlet-seal': if (color === 'red') amount = 35 * hand.filter(stone => stone.color === 'blue').length; break;
@@ -2411,7 +2427,7 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: RELIC_DEFS['traveler'].name, amount: 30, relic: 'traveler' });
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
-    flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 15 * query.scoredLines.length, relic: 'architects-seal' });
+    flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 25 * query.scoredLines.length, relic: 'architects-seal' });
   }
   if (hasRelic(query.relics, 'the-hermit')) {
     const vacant = query.board.filter((_, pos) => vacantAt(query, pos)).length;

@@ -13,7 +13,7 @@ if (![0,1,2].includes(shard)) throw Error('Expected shard 0, 1 or 2');
 const tags: Record<string, Partial<Record<string, TagWeights>>> = {
   engraving: ENGRAVING_TAGS, inscription: INSCRIPTION_TAGS, relic: RELIC_TAGS,
 };
-function visit(state: GameState, adapt: boolean, log: string[]) {
+function visit(state: GameState, adapt: boolean, log: string[], spread: boolean) {
   const greater = adapt && [4,5].includes(state.round) ? state.challenge.schedule[1] : null;
   function rank({ kind, id }: ReturnType<typeof purchases>[number]) {
     const w = tags[kind]?.[id] ?? {};
@@ -28,7 +28,7 @@ function visit(state: GameState, adapt: boolean, log: string[]) {
     return priority;
   }
   for (let picks = 0; picks < 6;) {
-    const choices = purchases(state).filter(x => rank(x) >= 0 && x.price <= state.money).sort((a,b) => rank(b)-rank(a));
+    const choices = purchases(state, undefined, spread).filter(x => rank(x) >= 0 && x.price <= state.money).sort((a,b) => rank(b)-rank(a));
     if (adapt && state.money >= 3 && (!choices.length || rank(choices[0]) < 2)
         && restockCost(state.shop, state.relics, state.boardId, state.degree) === 0) {
       const roll = restockShop(state);
@@ -51,27 +51,32 @@ function visit(state: GameState, adapt: boolean, log: string[]) {
   return state;
 }
 // "fresh" spreads 360 different deals evenly over the 36 combinations.
-const fresh = argv[3] === 'fresh';
+// 'paired' replays both inscription buyers on the same 360 deals.
+const paired = argv[3] === 'paired';
+const fresh = paired || argv[3] === 'fresh';
+const firstSeed = paired ? Number(argv[4] ?? 30101) : 20101;
 for (let i = shard; i < (fresh ? 10 : 12); i += 3) {
   for (const board of BOARD_IDS) for (const instrument of INSTRUMENT_IDS) for (const adapt of fresh ? [true] : [false, true]) {
-    const seed = fresh ? 20101 + i * 36 + BOARD_IDS.indexOf(board) * 6 + INSTRUMENT_IDS.indexOf(instrument) : 10101 + i;
-    let state = createRun(seed, { board, instrument });
-    const measures: Array<{ round: number; target: number; score: number; omen?: string; shop: string[]; clear: boolean }> = [];
-    while (state.phase === 'playing') {
-      const {round, target, challenge} = state;
-      state = playGreedy(state);
-      if (state.phase === 'playing' && holdsMeasure(state)) state = endRound(state);
-      if (state.phase === 'playing') throw Error('Unfinished Measure');
-      const shop: string[] = [];
-      measures.push({round, target, score: state.score, omen: challenge.measure?.omens[0], shop,
-        clear: state.phase === 'shop' || state.phase === 'victory'});
-      if (state.phase !== 'shop') break;
-      const paid = visit(state, adapt, shop);
-      const next = leaveShop(paid);
-      if (round === 4 && !paid.challenge.schedule[1]) throw Error('Missing preview');
-      if (round === 5 && next.challenge.measure?.omens[0] !== paid.challenge.schedule[1]) throw Error('Preview drift');
-      state = next;
+    const seed = fresh ? firstSeed + i * 36 + BOARD_IDS.indexOf(board) * 6 + INSTRUMENT_IDS.indexOf(instrument) : 10101 + i;
+    for (const spread of paired ? [false, true] : [false]) {
+      let state = createRun(seed, { board, instrument });
+      const measures: Array<{ round: number; target: number; score: number; omen?: string; shop: string[]; clear: boolean }> = [];
+      while (state.phase === 'playing') {
+        const {round, target, challenge} = state;
+        state = playGreedy(state);
+        if (state.phase === 'playing' && holdsMeasure(state)) state = endRound(state);
+        if (state.phase === 'playing') throw Error('Unfinished Measure');
+        const shop: string[] = [];
+        measures.push({round, target, score: state.score, omen: challenge.measure?.omens[0], shop,
+          clear: state.phase === 'shop' || state.phase === 'victory'});
+        if (state.phase !== 'shop') break;
+        const paid = visit(state, adapt, shop, spread);
+        const next = leaveShop(paid);
+        if (round === 4 && !paid.challenge.schedule[1]) throw Error('Missing preview');
+        if (round === 5 && next.challenge.measure?.omens[0] !== paid.challenge.schedule[1]) throw Error('Preview drift');
+        state = next;
+      }
+      console.log(JSON.stringify({seed, board, instrument, adapt, ...(paired ? { spread } : {}), measures}));
     }
-    console.log(JSON.stringify({seed, board, instrument, adapt, measures}));
   }
 }
