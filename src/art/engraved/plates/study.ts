@@ -303,8 +303,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   buf += cuts.cartouche();
   // NINEFOLD, each letter its own, so the sign can light letter by letter.
   const letters = [...'NINEFOLD'].map((ch2, i) => `<tspan class="eg-letter" style="--i:${i}">${ch2}</tspan>`).join('');
-  buf += `<text class="eg-sign" x="240" y="64" font-family="${FELL_SC}" font-size="22" text-anchor="middle" letter-spacing="1.2" fill="${PRINT}" stroke="${MARK}" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${letters}</text>`;
-  buf += txt(240, 77, 'being a solitaire of mills, in nine Measures', { italic: true, size: 5.6, anchor: 'middle', knock: 2 });
+  buf += `<text class="eg-sign" x="240.8" y="73.5" font-family="${FELL_SC}" font-size="23.5" text-anchor="middle" letter-spacing="1.2" fill="${PRINT}" stroke="${MARK}" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${letters}</text>`;
   buf += lines(`M${C.x + 32} 82.4H${240 - 5}M${240 + 5} 82.4H${C.x + C.w - 32}`, 0.4, PRINT) + `<path d="M240 80.4l2 2l-2 2l-2 -2z" fill="${PRINT}"/>`;
   // The menu, set as a table of contents; a printer's fist points at the line about to be chosen.
   const entry = (y: number, label: string, page: string, size: number, x0: number, fill = PRINT) => {
