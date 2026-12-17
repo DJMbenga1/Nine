@@ -98,7 +98,7 @@ async function checkWorkshop(browser) {
   await cards.last().locator('.ware-pick').click();
   await page.keyboard.press('1');
   assert.deepEqual(await page.evaluate(() => window.touches), engraved ? [
-    ...ids.map(id => [id, 'hover']), [ids.at(-1), 'select'], [ids[0], 'select'], [ids[0], 'hover'],
+    ...ids.map(id => [id, 'hover']), [ids.at(-1), 'select'], [ids[0], 'select'],
   ] : []);
 
   await page.waitForTimeout(240);

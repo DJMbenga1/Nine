@@ -1833,8 +1833,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           // softening the engraving during the first beats of the inspection.
           handleWare(card, voice);
         }
-        // Hover already played the lighter brush sound.
-        if (source !== 'hover') hooks.inspectWare(voice, card.dataset.motionId as MotionId, 'select');
+        if (source !== 'hover') {
+          // Keyboard selection also moves focus. Count it as a single touch.
+          if (source === 'keyboard') nextBrush = performance.now() + 210;
+          hooks.inspectWare(voice, card.dataset.motionId as MotionId, 'select');
+        }
       }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });

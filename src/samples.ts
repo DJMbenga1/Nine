@@ -56,10 +56,20 @@ const workshop = {
 };
 export type WorkshopSample = keyof typeof workshop;
 
-// Inspection plays the entire original contact, including the quiet tail.
+// Trim to one gesture for handling. In particular the pot, creak and click
+// have a second, louder impact that can land on top of the next item.
+// Start and length in seconds within the slot, then the relative level.
+const inspection: Record<WorkshopSample, [number, number, number]> = {
+  coins: [.075, .235, 1], leaf: [.245, .15, 1], click: [.05, .145, 1],
+  block: [0, .18, .8], cloth: [0, .22, .71], latch: [0, .16, 1],
+  leather: [0, .23, 1], pot: [0, .15, .85], creak: [0, .18, .52],
+  step: [0, .21, .83], cover: [0, .16, .85],
+};
+
 export function workshopTake(sample: WorkshopSample) {
   const buffer = banks.get('workshop');
-  return buffer && { buffer, offset: workshop[sample][1], length: .99 };
+  const [start, length, gain] = inspection[sample];
+  return buffer && { buffer, offset: workshop[sample][1] + start, length, gain };
 }
 
 const takes = { ...contacts, ...workshop };

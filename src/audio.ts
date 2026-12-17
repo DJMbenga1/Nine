@@ -1,5 +1,5 @@
 import { renderStrike, type Material } from './resonators';
-import { contact } from './workshopAudio';
+import { contact, createInspection } from './workshopAudio';
 import { contactTake, hasInstruments, prepareSamples, sampledNote, workshopTake, type Instrument, type Sample, type WorkshopSample } from './samples';
 import type { MotionId } from './art/engraved/motions';
 import type { WareVoice } from './art/engraved/handling';
@@ -13,7 +13,7 @@ import type { Tier } from './strain';
 let context: AudioContext | null = null;
 type Mix = 'game' | 'item';
 const buses = new Map<GainNode, number>();
-let itemBus: GainNode | null = null;
+let itemBus: BiquadFilterNode | null = null;
 /** The effects volume chosen in Settings, 0 to 1. */
 let effectsLevel = 1;
 let tone: BiquadFilterNode | null = null;
@@ -77,14 +77,19 @@ function audio(): AudioContext | null {
       bus.connect(comp);
       return bus;
     };
-    // Item touches keep their original level and treble. Both channels follow
-    // the same effects control and feed the same compressor.
+    // The Workshop filters each contact separately. Both channels share
+    // the effects control and compressor.
     tone = ctx.createBiquadFilter();
     tone.type = 'highshelf';
     tone.frequency.value = 2200;
     tone.gain.value = -5;
     tone.connect(channel(.62));
-    itemBus = channel(.9);
+    // Keep the slowed cloth and leather recordings free of low rumble.
+    itemBus = ctx.createBiquadFilter();
+    itemBus.type = 'highpass';
+    itemBus.frequency.value = 65;
+    itemBus.Q.value = -3;
+    itemBus.connect(channel(.9));
     comp.connect(ctx.destination);
   }
   if (context.state === 'suspended') void context.resume();
@@ -227,19 +232,19 @@ function tine(ctx: AudioContext, frequency: number, delay: number, opts: TineOpt
 const bursts = new Map<string, AudioBuffer>();
 let burstCtx: AudioContext | null = null;
 
-function burst(ctx: AudioContext, count: number, mix: Mix): AudioBuffer {
+function burst(ctx: AudioContext, count: number): AudioBuffer {
   if (burstCtx !== ctx) {
     bursts.clear();
     burstCtx = ctx;
   }
-  const key = `${mix}|${count}|${Math.floor(Math.random() * 3)}`;
+  const key = `${count}|${Math.floor(Math.random() * 3)}`;
   let buffer = bursts.get(key);
   if (!buffer) {
     if (bursts.size > 96) bursts.clear();
     buffer = ctx.createBuffer(1, count, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < count; i++) {
-      const attack = mix === 'item' ? 1 : Math.min(1, i / (count * .085));
+      const attack = Math.min(1, i / (count * .085));
       data[i] = (Math.random() * 2 - 1) * (1 - i / count) ** 2 * attack;
     }
     bursts.set(key, buffer);
@@ -251,7 +256,7 @@ function noise(ctx: AudioContext, delay: number, duration: number, gain: number,
   if (!room(ALL_VOICES)) return;
   const t = ctx.currentTime + delay;
   const count = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = burst(ctx, count, mix);
+  const buffer = burst(ctx, count);
   const source = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
   const amp = ctx.createGain();
@@ -393,7 +398,7 @@ function stringBus(ctx: AudioContext, mix: Mix = 'game'): AudioNode {
   presence.type = 'peaking';
   presence.frequency.value = 2400;
   presence.Q.value = 0.9;
-  presence.gain.value = item ? 2.5 : -1.5;
+  presence.gain.value = item ? -3 : -1.5;
   const air = ctx.createBiquadFilter();
   air.type = 'highshelf';
   air.frequency.value = 6500;
@@ -409,7 +414,7 @@ function stringBus(ctx: AudioContext, mix: Mix = 'game'): AudioNode {
   roomImpulse ??= impulse(ctx, 2.6);
   room.buffer = roomImpulse;
   const wet = ctx.createGain();
-  wet.gain.value = item ? .3 : .24;
+  wet.gain.value = item ? .17 : .24;
   air.connect(room);
   room.connect(wet);
   wet.connect(out(ctx, mix));
@@ -791,19 +796,30 @@ export interface Sounds {
 
 const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
 
-// The full recording sits under the item's own ringing or knocking sound.
-// It keeps a fixed level even while several short contacts overlap.
-function itemContact(ctx: AudioContext, sample: WorkshopSample, delay: number, gain: number, rate: number) {
+// Fade both edges of the excerpt, accounting for the change in playback speed.
+function itemContact(ctx: AudioContext, sample: WorkshopSample, delay: number, gain: number, rate: number, cutoff: number) {
+  if (!room(ALL_VOICES)) return;
   const take = workshopTake(sample);
   if (!take) return;
   const source = ctx.createBufferSource();
   source.buffer = take.buffer;
   source.playbackRate.value = rate;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = cutoff;
+  filter.Q.value = -3;
   const volume = ctx.createGain();
-  volume.gain.value = gain;
-  source.connect(volume);
+  const t = ctx.currentTime + delay;
+  const duration = take.length / rate;
+  volume.gain.setValueAtTime(0, t);
+  volume.gain.linearRampToValueAtTime(gain * take.gain, t + .008);
+  volume.gain.setValueAtTime(gain * take.gain, t + duration * .64);
+  volume.gain.linearRampToValueAtTime(0, t + duration);
+  source.connect(filter);
+  filter.connect(volume);
   volume.connect(out(ctx, 'item'));
-  source.start(ctx.currentTime + delay, take.offset, take.length);
+  hold(source);
+  source.start(t, take.offset, take.length);
 }
 
 function itemKnock(ctx: AudioContext, delay: number, frequency: number, gain: number): void {
@@ -824,21 +840,15 @@ function itemKnock(ctx: AudioContext, delay: number, frequency: number, gain: nu
   osc.stop(t + 0.14);
 }
 
-function touchWare(ctx: AudioContext, voice: WareVoice, action: 'hover' | 'select' | 'arrival', id?: MotionId) {
-  const mix = action === 'arrival' ? 'game' : 'item';
-  let gain = action === 'arrival' ? .3 : action === 'hover' ? .21 : .76;
-  if (id) {
-    const { sample, speed, returnAt } = contact(id, voice);
-    const play = mix === 'item' ? itemContact : foley;
-    play(ctx, sample, 0, .082 * gain, speed * vary(.018));
-    if (returnAt && action === 'select') itemContact(ctx, 'click', returnAt, .018 * gain, speed * .85);
-    gain *= .78;
-  }
-  // The same strike excites every partial, with a little variation in damping.
-  const tuning = vary(.003);
+// Inspections and restocks excite the same material with different damping.
+function soundMaterial(ctx: AudioContext, voice: WareVoice, gain: number, touch?: { tuning: number; decay: number }) {
+  const mix = touch ? 'item' : 'game';
+  const tuning = touch?.tuning ?? vary(.003);
   gain *= vary(.09);
+  // A light strike needs a little more body once the metal attack is softened.
+  if (touch && (voice === 'brass' || voice === 'silver')) gain *= 1.45;
   const ring = (hz: number, offset: number, strength: number, decay: number) =>
-    harmonic(ctx, hz * tuning, offset, strength * gain, decay * vary(.06), mix);
+    harmonic(ctx, hz * tuning, offset, strength * gain, decay * vary(.06) * (touch?.decay ?? 1), mix);
   switch (voice) {
     case 'silver':
       ring(1760, 0, .026, .47);
@@ -846,7 +856,8 @@ function touchWare(ctx: AudioContext, voice: WareVoice, action: 'hover' | 'selec
       ring(1751, .079, .011, .31);
       break;
     case 'lamp':
-      noise(ctx, 0, .34, .023 * gain, 'highpass', 2800, 5400, 1, mix);
+      if (touch) noise(ctx, 0, .18, .014 * gain, 'bandpass', 1600 * tuning, 800 * tuning, 1, mix);
+      else noise(ctx, 0, .34, .023 * gain, 'highpass', 2800, 5400);
       ring(1175, .02, .022, .74);
       ring(2342, .126, .011, .52);
       break;
@@ -863,18 +874,21 @@ function touchWare(ctx: AudioContext, voice: WareVoice, action: 'hover' | 'selec
       ring(3139, .014, .012, .71);
       break;
     case 'paper':
-      noise(ctx, 0, .14, .027 * gain, 'bandpass', 920, 3200, 1, mix);
+      if (touch) noise(ctx, 0, .16, .19 * gain, 'bandpass', 920 * tuning, 2200 * tuning, 1.4, mix);
+      else noise(ctx, 0, .14, .027 * gain, 'bandpass', 920, 3200);
       break;
     default:
-      const knock = mix === 'item' ? itemKnock : thunk;
-      knock(ctx, 0, voice === 'wood' ? 245 : voice === 'bone' ? 530 : 172, .05 * gain);
-      noise(ctx, 0, .064, .026 * gain, 'bandpass', 1950, 780, 1, mix);
+      const hz = voice === 'wood' ? 245 : voice === 'bone' ? 530 : 172;
+      if (touch) itemKnock(ctx, 0, hz * tuning, .05 * gain);
+      else thunk(ctx, 0, hz, .05 * gain);
+      noise(ctx, 0, .064, .026 * gain, 'bandpass', touch ? 1150 * tuning : 1950, 780, 1, mix);
   }
 }
 
 export function createSounds(muted: () => boolean): Sounds {
   /** Whether a sound has already failed: said once in the console, not on every press. */
   let faulted = false;
+  const inspect = createInspection();
   // Vary the little D-major figure between displays of the wares.
   const figures = [[0, 4, 2, 7, 4, 9], [4, 2, 0, 4, 7, 2], [-3, 0, 4, 2, 7, 4]];
   let figure = -1;
@@ -1265,7 +1279,15 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     inspectWare(voice, id, action = 'select') {
       // A brush just sounds the material. Selection also lets the item rock back.
-      play(ctx => touchWare(ctx, voice, action, id));
+      play(ctx => {
+        const touch = inspect(voice, id, action, ctx.currentTime);
+        const { hit, gain, rate, cutoff } = touch;
+        if (hit) {
+          itemContact(ctx, hit.sample, 0, .082 * gain, rate, cutoff);
+          if (touch.select && hit.returnAt) itemContact(ctx, 'click', hit.returnAt, .014 * gain, rate * .85, cutoff * .8);
+        }
+        soundMaterial(ctx, voice, hit ? gain * .78 : gain, touch);
+      });
     },
     passage(entering) {
       // A low D opens the room. The fifth falls back to D as the table returns.
@@ -1276,7 +1298,13 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     wareArrival(rank, index, voice, id) {
       play((ctx) => {
-        if (voice) touchWare(ctx, voice, 'arrival', id);
+        if (voice) {
+          if (id) {
+            const { sample, speed } = contact(id, voice);
+            foley(ctx, sample, 0, .082 * .3, speed * vary(.018));
+          }
+          soundMaterial(ctx, voice, id ? .3 * .78 : .3);
+        }
         if (index === 0 || figure < 0) figure = (figure + 1) % figures.length;
         const line = figures[figure];
         const step = line[index % line.length];

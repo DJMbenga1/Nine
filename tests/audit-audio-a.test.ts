@@ -230,7 +230,7 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     }
   });
 
-  it('plays the original leather contact and falling knock, with a return tap on selection', async () => {
+  it('fades the leather contact, varies the falling knock and reserves the return tap for selection', async () => {
     const { createSounds, audioContext, context, setEffectsMuted, setEffectsVolume } = await fresh();
     const { prepareSamples } = await import('../src/samples');
     vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
@@ -239,26 +239,36 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(.5);
     sound.inspectWare('wood', 'relic:satchel', 'hover');
     const ctx = context();
-    const volume = (source: FakeBufferSource) => source.connections[0] as FakeGain;
+    const lowpass = (source: FakeBufferSource) => source.connections[0] as FakeNode;
+    const envelope = (source: FakeBufferSource) => lowpass(source).connections[0] as FakeGain;
     const [brush] = ctx.sources;
-    expect(brush).toMatchObject({ offset: 6, length: .99, started: 0 });
-    expect(volume(brush).gain.value).toBeCloseTo(.082 * .21, 9);
-    expect(ctx.oscillators[0].frequency.events).toEqual([
-      { kind: 'set', value: 245, at: 0 }, { kind: 'exp', value: 147, at: .1 },
-    ]);
+    expect(brush).toMatchObject({ offset: 6, length: .23, started: 0 });
+    expect(lowpass(brush)).toMatchObject({ type: 'lowpass' });
+    const levels = envelope(brush).gain.events;
+    expect(levels[0]).toMatchObject({ value: 0, at: 0 });
+    expect(levels[1].value).toBeCloseTo(.082 * .19, 9);
+    expect(levels.at(-1)).toMatchObject({ kind: 'linear', value: 0, at: .23 / brush.playbackRate.value });
+    const [start, end] = ctx.oscillators[0].frequency.events;
+    expect(start.value).toBeGreaterThan(170);
+    expect(start.value).toBeLessThan(245);
+    expect(end).toEqual({ kind: 'exp', value: start.value * .6, at: .1 });
     expect(ctx.oscillators[0].stopped).toBe(.14);
     expect(ctx.sources.filter(source => source.buffer === brush.buffer)).toHaveLength(1);
     ctx.finish();
     ctx.sources = [];
+    ctx.currentTime = 1;
     sound.inspectWare('wood', 'relic:satchel', 'select');
     const [touch, tap] = ctx.sources;
     expect(touch.buffer).toBe(brush.buffer);
     expect(touch.offset).toBe(brush.offset);
-    expect(volume(touch).gain.value).toBeCloseTo(.082 * .76, 9);
-    expect(tap).toMatchObject({ offset: 2, length: .99, started: .162 });
-    expect(volume(tap).gain.value).toBeCloseTo(.018 * .76, 9);
+    expect(touch.playbackRate.value).not.toBe(brush.playbackRate.value);
+    expect(envelope(touch).gain.events[1].value).toBeCloseTo(.082 * .45, 9);
+    expect(tap).toMatchObject({ offset: 2.05, length: .145, started: 1.162 });
+    expect(envelope(tap).gain.events[1].value).toBeCloseTo(.014 * .45, 9);
 
-    const itemBus = volume(brush).connections[0] as FakeGain;
+    const highpass = envelope(brush).connections[0] as FakeNode;
+    expect(highpass).toMatchObject({ type: 'highpass' });
+    const itemBus = highpass.connections[0] as FakeGain;
     expect(itemBus.connections).toContain(ctx.compressor);
     expect(itemBus.gain.value).toBe(.9);
     setEffectsMuted(true);
@@ -267,13 +277,16 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     setEffectsMuted(false);
     expect(itemBus.gain.events.at(-1)).toMatchObject({ kind: 'set', value: .45 });
 
-    // Even with the harp loaded, silver rings at its own original pitches.
+    // A crystal relic still rings above an ordinary gemstone with the harp loaded.
     ctx.finish();
     ctx.oscillators = [];
-    sound.inspectWare('silver', 'relic:the-silver-purse', 'hover');
-    expect(ctx.oscillators.map(o => [o.frequency.value, o.started])).toEqual([
-      [1760, 0], [3572, .008], [1751, .079],
-    ]);
+    sound.inspectWare('crystal', 'relic:the-ninth-bell', 'hover');
+    expect(ctx.oscillators[0].frequency.value).toBeGreaterThan(900);
+    ctx.finish();
+    ctx.oscillators = [];
+    sound.inspectWare('crystal', 'stock:ruby', 'hover');
+    expect(ctx.oscillators).toHaveLength(2);
+    expect(ctx.oscillators.every(o => o.frequency.value < 800)).toBe(true);
   });
 
   it('opens the Workshop with one note, plays one per new ware and closes on two', async () => {
