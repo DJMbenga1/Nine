@@ -1,0 +1,82 @@
+name: Ninefold desktop builds
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --test desktop/check.test.cjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    needs: game
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: win32
+            arch: x64
+          - runner: macos-15
+            platform: darwin
+            arch: arm64
+          - runner: macos-15-intel
+            platform: darwin
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist
+      - run: npm ci --prefix desktop
+      - run: node desktop/package.mjs ${{ matrix.platform }} ${{ matrix.arch }}
+      - name: Launch Windows build and verify game and saves
+        if: runner.os == 'Windows'
+        run: |
+          $game = Start-Process -FilePath 'desktop/out/Ninefold-win32-x64/Ninefold.exe' -ArgumentList '--ninefold-smoke' -Wait -PassThru
+          if ($game.ExitCode -ne 0) { throw "Ninefold failed with exit code $($game.ExitCode)" }
+          Compress-Archive -Path desktop/out/Ninefold-win32-x64 -DestinationPath Ninefold-Windows-x64.zip
+      - name: Launch Mac build and preserve bundle permissions
+        if: runner.os == 'macOS'
+        run: |
+          app=desktop/out/Ninefold-darwin-${{ matrix.arch }}/Ninefold.app
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+          ditto -c -k --keepParent "$app" Ninefold-macOS-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}
+          path: Ninefold-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

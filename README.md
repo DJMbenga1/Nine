@@ -31,6 +31,27 @@ npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
 
+## Windows and macOS playtesting
+
+The browser and desktop apps use the same Vite output. Keep using `npm run dev` for fast iteration. Electron is installed separately, so browser development and Pages deployments need no desktop dependencies.
+
+Use Node 24. From the repository root, run these commands on Windows or macOS.
+
+```sh
+npm ci
+npm ci --prefix desktop
+npm run desktop        # build the game and open it in Electron
+npm run desktop:build  # package for this machine in desktop/out/
+```
+
+The first desktop build downloads Electron. The packaged game runs offline. On Windows keep the entire folder together and open `Ninefold.exe`. On Mac open `Ninefold.app`. The Game menu includes fullscreen and quit. These are test builds. Windows builds are unsigned and Mac builds are signed ad hoc on macOS without notarization. Operating systems may warn or block downloaded copies.
+
+In **Actions → Ninefold desktop builds**, choose a successful run and download the Windows x64, macOS arm64 (Apple Silicon) or macOS x64 (Intel) artifact. Extract the outer Actions archive and then the enclosed ZIP. Pull requests to main, pushes to main, version tags starting with v and manual runs build all three from a single tested web artifact. The job launches each package in an isolated profile, checks media access, starts the First Lesson and verifies Continue Attempt in the other edition. Desktop builds are retained for 14 days. This workflow does not publish to Steam or change the Pages deployment.
+
+Browser saves stay in the browser. Both desktop editions share local files under `%APPDATA%\Ninefold\saves` on Windows or `~/Library/Application Support/Ninefold/saves` on Mac. Each write replaces a file after the new contents are flushed. The default desktop Attempt and Shopkeeper record keep stable slots across balance changes. Experimental presets retain separate slots. There is no automatic browser import or sync between machines.
+
+For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After a web build, run `npm --prefix desktop start -- --ninefold-smoke` for the startup check. Before distributing a build, also test prelude playback, music, fullscreen, a Workshop save and a complete quit and relaunch on each target.
+
 ## Copies in the Workshop
 
 In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item can return on later shelves. The same shelf still offers distinct choices. Pay the usual price each time. Bonuses add, whole multipliers multiply and active relics get more uses. Two Twin Crowns give ×16. Three Ambers on one stone give +6 base per action. A second Echo on one point adds one more scoring per action. Extra scorings cannot set off a chain. The Codex marks exceptions such as Tourmaline, Wormhole and The Empty Seat. The Closed Eye spends a triggered stack together.

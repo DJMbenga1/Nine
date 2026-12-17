@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { WORKSHOP_THEMES, type WorkshopTheme } from './themes';
 
 /**
@@ -36,7 +37,7 @@ export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: fal
  */
 function oldTempo(): Tempo {
   try {
-    const flag = localStorage.getItem('ninefold-fast');
+    const flag = storage().getItem('ninefold-fast');
     if (flag == null) return DEFAULT_SETTINGS.tempo;
     return flag === '1' ? 'brisk' : 'measured';
   } catch { return DEFAULT_SETTINGS.tempo; }
@@ -46,7 +47,7 @@ const unit = (value: unknown, fallback: number) => (typeof value === 'number' &&
 
 export function loadSettings(): Settings {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    const raw = JSON.parse(storage().getItem(KEY) ?? '{}') as Partial<Settings>;
     return {
       music: unit(raw.music, DEFAULT_SETTINGS.music),
       effects: unit(raw.effects, DEFAULT_SETTINGS.effects),
@@ -61,7 +62,7 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    storage().setItem(KEY, JSON.stringify(settings));
   } catch {
     // Private windows may refuse storage; the choice still holds for this visit.
   }

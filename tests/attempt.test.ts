@@ -22,6 +22,25 @@ describe('saved Attempt', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('keeps desktop progress separate without changing browser saves', () => {
+    const run = attempt();
+    saveAttempt(run);
+    const browserKey = [...storage.keys()][0];
+    const desktop = new Map<string, string>();
+    vi.stubGlobal('window', { ninefoldStorage: {
+      getItem: (key: string) => desktop.get(key) ?? null,
+      setItem: (key: string, value: string) => desktop.set(key, value),
+      removeItem: (key: string) => desktop.delete(key),
+    } });
+    expect(loadAttempt()).toBeNull();
+    expect(saveAttempt(run)).toBe(true);
+    expect(desktop.get('ninefold-attempt-standard')).toBe(storage.get(browserKey));
+    expect(loadAttempt()).toEqual(run);
+    saveAttempt(null);
+    expect(desktop.size).toBe(0);
+    expect(storage.has(browserKey)).toBe(true);
+  });
+
   it('resumes a lesson from the actual board without resetting the hand', () => {
     const game = placeStone(firstLesson(), 0, 0).state;
     expect(saveAttempt({ ...attempt(), game })).toBe(true);
