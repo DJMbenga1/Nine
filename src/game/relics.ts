@@ -1182,14 +1182,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'philosophers-cabinet': {
     id: 'philosophers-cabinet',
-    name: 'Philosopher’s Cabinet',
-    fullName: 'The Philosopher’s Cabinet',
+    name: "Della Porta's Treasury",
     rarity: 'legendary',
     effect: 'On purchase, copy every relic you already own, including repeats. Copies never repeat an acquisition. Unique rules still apply only once.',
   },
   'second-creation': {
     id: 'second-creation',
-    name: 'The Second Creation',
+    name: "Huygens's Iceland Spar",
     rarity: 'legendary',
     effect: 'On purchase, add one exact copy of every stone you own to the bag, including its base value, nature, color and inscriptions.',
   },

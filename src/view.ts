@@ -6175,8 +6175,8 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   const held = copies(model.relics, id);
   const n = held + Number(buying);
   let effect = RELIC_DEFS[id].effect;
-  if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} copies.`;
-  if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} stones.`;
+  if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} ${model.relics.length === 1 ? 'copy' : 'copies'}.`;
+  if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} ${model.stones.length === 1 ? 'stone' : 'stones'}.`;
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';

@@ -119,6 +119,30 @@ describe('the language of the table', () => {
     for (const def of Object.values(SERVICE_DEFS)) claim(def.name, 'a service');
   });
 
+  it('names the practitioner in both the title and the lore of new legendaries', () => {
+    // The original seventeen predate the convention in docs/lore.md, section 5.
+    const originals = new Set([
+      'perpetuity', 'the-last-word', 'the-returning-note', 'trinity', 'the-phoenix', 'last-rites',
+      'cabinet', 'timekeeper', 'colorblind', 'devils-contract', 'the-invisible-thread', 'the-living-board',
+      'the-empty-seat', 'the-alchemical-marriage', 'the-inverted-world', 'the-crooked-rule', 'the-great-transmutation',
+    ]);
+    const practitioners: Record<string, string> = {
+      'the-red-king': 'Maier',
+      'the-blue-hour': 'Agrippa',
+      'the-merchant-king': 'Newton',
+      'philosophers-cabinet': 'Della Porta',
+      'second-creation': 'Huygens',
+    };
+    for (const { id, name, fullName, rarity } of Object.values(RELIC_DEFS)) {
+      if (rarity !== 'legendary' || originals.has(id)) continue;
+      const practitioner = practitioners[id]?.toLowerCase();
+      expect(practitioner, `Document the practitioner behind ${name} in docs/lore.md`).toBeTruthy();
+      expect(name.toLowerCase(), id).toContain(practitioner);
+      expect((fullName ?? name).toLowerCase(), id).toContain(practitioner);
+      expect(RELIC_FLAVOR[id].toLowerCase(), id).toContain(practitioner);
+    }
+  });
+
   it('names each relic and Omen as a thing of the world, never as a rule', () => {
     const terms = [
       ...Object.values(STONE_DEFS).map((def) => def.name).filter((name) => name !== 'Uninscribed'),

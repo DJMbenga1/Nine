@@ -111,41 +111,6 @@ export const DRAWINGS = {
     k.glint('M20 37L24 32M9 20L13 16M29 17V21'), k.pin(32, 7),
   ].join(''),
   // A suspended brass censer with a bed of coals.
-  'philosophers-cabinet': k => [
-    k.part('M8 16L32 4L56 16V54H51V60H44V54H20V60H13V54H8Z', brass),
-    k.inlay('M14 15L32 7L50 15Z', oxblood),
-    k.line('M7 17H57M7 53H57M32 18V52M10 35H54', 2, gilt),
-    ...[12, 34].flatMap(x => [20, 37].map(y => k.moves(
-      k.inlay(`M${x} ${y}h18v13h-18Z`, umber) + k.line(`M${x+2} ${y+2}h14v9h-14Z`, .7, brass)
-      + k.part(circle(x+9, y+6, 2), gilt) + k.glint(`M${x+8} ${y+5}h2`), x+9, y+6))),
-    k.odd(k.inlay(circle(32, 12, 3), verdigris)), k.pin(32, 10),
-  ].join(''),
-  'second-creation': k => [
-    k.part('M2 32Q32 -13 62 32Q32 77 2 32Z', brass),
-    k.inlay('M6 32Q32 -4 58 32Q32 68 6 32Z', lapis),
-    k.line('M32 5V59M30 9V55M34 9V55', 1, gilt),
-    ...[19,45].map(x => k.moves(k.part(circle(x,32,10), bone) + k.inlay(circle(x,32,7), verdigris)
-      + k.line(`M${x} 25l5 7-5 7-5-7Z`, 1, gilt) + k.glint(`M${x-6} 27l3-2`), x, 32)),
-    k.odd(k.part(circle(32, 32, 3), gilt)), k.pin(32, 8),
-  ].join(''),
-  multiplication: k => [
-    k.line('M12 42L32 14L52 42ZM32 14V52', 3, brass),
-    ...[[32,17],[16,43],[48,43]].map(([x,y]) => k.moves(
-      k.part(`M${x} ${y-15}l12 15-12 15-12-15Z`, gilt)
-      + k.inlay(`M${x} ${y-11}l8 11-8 11-8-11Z`, oxblood)
-      + k.line(`M${x-8} ${y}h16m-8-11v22`, .75, brass)
-      + k.glint(`M${x-7} ${y-3}l5-7`), x, y)),
-    k.odd(k.inlay(circle(32, 43, 4), bone)), k.pin(32, 8),
-  ].join(''),
-  'master-engraver': k => [
-    k.part('M5 58L11 39L36 14L50 28L25 53Z', bone),
-    k.shade('M5 58L20 48L44 22L50 28L25 53Z', 48, 1.5, .6),
-    k.line('M11 39L25 53M5 58L18 46M16 34L30 48', 1.2),
-    k.moves(k.part('M27 19L41 5Q49 -1 60 13L59 21L45 36Z', oxblood)
-      + k.inlay('M27 19L31 15L49 32L45 36Z', brass)
-      + k.glint('M35 14L44 6L50 7'), 43, 19),
-    k.odd(k.inlay(circle(44,18,5), gilt)), k.line('M28 58H59M36 51H59M44 44H59', 2, gilt), k.pin(44,18),
-  ].join(''),
   'the-censer': k => [
     k.part(circle(32, 8, 6), brass), k.inlay(circle(32, 8, 3), umber),
     k.odd(k.moves(
