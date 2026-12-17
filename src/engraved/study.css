@@ -71,9 +71,9 @@
   :root.edition-engraved .screen.study .study-wordmark {
     position: absolute;
     left: calc(18 * var(--u));
-    top: calc(4 * var(--u));
+    top: calc(26 * var(--u));
     width: calc(128 * var(--u));
-    height: calc(39 * var(--u));
+    height: calc(30 * var(--u));
     margin: 0;
   }
   :root.edition-engraved .screen.study .study-wordmark .wordmark { display: none; }
