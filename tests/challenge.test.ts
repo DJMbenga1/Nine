@@ -947,7 +947,7 @@ describe('Final Omens', () => {
     const heavy: [number, Stone][] = [[0, red('a', 50, { type: 'sapphire' })], [1, red('b', 80)], [2, red('c', 10, { intrinsic: 'ruby' })]];
     const folly = score(heavy, {}, ['alchemists-folly']);
     expect(folly.mills[0].total).toBe(30);
-    expect(folly.rubyGains).toEqual([{ stoneId: 'c', amount: 5, label: 'Pearl' }]);
+    expect(folly.rubyGains).toEqual([{ stoneId: 'c', amount: 10, label: 'Pearl' }]);
   });
 });
 

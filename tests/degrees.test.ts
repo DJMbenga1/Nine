@@ -63,7 +63,7 @@ describe('the Degrees', () => {
       const shop = setTarget(createRun(15, { degree: 4, board }), 0);
       const free = restockShop(shop).state;
       expect(free.money).toBe(shop.money);
-      expect(restockShop(free).state.money).toBe(shop.money - (board === 'classic' ? 2 : 1));
+      expect(restockShop(free).state.money).toBe(shop.money - (board === 'classic' ? 3 : 2));
     }
   });
 
@@ -79,14 +79,14 @@ describe('the Degrees', () => {
   });
 
   it('rounds each Seal from its base, with no effect Beyond', () => {
-    for (const [r, values] of [[3,[700,583,467,350]], [6,[3400,2975,2550,2125,1700]], [9,[10000,9000,8000,7000,6000,5000]]] as const) {
+    for (const [r, values] of [[3,[700,583,467,350]], [6,[3400,2975,2550,2125,1700]], [9,[12500,11250,10000,8750,7500,6250]]] as const) {
       expect(at(r, r - 1).target).toBe(values.at(-1));
       expect(at(r, r).target).toBe(values[0]);
       expect(values.map((_, i) => Number(openingTarget(r, 9, i)))).toEqual(values);
     }
     const hollow = forceChallenge(at(9, 9), { omens: ['hollow'] });
     expect(hollow.challenge.measure.omens).toContain('hollow');
-    expect(hollow.target).toBe(10000);
+    expect(hollow.target).toBe(12500);
     expect(sealSize(12, 9)).toBe(0);
     const won = setTarget(at(9, 9), 0);
     expect(won.phase).toBe('victory');
@@ -99,22 +99,22 @@ describe('the Degrees', () => {
     const pos = ready.board.findIndex((stone, i) => !stone && boardOf('classic').millsAt[i].filter(id =>
       boardOf('classic').mills[id].every(p => p === i || ready.board[p])).length >= 2);
     const game = placeStone(ready, 0, pos).state;
-    expect(game.targetExact).toBe('8000');
+    expect(game.targetExact).toBe('10000');
     expect(saveAttempt({ game, playlog: createPlaylog(), chain: 0, chainHeld: false, bestChain: 0, actionCount: 1, purchases: 0 })).toBe(true);
     const resumed = loadAttempt()!.game;
     expect(resumed.degree).toBe(9);
-    expect(resumed.target).toBe(8000);
-    expect(restartRound(resumed).target).toBe(10000);
+    expect(resumed.target).toBe(10000);
+    expect(restartRound(resumed).target).toBe(12500);
   });
 
   it('can win on the action lowering the target and never credits a repeated line', () => {
     const ready = debugLayout(at(9, 9), 'simple');
     const atPoint = boardOf('classic').mills[0][2];
-    const win = placeStone({ ...ready, score: 8999, scoreExact: '8999' }, 0, atPoint).state;
+    const win = placeStone({ ...ready, score: 11249, scoreExact: '11249' }, 0, atPoint).state;
     expect(win.phase).toBe('victory');
-    expect(win.lastMeasure?.target).toBe('9000');
-    const repeat = placeStone({ ...ready, scoredLines: [0], target: 9000, targetExact: '9000' }, 0, atPoint);
+    expect(win.lastMeasure?.target).toBe('11250');
+    const repeat = placeStone({ ...ready, scoredLines: [0], target: 11250, targetExact: '11250' }, 0, atPoint);
     expect(repeat.ok).toBe(true);
-    expect(repeat.state.target).toBe(9000);
+    expect(repeat.state.target).toBe(11250);
   });
 });

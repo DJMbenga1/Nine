@@ -136,7 +136,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Ware', means: 'Anything in the Shopkeeper\'s case: stones, relics, inscriptions, services, engravings and studies.' },
       { term: 'Service', means: 'One job on one stone: Carve, Cull, Dye, Replicate or Polish.' },
       { term: 'Cull', means: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.' },
-      { term: 'Restock', means: 'Replace the four items for sale. Each visit starts with a free restock. The next costs $1, then $2, then $3 and so on. Extra free restocks from Shopkeeper’s Favor do not raise the price.' },
+      { term: 'Restock', means: 'Replace the four items for sale. Each visit starts with a free restock. Paid restocks normally cost $2, $4, $6 and so on. Extra free restocks from Shopkeeper’s Favor do not raise the price.' },
       { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. You can buy one study or Breakthrough per visit, even if you restock.' },
       { term: 'Breakthrough', means: 'A ware that multiplies one formation: ×2, then ×3, then ×4, each replacing the last. They come in order, at mastery III, V and VII.' },
     ],

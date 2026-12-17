@@ -151,9 +151,9 @@ describe('movement and innate synergies', () => {
     const sibling = state.bag[2].id;
     const result = placeStone(state, 0, 2);
     expect(result.score?.points).toBe(90);
-    expect(allStones(result.state).find(s => s.id === sibling)?.baseValue).toBe(12);
+    expect(allStones(result.state).find(s => s.id === sibling)?.baseValue).toBe(15);
     const growth = reckon(result).find(beat => beat.kind === 'growth');
-    expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 12 });
+    expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 15 });
   });
 
   it('shares only a spent Ember and respects The Rekindling', () => {
@@ -203,7 +203,7 @@ describe('Workshop and recovery', () => {
     const extra = restockShop(free).state;
     expect(extra.money).toBe(free.money);
     const paid = restockShop(extra).state;
-    expect(paid.money).toBe(free.money - 1);
+    expect(paid.money).toBe(free.money - 2);
     const next = leaveShop(paid);
     expect(next.relicGrowth?.miser).toBe(20);
     expect(next.actions).toBe(leaveShop(setTarget(run(), 0)).actions + 2);

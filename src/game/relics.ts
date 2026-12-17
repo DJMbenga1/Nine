@@ -258,7 +258,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'redoubled',
     name: 'The Rubedo',
     rarity: 'rare',
-    effect: 'A Pearl gains three times as much from its ability: +15 base value when it scores, +45 in a Restoration. When you gain this relic, your weakest plain Stone becomes a Pearl.',
+    effect: 'Triples the base value a Pearl gains from its ability. When you gain this relic, your weakest plain Stone becomes a Pearl.',
   },
   'sleight-of-hand': {
     id: 'sleight-of-hand',

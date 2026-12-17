@@ -37,7 +37,8 @@ describe('the Workshop across playtests', () => {
     for (const id of ['philosophers-cabinet', 'second-creation', 'multiplication', 'master-engraver'] as const)
       expect(offers.includes(id)).toBe(preset === 'playtest-10');
     expect(BALANCE.relicOdds).toEqual(BALANCE_PRESETS['playtest-8'].relicOdds);
-    expect(BALANCE.targets).toEqual(BALANCE_PRESETS['playtest-8'].targets);
+    expect(BALANCE.targets.slice(0, 6)).toEqual(BALANCE_PRESETS['playtest-8'].targets.slice(0, 6));
+    expect(BALANCE.targets.slice(6)).toEqual(preset === 'playtest-10' ? [3100, 4600, 6250] : [2850, 4000, 5000]);
     const first = buyStone(state, 0, state.bag[0].id).state;
     expect(buyStone(first, 1, state.bag[0].id).ok).toBe(preset !== 'playtest-8');
     expect(buyEngraving(buyEngraving(first, 0, 1).state, 1, 1).ok).toBe(preset !== 'playtest-8');
@@ -52,7 +53,7 @@ describe('the Workshop across playtests', () => {
       const ids = [...shop.shop!.relics, ...shop.shop!.bonus!].map(o => o.id);
       expect(new Set(ids).size).toBe(ids.length);
       shop = restockShop(shop).state;
-      expect(shop.money).toBe(start.money - (i === 3 ? 1 : 0));
+      expect(shop.money).toBe(start.money - (i === 3 ? 2 : 0));
     }
   });
 });

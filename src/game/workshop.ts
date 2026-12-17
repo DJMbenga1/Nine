@@ -76,7 +76,7 @@ export const WORKSHOP_CONFIG = {
     { kinds: [{ kind: 'mastery', weight: 40 }, { kind: 'engraving', weight: 27 }, { kind: 'relic', weight: 33 }], fallback: ['stone', 'service', 'relic', 'stock'] },
   ] as readonly { kinds: readonly { kind: ShopWareKind; weight: number }[]; fallback: readonly ShopWareKind[] }[],
   /** After the free restocks, each visit starts at base and rises by step, without a cap. */
-  restock: { base: 1, step: 1 },
+  restock: { base: 2, step: 2 },
   /**
    * Chance that a draw weighs the practitioner's leanings: `from` up to Measure `fromMeasure`, rising
    * evenly to `to` at Measure `toMeasure`, and held there beyond, the endless Measures included.
@@ -101,7 +101,7 @@ export const WORKSHOP_CONFIG = {
 };
 
 // Only a Favor skips a price step after the complimentary opening restock.
-// A Fractured discount can also bring the cost to zero, but uses the $1 step.
+// The Fractured saves $1 on the first paid step only.
 export function restockQuote(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0) {
   const visit = visitOf(shop);
   if (!visit.restocks) return { cost: 0 };

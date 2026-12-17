@@ -5,7 +5,7 @@ import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
-import { INTRINSIC_DEFS, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
+import { INTRINSIC_DEFS, PEARL_GROWTH, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
 import { pack, publish, toBig } from './points';
 import type {
@@ -2332,9 +2332,9 @@ function contribute(
     money: purse,
     relics: triggered,
     growth: count('ruby') * (inscriptions.length > 1 ? 10 : 6),
-    // A Pearl grows most in a Restoration. The Rubedo triples an innate Pearl's growth; a Mirror copying one grows as it always does.
+    // The Rubedo triples only an innate Pearl's growth. A Mirror gets the ordinary gain.
     innate: context.ability === 'ruby'
-      ? (context.formation === 'restoration' ? 15 : context.formation === 'simple' ? 5 : 10) * (redoubled ? 3 ** relicCount(query, 'redoubled') : 1)
+      ? PEARL_GROWTH * (redoubled ? 3 ** relicCount(query, 'redoubled') : 1)
       : 0,
     infusion,
     sandal,

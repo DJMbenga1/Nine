@@ -7,6 +7,7 @@ import {
   buyService,
   buyStock,
   createRun,
+  moveStone,
   placeStone,
   previewPlace,
   restartRound,
@@ -15,7 +16,7 @@ import {
 import { INTRINSIC_IDS, rarityOf, readingOrder, rollStockStone } from '../src/game/intrinsic';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Color, EngravingId, IntrinsicId, Rarity, Stone } from '../src/game/types';
-import { arrange, colorsBySize, stone } from './helpers';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 function line(
   entries: [number, Stone][],
@@ -70,7 +71,7 @@ describe('intrinsic stones', () => {
     expect(echoed.money.filter((gain) => gain.stoneId === 'g')).toEqual([]);
   });
 
-  it('grows a ruby after the action and again for each mill', () => {
+  it('grows a Pearl by 10 for each scoring line after the action', () => {
     const scored = line([
       [0, red('gem', 'ruby', 10)],
       [1, red('a')],
@@ -89,7 +90,26 @@ describe('intrinsic stones', () => {
       [2, red('b')],
     ], { scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 15, label: 'Pearl' }]);
+    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
+  });
+
+  it('grows by 10 on the Simple Mill and each return to the same line', () => {
+    const run = asOrdinary(createRun(42, { keepsakes: false, challenges: false }));
+    const [gem, left, right] = colorsBySize(run)[0].ids;
+    const start = arrange(run, { hand: [gem], board: { 0: left, 2: right }, target: 1000 });
+    start.hand[0].intrinsic = 'ruby';
+    const first = placeStone(start, 0, 1);
+    expect(first.score?.mills[0].formation).toBe('simple');
+    expect(first.state.board[1]?.baseValue).toBe(20);
+    let state = first.state;
+    for (const base of [20, 30]) {
+      const out = moveStone(state, 1, 9);
+      const back = moveStone(out.state, 9, 1);
+      expect(back.score?.mills[0].formation).toBe('restoration');
+      expect(back.score?.mills[0].parts.find(part => part.stoneId === gem)?.amount).toBe(base);
+      expect(back.state.board[1]?.baseValue).toBe(base + 10);
+      state = back.state;
+    }
   });
 
   it('scores ember three times and names it for removal without mutating the preview', () => {
@@ -222,7 +242,7 @@ describe('intrinsic stones', () => {
       [2, red('a')],
     ]);
     expect(scored.points).toBe(50);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 20, label: 'Pearl' }]);
     expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(2);
 
     const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);

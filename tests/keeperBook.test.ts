@@ -123,14 +123,14 @@ describe('Before and after a difficult Measure', () => {
     expect(free.challenge).toEqual(shop.challenge);
     expect(free.money).toBe(shop.money);
     const game = restockShop(free).state;
-    expect(game.money).toBe(shop.money - 1);
+    expect(game.money).toBe(shop.money - 2);
     const playlog = createPlaylog();
     playlog.keeperLine = { round:6, text:'A visitor' };
     saveAttempt({ game, playlog, chain:1, chainHeld:false, bestChain:1, actionCount:12, purchases:0 });
     const saved = loadAttempt()!;
     expect(saved.playlog.keeperLine).toEqual(playlog.keeperLine);
     const resumed = restockShop(saved.game).state;
-    expect(resumed.money).toBe(game.money - 2);
+    expect(resumed.money).toBe(game.money - 4);
     const next = leaveShop(resumed);
     const fresh = endRound({...next, score:next.target, scoreExact:next.targetExact});
     const first = restockShop(fresh);

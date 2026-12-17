@@ -18,6 +18,7 @@ export function moonFactor(charges: number): number {
 }
 
 export const MALACHITE_PRICE = 5;
+export const PEARL_GROWTH = 10;
 
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
@@ -37,7 +38,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'ruby',
     name: 'Pearl',
     rarity: 'uncommon',
-    ability: 'Gains +5 base value in a Simple Mill, +15 in a Restoration and +10 in any other mill each time it scores. The new value counts from its next scoring.',
+    ability: `Permanently gains +${PEARL_GROWTH} base value each time it scores. Growth applies after the action.`,
   },
   ember: {
     id: 'ember',

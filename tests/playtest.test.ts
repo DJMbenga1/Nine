@@ -40,8 +40,8 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// The default preset, Playtest 10: Playtest 6 (the depth overhaul's twelve-stone bags, Auspices and leaner purse) with Measures VI to IX a fifth higher.
-const TARGETS = [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000];
+// Playtest 10 keeps the first six targets and raises the last three.
+const TARGETS = [100, 200, 350, 620, 1000, 1700, 3100, 4600, 6250];
 const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
 const TENTH = Math.round(TARGETS[8] * 1.5);

@@ -223,20 +223,20 @@ describe('the curio case', () => {
 });
 
 describe('restocking', () => {
-  it('starts each visit free and increases the price by $1 without a cap', () => {
+  it('starts each visit free and increases the price by $2 without a cap', () => {
     let state = { ...visit(8), money: 100 };
     const costs: number[] = [];
     for (let restock = 0; restock < 5; restock++) {
       const before = state.money;
-      expect(restockCost(state.shop)).toBe(restock);
+      expect(restockCost(state.shop)).toBe(restock * 2);
       state = restockShop(state).state;
       costs.push(before - state.money);
     }
-    expect(costs).toEqual([0, 1, 2, 3, 4]);
+    expect(costs).toEqual([0, 2, 4, 6, 8]);
     expect(state.shop?.visit?.restocks).toBe(5);
-    expect(restockCost(state.shop)).toBe(5);
+    expect(restockCost(state.shop)).toBe(10);
     // No cap: a sixth restock is simply dearer.
-    expect(restockShop(state).state.money).toBe(state.money - 5);
+    expect(restockShop(state).state.money).toBe(state.money - 10);
 
     const next = setTarget(leaveShop(state), 0);
     expect(next.phase).toBe('shop');
@@ -247,7 +247,7 @@ describe('restocking', () => {
   it('adds a free restock when Favor is bought late without resetting the paid price', () => {
     const start = visit(3, { money: 50, relics: [] });
     const paid = restockShop(restockShop(start).state).state;
-    expect(restockCost(paid.shop)).toBe(2);
+    expect(restockCost(paid.shop)).toBe(4);
     const bought = buyRelic({
       ...paid,
       shop: { ...paid.shop!, relics: [{ id: 'shopkeepers-favor', sold: false }] },
@@ -256,7 +256,7 @@ describe('restocking', () => {
     const extra = restockShop(bought.state);
     expect(extra.ok).toBe(true);
     expect(extra.state.money).toBe(bought.state.money);
-    expect(restockCost(extra.state.shop, extra.state.relics)).toBe(2);
+    expect(restockCost(extra.state.shop, extra.state.relics)).toBe(4);
     const fresh = setTarget(leaveShop(extra.state), 0);
     expect(restockShop(restockShop(fresh).state).state.money).toBe(fresh.money);
   });
@@ -273,7 +273,8 @@ describe('restocking', () => {
     const playing = createRun(9);
     expect(restockShop({ ...playing, money: 50 }).reason).toBe('bad-shop');
     // Exactly enough is enough.
-    expect(restockShop({ ...opened, money: 1 }).state.money).toBe(0);
+    expect(restockShop({ ...opened, money: 1 }).reason).toBe('funds');
+    expect(restockShop({ ...opened, money: 2 }).state.money).toBe(0);
   });
 
   it('replaces all four bays and keeps the cull, the Omen relics and the visit', () => {
@@ -336,7 +337,7 @@ describe('restocking', () => {
   it('leaves The Bargain unspent and The Piece of Eight uncounted', () => {
     const opened = { ...visit(13), money: 30, relics: ['the-bargain', 'the-dividend'] as RelicId[] };
     const restocked = restockShop(restockShop(opened).state).state;
-    expect(restocked.money).toBe(29);
+    expect(restocked.money).toBe(28);
     expect(restocked.memory.bargain).toBe(false);
     expect(restocked.memory.spent).toBe(opened.memory.spent);
     // The first service is still free after a restock.
@@ -347,7 +348,7 @@ describe('restocking', () => {
       null,
     );
     expect(served.ok).toBe(true);
-    expect(served.state.money).toBe(29);
+    expect(served.state.money).toBe(restocked.money);
     expect(served.state.memory.bargain).toBe(true);
     // And a restock after The Bargain is spent does not bring it back.
     expect(restockShop(served.state).state.memory.bargain).toBe(true);

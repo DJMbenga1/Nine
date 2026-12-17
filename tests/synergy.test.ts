@@ -337,7 +337,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(lent.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
   });
 
-  it('triples only innate Pearl growth, to +15 or +45 in a Restoration, and adds lineage only for a real Gold stone', () => {
+  it('triples only innate Pearl growth to +30 in both Simple Mills and Restorations and adds lineage only for a real Gold stone', () => {
     const rubyLine: [number, Stone][] = [
       [0, piece('r', { intrinsic: 'ruby', rarity: 'rare', type: 'ruby' })],
       [1, piece('b')],
@@ -345,14 +345,13 @@ describe('intrinsic and enhancement relics', () => {
     ];
     const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
     const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
-    // The nature's 5 × 3; the Growth inscription's 6 is not tripled.
+    // The Pearl earns 10 × 3. Its Growth inscription still earns 6.
     const ruby = play(rubyLine, { relics: ['redoubled'] });
-    expect(innate(ruby)).toBe(15);
+    expect(innate(ruby)).toBe(30);
     expect(growth(ruby)).toBe(6);
-    // A Restoration: 15 × 3.
     const restored = play(rubyLine, { relics: ['redoubled'], scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(innate(restored)).toBe(45);
+    expect(innate(restored)).toBe(30);
     expect(growth(restored)).toBe(6);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
@@ -614,7 +613,7 @@ describe('engravings and resonance relics', () => {
     expect(scored.bonuses.map((bonus) => bonus.amount)).toEqual([200]);
     expect(scored.removed).toHaveLength(0);
     expect(scored.resonance).toHaveLength(1);
-    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 5)).toBe(true);
+    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 10)).toBe(true);
 
     // An Ember plays again, three times as it always does, each play worth five times its score; then it burns out.
     const ember = play([
