@@ -57,6 +57,25 @@ async function attempt(browser, { query = '', still = false, hurry = false, temp
   await page.keyboard.press('Space');
   await page.keyboard.press('Space');
   await page.waitForFunction("!document.querySelector('#world').inert");
+  // A settled screenshot misses flashes while entering an Omen and scoring the last mill.
+  // The table is visible until the Workshop actually takes its place, even in the shop phase.
+  await page.evaluate(() => {
+    function checkTable() {
+      const world = document.querySelector('#world');
+      if (!world) return;
+      if (world.dataset.at === 'table') {
+        const measure = window.__ninefold.game().challenge.measure;
+        const omen = measure?.kind === 'omen' ? measure : null;
+        const table = world.querySelector('.track > .table');
+        if (table.dataset.omen !== (omen ? omen.tier ?? 'final' : undefined) ||
+            table.dataset.omens !== omen?.omens.join(' ')) {
+          throw new Error(`Wrong board lighting during Measure ${measure?.round}`);
+        }
+      }
+      requestAnimationFrame(checkTable);
+    }
+    checkTable();
+  });
   await page.evaluate((t) => window.__ninefold.tempo(t), tempo);
   await page.waitForTimeout(2000);
   let doubled = 0;

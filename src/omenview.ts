@@ -30,10 +30,10 @@ export interface OmenSocket {
   now: boolean;
 }
 
-/** On a loss the final move plays out before the record covers the table.
- * In the Workshop only an open record still shows the previous Measure. */
-export function tableMeasure(phase: Phase, current: MeasureChallenge | null, recorded: MeasureChallenge | null) {
-  return phase === 'playing' || phase === 'defeat' ? current : recorded;
+/** The rules enter the Workshop or victory before the winning action finishes playing.
+ * Keep drawing the current Measure until its record takes over. */
+export function tableMeasure(phase: Phase, current: MeasureChallenge | null, recorded: MeasureChallenge | null, animating: boolean) {
+  return animating || phase === 'playing' || phase === 'defeat' ? current : recorded;
 }
 
 export interface ChallengeModel {

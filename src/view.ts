@@ -1664,7 +1664,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const target = root.querySelector('#target') as HTMLElement;
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
-    updateMeasure(next);
+    // The table is still visible as the Workshop fades in. Leave its lighting
+    // alone until we have a new Measure or return to the record.
+    const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
+    if (!inDen) updateMeasure(next);
     updateRoom(next);
     updateWear(next);
     updateOmens(next);
@@ -1721,7 +1724,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateRecord(next);
-    updateDen(next);
+    updateDen(next, inDen);
     updateSheets(next, root.querySelector<HTMLElement>('#world')!, !!next.reveal || next.challenge.intro);
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
@@ -1893,11 +1896,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }, still ? 0 : after + 70 * index + 180);
   }
 
-  function updateDen(next: Model) {
+  function updateDen(next: Model, inDen: boolean) {
     const world = root.querySelector('.world') as HTMLElement | null;
     if (!world) return;
-    // While the record of the Measure just kept lies over its board, the table stays in view.
-    const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
     // Restocking puts the stand out of reach while he fills it, and the focus falls from the key that was
     // pressed: it is kept as the stand goes, to come back to once the stand is drawn again.
@@ -3601,16 +3602,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // the inner ring. Its width is reckoned in Xs: an I is about half as wide.
     const narrow = numeral.split('I').length - 1;
     disc.style.setProperty('--len', String(numeral.length - narrow + narrow * 0.55));
-    // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
-    // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
-    // every frame of it redraws the candle, which the passage should not have to wait on.
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
       const round = next.round;
+      // Set the inks and torches before the table is uncovered, even in still mode.
+      table.dataset.measure = String(round);
+      if (omenTier) table.dataset.omen = omenTier;
+      else delete table.dataset.omen;
+      // Use the same key for the room art and the named table effects.
+      const omens = live?.kind === 'omen' ? live.omens : [];
+      const omenKey = omens.join(' ');
+      if ((table.dataset.omens ?? '') !== omenKey) {
+        const scene = table.querySelector('.omen-scene');
+        const [first, ...others] = omens;
+        if (first) {
+          if (scene) scene.innerHTML = omenNight([first, ...others]);
+          table.dataset.omens = omenKey;
+        } else {
+          scene?.replaceChildren();
+          delete table.dataset.omens;
+        }
+      }
+      table.classList.toggle('beyond', beyond);
+
+      // Only the candle waits for the passage to finish. Its burn redraws on every frame.
       // Under an Omen the candle burns a little lower and the shadows deepen. Nothing jumps.
       const dim = omenTier === 'final' ? 0.16 : omenTier === 'greater' ? 0.1 : omenTier ? 0.06 : 0;
       const keep = () => {
-        if (!table.isConnected || disc.dataset.round !== String(round)) return;
+        if (!table.isConnected || disc.dataset.key !== key) return;
         const step = Math.min(round, 9) - 1;
         // Set on the props, the only things that read them: custom properties are inherited, and set
         // on the table they would restyle every element on it.
@@ -3620,24 +3639,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // The new look: the candle's light across the case draws in as the candle burns down, and further under an Omen.
         (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
-        table.dataset.measure = String(round);
-        if (omenTier) table.dataset.omen = omenTier;
-        else delete table.dataset.omen;
-        // Use the same key for the room art and the named table effects.
-        const omens = live?.kind === 'omen' ? live.omens : [];
-        const omenKey = omens.join(' ');
-        if ((table.dataset.omens ?? '') !== omenKey) {
-          const scene = table.querySelector('.omen-scene');
-          const [first, ...others] = omens;
-          if (first) {
-            if (scene) scene.innerHTML = omenNight([first, ...others]);
-            table.dataset.omens = omenKey;
-          } else {
-            scene?.replaceChildren();
-            delete table.dataset.omens;
-          }
-        }
-        table.classList.toggle('beyond', beyond);
       };
       if (turned) window.setTimeout(keep, PAN_MS + 150);
       else keep();

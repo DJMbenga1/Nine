@@ -3943,7 +3943,7 @@ function socketsOf(game: GameState): OmenSocket[] {
 function challengeOf(game: GameState | null, kept: MeasureRecord | null = null): ChallengeModel {
   const challenge = game?.challenge;
   if (!game || !challenge) return NO_CHALLENGE;
-  const live = tableMeasure(game.phase, measureOf(game), kept?.measure ?? null);
+  const live = tableMeasure(game.phase, measureOf(game), kept?.measure ?? null, session.animating);
   const coming = game.phase === 'shop' ? game.round + 1 : game.round;
   const later = challenge.revealed
     .filter((round) => round > coming && !challenge.overcome.includes(round))

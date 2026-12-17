@@ -301,12 +301,19 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
   });
 });
 
-it('holds the same Omen on the table throughout a loss and clears it in the Workshop', () => {
-  const omen: MeasureChallenge = { ...clearMeasure(9), kind: 'omen', omens: ['black-sun'] };
-  expect(tableMeasure('playing', omen, null)).toBe(omen);
-  expect(tableMeasure('defeat', omen, null)).toBe(omen);
-  expect(tableMeasure('shop', omen, null)).toBeNull();
-  expect(tableMeasure('shop', null, omen)).toBe(omen);
+it('keeps the Omen through the last move on a loss', () => {
+  const omen = omenMeasure('black-sun', 9);
+  expect(tableMeasure('playing', omen, null, false)).toBe(omen);
+  expect(tableMeasure('defeat', omen, null, true)).toBe(omen);
+  expect(tableMeasure('defeat', omen, null, false)).toBe(omen);
+});
+
+it.each(['shop', 'victory'] as const)('keeps the Omen through winning playback before %s and switches to the recorded board', phase => {
+  const omen = phase === 'shop' ? omenMeasure('broken-serpent', 6) : omenMeasure('black-sun', 9);
+  const recorded = { ...omen };
+  expect(tableMeasure(phase, omen, null, true)).toBe(omen);
+  expect(tableMeasure(phase, omen, recorded, false)).toBe(recorded);
+  expect(tableMeasure(phase, omen, null, false)).toBeNull();
 });
 
 it('reuses marks when moving elsewhere but redraws occupied fractures and unstable points', () => {
