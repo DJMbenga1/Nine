@@ -8,6 +8,7 @@ import type { RelicId } from '../game/types';
  * a silhouette of its own.
  */
 export const RELIC_ART: Record<RelicId, string> = {
+  'the-winged-sandals': '<path d="M3 15Q8 16 14 12L19 12V16L10 20H4Q2 20 3 15ZM7 15L10 19M10 14L13 18M14 12Q12 7 22 3Q22 7 18 9L21 8Q20 12 17 12M14 12L17 16"/>',
   'ouroboros': '<path d="M20 10A9 9 0 1 1 10 3Q15 3 17 6L13 9L11 6M19 4L20 10L15 9M6 16L9 18"/>',
   'twin-crown': '<path d="M2 7L5 10L7 5L10 10L12 7L11 15H3ZM12 7L15 10L17 5L19 10L22 7L21 15H13ZM4 18H20"/>',
   'architects-seal': '<path d="m12.99 6.74 1.93 3.44" /><path d="M19.136 12a10 10 0 0 1-14.271 0" /><path d="m21 21-2.16-3.84" /><path d="m3 21 8.02-14.26" /><circle cx="12" cy="5" r="2" />',

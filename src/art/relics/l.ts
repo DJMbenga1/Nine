@@ -3,7 +3,7 @@ import { INK } from '../palette';
 import type { RelicDraw } from './kit';
 
 /**
- * Drawer L: traveler, the-long-road, pilgrim, the-worn-sandal, the-cartographer, crossroads, outer-watch, ferryman, the-procession, low-tide, springboard, the-wandering-sigil.
+ * Drawer L: traveler, the-long-road, pilgrim, the-worn-sandal, the-winged-sandals, the-cartographer, crossroads, outer-watch, ferryman, the-procession, low-tide, springboard, the-wandering-sigil.
  */
 
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -12,6 +12,42 @@ const disc = (x: number, y: number, r: number, cw = 0) =>
   `M${n(x - r)} ${y}a${r} ${r} 0 1 ${cw} ${n(2 * r)} 0a${r} ${r} 0 1 ${cw} ${n(-2 * r)} 0Z`;
 
 export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
+  // Mercury's pair, one heel already lifting. Three flight feathers on each buckle.
+  'the-winged-sandals': (k) => {
+    const sandal = (x: number, y: number) => {
+      const toe = `M${x} ${y}`;
+      const leather = toe + 'q0 -4 8 -5q8 0 17 -6q7 -4 8 0q1 4 -8 8q-13 7 -20 6q-5 0 -5 -3Z';
+      return [
+        k.part(toe + 'v3q2 8 22 0l11 -6v-8l-11 6Z', INK.umber),
+        k.part(leather, INK.brass),
+        k.shade(leather, 52, 1.6, .4),
+        k.glint(toe + 'm2 1q6 4 22 -4'),
+        k.part(toe + 'm6 -4q0 -10 8 -6l9 7l-5 3q-9 -11 -12 -4Z', INK.oxblood),
+        k.part(toe + 'm12 6q-2 -9 12 -17l4 2q-11 7 -11 13Z', INK.oxblood),
+        k.glint(toe + 'm14 4q0 -6 9 -13', .8),
+        k.part(toe + 'm22 -5l-1 -10l10 -2l1 9Z', INK.umber),
+        k.inlay(toe + 'm21 -9l11 -3l-1 -3l-10 2Z', INK.gilt),
+      ].join('');
+    };
+    const wing = (x: number, y: number) => {
+      const tip = `M${x} ${y}`;
+      const feathers = tip + 'q-6 -12 5 -16q7 -3 10 -8q1 9 -7 14l8 -4q-2 7 -10 9l7 -1q-3 6 -13 6Z';
+      return k.moves([
+        k.part(feathers, INK.bone),
+        k.shade(tip + 'q-5 -11 4 -15l-2 6l5 2l-4 6Z', 35, 1.3, .6),
+        k.line(tip + 'm0 -2q1 -6 8 -8m-7 7l5 -2m-6 -2q2 -6 9 -10', .85, INK.umber),
+        k.inlay(disc(x, y, 3.1), INK.gilt),
+        k.inlay(disc(x, y, 1.5), INK.lapis, .55),
+        k.glint(tip + 'm-1 -1l1 -.3', .7),
+      ].join(''), x, y);
+    };
+    return [
+      sandal(5, 40), sandal(14, 50),
+      k.odd(wing(32, 30) + wing(41, 40)),
+      k.pin(28, 47),
+    ].join('');
+  },
+
   // The Wanderer's Staff. Blackthorn, worn pale where the hand goes, with a road carved along it
   // that never comes to an end. Somebody has fitted a caster to its foot, and now it glides.
   traveler: (k) => {

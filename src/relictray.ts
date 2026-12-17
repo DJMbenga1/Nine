@@ -7,6 +7,7 @@
  * anything or drawing on the Attempt's stream.
  */
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
+import { FLIGHT_LIMIT } from './game/relics';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { copies, pairedEngraving, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
@@ -15,6 +16,7 @@ import {
   burinLines, copySources, reverseStones, reversalSteps, springTargets, chalcedonyTargets,
   actionPrice,
   activeRelics,
+  allStones,
   altarTargets,
   exchangeTargets,
   keyTargets,
@@ -100,6 +102,17 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   const memory = state.memory;
   const relics = activeRelics(state);
   const has = (id: RelicId) => relics.includes(id);
+  if (has('the-winged-sandals')) {
+    const owned = allStones(state).length;
+    if (owned > FLIGHT_LIMIT) {
+      marks['the-winged-sandals'] = { figure: String(owned), note: `You own ${owned} stones. Reduce your collection to ${FLIGHT_LIMIT} to fly.` };
+    } else if (suppressionOfState(state).fixed) {
+      marks['the-winged-sandals'] = { note: 'The Omen prevents movement this Measure.' };
+    } else {
+      const factor = 2n ** BigInt(copies(relics, 'the-winged-sandals'));
+      marks['the-winged-sandals'] = { state: 'ready', note: `Flight ready. Each direct mill formed by flying scores ×${factor}.` };
+    }
+  }
   const once = (id: RelicId, ready: string, spent = 'Used this Measure.') => {
     if (!has(id)) return;
     const left = relicUsesLeft(state, id);

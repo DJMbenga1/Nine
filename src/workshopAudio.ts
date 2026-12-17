@@ -9,6 +9,7 @@ const finishes: Record<WareVoice, WorkshopSample> = {
 const objects: Partial<Record<MotionId, WorkshopSample>> = {
   'relic:satchel': 'leather', 'relic:bellows': 'leather', 'relic:three-pockets': 'cloth',
   'relic:the-worn-sandal': 'step', 'relic:the-silver-purse': 'coins', 'relic:the-ashen-coin': 'coins',
+  'relic:the-winged-sandals': 'leather',
   'relic:the-dividend': 'coins', 'relic:ferryman': 'coins', 'relic:the-black-key': 'latch',
   'relic:vault': 'latch', 'relic:the-unclosed-door': 'creak', 'relic:the-ninth-bell': 'pot',
   'relic:the-inkwell': 'pot', 'relic:the-pendulum': 'click', 'relic:pocket-watch': 'click',

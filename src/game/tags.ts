@@ -231,6 +231,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'looking-glass': { 'innate:mirror': 1, 'high-value': 1 },
   'common-man': { 'innate:stone': 1, 'actions': 1 },
   'ferryman': { 'move': 1, 'exchange': 1 },
+  'the-winged-sandals': { 'bag-small': 1, move: 1, exchange: 0.5, restoration: 0.5 },
   'secret-passage': { 'move': 1, 'restoration': 1 },
   'shopkeepers-favor': { 'economy': 1, 'variety': 1 },
   'last-rites': { 'actions': 1, 'restoration': 1 },

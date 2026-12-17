@@ -484,6 +484,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-overflowing-chalice': 'A pewter cup, filled to the brim for each student who finished the rite. The table it stood on has been stained ever since.',
   'the-ashen-coin': 'A coin raked from the ashes of an old fire. The face on it is gone, and the coin is warmer for it.',
   'the-worn-sandal': 'The sole is thin where the heel struck. Its owner walked a cloister every evening for years.',
+  'the-winged-sandals': 'The cobbler copied the sandals of Mercury from an old engraving. He put them on the scales and watched the brass pan rise.',
   'the-wax-seal': 'A thin bone knife, for opening letters without breaking the wax. Hundreds wrote to the Rosicrucians asking to join, and no answer to any of them has ever been found.',
   'the-unfinished-work': 'A carving left half out of its block in a cathedral yard. Its maker went to fetch a finer chisel and did not come back.',
   'the-copper-crucible': 'The alembic is the head of a still, and its name comes through Arabic, al-anbiq. Copper turns green in this one, then gold, then copper again, and nobody is sure which came first.',

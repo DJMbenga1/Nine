@@ -202,6 +202,7 @@ interface Session {
   flash: RelicId[];
   hot: string | null;
   pop: string | null;
+  flight?: Model['flight'];
   banner: string | null;
   /** Under the banner: the formation's mastery, its bonus and its breakthrough, as the line scored. */
   bannerNote: string | null;
@@ -1704,6 +1705,8 @@ async function playAction(result: ActionResult) {
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
+  session.flight = result.motion.flying && !motionStill()
+    ? { id: result.motion.stoneId, ms: Math.round(360 * holdScale()) } : undefined;
   session.owedPluck = null;
   session.actionCount += 1;
   // The last action's quip and surge were its own: an action that scores nothing does not carry them on.
@@ -1775,7 +1778,8 @@ async function playAction(result: ActionResult) {
     view.jolt(0.6);
   } else {
     paint();
-    await hold(slides(kind) ? 170 : 140);
+    if (session.flight) await sleep(session.flight.ms);
+    else await hold(slides(kind) ? 170 : 140);
   }
 
   if (step.event === 'hold') {
@@ -3516,6 +3520,7 @@ function present(): Model {
     hotStone: session.hot,
     liftId: liftId(game),
     popId: session.pop,
+    flight: session.flight,
     flash: session.flash,
     flashMajor: session.flashMajor,
     banner: session.banner,
@@ -3928,7 +3933,7 @@ function blockedTargets(game: GameState | null, playingNow: boolean): { pos: num
       if (block) out.push({ pos, text: block.text });
     }
   } else if (session.selectedPos != null && !moveBlock(game, session.selectedPos)) {
-    // The stone's whole reach, as the rules read it: neighbors, a Trickster's swaps, glides, a Wormhole, a passage.
+    // The stone's whole reach, including swaps, glides, flights, Wormholes and passages.
     out.push(...moveRefusals(game, session.selectedPos));
   }
   return out;
@@ -4527,6 +4532,7 @@ function clearFx() {
   session.flashMajor = [];
   session.hot = null;
   session.pop = null;
+  session.flight = undefined;
   session.banner = null;
   session.receipt = undefined;
   session.celebrating = false;

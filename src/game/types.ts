@@ -158,6 +158,7 @@ export type RelicId =
   | 'looking-glass'
   | 'common-man'
   | 'ferryman'
+  | 'the-winged-sandals'
   | 'secret-passage'
   | 'shopkeepers-favor'
   | 'last-rites'
@@ -1427,6 +1428,8 @@ export interface Snapshot {
 }
 
 export interface Motion {
+  /** A nonadjacent move to an empty point with The Winged Sandals. */
+  flying?: boolean;
   inscription?: 'chalcedony';
   engraving?: 'spring' | 'reversal';
   wheel?: { ring: number; direction: 1 | -1; ids: string[] };

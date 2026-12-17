@@ -259,6 +259,7 @@ export interface Model {
   hotStone: string | null;
   liftId: string | null;
   popId: string | null;
+  flight?: { id: string; ms: number };
   flash: RelicId[];
   /** Relics whose contribution is large enough to be felt: a multiplier, or most of a line. */
   flashMajor: RelicId[];
@@ -3255,10 +3256,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           if (!faceSize) faceSize = layer.clientWidth;
           const dx = ((from.x - point.x) / 100) * faceSize;
           const dy = ((from.y - point.y) / 100) * faceSize;
-          node.animate(
-            [{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }, { translate: '0px 0px' }],
-            { duration: 210, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' },
-          );
+          const path = [{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }, { translate: '0px 0px' }];
+          if (next.flight?.id === stone.id) {
+            // The shadow follows the board while the stone rises and falls above it.
+            const duration = next.flight.ms;
+            const height = Math.min(faceSize * 0.065, Math.hypot(dx, dy) * 0.28);
+            const ground = { transform: 'translate(-50%, -50%)', filter: 'none', zIndex: 5 };
+            node.animate(path, duration);
+            node.animate([
+              { ...ground, easing: 'ease-out' },
+              {
+                transform: `translate(-50%, calc(-50% - ${height}px)) scale(1.12)`,
+                filter: `drop-shadow(0 ${height / 1.12}px 3px ${INK.lacquer}70)`,
+                zIndex: 5, easing: 'ease-in',
+              },
+              ground,
+            ], duration);
+          } else {
+            node.animate(path, { duration: 210, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+          }
         }
       }
       node.classList.toggle('spectral', !!stone.spectral);

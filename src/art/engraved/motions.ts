@@ -203,6 +203,7 @@ export const motions = {
   'relic:the-long-road': move(930, pose(-4, 1, -4), rise(2, 3), pose(4, -3, -4), turn(22)),
   'relic:pilgrim': move(760, rise(4, 12, 2), turn(32, -9), rock(4)),
   'relic:the-worn-sandal': move(680, rock(-9), rise(4, 7, 4), pose(2, 1, -3)),
+  'relic:the-winged-sandals': move(860, squeeze(6), rise(5, -12, -2), rise(7, 6, 2), rise(3, -4), squeeze(4)),
   'relic:the-cartographer': move(870, turn(31, 6), rock(12), turn(29, 4), rock(-4)),
   'relic:crossroads': move(820, turn(42, -7), rest, turn(39, 7), rock(-2)),
   'relic:outer-watch': move(760, rise(3, 13), reach(8, -8), turn(28, -5), rock(2)),

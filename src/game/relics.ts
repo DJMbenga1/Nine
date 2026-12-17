@@ -17,6 +17,8 @@ export const RELIC_OFFER_WEIGHTS: readonly { rarity: Rarity; weight: number }[] 
   { rarity: 'legendary', weight: 3 },
 ];
 
+export const FLIGHT_LIMIT = 6;
+
 export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   ouroboros: {
     id: 'ouroboros',
@@ -1278,6 +1280,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'The Funeral Urn',
     rarity: 'uncommon',
     effect: 'The first real stone that burns out or is absorbed each Measure adds its base value to your next direct mill that Measure.',
+  },
+  'the-winged-sandals': {
+    id: 'the-winged-sandals',
+    name: 'The Winged Sandals',
+    rarity: 'rare',
+    effect: `While you own ${FLIGHT_LIMIT} or fewer stones, your stones may fly to any empty point beyond their neighbors. Each direct mill formed by flying scores ×2.`,
   },
 };
 

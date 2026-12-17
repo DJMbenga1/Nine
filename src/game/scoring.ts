@@ -88,6 +88,8 @@ export interface ScoreQuery {
    * The Smaragdine Tablet and The Great Work. It is neither a placement nor a slide.
    */
   action: 'place' | 'move' | 'event';
+  /** Only a stone deliberately flown to a distant empty point. */
+  flying?: boolean;
   /** Free movements and events do not advance ongoing effects like Amber. */
   offClock?: boolean;
   movedStoneId: string | null;
@@ -2608,6 +2610,9 @@ function multiplierList(
     multipliers.push({ label: RELIC_DEFS['the-pendulum'].name, factor: 3, relic: 'the-pendulum' });
   }
   if (collectionSize <= 10 && hasRelic(query.relics, 'small-fortune')) multipliers.push({ label: RELIC_DEFS['small-fortune'].name, factor: 2, relic: 'small-fortune' });
+  if (query.action === 'move' && query.flying && hasRelic(query.relics, 'the-winged-sandals')) {
+    multipliers.push({ label: RELIC_DEFS['the-winged-sandals'].name, factor: 2, relic: 'the-winged-sandals' });
+  }
   if ((query.money ?? 0) >= THRESHOLDS.crownless && hasRelic(query.relics, 'crownless-fortune')) {
     multipliers.push({ label: RELIC_DEFS['crownless-fortune'].name, factor: 2, relic: 'crownless-fortune' });
   }

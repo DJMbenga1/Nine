@@ -46,7 +46,7 @@ import {
 } from './defs';
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
-import { INTEREST, RELIC_DEFS } from './relics';
+import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
@@ -500,6 +500,17 @@ function opposite(state: GameState, from: number, to: number): boolean {
   return a.ring >= 0 && a.ring === b.ring && Math.abs(a.slot - b.slot) === 4;
 }
 
+/** Like gliding, flight is passive. The Closed Eye can spend the bonus, but not the reach. */
+function canFly(state: GameState): boolean {
+  return state.relics.includes('the-winged-sandals') && !suppressionOfState(state).relics
+    && allStones(state).length <= FLIGHT_LIMIT;
+}
+
+/** Flight takes precedence over other ways of reaching the same distant point. */
+function isFlight(state: GameState, from: number, to: number): boolean {
+  return !state.board[to] && canFly(state) && !areAdjacent(from, to, boardOf(state.boardId));
+}
+
 function passage(state: GameState, from: number, to: number): RelicId | null {
   if (state.board[to] || hub(state, from, to) || areAdjacent(from, to, boardOf(state.boardId)) || wormholeOf(state, from) === to) return null;
   const relics = activeRelics(state);
@@ -659,7 +670,7 @@ export function moveTargets(state: GameState, from: number): number[] {
 
 /**
  * Every point the stone at `from` could move to before the color rules are read: its open neighbors
- * (a Trickster's swaps among them), its glides, a Wormhole's other end and the passage relics' far
+ * (a Trickster's swaps among them), flights, glides, a Wormhole's other end and the passage relics' far
  * points. `moveTargets` keeps those the color rules allow; the board explains the rest.
  */
 export function moveReach(state: GameState, from: number): number[] {
@@ -679,8 +690,10 @@ export function moveReach(state: GameState, from: number): number[] {
   // A Wormhole joins its two points as a groove would, however far apart they are.
   const tunnel = wormholeOf(state, from);
   if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel)) far.push(tunnel);
+  const flying = canFly(state);
   for (let pos = 0; pos < state.board.length; pos++) {
-    if (hub(state, from, pos) && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
+    const reachable = flying ? !state.board[pos] : hub(state, from, pos);
+    if (reachable && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
   }
   if (state.relics.includes('springboard') || state.relics.includes('secret-passage') || (copies(state.relics, 'ferryman') > (state.memory.crossingSpentUses ?? Number(!!state.memory.crossingSpent)))) {
     for (let pos = 0; pos < state.board.length; pos++) {
@@ -765,6 +778,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   if (!stone) return null;
   const board = movedBoard(state, from, to);
   const query = scoreQuery(state, board, 'move', stone.id, state.hand, to, from);
+  if (isFlight(state, from, to)) query.flying = true;
   return evaluateTransition(freeSlide(state, to) ? offTheClock(query) : query);
 }
 
@@ -828,10 +842,12 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (!stone) return fail(state, 'empty-origin');
   if (stone.spectral) return fail(state, 'bound');
   if (state.board[to] && !canMove(state, from, to)) return fail(state, 'occupied');
+  const flying = isFlight(state, from, to);
   const gliding = glides(state, from).includes(to);
   // A Wormhole takes a stone only to an empty end. A stone on a neighboring end is swapped as any neighbor is.
   const tunnel = wormholeOf(state, from) === to && !state.board[to];
-  if (!state.board[to] && !gliding && !tunnel && !hub(state, from, to) && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+  if (!state.board[to] && !flying && !gliding && !tunnel && !hub(state, from, to)
+      && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
   if (!gliding && !tunnel && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
@@ -843,6 +859,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   const ready = free ? { ...state, memory: { ...state.memory, freeSlides: (state.memory.freeSlides ?? 0) - 1 } } : state;
   return commit(ready, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'move',
+    ...(flying ? { flying: true } : {}),
     stoneId: stone.id,
     from,
     to,
@@ -2900,6 +2917,7 @@ function commit(
   const score = evaluateTransition({
     ...(clock ? query : offTheClock(query)),
     action,
+    ...(motion.flying ? { flying: true } : {}),
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
     ...(motion.engraving === 'reversal' ? { reversal: true } : {}),
     ...(options.pyres ? { pyres: options.pyres.map(offer => offer.millId) } : {}),
@@ -2977,7 +2995,7 @@ function commit(
       memory = { ...memory, understudies: [...(memory.understudies ?? []), partner.id] };
       permissions.push('understudy');
     }
-    const via = passage(state, motion.from, motion.to);
+    const via = motion.flying ? null : passage(state, motion.from, motion.to);
     if (via && !glides(state, motion.from).includes(motion.to)) {
       if (via === 'ferryman') memory = { ...memory, crossingSpentUses: (memory.crossingSpentUses ?? Number(!!memory.crossingSpent)) + 1, crossingSpent: true };
       if (via === 'springboard' || via === 'ferryman') permissions.push(via);
