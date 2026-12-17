@@ -268,7 +268,7 @@ describe('a milestone’s flourish runs on up the neck (K155)', () => {
     });
   });
 
-  it('plays those notes on the strings', async () => {
+  it('plays the grand run an octave down, keeping the top at D6', async () => {
     const { createSounds, flourishRun, context } = await fresh();
     createSounds(() => false).flourish(21);
     const ctx = context();
@@ -280,7 +280,7 @@ describe('a milestone’s flourish runs on up the neck (K155)', () => {
     expect(run).toHaveLength(notes.length);
     run.forEach((source, i) => {
       // The string is rendered at a whole period and played back at the exact pitch.
-      const f = midi(notes[i]!);
+      const f = midi(notes[i]! - 12);
       const period = Math.max(2, Math.round(ctx.sampleRate / f - 0.5));
       expect(source.playbackRate.value).toBeCloseTo(f / (ctx.sampleRate / (period + 0.5)), 9);
     });
@@ -311,10 +311,10 @@ describe('a piece of music that will not load is not asked for on every touch (K
     expect(fetches).toHaveBeenCalledTimes(2);
     music.scene('study');
     await flush();
-    expect(fetches).toHaveBeenCalledTimes(3);
+    expect(fetches).toHaveBeenCalledTimes(4); // Nocturne and coda.
     music.scene('table');
     await flush();
-    expect(fetches).toHaveBeenCalledTimes(5);
+    expect(fetches).toHaveBeenCalledTimes(6);
     expect(music.describe()).toMatchObject({ wanted: 'table', scene: null, loading: null });
   });
 
@@ -331,14 +331,14 @@ describe('a piece of music that will not load is not asked for on every touch (K
       music.sync();
       await flush();
     }
-    expect(ctx.decodes).toBe(1);
+    expect(ctx.decodes).toBe(2); // Nocturne and coda, once each.
     // Moving on and back tries again; this time it decodes, and plays.
     ctx.decodeFails = false;
     music.scene('workshop');
     await flush();
     music.scene('study');
     await flush();
-    expect(ctx.decodes).toBe(3);
+    expect(ctx.decodes).toBe(5);
     expect(music.describe().scene).toBe('study');
   });
 });
@@ -479,10 +479,10 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
     expect(() => sound.pluck(5, 4)).not.toThrow();
     const ctx = context();
     expect(ctx).toBeInstanceOf(WebkitContext);
-    // A strained instrument's wobble: (0.9 - 0.5) * 26 cents, into the lead's rate.
+    // The lead's small tuning variation is (0.9 - 0.5) * 4 cents, applied to playback rate.
     const lead = ctx.sources[0]!;
     const rate = lead.playbackRate.value;
-    expect(lead.playbackRate.events).toEqual([{ kind: 'set', value: expect.closeTo(rate * 2 ** (10.4 / 1200), 12), at: 0 }]);
+    expect(lead.playbackRate.events).toEqual([{ kind: 'set', value: expect.closeTo(rate * 2 ** (1.6 / 1200), 12), at: 0 }]);
 
     ctx.sources = [];
     sound.figure('exchange');

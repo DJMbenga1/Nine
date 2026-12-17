@@ -13,8 +13,8 @@ import { ENGRAVED } from './edition';
  * Each piece is a loop. Its body (loopStart to loopEnd) repeats, and the file goes on past loopEnd with the
  * body's tail: the last notes' ring and the room. Every pass plays to the end of the file, so that tail sounds
  * under the start of the next pass and the seam is never heard. Passes are scheduled on the audio clock a few
- * seconds ahead, so a busy frame cannot make one late. Now and then a piece rests instead: the pass rings out,
- * the room is quiet for a while, and the piece begins again from the top. The Workshop never rests; it is a room.
+ * seconds ahead. In the study a quiet four-bar answer begins under the nocturne’s last chord and rings
+ * under its return. Only the lament rests in silence between passes.
  *
  * Pieces never overlap. A piece that is left dies away; once it has, there is a moment of silence, and the next
  * comes in: from the top as written, or, taken up where it was left, rising gently. The table and the Workshop
@@ -33,9 +33,11 @@ import { ENGRAVED } from './edition';
 
 export type MusicScene = 'study' | 'table' | 'omen' | 'workshop' | 'defeat';
 
-/** One of the files a piece is made of. The layers of a piece are the same length and play together. */
+/** One of the files a piece is made of. Layers share one clock, including any delayed entrance. */
 export interface Layer {
   src: string;
+  /** Optional continuation in the same piece, in seconds from the first layer's downbeat. */
+  offset?: number;
   /** Its gain while the Measure is easy, and when it is tense. A layer with the two the same never moves. */
   calm: number;
   tense: number;
@@ -74,19 +76,20 @@ const whole = (src: string): Layer[] => [{ src, calm: 1, tense: 1 }];
 
 export const TRACKS: Partial<Record<MusicScene, Track>> = {
   study: {
-    layers: whole('music/study.mp3'), loopStart: 0, loopEnd: 88.8773, level: 1, resume: false,
-    leave: 2.4, gap: 1.0, rise: 2, delay: 0, rest: { chance: 0.5, min: 6, max: 16 },
+    layers: [...whole('music/study.mp3'), { src: 'music/study-coda.mp3', offset: 88.8773, calm: 1, tense: 1 }],
+    loopStart: 0, loopEnd: 108.8773, level: 1, resume: false,
+    leave: 2.4, gap: 1.0, rise: 2, delay: 0, rest: null,
   },
   // The table's two sit lower than the rest: the strings and stones play over them all the time.
   table: {
     layers: [{ src: 'music/table-bed.mp3', calm: 1, tense: 1 }, { src: 'music/table-pulse.mp3', calm: 0.35, tense: 1 }],
     loopStart: 0, loopEnd: 126.3158, level: 0.8, resume: true,
-    leave: 2.6, gap: 1.0, rise: 3, delay: 0, rest: { chance: 0.45, min: 8, max: 22 },
+    leave: 2.6, gap: 1.0, rise: 3, delay: 0, rest: null,
   },
   omen: {
     layers: [{ src: 'music/omen-bed.mp3', calm: 1, tense: 1 }, { src: 'music/omen-pulse.mp3', calm: 0.4, tense: 1 }],
     loopStart: 0, loopEnd: 116.3636, level: 0.82, resume: false,
-    leave: 2.6, gap: 2.4, rise: 2.5, delay: 0, rest: { chance: 0.35, min: 6, max: 14 },
+    leave: 2.6, gap: 2.4, rise: 2.5, delay: 0, rest: null,
   },
   // A room more than a piece, made 4 dB quieter than the others; it fades in and out as a room does.
   workshop: {
@@ -221,8 +224,14 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       });
   }
 
-  function load(ctx: AudioContext, track: Track): Promise<AudioBuffer[] | null> {
-    return Promise.all(track.layers.map((layer) => loadLayer(ctx, layer.src))).catch(() => null);
+  async function load(ctx: AudioContext, track: Track) {
+    // A missing coda leaves the original seamless loop intact. Never delay the return into a hole.
+    const buffers = await Promise.all(track.layers.map(layer => loadLayer(ctx, layer.src).catch(() => null)));
+    const missing = buffers.indexOf(null);
+    if (missing === -1) return { track, buffers: buffers as AudioBuffer[] };
+    const end = track.layers[missing].offset;
+    if (!end || !buffers[0]) return null;
+    return { track: { ...track, layers: [track.layers[0]], loopEnd: end }, buffers: [buffers[0]] };
   }
 
   function output(ctx: AudioContext): GainNode {
@@ -261,18 +270,20 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
   }
 
   function schedule(ctx: AudioContext, p: Piece, at: number, from: number) {
-    const sources = p.buffers.map((buffer, i) => {
+    const pass: Pass = { at, from, end: at, sources: [] };
+    p.buffers.forEach((buffer, i) => {
+      const offset = p.track.layers[i].offset ?? 0;
+      // Resuming in the coda may also catch the piano's tail, or be past it altogether.
+      if (from >= offset + buffer.duration) return;
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(p.layers[i]);
-      source.start(at, from);
-      return source;
+      source.addEventListener('ended', () => source.disconnect(), { once: true });
+      source.start(at + Math.max(0, offset - from), Math.max(0, from - offset));
+      pass.sources.push(source);
+      pass.end = Math.max(pass.end, at + offset + buffer.duration - from);
     });
-    const pass: Pass = { at, from, end: at + (p.buffers[0].duration - from), sources };
     p.passes.push(pass);
-    sources[0].addEventListener('ended', () => {
-      for (const source of sources) source.disconnect();
-    }, { once: true });
     p.last = { at, from };
     // The next seam: straight round under this pass's tail, or now and then a rest once the tail has rung out.
     const rest = p.track.rest;
@@ -434,17 +445,19 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     // Share the same transport, including the resume offset and tail. If the
     // optional answer fails to decode, the original accompaniment still plays.
     const part = ENGRAVED && scene === 'workshop' ? 'music/workshop-' + room() + '.mp3' : null;
-    void Promise.all([load(ctx, track), part ? loadLayer(ctx, part).catch(() => null) : null]).then(([buffers, answer]) => {
+    void Promise.all([load(ctx, track), part ? loadLayer(ctx, part).catch(() => null) : null]).then(([loaded, answer]) => {
       if (loading === scene) loading = null;
-      if (!buffers && wanted === scene) failed = scene;
-      if (!buffers || wanted !== scene || !audible() || current?.scene === scene) return;
+      if (!loaded && wanted === scene) failed = scene;
+      if (!loaded || wanted !== scene || !audible() || current?.scene === scene) return;
       if (current) leave(current, Math.min(current.track.leave, track.cut ?? Infinity));
-      const from = track.resume || paused === scene ? leftAt.get(scene) ?? track.loopStart : track.loopStart;
+      const { track: piece, buffers } = loaded;
+      const saved = piece.resume || paused === scene ? leftAt.get(scene) : undefined;
+      const from = saved != null && saved < piece.loopEnd ? saved : piece.loopStart;
       paused = null;
       const now = ctx.currentTime;
       // Once the piece before has died away, a moment of silence; the first piece of all begins at once.
       const at = Math.max(now + 0.05 + track.delay, hush + track.gap);
-      const arrangement = part && answer ? { ...track, layers: [...track.layers, ...whole(part)] } : track;
+      const arrangement = part && answer ? { ...piece, layers: [...piece.layers, ...whole(part)] } : piece;
       current = begin(ctx, scene, arrangement, answer ? [...buffers, answer] : buffers, from, at);
       keepTime();
     });

@@ -1499,6 +1499,7 @@ if (LOOK_NEW) void fetchCodexArt();
 // The Shopkeeper's short film plays over the study as the game opens.
 if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;
+  followMusic();
   playPrelude({
     app: document.querySelector('#app') as HTMLElement,
     muted: session.muted,
@@ -1509,6 +1510,10 @@ if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill()
     },
   });
 }
+
+// The desktop shell permits autoplay, even on a launch that skips the film.
+// On the web the first gesture still unlocks the shared context.
+if (window.ninefoldStorage && !session.muted) rouse();
 
 let revealSerial = 0;
 const revealTimers: number[] = [];
@@ -3214,10 +3219,9 @@ function followMusic() {
   music.scene(scene);
   if (ENGRAVED && scene === 'workshop' && !session.muted && session.settings.effects) {
     if (!roomTimer) {
-      workshopSound('prepare');
       const outside = () => {
         if (!document.hidden && !session.restocking && !session.picking && quiet(2300)) {
-          workshopSound((['floor', 'voices', 'bell'] as const)[roomCue++ % 3]);
+          workshopSound((['floor', 'pages', 'bell'] as const)[roomCue++ % 3]);
         }
         roomTimer = window.setTimeout(outside, 13000 + Math.random() * 7500);
       };

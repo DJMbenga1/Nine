@@ -12,6 +12,7 @@ cp game/study.mp3 game/table-bed.mp3 game/table-pulse.mp3 game/omen-bed.mp3 game
 python3 engraved_workshop.py
 python3 workshop_parts.py
 python3 workshop_foley.py
+python3 chamber.py
 for name in study table omen workshop defeat; do
   echo "$name: $(cat game/$name.json)"
 done
