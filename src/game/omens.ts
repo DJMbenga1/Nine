@@ -1,11 +1,4 @@
-import { BALANCE, targetForRound } from './defs';
 import type { IntrinsicId, OmenId, OmenTier, Suppression } from './types';
-
-/** The Hollow's word on the Ninth's lowered target, or nothing when the Ninth keeps its standard one. */
-export function hollowNinthNote(): string {
-  const lowered = BALANCE.hollowNinthTarget;
-  return lowered == null ? '' : ` When it falls on the Ninth, that Measure's target is ${lowered} instead of ${targetForRound(9)}.`;
-}
 
 /**
  * The Omens: the board's defenses against being read (docs/lore.md). Each one states its rule plainly; the
@@ -250,10 +243,7 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     id: 'hollow',
     tier: 'final',
     name: 'The Hollow',
-    // Read when shown, so it follows the balance in play.
-    get effect() {
-      return `Every relic is inactive: no points, multiplier, retention, money, action or protection. You still own them all, and they work again when the Measure ends.${hollowNinthNote()}`;
-    },
+    effect: 'Every relic is inactive: no points, multiplier, retention, money, action or protection. You still own them all, and they work again when the Measure ends.',
     affects: ['Relics'],
     observation: 'I took every relic off the rack and added up my score again. The totals matched.',
     motif: 'A cabinet of curiosities where every object has gone to a dotted outline, before an owner with empty hands.',

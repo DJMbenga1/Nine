@@ -39,7 +39,6 @@ import {
   hasRelic,
   inheritanceBonus,
   inscriptionPrice,
-  measureTargetExact,
   targetExactForRound,
   targetForRound,
 } from './defs';
@@ -1880,8 +1879,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
   const wildColor = relics.includes('colorblind') ? counts.filter(row => row.n).sort((a,b) => a.n - b.n)[0]?.color : undefined;
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
-  // The target is read with the Measure's Omens: The Hollow on the Ninth asks for less.
-  const targetExact = measureTargetExact(state.round, prepared.omens);
+  const targetExact = targetExactForRound(state.round);
   const auspices = drawAuspices({
     seed: state.seed,
     round: state.round,
@@ -3027,6 +3025,7 @@ function malachiteOffer(next: GameState, score: ActionScore, result: ActionResul
       const settled = conclude(paid);
       return {
         ...result, investment: undefined, pyre: undefined,
+        investmentPaid: { count: ids.length, cost, before: next.money, after: paid.money },
         state: settled.state, outcome: settled.outcome,
         snapshot: result.snapshot && { ...result.snapshot, money: result.snapshot.money - cost },
         score: { ...score, rubyGains: [...score.rubyGains, ...gains] },

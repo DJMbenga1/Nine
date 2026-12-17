@@ -1586,6 +1586,8 @@ interface Activation {
   index: number;
   retrigger: boolean;
   source: 'direct' | 'eternal' | 'echo' | 'crossroads' | 'the-collectors-eye';
+  /** Which Eternal (or Mirror borrowing it) scheduled this play. */
+  origin?: string;
 }
 
 function activateMill(
@@ -1684,6 +1686,7 @@ function activateMill(
       wed: extra.wed ?? null,
       sandal: extra.sandal,
     }, hits);
+    if (act.origin) direct.part.notes.push(act.origin);
     parts.push(direct.part);
     money.push(...direct.money);
     sandal += direct.sandal;
@@ -1717,7 +1720,9 @@ function activateMill(
         prodigies,
         wed: extra.wed ?? null,
       }, hits);
-      again.part.notes.unshift('Ember again');
+      const parent = act.source === 'echo' ? 'Echo'
+        : act.source === 'crossroads' || act.source === 'the-collectors-eye' ? RELIC_DEFS[act.source].name : act.origin;
+      again.part.notes.unshift(parent ? `Ember again from ${parent}` : 'Ember again');
       parts.push(again.part);
       money.push(...again.money);
       for (const id of again.relics) triggered.add(id);
@@ -1758,10 +1763,12 @@ function activateMill(
       }
     }
     if (!act.retrigger && !extinguished && resolved.ability === 'eternal') {
+      const origin = `${resolved.copied ? 'Mirror copying Eternal' : 'Eternal'} at point ${current.position + 1}`
+        + (copies > 1 ? ` · ${RELIC_DEFS['the-last-word'].name}` : '');
       const others = ordered
         .map((_, index) => index)
         .filter((index) => index !== act.index && ordered[index].stone)
-        .map((index) => ({ index, retrigger: true, source: 'eternal' as const }));
+        .map((index) => ({ index, retrigger: true, source: 'eternal' as const, origin }));
       for (let copy = 0; copy < copies; copy++) pending.splice(cursor + 1, 0, ...others);
     }
     if (!act.retrigger && !extinguished && marksAt(query, current.position).includes('echo') && !echoSpent.has(current.position)) {
@@ -2687,6 +2694,8 @@ function aftershockValue(query: ScoreQuery, resonance: readonly ResonanceAward[]
   return toBig(farthest.exact ?? farthest.points) * 2n;
 }
 
+export const RETURNING_NOTE_FACTOR = 5;
+
 function returningNote(
   query: ScoreQuery,
   resonance: readonly ResonanceAward[],
@@ -2742,7 +2751,7 @@ function returningNote(
     prodigies: prodigyIds(query),
   }, []);
   if (!played.part.notes.includes('Scores again')) played.part.notes.push('Scores again');
-  const note = pack(5n * toBig(played.part.exact));
+  const note = pack(BigInt(RETURNING_NOTE_FACTOR) * toBig(played.part.exact));
   bonuses.push({ label: RELIC_DEFS['the-returning-note'].name, amount: note.n, exact: note.exact, relic: 'the-returning-note' });
   relics.add('the-returning-note');
   for (const id of played.relics) relics.add(id);
@@ -2773,7 +2782,7 @@ function returningNote(
         prodigies: prodigyIds(query),
       }, []);
       again.part.notes.unshift('Ember again');
-      const both = pack(toBig(bonuses[bonuses.length - 1].exact) + 5n * toBig(again.part.exact));
+      const both = pack(toBig(bonuses[bonuses.length - 1].exact) + BigInt(RETURNING_NOTE_FACTOR) * toBig(again.part.exact));
       bonuses[bonuses.length - 1] = { ...bonuses[bonuses.length - 1], amount: both.n, exact: both.exact };
       for (const id of again.relics) relics.add(id);
       money.push(...again.money);

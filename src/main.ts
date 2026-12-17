@@ -27,7 +27,7 @@ import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type Boar
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
-import { actionFormationName } from './game/scoring';
+import { actionFormationName, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   targetReached,
   allStones,
@@ -122,7 +122,7 @@ import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarn
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
-import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { cascadeOf, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
@@ -3721,9 +3721,7 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
   const details = headline ? names[0].slice(headline.length + 3) : '';
   const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
-  const factors = new Set<number>();
-  for (const mill of score.mills) for (const mult of mill.multipliers) if (mult.factor > 1) factors.add(mult.factor);
-  const mults = level >= 4 ? [...factors].sort((a, b) => b - a).slice(0, 3).map((factor) => `×${factor}`) : [];
+  const mults = level >= 4 ? forecastMultipliers(score.mills) : [];
   const now = toBig(game.scoreExact || game.score);
   const completes = target > 0n && now < target && now + toBig(score.exact || score.points) >= target;
   if (level >= 5 && performance.now() - session.sparkledAt > 1200) {
@@ -3792,6 +3790,10 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   // Exact, as the reckoning will count it, and written like every other figure.
   const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
   if (resonance > 0n) names.push(`Resonance +${pts(resonance)}`);
+  if (score.returning) {
+    const note = score.bonuses.find(bonus => bonus.relic === 'the-returning-note');
+    if (note) names.push(`${note.label} · ${formatPoints(score.returning.exact ?? score.returning.amount)} ×${RETURNING_NOTE_FACTOR} = ${formatPoints(note.exact ?? note.amount)}`);
+  }
   // A level this action would reach, from the next action on. Read only: nothing is practised yet.
   for (const gain of practiceFrom(game, score)) {
     if (gain.to > gain.from) names.push(`${FORMATION_DEFS[gain.id].name} mastery rises to ${roman(gain.to)}`);

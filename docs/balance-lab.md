@@ -2,6 +2,8 @@
 
 `npm run balance` plays whole Attempts headless, through the real rules in `src/game`, with scripted practitioners. This page records how Playtest 2 was found, and how to check a new preset.
 
+All presets now use the full Measure target under every Omen. The historical results below include the old discounts for The Hollow, so rerunning those seeds can produce different outcomes.
+
 ## The question
 
 The balance should challenge a practitioner and stay fun, and an Attempt should not be winnable without the Workshop. In numbers:
@@ -119,7 +121,7 @@ Once the targets climb, the free stones are already beaten. Every other lever on
 | Target | 100 | 150 | 230 | 350 | 520 | 780 | 1150 | 1700 | 2500 |
 | Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
 
-The Hollow's Ninth is 1250, half the Ninth; its relics stay silent. Beyond the Ninth, each target is half again the last.
+In the original trials, The Hollow reduced the Ninth to 1250 and silenced relics. Beyond the Ninth, each target is half again the last.
 
 The curve was fitted on seeds 1–36, then checked on fresh seeds the fit never saw (101–244 for those who never shop, 101–172 for those who do):
 
@@ -137,7 +139,7 @@ Even playing every action of every Measure, none of the 144 fresh seeds kept eve
 
 ### Playtest 2, steep
 
-The same climb with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow), for practitioners who find Playtest 2 easy:
+The same climb with a harder Eighth (2000) and Ninth (3300), for practitioners who find Playtest 2 easy:
 
 | Practitioner | Seeds 1–36 | Fresh seeds |
 | --- | --- | --- |
@@ -150,7 +152,7 @@ Its losses gather at IX. That is a hard last gate; whether it is a good one is a
 
 ### Playtest 3
 
-A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6 and sets The Hollow's Ninth at 1000. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
+A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6. The original trials used 1000 for The Hollow. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
 
 ### Playtest 4
 
@@ -159,7 +161,7 @@ Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, no
 - **What it changes.**
   - Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity.
   - Relic offers start at 50/30/15/5 (common, uncommon, rare, legendary) after the First Measure and move evenly to 35/30/25/10 after the Ninth, instead of 45/35/17/3 throughout.
-  - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550, with The Hollow's Ninth at 620. The curve was set under the curio case.
+  - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550. The original trials used 620 for The Hollow. The curve was set under the curio case.
 - **What the lab found** in real Attempts on 144 seeds:
   - `random`, `hoarder` and `casual-hoarder` keep the Ninth 0% of the time.
   - `newcomer`, `casual-collector`, `tactician` and `drifter` keep it 2–9%.
@@ -205,7 +207,7 @@ Most of the case's losses come at the Ninth: 13, 13 and 14 of them. The shoppers
 npm run balance -- --help
 npm run balance                                              # the default preset (Playtest 4), the five default practitioners, seeds 1–36
 npm run balance -- --preset playtest-2-steep --seeds 72 --first-seed 101
-npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700 --set hollowNinthTarget=1350
+npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700
 npm run balance -- --mode ceiling --ceilings hoarder,newcomer,casual --json ceilings.json
 npm run balance -- --policies hoarder --seeds 144 --boards classic,ascetic
 npm run balance -- --mode relics --trial newcomer --seeds 144 --first-seed 401
@@ -214,7 +216,7 @@ npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
 npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
-`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order: `50,30,15,5` for every Measure, or `50,30,15,5/35,30,25,10` for after the First and after the Ninth, moving evenly between), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order: `50,30,15,5` for every Measure, or `50,30,15,5/35,30,25,10` for after the First and after the Ninth, moving evenly between), `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
 
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;

@@ -1,5 +1,5 @@
 import { BOARD_IDS, boardOf } from './game/board';
-import { balanceId } from './game/defs';
+import { balanceId, targetExactForRound, targetForRound } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
 import type { GameState } from './game/types';
 import type { Playlog } from './playlog';
@@ -62,6 +62,12 @@ export function loadAttempt(): Attempt | null {
     if (saved.bestActions && (!Array.isArray(saved.bestActions) || !saved.bestActions.every(record =>
       record && Array.isArray(record.beats) && Array.isArray(record.board) && record.motion && /^\d+$/.test(record.total)
     ))) delete saved.bestActions;
+    // Older saves could have a discounted target while playing The Hollow on the Ninth.
+    if (game.phase === 'playing' && game.round === 9 && game.challenge.measure.omens.includes('hollow')
+      && game.target < targetForRound(9)) {
+      game.target = targetForRound(9);
+      game.targetExact = targetExactForRound(9);
+    }
     return saved;
   } catch {
     return null;

@@ -1,6 +1,6 @@
 import { publish, toBig } from './points';
 import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
-import type { AuspiceKind, DirectFormation, EngravingId, FormationId, FormationLevels, OmenId, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
+import type { AuspiceKind, DirectFormation, EngravingId, FormationId, FormationLevels, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export type { RelicDef } from './relics';
 export { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS };
@@ -167,8 +167,6 @@ export interface BalanceConfig {
    * Flamel's Hourglass, the Automaton, The Piece of Eight, The Short Night, The Hollow). Beyond the Ninth, the last.
    */
   actions: readonly number[];
-  /** The Ninth's target when The Hollow falls on it, or null for the standard target. Its relics stay silent. */
-  hollowNinthTarget: number | null;
   handSize: number;
   startingMoney: number;
   /** The color makeups a starting bag is drawn from. */
@@ -249,7 +247,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'The depth overhaul: twelve-stone bags, Auspices on the board, a leaner purse ($4 to start, $6 a Measure and $1 for each action left, up to $3) and targets set so that placing matching stones alone fades by the Fourth, while a practitioner who plans and builds can see the Ninth.',
     targets: [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 1700,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -266,7 +263,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 5 with a livelier start: Measure I\'s hand is dealt once more when no two of its stones could share a mill, and keepsakes that do little in the first Measures stay in the Workshop instead of opening an Attempt.',
     targets: [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 1700,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -285,7 +281,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 6 with Measures VI to IX a fifth higher, for formation mastery that now grows from practice and pays more a level (docs/formation-mastery.md).',
     targets: [100, 200, 350, 620, 1000, 1900, 3100, 4300, 5000],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 2050,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -304,7 +299,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Each target half again the last, from 100: a practitioner who never shops is out by about the Fifth, one who shops has a real Ninth to face.',
     targets: [100, 150, 230, 350, 520, 780, 1150, 1700, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1250,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -317,7 +311,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 2 with a harder Eighth and Ninth, for practitioners who find it easy.',
     targets: [100, 150, 240, 360, 540, 800, 1200, 2000, 3300],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1650,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -330,7 +323,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Relics priced by rarity ($5, $7, $10, $15) and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
     targets: [100, 160, 240, 390, 610, 900, 1150, 1280, 1550],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 620,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -344,10 +336,9 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-3': {
     label: 'Playtest 3',
-    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Hollow: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
+    note: 'Playtest 2 with a harder middle and dearer relics: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
     targets: [100, 160, 260, 420, 650, 975, 1440, 2000, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1000,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -357,10 +348,9 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-1': {
     label: 'Playtest 1',
-    note: 'The first balance playtest build: lower early action budgets, a steeper climb, The Hollow\'s Ninth at 400.',
+    note: 'The first balance playtest build: lower early action budgets and a steeper climb.',
     targets: [70, 100, 125, 150, 210, 275, 375, 450, 660],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 400,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -373,7 +363,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'The targets and action budgets before the balance playtests, for comparison. Afflictions and the Reckoner stay as in this build.',
     targets: [60, 90, 120, 150, 200, 260, 340, 440, 600],
     actions: [14, 14, 14, 14, 14, 14, 14, 14, 14],
-    hollowNinthTarget: null,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -829,20 +818,6 @@ export function actionsForRound(round: number): number {
   return actions[Math.min(actions.length, Math.max(1, Math.floor(round))) - 1];
 }
 
-/** Whether a Measure's target is lowered because The Hollow falls on the Ninth. */
-export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
-  return round === 9 && BALANCE.hollowNinthTarget != null && omens.includes('hollow');
-}
-
-/**
- * The target a Measure is played to, given the Omens on it: the standard target, except that The
- * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
- */
-export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
-  if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);
-  return targetExactForRound(round);
-}
-
 /** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions (two when unset), that extra at most `cap` ($6, plus $1 for each action left up to $3, in the default balance). */
 export function clearReward(actionsLeft: number): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
@@ -939,7 +914,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Have a red, a blue and a green mill standing at once.',
     base: 375,
     perLevel: 450,
-    practice: 2,
+    practice: 3,
   },
   equilibrium: {
     id: 'equilibrium',
@@ -948,7 +923,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Have three mills standing at once that share no stone.',
     base: 225,
     perLevel: 338,
-    practice: 2,
+    practice: 3,
   },
   'perfect-ring': {
     id: 'perfect-ring',

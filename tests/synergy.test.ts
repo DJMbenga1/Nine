@@ -640,6 +640,7 @@ describe('engravings and resonance relics', () => {
     // The Ember burns three times, and its Echo burns three times again.
     expect(ember.mills[0]?.parts.filter((part) => part.stoneId === 'e')).toHaveLength(6);
     expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
+    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Ember again from Echo'))).toHaveLength(2);
     expect(ember.removed).toEqual(['e']);
     // Five extra activations (two Ember burns, the Echo, and its two burns), +5 each.
     expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(40);

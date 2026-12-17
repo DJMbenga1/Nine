@@ -8,7 +8,6 @@ import {
   balanceId,
   useBalance,
   actionsForRound,
-  measureTargetExact,
   relicOfferWeights,
   relicPrice,
   targetExactForRound,
@@ -31,7 +30,7 @@ import {
   setTarget,
 } from '../src/game/game';
 import { INSTRUMENT_DEFS, RECKONER_CARRY_CAP, carriedKnowledge } from '../src/game/instruments';
-import { OMEN_DEFS } from '../src/game/omens';
+import { OMEN_DEFS, OMEN_POOLS } from '../src/game/omens';
 import type { GameState, InstrumentId, OmenId, RelicId } from '../src/game/types';
 import { startingActions } from '../src/strain';
 import { arrange, colorsBySize } from './helpers';
@@ -44,7 +43,6 @@ import { arrange, colorsBySize } from './helpers';
 // The default preset, Playtest 8: Playtest 6 (the depth overhaul's twelve-stone bags, Auspices and leaner purse) with Measures VI to IX a fifth higher.
 const TARGETS = [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000];
 const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
-const HOLLOW = 2050;
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
 const TENTH = Math.round(TARGETS[8] * 1.5);
 
@@ -81,7 +79,6 @@ describe('the playtest targets and base actions', () => {
     expect(BALANCE.targets).toEqual(TARGETS);
     expect(BALANCE.actions).toEqual(ACTIONS);
     expect(balanceId).toBe('playtest-8');
-    expect(BALANCE.hollowNinthTarget).toBe(HOLLOW);
     for (let round = 1; round <= 9; round++) {
       expect(targetForRound(round)).toBe(TARGETS[round - 1]);
       expect(actionsForRound(round)).toBe(ACTIONS[round - 1]);
@@ -156,77 +153,78 @@ describe('the playtest targets and base actions', () => {
 });
 
 describe('The Hollow on the Ninth', () => {
-  it('lowers the Ninth\'s target and still silences every relic', () => {
+  it('keeps the full target and silences every relic', () => {
     const relics: RelicId[] = ['hourglass', 'master-mason', 'twin-crown'];
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'], relics)[8];
     expect(ninth.round).toBe(9);
     expect(ninth.challenge.measure.omens).toEqual(['hollow']);
-    expect(ninth.target).toBe(HOLLOW);
-    expect(ninth.targetExact).toBe(String(HOLLOW));
+    expect(ninth.target).toBe(TARGETS[8]);
+    expect(ninth.targetExact).toBe(String(TARGETS[8]));
     // The relics are all still owned, and none of them answers: not even Flamel's Hourglass's actions.
     expect(ninth.relics).toEqual(relics);
     expect(activeRelics(ninth)).toEqual([]);
     expect(ninth.actions).toBe(ACTIONS[8]);
   });
 
-  it('keeps the Ninth at The Hollow\'s target, not the usual one', () => {
+  it('requires the last point even with every relic silent', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
-    const short = setActions({ ...ninth, score: HOLLOW - 1, scoreExact: String(HOLLOW - 1) }, 5);
+    const oldClear = setActions({ ...ninth, score: 2050, scoreExact: '2050' }, 0);
+    expect(oldClear.phase).toBe('defeat');
+    const short = setActions({ ...ninth, score: TARGETS[8] - 1, scoreExact: String(TARGETS[8] - 1) }, 5);
     expect(short.phase).toBe('playing');
-    const kept = setActions({ ...ninth, score: HOLLOW, scoreExact: String(HOLLOW) }, 5);
+    const kept = setActions({ ...ninth, score: TARGETS[8], scoreExact: String(TARGETS[8]) }, 5);
     expect(kept.phase).toBe('victory');
   });
 
-  it('leaves every other Final Omen at the usual Ninth, and the Measures beyond at their usual targets', () => {
-    for (const final of ['black-sun', 'unwritten', 'ninth-seal', 'eclipse'] as const) {
-      expect(nine('astrolabe', ['fading', 'unison', final])[8].target).toBe(TARGETS[8]);
+  it('keeps each Omen at its Measure’s full target, including beyond the Ninth', () => {
+    const measures = nine('astrolabe', ['fading', 'unison', 'hollow']);
+    for (const [tier, round] of [['lesser', 3], ['greater', 6], ['final', 9]] as const) {
+      for (const omen of OMEN_POOLS[tier]) {
+        const state = forceChallenge(measures[round - 1], { omens: [omen] });
+        expect(state.challenge.measure.omens).toContain(omen);
+        expect(state.target, omen).toBe(TARGETS[round - 1]);
+        expect(state.targetExact, omen).toBe(targetExactForRound(round));
+      }
     }
-    const ninth = nine('astrolabe', ['fading', 'unison', 'hollow'])[8];
+    const ninth = measures[8];
     const tenth = reach(ninth, 10);
     expect(tenth.target).toBe(TENTH);
     // The Hollow Beyond the Ninth keeps the usual target.
     const twelfth = forceChallenge(reach(ninth, 12), { omens: ['hollow'] });
     expect(twelfth.target).toBe(targetForRound(12));
-    expect(measureTargetExact(9, ['hollow'])).toBe(String(HOLLOW));
-    expect(measureTargetExact(9, ['black-sun'])).toBe(String(TARGETS[8]));
-    expect(measureTargetExact(12, ['hollow'])).toBe(targetExactForRound(12));
   });
 
   it('follows the debug panel when it forces an Omen on the Ninth', () => {
     const ninth = nine('astrolabe', ['fading', 'unison', 'black-sun'])[8];
     expect(ninth.target).toBe(TARGETS[8]);
     const hollow = forceChallenge(ninth, { omens: ['hollow'] });
-    expect(hollow.target).toBe(HOLLOW);
+    expect(hollow.target).toBe(TARGETS[8]);
     expect(forceChallenge(hollow, { omens: ['eclipse'] }).target).toBe(TARGETS[8]);
   });
 
-  it('says so in its rule', () => {
+  it('describes the suppression without promising a lower target', () => {
     expect(OMEN_DEFS.hollow.effect).toContain('Every relic is inactive');
-    expect(OMEN_DEFS.hollow.effect).toContain(`When it falls on the Ninth, that Measure's target is ${HOLLOW} instead of ${TARGETS[8]}.`);
+    expect(OMEN_DEFS.hollow.effect).not.toContain('target');
   });
 });
 
 describe('balance presets', () => {
   it('keeps Playtest 1 and the original numbers to compare against', () => {
     expect(BALANCE_PRESETS['playtest-1'].targets).toEqual([70, 100, 125, 150, 210, 275, 375, 450, 660]);
-    expect(BALANCE_PRESETS['playtest-1'].hollowNinthTarget).toBe(400);
     expect(BALANCE_PRESETS.original.targets).toEqual([60, 90, 120, 150, 200, 260, 340, 440, 600]);
     expect(BALANCE_PRESETS.original.actions).toEqual(Array(9).fill(14));
     expect(BALANCE_PRESETS['playtest-2-steep'].targets).toEqual([100, 150, 240, 360, 540, 800, 1200, 2000, 3300]);
-    expect(BALANCE_PRESETS['playtest-2-steep'].hollowNinthTarget).toBe(1650);
   });
 
-  it('offers Playtest 3: a harder middle, relics at $6 and The Hollow\'s Ninth at 1000', () => {
+  it('offers Playtest 3: a harder middle and relics at $6', () => {
     expect(BALANCE_PRESETS['playtest-3'].targets).toEqual([100, 160, 260, 420, 650, 975, 1440, 2000, 2500]);
-    expect(BALANCE_PRESETS['playtest-3'].hollowNinthTarget).toBe(1000);
     expect(BALANCE_PRESETS['playtest-3'].relicPrices).toEqual({ common: 6, uncommon: 6, rare: 6, legendary: 6 });
     expect(BALANCE_PRESETS['playtest-2'].relicPrices).toEqual({ common: 5, uncommon: 5, rare: 5, legendary: 5 });
     expect(BALANCE_PRESETS[DEFAULT_BALANCE].relicPrices).toEqual({ common: 5, uncommon: 7, rare: 10, legendary: 15 });
     expect(useBalance('playtest-3')).toBe(true);
     try {
       expect(createRun(5).target).toBe(100);
-      expect(measureTargetExact(9, ['hollow'])).toBe('1000');
-      expect(OMEN_DEFS.hollow.effect).toContain('target is 1000 instead of 2500.');
+      expect(nine('astrolabe', ['fading', 'unison', 'hollow'])[8].targetExact).toBe('2500');
       // A relic costs $6: a purse of $5 cannot buy one.
       const shop = setTarget(createRun(5), 0);
       expect(shop.phase).toBe('shop');
@@ -293,13 +291,12 @@ describe('balance presets', () => {
     const first = createRun(5);
     expect(first.target).toBe(70);
     expect(first.actions).toBe(12);
-    expect(measureTargetExact(9, ['hollow'])).toBe('400');
-    expect(OMEN_DEFS.hollow.effect).toContain('target is 400 instead of 660.');
+    expect(nine('astrolabe', ['fading', 'unison', 'hollow'])[8].targetExact).toBe('660');
 
     expect(useBalance('original')).toBe(true);
     expect(createRun(5).target).toBe(60);
     expect(createRun(5).actions).toBe(14);
-    expect(measureTargetExact(9, ['hollow'])).toBe('600');
+    expect(nine('astrolabe', ['fading', 'unison', 'hollow'])[8].targetExact).toBe('600');
     expect(OMEN_DEFS.hollow.effect).not.toContain('When it falls on the Ninth');
   });
 

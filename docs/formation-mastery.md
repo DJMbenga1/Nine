@@ -26,9 +26,11 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Double Mill | 3 | +68 | +68 | per line |
 | Exchange | 3 | +105 | +119 | per line |
 | Bridge | 2 | +150 | +165 | per line |
-| Spectrum | 2 | +375 | +450 | once a Measure |
-| Equilibrium | 2 | +225 | +338 | once a Measure |
+| Spectrum | 3 | +375 | +450 | once a Measure |
+| Equilibrium | 3 | +225 | +338 | once a Measure |
 | Perfect Ring | 1 | +1000 | +1000 | once a Measure |
+
+Three separate mills, one of each color, award both Spectrum and Equilibrium. Completing both every Measure without studies or relic bonuses brings each to Mastery II for Measure IV and Mastery III for Measure VII. Together they pay 2,176 points on the Ninth.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -207,3 +209,17 @@ Playtest 7 is Playtest 6 with Measures VI to IX a fifth higher. Everything else 
 - From there the climb looks much as it did under Playtest 6. The Sixth is the steepest step, and each later Measure loses a few more.
 - The Ninth is kept a little more often than before mastery changed, not twice as often.
 - Nobody keeps the Ninth without the Workshop, and `newcomer` still never does.
+
+### Playtest 8 — Spectrum and Equilibrium together
+
+This test isolates the reward for repeating one layout. Starting at seed 1, we took the first 100 Classic/Astrolabe seeds with four stones of each color. We made all starting stones plain, disabled keepsakes, challenges and Auspices, and used the same seeds for each variant.
+
+Each Measure, place the first usable stone in hand on line 0 for red, 4 for blue or 8 for green. Stop after nine placements or a clear. Buy only studies and breakthroughs for Spectrum or Equilibrium. Pick the affordable offer with the largest immediate increase in points, using the free reroll if no offer qualifies.
+
+| Practice per level | Formation payouts | Wins in 100 attempts | Wins with at most two purchases |
+| --- | --- | ---: | ---: |
+| 2 | Original | 74 | 32 |
+| **3** | **Original** | **27** | **0** |
+| 3 | Both base and per-level values reduced by 10%, rounded | 22 | 0 |
+
+Three practice per level made every winning attempt in this sample invest at least three times. Cutting points as well cost another five wins and would also weaken each formation when earned alone. These figures describe a fixed strategy under controlled conditions. Players can adapt to the board and buy other upgrades.

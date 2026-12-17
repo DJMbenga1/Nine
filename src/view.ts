@@ -1,4 +1,4 @@
-import { LENS } from './game/scoring';
+import { LENS, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
   boardPlate,
@@ -87,11 +87,11 @@ import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
-import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
+import { gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, targetExactForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
@@ -5587,14 +5587,20 @@ export function reckoningMarkup(record: Reckoned): string {
   const rows: string[] = [];
   const kept: string[] = [];
   const purse: string[] = [];
+  let investment: Extract<Beat, { kind: 'growth' }>['investmentPaid'];
   const fates: string[] = [];
   const measure: string[] = [];
   const actions: string[] = [];
   for (const beat of record.beats) {
     switch (beat.kind) {
       case 'mill': {
-        const parts = beat.touches.length > 14 ? gatherTouches(beat) : beat.touches;
-        const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
+        const stones = gather(beat.touches, 14).map(touch => {
+          const sum = `<td class="sum">${figure(touch.amount)}</td>`;
+          if (touch.count === 1) return `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}</td><td class="how">${touch.notes.join(' · ')}</td>${sum}</tr>`;
+          const plays = beat.touches.filter(play => play.stoneId === touch.stoneId)
+            .map(play => `<li><span>${play.notes.join(' · ')}</span>${figure(play.amount)}</li>`).join('');
+          return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
+        }).join('');
         const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
         const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
@@ -5605,9 +5611,14 @@ export function reckoningMarkup(record: Reckoned): string {
           <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
-      case 'formation':
-        rows.push(`<li class="r-plain"><span>${beat.name}${beat.id === 'equilibrium' ? ': three lines, no stone shared' : ''}</span>${figure(beat.points)}</li>`);
+      case 'formation': {
+        const shape = beat.id === 'equilibrium' ? ': three lines, no stone shared' : '';
+        const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
+        const math = beat.breakthrough > 1
+          ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>` : '';
+        rows.push(`<li class="r-plain"><span>${beat.name}${shape}${math}</span>${figure(beat.points)}</li>`);
         break;
+      }
       case 'resonance':
         rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
         if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>${RELIC_DEFS['the-long-road'].name}, on that line only</span>${figure(beat.road)}</li>`);
@@ -5615,16 +5626,29 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'aftershock':
         rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
-      case 'bonus':
-        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${playedName(beat.position)} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+      case 'bonus': {
+        let replay = '';
+        if (beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null) {
+          // Older saved breakdowns carry only the exact award, always five times the replay.
+          const base = beat.returningBase ?? beat.points / BigInt(RETURNING_NOTE_FACTOR);
+          replay = `: ${playedName(beat.position)} plays once more<small>${fullPoints(String(base))} ×${RETURNING_NOTE_FACTOR} · outside the mill multipliers</small>`;
+        }
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${replay}</span>${figure(beat.points)}</li>`);
         break;
+      }
       case 'instrument':
         rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);
         break;
       case 'growth':
+        if (beat.investmentPaid) investment = beat.investmentPaid;
         for (const grown of beat.stones) {
           const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
-          kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`).join(', ')}</i></li>`);
+          const doubled = grown.sources.find(source => source.label === 'Malachite');
+          const intermediate = doubled && doubled.amount !== grown.before ? `${doubled.amount} → ` : '';
+          const changes = grown.sources.filter(source => source !== doubled)
+            .map(source => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`);
+          if (doubled) changes.push('Malachite ×2');
+          kept.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
         }
         for (const gain of beat.relicGains ?? []) {
           kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
@@ -5686,6 +5710,12 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
     }
   }
+  if (investment) {
+    const { count, cost, before, after } = investment;
+    const quantity = count > 1 ? ` · ${count} stones at $${cost / count} each` : '';
+    purse.push(`<li><span>Malachite investment${quantity}</span><b>−$${cost}</b></li>`,
+      `<li><span>Purse at purchase</span><b>$${before} → $${after}</b></li>`);
+  }
   const scored = record.beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
   const long = formatPoints(record.total) !== record.total;
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
@@ -5701,7 +5731,7 @@ export function reckoningMarkup(record: Reckoned): string {
     <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
-    ${section('Money earned', purse, 'reckon-purse')}
+    ${section(investment ? 'Purse' : 'Money earned', purse, 'reckon-purse')}
     ${section('Stones', fates, 'reckon-notes')}
     ${section('The Measure', measure, 'reckon-notes')}
     ${section('Actions', actions, 'reckon-notes')}
@@ -5776,19 +5806,6 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
     </div>
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
   </div>`;
-}
-
-/** A very long mill on the sheet: one row per stone, with how many times it played. */
-function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { kind: 'mill' }>['touches'] {
-  const byStone = new Map<string, Extract<Beat, { kind: 'mill' }>['touches'][number]>();
-  for (const touch of beat.touches) {
-    const held = byStone.get(touch.stoneId);
-    if (held) {
-      held.amount += touch.amount;
-      held.count += touch.count;
-    } else byStone.set(touch.stoneId, { ...touch });
-  }
-  return [...byStone.values()];
 }
 
 /** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
@@ -6433,7 +6450,7 @@ function tillMarkup(model: Model): string {
 function nextMeasureMarkup(model: Model, open: boolean): string {
   const upcoming = model.challenge.upcoming;
   if (!upcoming) return '';
-  const exact = measureTargetExact(upcoming.round, upcoming.kind === 'omen' ? upcoming.omens : []);
+  const exact = targetExactForRound(upcoming.round);
   return noticeMarkup(upcoming, model.challenge.later, model.challenge.rules, {
     target: formatPoints(exact),
     targetFull: fullPoints(exact),

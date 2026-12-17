@@ -160,8 +160,8 @@ describe('formation values', () => {
       double: [3, 68, 68],
       exchange: [3, 105, 119],
       bridge: [2, 150, 165],
-      spectrum: [2, 375, 450],
-      equilibrium: [2, 225, 338],
+      spectrum: [3, 375, 450],
+      equilibrium: [3, 225, 338],
       'perfect-ring': [1, 1000, 1000],
     });
   });
@@ -292,15 +292,26 @@ describe('practice', () => {
     }
   });
 
+  it('pays both awards at the current level for three Measures before raising them together', () => {
+    let state = blank();
+    for (const expected of [600, 600, 600, 1388, 1388, 1388, 2176, 2176, 2176]) {
+      const score = scoreOf(FIXTURES.spectrum.layout, { previousCompleted: [0, 4], mastery: state.mastery });
+      expect(score.achievements.map(award => award.id)).toEqual(['spectrum', 'equilibrium']);
+      expect(score.achievements.reduce((sum, award) => sum + award.points, 0)).toBe(expected);
+      state = practise(state, score).state;
+    }
+    expect(state.mastery).toMatchObject({ spectrum: 4, equilibrium: 4 });
+  });
+
   it('carries practice past a threshold toward the next level', () => {
     // Perfect Ring needs one: two rings at once at 0/1 go up two levels.
     const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], equilibriumAwarded: true });
     const gain = practiceFrom(blank(), scored).find((entry) => entry.id === 'perfect-ring')!;
     expect(gain).toEqual({ id: 'perfect-ring', earned: 2, practice: 0, need: 1, from: 1, to: 3 });
-    // Spectrum needs two: one already earned, two more, is a level and one over.
-    const state = withProgress(blank(), (p) => { p.practice.spectrum = 1; });
+    // Simulate a batch of two completions with two of three practice already earned.
+    const state = withProgress(blank(), (p) => { p.practice.spectrum = 2; });
     const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 150 }, { id: 'spectrum' as const, points: 150 }], mills: [] };
-    expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 2, from: 1, to: 2 }]);
+    expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 3, from: 1, to: 2 }]);
   });
 
   it('applies a level reached to the next action, not to the one that reached it', () => {

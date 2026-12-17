@@ -186,7 +186,7 @@
     :root.edition-engraved .instrument .reckon-slip {
       position: absolute;
       left: calc(112 * var(--pu));
-      top: calc(44.82 * var(--pu));
+      top: calc(39.82 * var(--pu));
       margin: 0;
       padding: 0;
       border: 0;
@@ -195,9 +195,9 @@
       rotate: -1.5deg;
       transform-origin: 0 0;
       clip-path: none;
-      height: 0;
+      height: calc(10 * var(--pu));
       overflow: visible;
-      font: 400 calc(6.6 * var(--pu)) / 0 var(--f-hand);
+      font: 400 calc(6.6 * var(--pu)) / 1 var(--f-hand);
       letter-spacing: 0;
       white-space: nowrap;
       color: var(--hand-ink);

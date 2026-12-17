@@ -3,7 +3,7 @@ import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } 
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
 import { roman } from './art/notebook';
 import type {
@@ -199,9 +199,9 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `Every nature's ability is inactive${lost}. Every stone still scores its base value, and still has its inscriptions and its nature.`;
     }
     case 'hollow': {
-      if (!ctx.relics.length) return `Every relic is inactive. You have none at present.${hollowNinthNote()}`;
+      if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
       const names = ctx.relics.map((relic) => RELIC_DEFS[relic].name);
-      return `Every relic is inactive: ${named(names, 'relics')}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.${hollowNinthNote()}`;
+      return `Every relic is inactive: ${named(names, 'relics')}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.`;
     }
     case 'unwritten': {
       if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';

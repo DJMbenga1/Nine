@@ -8,7 +8,7 @@
  */
 import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { suppressionFor } from './game/challenge';
-import { toBig } from './game/points';
+import { formatPoints, toBig } from './game/points';
 import { simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
@@ -33,6 +33,15 @@ import type {
   SealPoint,
   Stone,
 } from './game/types';
+
+/** A product applies to each line independently, even when two relics share a factor. */
+export function forecastMultipliers(mills: readonly Pick<ActionScore['mills'][number], 'factor'>[]): string[] {
+  if (!mills.some(mill => mill.factor > 1)) return [];
+  const products = mills.map(mill => `×${formatPoints(toBig(mill.factor).toString())}`);
+  if (products.length === 1) return products;
+  if (mills.every(mill => mill.factor === mills[0].factor)) return [`${products[0]} per line`];
+  return products.map((product, i) => `Line ${i + 1} ${product}`);
+}
 
 /** One stone's part in a beat: a single activation, or several gathered together. */
 export interface Touch {
@@ -121,6 +130,8 @@ export interface ResonanceBeat {
 export interface AftershockBeat { kind: 'aftershock'; millId: number; points: bigint; relics: RelicId[] }
 export interface BonusBeat {
   kind: 'bonus';
+  /** The Returning Note repeats this contribution outside the mill multipliers. */
+  returningBase?: bigint;
   label: string;
   points: bigint;
   count: number;
@@ -140,7 +151,13 @@ export interface Growth {
  * Permanent growth, pinned as a tag and never counted as points: stones' base values, and the relics
  * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
  */
-export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[]; relicGains?: RelicGain[] }
+export interface GrowthBeat {
+  kind: 'growth';
+  stones: Growth[];
+  relics: RelicId[];
+  relicGains?: RelicGain[];
+  investmentPaid?: ActionResult['investmentPaid'];
+}
 /**
  * What the action taught, said once everything else has resolved: the practice each completed
  * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
@@ -413,6 +430,7 @@ export function reckon(result: ActionResult): Beat[] {
         points: toBig(bonus.exact ?? bonus.amount),
         count: 1,
         position: returning?.position ?? null,
+        ...(returning ? { returningBase: toBig(returning.exact ?? returning.amount) } : {}),
         relics: bonus.relic ? [bonus.relic] : [],
       });
     }
@@ -433,6 +451,8 @@ export function reckon(result: ActionResult): Beat[] {
       ...score.aftermath.jasper.map((gain) => ({ ...gain, label: 'Jasper' })),
       ...score.aftermath.crucible.map((gain) => ({ ...gain, label: 'Crucible' })),
     ];
+    // Investments double the value after the Forge and every other change.
+    if (result.investmentPaid) sources.sort((a, b) => Number(a.label === 'Malachite') - Number(b.label === 'Malachite'));
     for (const gain of sources) {
       if (!gain.amount) continue;
       let entry = grown.get(gain.stoneId);
@@ -458,7 +478,11 @@ export function reckon(result: ActionResult): Beat[] {
       }
     }
     const relicGains = score.mills.length ? result.relicGrowth ?? [] : [];
-    if (grown.size > 0 || relicGains.length > 0) beats.push(growthBeat([...grown.values()], [], relicGains));
+    if (grown.size > 0 || relicGains.length > 0 || result.investmentPaid) {
+      const growth = growthBeat([...grown.values()], [], relicGains);
+      if (result.investmentPaid) growth.investmentPaid = result.investmentPaid;
+      beats.push(growth);
+    }
   }
 
   if (score && score.mills.length > 0) {

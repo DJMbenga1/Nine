@@ -271,7 +271,7 @@ describe('the reckoning', () => {
     expect(pointsOf(rang)).toBe(120n);
     // The Returning Note's beat is five times the retriggered stone's 40, at that stone's point.
     const note = reckon(cases[3].result).find((beat) => beat.kind === 'bonus');
-    expect(note).toEqual({ kind: 'bonus', label: 'The Returning Note', points: 200n, count: 1, position: 0, relics: ['the-returning-note'] });
+    expect(note).toEqual({ kind: 'bonus', label: 'The Returning Note', returningBase: 40n, points: 200n, count: 1, position: 0, relics: ['the-returning-note'] });
   });
 
   it('plays the same beats for the same seed and moves', () => {

@@ -13,7 +13,7 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
   dialog.setAttribute('aria-labelledby', 'investment-title');
   dialog.setAttribute('aria-describedby', 'investment-rule');
   dialog.innerHTML = `
-    <header><span>Once per Measure</span><h2 id="investment-title">Malachite</h2></header>
+    <header><span>Once per stone per Measure</span><h2 id="investment-title">Malachite</h2></header>
     <p id="investment-rule">${many
       ? 'Permanently double the selected base values for $' + MALACHITE_PRICE + ' per stone.'
       : 'Permanently double this stone’s base value?'}</p>

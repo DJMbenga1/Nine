@@ -5877,3 +5877,32 @@ button.investment-stone:disabled { opacity: .55; }
   .instrument .works .stage .relic-tray { grid-area: 6 / 1 / 7 / -1; }
   .instrument .works .flank.right :is(.relic-rack, .flank-keys) { grid-column: 1/-1; }
 }
+
+/* Long mills keep one subtotal per stone. Open a stone to trace its individual plays. */
+.reckon-lines .r-plays summary {
+  cursor: pointer;
+  padding-block: 5px;
+  color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reckon-lines .r-plays ol { margin: 0 0 6px; padding: 0; }
+.reckon-lines .r-plays li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-left: 2px solid var(--ash);
+  font-size: 16px;
+}
+.reckon-lines .r-plays li:nth-child(odd) { background: rgba(59, 42, 29, .06); }
+.reckon-lines .r-plays .fig { font-family: var(--figure); font-size: 14px; }
+.reckon-lines .r-plain small { display: block; color: var(--umber); font: 16px/1.2 var(--text); }
+.reckon-purse b { white-space: nowrap; }
+@media (max-width: 560px) {
+  .reckon-sheet:not(.case-sheet) { padding-inline: 12px; }
+  .reckon-sheet:not(.case-sheet) > .hand-eyebrow { padding-right: 54px; }
+  .reckon-lines td.who { white-space: normal; }
+  .reckon-lines td.how { width: auto; }
+  .reckon-kept li, .reckon-purse li { flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; }
+}

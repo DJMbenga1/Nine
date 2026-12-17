@@ -31,6 +31,17 @@ describe('saved Attempt', () => {
     expect(placeStone(saved.game, 0, 1)).toEqual(placeStone(run.game, 0, 1));
   });
 
+  it('restores the standard target in a saved Hollow Ninth without restarting it', () => {
+    const run = attempt();
+    const game = run.game;
+    game.round = game.challenge.measure.round = 9;
+    game.challenge.measure.omens = ['hollow'];
+    game.target = 2050;
+    game.targetExact = '2050';
+    expect(saveAttempt(run)).toBe(true);
+    expect(loadAttempt()?.game).toEqual({ ...game, target: 5000, targetExact: '5000' });
+  });
+
   it('preserves exact scoring beats across a save and reload', () => {
     const run = attempt();
     const game = debugLayout(createRun(42, { challenges: false }), 'simple');

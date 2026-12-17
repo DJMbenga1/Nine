@@ -1393,6 +1393,8 @@ export interface InvestmentOffer {
 
 export interface ActionResult {
   investment?: InvestmentOffer;
+  /** Paid after growth and mill income, before any Measure rewards. */
+  investmentPaid?: { count: number; cost: number; before: number; after: number };
   /** Optional alternatives to the default action. Never stored in a run or snapshot. */
   pyre?: {
     lines: { millId: number; points: readonly number[] }[];

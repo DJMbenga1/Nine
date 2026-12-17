@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { boardOf } from '../src/game/board';
 import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
-import { BALANCE, ENGRAVING_DEFS, emptyFormationLevels, targetForRound } from '../src/game/defs';
+import { ENGRAVING_DEFS, emptyFormationLevels } from '../src/game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
 import { RELIC_DEFS } from '../src/game/relics';
@@ -272,10 +272,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
 
   it('says plainly when the Omen has nothing of yours to touch', () => {
     const ctx = ruleContext(plain, [], [[], []], emptyFormationLevels(1), 'astrolabe');
-    // The Ninth's lowered target and its standard one, as the balance in play sets them.
-    expect(BALANCE.hollowNinthTarget).not.toBeNull();
-    expect(BALANCE.hollowNinthTarget).toBeLessThan(targetForRound(9));
-    expect(omenRule('hollow', null, ctx)).toBe(`Every relic is inactive. You have none at present. When it falls on the Ninth, that Measure's target is ${BALANCE.hollowNinthTarget} instead of ${targetForRound(9)}.`);
+    expect(omenRule('hollow', null, ctx)).toBe('Every relic is inactive. You have none at present.');
     expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
     expect(omenRule('erasure', null, ctx)).toBe('Every inscription is inactive. None of your stones has one at present.');
     expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Pearl at present.');
