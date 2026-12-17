@@ -1,11 +1,17 @@
 import { balanceSlot, storage } from './storage';
 import { validDegree } from './game/degrees';
 import { BOARD_IDS, boardOf } from './game/board';
-import { DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound } from './game/defs';
+import { isOrdinaryColor } from './game/color';
+import { INTRINSIC_IDS } from './game/intrinsic';
+import { OMEN_IDS } from './game/omens';
+import {
+  DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
+  ENGRAVING_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES,
+} from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
-import type { GameState } from './game/types';
+import type { GameState, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
-import type { Reckoned } from './reckoning';
+import { totalOf, type Reckoned } from './reckoning';
 
 export interface Attempt {
   game: GameState;
@@ -56,28 +62,90 @@ function migrateFormations(record: Record<string, unknown>): void {
   }
 }
 
+function exact(value: unknown): value is string {
+  return typeof value === 'string' && /^\d+$/.test(value);
+}
+
+function validStone(stone: Stone): boolean {
+  return !!stone && typeof stone.id === 'string' && Number.isInteger(stone.baseValue)
+    && (isOrdinaryColor(stone.color) || stone.color === 'prismatic')
+    && (stone.intrinsic === undefined || INTRINSIC_IDS.includes(stone.intrinsic))
+    && STONE_TYPES.includes(stone.type)
+    && (stone.enhancements === undefined || (Array.isArray(stone.enhancements)
+      && stone.enhancements.every(type => STONE_TYPES.includes(type))))
+    && (!stone.borrowed || (Number.isInteger(stone.borrowed.base) && validStone(stone.borrowed.original)));
+}
+
+function validShop(shop: Shop | null): boolean {
+  if (!shop) return false;
+  const wares = { stock: shop.stock, stone: shop.stones, relic: shop.relics, service: shop.services,
+    engraving: shop.engravings, mastery: shop.mastery };
+  return Object.values(wares).every(Array.isArray)
+    && shop.stock.every(item => validStone(item.stone) && Number.isInteger(item.price))
+    && shop.stones.every(item => STONE_TYPES.includes(item.type))
+    && shop.relics.every(item => RELIC_IDS.includes(item.id))
+    && (!shop.bonus || shop.bonus.every(item => RELIC_IDS.includes(item.id)))
+    && shop.services.every(item => SERVICE_IDS.includes(item.id))
+    && shop.engravings.every(item => Object.hasOwn(ENGRAVING_DEFS, item.id))
+    && shop.mastery.every(item => FORMATION_IDS.includes(item.id))
+    && (!shop.visit || Array.isArray(shop.visit.served))
+    && (!shop.bays || shop.bays.every(({ kind, offer }) =>
+      Object.hasOwn(wares, kind) && Number.isInteger(offer) && !!wares[kind][offer]));
+}
+
+// A damaged receipt should cost only its replay, even if the other record
+// is needed to restore the previous high score after Last Rites.
+function validRecord(record: Reckoned, points: number): boolean {
+  try {
+    return !!record?.motion && !!record.mastery && [record.before, record.after, record.total].every(exact)
+      && Array.isArray(record.board) && record.board.length === points
+      && record.board.every(stone => stone === null || validStone(stone))
+      && Array.isArray(record.beats) && record.beats.every(beat =>
+        Array.isArray(beat.relics) && beat.relics.every(id => RELIC_IDS.includes(id))
+        && (beat.kind !== 'mill' || (typeof beat.raw === 'bigint' && Array.isArray(beat.touches)
+          && beat.touches.every(touch => typeof touch.amount === 'bigint'))))
+      && totalOf(record.beats) === BigInt(record.total);
+  } catch {
+    return false;
+  }
+}
+
 export function loadAttempt(): Attempt | null {
   try {
     const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
-      typeof value?.$points === 'string' ? BigInt(value.$points) : value);
+      exact(value?.$points) ? BigInt(value.$points) : value);
     if (data?.version === 1) migrateFormations(data.attempt);
     else if (data?.version !== 2) return null;
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
+    const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
     if (!resumable(game) || !BOARD_IDS.includes(game.boardId) || !INSTRUMENT_IDS.includes(game.instrumentId)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)
       || typeof saved.chainHeld !== 'boolean' || !Array.isArray(game.challenge.schedule)
-      || !game.challenge.measure || !game.memory || !game.instrument || !game.mastery
-      || ![game.scoreExact, game.targetExact, game.runExact].every(value => /^\d+$/.test(value))
+      || !measure || !game.memory || !game.instrument || !game.mastery
+      || ![game.actions, game.money, game.nextStoneId].every(Number.isInteger)
+      || ![measure.omens, measure.afflictions, measure.sealed, measure.severed, measure.dormant,
+        measure.bound, measure.insulated, measure.fracture, measure.seals, measure.unstable, measure.stained,
+        measure.locked, measure.discord, measure.alternating, measure.cracked, measure.vanished,
+        game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
+      || !measure.omens.every(id => OMEN_IDS.includes(id))
+      || ![game.scoreExact, game.targetExact, game.runExact].every(exact)
       || ![game.board, game.hand, game.bag, game.ashes, game.discard, game.engravings, game.relics,
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)
       || game.board.length !== boardOf(game.boardId).points.length
-      || (game.phase === 'shop' && (!game.shop || !Array.isArray(game.shop.stock)))) return null;
-    if (saved.bestActions && (!Array.isArray(saved.bestActions) || !saved.bestActions.every(record =>
-      record && Array.isArray(record.beats) && Array.isArray(record.board) && record.motion && /^\d+$/.test(record.total)
-    ))) delete saved.bestActions;
+      || !game.relics.every(id => RELIC_IDS.includes(id))
+      || game.engravings.length !== game.board.length
+      || !game.engravings.every(list => Array.isArray(list) && list.every(id => Object.hasOwn(ENGRAVING_DEFS, id)))
+      || (game.phase === 'shop' && !validShop(game.shop))) return null;
+    const stones = [...game.board.filter((s): s is Stone => s !== null), ...game.hand, ...game.bag, ...game.discard, ...game.ashes];
+    if (!stones.every(validStone)) return null;
+    const ids = stones.filter(stone => !stone.spectral).map(stone => stone.id);
+    if (new Set(ids).size !== ids.length) return null;
+    if (Array.isArray(saved.bestActions)) {
+      saved.bestActions = saved.bestActions.filter(record => validRecord(record, game.board.length));
+    } else delete saved.bestActions;
     // Older saves could have a discounted target while playing The Hollow on the Ninth.
     if (game.phase === 'playing' && game.round === 9 && game.challenge.measure.omens.includes('hollow')
       && game.target < targetForRound(9)) {

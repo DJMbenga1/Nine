@@ -162,7 +162,9 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     lines.push({ text: `${RELIC_DEFS['the-phoenix'].name}: the bag empties, ${count} ${count === 1 ? 'stone returns' : 'stones return'}, +${result.phoenix.amount} each`, tone: 'growth', relic: 'the-phoenix' });
   }
   // Only when the actions run out: whether the drawn stone could still be played is not foretold.
-  if (state.actions - outcome.cost + outcome.refund + (result.extraActions ?? []).reduce((n, b) => n + b.count, 0) <= 0) lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
+  if (result.snapshot?.actions === 0 && (result.outcome || result.replayed)) {
+    lines.push({ text: 'Your last action: the Measure ends', tone: 'ash' });
+  }
   return { slot, lines };
 }
 
@@ -216,7 +218,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     if (id === 'the-ninth-bell') {
       marks[id] = memory.bell
         ? { state: 'spent', note: 'Rung this Measure.' }
-        : { state: 'ready', note: 'Ready: the direct mills of your last action this Measure score ×4.' };
+        : { state: 'ready', note: `Ready: the direct mills of your last action this Measure score ×${4n ** BigInt(copies(state.relics, id))}.` };
     }
     if (id === 'second-life') {
       const total = 2 * copies(state.relics, id);
@@ -233,7 +235,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = { figure: '+' + bank, note: `+${bank} to your next direct mill this Measure.` };
     }
     if (id === 'the-merchant-king') {
-      const figure = '×' + merchantFactor(memory.lastSpent) ** copies(state.relics, id);
+      const figure = '×' + BigInt(merchantFactor(memory.lastSpent)) ** BigInt(copies(state.relics, id));
       marks[id] = { figure, note: '$' + (memory.lastSpent ?? 0) + ' spent on wares last Workshop. Green mills score ' + figure + '.' };
     }
     if (id === 'the-red-king' || id === 'the-blue-hour') {
@@ -246,7 +248,8 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     }
     if (id === 'blue-moon') {
       const left = 3 - (memory.colorsScored?.blue ?? 0) % 3;
-      marks[id] = { figure: String(left), note: `${left} more blue ${left === 1 ? 'mill' : 'mills'} until you gain an action.` };
+      const gain = copies(state.relics, id);
+      marks[id] = { figure: String(left), note: `${left} more blue ${left === 1 ? 'mill' : 'mills'} until you gain ${gain === 1 ? 'an action' : gain + ' actions'}.` };
     }
   }
   if (held(state, 'painter')) {

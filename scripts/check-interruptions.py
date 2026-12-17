@@ -68,6 +68,48 @@ def check(page):
     page.wait_for_function("!__ninefold.busy()")
     assert page.evaluate("__ninefold.game().board.filter(Boolean).length") == 1
 
+    # A reload on the first scoring frame must resume with the resolved score and chain.
+    page.locator("#dbg-formation").evaluate("el => el.value = 'simple'")
+    click("debug-layout")
+    saved = page.evaluate("""() => {
+        __ninefold.adopt(game => ({...game, target: 1000000, targetExact: '1000000'}));
+        if (!__ninefold.act('place', 0, 2) || !__ninefold.busy()) throw Error('no scoring playback');
+        const key = Object.keys(localStorage).find(key => key.startsWith('ninefold-attempt-'));
+        const { game, chain, bestChain } = JSON.parse(localStorage.getItem(key)).attempt;
+        return {score: game.scoreExact, chain, bestChain};
+    }""")
+    assert int(saved["score"]) > 0 and saved["chain"] == saved["bestChain"] > 0, saved
+    page.reload()
+    page.wait_for_function("window.__ninefold")
+    click("continue-attempt")
+    assert page.evaluate("__ninefold.game().scoreExact") == saved["score"]
+
+    # Branch from the saved scoring move. A skipped pull has no scoring playback
+    # to clear the receipt and chain when Last Rites reopens this Measure.
+    checkpoint = page.evaluate("""() => {
+        const key = Object.keys(localStorage).find(key => key.startsWith('ninefold-attempt-'));
+        const original = localStorage.getItem(key);
+        __ninefold.adopt(g => ({
+            ...g, actions: 1, relics: ['last-rites'],
+            engravings: g.engravings.map((marks, i) => i === 1 ? ['whirlpool'] : marks),
+            board: g.board.map((stone, i) => i === 1 ? {...stone, color: 'blue'} : stone),
+        }));
+        if (!__ninefold.act('move', 1, 9)) throw Error('no Whirlpool slide');
+        return [key, original];
+    }""")
+    page.wait_for_function("!__ninefold.busy()")
+    page.locator('[data-arg="skip-pull"]').first.evaluate("el => el.click()")
+    page.wait_for_function("__ninefold.game().ritesSpentUses === 1")
+    assert page.evaluate("""key => {
+        const a = JSON.parse(localStorage.getItem(key)).attempt;
+        return a.chain === 0 && !a.chainHeld && !a.bestActions.length &&
+            a.game.scoreExact === '0' && a.playlog.given === a.game.openingActions;
+    }""", checkpoint[0])
+    page.evaluate("([key, value]) => localStorage.setItem(key, value)", checkpoint)
+    page.reload()
+    page.wait_for_function("window.__ninefold")
+    click("continue-attempt")
+
     # Close without moving the pointer. Removing the hovered chip need not fire pointerout.
     tip = page.locator("#tip")
     click("bag")

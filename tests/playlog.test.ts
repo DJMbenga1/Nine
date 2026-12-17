@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BALANCE, DEFAULT_BALANCE, relicPrice, useBalance } from '../src/game/defs';
-import { buyRelic, createRun, leaveShop, placeStone, setTarget } from '../src/game/game';
+import { buyRelic, createRun, declineWhirlpool, grantEngraving, moveStone, leaveShop, placeStone, setTarget } from '../src/game/game';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from '../src/playlog';
 
 afterEach(() => {
@@ -38,6 +38,25 @@ describe('playtest notes', () => {
     expect(text).toContain(`seed 7`);
     expect(text).toContain('| Measure | Challenge | Target | Score | Actions used | Discards | Spent after | Bought |');
     expect(text).toContain(`| I | clear | 0 | 0 | 0 of ${given} | 0 | $${price} |`);
+  });
+
+  it('counts the extra opening actions after declining a final Whirlpool pull triggers Last Rites', () => {
+    const log = createPlaylog();
+    const state = grantEngraving(createRun(7, { challenges: false, keepsakes: false }), 1, 'whirlpool');
+    state.relics = ['last-rites'];
+    observe(log, state);
+    state.actions = 1;
+    state.board[1] = { ...state.hand.pop()!, color: 'blue' };
+    state.board[18] = state.hand.pop()!;
+    const last = moveStone(state, 1, 2).state;
+    expect(last.actions).toBe(0);
+    observe(log, last);
+    const restarted = declineWhirlpool(last);
+    expect(restarted.ritesSpentUses).toBe(1);
+    expect(restarted.actions).toBe(state.openingActions + 5);
+    observe(log, restarted);
+    observe(log, setTarget(restarted, 0));
+    expect(log.measures).toMatchObject([{ given: restarted.actions, used: 0 }]);
   });
 
   it('counts the action that the Automaton refunds', () => {

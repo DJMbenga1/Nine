@@ -173,7 +173,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     const run = memory.testament ?? [];
     marks['the-chromatic-testament'] = {
       pips: ORDINARY.map((color) => ({ color, done: run.includes(color) })),
-      note: run.length ? `Run: ${run.join(', ')}. A scoring action in a new color continues it; the third triples its direct mills.` : 'No run yet: score in three different colors in a row.',
+      note: run.length ? `Run: ${run.join(', ')}. Continue by scoring in a new color. Direct mills on the third color score ×${3n ** BigInt(copies(relics, 'the-chromatic-testament'))}.` : 'No run yet: score in three different colors in a row.',
     };
   }
   if (has('the-philosophers-stone')) {
@@ -185,9 +185,12 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     const record = state.lineColors ?? [];
     const twice = record.filter((colors) => (colors?.length ?? 0) === 2).length;
     const thrice = record.filter((colors) => (colors?.length ?? 0) >= 3).length;
+    const count = BigInt(copies(relics, 'the-palimpsest'));
+    const two = '×' + 2n ** count;
+    const three = '×' + 4n ** count;
     marks['the-palimpsest'] = {
-      ...(twice || thrice ? { figure: thrice ? '×4' : '×2' } : {}),
-      note: twice || thrice ? `${twice} ${twice === 1 ? 'line scores' : 'lines score'} ×2, ${thrice} ×4. The notches beside each line show its colors.` : 'No line remembers two colors yet.',
+      ...(twice || thrice ? { figure: thrice ? three : two } : {}),
+      note: twice || thrice ? `${twice} ${twice === 1 ? 'line scores' : 'lines score'} ${two}, ${thrice} ${three}. The notches beside each line show its colors.` : 'No line remembers two colors yet.',
     };
   }
   if (has('the-second-sun')) {
@@ -339,7 +342,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         offer.forEach((stone, i) => choices.push({ relic: 'three-pockets', arg: 'pick:' + i, label: choiceName(stone), note: String(stone.baseValue) }));
       } else {
         const preview = discardPockets(state, slots, picks);
-        const change = [preview.discard, ...(preview.additionalDiscards ?? [])].reduce((sum, step) => step ? sum + step.refund - step.cost : sum, 0);
+        // The snapshot includes whole-action refunds before a possible Last Rites restart.
+        const change = (preview.snapshot?.actions ?? state.actions) - state.actions;
         prompt = 'Three Pockets · ' + slots.map(i => (i+1) + ' ' + state.hand[i].color).join(' · ');
         choices.push({ relic: 'three-pockets', arg: 'confirm', label: 'Discard all three',
           note: (change > 0 ? '+' : '') + change + (Math.abs(change) === 1 ? ' action' : ' actions') });

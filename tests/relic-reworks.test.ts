@@ -11,6 +11,7 @@ import {
 } from '../src/game/game';
 import type { GameState, RelicId } from '../src/game/types';
 import { reckon, totalOf } from '../src/reckoning';
+import { discardSlip, relicMarks } from '../src/discardview';
 import { relicTray, thirtyMarks } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
@@ -144,6 +145,39 @@ it('Three Pockets resolves each choice, including last-action refunds, before en
   expect(result.state.hand.at(-1)?.baseValue).toBe(20);
   expect(reckon(result).filter(b => b.kind === 'growth')).toHaveLength(4);
   expect(allStones(result.state)).toHaveLength(allStones(s).length);
+});
+
+it('counts the Watch refund once in a Three Pockets forecast, including stacked copies', () => {
+  const state = run('three-pockets', 'unwound-watch', 'unwound-watch');
+  state.memory.quietActions = 2;
+  const slots = [0, 1, 2];
+  const tray = relicTray(state, { kind: 'pockets', slots, picks: [] }, null);
+  const result = discardPockets(state, slots);
+  expect(result.state.actions - state.actions).toBe(1);
+  expect(tray?.choices.find(c => c.arg === 'confirm')?.note).toBe('+1 action');
+});
+
+it('keeps the discard forecast open when Undertow has a legal slide after the last paid action', () => {
+  const state = run('the-undertow');
+  state.actions = 1;
+  state.board[0] = stone({ id: 'on-board' });
+  state.memory.freeSlides = 1;
+  expect(discardStone(state, 0).state.phase).toBe('playing');
+  expect(discardSlip(state, 0)?.lines.some(line => line.text.includes('Measure ends'))).toBe(false);
+});
+
+it('reports the full stack on relic counters and line history', () => {
+  const state = run('the-ninth-bell', 'the-ninth-bell', 'blue-moon', 'blue-moon',
+    'the-palimpsest', 'the-palimpsest', 'the-chromatic-testament', 'the-chromatic-testament');
+  state.memory.testament = ['red', 'blue'];
+  state.lineColors = [['red', 'green'], ['red', 'green', 'blue']];
+  const rack = relicMarks(state);
+  expect(rack['the-ninth-bell']?.note).toContain('×16');
+  expect(rack['blue-moon']?.note).toContain('2 actions');
+  const tray = thirtyMarks(state);
+  expect(tray['the-chromatic-testament']?.note).toContain('×9');
+  expect(tray['the-palimpsest']?.figure).toBe('×16');
+  expect(tray['the-palimpsest']?.note).toContain('×4');
 });
 
 it('Sundial previews an exact payout after three actions and spends Closed Eye only on payout', () => {

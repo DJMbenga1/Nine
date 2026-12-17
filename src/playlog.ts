@@ -72,7 +72,10 @@ export function observe(log: Playlog, state: GameState | null): void {
     // A Measure begins (or is begun again from the debug panel).
     log.measures = log.measures.filter((entry) => entry.round < state.round);
     log.round = state.round;
-    log.given = state.actions;
+  }
+  // Last Rites can restart the same Measure without ever leaving the playing phase.
+  if (state.phase === 'playing') {
+    log.given = state.openingActions ?? state.actions;
   }
   if (log.phase === 'playing' && state.phase !== 'playing' && state.round === log.round) {
     log.measures.push({

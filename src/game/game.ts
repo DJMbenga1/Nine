@@ -2247,8 +2247,7 @@ function takeBack(state: GameState, pos: number, spring: boolean): ActionResult 
   const finished = conclude({ ...state, board, hand: [...state.hand, stone], memory, completedMills: after });
   return {
     ok: true,
-    state: finished.state,
-    outcome: finished.outcome,
+    ...finished,
     snapshot,
     motion: { kind: 'retort', stoneId: stone.id, from: pos, ...(spring ? { engraving: 'spring' as const } : {}) },
     score: emptyScore(),
@@ -2327,7 +2326,7 @@ export function unlockAffliction(state: GameState, target: KeyTarget): ActionRes
   const challenge = { ...state.challenge, measure: next };
   const unlocked: GameState = { ...state, challenge, memory: useRelic(state.memory, 'the-black-key') };
   const finished = conclude({ ...unlocked, completedMills: standing(unlocked, unlocked.board) });
-  return { ok: true, state: finished.state, outcome: finished.outcome, score: emptyScore() };
+  return { ok: true, ...finished, score: emptyScore() };
 }
 
 function keyTargetsOf(measure: MeasureChallenge): KeyTarget[] {
@@ -2740,7 +2739,7 @@ export function transmuteStone(state: GameState, offerIndex: number, pos: number
 
 /** What turning the stone would score, read without changing anything. */
 export function previewTransmute(state: GameState, offerIndex: number, pos: number): ActionScore | null {
-  if (!activeRelics(state).includes('the-great-transmutation')) return null;
+  if (state.phase !== 'playing' || state.actions <= 0 || !activeRelics(state).includes('the-great-transmutation')) return null;
   const offer = state.memory.transmute?.[offerIndex];
   if (!offer || !offer.targets.includes(pos) || !transmuteTargets(state, offer.millId, offer.color).includes(pos)) return null;
   const board = state.board.slice();

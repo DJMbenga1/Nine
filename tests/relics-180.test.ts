@@ -1,3 +1,4 @@
+import { relicTray } from '../src/relictray';
 import { reckon } from '../src/reckoning';
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, inversionOf, withCrooked } from '../src/game/board';
@@ -648,6 +649,17 @@ describe('legendary relics rewrite a rule', () => {
       }
     }
     expect(found).toBe(true);
+  });
+
+  it('hides The Great Work when only a free slide remains', () => {
+    const state = placeStone(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue' }, ['red']), 0, 2).state;
+    const offered = () => relicTray(state, null, null)?.choices.some(key => key.relic === 'the-great-transmutation');
+    expect(offered()).toBe(true);
+    state.actions = 0;
+    state.memory.freeSlides = 1;
+    expect(transmuteStone(state, 0, 3).ok).toBe(false);
+    expect(previewTransmute(state, 0, 3)).toBeNull();
+    expect(offered()).toBeFalsy();
   });
 
   it('The Great Work turns a neighbor to the mill\'s color; what that forms scores, once', () => {

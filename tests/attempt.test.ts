@@ -114,6 +114,44 @@ describe('saved Attempt', () => {
     expect(leaveShop(saved.game)).toEqual(leaveShop(game));
   });
 
+  it('rejects damaged game data before Continue and leaves the original save intact', () => {
+    const run = attempt();
+    saveAttempt(run);
+    const [key, raw] = [...storage.entries()][0];
+    for (const change of [
+      { relics: ['missing-relic'] }, { scoreExact: 1 }, { hand: [null] },
+      { hand: [{ ...run.game.hand[0], enhancements: ['unknown'] }] },
+      { bag: [...run.game.bag, run.game.hand[0]] },
+      { engravings: run.game.engravings.map((marks, i) => i ? marks : ['unknown']) },
+      { phase: 'shop', shop: { stock: [] } },
+    ]) {
+      const data = JSON.parse(raw);
+      Object.assign(data.attempt.game, change);
+      const corrupted = JSON.stringify(data);
+      storage.set(key, corrupted);
+      expect(loadAttempt()).toBeNull();
+      expect(storage.get(key)).toBe(corrupted);
+    }
+  });
+
+  it('recovers the run and intact records when an optional score receipt is damaged', () => {
+    const run = attempt();
+    const result = placeStone(debugLayout(createRun(42, { challenges: false }), 'simple'), 0, 2);
+    const record = {
+      beats: reckon(result), board: result.snapshot!.board, before: '0', after: result.state.scoreExact,
+      total: result.score!.exact, round: 1, action: 1, motion: result.motion!, mastery: result.state.mastery,
+    };
+    saveAttempt({ ...run, bestActions: [record, record] });
+    const [key, raw] = [...storage.entries()][0];
+    const data = JSON.parse(raw);
+    const mill = data.attempt.bestActions[0].beats.find((b: { kind: string }) => b.kind === 'mill');
+    for (const points of [{ $points: 'oops' }, 20, { $points: '999' }]) {
+      mill.points = points;
+      storage.set(key, JSON.stringify(data));
+      expect(loadAttempt()).toEqual({ ...run, bestActions: [record] });
+    }
+  });
+
   it('clears abandoned and finished runs', () => {
     const run = attempt();
     for (const phase of ['victory', 'defeat', null] as const) {

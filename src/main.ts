@@ -128,7 +128,7 @@ import { showProgressNote, startingActions, strainOf, type Tier } from './strain
 import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
-import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
+import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
@@ -149,6 +149,8 @@ if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
 let checkpoint: GameState | null = null;
+// Playback animates links one by one. A mid-animation save needs the settled chain.
+let pendingChain: Chain | null = null;
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
 let playlog = createPlaylog();
 const keeperBook = readBook();
@@ -731,10 +733,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     // Ended by its key rather than by an action: the selection and any relic mode are set down here.
     clearSelection();
     session.ledgerOpen = false;
-    session.shownScore = next.scoreExact || String(next.score);
-    session.game = next;
-    openRecord('table');
-    adopt(next);
+    adopt(next, true);
   },
   buyStone(offer) {
     const game = session.game;
@@ -1366,6 +1365,7 @@ function endAttempt() {
   session.menu = null;
   session.game = null;
   checkpoint = null;
+  pendingChain = null;
   session.reveal = null;
   session.picking = null;
   session.curating = null;
@@ -1593,9 +1593,20 @@ function noteEarned(game: GameState) {
   freshRoom = fresh[fresh.length - 1];
 }
 
-function adopt(next: GameState) {
+function resetAfterRites() {
+  resetMeasureReckoning();
+  session.chain = 0;
+  session.chainHeld = false;
+}
+
+function adopt(next: GameState, showRecord = false) {
+  // A declined Whirlpool pull can settle a Measure without action playback.
+  const prior = session.game;
+  const replayed = (next.ritesSpentUses ?? 0) > (prior?.ritesSpentUses ?? 0);
+  if (replayed) resetAfterRites();
   const was = session.screen;
   session.game = next;
+  if (showRecord) openRecord('table');
   session.bagOpen = false;
   if (next.phase === 'victory') session.screen = recordShowing() ? 'play' : 'victory';
   else if (next.phase === 'defeat') session.screen = 'defeat';
@@ -1606,6 +1617,7 @@ function adopt(next: GameState) {
   }
   paint();
   if (session.screen !== was && session.screen !== 'play') window.scrollTo(0, 0);
+  if (replayed) announceRites();
 }
 
 function resolve(result: ActionResult) {
@@ -1680,6 +1692,10 @@ async function playAction(result: ActionResult) {
   // The first frame autosaves the resolved game, even if the player quits during playback.
   let marked = false;
   const beats = reckon(result);
+  const links = beats.filter((beat) => beat.kind === 'mill' || beat.kind === 'formation' || beat.kind === 'resonance').length;
+  const step = stepChain({ length: session.chain, held: session.chainHeld }, links, CRESCENDO_HOLDS);
+  pendingChain = result.replayed ? NO_CHAIN : step.chain;
+  if (result.replayed) resetMeasureReckoning();
   const receipt = result.outcome === 'win' && score?.mills.length ? winReceipt(beats) : null;
   const settled = toBig(result.state.scoreExact || result.state.score);
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
@@ -1729,8 +1745,6 @@ async function playAction(result: ActionResult) {
     await hold(slides(kind) ? 170 : 140);
   }
 
-  const links = beats.filter((beat) => beat.kind === 'mill' || beat.kind === 'formation' || beat.kind === 'resonance').length;
-  const step = stepChain({ length: session.chain, held: session.chainHeld }, links, CRESCENDO_HOLDS);
   if (step.event === 'hold') {
     session.chainHeld = true;
     if (session.chain >= 2) {
@@ -1876,7 +1890,13 @@ async function playAction(result: ActionResult) {
 /** The table at rest after an action: the record of a kept Measure, the right screen, the score as it stands. */
 /** `before` is how many actions the Measure had before this one: the last-action sound plays on the step down to one. */
 function settleAction(result: ActionResult, before?: number) {
-  checkpoint = null; // The chain and its personal best settle after the rules state.
+  if (pendingChain) {
+    session.chain = pendingChain.length;
+    session.chainHeld = pendingChain.held;
+    session.bestChain = Math.max(session.bestChain, session.chain);
+    pendingChain = null;
+  }
+  checkpoint = null;
   if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   paceLevel = 2;
@@ -1916,9 +1936,7 @@ function settleAction(result: ActionResult, before?: number) {
   // the new score, and it has no last action and no crescendo yet.
   if (result.replayed) {
     counterStop();
-    resetMeasureReckoning();
-    session.chain = 0;
-    session.chainHeld = false;
+    resetAfterRites();
   }
   // A counter still taking in the last points finishes on its own, on the exact score; control does not wait for it.
   if (!counterBusy()) session.shownScore = session.game?.scoreExact || String(session.game?.score ?? 0);
@@ -1929,10 +1947,12 @@ function settleAction(result: ActionResult, before?: number) {
   // and not again until the count has risen and come back down.
   const game = session.game;
   if (game?.phase === 'playing' && session.screen === 'play' && game.actions === 1 && (before ?? 0) > 1) later(() => { if (!session.animating) sound.lastAction(); }, 120);
-  if (!ENGRAVED && result.replayed) {
-    sound.reveal('legendary', 2);
-    view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);
-  }
+  if (!ENGRAVED && result.replayed) announceRites();
+}
+
+function announceRites() {
+  sound.reveal('legendary', 2);
+  view.floatAt(50, 40, `${RELIC_DEFS['last-rites'].name} · Measure replayed with 5 extra actions`, 'action', 3000);
 }
 
 /**
@@ -3096,7 +3116,10 @@ function animateScore(target: bigint, last = false): Promise<void> {
 }
 
 function storeRun(game: GameState): boolean {
-  const { chain, chainHeld, bestChain, actionCount, purchases } = session;
+  const { actionCount, purchases } = session;
+  const chain = pendingChain?.length ?? session.chain;
+  const chainHeld = pendingChain?.held ?? session.chainHeld;
+  const bestChain = Math.max(session.bestChain, chain);
   const bestActions = session.bestReckoning ? [session.bestReckoning] : [];
   if (session.bestBeforeMeasure && session.bestBeforeMeasure !== session.bestReckoning) bestActions.push(session.bestBeforeMeasure);
   return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions });
@@ -3590,7 +3613,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       void resolve(result);
       return;
     }
-    adopt(result.state);
+    adopt(result.state, result.outcome === 'win');
     view.floatAt(50, 88, line, 'action', 1600);
   };
   switch (relic) {
@@ -3711,7 +3734,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       }
       if (command === 'skip-pull') {
         clearSelection();
-        adopt(declineWhirlpool(game));
+        adopt(declineWhirlpool(game), true);
         return;
       }
       if (command === 'spring') settle(springStone(game, Number(a)), 'The Spring');
