@@ -2,7 +2,6 @@
 import { BOARD_IDS } from '../../src/game/boards';
 import { INSTRUMENT_IDS } from '../../src/game/instruments';
 import { allStones, createRun, endRound, holdsMeasure, leaveShop, moveStone, moveTargets, previewMove, restockShop, setChallenges } from '../../src/game/game';
-import { MALACHITE_PRICE } from '../../src/game/intrinsic';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, STOCK_TAGS, STUDY_TAGS } from '../../src/game/tags';
 import type { ActionResult, GameState, OrdinaryColor, TagWeights } from '../../src/game/types';
 import { greedyAct, planAct, purchases, useRelics } from './bots';
@@ -150,7 +149,7 @@ function finish(opening: GameState, plan = false) {
     const offer = act.investment;
     if (offer) {
       const slots = [...offer.stones].sort((a,b) => b.stone.baseValue - a.stone.baseValue)
-        .slice(0, Math.floor(offer.money / MALACHITE_PRICE));
+        .slice(0, Math.floor(offer.money / offer.price));
       if (slots.length) {
         act = offer.invest(slots.map(x => x.stone.id))!;
         count('invest', slots.length);

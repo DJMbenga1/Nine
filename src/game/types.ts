@@ -48,6 +48,7 @@ export type StoneType =
   | 'topaz'
   | 'obsidian'
   | 'magnetic'
+  | 'chalcedony'
   | 'unstable';
 
 export type EngravingId =
@@ -80,6 +81,7 @@ export type EngravingId =
   | 'keystone'
   | 'palimpsest'
   | 'crucible'
+  | 'aqueduct'
   | 'wormhole'
   | 'looking-glass';
 
@@ -247,6 +249,11 @@ export type RelicId =
   | 'the-phoenix'
   | 'the-inkwell'
   | 'the-pelican'
+  | 'moneylenders-stone'
+  | 'the-penumbra'
+  | 'resonant-wire'
+  | 'black-testament'
+  | 'funeral-urn'
   | 'the-censer'
   | 'philosophers-cabinet'
   | 'second-creation'
@@ -589,6 +596,12 @@ export interface RoundMemory {
   quietActions?: number;
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
   invested?: string[];
+  /** First scoring is spent even when the return is declined. Offers follow identities. */
+  chalcedonySeen?: string[];
+  chalcedony?: string[];
+  penumbraUsed?: boolean;
+  /** Absent before the first loss, positive while banked, zero once paid. */
+  funeralUrn?: number;
   spring?: number[];
   springUsed?: boolean;
   springBlocks?: { id: string; pos: number }[];
@@ -1034,6 +1047,8 @@ export interface GameState {
    * carries the Wormhole engraving. Missing on older states: none.
    */
   wormholes?: [number, number][];
+  /** Each pair connects mills for resonance only. */
+  aqueducts?: [number, number][];
   /**
    * Mastery level of each formation as owned: every formation starts at 1, and rises by practice,
    * studies and relics. An Omen may score with less (the effective level), never change this.
@@ -1158,6 +1173,7 @@ export interface StonePart {
   scales?: { label: string; factor: string }[];
   /** This stone actually scored with the Malachite ability. */
   malachite?: boolean;
+  chalcedony?: boolean;
   stoneId: string;
   position: number;
   type: StoneType;
@@ -1268,6 +1284,7 @@ export interface ResonanceAward {
   path: number[];
   /** The last hop crossed The Invisible Thread, between mills that share no stone. */
   thread?: boolean;
+  aqueduct?: boolean;
   /** The recipient is a crooked or empty-seat mill, which scores half: the award is halved. */
   half?: 'the-crooked-rule' | 'the-empty-seat';
   /** Retention used on the last hop, in percentage points. */
@@ -1391,7 +1408,9 @@ export interface ActionScore {
   held?: number[];
   /** Stones an Eclipse absorbed, among those leaving the board (`removed`, `spared`, `returned`). */
   absorbed?: string[];
-  /** Stones permanently destroyed by Unstable after this action, each listed once. */
+  /** Newly banked by The Funeral Urn, for a later scoring action. */
+  urnBanked?: number;
+  /** Stones shattered by Unstable after this action, each listed once. */
   shattered?: string[];
   /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
   burnt?: string[];
@@ -1408,6 +1427,7 @@ export interface Snapshot {
 }
 
 export interface Motion {
+  inscription?: 'chalcedony';
   engraving?: 'spring' | 'reversal';
   wheel?: { ring: number; direction: 1 | -1; ids: string[] };
   kind: 'place' | 'move' | 'discard' | 'exchange' | 'wheel' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
@@ -1441,6 +1461,7 @@ export interface InversionPreview {
 }
 
 export interface InvestmentOffer {
+  price: number;
   money: number;
   stones: { stone: Stone; position: number }[];
   /** Select a subset of the offered stones. Declining simply plays the original result. */

@@ -8,7 +8,7 @@
  * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
 import { formatPoints, toBig } from './game/points';
-import { merchantFactor } from './game/scoring';
+import { merchantFactor, wireRetention } from './game/scoring';
 import { stoneSvg } from './art';
 import { copies, DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
 import { activeRelics, peekReplacements, previewDiscard, relicReady } from './game/game';
@@ -231,6 +231,19 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     }
     if (id === 'the-pelican') {
       marks[id] = records.length ? { state: 'spent', note: 'Used this Measure.' } : { state: 'ready', note: 'Ready for the first discard.' };
+    }
+    if (id === 'resonant-wire') {
+      const percent = wireRetention(state.completedMills.length, copies(state.relics, id));
+      marks[id] = { figure: '+' + percent + '%', note: `+${percent} percentage points of retention with the mills standing now.` };
+    }
+    if (id === 'the-penumbra') {
+      marks[id] = memory.penumbraUsed ? { state: 'spent', note: 'Used this Measure.' } : { state: 'ready', note: 'Ready to protect Eclipse’s partners.' };
+    }
+    if (id === 'funeral-urn') {
+      const bank = (memory.funeralUrn ?? 0) * copies(state.relics, id);
+      marks[id] = bank ? { figure: '+' + bank, note: `+${bank} to your next direct mill this Measure.` }
+        : memory.funeralUrn === 0 ? { state: 'spent', note: 'Paid this Measure.' }
+        : { state: 'ready', note: 'Waiting for a burnout or absorption.' };
     }
     if (id === 'the-censer') {
       const bank = (memory.censer ?? 0) * copies(state.relics, id);

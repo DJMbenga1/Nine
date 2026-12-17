@@ -5592,6 +5592,7 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .wormhole-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .wormhole-halo { fill: none; stroke: var(--lapis); stroke-width: 1.6; stroke-linecap: round; opacity: .12; }
 .wormhole-link { fill: none; stroke: var(--lapis); stroke-width: .8; stroke-dasharray: .1 1.9; stroke-linecap: round; opacity: .75; }
+.aqueduct-link { fill: none; stroke: var(--verdigris, #2f6b57); stroke-width: .85; stroke-dasharray: 2.4 1.3; stroke-linecap: round; opacity: .8; }
 .marks.inactive .wormhole-links { opacity: .3; }
 .install-face .wormhole-links { z-index: 1; }
 /* Moonstone: its charges, small moons at its foot. */

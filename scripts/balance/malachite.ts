@@ -4,7 +4,6 @@ import { INSTRUMENT_IDS } from '../../src/game/instruments';
 import { allStones, createRun, endRound, holdsMeasure, leaveShop, restockShop, setChallenges, pullStone, pullTargets, moveStone, moveTargets } from '../../src/game/game';
 import { rollBays } from '../../src/game/workshop';
 import { greedyAct, purchases, useRelics } from './bots';
-import * as intrinsic from '../../src/game/intrinsic';
 import type { ActionResult, GameState } from '../../src/game/types';
 
 const families = {
@@ -84,7 +83,7 @@ function finish(state: GameState, fired = new Set<string>(), investments: number
     const offer = act.investment;
     if (offer && process.argv[4] !== 'pass') {
       const slots = [...offer.stones].sort((a,b) => b.stone.baseValue - a.stone.baseValue)
-        .slice(0, Math.floor(offer.money / intrinsic.MALACHITE_PRICE));
+        .slice(0, Math.floor(offer.money / offer.price));
       act = offer.invest(slots.map(x => x.stone.id))!;
       investments.push(...slots.map(x => x.stone.baseValue));
     }

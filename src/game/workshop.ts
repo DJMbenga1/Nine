@@ -1,4 +1,4 @@
-import { canOwn, copies, repeatCut, repeatMark } from './defs';
+import { pairedEngraving, canOwn, copies, repeatCut, repeatMark } from './defs';
 /*
  * Every display uses the same seeded draws. The Measure sets rarity, then each eligible
  * ware within the chosen category and tier has equal odds. Play history never steers a draw.
@@ -135,7 +135,7 @@ export function eligibleRelic(state: GameState, id: RelicId): boolean {
 
 // Protection needs a removal threat or active challenges. Keep the seed independent of the purse.
 function engravingRefusal(state: GameState, id: EngravingId, stones: Stone[]): string | null {
-  if (!engravable(state, id)) return id === 'wormhole' ? 'no two points to join' : 'every point carries it';
+  if (!engravable(state, id)) return pairedEngraving(id) ? 'no two points to join' : 'every point carries it';
   if (id === 'sanctuary' && !state.challenge.enabled && !stones.some(s => s.intrinsic === 'ember' || s.intrinsic === 'eclipse')) return 'no stone can remove another or burn out';
   if (id === 'amplifying-seal' && !boardOf(state.boardId).millsAt.some((lines, pos) =>
     lines.length > 1 && (repeatMark(id) || !state.engravings[pos].includes(id)))) return 'no open junction';
@@ -470,11 +470,11 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
 }
 
 /**
- * Whether some point can take this engraving. A Wormhole also
+ * Whether some point can take this engraving. A paired cut also
  * needs a second point with no engraving at all, for its other end.
  */
 function engravable(state: Pick<GameState, 'engravings'>, id: EngravingId): boolean {
-  if (id !== 'wormhole') return state.engravings.some((marks) => repeatMark(id) || !marks.includes(id));
+  if (!pairedEngraving(id)) return state.engravings.some((marks) => repeatMark(id) || !marks.includes(id));
   return state.engravings.some((marks, pos) => !marks.includes(id) && state.engravings.some((other, at) => at !== pos && other.length === 0));
 }
 

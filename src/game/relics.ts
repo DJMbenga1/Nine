@@ -1248,6 +1248,37 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'common',
     effect: 'Once per Measure, gain 1 action after three consecutive actions without scoring.',
   },
+  'moneylenders-stone': {
+    id: 'moneylenders-stone',
+    name: "Moneylender's Stone",
+    fullName: "The Moneylender's Stone",
+    rarity: 'rare',
+    effect: 'Malachite investments cost $3 per stone. When you gain this relic, your weakest eligible plain Stone becomes Malachite.',
+  },
+  'the-penumbra': {
+    id: 'the-penumbra',
+    name: 'The Penumbra',
+    rarity: 'rare',
+    effect: 'Once each Measure, the first Eclipse to absorb its partners gains its usual three quarters of their combined base without removing them or taking their value.',
+  },
+  'resonant-wire': {
+    id: 'resonant-wire',
+    name: 'The Resonant Wire',
+    rarity: 'common',
+    effect: 'Each standing mill beyond the first adds 5 percentage points to resonance retention, up to 20.',
+  },
+  'black-testament': {
+    id: 'black-testament',
+    name: 'The Black Testament',
+    rarity: 'rare',
+    effect: 'Shattered stones return next Measure with their base value, nature and all inscriptions, including Unstable.',
+  },
+  'funeral-urn': {
+    id: 'funeral-urn',
+    name: 'The Funeral Urn',
+    rarity: 'uncommon',
+    effect: 'The first real stone that burns out or is absorbed each Measure adds its base value to your next direct mill that Measure.',
+  },
 };
 
 export function censusBonus(owned: number): number {

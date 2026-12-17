@@ -9,10 +9,10 @@
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
-import { copies, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
+import { copies, pairedEngraving, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
 import {
   chalkTargets, pocketsReady, pocketOffer, discardPockets, sundialCountdown,
-  burinLines, copySources, reverseStones, reversalSteps, springTargets,
+  burinLines, copySources, reverseStones, reversalSteps, springTargets, chalcedonyTargets,
   actionPrice,
   activeRelics,
   altarTargets,
@@ -266,6 +266,11 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     keys.push({ relic: 'cut', arg: 'reverse:' + from, label: 'Reversal · ' + (from + 1), note: 'Free',
       on: mode?.kind === 'reverse' && mode.from === from, title: ENGRAVING_DEFS.reversal.effect });
   }
+  for (const pos of chalcedonyTargets(state)) {
+    choices.push({ relic: 'cut', arg: 'chalcedony:' + pos, label: 'Chalcedony · return ' + stoneWord(state.board[pos]) + ' at ' + (pos + 1),
+      note: 'Free', title: STONE_DEFS.chalcedony.ability });
+    prompt = 'Chalcedony · return a scoring stone to hand or play on.';
+  }
   for (const pos of springTargets(state)) {
     choices.push({ relic: 'cut', arg: 'spring:' + pos, label: 'Return ' + stoneWord(state.board[pos]) + ' at ' + (pos + 1),
       note: 'Free', title: ENGRAVING_DEFS.spring.effect });
@@ -433,8 +438,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const copiesOffered = new Set<string>();
   for (const burin of burinLines(state)) {
     for (const from of burin.from) {
-      // A Wormhole joins two points; it is never copied to a third.
-      for (const engraving of (state.engravings[from] ?? []).filter((id) => id !== 'wormhole')) {
+      // Paired engravings cannot be copied.
+      for (const engraving of (state.engravings[from] ?? []).filter((id) => !pairedEngraving(id))) {
         for (const to of burin.to) {
           const outcome = to + ':' + engraving;
           if (copiesOffered.has(outcome)) continue;

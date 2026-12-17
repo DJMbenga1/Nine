@@ -131,6 +131,9 @@ export interface ScoreQuery {
   greenLines?: readonly number[];
   replayedLines?: readonly number[];
   pyres?: readonly number[];
+  aqueducts?: readonly [number, number][];
+  penumbraUsed?: boolean;
+  funeralUrn?: number;
   censer?: number;
   undertow?: readonly number[];
   lastSpent?: number;
@@ -578,6 +581,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (activated.accord > 0n) {
       flats.push({ label: RELIC_DEFS.accord.name, relic: 'accord', amount: publish(activated.accord), exact: String(activated.accord) });
     }
+    if (millId === eligible[0] && query.funeralUrn && hasRelic(query.relics, 'funeral-urn')) {
+      flats.push({ label: RELIC_DEFS['funeral-urn'].name, relic: 'funeral-urn', amount: query.funeralUrn });
+    }
     if (millId === eligible[0] && query.censer && hasRelic(query.relics, 'the-censer')) {
       flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
     }
@@ -771,7 +777,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
     ...query, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
-    firstMillScored: true, finalAction: false, censer: 0, pyres: undefined,
+    firstMillScored: true, finalAction: false, censer: 0, funeralUrn: 0, pyres: undefined,
   }, true);
   if (canReplay && hasPrinciples && lastDirect && achievements.some(award => award.id === 'spectrum')) {
     // Rank each color by its last direct score, including the mill just made.
@@ -839,6 +845,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (resonance.length > 0) {
     const conventional = resonance.some(award => !award.bell);
     if (conventional && hasRelic(query.relics, 'perpetuity')) relics.add('perpetuity');
+    if (conventional && formed.length > 1 && hasRelic(query.relics, 'resonant-wire')) relics.add('resonant-wire');
     if (conventional && hasRelic(query.relics, 'amplifier')) relics.add('amplifier');
     if (hasRelic(query.relics, 'ouroboric-echo') && mills.some(mill => mill.reformed && resonance.some(a => !a.bell && a.sourceId === mill.millId))) relics.add('ouroboric-echo');
     if (aftershock > 0) relics.add('aftershock');
@@ -947,8 +954,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt, shattering);
   if (split.returned.length && rules.relicsOnce) relics.add('second-life');
-  // The Embers that burned out and are gone: those The Furnace and Bellows answer.
-  const amberGains = amberGrowth(query, split.removed, split.returned);
+  if (shattered.length && hasRelic(query.relics, 'black-testament')) relics.add('black-testament');
   // Only the original activations propagate growth. Shared gains never start another chain.
   const share = (stone: Stone, amount: number, relic: RelicId) => {
     if (stone.spectral || amount <= 0) return;
@@ -980,14 +986,32 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const forge = forgeTransfers(query, mills, geometry, baseBeforeForge);
   const remainingBase = (stone: Stone) => baseBeforeForge(stone) + (forge.find(g => g.stoneId === stone.id)?.amount ?? 0);
   const burntOut = split.removed.filter((id) => burnt.has(id));
-  // What an Eclipse gains: three quarters of the base value of the stones that truly left. Sanctuary keeps its
+  // Eclipse gains three quarters of the base of the stones it could take. Sanctuary keeps its
   // own, and an Ember The Rekindling sends back to the hand was never taken in.
+  // One Eclipse can score in several lines at once. Protect its entire absorption,
+  // without cancelling an independent burnout or shatter.
+  const penumbra = new Set<string>();
+  let protectedEclipse: string | undefined;
   for (const entry of eaten) {
     const gone = entry.ids.filter((id) => !split.spared.includes(id) && !split.returned.includes(id));
+    if (gone.length && !query.penumbraUsed && hasRelic(query.relics, 'the-penumbra')) {
+      protectedEclipse ??= entry.eclipseId;
+      if (entry.eclipseId === protectedEclipse) {
+        gone.forEach(id => penumbra.add(id));
+        relics.add('the-penumbra');
+      }
+    }
     const total = gone.reduce((sum, id) => sum + remainingBase(query.board.find(stone => stone?.id === id)!), 0);
     const gain = Math.floor(3 * total / 4);
     if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
   }
+  const taken = absorbed.filter(id => !penumbra.has(id));
+  split.removed = split.removed.filter(id => !penumbra.has(id) || burnt.has(id) || shattering.has(id));
+  const amberGains = amberGrowth(query, split.removed, split.returned);
+  // One deposit per Measure. Shattering alone does not qualify, even with The Black Testament.
+  const firstLoss = query.funeralUrn == null && hasRelic(query.relics, 'funeral-urn')
+    ? split.removed.find(id => burnt.has(id) || taken.includes(id)) : undefined;
+  const urnStone = firstLoss == null ? null : query.board.find(stone => stone?.id === firstLoss && !stone.spectral);
   const harvested = hasRelic(query.relics, 'crimson-harvest') ? new Set(query.harvested) : null;
   for (const mill of mills) {
     const line = geometry.mills[mill.millId];
@@ -1108,7 +1132,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     boons,
     ...(testament?.fires ? { testament: true } : {}),
     ...(held.length ? { held } : {}),
-    ...(absorbed.length ? { absorbed } : {}),
+    ...(taken.length ? { absorbed: taken } : {}),
+    ...(urnStone ? { urnBanked: remainingBase(urnStone) } : {}),
     ...(shattered.length ? { shattered } : {}),
     ...(burntOut.length ? { burnt: burntOut } : {}),
   };
@@ -2268,6 +2293,7 @@ function contribute(
 
   return {
     part: {
+      ...(!context.retrigger && !stone.spectral && has('chalcedony') ? { chalcedony: true } : {}),
       ...(context.ability === 'malachite' ? { malachite: true } : {}),
       stoneId: stone.id,
       position,
@@ -2645,6 +2671,7 @@ function resolveResonance(
   // The Painted Span: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size * relicCount(query, 'chromatic-bridge') : 0;
+  const wire = wireRetention(formed.length, relicCount(query, 'resonant-wire'));
   // A line that stood before may score again directly when an event names it. Having scored once in
   // this action, it receives no resonance as well; the pulse still passes through it.
   const direct = new Set(mills.map((mill) => mill.millId));
@@ -2654,7 +2681,7 @@ function resolveResonance(
     // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
     const crown = harmonic && (double || linksStanding(source));
     const pulse = sourcePulse(source, echo ? relicCount(query, 'ouroboric-echo') : 0, crown ? relicCount(query, 'harmonic-crown') : 0);
-    const retention = globalRetention(query, source.formation) + bridge;
+    const retention = globalRetention(query, source.formation) + bridge + wire;
     const reached = pulse ? propagate(query, source.millId, pulse, retention, formed, receivers, geometry) : [];
     // A Bell sends one independent pulse. It never feeds the graph back into itself.
     const bell = geometry.mills[source.millId].find(pos => activeMarksAt(query, pos).includes('bell') && !query.challenge?.insulated?.includes(pos));
@@ -2706,6 +2733,10 @@ function sourcePulse(source: MillBreakdown, echo: number, crown: number): bigint
   return pulse > 0n ? pulse : null;
 }
 
+export function wireRetention(standing: number, count: number): number {
+  return Math.min(20, 5 * Math.max(0, standing - 1)) * count;
+}
+
 function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
   // Each level of the formation's effective mastery keeps five more points of the pulse.
   const level = sup(query).formations === 'forgotten' ? 1 : masteryLevel(query, formation);
@@ -2744,6 +2775,7 @@ function propagate(
     conductor: boolean;
     seal: boolean;
     amethyst: boolean;
+    aqueduct?: boolean;
     thread: boolean;
   }
   const arrival = new Map<number, Arrival>();
@@ -2797,6 +2829,7 @@ function propagate(
       amethyst: hop.amethyst,
       road: road ? depth * 60 * relicCount(query, 'the-long-road') : 0,
       color,
+      ...(hop.aqueduct ? { aqueduct: true } : {}),
       ...(hop.thread ? { thread: true } : {}),
       ...(half ? { half } : {}),
     });
@@ -2811,8 +2844,20 @@ function sharedPoints(query: ScoreQuery, a: number, b: number, geometry: BoardGe
   return geometry.mills[a].filter((pos) => geometry.mills[b].includes(pos) && !(seat && query.board[pos] == null));
 }
 
+// A channel connects two occupied, active endpoints. It changes only the pulse graph.
+function aqueductEnd(query: ScoreQuery, from: number, to: number, geometry: BoardGeometry): number | undefined {
+  if (!query.aqueducts?.length) return;
+  const live = (pos: number) => query.board[pos] && !query.challenge?.insulated?.includes(pos)
+    && activeMarksAt(query, pos).includes('aqueduct');
+  for (const [a, b] of query.aqueducts) {
+    if (!live(a) || !live(b)) continue;
+    if (geometry.mills[from].includes(a) && geometry.mills[to].includes(b)) return b;
+    if (geometry.mills[from].includes(b) && geometry.mills[to].includes(a)) return a;
+  }
+}
+
 /**
- * Lines that pass resonance to each other: they share a stone on a point that is not insulated. The
+ * Lines pass resonance through a shared uninsulated stone or an active Aqueduct. The
  * Invisible Thread also joins standing mills of the same ordinary color that share none, unless either
  * runs through an insulated point. It joins them for resonance only.
  */
@@ -2829,6 +2874,7 @@ function millNeighbors(query: ScoreQuery, formed: readonly number[], geometry: B
       const b = formed[j];
       const shared = sharedPoints(query, a, b, geometry);
       const linked = shared.some((pos) => !insulated.includes(pos))
+        || aqueductEnd(query, a, b, geometry) != null
         || (thread && shared.length === 0 && threaded(a) && threaded(b) && colors.get(a) === colors.get(b));
       if (!linked) continue;
       neighbors.get(a)?.push(b);
@@ -2850,7 +2896,7 @@ export function threadPairs(raw: ScoreQuery, formed: readonly number[]): [number
   const pairs: [number, number][] = [];
   for (const [a, neighbors] of millNeighbors(query, formed, geometry)) {
     for (const b of neighbors) {
-      if (a < b && !sharedPoints(query, a, b, geometry).length) pairs.push([a, b]);
+      if (a < b && !sharedPoints(query, a, b, geometry).length && aqueductEnd(query, a, b, geometry) == null) pairs.push([a, b]);
     }
   }
   return pairs;
@@ -2864,20 +2910,22 @@ function transmit(
   retention: number,
   geometry: BoardGeometry,
   standing: number,
-): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean; thread: boolean } {
+): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean; thread: boolean; aqueduct?: boolean } {
   const insulated = query.challenge?.insulated ?? [];
   const junctions = sharedPoints(query, from, to, geometry).filter((pos) => !insulated.includes(pos)).sort((a, b) => a - b);
-  // A hop along The Invisible Thread has no junction: no engraving or stone stands between the mills.
+  // Neither a channel nor a thread has a shared stone for a junction bonus.
   if (junctions.length === 0) {
+    const end = aqueductEnd(query, from, to, geometry);
     const waning = sup(query).waning;
     return {
       points: (incoming * BigInt(retention)) / (waning ? 200n : 100n),
       retention: waning ? Math.floor(retention / 2) : retention,
-      position: geometry.mills[to].find((pos) => query.board[pos]) ?? geometry.mills[to][0],
+      position: end ?? geometry.mills[to].find((pos) => query.board[pos]) ?? geometry.mills[to][0],
       conductor: false,
       seal: false,
       amethyst: false,
-      thread: true,
+      thread: end == null,
+      ...(end != null ? { aqueduct: true } : {}),
     };
   }
   // Two crooked lines may share two points. The pulse crosses at the one that carries it furthest, the

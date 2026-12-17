@@ -100,6 +100,7 @@ export const INSCRIPTION_TAGS: Record<StoneType, TagWeights> = {
   topaz: { resonance: 0.7, economy: 0.8, inscribed: 0.3 },
   obsidian: { 'repeat-line': 1, restoration: 0.6, inscribed: 0.3 },
   magnetic: { move: 1, exchange: 0.5, inscribed: 0.3 },
+  chalcedony: { place: 1, restoration: 0.7, inscribed: 0.3 },
   unstable: { 'high-value': 1, sparse: 0.5, inscribed: 0.3 },
 };
 
@@ -142,6 +143,7 @@ export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
   bell: { resonance: 1, crowded: 0.7, engraved: 0.3 },
   doppelganger: { 'high-value': 1, inscribed: 0.6, engraved: 0.3 },
   reversal: { move: 1, double: 0.7, engraved: 0.3 },
+  aqueduct: { resonance: 1, engraved: 0.3 },
   wormhole: { move: 1, engraved: 0.3 },
   'looking-glass': { place: 0.6, crowded: 0.6, engraved: 0.3 },
 };
@@ -331,6 +333,11 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'second-creation': { 'high-value': 0.5 },
   multiplication: { 'high-value': 0.5 },
   'master-engraver': {},
+  'moneylenders-stone': { 'innate:malachite': 1, growth: 0.6, economy: 0.5 },
+  'the-penumbra': { 'innate:eclipse': 1, growth: 0.7 },
+  'resonant-wire': { resonance: 1, crowded: 0.5 },
+  'black-testament': { inscribed: 0.7, 'high-value': 0.6 },
+  'funeral-urn': { 'innate:ember': 1, 'innate:eclipse': 1, 'high-value': 0.4 },
   'the-censer': { discard: 1, 'high-value': 0.7 },
   'the-undertaker': { discard: 1 },
   'the-chromatic-funeral': { discard: 1, polychrome: 0.8 },  'the-tallow-candle': { place: 1, actions: 0.6 },

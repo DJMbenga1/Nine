@@ -144,7 +144,9 @@ describe('the engraved Workshop', () => {
       expect(art, id).toMatch(/class="relic-shadow"[^>]+fill="url\(#[^)]+finish-shadow\)"/);
       expect(art.match(/class="relic-pin"/g), id).toHaveLength(1);
       expect(art.match(/class="odd"/g), id).toHaveLength(1);
-      expect(art, id).not.toMatch(/<filter|gradient|data-odd=|NaN|undefined|§/i);
+      // JavaScript prints invalid coordinates as NaN. Lowercase "nan" also occurs in resonant-wire.
+      expect(art, id).not.toContain('NaN');
+      expect(art, id).not.toMatch(/<filter|gradient|data-odd=|undefined|§/i);
       const ids = [...art.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
       expect(new Set(ids).size, id).toBe(ids.length);
       for (const [, ref] of art.matchAll(/url\(#([^)]+)\)/g)) expect(ids, id).toContain(ref);

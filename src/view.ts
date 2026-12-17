@@ -1,5 +1,5 @@
 import { contributions, oddities } from './keeperBook';
-import { availableRelic, copies, repeatCut, repeatMark, stacking, stackName, uniqueRelics } from './game/defs';
+import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
@@ -97,7 +97,7 @@ import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/sett
 import type { RelicLink } from './reliclinks';
 import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
+import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
@@ -211,6 +211,7 @@ export interface Model {
   contrastColors?: (OrdinaryColor | null)[];
   /** The Wormholes cut so far, each the two points it joins. */
   wormholes: [number, number][];
+  aqueducts?: [number, number][];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
@@ -3915,12 +3916,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#marks') as HTMLElement | null;
     if (!host) return;
     const tunnels = next.wormholes.filter(([a, b]) => next.engravings[a]?.includes('wormhole') && next.engravings[b]?.includes('wormhole'));
-    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.map((pair) => pair.join('-')).join(',')}`;
+    const channels = (next.aqueducts ?? []).filter(([a, b]) => next.engravings[a]?.includes('aqueduct') && next.engravings[b]?.includes('aqueduct'));
+    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.join('|')}/${channels.join('|')}`;
     if (key !== markKey) {
       markKey = key;
-      // Each Wormhole is drawn as a faint dotted path between its two ends, bowed so that it never runs along a groove.
-      const links = tunnels.length
-        ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${tunnels.map(([a, b]) => wormholePath(geometry.points[a], geometry.points[b])).join('')}</svg>`
+      // Dots represent movement through Wormholes, dashes represent resonance through Aqueducts.
+      const links = tunnels.length || channels.length
+        ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${tunnels.map(([a, b]) => pairPath(geometry.points[a], geometry.points[b])).join('')}${channels.map(([a, b]) => pairPath(geometry.points[a], geometry.points[b], true)).join('')}</svg>`
         : '';
       host.innerHTML = links + next.engravings.map((marks, pos) => {
         if (!marks.length) return '';
@@ -4735,15 +4737,22 @@ export function positionTip(model: Model, pos: number): string {
     const name = link.kind === 'thread' ? 'Thread' : 'Opposite';
     return [`${name} · ${points.map(p => roman(p + 1)).join(' – ')}`];
   });
+  for (const [a, b] of model.aqueducts ?? []) {
+    if (pos !== a && pos !== b) continue;
+    const rules = suppressionFor(measure);
+    const blocked = rules.engravings || rules.resonance || [a, b].some(end =>
+      measure?.dormant.includes(end) || measure?.insulated.includes(end));
+    related.push(`The Aqueduct · Point ${roman((pos === a ? b : a) + 1)}${blocked ? ' · inactive' : ''}`);
+  }
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
   return `${head}${target}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
- * A Wormhole's path between its two ends, bowed toward the board's center so it reads apart from the
+ * The path of a paired engraving, bowed toward the board's center so it reads apart from the
  * grooves and never leaves the face.
  */
-function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y: number } | undefined): string {
+function pairPath(a: { x: number; y: number } | undefined, b: { x: number; y: number } | undefined, aqueduct = false): string {
   if (!a || !b) return '';
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
@@ -4755,6 +4764,7 @@ function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y
   const cx = mx - dy * bow * toward;
   const cy = my + dx * bow * toward;
   const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  if (aqueduct) return `<path class="aqueduct-link" d="${d}"/>`;
   return `<path class="wormhole-halo" d="${d}"/><path class="wormhole-link" d="${d}"/>`;
 }
 
@@ -5219,7 +5229,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
-      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
+      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The Aqueduct can also carry resonance between separate mills, even across colors. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
@@ -5237,7 +5247,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and permanently destroy the stone after the action.</p>' : ''}
+      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and shatter the stone after the action. Only The Black Testament brings it back.</p>' : ''}
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
       ${noted('engravings', `
@@ -5963,7 +5973,7 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
       }
       case 'resonance':
-        rows.push(`<li class="r-plain"><span>${beat.relics.includes('the-invisible-thread') ? 'The Invisible Thread · ' : ''}Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.aqueduct ? 'The Aqueduct · ' : beat.relics.includes('the-invisible-thread') ? 'The Invisible Thread · ' : ''}Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
         if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>${RELIC_DEFS['the-long-road'].name}, on that line only</span>${figure(beat.road)}</li>`);
         break;
       case 'aftershock':
@@ -6041,7 +6051,7 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
         for (const place of beat.absorbed) fates.push(`<li>${INTRINSIC_DEFS.eclipse.name} took in ${stoneName(stoneAt(place.position))} until the Measure ends.</li>`);
-        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered and is gone for the rest of this Attempt.</li>`);
+        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered and ${beat.relics.includes('black-testament') ? 'will return next Measure' : 'is gone for the rest of this Attempt'}.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
         for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
         break;
@@ -6082,7 +6092,7 @@ export function reckoningMarkup(record: Reckoned): string {
     altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
     pull: 'a stone pulled', wheel: 'Llull’s Wheels',
   };
-  const motion = record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
+  const motion = record.motion.inscription ? STONE_DEFS[record.motion.inscription].name : record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
@@ -7002,6 +7012,15 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const linesHere = picking.pos == null ? 0 : geometry.millsAt[picking.pos].length;
   const hint = (() => {
     switch (offer.id) {
+      case 'aqueduct': {
+        if (picking.pos == null || picking.pair == null) return 'Choose ends on separate mill lines. A junction can serve several lines.';
+        const board = model.relics?.includes('the-crooked-rule') ? withCrooked(geometry) : geometry;
+        const far = board.millsAt[picking.pair];
+        const count = board.millsAt[picking.pos].reduce((n, a) =>
+          n + far.filter(b => !millsSharePosition(a, b, board)).length, 0);
+        if (!count) return 'All these lines already touch. Try a point farther away.';
+        return count === 1 ? 'Connects one pair of separate mills.' : `Can connect ${count} pairs of separate mills.`;
+      }
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
       case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
       case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
@@ -7036,10 +7055,10 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
         !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
       ].filter(Boolean).join(' ')}</div>`
     : '';
-  // A Wormhole is cut at two points: the first may carry other engravings, the second none at all.
-  const tunnel = offer.id === 'wormhole';
-  const pair = tunnel ? picking.pair ?? null : null;
-  const seeking = tunnel && picking.pos != null;
+  // For paired engravings, the first may carry other engravings, the second none at all.
+  const paired = pairedEngraving(offer.id);
+  const pair = paired ? picking.pair ?? null : null;
+  const seeking = paired && picking.pos != null;
   const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const first = picking.pos === point.id;
@@ -7051,17 +7070,17 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     const hint = [placementHint(point.id), ...notes[point.id].map((note) => `${note.name}. ${note.text}`)].filter(Boolean).join(' ');
     return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
-  const link = tunnel && picking.pos != null && pair != null
-    ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${wormholePath(geometry.points[picking.pos], geometry.points[pair])}</svg>`
+  const link = paired && picking.pos != null && pair != null
+    ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${pairPath(geometry.points[picking.pos], geometry.points[pair], offer.id === 'aqueduct')}</svg>`
     : '';
-  const ready = picking.pos != null && (!tunnel || pair != null);
+  const ready = picking.pos != null && (!paired || pair != null);
   const after = [...(model.engravings[picking.pos ?? -1] ?? []), offer.id];
   if (repeatMark(offer.id)) for (const id of model.relics ?? []) if (id === 'master-engraver') after.push(offer.id);
   const chosen = picking.pos == null
-    ? (tunnel ? 'Choose the first point on the board.' : 'Choose a point on the board.')
-    : tunnel && pair == null
+    ? (paired ? 'Choose the first point on the board.' : 'Choose a point on the board.')
+    : paired && pair == null
     ? `Point ${roman(picking.pos + 1)}. Now choose the second point, one with no engraving.`
-    : tunnel
+    : paired
     ? `Points ${roman(picking.pos + 1)} and ${roman((pair as number) + 1)}, joined.`
     : `Point ${roman(picking.pos + 1)}: ${[...new Set(after)].map(id => stackName(ENGRAVING_DEFS[id].name, copies(after, id))).join(' · ')}`;
   return `<div class="tray engrave-tray" data-act="sheet">
@@ -7074,9 +7093,9 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     <div class="install-face board-${geometry.id}">${miniFace(geometry)}${link}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
     ${warning}
     ${caution ? `<div class="cut-forecast" role="status">${caution}</div>` : ''}
-    <p class="hand-note center">${chosen}${linesHere && !tunnel ? ' · ' + linesHere + (linesHere === 1 ? ' line' : ' lines') : ''}${hint ? '<br>' + hint : ''}</p>
+    <p class="hand-note center">${chosen}${linesHere && !paired ? ' · ' + linesHere + (linesHere === 1 ? ' line' : ' lines') : ''}${hint ? '<br>' + hint : ''}</p>
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Engrave both points' : 'Engrave here'} · $${def.price}</span></button>
+      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${paired ? 'Engrave both points' : 'Engrave here'} · $${def.price}</span></button>
       ${keyButton('cancel-pick', 'Cancel')}
     </div>
   </div>`;

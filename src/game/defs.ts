@@ -122,7 +122,14 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   unstable: {
     type: 'unstable',
     name: 'Unstable',
-    ability: 'Scores ×7 its own points. After the scoring action and all repeats, this stone and its inscriptions are permanently destroyed.',
+    ability: 'Scores ×7 its own points. After the scoring action and all repeats, this stone shatters. It is lost permanently unless The Black Testament saves it.',
+    special: true,
+    price: 5,
+  },
+  chalcedony: {
+    type: 'chalcedony',
+    name: 'Chalcedony',
+    ability: 'The first time this stone scores in a direct mill each Measure, you may return it to your hand for free after scoring. The choice expires on your next action.',
     special: true,
     price: 5,
   },
@@ -778,7 +785,17 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     price: 5,
     effect: 'Each direct green mill here earns $1 per distinct green line scored this Measure.',
   },
+  aqueduct: {
+    id: 'aqueduct',
+    name: 'The Aqueduct',
+    price: 6,
+    effect: 'Link this point to a second unengraved point. Mills through the two ends pass resonance in either direction as neighbors, even across colors. Stones cannot slide along the link.',
+  },
 };
+
+export function pairedEngraving(id: EngravingId): boolean {
+  return id === 'wormhole' || id === 'aqueduct';
+}
 
 // Retired cuts still resolve in existing saves, but never appear in new stock.
 const retiredCuts = new Set<EngravingId>(['crucible', 'foundation', 'convergence', 'conductor', 'lens', 'chromatic-seal']);
@@ -877,6 +894,7 @@ export const uniqueRelics = new Set<RelicId>([
   'painter', 'springboard', 'colorblind', 'the-copper-crucible',
   'the-second-sun', 'the-unclosed-door', 'the-invisible-thread',
   'the-living-board', 'the-empty-seat', 'the-alchemical-marriage', 'the-great-transmutation',
+  'moneylenders-stone', 'the-penumbra', 'black-testament',
   'the-red-king',
 ]);
 
@@ -885,7 +903,7 @@ export function canOwn(ids: readonly RelicId[], id: RelicId): boolean {
 }
 
 export function repeatCut(id: StoneType): boolean {
-  return stacking() && id !== 'ordinary' && id !== 'prism' && id !== 'magnetic';
+  return stacking() && id !== 'ordinary' && id !== 'prism' && id !== 'magnetic' && id !== 'chalcedony';
 }
 
 const repeatedMarks = new Set<EngravingId>([

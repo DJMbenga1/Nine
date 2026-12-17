@@ -12,9 +12,9 @@
  *   case is restocked and looked over again, a few times a visit at most.
  */
 import { boardOf, type BoardGeometry } from '../../src/game/board';
-import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, enhancementsOf, hasEnhancement, repeatMark, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
+import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, enhancementsOf, hasEnhancement, repeatMark, pairedEngraving, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
-  chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, wormholeSeats,
+  chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, chalcedonyStone, chalcedonyTargets, wormholeSeats,
   chalkTargets, drawChalk, pointNeedle, pocketsReady, pocketOffer, discardPockets,
   pullTargets, pullStone, wheelTurns, turnWheel, type WheelTurn, retortTargets, retortStone,
   actionPrice,
@@ -267,7 +267,7 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
     return true;
   };
   for (let guard = 0; guard < 8 && current.phase === 'playing'; guard++) {
-    // Use a free swap for an immediate mill. Prefer a Spring return when it
+    // Use a free swap for an immediate mill. Prefer a free return when it
     // improves the next score. A copy borrows the largest visible base.
     const swap = reversalSteps(current).map(({from, to}) => reverseStones(current, from, to))
       .sort((a, b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
@@ -275,13 +275,15 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
     const pull = pullTargets(current).map(from => pullStone(current, from))
       .sort((a,b) => (b.score?.points ?? 0) - (a.score?.points ?? 0))[0];
     if (pull && (pull.score?.points || !current.actions || !legal(current).length) && take(pull)) continue;
-    const springs = springTargets(current);
-    if (springs.length) {
+    const returns = [
+      ...chalcedonyTargets(current).map(pos => chalcedonyStone(current, pos)),
+      ...springTargets(current).map(pos => springStone(current, pos)),
+    ];
+    if (returns.length) {
       const value = (s: GameState) => greedyAct(s)?.score?.points ?? 0;
       let best = value(current);
       let choice: ActionResult | null = null;
-      for (const pos of springs) {
-        const result = springStone(current, pos);
+      for (const result of returns) {
         const points = value(result.state);
         if (points > best) { best = points; choice = result; }
       }
@@ -481,6 +483,8 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
     // A quiet board can still have a free ability keeping it open.
     const pos = chalkTargets(state)[0];
     if (pos != null) return drawChalk(state, pos);
+    const recall = chalcedonyTargets(state)[0];
+    if (recall != null) return chalcedonyStone(state, recall);
     const back = retortTargets(state)[0];
     if (back != null) return retortStone(state, back);
     return null;
@@ -744,12 +748,12 @@ export function purchases(state: GameState, preferred?: OrdinaryColor, spread = 
     if (offer.sold) return;
     const spots = junctions.filter((pos) => repeatMark(offer.id) || !state.engravings[pos].includes(offer.id)).slice(0, 2);
     for (const pos of spots) {
-      const pair = offer.id === 'wormhole'
+      const pair = pairedEngraving(offer.id)
         ? wormholeSeats(state, pos).sort((a,b) => {
           const dist = (i: number) => Math.hypot(geometry.points[i].x - geometry.points[pos].x, geometry.points[i].y - geometry.points[pos].y);
           return dist(b) - dist(a);
         })[0] : undefined;
-      if (offer.id === 'wormhole' && pair == null) continue;
+      if (pairedEngraving(offer.id) && pair == null) continue;
       out.push({ label: `engrave ${offer.id} @${pos}`, kind: 'engraving', id: offer.id, price: ENGRAVING_DEFS[offer.id].price, buy: (s) => buyEngraving(s, index, pos, pair) });
     }
   });

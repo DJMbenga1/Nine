@@ -9,7 +9,7 @@ import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from '.
 import './lesson.css';
 import './compact.css';
 import { bargainReady } from './game/game';
-import { copies, repeatMark, repeatCut } from './game/defs';
+import { copies, repeatMark, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
@@ -103,7 +103,7 @@ import {
   processionMove,
   processionSteps,
   relocateEngraving,
-  chooseCopy, copySources, reverseStones, reversalSteps, springStone,
+  chooseCopy, copySources, reverseStones, reversalSteps, springStone, chalcedonyStone,
   retortStone,
   retortTargets,
   sacrificeStone,
@@ -851,7 +851,7 @@ const view = createView(app, {
     if (!game?.shop || picking?.kind !== 'engraving') return;
     const id = game.shop.engravings[picking.offer]?.id;
     if (!id) return;
-    if (id === 'wormhole' && picking.pos != null) {
+    if (pairedEngraving(id) && picking.pos != null) {
       // The first end pressed again lets it go; any other point with no engraving takes the second.
       if (pos === picking.pos) session.picking = { kind: 'engraving', offer: picking.offer, pos: null, pair: null };
       else if (wormholeSeats(game, picking.pos).includes(pos)) {
@@ -2674,7 +2674,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'fate': {
       for (const place of beat.spent) await floatOnStone(board, place.position, 'Burnt out', 'detail');
       for (const place of beat.absorbed) await floatOnStone(board, place.position, 'Absorbed', 'detail');
-      for (const place of beat.shattered) await floatOnStone(board, place.position, 'Shattered forever', 'detail');
+      for (const place of beat.shattered) await floatOnStone(board, place.position, beat.relics.includes('black-testament') ? 'Shattered · returns next Measure' : 'Shattered forever', 'detail');
       for (const place of beat.spared) await floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
       for (const place of beat.returned) await floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
       paint();
@@ -3478,6 +3478,7 @@ function present(): Model {
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
     contrastColors: game?.memory.seal,
+    aqueducts: game?.aqueducts ?? [],
     wormholes: game?.phase === 'playing'
       ? game.wormholes?.filter(([a, b]) => wormholeOf(game, a) === b) ?? []
       : game?.wormholes ?? [],
@@ -3759,6 +3760,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         adopt(declineWhirlpool(game), true);
         return;
       }
+      if (command === 'chalcedony') settle(chalcedonyStone(game, Number(a)), 'Chalcedony');
       if (command === 'spring') settle(springStone(game, Number(a)), 'The Spring');
       if (command === 'swap') settle(reverseStones(game, Number(a), Number(b)), 'The Reversal');
       if (command === 'face' || command === 'clear') {
@@ -4139,13 +4141,18 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   const shattered = score.removed.filter((id) => broken.has(id)).length;
   if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');
   if (absorbed > 0) names.push(`${INTRINSIC_DEFS.eclipse.name} absorbs ${absorbed === 1 ? 'a stone' : `${absorbed} stones`}`);
-  if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} permanently destroys ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
+  if (score.relics.includes('the-penumbra')) names.push('The Penumbra preserves the partners');
+  if (score.urnBanked) names.push(`The Funeral Urn banks +${pts(BigInt(score.urnBanked))}`);
+  if (score.relics.includes('black-testament')) names.push('Shattered stones return next Measure');
+  else if (shattered > 0) names.push(`${STONE_DEFS.unstable.name} permanently destroys ${shattered === 1 ? 'a stone' : `${shattered} stones`}`);
   // Exact, as the reckoning will count it, and written like every other figure.
   const resonance = score.resonance.reduce((sum, award) => sum + toBig(award.exact ?? award.points), 0n) + toBig(score.aftershockExact ?? score.aftershock);
   if (resonance > 0n) {
+    const channel = score.resonance.reduce((sum, a) => sum + (a.aqueduct ? toBig(a.exact ?? a.points) : 0n), 0n);
     const threaded = score.resonance.reduce((sum, a) => sum + (a.thread ? toBig(a.exact ?? a.points) : 0n), 0n);
-    const label = threaded === resonance ? 'The Invisible Thread' : 'Resonance';
+    const label = channel === resonance ? 'The Aqueduct' : threaded === resonance ? 'The Invisible Thread' : 'Resonance';
     names.push(`${label} +${pts(resonance)}`);
+    if (channel && channel !== resonance) names.push(`Including ${pts(channel)} via The Aqueduct`);
     if (threaded && threaded !== resonance) names.push(`Including ${pts(threaded)} via The Invisible Thread`);
   }
   if (score.returning) {

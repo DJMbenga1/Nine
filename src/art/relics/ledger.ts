@@ -156,7 +156,80 @@ const watch: RelicDraw = k => {
       + k.line('M55 35l2 -1',.68),31,30));
 };
 
+// A banded cabochon cradled in a brass coin weight.
+const moneylender: RelicDraw = k => {
+  const rim = oval(32,32,24,25);
+  const gem = 'M15 25L24 14L40 14L49 25L45 41L32 51L19 41Z';
+  return k.pin(32,9) + k.part(rim,I.brass) + k.shade(rim,-38,2,.5)
+    + k.inlay(oval(32,32,21,22),I.umber) + k.line(oval(32,32,22,23),.63,I.gilt)
+    + repeat(8,i => k.line('M'+pt(32,32,19,i/8)+'L'+pt(32,32,23,i/8),1.3,I.gilt))
+    + k.part(gem,I.verdigris) + k.shade(gem,48,2,.4)
+    + k.line('M18 22Q27 16 34 24T48 24M16 27Q24 19 33 29T48 28M17 33Q25 25 32 34T46 35M20 40Q26 31 31 39T43 42',1,I.gilt,.68)
+    + k.glint('M18 24L25 16H36M20 26L26 19',1.15)
+    + k.odd(k.moves(k.part(oval(42,43,12),I.brass) + k.inlay(oval(42,43,9),I.gilt)
+      + k.line('M38 39L42 36L46 39V44L41 50M38 39V43L42 45L46 44',1.8,I.umber)
+      + k.glint('M34 38Q37 33 43 33'),42,43));
+};
+
+const penumbra: RelicDraw = k => {
+  const rays = repeat(16,i => k.part('M'+pt(32,32,17,(i-.45)/16)+'L'+pt(32,32,i%2 ? 26 : 30,i/16)
+    +'L'+pt(32,32,17,(i+.45)/16)+'Z',i%2 ? I.brass : I.gilt,.9));
+  return k.pin(32,7) + rays + k.part(oval(32,32,20),I.brass) + k.inlay(oval(32,32,17.5),I.gilt)
+    + k.fine(repeat(32,i => k.line('M'+pt(32,32,13,i/32)+'L'+pt(32,32,18,i/32),.5,I.oxblood)))
+    + k.odd(k.moves(k.part(oval(37,32,16.7),I.lacquer) + k.inlay(oval(37,32,14.6),I.lapis)
+      + k.shade(oval(37,32,14.6),-43,1.24,.72)
+      + k.line('M25 32Q37 22 49 32Q37 42 25 32Z',1,I.gilt)
+      + k.inlay(oval(37,32,4.9),I.lacquer) + rivet(k,37,32,2)
+      + k.glint('M23 25Q27 17 35 17'),32,32));
+};
+
+const wire: RelicDraw = k => {
+  const post = (x: number) => k.part(`M${x-3} 13h6v37h-6Z`,I.brass)
+    + k.inlay(oval(x,13,5,6),I.umber) + rivet(k,x,13,3)
+    + repeat(4,i => k.line(`M${x-4} ${17+2*i}l8 2`,1.25,I.gilt))
+    + k.glint(`M${x-1.8} 26v19`,.9);
+  const strand = 'M5 31L14 28Q20 16 26 30T37 30T50 28L59 31';
+  return k.pin(14,10) + post(14) + post(50)
+    + k.part('M7 46H57L60 54L56 57H8L4 54Z',I.umber)
+    + k.line('M6 52H58M10 48H54',.84,I.gilt) + rivet(k,14,52,2) + rivet(k,50,52,2)
+    + k.line('M14 20H50M14 40H50',1,I.brass)
+    + k.odd(k.moves(k.line(strand,3.2) + k.line(strand,1.45,I.gilt)
+      + k.line('M29 14L27 8M33 14L36 7M33 42L34 45',1.25,I.brass)
+      + k.part(oval(32,36,4),I.verdigris) + k.glint('M30 35L31 34'),32,29));
+};
+
+const blackTestament: RelicDraw = k => {
+  const cover = 'M7 11L45 5L53 47L14 54Z';
+  return k.pin(10,12) + k.part('M7 12L16 17L55 49L55 54L15 60L10 57Z',I.umber)
+    + k.part('M14 51L53 44L54 52L15 58Z',I.vellum)
+    + k.line('M17 55L50 50M19 56L35 54',.6,I.umber)
+    + k.part(cover,I.lacquer) + k.shade(cover,34,1.8,.54)
+    + k.line('M14 10L21 53M18 13L42 9L48 43L24 47Z',.9,I.gilt)
+    + repeat(4,i => k.inlay(`M${8+i*1.68} ${15+10*i}l8 -1.3.5 3-8 1.3Z`,I.brass))
+    + k.line('M30 15L24 24L33 36L39 21ZM30 15L34 21L29 25L35 29L33 36M24 24L39 21',1.1,I.bone)
+    + k.part('M39 45L40 60L45 55L49 59L51 44Z',I.oxblood)
+    + k.odd(k.moves(k.part(oval(45,43,10),I.oxblood) + k.line(oval(45,43,8),.74,I.gilt)
+      + k.line('M40 45L44 39L48 47L50 41',1.45,I.gilt) + k.glint('M38 39L41 36'),45,43));
+};
+
+const funeralUrn: RelicDraw = k => {
+  const bowl = 'M21 17H43Q38 23 47 29C56 36 43 46 37 49L39 53H25L27 49C21 46 8 36 17 29Q26 23 21 17Z';
+  return k.pin(32,8)
+    + k.line('M19 36C0 26 9 19 23 26M45 36C64 26 55 19 41 26',4,I.umber)
+    + k.line('M19 36C0 26 9 19 23 26M45 36C64 26 55 19 41 26',1.5,I.brass)
+    + k.part(bowl,I.lapis) + k.shade(bowl,-56,1.5,.66)
+    + k.line('M22 22H42M19 27Q32 31 45 27M17 40Q32 44 47 40M25 48Q32 50 39 48',1.46,I.gilt)
+    + repeat(5,i => k.inlay(`M${20+i*6} 31l2.6 4-2.6 4-2.6-4Z`,I.brass,.55))
+    + k.glint('M18 31Q14 35 21 40M23 42L27 46',.94)
+    + k.part('M23 52H41L45 57H19Z',I.brass) + k.glint('M23 54H38')
+    + k.odd(k.moves(k.part('M16 17Q32 1 48 17V19H16Z',I.brass)
+      + k.line('M18 16H46',1,I.umber) + k.glint('M23 13L30 10')
+      + k.part(oval(32,8,4),I.oxblood) + k.glint('M30 7L31 6'),32,17));
+};
+
 export const DRAWINGS: Partial<Record<RelicId,RelicDraw>> = {
+  'moneylenders-stone': moneylender, 'the-penumbra': penumbra, 'resonant-wire': wire,
+  'black-testament': blackTestament, 'funeral-urn': funeralUrn,
   'shopkeepers-ledger': ledger,
   'ninth-notch': notch,
   'first-figure': figure,

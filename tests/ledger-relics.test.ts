@@ -23,7 +23,7 @@ const entries = (count: number): LedgerEntry[] => Array.from({ length: count }, 
 
 describe('the two hundredth relic and the four commons', () => {
   it('keeps No. CC and the four $5 tools in order', () => {
-    expect(RELIC_IDS.slice(199)).toEqual(additions);
+    expect(RELIC_IDS.slice(199, 199 + additions.length)).toEqual(additions);
     expect(additions.map(id => relicPrice(id))).toEqual([15, 5, 5, 5, 5]);
     expect(RELIC_DEFS['unwound-watch'].name).toBe('The Unwound Watch');
   });

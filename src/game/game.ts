@@ -22,7 +22,7 @@ import {
   WHETSTONE_GROWTH,
   ENGRAVING_DEFS,
   FORMATION_IDS,
-  canOwn, copies, repeatCut, repeatMark,
+  canOwn, copies, repeatCut, repeatMark, pairedEngraving,
   BALANCE,
   DISCARD_VALUES,
   HOURGLASS_ACTIONS,
@@ -437,7 +437,7 @@ export function hasLegalAction(state: GameState): boolean {
   // Manuscript make no move and close nothing, so they do not keep a quiet board open.
   if (state.hand.some((_, hand) => exchangeTargets(state, hand).length > 0 || altarTargets(state, hand).length > 0)) return true;
   if (wheelTurns(state).length || processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
-  if (pullTargets(state).length || springTargets(state).length || reversalSteps(state).length) return true;
+  if (pullTargets(state).length || springTargets(state).length || chalcedonyTargets(state).length || reversalSteps(state).length) return true;
   const offers = activeRelics(state).includes('the-great-transmutation') ? state.memory.transmute ?? [] : [];
   if (offers.some((offer) => offer.targets.some((pos) => transmuteTargets(state, offer.millId, offer.color).includes(pos)))) return true;
   // The Tablet last: it reads a whole score.
@@ -527,7 +527,7 @@ export function wormholeOf(state: Pick<GameState, 'wormholes' | 'engravings' | '
   return null;
 }
 
-/** Points that may take the second end of a Wormhole first cut at `pos`: any other point with no engraving. */
+/** Points that may take the second end of a paired engraving first cut at `pos`: any other point with no engraving. */
 export function wormholeSeats(state: Pick<GameState, 'engravings'>, pos: number): number[] {
   return state.engravings.flatMap((marks, other) => (other !== pos && marks.length === 0 ? [other] : []));
 }
@@ -1006,6 +1006,7 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue;
   memory.reversed = false;
   memory.reversalUses = 0;
+  memory.chalcedony = undefined;
   memory.spring = undefined;
   memory.springBlocks = undefined;
   // The Unfinished Work waits for the next action only: a discard forms no mill, so its chance passes.
@@ -1294,8 +1295,7 @@ export function buyStone(state: GameState, offerIndex: number, stoneId: string):
 }
 
 /**
- * Cut the case's engraving into a point. A Wormhole is cut twice: at `pos`, and at `pair`, a second
- * point with no engraving, and the two are joined for movement for the rest of the Attempt.
+ * Wormholes and Aqueducts both require a second, bare point. Only Wormholes allow movement.
  */
 export function buyEngraving(state: GameState, offerIndex: number, pos: number, pair?: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
@@ -1306,22 +1306,23 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
   if (state.money < price) return fail(state, 'funds');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
   if (!repeatMark(offer.id) && state.engravings[pos].includes(offer.id)) return fail(state, 'engraved');
-  const tunnel = offer.id === 'wormhole';
-  if (tunnel && (pair == null || !Number.isInteger(pair) || !wormholeSeats(state, pos).includes(pair))) return fail(state, 'bad-pos');
+  const paired = pairedEngraving(offer.id);
+  if (paired && (pair == null || !Number.isInteger(pair) || !wormholeSeats(state, pos).includes(pair))) return fail(state, 'bad-pos');
 
   const shop = cloneShop(state.shop);
   shop.engravings[offerIndex] = { ...offer, sold: true };
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos].push(offer.id);
   if (repeatMark(offer.id)) for (const id of state.relics) if (id === 'master-engraver') engravings[pos].push(offer.id);
-  if (tunnel) engravings[pair as number] = [offer.id];
+  if (paired) engravings[pair as number] = [offer.id];
   const paid = pay(state, price);
   const affinity = invest(state.affinity, wareTags(state.shop, 'engraving', offerIndex));
   return {
     ok: true,
     state: {
       ...state, money: paid.money, memory: paid.memory, engravings, shop, affinity,
-      ...(tunnel ? { wormholes: [...(state.wormholes ?? []), [pos, pair as number] as [number, number]] } : {}),
+      ...(offer.id === 'aqueduct' ? { aqueducts: [...(state.aqueducts ?? []), [pos, pair as number] as [number, number]] } : {}),
+      ...(offer.id === 'wormhole' ? { wormholes: [...(state.wormholes ?? []), [pos, pair as number] as [number, number]] } : {}),
     },
   };
 }
@@ -1633,7 +1634,7 @@ function bringNature(state: GameState, id: RelicId): GameState {
     'second-life': 'ember', redoubled: 'ruby', 'gilded-lineage': 'gold',
     understudy: 'trickster', 'haunted-ground': 'phantom', 'kings-decree': 'crown',
     'looking-glass': 'mirror', 'royal-blood': 'ruby', furnace: 'ember',
-    'event-horizon': 'void', 'fools-gold': 'gold',
+    'event-horizon': 'void', 'fools-gold': 'gold', 'moneylenders-stone': 'malachite',
   };
   const nature = gifts[id];
   if (!nature) return state;
@@ -2210,6 +2211,17 @@ export function drawChalk(state: GameState, pos: number): ActionResult {
     { kind: 'place', stoneId: chalk.id, to: pos }, { cost: 0, free: true });
 }
 
+export function chalcedonyTargets(state: GameState): number[] {
+  if (state.phase !== 'playing' || state.actions <= 0 || !state.memory.chalcedony?.length) return [];
+  return state.board.flatMap((stone, pos) =>
+    stone && !stone.spectral && state.memory.chalcedony?.includes(stone.id) && !moveBlock(state, pos) ? [pos] : []);
+}
+
+export function chalcedonyStone(state: GameState, pos: number): ActionResult {
+  if (!chalcedonyTargets(state).includes(pos)) return fail(state, 'spent');
+  return takeBack(state, pos, 'chalcedony');
+}
+
 export function springTargets(state: GameState): number[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
   return (state.memory.spring ?? []).filter(pos => state.board[pos] && !state.board[pos]?.spectral && !moveBlock(state, pos));
@@ -2217,7 +2229,7 @@ export function springTargets(state: GameState): number[] {
 
 export function springStone(state: GameState, pos: number): ActionResult {
   if (!springTargets(state).includes(pos)) return fail(state, 'spent');
-  return takeBack(state, pos, true);
+  return takeBack(state, pos, 'spring');
 }
 
 export function reversalSteps(state: GameState): { from: number; to: number }[] {
@@ -2258,29 +2270,36 @@ export function retortStone(state: GameState, pos: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   if (!relicReady(state, 'the-retort')) return fail(state, 'spent');
   if (!retortTargets(state).includes(pos)) return fail(state, moveBlock(state, pos) ?? 'empty-origin');
-  return takeBack(state, pos, false);
+  return takeBack(state, pos, 'the-retort');
 }
 
-function takeBack(state: GameState, pos: number, spring: boolean): ActionResult {
+function takeBack(state: GameState, pos: number, source: 'spring' | 'chalcedony' | 'the-retort'): ActionResult {
   const stone = unmask(state.board[pos]!);
   const board = state.board.slice();
   board[pos] = null;
   const tenure = state.memory.tenure.slice();
   tenure[pos] = 0;
-  let memory: RoundMemory = spring
-    ? { ...state.memory, spring: undefined, springUsed: true, springBlocks: [...(state.memory.springBlocks ?? []), { id: stone.id, pos }], tenure }
-    : { ...useRelic(state.memory, 'the-retort'), tenure };
+  const memory: RoundMemory = {
+    ...(source === 'the-retort' ? useRelic(state.memory, source) : state.memory), tenure,
+    chalcedony: state.memory.chalcedony?.filter(id => id !== stone.id),
+    spring: state.memory.spring?.filter(point => point !== pos),
+  };
+  if (source === 'spring') {
+    memory.spring = undefined;
+    memory.springUsed = true;
+    memory.springBlocks = [...(state.memory.springBlocks ?? []), { id: stone.id, pos }];
+  }
   if (memory.copyFrom === pos) memory.copyFrom = undefined;
   const after = standing(state, board);
   const broken = state.completedMills.filter((id) => !after.includes(id));
-  if (broken.length && relicReady(state, 'the-unfinished-work')) memory = { ...memory, unfinished: broken };
+  if (broken.length && relicReady(state, 'the-unfinished-work')) memory.unfinished = broken;
   const snapshot = capture(state);
   const finished = conclude({ ...state, board, hand: [...state.hand, stone], memory, completedMills: after });
   return {
     ok: true,
     ...finished,
     snapshot,
-    motion: { kind: 'retort', stoneId: stone.id, from: pos, ...(spring ? { engraving: 'spring' as const } : {}) },
+    motion: { kind: 'retort', stoneId: stone.id, from: pos, ...(source === 'spring' ? { engraving: source } : source === 'chalcedony' ? { inscription: source } : {}) },
     score: emptyScore(),
   };
 }
@@ -2738,8 +2757,8 @@ export function engraveCopy(state: GameState, from: number, to: number, engravin
   if (!lines.some(line => line.from.includes(from) && line.to.includes(to))) return fail(state, 'bad-target');
   if ((state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const source = state.engravings[from] ?? [];
-  const id = engraving ?? source.find((entry) => entry !== 'wormhole');
-  if (!id || !source.includes(id) || id === 'wormhole') return fail(state, 'bad-target');
+  const id = engraving ?? source.find((entry) => !pairedEngraving(entry));
+  if (!id || !source.includes(id) || pairedEngraving(id)) return fail(state, 'bad-target');
   const engravings = state.engravings.map((list, pos) => (pos === to ? [id] : list));
   const memory = { ...useRelic(state.memory, 'the-self-cutting-burin'), burin: null };
   // Nothing scores: a line the copy lets stand (a Prismatic making its stone wild) scores when it is next formed.
@@ -2806,10 +2825,12 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
   });
   const shop = cloneShop(state.shop);
   shop.visit = { ...visitOf(shop), sigilUses: used + 1, sigil: true };
-  const wormholes = id === 'wormhole' && state.wormholes
-    ? state.wormholes.map(([a, b]) => [a === from ? to : a, b === from ? to : b] as [number, number])
-    : state.wormholes;
-  return { ok: true, state: { ...state, engravings, shop, ...(wormholes ? { wormholes } : {}) } };
+  const relocate = ([a, b]: [number, number]): [number, number] => [a === from ? to : a, b === from ? to : b];
+  return { ok: true, state: {
+    ...state, engravings, shop,
+    ...(id === 'wormhole' && state.wormholes ? { wormholes: state.wormholes.map(relocate) } : {}),
+    ...(id === 'aqueduct' && state.aqueducts ? { aqueducts: state.aqueducts.map(relocate) } : {}),
+  } };
 }
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
@@ -2943,6 +2964,9 @@ function commit(
   }
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
   const permissions: RelicId[] = motion.kind === 'place' && motion.to != null && board[motion.to]?.chalk ? ['chalk'] : [];
+  if (score.relics.includes('the-penumbra')) memory = { ...memory, penumbraUsed: true };
+  if (score.urnBanked != null) memory = { ...memory, funeralUrn: score.urnBanked };
+  else if (score.relics.includes('funeral-urn')) memory = { ...memory, funeralUrn: 0 };
   if (score.relics.includes('the-censer')) memory = { ...memory, censer: 0 };
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
   // The Undertow waives the action cost, but a one-use crossing is still spent.
@@ -3149,8 +3173,9 @@ function commit(
     ...(learned.granted.length ? { granted: learned.granted } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
   };
-  if (!finished.replayed && finished.outcome !== 'lose' && next.money >= MALACHITE_PRICE) {
-    const offer = malachiteOffer(next, score, result);
+  const price = relics.includes('moneylenders-stone') ? 3 : MALACHITE_PRICE;
+  if (!finished.replayed && finished.outcome !== 'lose' && next.money >= price) {
+    const offer = malachiteOffer(next, score, result, price);
     if (offer) result.investment = offer;
   }
   return result;
@@ -3158,7 +3183,7 @@ function commit(
 
 // Resolve after all scoring growth and income, before clear rewards and interest.
 // A Double, Echo or Returning Note can score one stone several times in a step.
-function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult): ActionResult['investment'] {
+function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult, price: number): ActionResult['investment'] {
   const positions = new Map<string, number>();
   for (const mill of [...score.mills, ...(score.principles ?? []), ...(score.opposition ?? [])]) for (const part of mill.parts) {
     if (part.malachite) positions.set(part.stoneId, part.position);
@@ -3173,10 +3198,10 @@ function malachiteOffer(next: GameState, score: ActionScore, result: ActionResul
   }).sort((a, b) => a.position - b.position);
   if (!stones.length) return;
   return {
-    money: next.money, stones,
+    money: next.money, stones, price,
     invest(ids) {
       const chosen = new Set(ids);
-      const cost = MALACHITE_PRICE * ids.length;
+      const cost = price * ids.length;
       if (!ids.length || chosen.size !== ids.length || cost > next.money ||
           ids.some(id => !stones.some(entry => entry.stone.id === id))) return null;
       const paid = remap(next, stone => chosen.has(stone.id)
@@ -3287,13 +3312,25 @@ function offersAfter(before: GameState, state: GameState, score: ActionScore, ac
     const line = geometry.mills[mill.millId];
     return line.some(pos => activeCut(state, pos, 'spring')) ? line : [];
   });
+  // Only direct parts qualify. Spend the opportunity once per identity even on a Double,
+  // and keep any other eligible stones available when the player returns one.
+  const seen = new Set(state.memory.chalcedonySeen);
+  const offered = new Set<string>(action === 'event' ? state.memory.chalcedony : undefined);
+  for (const mill of score.mills) for (const part of mill.parts) {
+    if (!part.chalcedony || seen.has(part.stoneId)) continue;
+    seen.add(part.stoneId);
+    if (state.board[part.position]?.id === part.stoneId) offered.add(part.stoneId);
+  }
+  const returns = seen.size
+    ? { ...state.memory, chalcedonySeen: [...seen], chalcedony: offered.size ? [...offered] : undefined }
+    : state.memory;
   // A scoring event can trigger Spring without renewing any relic offers.
   if (action === 'event') {
-    if (targets.length) return { ...state.memory, spring: [...new Set(targets)] };
-    if (motion.kind === 'invert') return { ...state.memory, spring: undefined };
-    return state.memory;
+    if (targets.length) return { ...returns, spring: [...new Set(targets)] };
+    if (motion.kind === 'invert') return { ...returns, spring: undefined };
+    return returns;
   }
-  let memory: RoundMemory = { ...state.memory, burin: null, transmute: [], magnet: null };
+  let memory: RoundMemory = { ...returns, burin: null, transmute: [], magnet: null };
   if (state.phase !== 'playing') return memory;
   // Magnetic: a slide that forms no mill leaves its point open to a neighbor. A pull offers no pull.
   // In The Procession the follower is the one that leaves its point open: the leader's is filled.
@@ -3321,8 +3358,8 @@ function offersAfter(before: GameState, state: GameState, score: ActionScore, ac
     const lines: BurinLine[] = [];
     for (const mill of score.mills) {
       const line = geometry.mills[mill.millId];
-      // Half a Wormhole joins nothing: the Burin passes it over.
-      const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => id !== 'wormhole'));
+      // The Burin cannot copy half of a pair.
+      const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => !pairedEngraving(id)));
       const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
       if (from.length && to.length) lines.push({ millId: mill.millId, from, to });
     }
@@ -3868,9 +3905,9 @@ function settleDepartures(state: GameState, score: ActionScore): GameState {
     if (hand.length < handSize(state)) hand.push(stone);
     else bag = [stone, ...bag];
   }
-  // Ashes rejoin the bag at the next Workshop. A shattered stone leaves the Attempt.
+  // Ashes rejoin the bag at the next Workshop. Only The Black Testament keeps shatters in the collection.
   for (const id of score.removed) {
-    if (score.shattered?.includes(id)) continue;
+    if (score.shattered?.includes(id) && !score.relics.includes('black-testament')) continue;
     const stone = taken.get(id);
     if (stone) ashes.push(stone);
   }
@@ -3971,6 +4008,9 @@ function scoreQuery(
     equilibriumActive: memory.equilibriumActive,
     undertow: memory.undertow,
     lastSpent: memory.lastSpent,
+    aqueducts: state.aqueducts,
+    penumbraUsed: memory.penumbraUsed,
+    funeralUrn: memory.funeralUrn,
     censer: memory.censer,
     jasper: memory.jasper,
     topaz: memory.topaz,

@@ -92,7 +92,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'malachite',
     name: 'Malachite',
     rarity: 'rare',
-    ability: `Once each Measure, when this stone scores, you may spend $${MALACHITE_PRICE} to permanently double its base value.`,
+    ability: `Once each Measure, when this stone scores, you may spend $${MALACHITE_PRICE} to permanently double its base value. The Moneylender’s Stone lowers the price to $3.`,
   },
   eclipse: {
     id: 'eclipse',

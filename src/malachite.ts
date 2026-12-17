@@ -1,5 +1,5 @@
 import { stoneSvg } from './art';
-import { INTRINSIC_DEFS, intrinsicOf, MALACHITE_PRICE } from './game/intrinsic';
+import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { formatPoints } from './game/points';
 import type { ActionResult, InvestmentOffer } from './game/types';
 
@@ -15,7 +15,7 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
   dialog.innerHTML = `
     <header><span>Once per stone per Measure</span><h2 id="investment-title">Malachite</h2></header>
     <p id="investment-rule">${many
-      ? 'Permanently double the selected base values for $' + MALACHITE_PRICE + ' per stone.'
+      ? 'Permanently double the selected base values for $' + offer.price + ' per stone.'
       : 'Permanently double this stone’s base value?'}</p>
     <div class="investment-stones"></div>
     <div class="investment-purse" aria-live="polite"></div>
@@ -44,12 +44,12 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
     return card;
   });
   function update() {
-    const cost = selected.size * MALACHITE_PRICE;
+    const cost = selected.size * offer.price;
     cards.forEach((card, i) => {
       if (!(card instanceof HTMLButtonElement)) return;
       const picked = selected.has(stones[i].stone.id);
       card.setAttribute('aria-pressed', String(picked));
-      card.disabled = !picked && money - cost < MALACHITE_PRICE;
+      card.disabled = !picked && money - cost < offer.price;
     });
     purse.innerHTML = `<span>Purse</span> <b>$${money} <i>→</i> $${money - cost}</b>`;
     pay.textContent = cost ? 'Invest $' + cost : 'Invest';

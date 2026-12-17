@@ -234,6 +234,7 @@ export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
   jasper: 'A red-brown mark. The schools say the Magi\'s masons cut it into the first stone of the temple floor.',
   topaz: 'A golden mark. The Shopkeeper says it was the hardest of his dies to come by, and smiles.',
   obsidian: 'Volcanic glass, like Dr. Dee\'s black mirror. The die is older than Alexandria.',
+  chalcedony: 'A pale stone with a thumbprint in it. Turn it over and the print is on the other side.',
   magnetic: 'Its die was cut from lodestone. The word magnet comes from Magnesia, in Greece, where the stone was found. The pins on the Shopkeeper\'s counter turn to face it when he takes it out.',
   unstable: 'A jagged mark, cut quickly. Every alchemist\'s workroom had a vessel that burst in the furnace, and the stones went with it.',
 };
@@ -269,6 +270,7 @@ export const ENGRAVING_FLAVOR: Record<EngravingId, string> = {
   bell: 'The farthest tower shakes before the near one.',
   doppelganger: 'A second face hangs behind the first, waiting for a turn.',
   reversal: 'The tide goes out and takes the moon with it.',
+  aqueduct: 'The old arches have been dry for a hundred years. Strike one with a spoon and the cups rattle in the town below.',
   wormhole: 'Two small holes, cut on the same night at either end of a long cloister. The monks said a word whispered over one could be heard at the other.',
   'looking-glass': 'A disc of silvered glass, set flush with the point. The glassmakers of Murano backed their mirrors with tin and mercury, and the schools say the cloister masons set one into the board soon after.',
 };
@@ -313,6 +315,11 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'ninth-notch': 'Eight notches were cut with a knife. The ninth appears on its own.',
   'first-figure': 'The same page is folded in every copy.',
   'wells-due': 'It rings before it strikes the water.',
+  'moneylenders-stone': 'A green counter worn thin at the rim. The moneylender swore he had only ever lent it once.',
+  'the-penumbra': 'At the edge of the shadow the astronomer traced three stones on the page. When the sun came back he counted them again.',
+  'resonant-wire': 'Each time a new bell was hung, the founder took a little slack out of the wire.',
+  'black-testament': 'An inventory of every splinter, signed in a hand as fine as the cracks.',
+  'funeral-urn': 'The potter left a small hole in the foot. By morning the ashes had settled in the grooves of the board.',
   'unwound-watch': 'The watch has no hands. The Shopkeeper winds it once a year, with an hour he has put aside.',
   accord: 'Three bells on a single yoke. The Shopkeeper filed the loudest two until he could hear the third.',
   brotherhood: 'Three figures in the robes of a brotherhood, arm in arm. Which brotherhood, the worn names beneath them no longer say.',

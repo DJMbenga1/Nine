@@ -4,7 +4,7 @@ import { argv } from 'node:process';
 import { progressOf } from '../../src/game/mastery';
 import { BOARD_IDS, boardOf } from '../../src/game/boards';
 import { INSTRUMENT_IDS } from '../../src/game/instruments';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, emptyFormationLevels, hasEnhancement, inscriptionPrice, relicPrice } from '../../src/game/defs';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, pairedEngraving, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, emptyFormationLevels, hasEnhancement, inscriptionPrice, relicPrice } from '../../src/game/defs';
 import { allStones, buyEngraving, buyRelic, buyStone, createRun, leaveShop, setHoldRound, setTarget, wormholeSeats } from '../../src/game/game';
 import type { GameState, Stone } from '../../src/game/types';
 import { playGreedy, setRecorder, shopNaively } from './bots';
@@ -43,10 +43,10 @@ function pair(s: GameState, seed: number) {
     const distance = (p: number) => Math.hypot(geometry.points[p].x - geometry.points[pos].x, geometry.points[p].y - geometry.points[pos].y);
     const other = wormholeSeats(start, pos).sort((a, b) => distance(b) - distance(a))[0];
     run(ENGRAVING_DEFS[id].name, buyEngraving(start, i, pos, other).state);
-    if (id === 'wormhole') {
+    if (pairedEngraving(id)) {
       const eligible = wormholeSeats(start, pos).filter(p => !geometry.neighbors[pos].includes(p));
       const hub = points.find(p => eligible.includes(p)) ?? other;
-      run('Wormhole hub', buyEngraving(start, i, pos, hub).state);
+      run(ENGRAVING_DEFS[id].name + ' hub', buyEngraving(start, i, pos, hub).state);
     }
   }
   for (const price of [5, 7]) {
@@ -73,7 +73,7 @@ function economy(s: GameState, seed: number) {
     noInscriptions: strip(stone => ({ ...stone, type: 'ordinary', enhancements: [] })),
     noNatures: strip(stone => ({ ...stone, intrinsic: 'stone' })),
     baseTen: strip(stone => ({ ...stone, baseValue: 10 })),
-    noCuts: { ...s, engravings: s.engravings.map(() => []), wormholes: [] },
+    noCuts: { ...s, engravings: s.engravings.map(() => []), wormholes: [], aqueducts: [] },
   };
   let next = s;
   for (const [variant, state] of Object.entries(variants)) {

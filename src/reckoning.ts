@@ -123,6 +123,7 @@ export interface ResonanceBeat {
   path: number[];
   color: MillColor;
   distance: number;
+  aqueduct?: boolean;
   retention: number;
   position: number;
   points: bigint;
@@ -178,7 +179,7 @@ export interface MoneyBeat {
 export interface Place { stoneId: string; position: number | null }
 /**
  * Stones that leave the board after an action: `spent` burnt out, `absorbed` taken in by an Eclipse,
- * or `shattered` permanently by Unstable. Only the first two return next Measure.
+ * or `shattered` by Unstable. The Black Testament can keep shattered stones.
  */
 export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
@@ -222,7 +223,7 @@ export type Beat =
 export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
 
 const INSTRUMENT_FLATS = new Set(['Astrolabe', 'Balance', 'Reckoner']);
-const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'ouroboric-echo'];
+const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'resonant-wire', 'ouroboric-echo'];
 
 /** Points a beat adds to the score. Zero for growth, money, fates and the challenge. */
 export function pointsOf(beat: Beat): bigint {
@@ -323,7 +324,7 @@ export function winReceipt(beats: readonly Beat[]) {
         break;
       case 'fate':
         for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
-          if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? 'shattered permanently' : fate}`);
+          if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? (beat.relics.includes('black-testament') ? 'shattered until next Measure' : 'shattered permanently') : fate}`);
         }
         break;
       case 'vanished':
@@ -471,6 +472,7 @@ export function reckon(result: ActionResult): Beat[] {
         path: award.path.slice(),
         color: award.color,
         distance: award.distance,
+        ...(award.aqueduct ? { aqueduct: true } : {}),
         retention: award.retention,
         position: award.position,
         points: toBig(award.exact ?? award.points),
@@ -535,7 +537,7 @@ export function reckon(result: ActionResult): Beat[] {
     // Investments double the value after the Forge and every other change.
     if (result.investmentPaid) sources.sort((a, b) => Number(a.label === 'Malachite') - Number(b.label === 'Malachite'));
     for (const gain of sources) {
-      if (!gain.amount || score.shattered?.includes(gain.stoneId)) continue;
+      if (!gain.amount || (score.shattered?.includes(gain.stoneId) && !score.relics.includes('black-testament'))) continue;
       let entry = grown.get(gain.stoneId);
       if (!entry) {
         const position = positionOf(before, gain.stoneId);
@@ -594,7 +596,10 @@ export function reckon(result: ActionResult): Beat[] {
         shattered: gone(shattered),
         spared: score.spared.map(place),
         returned: score.returned.map(place),
-        relics: score.returned.length ? ['second-life'] : [],
+        relics: [
+          ...(score.returned.length ? ['second-life' as const] : []),
+          ...(score.relics.includes('black-testament') ? ['black-testament' as const] : []),
+        ],
       });
     }
 
