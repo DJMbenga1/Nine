@@ -51,10 +51,52 @@ async function check(browser) {
   });
   assert.deepEqual(after, [before - 1, 15, 20, ['offering']]);
   assert.deepEqual(page.errors, []);
+  await page.close();
   console.log('Keyboard placement, stacked Pyres and Malachite investment passed.');
+}
+
+async function checkBurin(browser) {
+  const page = await open(browser, { tempo: 'immediate' });
+  await begin(page, 7, { board: 'classic' });
+  await debug(page, false);
+  await page.evaluate(() => {
+    window.__ninefold.adopt(game => {
+      const board = game.board.map(() => null);
+      const engravings = game.engravings.map(() => []);
+      const stones = [...game.hand, ...game.bag].map(s => ({ ...s, color: 'red' }));
+      for (const pos of [0, 2, 9, 17]) board[pos] = stones.shift();
+      engravings[0] = ['royal', 'royal'];
+      engravings[9] = ['gilded', 'gilded'];
+      return {
+        ...game, board, engravings, target: 999999, targetExact: '999999',
+        relics: ['the-self-cutting-burin'], auspices: [], hand: stones.slice(0, 4), bag: stones.slice(4),
+      };
+    });
+    if (!window.__ninefold.act('place', 0, 1)) throw Error('Double placement failed');
+  });
+  await idle(page);
+  const keys = page.locator('button[data-relic="the-self-cutting-burin"][data-arg]');
+  const choices = () => keys.evaluateAll(buttons => buttons.map(b => b.dataset.arg).sort());
+  const expected = ['0:1:royal', '0:2:royal', '9:17:gilded', '9:1:gilded'];
+  assert.deepEqual(await choices(), expected);
+  await page.reload();
+  await page.waitForFunction('window.__ninefold');
+  await page.locator('[data-act="continue-attempt"]').first().evaluate(el => el.click());
+  await debug(page, false);
+  assert.deepEqual(await choices(), expected);
+  await page.locator('button[data-arg="9:17:gilded"]').click();
+  await idle(page);
+  assert.deepEqual(await choices(), []);
+  assert.deepEqual(await page.evaluate(() => window.__ninefold.game().engravings[17]), ['gilded']);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  console.log('Double Mill Burin offers survived a reload and copied once.');
 }
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await check(browser); } finally { await browser.close(); }
+  try {
+    await check(browser);
+    await checkBurin(browser);
+  } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

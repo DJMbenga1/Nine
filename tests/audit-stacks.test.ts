@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { activeRelics, arrangeBag, createRun, discardStone, drawChalk, editMeasure, grantRelic, handSize, leaveShop, moveStone, openingReserved,
-  placeStone, previewPlace, relocateEngraving, setTarget } from '../src/game/game';
+  engraveCopy, placeStone, previewPlace, relocateEngraving, setTarget } from '../src/game/game';
 import type { GameState, RelicId } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf } from '../src/reckoning';
 import { formatPoints } from '../src/game/points';
-import { thirtyMarks } from '../src/relictray';
+import { denTray, relicTray, thirtyMarks } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
 function table(...relics: RelicId[]) {
@@ -176,4 +176,37 @@ it('previews anchored draws and refills both Satchels after temporary slots are 
   expect(s.hand).toHaveLength(capacity + 2);
   for (const pos of [0, 4, 8]) s = placeStone(s, 0, pos).state;
   expect(s.hand).toHaveLength(capacity);
+});
+
+describe('Choosing one engraving from a stack', () => {
+  it('offers both lines of a Double, without duplicate choices or cross-line copies', () => {
+    const s = table('the-self-cutting-burin');
+    s.board[9] = stone({ id: 'p9' });
+    s.board[17] = stone({ id: 'p17' });
+    s.engravings[0] = ['royal', 'royal'];
+    s.engravings[9] = ['gilded', 'gilded'];
+    const result = play(s);
+    expect(result.score?.double).toBe(true);
+    const formed = result.state;
+    const options = relicTray(formed, null, null)!.choices.filter(c => c.relic === 'the-self-cutting-burin');
+    expect(options.map(c => c.arg).sort()).toEqual(['0:1:royal', '0:2:royal', '9:17:gilded', '9:1:gilded']);
+    expect(engraveCopy(formed, 0, 17, 'royal').ok).toBe(false);
+    const copied = engraveCopy(formed, 9, 17, 'gilded');
+    expect(copied.ok).toBe(true);
+    expect(copied.state.engravings[17]).toEqual(['gilded']);
+    expect(copied.state.engravings[9]).toEqual(['gilded', 'gilded']);
+    expect(engraveCopy(copied.state, 0, 2, 'royal').ok).toBe(false);
+  });
+
+  it('merges identical copy outcomes but keeps distinct origins when moving an engraving', () => {
+    const s = table('the-self-cutting-burin', 'the-wandering-sigil');
+    s.engravings[0] = ['royal', 'royal', 'echo'];
+    s.engravings[2] = ['royal'];
+    const formed = play(s).state;
+    const options = relicTray(formed, null, null)!.choices.filter(c => c.relic === 'the-self-cutting-burin');
+    expect(options.map(c => c.arg)).toEqual(['0:1:royal', '0:1:echo']);
+    const shop = setTarget(formed, 0);
+    const entries = denTray(shop, null, true)!.sigil!.options;
+    expect(entries.map(e => e.arg)).toEqual(['from:0:royal', 'from:0:echo', 'from:2:royal', 'back']);
+  });
 });

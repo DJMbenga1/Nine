@@ -12,7 +12,7 @@ import { OMEN_DEFS } from './game/omens';
 import { copies, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
 import {
   chalkTargets, pocketsReady, pocketOffer, discardPockets, sundialCountdown,
-  copySources, reverseStones, reversalSteps, springTargets,
+  burinLines, copySources, reverseStones, reversalSteps, springTargets,
   actionPrice,
   activeRelics,
   altarTargets,
@@ -428,12 +428,17 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
   // Offers the last step made: they stand until the next step.
   const offered = choices.length;
-  const burin = state.memory.burin;
-  if (burin && relicReady(state, 'the-self-cutting-burin')) {
+  // Copying leaves the source intact. Identical cuts reaching the same destination
+  // therefore present one choice even when two mills share that destination.
+  const copiesOffered = new Set<string>();
+  for (const burin of burinLines(state)) {
     for (const from of burin.from) {
       // A Wormhole joins two points; it is never copied to a third.
       for (const engraving of (state.engravings[from] ?? []).filter((id) => id !== 'wormhole')) {
         for (const to of burin.to) {
+          const outcome = to + ':' + engraving;
+          if (copiesOffered.has(outcome)) continue;
+          copiesOffered.add(outcome);
           choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${to + 1}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${from + 1} onto point ${to + 1}, for the rest of the Attempt.` });
         }
       }
@@ -535,7 +540,7 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
           from: null,
           prompt: 'Choose the engraving to move.',
           options: [
-            ...engraved.flatMap((pos) => state.engravings[pos].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${pos + 1}`, arg: `from:${pos}:${id}` }))),
+            ...engraved.flatMap((pos) => [...new Set(state.engravings[pos])].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${pos + 1}`, arg: `from:${pos}:${id}` }))),
             { label: 'Close', arg: 'back' },
           ],
           points: engraved.map((pos) => {

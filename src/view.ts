@@ -7199,7 +7199,7 @@ export function servicePickMarkup(model: Model): string {
 
 function serviceTransfer(model: Model, stone: Stone): string {
   if (!model.relics.includes('the-copper-crucible') || model.picking?.kind !== 'service') return '';
-  const kept = enhancementsOf(stone);
+  const kept = [...new Set(enhancementsOf(stone))];
   if (!kept.length) return '';
   const { inscription, to } = model.picking.crucible ?? {};
   const heirs = inscription ? model.stones.filter(s => s.id !== stone.id && !hasEnhancement(s, inscription)) : [];

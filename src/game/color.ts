@@ -123,6 +123,8 @@ export interface EntryContext {
   engravings?: readonly (readonly EngravingId[])[];
   /** Stones wild for now: the Prism instrument's grants and The Limner's Brush. */
   wildIds: readonly string[];
+  /** The Veil follows the face that enters, even when the stone is absent from the board. */
+  wildColor?: OrdinaryColor;
   /** Whether inscriptions answer (The Unread Marks and The Alchemist's Folly silence them). */
   inscriptions: boolean;
 }
@@ -141,6 +143,7 @@ export interface EntryBlock {
 
 /** Whether a stone would be wild standing at `pos`. */
 export function wildAt(stone: Stone, pos: number, ctx: EntryContext): boolean {
+  if (ctx.wildColor && stone.color === ctx.wildColor) return true;
   const dormant = !!ctx.measure?.dormant.includes(pos);
   return wildAtPoint(stone, ctx.engravings?.[pos], ctx.wildIds, ctx.inscriptions, dormant);
 }

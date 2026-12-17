@@ -732,12 +732,17 @@ export interface MagnetOffer {
 }
 
 /** The Self-Cutting Burin: a mill just completed, its engravings and the points that could take one. */
-export interface BurinOffer {
+export interface BurinLine {
   millId: number;
   /** Engraved points of the mill. */
   from: number[];
   /** Unengraved points of the mill. */
   to: number[];
+}
+
+// Keep the first line at the top level so existing saved offers remain usable.
+export interface BurinOffer extends BurinLine {
+  additional?: BurinLine[];
 }
 
 /** The Great Work: one completed mill's color and the stones beside it that may take it. */

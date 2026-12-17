@@ -117,6 +117,20 @@ describe('K213: a key that chooses a stone says its color', () => {
     for (const key of keys) expect(key.label).toMatch(new RegExp(`, ${key.color}, base \\d+$`));
   });
 
+  it('offers one transfer per distinct inscription on a culled stone', () => {
+    const game = workshop(['the-copper-crucible']);
+    const victim = game.bag[0];
+    victim.type = 'ruby';
+    victim.enhancements = ['ruby', 'onyx'];
+    const cull = game.shop!.services.findIndex(offer => offer.id === 'cull');
+    const tray = servicePickMarkup(modelOf(game, {
+      picking: { kind: 'service', offer: cull, stoneId: victim.id, color: null, crucible: { inscription: 'ruby', to: null } },
+    }));
+    const keys = keysOf(tray, 'crucible-type');
+    expect(keys).toHaveLength(2);
+    expect(keys.filter(key => key.includes('aria-pressed="true"'))).toHaveLength(1);
+  });
+
   it('names the color on the heirs The Copper Alembic offers', () => {
     const game = colored(workshop(['the-copper-crucible']));
     const [victim, heir] = game.bag;

@@ -59,6 +59,7 @@ import type {
   ActionResult,
   ActionScore,
   BoardId,
+  BurinLine,
   ChallengeState,
   Color,
   DiscardOutcome,
@@ -337,7 +338,8 @@ export function entryContext(state: GameState, board: readonly (Stone | null)[] 
     measure: measureOf(state),
     board,
     engravings: rules.engravings ? undefined : state.engravings,
-    wildIds: temporaryWilds(state, board),
+    wildIds: grantedWilds(state),
+    wildColor: veilOf(state),
     inscriptions: !rules.inscriptions,
   };
 }
@@ -867,20 +869,27 @@ function curatorPair(state: GameState): Stone[] {
   return [state.bag[0], state.bag[1]];
 }
 
-/** Stones wild for now, and not by their own nature: the Prism's grants and The Limner's Brush. */
-function colorWilds(state: GameState, board: readonly (Stone | null)[] = state.board): string[] {
-  const color = state.memory.wildColor;
-  if (!color || !activeRelics(state).includes('colorblind')) return [];
-  return [...board, ...state.hand].flatMap(stone => stone?.color === color ? [stone.id] : []);
+function veilOf(state: GameState): OrdinaryColor | undefined {
+  return activeRelics(state).includes('colorblind') ? state.memory.wildColor : undefined;
+}
+
+function colorWilds(state: GameState, board: readonly (Stone | null)[], hand: readonly Stone[]): string[] {
+  const color = veilOf(state);
+  return color ? [...board, ...hand].flatMap(stone => stone?.color === color ? [stone.id] : []) : [];
 }
 
 function brushWilds(state: GameState): readonly string[] {
   return !suppressionOfState(state).relics && state.relics.includes('the-limners-brush') ? state.memory.brushed ?? [] : [];
 }
 
+// The Prism and Brush grant wildness by identity. The Veil depends on the current color.
+function grantedWilds(state: GameState): string[] {
+  const ids = activeInstrument(state) ? state.instrument.wilds : [];
+  return [...ids, ...brushWilds(state)];
+}
+
 export function temporaryWilds(state: GameState, board: readonly (Stone | null)[] = state.board): string[] {
-  const ids = activeInstrument(state) ? [...state.instrument.wilds] : [];
-  return [...new Set([...ids, ...brushWilds(state), ...colorWilds(state, board)])];
+  return [...new Set([...grantedWilds(state), ...colorWilds(state, board, state.hand)])];
 }
 
 /**
@@ -1913,6 +1922,12 @@ function redrawOpening(seed: number, order: readonly Stone[], kept: readonly str
   return [...fixed, ...again.items];
 }
 
+function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): OrdinaryColor | undefined {
+  if (!relics.includes('colorblind')) return undefined;
+  const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
+  return counts.filter(row => row.n).sort((a, b) => a.n - b.n)[0]?.color;
+}
+
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
   const geometry = boardOf(state.boardId);
@@ -1959,8 +1974,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const extra = (rules.relics ? 0 : carry)
     + (state.money <= 5 ? copies(relics, 'pocket-watch') : 0)
     + (copies(relics, 'borrowed-time') * (state.round % 2 ? 4 : -2));
-  const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
-  const wildColor = relics.includes('colorblind') ? counts.filter(row => row.n).sort((a,b) => a.n - b.n)[0]?.color : undefined;
+  const wildColor = openingVeil(relics, everything);
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) + (rules.relics ? 0 : dividend) + rules.actions);
   const targetExact = openingTarget(state.round, state.degree);
   const auspices = drawAuspices({
@@ -2045,6 +2059,7 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   const stones = option.stoneIds.map((id) => everything.find((stone) => stone.id === id));
   if (stones.some((stone) => !stone)) return null;
   const present = stones as Stone[];
+  const wildColor = openingVeil(state.relics, everything);
   const board: (Stone | null)[] = emptyBoard(boardOf(state.boardId));
   option.positions.forEach((pos, index) => { board[pos] = present[index]; });
   const closed = closedPoints(prepared, board);
@@ -2053,7 +2068,7 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
     const pos = option.positions[index];
     const vacated = board.slice();
     vacated[pos] = null;
-    const ctx: EntryContext = { measure: prepared, board: vacated, engravings: rules.engravings ? undefined : state.engravings, wildIds: [], inscriptions: !rules.inscriptions };
+    const ctx: EntryContext = { measure: prepared, board: vacated, engravings: rules.engravings ? undefined : state.engravings, wildIds: [], wildColor, inscriptions: !rules.inscriptions };
     if (entryBlock(ctx, present[index], pos)) return null;
   }
   return { option, stones: present, ids: option.stoneIds };
@@ -2703,15 +2718,21 @@ export function invertWorld(state: GameState): ActionResult {
   return { ...result, state: { ...result.state, memory: { ...result.state.memory, tenure: after } } };
 }
 
+export function burinLines(state: GameState): BurinLine[] {
+  const offer = state.memory.burin;
+  if (state.phase !== 'playing' || !offer || !relicReady(state, 'the-self-cutting-burin')) return [];
+  return [offer, ...(offer.additional ?? [])];
+}
+
 /**
  * The Self-Cutting Burin: copy an engraving from one point of the mill just completed onto an
  * unengraved point of the same mill, for good. Once a Measure, while the offer stands.
  */
 export function engraveCopy(state: GameState, from: number, to: number, engraving?: EngravingId): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
-  const offer = state.memory.burin;
-  if (!offer || !relicReady(state, 'the-self-cutting-burin')) return fail(state, 'spent');
-  if (!offer.from.includes(from) || !offer.to.includes(to)) return fail(state, 'bad-target');
+  const lines = burinLines(state);
+  if (!lines.length) return fail(state, 'spent');
+  if (!lines.some(line => line.from.includes(from) && line.to.includes(to))) return fail(state, 'bad-target');
   if ((state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const source = state.engravings[from] ?? [];
   const id = engraving ?? source.find((entry) => entry !== 'wormhole');
@@ -2997,7 +3018,7 @@ function commit(
   }
   // Remember setups before stones leave the board. Only formations still unfinished
   // at the end of the Measure will be eligible for a Workshop hint.
-  const completedMills = standing(state, board);
+  const completedMills = standingLines(query);
   const hints = developingFormations(query, completedMills);
   if (hints.some(id => !memory.workshopHints?.includes(id))) {
     memory = { ...memory, workshopHints: [...new Set([...(memory.workshopHints ?? []), ...hints])] };
@@ -3302,16 +3323,16 @@ function offersAfter(before: GameState, state: GameState, score: ActionScore, ac
   if (score.mills.length === 0) return memory;
   const rules = suppressionOfState(state);
   if (relicReady(state, 'the-self-cutting-burin') && !rules.engravings) {
+    const lines: BurinLine[] = [];
     for (const mill of score.mills) {
       const line = geometry.mills[mill.millId];
       // Half a Wormhole joins nothing: the Burin passes it over.
       const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => id !== 'wormhole'));
       const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
-      if (from.length && to.length) {
-        memory = { ...memory, burin: { millId: mill.millId, from, to } };
-        break;
-      }
+      if (from.length && to.length) lines.push({ millId: mill.millId, from, to });
     }
+    const [first, ...additional] = lines;
+    if (first) memory.burin = additional.length ? { ...first, additional } : first;
   }
   if (activeRelics(state).includes('the-great-transmutation')) {
     const offers: TransmuteOffer[] = [];
@@ -3956,7 +3977,7 @@ function scoreQuery(
     sanctuary: memory.sanctuary,
     secondLife: memory.secondLife,
     bell: memory.bell,
-    brushed: [...colorWilds(state, natural), ...brushWilds(state)],
+    brushed: [...colorWilds(state, natural, hand), ...brushWilds(state)],
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
