@@ -4563,10 +4563,8 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     const state = held
       ? note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
       : '';
-    const progress = !note && model && id === 'the-grand-census'
-      ? censusNote(model)
-      : held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    const progress = held && !note ? model?.relicMarks[id]?.note : null;
+    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model && !note ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -6338,8 +6336,8 @@ function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }
 
-function censusNote(model: Pick<Model, 'stones'>): string {
-  return `${model.stones.length} owned · +${censusBonus(model.stones.length)} per stone.`;
+function censusNote(model: Pick<Model, 'stones'>, count: number): string {
+  return `${model.stones.length} owned · +${censusBonus(model.stones.length) * count} per stone.`;
 }
 
 // Scale only the original amounts. A scaled +10 may itself look like the next +20.
@@ -6400,14 +6398,16 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
+    else if (id === 'the-grand-census') effect = effect.replace('+1 point', '+' + n + ' points');
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
     else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {
       effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
+      if (id === 'the-keystone') effect = effect.replace('one level', n + ' levels');
     } else if (id !== 'philosophers-cabinet' && id !== 'second-creation') effect = `Per copy · ${effect}`;
     effect = prefix + effect;
   }
-  return effect + (id === 'the-grand-census' ? ' ' + censusNote(model) : '');
+  return effect + (id === 'the-grand-census' ? ' ' + censusNote(model, n) : '');
 }
 
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
@@ -7214,7 +7214,7 @@ function serviceTransfer(model: Model, stone: Stone): string {
     <p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name} · Optional</p>
     <p class="hand-note">Choose one inscription to save, then the stone to receive it.</p>
     <div class="tray-row">${kept.map(type => `<button type="button" class="key tray-key${inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${inscription === type}"><span>${inscription === type ? '✓ ' : ''}${STONE_DEFS[type].name}</span></button>`).join('')}</div>
-    ${heirs.length ? serviceStones(heirs, 'crucible-heir', to) : '<p class="hand-note">No other stone can receive this inscription.</p>'}
+    ${!inscription ? '' : heirs.length ? serviceStones(heirs, 'crucible-heir', to) : '<p class="hand-note">No other stone can receive this inscription.</p>'}
     <p class="hand-note" role="status">${note}</p>
   </section>`;
 }

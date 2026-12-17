@@ -1,4 +1,4 @@
-// npx vite-node scripts/check-sequences.ts
+// npx vite-node scripts/check-sequences.ts [--stacked]
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
@@ -8,7 +8,7 @@ import { OMEN_IDS } from '../src/game/omens';
 import { BOARD_IDS } from '../src/game/boards';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
-import { SPECIAL_TYPES, ENGRAVING_IDS } from '../src/game/defs';
+import { SPECIAL_TYPES, ENGRAVING_IDS, repeatCut, repeatMark } from '../src/game/defs';
 import { reckon, totalOf } from '../src/reckoning';
 import type { ActionResult, ActionScore, GameState } from '../src/game/types';
 
@@ -38,7 +38,9 @@ function resume(game: GameState, result?: ActionResult) {
 }
 
 const counts: Record<string, number> = {};
-for (let seed = 1; seed <= 240; seed++) {
+const stacked = process.argv.includes('--stacked');
+const start = stacked ? 241 : 1;
+for (let seed = start; seed < start + 240; seed++) {
   let word = seed;
   const random = (n: number) => (word = (Math.imul(word, 1664525) + 1013904223) >>> 0) % n;
   const pick = <T>(items: readonly T[]) => items[random(items.length)];
@@ -52,11 +54,25 @@ for (let seed = 1; seed <= 240; seed++) {
     'the-great-transmutation', 'the-limners-brush', 'the-self-cutting-burin', 'the-phoenix', 'the-circlet',
     'second-life', 'the-pelican', 'the-collectors-eye', 'trinity', 'the-last-word', 'the-unclosed-door'];
 
+  if (stacked) {
+    s.relics.push('the-opposition', 'three-principles', 'ninth-notch', 'the-conjunction', 'the-alchemical-marriage',
+      'the-returning-note', 'communion', 'brotherhood', 'shopkeepers-ledger', 'multiplication', 'master-engraver',
+      'the-last-word', 'the-phoenix', 'the-censer', 'hall-of-mirrors', 'the-pawnbroker', 'wells-due', 'tax-rebate',
+      'accord', 'redoubled', 'the-chisel', 'unwound-watch', 'the-collectors-eye', 'opening-move', 'blue-moon');
+    const before = s.relics.length;
+    s = g.grantRelic(s, 'philosophers-cabinet');
+    equal(s.relics.length, 2 * before + 1);
+  }
   for (const stone of g.allStones(s)) {
     stone.intrinsic = pick(INTRINSIC_IDS);
     stone.type = pick(SPECIAL_TYPES);
+    if (stacked && repeatCut(stone.type)) stone.enhancements = [stone.type, stone.type];
   }
-  for (const marks of s.engravings) marks.push(pick(ENGRAVING_IDS));
+  for (const marks of s.engravings) {
+    const mark = pick(ENGRAVING_IDS);
+    marks.push(mark);
+    if (stacked && repeatMark(mark)) marks.push(mark);
+  }
   s = g.forceChallenge(s, seed % 3 ? { omens: [OMEN_IDS[Math.floor(seed / 3) % OMEN_IDS.length]] } : { severity: 'severe' });
   s.actions = s.openingActions = 32;
   const ids = (state: GameState) => g.allStones(state).map(x => x.id).sort();

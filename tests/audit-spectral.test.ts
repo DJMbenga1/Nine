@@ -254,3 +254,35 @@ describe('the reckoning sheet names a Phantom\'s ghost (K208)', () => {
     expect(who).toEqual(['red Stone', 'red Phantom’s ghost', 'red Phantom']);
   });
 });
+
+describe('three-stone and individual bonuses on spectral lines', () => {
+  it('does not use a reflected center as a third inscription set or a different nature', () => {
+    const game = grantEngraving(lay({
+      board: { 0: 'red', 5: 'red' }, hand: ['red'], relics: ['bookends', 'bookends', 'communion', 'communion'],
+    }), 1, 'looking-glass');
+    Object.assign(game.board[0]!, { intrinsic: 'gold', type: 'amber' });
+    Object.assign(game.hand[0], { intrinsic: 'gold', type: 'jasper' });
+    const mill = only(place(game, 2));
+    expect(mill.flats.filter(f => f.relic === 'bookends')).toEqual([]);
+    expect(mill.factor).toBe(1);
+  });
+
+  it('pays stacked Census and Temple Step bonuses only to the stones around a ghost', () => {
+    const game = haunt(lay({ board: { 1: 'red' }, hand: ['red'],
+      relics: ['the-grand-census', 'the-grand-census', 'ancient-foundation', 'ancient-foundation'] }), 1, 2);
+    const census = 2 * (allStones(game).length - 1);
+    const mill = only(place(game, 0));
+    expect(mill.parts.map(p => p.amount)).toEqual([10 + census, 10, 10 + census + 12]);
+  });
+
+  it('keeps ghosts out of the Ledger and duplicated Notch and Unadorned bonuses', () => {
+    const game = lay({ board: { 0: 'red', 1: 'red' }, hand: ['blue'],
+      relics: ['shopkeepers-ledger', 'ninth-notch', 'ninth-notch', 'the-unadorned', 'the-unadorned'] });
+    const result = slide(onBoard(game, 1, { intrinsic: 'phantom' }), 1, 2);
+    const mill = only(result);
+    expect(mill.parts.map(p => p.amount)).toEqual([54, 10, 54]);
+    const ids = [game.board[0]!.id, game.board[1]!.id];
+    expect(result.state.ledger?.map(entry => entry.stoneId)).toEqual(ids);
+    expect(result.state.memory.notched).toEqual(ids);
+  });
+});

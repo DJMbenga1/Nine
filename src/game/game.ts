@@ -3942,6 +3942,7 @@ function scoreQuery(
     shattered: memory.shattered,
     previousCompleted: state.completedMills,
     scoredLines: state.scoredLines,
+    replayedLines: memory.replayedLines,
     relics: scoringRelics(state),
     relicsSpent: suppressionOfState(state).relicsOnce ? memory.relicsSpent : undefined,
     millUpgrade: state.millUpgrade,
@@ -4246,7 +4247,9 @@ function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arriv
 function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly RelicId[]): RoundMemory {
   const after = score.aftermath;
   // What the relics remember: each field is written only when its relic answered the action.
+  const replays = [...(score.principles ?? []), ...(score.opposition ?? [])];
   const kept: Partial<RoundMemory> = {
+    ...(replays.length ? { replayedLines: [...new Set([...(memory.replayedLines ?? []), ...replays.map(m => m.millId)])] } : {}),
     ...(score.notched ? { notched: score.notched } : {}),
     ...(score.firstFigure ? { firstFigure: score.firstFigure.id } : {}),
     ...(score.resonantLines ? { resonantLines: score.resonantLines } : {}),

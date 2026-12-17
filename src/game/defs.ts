@@ -794,10 +794,10 @@ export function hasEnhancement(stone: Pick<Stone, 'type' | 'enhancements'>, type
   return enhancementsOf(stone).includes(type);
 }
 
-/** Brotherhood and Communion compare this signature. An uninscribed stone is its own signature. */
-export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): string {
+/** Communion compares sets of types. The balance simulator also distinguishes stack sizes. */
+export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>, distinct = false): string {
   const extras = enhancementsOf(stone);
-  return extras.length ? extras.slice().sort().join('+') : 'ordinary';
+  return extras.length ? (distinct ? [...new Set(extras)] : extras).sort().join('+') : 'ordinary';
 }
 
 /** Shared inscription, or three stones with none. Order does not matter. Brotherhood counts only the first. */

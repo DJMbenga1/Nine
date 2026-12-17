@@ -701,6 +701,8 @@ export interface RoundMemory {
   harvested?: number[];
   /** Base value banked by The Censer since its last payout. */
   censer?: number;
+  /** Lines scored by a whole-mill replay this Measure, for inscriptions and Discovery. */
+  replayedLines?: number[];
   /** Distinct lines scored directly in green this Measure. */
   greenLines?: number[];
   /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */

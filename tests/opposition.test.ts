@@ -187,3 +187,38 @@ describe('The Opposition', () => {
     }
   });
 });
+
+describe('inscriptions on standing lines replayed by The Opposition', () => {
+  it('uses Obsidian on every previously scored replay without awarding Restoration', () => {
+    const q = query({ 0: 'red', 1: 'red', 2: 'red', 4: 'blue', 5: 'blue', 6: 'blue' },
+      'the-opposition', 'the-opposition', 'ouroboros');
+    q.previousCompleted = q.scoredLines = [0];
+    Object.assign(q.board[0]!, { type: 'obsidian', enhancements: ['obsidian'] });
+    const score = evaluateTransition(q);
+    expect(score.opposition?.map(m => [m.parts[0].amount, m.reformed, m.factor])).toEqual([[90, false, 1], [90, false, 1]]);
+  });
+
+  it('remembers a first replay across actions without granting another direct completion', () => {
+    const g = game('the-opposition', 'the-opposition');
+    for (const pos of [0, 1, 2, 4, 5]) g.board[pos] = stone({ id: 'p' + pos, color: pos < 3 ? 'red' : 'blue' });
+    Object.assign(g.board[0]!, { type: 'sapphire', enhancements: ['sapphire', 'obsidian', 'obsidian'] });
+    g.engravings[0] = ['discovery', 'discovery'];
+    g.hand[0].color = 'blue';
+    g.completedMills = [0];
+    const first = placeStone(g, 0, 6);
+    // Already standing through The Living Board. No Discovery cash on the first scoring action.
+    expect(first.score?.money.filter(m => m.source === 'Discovery')).toEqual([]);
+    expect(first.score?.opposition?.map(m => m.parts[0].amount)).toEqual([90, 360]);
+    expect(first.state.scoredLines).toEqual([2]);
+    const broken = moveStone(first.state, 6, 7);
+    expect(broken.ok).toBe(true);
+    const replay = moveStone(broken.state, 7, 6);
+    expect(replay.score?.opposition?.map(m => m.parts[0].amount)).toEqual([630, 630]);
+    expect(replay.score?.money.filter(m => m.source === 'Discovery')).toEqual([]);
+    expect(replay.state.scoredLines).toEqual([2]);
+    expect(replay.state.memory.replayedLines).toEqual([0]);
+    expect(restartRound(replay.state).memory.replayedLines).toBeUndefined();
+    expect(leaveShop(setTarget(replay.state, 0)).memory.replayedLines).toBeUndefined();
+    expect(totalOf(reckon(replay))).toBe(BigInt(replay.score!.exact));
+  });
+});

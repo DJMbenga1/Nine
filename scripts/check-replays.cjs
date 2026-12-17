@@ -31,7 +31,8 @@ async function check(browser, spectrum) {
         engravings[0] = ['crucible'];
       }
       return {
-        ...game, board, engravings, completedMills, scoredLines: completedMills, firstMillScored: true,
+        // Red can be carried by The Living Board. Its first score is a replay, not a direct completion.
+        ...game, board, engravings, completedMills, scoredLines: spectrum ? [4] : completedMills, firstMillScored: true,
         // Exercise both storage paths. Only the Returning Note is a new personal best.
         ...(spectrum ? { highestAction: 75000, highestExact: '75000' } : {}),
         target: 999999, targetExact: '999999', auspices: [], relics, money: 10, interestRemainder: 0,
@@ -43,9 +44,12 @@ async function check(browser, spectrum) {
   await idle(page);
   const summary = () => page.evaluate(() => {
     const g = window.__ninefold.game();
-    return [g.money, g.interestRemainder, g.ashes.map(s => s.baseValue).sort((a, b) => a - b), g.completedMills];
+    return [g.money, g.interestRemainder, g.ashes.map(s => s.baseValue).sort((a, b) => a - b), g.completedMills,
+      g.scoredLines, g.memory.replayedLines ?? []];
   });
-  const expected = spectrum ? [19, 9, [], [0, 4, 8]] : [10, 0, [10, 10, 56], [1]];
+  const expected = spectrum
+    ? [19, 9, [], [0, 4, 8], [4, 8], [0, 4, 8]]
+    : [10, 0, [10, 10, 56], [1], [0, 1], []];
   assert.deepEqual(await summary(), expected);
   await page.reload();
   await page.waitForFunction('window.__ninefold');

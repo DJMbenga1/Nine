@@ -210,3 +210,29 @@ describe('Choosing one engraving from a stack', () => {
     expect(entries.map(e => e.arg)).toEqual(['from:0:royal', 'from:0:echo', 'from:2:royal', 'back']);
   });
 });
+
+describe('inscriptions on three real stones', () => {
+  it('requires three stones for Brotherhood even with matched stacks at both ends', () => {
+    const game = table('the-empty-seat', 'brotherhood', 'brotherhood');
+    game.board[2] = null;
+    game.board[0]!.type = game.hand[0].type = 'amber';
+    game.board[0]!.enhancements = game.hand[0].enhancements = ['amber'];
+    const result = placeStone(game, 0, 2);
+    expect(result.score).toEqual(previewPlace(game, 0, 2));
+    expect(result.score?.mills[0]).toMatchObject({ seat: 1, total: 10, factor: 1 });
+    expect(result.score?.relics).not.toContain('brotherhood');
+  });
+
+  it('compares inscription types for Communion and keeps copy counts for scoring', () => {
+    const game = table('communion', 'communion', 'brotherhood', 'brotherhood');
+    for (const piece of [game.board[0]!, game.hand[0], game.board[2]!]) piece.type = 'sapphire';
+    game.hand[0].enhancements = ['sapphire'];
+    game.board[2]!.enhancements = ['sapphire', 'sapphire'];
+    const same = play(game).score!.mills[0];
+    expect(same.parts.map(p => p.amount)).toEqual([35, 60, 85]);
+    expect(same.factor).toBe(9);
+    game.hand[0].enhancements.push('amber');
+    game.board[2]!.enhancements.push('jasper');
+    expect(play(game).score!.mills[0].factor).toBe(36);
+  });
+});

@@ -3,7 +3,7 @@ import { RELIC_DEFS, SERVICE_DEFS } from '../src/game/defs';
 import { allStones, buyMastery, createRun, setTarget } from '../src/game/game';
 import { progressOf } from '../src/game/mastery';
 import type { GameState, RelicId, ServiceId, ShopMasteryOffer, Stone } from '../src/game/types';
-import { detailFor, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
+import { caseMarkup, tipHtml, detailFor, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
 
 /** A plain Attempt, its first Measure kept at once, standing in the Workshop. */
@@ -19,7 +19,7 @@ function modelOf(game: GameState, extra: Partial<Model> = {}): Model {
   return {
     shop: game.shop, money: game.money, round: game.round, relics: game.relics, stones: allStones(game),
     mastery: game.mastery, progress: progressOf(game),
-    freeService: false, picking: null, eligible: game.bag, ...extra,
+    challenge: { measure: null }, freeService: false, picking: null, eligible: game.bag, ...extra,
   } as unknown as Model;
 }
 
@@ -32,6 +32,28 @@ function studying(game: GameState, offer: ShopMasteryOffer): GameState {
 const ruleOf = (detail: string): string => detail.match(/<div class="detail-rule">([\s\S]*?)<\/div>/)?.[1] ?? '';
 
 describe('Workshop descriptions leave combinations to the player', () => {
+  it('shows the combined Census bonus once on the rack and includes the pending copy in the shop', () => {
+    const id = 'the-grand-census';
+    const game = workshop([id, id]);
+    const model = modelOf(game, {
+      phase: 'shop', relicMarks: {},
+      shop: { ...game.shop!, relics: [{ id, sold: false }] },
+    });
+    const perCopy = model.stones.length - 1;
+    const host = { dataset: { tip: 'relic', relic: id }, closest: () => ({}) } as unknown as HTMLElement;
+    const tip = tipHtml(host, model);
+    expect(tip.match(/per stone/g)).toHaveLength(1);
+    expect(tip).toContain(`+${2 * perCopy} per stone`);
+    expect(caseMarkup(model)).toContain(`+${2 * perCopy} per stone`);
+    expect(ruleOf(detailFor(model, { kind: 'relic', offer: 0 }))).toContain(`+${3 * perCopy} per stone`);
+  });
+
+  it('counts both the multiplier and the mastery levels for stacked Keystones', () => {
+    const rule = caseMarkup(modelOf(workshop(['the-keystone', 'the-keystone'])));
+    expect(rule).toContain('×16');
+    expect(rule).toContain('raises Bridge mastery by 2 levels');
+  });
+
   it('shows The Compasses without suggesting Threefold Pact or other owned relics', () => {
     const game = workshop(['threefold-pact']);
     const model = modelOf(game, {
@@ -123,6 +145,10 @@ describe('K213: a key that chooses a stone says its color', () => {
     victim.type = 'ruby';
     victim.enhancements = ['ruby', 'onyx'];
     const cull = game.shop!.services.findIndex(offer => offer.id === 'cull');
+    const initial = servicePickMarkup(modelOf(game, {
+      picking: { kind: 'service', offer: cull, stoneId: victim.id, color: null },
+    }));
+    expect(initial).not.toContain('No other stone can receive');
     const tray = servicePickMarkup(modelOf(game, {
       picking: { kind: 'service', offer: cull, stoneId: victim.id, color: null, crucible: { inscription: 'ruby', to: null } },
     }));
