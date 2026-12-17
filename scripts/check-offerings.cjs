@@ -93,10 +93,45 @@ async function checkBurin(browser) {
   console.log('Double Mill Burin offers survived a reload and copied once.');
 }
 
+async function checkFinalDiscard(browser) {
+  const page = await open(browser, { tempo: 'immediate' });
+  await begin(page, 7, { board: 'classic' });
+  await debug(page, false);
+  const ids = await page.evaluate(() => {
+    window.__ninefold.adopt(game => ({
+      ...game, actions: 1, target: 60, targetExact: '60', auspices: [],
+      relics: ['sundial', 'survivor', 'survivor', 'the-pelican', 'the-pelican', 'the-inkwell'],
+      hand: game.hand.map((s, i) => i ? s : { ...s, baseValue: 17 }),
+      bag: game.bag.map((s, i) => i ? s : { ...s, baseValue: 10 }),
+      memory: { ...game.memory, actionNumber: 3, sundial: { start: 1, exact: '60' } },
+    }));
+    const game = window.__ninefold.game();
+    return [game.hand[0].id, game.bag[0].id];
+  });
+  await page.keyboard.press('1');
+  await page.keyboard.press('d');
+  await idle(page);
+  const progress = () => page.evaluate(ids => {
+    const game = window.__ninefold.game();
+    return [game.phase, game.scoreExact, game.relicGrowth?.survivor,
+      ...ids.map(id => game.bag.filter(s => s.id === id).map(s => s.baseValue))];
+  }, ids);
+  const expected = ['shop', '60', 100, [68], [15]];
+  assert.deepEqual(await progress(), expected);
+  await page.reload();
+  await page.waitForFunction('window.__ninefold');
+  await page.locator('[data-act="continue-attempt"]').first().evaluate(el => el.click());
+  assert.deepEqual(await progress(), expected);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  console.log('Final Sundial discard, stacked Survivor and Pelican gains survived a reload.');
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     await check(browser);
     await checkBurin(browser);
+    await checkFinalDiscard(browser);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

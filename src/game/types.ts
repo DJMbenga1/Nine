@@ -1511,6 +1511,8 @@ export interface RelicGain {
  * identity is here for the result and for tests; the discard forecast never shows it.
  */
 export interface DiscardOutcome {
+  /** Original and returned bases, including every copy of The Pelican. */
+  pelican?: { before: number; after: number };
   dye?: DiscardRecord['dye'];
   stoneId: string;
   /** The discarded stone's own color. */

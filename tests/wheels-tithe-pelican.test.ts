@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_IDS } from '../src/game/boards';
 import { RELIC_DEFS, relicPrice } from '../src/game/defs';
 import {
-  allStones, buyStock, createRun, discardStone, editMeasure, grantEngraving, leaveShop, placeStone,
+  allStones, buyStock, createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone,
   previewPlace, previewWheel, restartRound, setTarget, turnWheel, wheelTurns,
 } from '../src/game/game';
 import type { GameState, RelicId } from '../src/game/types';
@@ -49,6 +49,23 @@ describe('The Pelican', () => {
     expect(history).toContain('returned to your hand by The Pelican');
     expect(history.match(/class="in-pile"/g)).toHaveLength(1);
     expect(original.baseValue).toBe(38);
+  });
+
+  it.each([2, 3])('shows the full gain from %i Pelicans, including a Three Pockets return', count => {
+    const s = run('three-pockets', 'the-censer', ...Array(count).fill('the-pelican'));
+    s.hand[0] = stone({ id: 'discarded', color: 'green', baseValue: 17 });
+    s.hand[1].color = 'blue';
+    s.hand[2].color = 'red';
+    const after = 17 * 2 ** count;
+    expect(discardSlip(s, 0)?.lines.find(line => line.relic === 'the-pelican')?.text).toContain(String(after));
+    for (const result of [discardStone(s, 0), discardPockets(s, [0, 1, 2])]) {
+      const gains = reckon(result).flatMap(beat => beat.kind === 'growth' ? beat.stones : []);
+      expect(gains.filter(g => g.stoneId === 'discarded')).toEqual([{
+        stoneId: 'discarded', slot: s.hand.length, position: null, before: 17, after,
+        sources: [{ label: 'The Pelican', amount: after - 17 }],
+      }]);
+      expect(result.state.hand[s.hand.length].baseValue).toBe(after);
+    }
   });
 
   it('cannot duplicate the returned stone through The Phoenix and preserves growth next Measure', () => {

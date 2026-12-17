@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
-import { createRun, discardStone, grantEngraving, placeStone, setTarget } from '../src/game/game';
+import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, setTarget } from '../src/game/game';
 import type { ActionResult } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf } from '../src/reckoning';
+import { discardSlip } from '../src/discardview';
 import { reckoningMarkup } from '../src/view';
 import { asOrdinary, stone } from './helpers';
 
@@ -49,6 +50,77 @@ describe('scoring previews and receipts', () => {
     const result = discardStone(game, 0);
     expect(result.score!.exact).toBe('27021597764222979');
     expect(totalOf(reckon(result))).toBe(27021597764222979n);
+  });
+
+  it.each(['single', 'Three Pockets'])('awards The Survivor once on a winning final Sundial discard (%s)', kind => {
+    const game = line();
+    game.relics = ['sundial', 'survivor', 'survivor', 'three-pockets', 'scavenger'];
+    game.hand[1].color = 'red';
+    game.hand[2].color = 'blue';
+    game.actions = 1;
+    game.memory = { ...game.memory, actionNumber: 3, sundial: { start: 1, exact: '60' } };
+    const ready = setTarget(game, 60);
+    const result = kind === 'single' ? discardStone(ready, 0) : discardPockets(ready, [0, 1, 2]);
+    expect(result.outcome).toBe('win');
+    expect(result.state.relicGrowth?.survivor).toBe(100);
+    expect(result.state.relicGrowth?.scavenger).toBe(kind === 'single' ? 5 : 15);
+    expect(result.snapshot?.score).toBe(60);
+    expect(result.score?.exact).toBe('60');
+    const gains = reckon(result).flatMap(beat => beat.kind === 'growth' ? beat.relicGains ?? [] : []);
+    expect(gains.filter(g => g.relic === 'survivor')).toEqual([{ relic: 'survivor', amount: 100, total: 100 }]);
+    expect(leaveShop(result.state).relicGrowth?.survivor).toBe(100);
+    expect(ready.relicGrowth?.survivor).toBeUndefined();
+    if (kind === 'single') {
+      expect(previewDiscard(ready, 0)?.relicGrowth).toEqual(result.relicGrowth);
+      expect(discardSlip(ready, 0)?.lines.find(l => l.relic === 'survivor')?.text).toContain('+100');
+    }
+  });
+
+  it('keeps the original final-action rules for an early payout or a silenced Survivor', () => {
+    const game = line();
+    game.relics = ['sundial', 'survivor'];
+    game.memory = { ...game.memory, actionNumber: 3, sundial: { start: 1, exact: '60' } };
+    const ready = setTarget(game, 60);
+    const early = discardStone({ ...ready, actions: 2 }, 0);
+    expect(early.outcome).toBe('win');
+    expect(early.state.relicGrowth?.survivor).toBeUndefined();
+    const eye = editMeasure({ ...ready, actions: 1 }, m => ({ ...m, omens: ['closed-eye'] }));
+    eye.memory.relicsSpent = ['survivor'];
+    const spent = discardStone(eye, 0);
+    expect(spent.outcome).toBe('win');
+    expect(spent.state.relicGrowth?.survivor).toBeUndefined();
+  });
+
+  it('distinguishes a Pelican return from the replacement grown by The Inkwell', () => {
+    const game = line();
+    game.relics = ['the-pelican', 'the-pelican', 'the-inkwell'];
+    game.hand[0].baseValue = 17;
+    game.bag[0].baseValue = 10;
+    const receipt = sheet(discardStone(game, 0));
+    expect(receipt).toContain('The drawn stone: base 10 → 15');
+    expect(receipt).toContain('The returned stone: base 17 → 68');
+  });
+
+  it('identifies the stone Bloodline grew in hand before drawing', () => {
+    const game = line();
+    game.relics = ['bloodline'];
+    game.hand[0].color = game.board[0]!.color = game.board[2]!.color = 'red';
+    game.hand[1] = stone({ id: 'held', color: 'red', baseValue: 10 });
+    const receipt = sheet(placeStone(game, 0, 1));
+    expect(receipt).toContain('Hand slot 2: base 10 → 15');
+    expect(receipt).not.toContain('The drawn stone');
+  });
+
+  it('forecasts permanent growth from discard income at the Patient Purse threshold', () => {
+    const game = line();
+    game.relics = ['fools-gold', 'compound-interest', 'compound-interest'];
+    game.hand[0].intrinsic = 'gold';
+    game.interestRemainder = 9;
+    const forecast = () => discardSlip(game, 0)?.lines.find(l => l.relic === 'compound-interest');
+    expect(forecast()?.text).toContain('+10 permanently per mill');
+    expect(discardStone(game, 0).state.relicGrowth?.['compound-interest']).toBe(10);
+    game.interestRemainder = 0;
+    expect(forecast()).toBeUndefined();
   });
 
   it('multiplies repeated factors within each direct line only', () => {

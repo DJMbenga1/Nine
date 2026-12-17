@@ -5967,7 +5967,11 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'growth':
         if (beat.investmentPaid) investment = beat.investmentPaid;
         for (const grown of beat.stones) {
-          const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
+          let who = stoneName(stoneById(grown.stoneId));
+          if (grown.slot != null) {
+            if (record.motion.kind !== 'discard') who = `Hand slot ${grown.slot + 1}`;
+            else who = grown.stoneId === record.motion.stoneId ? 'The returned stone' : 'The drawn stone';
+          }
           const doubled = grown.sources.find(source => source.label === 'Malachite');
           const intermediate = doubled && doubled.amount !== grown.before ? `${doubled.amount} → ` : '';
           const changes = grown.sources.filter(source => source !== doubled)

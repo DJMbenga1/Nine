@@ -1067,11 +1067,15 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   hand[handIndex] = replacement;
   // The discarded stone pays its original value before it comes back. It is
   // no longer in the pile when The Phoenix checks for stones to return.
-  if (history.length === 1 && relics.includes('the-pelican') && Number.isSafeInteger(discarded.baseValue * 2 ** copies(relics, 'the-pelican'))) {
+  let pelican: DiscardOutcome['pelican'];
+  const returnedBase = history.length === 1 && relics.includes('the-pelican')
+    ? discarded.baseValue * 2 ** copies(relics, 'the-pelican') : undefined;
+  if (returnedBase != null && Number.isSafeInteger(returnedBase)) {
     discard.pop();
     record.returnedToHand = true;
+    pelican = { before: discarded.baseValue, after: returnedBase };
     memory = useRelic(memory, 'the-pelican');
-    hand.push({ ...discarded, baseValue: discarded.baseValue * 2 ** copies(relics, 'the-pelican') });
+    hand.push({ ...discarded, baseValue: returnedBase });
     triggered.push('the-pelican');
   }
 
@@ -1100,6 +1104,7 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   if (triggered.length) next = { ...next, affinity: observeDiscard(next.affinity, triggered) };
   const outcome: DiscardOutcome = {
+    ...(pelican ? { pelican } : {}),
     stoneId: discarded.id,
     color: discarded.color,
     slot: handIndex,
@@ -1147,7 +1152,6 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     next.challenge = { ...state.challenge, measure: settled.challenge };
     if (closureShifted(measure, settled.challenge, next.board)) next = { ...next, completedMills: standing(next, next.board) };
   }
-  const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
 
   // Discards advance the Measure even when the Reed Basket refunds the cost.
@@ -1166,7 +1170,10 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     if (state.memory.equilibriumActive && activeRelics(state).includes('equilibrium')) applyEquilibrium(score);
     // A discard leaves the board's scoring history intact. Amber already grew above.
     next = applyScore(next, score, true);
+    snapshot.score = next.score;
+    next = rewardSurvivor(state, next);
   }
+  const relicGrowth = relicsGrown(state, next);
 
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
   next.memory = countQuietActions(next.memory, score, activeRelics(state), extraActions);
@@ -3078,9 +3085,7 @@ function commit(
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
     next = grow(next, 'historian', fresh.size * 5);
   }
-  if (clock && relics.includes('survivor') && state.actions === 1 && !targetReached(state) && targetReached(next)) {
-    next = grow(next, 'survivor', 50);
-  }
+  if (clock) next = rewardSurvivor(state, next);
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
@@ -3647,6 +3652,12 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
 
 export function targetReached(state: GameState): boolean {
   return cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
+}
+
+// Both ordinary steps and a Sundial discard can cross the target on the last action.
+function rewardSurvivor(before: GameState, after: GameState): GameState {
+  if (before.actions !== 1 || !activeRelics(before).includes('survivor') || targetReached(before) || !targetReached(after)) return after;
+  return grow(after, 'survivor', 50);
 }
 
 function goalOf(state: GameState): string {
