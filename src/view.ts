@@ -464,7 +464,7 @@ export interface Hooks {
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
   wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
-  inspectWare(voice: WareVoice, id: MotionId): void;
+  inspectWare(voice: WareVoice, id: MotionId, action: 'hover' | 'select'): void;
   cue(kind: 'page' | 'enter-workshop' | 'leave-workshop'): void;
   leave(): void;
   dragStart(token: string): void;
@@ -1203,9 +1203,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!awaitTipMotion) pointerTip(event);
     if (atDen) {
       noticeWare(event.target as HTMLElement);
-      if (ENGRAVED && !event.buttons) {
-        const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
-        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) {
+      const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware, .den .cull-tool.ware-tool');
+      if (card && !event.buttons && !card.closest('[inert], .offstage, .sold') && !card.contains(event.relatedTarget as Node | null)) {
+        if (!card.matches('.dealing')) brushWare(card);
+        if (ENGRAVED && card.matches('.ware:not(.picked)')) {
           pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
         }
       }
@@ -1217,6 +1218,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('pointerout', (event) => {
     if (pointerDrag?.active || event.pointerType === 'touch') return;
+    if (brushed && !brushed.contains(event.relatedTarget as Node | null)) cancelBrush();
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     if (host && tipBy !== 'focus') {
       const next = event.relatedTarget as Node | null;
@@ -1458,15 +1460,36 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  /** Entering a different ware on the counter: he may say something about it. */
+  // A short dwell skips items crossed on the way to another. A click or
+  // keyboard selection before it expires replaces the brush with a firmer touch.
+  let brushed: HTMLElement | null = null;
+  let brushTimer = 0;
   let nextBrush = 0;
+  function cancelBrush() {
+    window.clearTimeout(brushTimer);
+    brushed = null;
+  }
+  function brushWare(card: HTMLElement) {
+    cancelBrush();
+    brushed = card;
+    brushTimer = window.setTimeout(() => {
+      brushed = null;
+      if (!atDen || !card.isConnected || card.closest('[inert], .offstage, .sold, .dealing') || model?.leaving || model?.restocking) return;
+      hooks.inspectWare(wareVoice(card), card.dataset.motionId as MotionId, 'hover');
+      nextBrush = performance.now() + 190;
+    }, Math.max(80, nextBrush - performance.now()));
+  }
+  root.addEventListener('pointerdown', cancelBrush);
+
+  /** Entering a different ware on the counter: he may say something about it. */
+  let nextCullMotion = 0;
   function noticeWare(target: HTMLElement) {
     const ware = target.closest?.(ENGRAVED ? '.den .ware,.den .cull-tool.ware-tool' : '.den .ware') as HTMLElement | null;
     if (!ware || ware === lastWare) return;
     lastWare = ware;
-    if (ENGRAVED && ware.matches('.cull-tool:not(.sold,.dealing)') && !prefersStill() && performance.now() >= nextBrush) {
+    if (ENGRAVED && ware.matches('.cull-tool:not(.sold,.dealing)') && !prefersStill() && performance.now() >= nextCullMotion) {
       handleWare(ware, wareVoice(ware));
-      nextBrush = performance.now() + 210;
+      nextCullMotion = performance.now() + 210;
     }
     const kind = ware.dataset.kind as WareKind | undefined;
     if (kind && !ware.matches('.cull-tool')) hooks.examine(kind);
@@ -1536,6 +1559,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         held.clear();
         hushed.clear();
         panUntil = 0;
+        cancelBrush();
         lastWare = null;
         // The Workshop's type is the page's while up there: the study, and the next Attempt's table, are not in it.
         document.body.classList.remove('at-den');
@@ -1927,15 +1951,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.ware').forEach((card) => {
       const on = card.dataset.kind === chosen.kind && Number(card.dataset.offer) === chosen.offer;
       card.classList.toggle('picked', on);
-      if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
+      if (on && !card.matches('.sold, .dealing')) {
         const voice = wareVoice(card);
-        if (!prefersStill() && (changed || source === 'keyboard')) {
+        if (ENGRAVED && !prefersStill() && (changed || source === 'keyboard')) {
           // Keep the mount flat. Tilting it resamples the moving SVG a second time,
           // softening the engraving during the first beats of the inspection.
           handleWare(card, voice);
         }
-        // Moving the pointer over the stand should be quiet.
-        if (source !== 'hover') hooks.inspectWare(voice, card.dataset.motionId as MotionId);
+        if (source !== 'hover') {
+          cancelBrush();
+          hooks.inspectWare(voice, card.dataset.motionId as MotionId, 'select');
+        }
       }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
@@ -2130,6 +2156,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (den && inDen && coming?.kind === 'omen') den.dataset.omen = coming.tier ?? 'final';
       else if (den) delete den.dataset.omen;
       tip.hidden = true;
+      cancelBrush();
       lastWare = null;
       ambience(inDen);
       // Looking back at the record already has a page turn.
@@ -6647,7 +6674,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
   const reveal = ENGRAVED ? facts.reveal ?? facts.rarity : facts.rarity;
-  const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
+  const motion = ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}`;
   return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${reveal ? ` data-rarity="${reveal}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
         <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
@@ -6741,7 +6768,7 @@ function cullTool(model: Model, seed: number): string {
   const { offer, price, why } = cull;
   const figure = priceWords(price);
   if (cull.sold) return '<button type="button" class="tool cull-tool done" disabled aria-label="Cull, done for this visit"><span class="tool-name">Cull</span><em>done</em></button>';
-  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}"${ENGRAVED ? ' data-motion-id="service:cull"' : ''} data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
+  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}" data-motion-id="service:cull" data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
       <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span><span class="tool-name">Cull</span><b>${price === 0 ? 'Free' : `$${price}`}</b></button>`;
 }
 

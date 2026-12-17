@@ -74,9 +74,39 @@ async function checkWorkshop(browser) {
   assert.ok(count > 0);
   await page.waitForFunction(count => window.starts >= count + 1, count, { timeout: 12000 });
   await page.waitForFunction(() => !document.querySelector('.den .ware.dealing'));
-  await page.locator('.den .ware').first().hover();
-  await page.waitForTimeout(900);
-  assert.equal(await page.evaluate(() => window.starts), count + 1, 'unexpected extra arrival or hover sounds');
+  assert.equal(await page.evaluate(() => window.starts), count + 1, 'unexpected extra arrival sounds');
+
+  // A deliberate hover gets the item's own voice once. An immediate click
+  // replaces the pending brush, and keyboard focus must not double the sound.
+  await page.evaluate(() => {
+    const { sound } = window.__ninefold;
+    const inspect = sound.inspectWare;
+    window.touches = [];
+    sound.inspectWare = (voice, id, action) => {
+      window.touches.push([id, action]);
+      inspect(voice, id, action);
+    };
+  });
+  const cards = page.locator('#den-wares .ware:not(.sold)');
+  const ids = await cards.evaluateAll(items => items.map(item => item.dataset.motionId));
+  assert.ok(ids.every(Boolean));
+  for (let i = 0; i < ids.length; i++) {
+    await cards.nth(i).hover();
+    await page.waitForFunction(n => window.touches.length >= n, i + 1, { timeout: 2500 });
+  }
+  await cards.last().locator('.ware-pick').click();
+  await page.keyboard.press('1');
+  await page.waitForTimeout(250);
+  assert.deepEqual(await page.evaluate(() => window.touches), [
+    ...ids.map(id => [id, 'hover']), [ids.at(-1), 'select'], [ids[0], 'select'],
+  ]);
+  await cards.first().evaluate(card => {
+    window.touches = [];
+    card.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    card.querySelector('.ware-pick').click();
+  });
+  await page.waitForTimeout(250);
+  assert.deepEqual(await page.evaluate(() => window.touches), [[ids[0], 'select']]);
 
   await page.evaluate(() => { window.starts = 0; });
   await click(page, 'restock');
@@ -90,7 +120,7 @@ async function checkWorkshop(browser) {
   await page.waitForFunction(() => window.__ninefold.game().phase === 'playing');
   await page.waitForTimeout(1500);
   assert.equal(await page.evaluate(() => window.starts), 2, 'only the two closing notes should sound on exit');
-  console.log('Workshop entry,', count, 'wares, silent hover, restock and two closing notes');
+  console.log('Workshop entry,', count, 'wares, hover and selection, restock and two closing notes');
   assert.deepEqual(page.errors, []);
   await page.close();
 }

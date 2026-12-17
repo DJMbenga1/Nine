@@ -697,7 +697,7 @@ export interface Sounds {
   passage(entering: boolean): void;
   /** One note per ware. Inspections and Engraved restocks also have a material sound. */
   wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
-  inspectWare(voice: WareVoice, id?: MotionId): void;
+  inspectWare(voice: WareVoice, id?: MotionId, action?: 'hover' | 'select'): void;
   /** A Workshop service done to a stone or a study learned. */
   service(kind: ServiceSound): void;
   mill(opts: MillSound): void;
@@ -838,6 +838,9 @@ export function createSounds(muted: () => boolean): Sounds {
     }
   };
 
+  // The original walnut/slate contact, with a different touch on successive drops.
+  const knocks = [1, .94, 1.06, .97, 1.03];
+  let knock = 0;
   let lastCatch = -Infinity;
   // Fingers release the pressure on the felt. Reserve the wooden impact for landing.
   function lift(ctx: AudioContext, fromBoard = false) {
@@ -899,10 +902,19 @@ export function createSounds(muted: () => boolean): Sounds {
   return {
     place(tier = 0, feel: Feel = {}) {
       play((ctx) => {
-        const weight = feel.nature === 'void' ? .77 : feel.rarity === 'legendary' ? 1.19 : feel.rarity === 'rare' ? 1.11 : 1;
-        const size = (.84 + (feel.ring ?? 1) * .12) * vary(.057) / Math.sqrt(weight);
-        seat(ctx, 0, size, weight * (tier >= 3 ? 1.06 : 1), feel.pan);
+        // Skip the last pitch even on the same socket. Keep the grain of the
+        // slate and the strength of the rebound independent of the pitch.
+        knock = (knock + 1 + Math.floor(Math.random() * (knocks.length - 1))) % knocks.length;
+        const rate = knocks[knock] * vary(.012);
+        const weight = feel.nature === 'void' ? .7 : feel.rarity === 'legendary' ? 1.3 : feel.rarity === 'rare' ? 1.15 : 1;
+        const size = (.86 + (feel.ring ?? 1) * .12) * rate / Math.sqrt(weight);
+        // Keep the original balance between wood and slate in the quieter mix.
+        const level = .6;
+        strike(ctx, 'walnut', 0, size, .22 * weight * level, feel.pan);
+        strike(ctx, 'slate', .002, rate, (feel.nature === 'void' ? .035 : .125) * vary(.07) * level, feel.pan);
+        strike(ctx, 'walnut', .034 + Math.random() * .009, size * 1.11, .046 * vary(.12) * level, feel.pan);
         natureVoice(ctx, 0, feel);
+        if (tier >= 3) noise(ctx, .05, .02, .06 * level, 'highpass', 3000);
       });
     },
     move(tier = 0, feel: Feel = {}) {
@@ -1198,8 +1210,9 @@ export function createSounds(muted: () => boolean): Sounds {
         strike(ctx, 'felt', n * .072, .9, .098);
       });
     },
-    inspectWare(voice, id) {
-      play(ctx => touchWare(ctx, voice, 0, .52, id));
+    inspectWare(voice, id, action = 'select') {
+      // A brush just sounds the material. Selection also lets the item rock back.
+      play(ctx => touchWare(ctx, voice, 0, action === 'hover' ? .28 : .65, id));
     },
     passage(entering) {
       // A low D opens the room. The fifth falls back to D as the table returns.

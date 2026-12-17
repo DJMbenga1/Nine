@@ -985,7 +985,7 @@ const view = createView(app, {
     if (voice && rank === 'legendary') music.reveal();
     sound.wareArrival(rank, index, voice, id);
   },
-  inspectWare: (voice, id) => sound.inspectWare(voice, id),
+  inspectWare: (voice, id, action) => sound.inspectWare(voice, id, action),
   cue(kind) {
     if (kind === 'page') sound.page();
     else sound.passage(kind === 'enter-workshop');

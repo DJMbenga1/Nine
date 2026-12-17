@@ -190,15 +190,55 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(pitch(0, -1)).toBeCloseTo(D5 / 2, 6);
   });
 
-  it('uses a single contact for each plain stone gesture without samples', async () => {
+  it('keeps lifts, returns and refills to one soft sound each', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);
     sound.lift();
     sound.lift(true);
     sound.lower();
-    sound.place();
     sound.draw();
-    expect(context().sources).toHaveLength(5);
+    expect(context().sources).toHaveLength(4);
+  });
+
+  it('varies the walnut, slate and rebound on consecutive placements in one socket', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    let previous = 0;
+    for (let i = 0; i < 10; i++) {
+      sound.place(1, { ring: 1 });
+      const ctx = context();
+      const [body, edge, rebound] = ctx.sources;
+      expect(ctx.sources).toHaveLength(3);
+      expect(body.buffer?.duration).toBeCloseTo(.105, 4);
+      expect(edge.buffer?.duration).toBeCloseTo(.09, 4);
+      expect(edge.started).toBeCloseTo(.002, 4);
+      expect(rebound.buffer).toBe(body.buffer);
+      expect(rebound.started).toBeGreaterThanOrEqual(.034);
+      expect(rebound.started).toBeLessThanOrEqual(.043);
+      expect(body.playbackRate.value).not.toBe(previous);
+      previous = body.playbackRate.value;
+      ctx.finish();
+      ctx.sources = [];
+    }
+  });
+
+  it('gives the same item a quieter brush and a firmer selection', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    vi.spyOn(Math, 'random').mockReturnValue(.5);
+    sound.inspectWare('wood', 'relic:satchel', 'hover');
+    const ctx = context();
+    const level = () => (ctx.sources[0].connections[0] as FakeGain).gain.value;
+    const brush = level();
+    const material = ctx.sources[0].buffer;
+    ctx.finish();
+    ctx.sources = [];
+    sound.inspectWare('wood', 'relic:satchel', 'select');
+    expect(ctx.sources[0].buffer).toBe(material);
+    expect(brush).toBeGreaterThan(0);
+    expect(level() / brush).toBeGreaterThan(1.5);
+    expect(level() / brush).toBeLessThan(3);
   });
 
   it('opens the Workshop with one note, plays one per new ware and closes on two', async () => {
