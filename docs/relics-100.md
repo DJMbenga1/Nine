@@ -67,7 +67,7 @@ All permanent growth lasts for the current Attempt. The rack shows accumulated b
 | --- | --- | --- |
 | Ashes to Ashes | Uncommon | Each stone culled in the Workshop permanently adds 15 points to direct mills. |
 | The Butcher | Uncommon | Culling a stone shares its entire base value as permanent growth among the remaining stones, in bag order. |
-| Shopkeeper’s Favor | Common | The first restock of each Workshop visit is free. |
+| Shopkeeper’s Favor | Common | One extra free restock each Workshop visit, including this one. It does not raise the next price. |
 | Event Horizon | Rare | When you cull a stone, one Void absorbs its base value permanently. Turn a plain Stone into a Void on arrival. |
 | The Ransom | Common | Receive $7 after culling a stone in the Workshop. |
 

@@ -40,7 +40,7 @@ describe('K230: the playtest notes count a cull bought with The Ransom at its pr
 
     state = restockShop(state).state;
     const fee = restockCost(state.shop, state.relics);
-    expect(fee).toBe(2);
+    expect(fee).toBe(1);
     const restocked = restockShop(state);
     expect(restocked.ok).toBe(true);
     observe(log, restocked.state);
@@ -82,7 +82,7 @@ describe("K232: the free restock under Shopkeeper's Favor reads Free, as every o
     expect(restocked.state.money).toBe(state.money);
     state = restocked.state;
     const fee = restockCost(state.shop, state.relics);
-    expect(fee).toBeGreaterThan(0);
+    expect(fee).toBe(1);
     const paid = restockMarkup(modelOf(state));
     expect(paid).toContain(`<b class="restock-fee">$${fee}</b>`);
     expect(paid).toContain(`aria-label="Restock the stand, $${fee}"`);

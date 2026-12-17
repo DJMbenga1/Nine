@@ -75,8 +75,8 @@ export const WORKSHOP_CONFIG = {
     { kinds: [{ kind: 'stone', weight: 60 }, { kind: 'service', weight: 40 }], fallback: ['engraving', 'mastery', 'relic', 'stock'] },
     { kinds: [{ kind: 'mastery', weight: 40 }, { kind: 'engraving', weight: 27 }, { kind: 'relic', weight: 33 }], fallback: ['stone', 'service', 'relic', 'stock'] },
   ] as readonly { kinds: readonly { kind: ShopWareKind; weight: number }[]; fallback: readonly ShopWareKind[] }[],
-  /** The n-th paid restock of a visit (from 0) costs base + step * n. */
-  restock: { base: 2, step: 2 },
+  /** After the free restocks, each visit starts at base and rises by step, without a cap. */
+  restock: { base: 1, step: 1 },
   /**
    * Chance that a draw weighs the practitioner's leanings: `from` up to Measure `fromMeasure`, rising
    * evenly to `to` at Measure `toMeasure`, and held there beyond, the endless Measures included.
@@ -100,13 +100,21 @@ export const WORKSHOP_CONFIG = {
   repeat: 0.25,
 };
 
-export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0): number {
+// Only a Favor skips a price step after the complimentary opening restock.
+// A Fractured discount can also bring the cost to zero, but uses the $1 step.
+export function restockQuote(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0) {
   const visit = visitOf(shop);
+  if (!visit.restocks) return { cost: 0 };
   const used = visit.favorUses ?? Number(!!visit.favorUsed);
-  if (!visit.restocks || used < copies(relics, 'shopkeepers-favor')) return 0;
-  const paid = visit.restocks - 1 - used;
-  const discount = board === 'fractured' && paid === 0 ? 1 : 0;
-  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * paid - discount + Number(degree >= 4));
+  if (used < copies(relics, 'shopkeepers-favor')) return { cost: 0, favorUses: used + 1 };
+  const index = visit.restocks - 1 - used;
+  const { base, step } = WORKSHOP_CONFIG.restock;
+  const discount = board === 'fractured' && index === 0 ? 1 : 0;
+  return { cost: Math.max(0, base + step * index + Number(degree >= 4) - discount) };
+}
+
+export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0): number {
+  return restockQuote(shop, relics, board, degree).cost;
 }
 
 export function freshVisit(): ShopVisit {

@@ -978,7 +978,6 @@ export interface MasteryGrant {
 
 export interface GameState {
   lesson?: { gift?: RelicId };
-  reserveUsed?: boolean;
   degree?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
   tithes?: Record<string, number>;

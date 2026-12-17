@@ -203,7 +203,7 @@ describe('Workshop and recovery', () => {
     const extra = restockShop(free).state;
     expect(extra.money).toBe(free.money);
     const paid = restockShop(extra).state;
-    expect(paid.money).toBe(free.money - 2);
+    expect(paid.money).toBe(free.money - 1);
     const next = leaveShop(paid);
     expect(next.relicGrowth?.miser).toBe(20);
     expect(next.actions).toBe(leaveShop(setTarget(run(), 0)).actions + 2);

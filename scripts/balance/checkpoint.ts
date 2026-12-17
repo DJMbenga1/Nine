@@ -30,7 +30,7 @@ function visit(state: GameState, adapt: boolean, log: string[]) {
   for (let picks = 0; picks < 6;) {
     const choices = purchases(state).filter(x => rank(x) >= 0 && x.price <= state.money).sort((a,b) => rank(b)-rank(a));
     if (adapt && state.money >= 3 && (!choices.length || rank(choices[0]) < 2)
-        && restockCost(state.shop, state.relics, state.boardId) === 0) {
+        && restockCost(state.shop, state.relics, state.boardId, state.degree) === 0) {
       const roll = restockShop(state);
       if (!roll.ok || roll.state.money !== state.money) throw Error('Invalid free restock');
       log.push('restock');

@@ -42,9 +42,9 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
 
   it('records only the price of the bought stone, excluding restocks and culls', () => {
     const opened = visit('tax-rebate');
-    // Free, then $2 and $4. No purchases.
+    // Free, then $1 and $2. No purchases.
     const restocked = restockShop(restockShop(restockShop(opened).state).state).state;
-    expect(restocked.money).toBe(opened.money - 6);
+    expect(restocked.money).toBe(opened.money - 3);
     expect(restocked.memory.spent).toBe(0);
     expect(leaveShop(restocked).money).toBe(leaveShop({ ...restocked, relics: [] }).money);
     // A ware and a cull are purchases.

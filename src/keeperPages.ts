@@ -130,8 +130,7 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
   el.showModal();
 }
 
-export function preparations(game: GameState, round: number, ids: OmenId[], rules: RuleContext | null,
-  offers: {name: string; rule: string; price: number; why: string | null}[], accept: () => void) {
+export function preparations(game: GameState, round: number, ids: OmenId[], rules: RuleContext | null) {
   const el = page('Before Measure ' + roman(round), 'The Shopkeeper’s counsel');
   for (const id of ids) {
     const section = document.createElement('section');
@@ -143,19 +142,5 @@ export function preparations(game: GameState, round: number, ids: OmenId[], rule
   }
   const seal = sealAdvice(round, game.degree ?? 0);
   if (seal) write(el,'p',seal);
-  if (offers.length) {
-    write(el,'h3','The reserve case · $' + game.money + ' in hand');
-    write(el,'p','Inspect an offer below. Once per Attempt, you may replace the regular offers with these for free. You still pay for purchases. Earned offers and normal restocks stay available.');
-    for (const {name, price, rule, why} of offers) {
-      const item = document.createElement('details');
-      const row = write(item,'summary','','reserve-row');
-      write(row,'span',name);
-      write(row,'strong',(why ? why + ' · ' : '') + '$' + price,why ? 'short' : '');
-      // Same formatted ability text as the counter, including mastery and stone colors.
-      write(item,'p','').innerHTML = rule;
-      el.append(item);
-    }
-    key(el,'Swap cases for free',accept);
-  } else if (game.reserveUsed) write(el,'p','The reserve case has already been opened this Attempt.');
   el.showModal();
 }

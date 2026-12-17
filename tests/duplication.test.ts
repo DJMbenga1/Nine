@@ -52,7 +52,7 @@ describe('the Workshop across playtests', () => {
       const ids = [...shop.shop!.relics, ...shop.shop!.bonus!].map(o => o.id);
       expect(new Set(ids).size).toBe(ids.length);
       shop = restockShop(shop).state;
-      expect(shop.money).toBe(start.money - (i === 3 ? 2 : 0));
+      expect(shop.money).toBe(start.money - (i === 3 ? 1 : 0));
     }
   });
 });

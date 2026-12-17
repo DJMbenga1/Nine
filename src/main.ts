@@ -58,7 +58,6 @@ import {
   grantEngraving,
   grantMoney,
   grantRelic,
-  reserveCase,
   leaveShop,
   measureOf,
   moveStone,
@@ -132,7 +131,7 @@ import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { cascadeOf, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
-import { createView, standWares, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
+import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import './degree.css';
 import { loadDegrees, keepNinth, saveDegrees } from './degrees';
@@ -466,16 +465,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const next = c.upcoming?.kind === 'omen' ? c.upcoming : c.later;
     if (!next) return;
     sound.page();
-    const changed = reserveCase(game);
-    const offers = changed ? standWares({ ...present(), shop: changed.shop }).bays : [];
-    preparations(game, next.round, next.omens, c.rules, offers, () => {
-      if (!changed || session.game !== game) return;
-      session.game = changed;
-      notePurchase(playlog, 'Reserve case (free)');
-      sound.restock(ENGRAVED);
-      paint();
-      speak('That was the last case under the counter.', 2600, true);
-    });
+    preparations(game, next.round, next.omens, c.rules);
   },
   firstLesson() {
     if (loadAttempt() && !window.confirm('Replace your saved Attempt with The First Lesson?')) return;
@@ -946,7 +936,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
         return;
       }
       session.game = result.state;
-      notePurchase(playlog, `restock ($${game.money - result.state.money})`);
+      const fee = game.money - result.state.money;
+      notePurchase(playlog, fee ? `Restock ($${fee})` : 'Restock (free)');
       paint();
       const first = (result.state.shop?.visit?.restocks ?? 0) === 1;
       later(() => speak(voice.line('restock'), 2400, first), 160);
@@ -3310,7 +3301,6 @@ function present(): Model {
   const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
-    reserve: game?.phase === 'shop' && !game.reserveUsed && !game.endless && game.round >= 4,
     parting: game && (phase === 'defeat' || phase === 'victory') ? parting(keeperBook, game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,

@@ -63,7 +63,7 @@ describe('the Degrees', () => {
       const shop = setTarget(createRun(15, { degree: 4, board }), 0);
       const free = restockShop(shop).state;
       expect(free.money).toBe(shop.money);
-      expect(restockShop(free).state.money).toBe(shop.money - (board === 'classic' ? 3 : 2));
+      expect(restockShop(free).state.money).toBe(shop.money - (board === 'classic' ? 2 : 1));
     }
   });
 

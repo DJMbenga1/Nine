@@ -53,7 +53,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, applyEquilibrium, type ScoreQuery } from './scoring';
-import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockCost, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
+import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockQuote, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -1449,32 +1449,22 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
- * earned and everything the visit has already allowed stay as they are. Only paid restocks
- * increase the fee. It is not a purchase: The Piece of Eight does not count it,
- * The Bargain does not cover it, and it says nothing about how the practitioner plays.
+ * earned and everything the visit has already allowed stay as they are. Restocks never count
+ * as purchases for The Piece of Eight, The Bargain or the Workshop’s reading of the build.
  */
 export function restockShop(state: GameState): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  const cost = restockCost(state.shop, state.relics, state.boardId, state.degree);
+  const { cost, favorUses } = restockQuote(state.shop, state.relics, state.boardId, state.degree);
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
   const rolled = rollBays(paid, paid.rng, state.shop);
   const prior = visitOf(state.shop).restocks;
   const visit = { ...visitOf(rolled.shop), restocks: prior + 1 };
-  if (prior > 0 && cost === 0) {
-    visit.favorUses = (visit.favorUses ?? Number(!!visit.favorUsed)) + 1;
+  if (favorUses !== undefined) {
+    visit.favorUses = favorUses;
     visit.favorUsed = true;
   }
   return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit }, workshopMisses: recordOffers(paid, rolled.shop) } };
-}
-
-/** Preview the reserve case without spending the draw. Accepting it commits the
- * normal bay roll once per Attempt, with all service limits and earned offers intact. */
-export function reserveCase(state: GameState): GameState | null {
-  if (state.phase !== 'shop' || !state.shop || state.reserveUsed || state.endless ||
-      !state.challenge.enabled || !state.challenge.revealed.some(n => n > state.round && (n === 6 || n === 9))) return null;
-  const rolled = rollBays(state, state.rng, state.shop);
-  return { ...state, rng: rolled.rng, shop: rolled.shop, reserveUsed: true, workshopMisses: recordOffers(state, rolled.shop) };
 }
 
 export function leaveShop(state: GameState): GameState {

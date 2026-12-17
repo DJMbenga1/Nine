@@ -183,7 +183,7 @@ The figures above were found with the old counter, which set out about a dozen w
 | The case with a second relic in the fourth bay about a third of the time, restocked | **14/36** | **24/36** | **34/36** |
 | The same, with the first restock of a visit at $1 | 15/36 | 23/36 | 32/36 |
 
-Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). A cheaper first restock made no difference the lab could see, so a restock still costs $2, then $4, $6 and so on.
+Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). The lab saw no clear difference from a cheaper first restock in that experiment. Those results predate the current Workshop prices. Each visit now starts with a free restock, then $1, $2, $3 and so on before modifiers.
 
 The case was chosen on seeds 1–36. On the fresh seeds (101–172) it is still harder than the old counter, by about 20 points for each shopper:
 

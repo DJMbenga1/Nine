@@ -156,7 +156,6 @@ export interface RunStats {
 
 export interface Model {
   parting?: string;
-  reserve?: boolean;
   degrees?: DegreeDisplay;
   canContinue: boolean;
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
@@ -1956,8 +1955,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (inDen) {
       const key = shopKey(next);
       const visit = `${next.round}:${next.beyond}`;
-      // The reserve changes the stand without increasing the paid restock count.
-      const restocks = (next.shop?.visit?.restocks ?? 0) + (next.reserve ? 0 : 1);
+      const restocks = next.shop?.visit?.restocks ?? 0;
       // A fresh stand, on a new visit or after a restock, picks out its first ware that can be bought;
       // otherwise the pick holds, through a purchase and while the bag, the relics or the studies are open.
       const stand = `${visit}:${restocks}`;
@@ -6352,7 +6350,7 @@ export interface WarePick {
 }
 
 /** The stand's four bays in order, and apart from them any extra relics, an Omen's or The Appraiser's. */
-export function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
+function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
@@ -6495,7 +6493,7 @@ function toolsMarkup(model: Model, seed: number): string {
   const warning = model.challenge.upcoming?.kind === 'omen' ? model.challenge.upcoming : model.challenge.later;
   return `<nav class="den-bar" aria-label="What you carry">
       <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}</div>
-      ${warning ? `<button type="button" class="counsel" data-act="counsel">${model.reserve ? 'Omen &amp; reserve · ' : 'Prepare for '}${roman(warning.round)}</button>` : ''}
+      ${warning ? `<button type="button" class="counsel" data-act="counsel">Prepare for ${roman(warning.round)}</button>` : ''}
       ${back}
     </nav>`;
 }

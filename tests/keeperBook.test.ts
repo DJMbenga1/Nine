@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRun, endRound, leaveShop, placeStone, reserveCase, restockShop } from '../src/game/game';
+import { createRun, endRound, leaveShop, placeStone, restockShop } from '../src/game/game';
 import { OMEN_DEFS } from '../src/game/omens';
 import type { GameState } from '../src/game/types';
 import { advice, closeBook, contributions, emptyBook, encounter, greeting, inscribe, leaves, lessonFromLoss, oddities, parting, readBook, saveBook, sealAdvice } from '../src/keeperBook';
@@ -115,33 +115,27 @@ describe('The Shopkeeper’s ledger', () => {
 });
 
 describe('Before and after a difficult Measure', () => {
-  it('previews the replacement without spending, and preserves the shop limits, earned offers and Omens', () => {
-    expect(reserveCase(visit(2))).toBeNull();
-    const shop = visit(6);
-    const before = structuredClone(shop);
-    const next = reserveCase(shop)!;
-    expect(next).toBeTruthy();
-    expect(shop).toEqual(before);
-    expect(reserveCase(shop)).toEqual(next);
-    expect(next.shop!.bonus).toEqual(shop.shop!.bonus);
-    expect(next.shop!.visit).toEqual(shop.shop!.visit);
-    expect(next.money).toBe(shop.money);
-    expect(next.challenge).toEqual(shop.challenge);
-    expect(next.rng).not.toEqual(shop.rng);
-    expect(reserveCase(next)).toBeNull();
-    expect(restockShop(next).ok).toBe(true);
-  });
-  it('cannot repeat the free swap after saving and continuing or returning a Measure later', () => {
+  it('preserves earned offers, the Omen and the next fee on resume, then resets the fee next visit', () => {
     storage();
-    const game = reserveCase(visit(4))!;
+    const shop = visit(6);
+    const free = restockShop(shop).state;
+    expect(free.shop!.bonus).toEqual(shop.shop!.bonus);
+    expect(free.challenge).toEqual(shop.challenge);
+    expect(free.money).toBe(shop.money);
+    const game = restockShop(free).state;
+    expect(game.money).toBe(shop.money - 1);
     const playlog = createPlaylog();
-    playlog.keeperLine = { round:4, text:'A visitor' };
+    playlog.keeperLine = { round:6, text:'A visitor' };
     saveAttempt({ game, playlog, chain:1, chainHeld:false, bestChain:1, actionCount:12, purchases:0 });
     const saved = loadAttempt()!;
     expect(saved.playlog.keeperLine).toEqual(playlog.keeperLine);
-    expect(reserveCase(saved.game)).toBeNull();
-    const next = leaveShop(saved.game);
-    expect(reserveCase(endRound({...next, score:next.target, scoreExact:next.targetExact}))).toBeNull();
+    const resumed = restockShop(saved.game).state;
+    expect(resumed.money).toBe(game.money - 2);
+    const next = leaveShop(resumed);
+    const fresh = endRound({...next, score:next.target, scoreExact:next.targetExact});
+    const first = restockShop(fresh);
+    expect(first.ok).toBe(true);
+    expect(first.state.money).toBe(fresh.money);
   });
   it('records the failed Measure once, gives its Omen a specific counterplay and explains Degree seals', () => {
     expect(Object.keys(advice).sort()).toEqual(Object.keys(OMEN_DEFS).sort());
