@@ -76,8 +76,9 @@ async function checkWorkshop(browser) {
   await page.waitForFunction(() => !document.querySelector('.den .ware.dealing'));
   assert.equal(await page.evaluate(() => window.starts), count + 1, 'unexpected extra arrival sounds');
 
-  // A deliberate hover gets the item's own voice once. An immediate click
-  // replaces the pending brush, and keyboard focus must not double the sound.
+  // Engraved plays a brush immediately on a new ware, at most once every
+  // 210 ms. Painted has no inspection sounds in the original Workshop.
+  const engraved = await page.evaluate(() => document.documentElement.dataset.edition === 'engraved');
   await page.evaluate(() => {
     const { sound } = window.__ninefold;
     const inspect = sound.inspectWare;
@@ -89,24 +90,27 @@ async function checkWorkshop(browser) {
   });
   const cards = page.locator('#den-wares .ware:not(.sold)');
   const ids = await cards.evaluateAll(items => items.map(item => item.dataset.motionId));
-  assert.ok(ids.every(Boolean));
+  if (engraved) assert.ok(ids.every(Boolean));
   for (let i = 0; i < ids.length; i++) {
     await cards.nth(i).hover();
-    await page.waitForFunction(n => window.touches.length >= n, i + 1, { timeout: 2500 });
+    await page.waitForTimeout(240);
   }
   await cards.last().locator('.ware-pick').click();
   await page.keyboard.press('1');
-  await page.waitForTimeout(250);
-  assert.deepEqual(await page.evaluate(() => window.touches), [
-    ...ids.map(id => [id, 'hover']), [ids.at(-1), 'select'], [ids[0], 'select'],
-  ]);
-  await cards.first().evaluate(card => {
+  assert.deepEqual(await page.evaluate(() => window.touches), engraved ? [
+    ...ids.map(id => [id, 'hover']), [ids.at(-1), 'select'], [ids[0], 'select'], [ids[0], 'hover'],
+  ] : []);
+
+  await page.waitForTimeout(240);
+  const quick = await cards.evaluateAll(items => {
     window.touches = [];
-    card.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
-    card.querySelector('.ware-pick').click();
+    for (const card of [items.at(-1), items[0]]) {
+      card.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    }
+    items[0].querySelector('.ware-pick').click();
+    return window.touches;
   });
-  await page.waitForTimeout(250);
-  assert.deepEqual(await page.evaluate(() => window.touches), [[ids[0], 'select']]);
+  assert.deepEqual(quick, engraved ? [[ids.at(-1), 'hover'], [ids[0], 'select']] : []);
 
   await page.evaluate(() => { window.starts = 0; });
   await click(page, 'restock');

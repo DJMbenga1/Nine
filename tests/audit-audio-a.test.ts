@@ -47,6 +47,13 @@ class FakeOscillator extends FakeScheduled {
 }
 
 class FakeBufferSource extends FakeScheduled {
+  offset = 0;
+  length?: number;
+  override start(at = 0, offset = 0, length?: number) {
+    super.start(at);
+    this.offset = offset;
+    this.length = length;
+  }
   buffer: FakeBuffer | null = null;
   playbackRate = new FakeParam(1);
   detune: FakeParam | undefined = new FakeParam(0);
@@ -223,22 +230,50 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     }
   });
 
-  it('gives the same item a quieter brush and a firmer selection', async () => {
-    const { createSounds, context } = await fresh();
+  it('plays the original leather contact and falling knock, with a return tap on selection', async () => {
+    const { createSounds, audioContext, context, setEffectsMuted, setEffectsVolume } = await fresh();
+    const { prepareSamples } = await import('../src/samples');
+    vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
+    await prepareSamples(audioContext()!);
     const sound = createSounds(() => false);
     vi.spyOn(Math, 'random').mockReturnValue(.5);
     sound.inspectWare('wood', 'relic:satchel', 'hover');
     const ctx = context();
-    const level = () => (ctx.sources[0].connections[0] as FakeGain).gain.value;
-    const brush = level();
-    const material = ctx.sources[0].buffer;
+    const volume = (source: FakeBufferSource) => source.connections[0] as FakeGain;
+    const [brush] = ctx.sources;
+    expect(brush).toMatchObject({ offset: 6, length: .99, started: 0 });
+    expect(volume(brush).gain.value).toBeCloseTo(.082 * .21, 9);
+    expect(ctx.oscillators[0].frequency.events).toEqual([
+      { kind: 'set', value: 245, at: 0 }, { kind: 'exp', value: 147, at: .1 },
+    ]);
+    expect(ctx.oscillators[0].stopped).toBe(.14);
+    expect(ctx.sources.filter(source => source.buffer === brush.buffer)).toHaveLength(1);
     ctx.finish();
     ctx.sources = [];
     sound.inspectWare('wood', 'relic:satchel', 'select');
-    expect(ctx.sources[0].buffer).toBe(material);
-    expect(brush).toBeGreaterThan(0);
-    expect(level() / brush).toBeGreaterThan(1.5);
-    expect(level() / brush).toBeLessThan(3);
+    const [touch, tap] = ctx.sources;
+    expect(touch.buffer).toBe(brush.buffer);
+    expect(touch.offset).toBe(brush.offset);
+    expect(volume(touch).gain.value).toBeCloseTo(.082 * .76, 9);
+    expect(tap).toMatchObject({ offset: 2, length: .99, started: .162 });
+    expect(volume(tap).gain.value).toBeCloseTo(.018 * .76, 9);
+
+    const itemBus = volume(brush).connections[0] as FakeGain;
+    expect(itemBus.connections).toContain(ctx.compressor);
+    expect(itemBus.gain.value).toBe(.9);
+    setEffectsMuted(true);
+    expect(itemBus.gain.events.at(-1)).toMatchObject({ kind: 'target', value: 0 });
+    setEffectsVolume(.5);
+    setEffectsMuted(false);
+    expect(itemBus.gain.events.at(-1)).toMatchObject({ kind: 'set', value: .45 });
+
+    // Even with the harp loaded, silver rings at its own original pitches.
+    ctx.finish();
+    ctx.oscillators = [];
+    sound.inspectWare('silver', 'relic:the-silver-purse', 'hover');
+    expect(ctx.oscillators.map(o => [o.frequency.value, o.started])).toEqual([
+      [1760, 0], [3572, .008], [1751, .079],
+    ]);
   });
 
   it('opens the Workshop with one note, plays one per new ware and closes on two', async () => {

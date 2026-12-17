@@ -54,6 +54,14 @@ const workshop = {
   coins: [.89, 0], leaf: [.25, 1], click: [.44, 2], block: [.4, 3], cloth: [.53, 4], latch: [.99, 5],
   leather: [.32, 6], pot: [.99, 7], creak: [.99, 8], step: [.36, 9], cover: [.22, 10],
 };
+export type WorkshopSample = keyof typeof workshop;
+
+// Inspection plays the entire original contact, including the quiet tail.
+export function workshopTake(sample: WorkshopSample) {
+  const buffer = banks.get('workshop');
+  return buffer && { buffer, offset: workshop[sample][1], length: .99 };
+}
+
 const takes = { ...contacts, ...workshop };
 export type Sample = keyof typeof takes;
 const previous = new Map<Sample, number>();

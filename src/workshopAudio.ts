@@ -1,12 +1,12 @@
 import type { WareVoice } from './art/engraved/handling';
 import { motions, type MotionId } from './art/engraved/motions';
-import type { Sample } from './samples';
+import type { WorkshopSample } from './samples';
 
-const finishes: Record<WareVoice, Sample> = {
+const finishes: Record<WareVoice, WorkshopSample> = {
   silver: 'coins', brass: 'click', crystal: 'pot', wood: 'block', bone: 'cover',
   stone: 'step', paper: 'leaf', lamp: 'latch', crowns: 'click',
 };
-const objects: Partial<Record<MotionId, Sample>> = {
+const objects: Partial<Record<MotionId, WorkshopSample>> = {
   'relic:satchel': 'leather', 'relic:bellows': 'leather', 'relic:three-pockets': 'cloth',
   'relic:the-worn-sandal': 'step', 'relic:the-silver-purse': 'coins', 'relic:the-ashen-coin': 'coins',
   'relic:the-dividend': 'coins', 'relic:ferryman': 'coins', 'relic:the-black-key': 'latch',
