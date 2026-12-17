@@ -14,6 +14,8 @@ The lesson uses the Classic board and Astrolabe. Make a blue mill along the top 
 
 ## Keyboard controls and repeat attempts
 
+Select or drag a stone from your hand to see a check on each point that accepts it and a cross on each empty point that refuses it. When moving a stone, follow the checks. A check beside another stone marks an available swap. Inspect a point to read its status and any color restriction.
+
 In Settings, **Quick attempts** skips the opening film on return visits, goes straight from preparation to Measure I on repeat attempts and shortens Workshop transitions. The First Lesson still opens the bag. Scoring tempo and reduced motion are separate settings.
 
 | Key | At the table |
@@ -41,6 +43,7 @@ Other commands:
 
 ```bash
 npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the balance presets, the lab's practitioners
+node scripts/check-placements.cjs   # check placement cues in Chromium with Playwright and the dev server running
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
 npm run build     # typecheck and write dist/

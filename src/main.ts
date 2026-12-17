@@ -599,6 +599,7 @@ const view = createView(app, {
   },
   selectHand(index) {
     if (!playing()) return;
+    session.entryNote = null;
     session.selectedPos = null;
     session.selectedHand = session.selectedHand === index ? null : index;
     if (session.selectedHand == null) sound.lower();
@@ -624,6 +625,7 @@ const view = createView(app, {
     }
     session.selectedHand = null;
     session.selectedPos = session.selectedPos === pos ? null : pos;
+    session.entryNote = null;
     if (session.selectedPos == null) sound.lower();
     else sound.lift(true);
     paint();
@@ -894,6 +896,7 @@ const view = createView(app, {
     if (!Number.isInteger(index)) return;
     // A carried stone is dropped as an ordinary placement or move: any relic mode is set aside, as a press would.
     session.relicMode = null;
+    session.entryNote = null;
     session.selectedHand = kind === 'hand' ? index : null;
     session.selectedPos = kind === 'board' ? index : null;
     sound.lift(kind === 'board');
@@ -903,13 +906,6 @@ const view = createView(app, {
     if (session.hover === pos) return;
     session.hover = pos;
     paint();
-  },
-  canDrop(pos) {
-    const game = session.game;
-    if (!playing() || !game) return false;
-    if (session.selectedHand != null) return placementTargets(game, session.selectedHand).includes(pos);
-    if (session.selectedPos != null) return moveTargets(game, session.selectedPos).includes(pos);
-    return false;
   },
   drop(pos) {
     const game = session.game;
@@ -929,7 +925,7 @@ const view = createView(app, {
     if (!session.animating) {
       // Released short of a point that will take it: the stone goes back where it was.
       sound.lower();
-      clearSelection();
+      clearSelection(true);
       paint();
     }
   },
@@ -3801,6 +3797,8 @@ function relicPiece(game: GameState, pos: number): boolean {
 /** An empty point pressed while a relic mode waits for one. True when the mode took it. */
 function relicSeat(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
+  // The Lodestone offers only exchanges. An unmarked empty point must not spend a placement.
+  if (mode?.kind === 'lodestone') return true;
   if (mode?.kind === 'chalk') {
     const result = drawChalk(game, pos);
     if (result.ok) {
@@ -3896,7 +3894,7 @@ function scoringTargets(game: GameState | null, playingNow: boolean, legal: numb
  * with the rule's reason, so the table can say why instead of staying silent.
  */
 function blockedTargets(game: GameState | null, playingNow: boolean): { pos: number; text: string }[] {
-  if (!game || !playingNow) return [];
+  if (!game || !playingNow || session.relicMode?.kind === 'lodestone') return [];
   const out: { pos: number; text: string }[] = [];
   if (session.selectedHand != null) {
     for (const pos of placementTargets(game)) {
@@ -3915,7 +3913,11 @@ function entryNoteOf(blocked: readonly { pos: number; text: string }[]): { pos: 
   const hovered = session.hover == null ? null : blocked.find((entry) => entry.pos === session.hover);
   if (hovered) return hovered;
   const held = session.entryNote;
-  if (held && performance.now() < held.until && blocked.some((entry) => entry.pos === held.pos)) return { pos: held.pos, text: held.text };
+  if (held && performance.now() < held.until) {
+    // A refused drop has already put the stone back and cleared its targets.
+    if (session.selectedHand == null && session.selectedPos == null && !session.relicMode) return held;
+    return blocked.find(entry => entry.pos === held.pos) ?? null;
+  }
   return null;
 }
 
@@ -4481,7 +4483,8 @@ function debugChallenge(command: DebugChallenge) {
   adopt(next);
 }
 
-function clearSelection() {
+function clearSelection(keepRefusal = false) {
+  if (!keepRefusal) session.entryNote = null;
   session.curating = null;
   session.relicMode = null;
   session.selectedHand = null;

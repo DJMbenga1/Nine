@@ -471,7 +471,6 @@ export interface Hooks {
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
-  canDrop(pos: number): boolean;
   drop(pos: number): void;
   dragEnd(): void;
   endless(): void;
@@ -706,6 +705,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lookFrame = 0;
   let tipW = 0;
   let tipH = 0;
+  let tipPoint: DOMRect | null = null;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -988,6 +988,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const tiltX = Math.max(-14, Math.min(14, dx * 0.04));
     dragGhost.style.transform = `translate(${event.clientX}px, ${event.clientY}px) translate(-50%, -60%) rotate(${tiltX.toFixed(1)}deg)`;
     const seat = nearestDropSeat(event.clientX, event.clientY);
+    dragGhost.classList.toggle('over-point', !!seat);
     hooks.dragHover(seat ? Number(seat.dataset.pos) : null);
   });
 
@@ -995,15 +996,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (pointerDrag?.id !== event.pointerId) return;
     if (!cancelDrag()) return;
     const seat = nearestDropSeat(event.clientX, event.clientY);
-    if (seat) {
-      const pos = Number(seat.dataset.pos);
-      if (hooks.canDrop(pos)) hooks.drop(pos);
-    }
+    if (seat) hooks.drop(Number(seat.dataset.pos));
     pressTold();
     hooks.dragEnd();
   });
 
-  /** A release counts when it is clearly closer to a legal point than to any other point. */
+  /** Include refused points so dragging can explain them too. The drop handler checks legality. */
   function nearestDropSeat(clientX: number, clientY: number): HTMLElement | null {
     const seats = [...root.querySelectorAll<HTMLElement>('.face > .seats > .seat')];
     const centers = seats.map((seat) => {
@@ -1012,8 +1010,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     let best: { seat: HTMLElement; dist: number } | null = null;
     for (const entry of centers) {
-      const pos = Number(entry.seat.dataset.pos);
-      if (!hooks.canDrop(pos)) continue;
       let neighbor = Infinity;
       for (const other of centers) {
         if (other === entry) continue;
@@ -1108,6 +1104,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   // clear until the player asks to inspect the focused stone or point.
   root.addEventListener('focusin', (event) => {
     const target = event.target as HTMLElement;
+    if (target.matches('.face .seat, .face .piece')) {
+      const cursor = root.querySelector<HTMLElement>('.point-cursor')!;
+      const point = geometry.points[Number(target.dataset.pos)];
+      cursor.style.left = `${point.x}%`;
+      cursor.style.top = `${point.y}%`;
+      cursor.dataset.ring = String(point.ring);
+    }
     if (target.matches?.(':focus-visible') && !target.closest('#hand, .face')) describeFocus(target);
   });
   root.addEventListener('keydown', (event) => {
@@ -1515,7 +1518,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function paint(next: Model) {
-    if (next.animating && !model?.animating) hideTip();
+    const selectionChanged = next.selectedHand !== model?.selectedHand || next.selectedPos !== model?.selectedPos;
+    if ((next.animating && !model?.animating) || selectionChanged) hideTip();
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
@@ -3260,18 +3264,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateSeats(next: Model) {
-    const blocked = new Map(next.blocked.map((entry) => [entry.pos, entry.text]));
     const marked = markedTargets(next.challenge.measure, next.board, next.legal);
+    const cues = root.querySelectorAll<SVGSVGElement>('.point-cue');
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
-      const legal = next.legal.includes(pos);
-      seat.classList.toggle('legal', legal);
+      const { cue, status } = pointFeedback(next, pos);
+      seat.classList.toggle('legal', cue === 'yes');
       seat.classList.toggle('marked-target', marked.includes(pos));
       seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
-      seat.classList.toggle('blocked', blocked.has(pos));
-      // The keyboard and screen readers hear the same reason the pointer sees.
-      const status = blocked.get(pos) ?? (legal ? 'legal target' : '');
+      seat.classList.toggle('blocked', cue === 'no');
+      const marker = cues[pos];
+      if (marker.dataset.cue !== cue) marker.dataset.cue = cue;
+      marker.classList.toggle('occupied', !!next.board[pos]);
+      marker.classList.toggle('scores', next.scoring.includes(pos));
       const label = `Point ${pos + 1}` + (status ? `: ${status}` : '');
       if (seat.getAttribute('aria-label') !== label) seat.setAttribute('aria-label', label);
     });
@@ -3285,6 +3291,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (note.textContent !== next.entryNote.text) note.textContent = next.entryNote.text;
     note.style.left = `${point.x}%`;
     note.style.top = `${point.y}%`;
+    note.style.setProperty('--anchor', `-${point.x}%`);
     note.classList.toggle('below', point.y < 18);
     setHidden(note, false);
   }
@@ -3328,9 +3335,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
-      node.classList.toggle('swap-target', next.legal.includes(pos));
+      const { cue, status } = pointFeedback(next, pos);
+      node.classList.toggle('swap-target', cue === 'yes');
       // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
-      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
+      node.classList.toggle('swap-refused', cue === 'no');
+      if (node.ariaDescription !== (status || null)) node.ariaDescription = status || null;
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
@@ -4043,12 +4052,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
+    tipPoint = host.matches('.face .seat, .face .piece') ? host.getBoundingClientRect() : null;
     placeTip(x, y);
   }
 
   function placeTip(x: number, y: number) {
     const left = Math.max(8, Math.min(x + 16, window.innerWidth - tipW - 8));
-    const top = Math.max(8, Math.min(y + 20, window.innerHeight - tipH - 8));
+    // A tip clamped at the foot of the screen can land on the very point it describes.
+    const below = tipPoint ? tipPoint.bottom + 8 : y + 20;
+    const top = tipPoint && below + tipH + 8 > innerHeight && tipPoint.top > tipH + 16
+      ? tipPoint.top - tipH - 8 : Math.max(8, Math.min(below, innerHeight - tipH - 8));
     tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
@@ -4628,11 +4641,34 @@ export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
   return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
 }
 
+type TargetModel = Pick<Model, 'phase' | 'animating' | 'board' | 'selectedHand' | 'selectedPos' | 'legal' | 'blocked'>
+  & { challenge: Pick<ChallengeModel, 'closed'> };
+
+/** Use the same answer for the foreground sign, tooltip and accessible button.
+ * Occupied targets include swaps and relic choices. Leave distant points quiet during a move. */
+export function pointFeedback(model: TargetModel, pos: number): { cue: 'yes' | 'no' | ''; status: string } {
+  const idle = { cue: '', status: '' } as const;
+  if (model.phase !== 'playing' || model.animating) return idle;
+  const occupied = !!model.board[pos];
+  if (model.legal.includes(pos)) {
+    const status = occupied ? 'Legal target' : model.selectedHand != null ? 'Place here'
+      : model.selectedPos != null ? 'Move here' : 'Legal target';
+    return { cue: 'yes', status };
+  }
+  const block = model.blocked.find(entry => entry.pos === pos);
+  if (block) return { cue: 'no', status: block.text };
+  if (model.selectedHand == null && model.selectedPos == null && !model.legal.length) return idle;
+  if (occupied) return { cue: '', status: pos === model.selectedPos ? 'Selected' : 'Occupied' };
+  if (model.challenge.closed.includes(pos)) return { cue: 'no', status: 'Closed' };
+  return { cue: model.selectedHand != null ? 'no' : '', status: 'Unavailable' };
+}
+
 export function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
+  const { status } = pointFeedback(model, pos);
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
     : stone?.spectral
@@ -4642,7 +4678,8 @@ export function positionTip(model: Model, pos: number): string {
         marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
       + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
-    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
+    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
+  const target = stone && status ? `<div class="meta">${status}</div>` : '';
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
@@ -4673,7 +4710,7 @@ export function positionTip(model: Model, pos: number): string {
     return [`${name} · ${points.map(p => roman(p + 1)).join(' – ')}`];
   });
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
-  return `${head}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
+  return `${head}${target}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
@@ -5333,6 +5370,9 @@ function tableLeaf(): string {
 function playMarkup(model: Model): string {
   const geometry = boardOf(model.boardId);
   const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+  const cues = geometry.points.map(point => `<svg class="point-cue" data-cue="" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" viewBox="0 0 20 20">
+    <circle cx="10" cy="10" r="9"/><path class="yes" d="M5 10l3.4 3.5L15 6.4"/><path class="no" d="M6 6l8 8M6 14l8-8"/>
+  </svg>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
@@ -5397,6 +5437,7 @@ function playMarkup(model: Model): string {
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="preview-stone" hidden></div>
+              <div class="point-cues" data-engraved aria-hidden="true"><i class="point-cursor"></i>${cues}</div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
               <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>

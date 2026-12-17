@@ -144,7 +144,7 @@ describe("K122: a stone's tip and the Trickster", () => {
     board[9] = plain('c');
     return {
       board, boardId: 'classic', engravings: emptyEngravings(boardOf('classic')), reflections: [], moon: {}, wilds: [], auspices: [],
-      phase: 'playing', challenge: { measure: null, closed: [] }, relics: [], selectedHand: null, selectedPos: null, legal: [], swaps: [], ...extra,
+      phase: 'playing', challenge: { measure: null, closed: [] }, relics: [], selectedHand: null, selectedPos: null, legal: [], blocked: [], swaps: [], ...extra,
     } as unknown as Model;
   };
 
@@ -167,6 +167,13 @@ describe("K122: a stone's tip and the Trickster", () => {
     const model = tableModel({ selectedPos: 0, legal: [1, 3], swaps: [1] });
     expect(positionTip(model, 1)).toContain('Swap with the selected Trickster.');
     expect(positionTip(model, 9)).not.toContain('Trickster');
+  });
+
+  it('answers a placement in the point tip and clears it with the selection', () => {
+    const model = tableModel({ selectedHand: 0, legal: [3], blocked: [{ pos: 4, text: 'Color Lock: blue or wild only' }] });
+    expect(positionTip(model, 3)).toContain('Place here');
+    expect(positionTip(model, 4)).toContain('Color Lock: blue or wild only');
+    expect(positionTip(tableModel({}), 3)).toContain('empty');
   });
 });
 

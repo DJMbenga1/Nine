@@ -1,8 +1,8 @@
-import { endingLine } from '../src/view';
+import { endingLine, pointFeedback } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
-import { boardOf } from '../src/game/board';
-import { createRun, editMeasure, placementTargets } from '../src/game/game';
+import { BOARD_IDS, boardOf } from '../src/game/board';
+import { closedNow, createRun, editMeasure, moveRefusals, moveTargets, placeBlock, placementTargets } from '../src/game/game';
 import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
 import { ENGRAVING_DEFS, emptyFormationLevels } from '../src/game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
@@ -147,6 +147,66 @@ describe('the Measure\'s marks on the table', () => {
     expect(rings(placementTargets(state, 1))).toEqual([0, 1, 3]);
     expect(rings([4])).toEqual([]); // A swap with an occupied point.
     expect(rings([])).toEqual([]);
+  });
+
+  it.each(BOARD_IDS)('answers every empty point on %s, even under stacked marks', boardId => {
+    const run = createRun(7, { board: boardId, keepsakes: false });
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', baseValue: 10 };
+    run.board[6] = stone;
+    run.hand = [{ ...stone, id: 'in-hand' }, { ...stone, id: 'wild', color: 'prismatic' }];
+    for (const steps of [0, 1, 3, 6]) {
+      const state = editMeasure(run, () => ({
+        ...clearMeasure(1, boardId), kind: 'affliction', steps,
+        stained: [{ pos: 0, color: 'blue' }, { pos: 5, color: 'red' }],
+        locked: [{ pos: 1, color: 'blue' }], alternating: [2], unstable: [3], discord: [[5, 6]],
+        sealed: [4], vanished: [7], fracture: [8, 9], cracked: [9], severed: [[10, 11]],
+        dormant: [10], insulated: [11], bound: [12], seals: [{ pos: 13, kind: 'royal', open: steps > 0 }],
+      }));
+      for (const selectedHand of [0, 1]) {
+        const blocked = placementTargets(state).flatMap(pos => {
+          const reason = placeBlock(state, selectedHand, pos);
+          return reason ? [{ pos, text: reason.text }] : [];
+        });
+        const model = {
+          phase: state.phase, animating: false, board: state.board, selectedHand, selectedPos: null,
+          challenge: { closed: [...closedNow(state)] }, legal: placementTargets(state, selectedHand), blocked,
+        };
+        const feedback = state.board.map((_, pos) => pointFeedback(model, pos));
+        const refused = new Set([4, 7, 9]);
+        if (steps === 0) refused.add(13); // Seal
+        if (steps === 3) refused.add(3);  // Instability
+        if (selectedHand === 0) {
+          refused.add(1); // Color Lock
+          refused.add(5); // Discord across Stained Glass
+          if (steps === 1) refused.add(2); // Alternation
+        }
+        expect(feedback.map(f => f.cue)).toEqual(state.board.map((stone, pos) =>
+          stone ? '' : refused.has(pos) ? 'no' : 'yes'));
+        for (const block of blocked) expect(feedback[block.pos].status).toBe(block.text);
+      }
+    }
+  });
+
+  it('distinguishes slides, swaps and refusals, and clears cues when play stops', () => {
+    const run = createRun(7, { keepsakes: false });
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', baseValue: 10 };
+    run.board[1] = { ...stone, intrinsic: 'trickster' };
+    run.board[0] = { ...stone, id: 'left' };
+    run.board[2] = { ...stone, id: 'right', color: 'blue' };
+    const state = editMeasure(run, () => ({
+      ...clearMeasure(1), kind: 'affliction', locked: [{ pos: 2, color: 'blue' }], stained: [{ pos: 9, color: 'red' }],
+    }));
+    const model = {
+      phase: state.phase, animating: false, board: state.board, selectedHand: null, selectedPos: 1,
+      challenge: { closed: [] }, legal: moveTargets(state, 1), blocked: moveRefusals(state, 1),
+    };
+    expect(pointFeedback(model, 0)).toEqual({ cue: 'yes', status: 'Legal target' });
+    expect(pointFeedback(model, 2)).toMatchObject({ cue: 'no', status: expect.stringContaining('Color Lock') });
+    expect(pointFeedback(model, 9)).toEqual({ cue: 'yes', status: 'Move here' });
+    expect(pointFeedback(model, 10).cue).toBe('');
+    expect(pointFeedback({ ...model, animating: true }, 9).cue).toBe('');
+    expect(pointFeedback({ ...model, phase: 'shop' }, 9).cue).toBe('');
+    expect(pointFeedback({ ...model, legal: [], blocked: [], selectedPos: null }, 2).cue).toBe('');
   });
 
   it('shows the Instability countdown and the current Alternation color together', () => {
