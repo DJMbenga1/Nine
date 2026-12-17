@@ -167,6 +167,7 @@ export interface Model {
   hurryHint: boolean;
   /** The latest scoring action during play, or the best action on the closing record. */
   reckoning: Reckoned | null;
+  personalBest?: boolean;
   sheetOpen: boolean;
   /** The menu raised with Escape over the table, and which of its pages is showing. */
   menu: MenuPage | null;
@@ -381,6 +382,7 @@ export interface Hooks {
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
+  firstLesson(): void;
   /** From the opening pages on to the preparation of the board. */
   beginStudies(): void;
   codex(): void;
@@ -804,6 +806,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
+    else if (act === 'first-lesson') hooks.firstLesson();
     else if (act === 'begin-chosen') hooks.beginRun();
     else if (act === 'continue-attempt') hooks.continueAttempt();
     else if (act === 'save-quit') hooks.saveAndQuit();
@@ -1653,9 +1656,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const show = !!last && !next.animating;
       setHidden(slip, !show);
       if (show && last) {
-        const text = `<i>last action</i> <b>+${formatPoints(last.total)}</b>`;
-        if (slip.innerHTML !== text) slip.innerHTML = text;
-        slip.title = `How the last scoring action reached +${fullPoints(last.total)}. Opens the reckoning.`;
+        const mills = last.beats.filter(beat => beat.kind === 'mill');
+        const label = mills.length > 1 ? mills.length + ' mills' : mills[0]?.reformed ? 'Restoration'
+          : mills[0]?.name ?? 'last action';
+        slip.classList.toggle('best-strike', !!next.personalBest);
+        const text = `<i>${label}</i> <b>+${formatPoints(last.total)}</b>`;
+        if (slip.dataset.action !== String(last.action) || slip.innerHTML !== text) {
+          slip.dataset.action = String(last.action);
+          slip.innerHTML = text;
+          if (!prefersStill()) slip.animate([
+            { opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 2px', offset: .65 },
+            { opacity: 1, translate: '0 0' },
+          ], { duration: 270, easing: 'ease-out' });
+        }
+        slip.title = (next.personalBest ? 'Best action this Attempt. ' : '') + `How the last scoring action reached +${fullPoints(last.total)}. Opens the reckoning.`;
         slip.setAttribute('aria-expanded', String(next.sheetOpen));
       }
     }
@@ -4704,7 +4718,7 @@ function openingMarkup(): string {
     <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
     <div class="opening-emblem">${emblem(6)}</div>
     ${ENGRAVED ? `<div class="opening-text">${lines}</div>` : lines}
-    <div class="menu">${keyButton('begin-studies', 'Prepare the board', 'gilt')}</div>
+    <div class="menu">${keyButton('first-lesson', 'The First Lesson', 'gilt')}${keyButton('begin-studies', 'Skip lesson')}</div>
   </section></div>`;
 }
 
@@ -4929,7 +4943,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
+    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
     ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
       <div class="traditions lineage">${lineage}</div>`)}

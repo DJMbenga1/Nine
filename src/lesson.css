@@ -1,0 +1,59 @@
+@supports (--engraved: 1) {
+  #lesson-note, dialog.lesson-gift {
+    background: #f6e8c9;
+    color: #32251a;
+    border: 3px double #725333;
+    box-shadow: 0 3px 9px #31180536;
+    font: 400 18px/1.2 'IM Fell English', Georgia, serif;
+    text-align: center;
+  }
+  #lesson-note {
+    position: fixed;
+    z-index: 20;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 5px;
+    width: min(32vw, 440px);
+    padding: 7px 12px;
+    font-size: clamp(14px,1.25vw,19px);
+    pointer-events: none;
+  }
+  .face .seat.lesson-point::after {
+    content: '';
+    position: absolute;
+    inset: -10%;
+    border: 2px dashed #a03c24;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #ffedc3;
+    pointer-events: none;
+  }
+  dialog.lesson-gift { width: min(84vw,440px); padding: 24px; }
+  dialog.lesson-gift::backdrop { background: #241709a6; }
+  dialog.lesson-gift h2 { font-size: 1.45em; margin: .4em 0; }
+  dialog.lesson-gift small, dialog.lesson-gift strong { display:block; color:#803820; letter-spacing:.04em; }
+  dialog.lesson-gift button {
+    display:block; width:100%; padding:10px; margin-top:10px;
+    font:inherit; background:transparent; color:inherit; border:1px solid #856445; cursor:pointer;
+  }
+  dialog.lesson-gift button:last-child { border:0; font-style:italic; }
+  dialog.lesson-gift button:is(:hover,:focus-visible) { background:#ecd5aa; outline:2px solid #782d17; }
+  @media(max-width:760px) {
+    #lesson-note { position:relative; left:auto; transform:none; top:auto; margin: 0 auto; width: min(90vw,350px); font-size:14px; padding:4px 8px; }
+  }
+}
+@supports (--engraved: 1) {
+  .instrument .reckon-slip.best-strike b {
+    text-decoration: underline double;
+    text-underline-offset: .14em;
+    text-decoration-color: #9a4028;
+  }
+}
+@supports (--engraved: 1) {
+  :root.edition-engraved :is(#lesson-note, dialog.lesson-gift) {
+    border-color: var(--print);
+    color: var(--print);
+    background: var(--leaf);
+    box-shadow: none;
+    font-family: var(--f-fell);
+  }
+}

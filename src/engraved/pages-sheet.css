@@ -169,11 +169,11 @@
     /* ───────────── the keys ───────────── */
 
     :root.edition-engraved .page.single.opening > .menu {
-      display: block;
+      display: flex; gap: calc(4 * var(--pu));
       padding: 0;
-      left: calc(348 * var(--pu));
+      left: calc(266 * var(--pu));
       top: calc(256 * var(--pu));
-      width: calc(102 * var(--pu));
+      width: calc(184 * var(--pu));
       height: calc(18 * var(--pu));
     }
     :root.edition-engraved .page.single.beyond-page > .menu {

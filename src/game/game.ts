@@ -1462,6 +1462,10 @@ export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop') return state;
   if (!state.memory.purchased) state = grow(state, 'miser', 20);
   const round = state.round + 1;
+  if (state.lesson && round > 3) {
+    state = { ...state };
+    delete state.lesson;
+  }
   // beginRound sets the target, once the Measure's Omens are known.
   return beginRound({
     ...state,

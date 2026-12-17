@@ -6,6 +6,12 @@ A solitaire of mills. Ninefold is an ancient practice of arranging stones on a b
 
 **Press kit:** https://djmbenga1.github.io/Nine/press.html (`press.html`): the key art, screenshots, the prelude, descriptions, features and facts, with every file to download. `docs/marketing.md` holds the same words and the rest of the promotional copy: taglines, social posts, a trailer's shot list, a press release and how to talk about the game. The pictures in `public/press/` are taken from the game, so they can be made again when it changes: with `npm run dev` running, `node scripts/press/screens.cjs` takes the screenshots from seeded Attempts and `node scripts/press/keyart.cjs` frames the prelude's last moment for each size of key art. The game's own page carries the social card, so a shared link shows the Shopkeeper at his counter.
 
+## The First Lesson
+
+On the opening page, choose **The First Lesson** for a guided Attempt or **Skip lesson** to prepare your own board. To play the lesson again, open the Codex and choose **Play The First Lesson** on the opening page. Starting another Attempt replaces the current save after confirmation.
+
+The lesson uses the Classic board and Astrolabe. Make a blue mill along the top edge and slide its middle stone inward and back. When you leave the first Workshop, choose one free relic. Try closing two lines with a single stone in II, then face The Empty Hand in III. The same Attempt continues through IV and beyond, with your purchases, gift and scores intact. The marked moves are suggestions.
+
 ## Play locally
 
 ```bash
@@ -191,6 +197,10 @@ The table keeps time. A candle burns lower with each Measure and the room darken
 ## Sound
 
 Mills that connect on consecutive actions build a crescendo, counted on the brass bridge under the board. Every mill, every resonance hop and every formation scored adds one link. One action that scores nothing holds the strings, damped, for one action; if the next scores, the chain takes up where it was, and if it too scores nothing the strings go slack (`?crescendo=strict` plays the earlier rule, where any quiet action breaks it). The gaps between links shorten as a chain runs on, each milestone has its own figure, and an action that carries a chain of three or more ends on a cadence. Each link plucks a string one step higher on a D major pentatonic ladder, from D3 up to D6, with bass notes, harmonics, strummed chords, grace notes and a tremolo swell layered in as the chain grows. Named milestones at 3, 5, 8, 12, 16 and 21 ring out with a run up the neck. The strings are a Karplus–Strong synth, so they need no samples. The chain is presentation only: it never changes a score. The closing record keeps the longest crescendo of the Attempt.
+
+Listen for the scoring cues. A muted string signals a potential mill. A Restoration adds a short stone tap before the wooden strike. Two lines land as two strikes. Brass marks multipliers, a low bell marks the target, and a double underline on the score slip marks your best action this Attempt. Select the slip to see the arithmetic.
+
+The effects in `src/resonators.ts` model walnut, slate, brass and felt. The game renders each material once per audio context. The destination on the board controls stereo placement and ring pitch. The strings continue to carry the chain.
 
 The table and the Workshop have their own small sounds: stones on wood, a stone lifted from the hand or the board and set back, a point that will not take a stone knocking it away, the bag's cloth and cord as it is opened and drawn shut, a new hand drawn at each Measure, coins on the counter and a purse too light for a price, the bell over the Workshop door as you come in and the latch as you leave, the treads of the stair between, the case set down full after a restock, a leaf of paper for the Codex, the Ledger and every chooser (laid down again when closed), the Measure dial's ratchet, a small brass switch for a setting, a board laid on the table at the preparation and a device's case set down beside it, its catch shut and one note from inside, a burin biting into a point when an engraving is cut, one low, far bell for going on past the Ninth, and, once, when a Measure comes down to its last action, the last peg dropping in and two low notes settling home.
 

@@ -1,3 +1,5 @@
+import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
+import './lesson.css';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
@@ -432,6 +434,16 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
+  },
+  firstLesson() {
+    if (loadAttempt() && !window.confirm('Replace your saved Attempt with The First Lesson?')) return;
+    endAttempt();
+    writeFlag('ninefold-opened', true);
+    session.choice = { board: 'classic', instrument: 'astrolabe' };
+    session.pendingSeed = undefined;
+    startRun(firstLesson());
+    revealOpenedAt = performance.now();
+    window.scrollTo(0, 0);
   },
   beginRun() {
     if (loadAttempt() && !window.confirm('Replace your saved Attempt with a new one?')) return;
@@ -955,9 +967,18 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     speak(line, 3200, true);
     view.gaze(gazeFor(line), 3000);
   },
-  leave() {
+  leave: function leave() {
     const game = session.game;
     if (!game || game.phase !== 'shop' || !browsing() || session.animating || session.record) return;
+    if (lessonOffers(game).length) {
+      if (!document.querySelector('.lesson-gift[open]')) giftDialog(game, id => {
+        if (session.game !== game) return;
+        session.game = acceptGift(game, id);
+        sound.acquire(RELIC_DEFS[id].rarity);
+        leave();
+      });
+      return;
+    }
     session.leaving = true;
     session.backLine = null;
     sound.depart();
@@ -1459,11 +1480,11 @@ function newRun(seed?: number) {
   paint();
 }
 
-function startRun() {
+function startRun(lesson?: GameState) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  session.game = createRun(seed, { ...session.choice, degree: selectedDegree });
+  session.game = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
   playlog = createPlaylog();
   playlogCopied = 'ready';
   session.remarked = new Set();
@@ -1682,7 +1703,8 @@ async function playAction(result: ActionResult) {
   }
   if (score && score.mills.length > 0) {
     // The persistent tier colours the timbre; the physical answer (notes, jolt, rivets) is the action's own.
-    sound.mill({ double: score.double || score.achievements.length > 0, tier, surge: reading.share, count: score.mills.length, strings: true });
+    sound.mill({ double: score.double, tier, surge: reading.share, count: score.mills.length,
+      color: score.mills[0].color, reformed: score.mills.some(m => m.reformed) });
     if (level >= 4) sound.rattle(Math.min(1, 0.15 + reading.weight * 0.8));
     const notes = notesOf(level, tier);
     if (notes) view.notes(noteKindOf(level), notes);
@@ -2048,7 +2070,9 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
   const stone = allStones(result.state).find((entry) => entry.id === motion.stoneId)
     ?? (motion.to != null ? result.state.board[motion.to] : null);
   const nature = stone ? intrinsicOf(stone) : undefined;
+  const point = motion.to == null ? undefined : boardOf(result.state.boardId).points[motion.to];
   const feel: Feel = {
+    pan: point ? (point.x - 50) / 100 : 0, ring: point?.ring,
     nature,
     rarity: stone ? stone.rarity ?? rarityOf(intrinsicOf(stone)) : undefined,
     engraved: motion.to != null && (result.state.engravings?.[motion.to]?.length ?? 0) > 0,
@@ -2282,7 +2306,7 @@ async function playBeat(beat: Beat, at: Playback) {
         // The award, then its breakthrough as a beat of its own.
         await scoreNotice(50, 38, `${beat.name} +${pts(beat.base)}`, `surge${held}`, stage ? 6000 : undefined);
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
-        sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
+        sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2 });
         paint();
         await pace(260 * scale);
         await scoreNotice(50, 30, `Breakthrough ×${beat.breakthrough}  +${pts(beat.points)}`, 'breakthrough', 1500);
@@ -2293,7 +2317,7 @@ async function playBeat(beat: Beat, at: Playback) {
         view.jolt(at.level >= 5 ? 0.8 : 0.45);
         view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
         if (beat.id === 'reflection') sound.figure('reflection');
-        else sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2, strings: true });
+        else sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2 });
       }
       paint();
       deliver(50, 38);
@@ -2905,6 +2929,25 @@ function storeRun(game: GameState): boolean {
   return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions });
 }
 
+function paintLesson() {
+  const g = session.game;
+  const hint = g?.lesson && playing() ? lessonHint(g) : null;
+  let note = document.querySelector<HTMLElement>('#lesson-note');
+  if (!hint && !note) return;
+  if (!note) {
+    note = document.createElement('aside');
+    note.id = 'lesson-note';
+    note.setAttribute('role', 'status');
+    document.body.prepend(note);
+  }
+  note.hidden = !hint && !(g?.lesson && g.phase === 'playing' && session.animating);
+  note.style.visibility = hint ? 'visible' : 'hidden';
+  if (hint && note.textContent !== hint.text) note.textContent = hint.text;
+  for (const seat of document.querySelectorAll<HTMLElement>('.face .seat'))
+    seat.classList.toggle('lesson-point', !!hint?.points?.includes(Number(seat.dataset.pos)));
+  if (!g?.lesson) note.remove();
+}
+
 function paint() {
   if (session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
@@ -2914,6 +2957,7 @@ function paint() {
     if (storeRun(session.game)) checkpoint = session.game;
   }
   view.paint(present());
+  paintLesson();
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
   // again (the shelf waits a little between asks); when they come they take the medallions' places.
   if (LOOK_NEW && relicBookFailed()) void fetchRelicArt();
@@ -3100,7 +3144,9 @@ function arrive(game: GameState): string {
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.caseOpen = false;
-  session.greeting = freshRoom ? THEME_INFO[freshRoom].line : voice.line(arrivalOccasion(visit));
+  session.greeting = game.lesson && game.round === 1 ? 'Browse as you please. I have a gift for you before you go.'
+    : game.lesson && game.round === 3 ? 'That ends our lesson. Six Measures remain. Surprise me.'
+    : freshRoom ? THEME_INFO[freshRoom].line : voice.line(arrivalOccasion(visit));
   freshRoom = null;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
@@ -3184,6 +3230,7 @@ function present(): Model {
     tempo: session.settings.tempo,
     hurryHint: session.hurryHint && session.animating && !session.hurry,
     reckoning,
+    personalBest: !!reckoning && reckoning === session.bestReckoning,
     sheetOpen: session.sheetOpen && !!reckoning && !session.animating,
     caseOpen: session.caseOpen && !session.animating && session.screen === 'play',
     menu: session.screen === 'play' ? session.menu : null,

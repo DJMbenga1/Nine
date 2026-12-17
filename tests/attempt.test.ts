@@ -1,3 +1,4 @@
+import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
 import { createRun, debugLayout, endRound, leaveShop, placeStone } from '../src/game/game';
@@ -20,6 +21,14 @@ describe('saved Attempt', () => {
     });
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('resumes a lesson from the actual board without resetting the hand', () => {
+    const game = placeStone(firstLesson(), 0, 0).state;
+    expect(saveAttempt({ ...attempt(), game })).toBe(true);
+    const resumed = loadAttempt()!.game;
+    expect(resumed.hand).toEqual(game.hand);
+    expect(lessonHint(resumed)?.points).toEqual([1, 2]);
+  });
 
   it('resumes with the same board, hand and next draw', () => {
     expect(loadAttempt()).toBeNull();

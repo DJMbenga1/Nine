@@ -1,3 +1,4 @@
+import { renderStrike, type Material } from './resonators';
 import { contact, foley, prepareFoley } from './workshopAudio';
 import type { MotionId } from './art/engraved/motions';
 import type { WareVoice } from './art/engraved/handling';
@@ -5,15 +6,8 @@ import { LADDER_TOP, ladderStep, milestoneIndex } from './crescendo';
 import type { IntrinsicId, Rarity } from './game/types';
 import type { Tier } from './strain';
 
-/**
- * The instrument's voice is a music box: struck steel tines, wooden clacks,
- * the rasp of brass on brass. A calm machine plays a plain triad. A strained
- * one adds fifths, arpeggios, a bass line, runs, and finally warbles like a
- * comb wound far too tight. Engraved Workshop effects also use a recorded layer.
- *
- * Mills that chain together are played on plucked strings instead: each link
- * of the chain one step higher, with more of the band joining in.
- */
+// Wood and stone carry actions, brass marks arithmetic, and the strings carry the chain.
+// The Workshop keeps its recorded foley and the instrument its mechanical controls.
 
 let context: AudioContext | null = null;
 let bus: GainNode | null = null;
@@ -263,6 +257,34 @@ function noise(ctx: AudioContext, delay: number, duration: number, gain: number,
   amp.connect(out(ctx));
   hold(source);
   source.start(t);
+}
+
+const strikes = new WeakMap<AudioContext, Map<Material, AudioBuffer>>();
+function strike(ctx: AudioContext, material: Material, delay: number, rate: number, gain: number, pan = 0) {
+  if (!room(ALL_VOICES)) return;
+  let bank = strikes.get(ctx);
+  if (!bank) strikes.set(ctx, bank = new Map());
+  let buffer = bank.get(material);
+  if (!buffer) {
+    const samples = renderStrike(material, ctx.sampleRate);
+    buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.getChannelData(0).set(samples);
+    bank.set(material, buffer);
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  const amp = ctx.createGain();
+  amp.gain.value = gain * crowd();
+  source.connect(amp);
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = Math.max(-.55, Math.min(.55, pan));
+    amp.connect(stereo);
+    stereo.connect(out(ctx));
+  } else amp.connect(out(ctx));
+  hold(source);
+  source.start(ctx.currentTime + delay);
 }
 
 function thunk(ctx: AudioContext, delay: number, frequency: number, gain: number): void {
@@ -586,12 +608,14 @@ export interface MillSound {
   /** Points of the action over the round target. */
   surge: number;
   count: number;
-  /** The strings carry the melody; the music box only adds its strain. */
-  strings?: boolean;
+  color?: 'blue' | 'red' | 'green' | 'trinity';
+  reformed?: boolean;
 }
 
 /** What a stone is, as the hand and ear feel it: its nature, its rarity, and whether it lands on brass. */
 export interface Feel {
+  pan?: number;
+  ring?: number;
   nature?: IntrinsicId;
   rarity?: Rarity;
   /** The point carries an engraving: the stone meets brass, not only wood. */
@@ -824,9 +848,10 @@ export function createSounds(muted: () => boolean): Sounds {
       faulted = true;
     }
   };
-  let phrase = 0;
+
   /** The last few placements, so the same knock is never heard twice running. */
   let knock = 0;
+  let lastCatch = -Infinity;
   /**
    * The stone's own voice over the knock of wood: each nature sounds like what it is made of. Rarer
    * stones sit heavier. Restrained: a plain stone is a plain knock.
@@ -879,10 +904,10 @@ export function createSounds(muted: () => boolean): Sounds {
         knock = (knock + 1 + Math.floor(Math.random() * 2)) % 5;
         const pitchK = [1, 0.94, 1.06, 0.97, 1.03][knock] * vary(0.02);
         const weight = feel.nature === 'void' ? 0.7 : feel.rarity === 'legendary' ? 1.3 : feel.rarity === 'rare' ? 1.15 : 1;
-        noise(ctx, 0, 0.03, 0.28 * vary(0.12) * (feel.nature === 'void' ? 0.45 : 1), 'bandpass', 1100 * pitchK, 900 * pitchK, 1.4);
-        thunk(ctx, 0, (170 * pitchK) / Math.sqrt(weight), 0.12 * weight);
-        // It settles: a second, smaller knock as the stone finds the socket.
-        thunk(ctx, 0.045 + Math.random() * 0.01, 210 * pitchK, 0.03 * weight);
+        const size = (0.86 + (feel.ring ?? 1) * .12) * pitchK / Math.sqrt(weight);
+        strike(ctx, 'walnut', 0, size, .22 * weight, feel.pan);
+        strike(ctx, 'slate', .002, pitchK, feel.nature === 'void' ? .035 : .125, feel.pan);
+        strike(ctx, 'walnut', .034 + Math.random() * .009, size * 1.11, .046, feel.pan);
         natureVoice(ctx, 0, feel);
         if (tier >= 3) noise(ctx, 0.05, 0.02, 0.06, 'highpass', 3000);
       });
@@ -891,21 +916,22 @@ export function createSounds(muted: () => boolean): Sounds {
       play((ctx) => {
         const span = Math.min(4, Math.max(1, feel.distance ?? 1));
         const slide = 0.12 + span * 0.06;
-        if (feel.swap) {
-          // Two stones pass each other in the groove: two scrapes crossing, then both settle.
-          noise(ctx, 0, 0.14, 0.09, 'bandpass', 600, 1500, 2);
-          noise(ctx, 0.02, 0.14, 0.07, 'bandpass', 1500, 600, 2);
-          thunk(ctx, 0.13, 160, 0.06);
-          thunk(ctx, 0.17, 185, 0.05);
-        } else {
-          noise(ctx, 0, slide, 0.11 * vary(0.1), 'bandpass', feel.nature === 'void' ? 300 : 500, feel.nature === 'void' ? 900 : 1700, 2);
-          thunk(ctx, slide - 0.02, 150 * vary(0.03), 0.07);
+        // A groove has grain. The taps approach the landing point and quicken with distance.
+        const pan = feel.pan ?? 0;
+        const taps = 2 + Math.round(span * 2);
+        for (let i = 0; i < taps; i++) {
+          const t = i / taps;
+          strike(ctx, 'felt', t * slide, 1.45 + t * .4, .028 * vary(.25), pan * t);
         }
+        noise(ctx, 0, slide, .045, 'bandpass', 900, 580, 1);
+        if (feel.swap) strike(ctx, 'slate', slide - .055, .85, .09, -pan);
+        strike(ctx, 'walnut', slide - .018, .84 + (feel.ring ?? 1) * .12, .145, pan);
+        strike(ctx, 'slate', slide, vary(.025), .072, pan);
         if (feel.ghost) {
           // The Phantom leaves its ghost behind: breath, and a harmonic where it stood.
           noise(ctx, 0, 0.3, 0.022, 'bandpass', 3000, 1800, 0.7);
           harmonic(ctx, midi(D3 + 26), 0.02, 0.016, 1.6);
-        } else if (feel.nature && feel.nature !== 'stone') natureVoice(ctx, slide - 0.02, { nature: feel.nature, rarity: feel.rarity });
+        } else natureVoice(ctx, slide - 0.02, feel);
         if (tier >= 2) noise(ctx, slide + 0.03, 0.02, 0.04, 'highpass', 2600);
       });
     },
@@ -923,47 +949,33 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     prepare(lines) {
       play((ctx) => {
-        // A fifth, barely touched: the line is waiting for its third stone.
-        const root = midi(D3 + 12 + (lines > 1 ? 7 : 0));
-        harmonic(ctx, root * 2, 0.02, 0.014, 1.1);
-        harmonic(ctx, root * 3, 0.07, 0.008, 0.9);
+        // Two muted strings leave the phrase open. A fork answers from the other side.
+        pluckString(ctx, midi(D3 + 12), .015, { gain: .095, mute: true, bright: .34, pan: -.15 });
+        if (lines > 1) pluckString(ctx, midi(D3 + 19), .083, { gain: .1, mute: true, pan: .15 });
       });
     },
     multiply(factor, index, level) {
       play((ctx) => {
-        // Brass struck once: a low knock and a bell, each multiplier of a line a step higher.
-        const size = Math.min(1, Math.log2(Math.max(2, factor)) / 4);
-        const step = Math.min(6, index);
-        const base = midi(D3 + 12 + [0, 4, 7, 12, 16, 19, 24][step]);
-        thunk(ctx, 0, 96 - size * 20, 0.08 + size * 0.06);
-        const partials = level >= 5 ? [1, 2.32, 4.25, 5.41] : [1, 2.32, 4.25];
-        partials.forEach((ratio, k) => tine(ctx, base * ratio, 0.006, { gain: (0.03 + size * 0.025) / (k + 1), decay: 0.9 + size * 0.8 - k * 0.15 }));
-        if (factor >= 4) pluckString(ctx, base / 2, 0.01, { gain: 0.14 + size * 0.08, bright: 0.5, t60: 1.6 });
+        const size = Math.min(1, Math.log2(Math.max(1, factor)) / 4);
+        const rate = 2 ** ([0, 2, 4, 7, 9, 12][Math.min(5, Math.max(0, index))] / 12);
+        strike(ctx, 'brass', 0, rate, .085 + size * .08, index % 2 ? .18 : -.18);
+        if (factor >= 4) strike(ctx, 'walnut', .012, .74, .095 + level * .01);
       });
     },
     land(level) {
-      play((ctx) => {
-        if (level <= 2) {
-          noise(ctx, 0, 0.012, 0.05, 'bandpass', 2400, 2200, 3);
-          return;
-        }
-        thunk(ctx, 0, 140, 0.05 + level * 0.012);
-        noise(ctx, 0, 0.016, 0.06, 'bandpass', 2600, 2400, 3);
-        if (level >= 4) tine(ctx, pitch(7), 0.01, { gain: 0.025, decay: 0.6 });
-        if (level >= 5) tine(ctx, pitch(14), 0.04, { gain: 0.02, decay: 1.2 });
+      play(ctx => {
+        // The counter catches. A rapid cascade shares one ratchet tooth per 55 ms.
+        if (ctx.currentTime - lastCatch < .055) return;
+        lastCatch = ctx.currentTime;
+        strike(ctx, 'walnut', 0, 1.34 - level * .1, .055 + level * .017, -.25);
+        if (level >= 4) strike(ctx, 'slate', .026, .74, .065, -.25);
       });
     },
     cross(kind) {
-      play((ctx) => {
-        // The target met: the music box finds the tonic. A narrow keep is two notes; an overwhelming one
-        // rings the whole chord over the bass.
-        const notes = kind === 'narrow' ? [4, 7] : kind === 'clear' ? [0, 4, 7] : [0, 4, 7, 11, 14];
-        notes.forEach((step, i) => tine(ctx, pitch(step), i * 0.06, { gain: 0.045, decay: 1.2 }));
-        if (kind !== 'narrow') tine(ctx, pitch(0, -1), 0, { gain: 0.05, decay: 1.6 });
-        if (kind === 'overwhelming') {
-          strum(ctx, CHORDS[0].notes.map((note) => note + 12), 0.24, 0.07, true, 0.022);
-          harmonic(ctx, midi(D3 + 36), 0.4, 0.03, 2.4);
-        }
+      play(ctx => {
+        strike(ctx, 'brass', 0, .5, .19);
+        if (kind !== 'narrow') pluckString(ctx, midi(D3), .025, { gain: .23, bright: .37, t60: 2 });
+        if (kind === 'overwhelming') strike(ctx, 'brass', .115, .75, .105);
       });
     },
     resolve(chain, level) {
@@ -999,28 +1011,22 @@ export function createSounds(muted: () => boolean): Sounds {
     },
     culminate(level) {
       play((ctx) => {
-        // The apparatus itself answers: a low swell under everything, the brass ringing in sympathy.
-        thunk(ctx, 0, 62, 0.1 + (level - 5) * 0.04);
-        feedback(ctx, midi(D3 - 12), 0.02, 0.018 + (level - 5) * 0.01);
-        [1, 2.32, 4.25].forEach((ratio, k) => tine(ctx, 392 * ratio, 0.12 + k * 0.05, { gain: 0.03 / (k + 1), decay: 1.8, warble: level >= 6 ? 14 : 0 }));
-        if (level >= 6) {
-          for (let i = 0; i < 6; i++) tine(ctx, pitch(14 + i), 0.5 + i * 0.05, { gain: 0.016, decay: 0.8 });
-        }
+        strike(ctx, 'walnut', 0, .55, .22);
+        pluckString(ctx, midi(D3 - 12), .012, { gain: .28, bright: .3, t60: 2.2 });
+        if (level >= 6) strike(ctx, 'brass', .11, .5, .115);
       });
     },
     relic(rarity) {
       play((ctx) => {
-        const f = rarity === 'legendary' ? 1975 : rarity === 'rare' ? 1760 : rarity === 'uncommon' ? 1568 : 1397;
-        tine(ctx, f, 0, { gain: 0.018, decay: 0.4 });
-        if (rarity === 'rare' || rarity === 'legendary') tine(ctx, f * 1.5, 0.05, { gain: 0.012, decay: 0.5 });
+        const rate = { common: .72, uncommon: .88, rare: 1, legendary: 1.23 }[rarity];
+        strike(ctx, 'slate', 0, rate, .09);
+        if (rarity === 'legendary') strike(ctx, 'brass', .045, .75, .07);
       });
     },
     grow() {
-      play((ctx) => {
-        // A fourth rising on the music box, and a pin pushed into card.
-        tine(ctx, pitch(4, -1), 0, { gain: 0.03, decay: 0.7 });
-        tine(ctx, pitch(7, -1), 0.09, { gain: 0.032, decay: 1 });
-        noise(ctx, 0.16, 0.01, 0.04, 'bandpass', 2800, 2600, 3);
+      play(ctx => {
+        strike(ctx, 'walnut', 0, .86, .095);
+        strike(ctx, 'walnut', .065, 1.29, .14);
       });
     },
     practice() {
@@ -1076,7 +1082,7 @@ export function createSounds(muted: () => boolean): Sounds {
             break;
           case 'return':
             noise(ctx, 0, 0.012, 0.04, 'bandpass', 1300 * vary(0.05), 1100, 2.5);
-            thunk(ctx, 0, 200 * vary(0.04), 0.024);
+            strike(ctx, 'felt', 0, vary(.04), .085);
             break;
           case 'refuse':
             thunk(ctx, 0, 150, 0.06);
@@ -1238,10 +1244,7 @@ export function createSounds(muted: () => boolean): Sounds {
       });
     },
     sparkle() {
-      play((ctx) => {
-        tine(ctx, pitch(14), 0, { gain: 0.008, decay: 0.5 });
-        tine(ctx, pitch(16), 0.07, { gain: 0.006, decay: 0.5 });
-      });
+      play(ctx => pluckString(ctx, midi(D3 + 19), 0, { gain: .075, bright: .4, mute: true }));
     },
     coins(count) {
       play((ctx) => {
@@ -1286,49 +1289,26 @@ export function createSounds(muted: () => boolean): Sounds {
             tine(ctx, pitch(step), 0.31, { gain: 0.016, decay: 0.48, sag: -4 });
             break;
           case 'rare':
-            noise(ctx, 0.085, 0.32, 0.028, 'bandpass', 960, 4200, 1.7);
-            string(0.135, 0.054, 1.25);
-            pluckString(ctx, pitch(0, -2), 0.29, { gain: 0.068, bright: 0.32, t60: 1.1 });
-            tine(ctx, pitch(4), 0.204, { gain: 0.027 * touch, decay: 0.68 });
-            tine(ctx, pitch(7), 0.296, { gain: 0.021, decay: 0.73 });
-            harmonic(ctx, pitch(9), 0.455, 0.017, 0.9);
+            string(.135, .079, 1.25);
+            strike(ctx, 'brass', .29, .75, .085 * touch, pan);
             break;
           case 'legendary':
-            // A low string swells under the opening eye. Leave the top of
-            // the chord clear until the reflection crosses the object.
-            pluckString(ctx, pitch(0, -2), 0.025, { gain: 0.062, bright: 0.26, t60: 1.2 });
-            feedback(ctx, pitch(4, -2), 0.03, 0.042);
+            // Leave room for the latch and the material of the ware itself.
+            pluckString(ctx, pitch(0, -2), .025, { gain: .075, bright: .26, t60: 1.2 });
             foley(ctx, out(ctx), 'latch', .655, .067, .93);
-            // Brass partials gather toward the pitch of the latch.
-            noise(ctx, .17, .42, .016, 'bandpass', 640, 2350, 8);
-            harmonic(ctx, 864, .24, .007, .31);
-            harmonic(ctx, 877, .34, .012, .23);
-            harmonic(ctx, 1760, .426, .017, .18);
-            // Let the swell die back for a beat before the latch catches.
-            thunk(ctx, 0.66, 670, 0.036);
-            noise(ctx, 0.675, 0.054, 0.055, 'bandpass', 3200, 1450, 2);
-            noise(ctx, 0.752, 0.29, 0.046, 'bandpass', 820, 2300, 1.7);
-            thunk(ctx, 0.875, 132, 0.109 * touch);
-            pluckString(ctx, midi(CHORDS[0].bass), 0.88, { gain: 0.12, bright: 0.34, t60: 2.1 });
-            strum(ctx, CHORDS[0].notes, 0.89, 0.088 * touch, true, 0.019);
-            tine(ctx, pitch(4), 0.97, { gain: 0.035, decay: 1.31 });
-            harmonic(ctx, pitch(7), 1.06, 0.029, 1.35);
-            tine(ctx, pitch(11), 1.33, { gain: 0.023, decay: 1.18, sag: -4 });
-            pluckString(ctx, pitch(0, -1), 1.49, { gain: .047, bright: .31, t60: 1.48 });
+            strike(ctx, 'slate', .66, .78, .115, pan);
+            strike(ctx, 'walnut', .875, .68, .18 * touch, pan);
+            strum(ctx, CHORDS[0].notes, .89, .065 * touch, true, .019);
             break;
         }
       });
     },
     acquire(rarity) {
-      play((ctx) => {
-        // Bought: a common ware is coins and nothing more; a rarer one rings as it is taken down.
-        if (rarity === 'uncommon') tine(ctx, pitch(4), 0.24, { gain: 0.03, decay: 0.8 });
-        if (rarity === 'rare') [4, 7].forEach((step, i) => tine(ctx, pitch(step), 0.22 + i * 0.08, { gain: 0.034, decay: 1 }));
-        if (rarity === 'legendary') {
-          [0, 4, 7, 11].forEach((step, i) => tine(ctx, pitch(step), 0.2 + i * 0.07, { gain: 0.036, decay: 1.3 }));
-          strum(ctx, CHORDS[0].notes, 0.5, 0.07, true, 0.03);
-          harmonic(ctx, midi(D3 + 36), 0.7, 0.026, 2.4);
-        }
+      play(ctx => {
+        strike(ctx, 'felt', .05, .86, .135);
+        if (rarity !== 'common') strike(ctx, 'slate', .12, 1.13, .09);
+        if (rarity === 'rare' || rarity === 'legendary') strike(ctx, 'brass', .16, .75, .11);
+        if (rarity === 'legendary') strum(ctx, CHORDS[0].notes, .25, .065, true, .03);
       });
     },
     service(kind) {
@@ -1378,33 +1358,19 @@ export function createSounds(muted: () => boolean): Sounds {
         thunk(ctx, 0.01, 110, 0.06);
       });
     },
-    mill({ double, tier, surge, count, strings: withStrings = false }) {
-      play((ctx) => {
-        const root = (phrase++ % 3) * 2;
-        const strained = tier >= 4 ? 28 : tier >= 3 ? 9 : 0;
-        const level = withStrings ? 0.6 : 1;
-        const tineOpts = (gain: number, decay = 0.9): TineOpts => ({ gain: gain * level, decay, warble: strained, sag: tier >= 4 ? -18 : 0 });
-        if (!withStrings) {
-          // Tier 0: a plain triad, picked out quickly.
-          [0, 2, 4].forEach((step, i) => tine(ctx, pitch(root + step), i * 0.055, tineOpts(0.07)));
-          if (double || count > 1) tine(ctx, pitch(root + 7), 0.2, tineOpts(0.06, 1.1));
+    mill({ double, tier, surge, count, color, reformed }) {
+      play(ctx => {
+        // One struck key per line. A Restoration answers in reverse order.
+        const root = { red: 0, blue: 7, green: 4, trinity: 12 }[color ?? 'red'];
+        const gain = .11 + Math.min(1, surge) * .07;
+        const lines = Math.min(3, Math.max(double ? 2 : 1, count));
+        if (reformed) strike(ctx, 'slate', 0, 1.27, .08, .16);
+        for (let i = 0; i < lines; i++) {
+          const step = root + 5 * (reformed ? -i : i);
+          strike(ctx, 'walnut', (reformed ? .055 : 0) + i * .075,
+            2 ** (step / 12), gain / Math.sqrt(i + 1), (i - (lines - 1) / 2) * .32);
         }
-        // Tier 1: a fifth above, held.
-        if (tier >= 1) tine(ctx, pitch(root + 4, 1), 0.17, tineOpts(0.045, 1.2));
-        // Tier 2: the arpeggio climbs and comes back.
-        if (tier >= 2) [5, 7, 9, 7].forEach((step, i) => tine(ctx, pitch(root + step), 0.24 + i * 0.07, tineOpts(0.04)));
-        // Tier 3: a bass tine underneath, and a little answer.
-        if (tier >= 3) {
-          tine(ctx, pitch(root, -2), 0, { gain: 0.09, decay: 1.6, warble: strained / 2 });
-          [11, 9].forEach((step, i) => tine(ctx, pitch(root + step), 0.55 + i * 0.12, tineOpts(0.035, 1.2)));
-        }
-        // Big actions and the worst strain: a run up the comb, and a trill at the top.
-        const run = Math.min(12, Math.floor(surge * 6) + (tier >= 4 ? 6 : 0));
-        for (let i = 0; i < run; i++) tine(ctx, pitch(root + 2 + i), 0.3 + i * 0.035, tineOpts(0.03, 0.5));
-        if (tier >= 4) {
-          for (let i = 0; i < 8; i++) tine(ctx, pitch(root + 14 + (i % 2)), 0.75 + i * 0.045, { gain: 0.025, decay: 0.3, warble: 40 });
-          tine(ctx, pitch(root + 7, -1), 1.15, { gain: 0.05, decay: 1.4, sag: -120 });
-        }
+        if (tier >= 3) strike(ctx, 'felt', .01, .7, .145);
       });
     },
     pluck(chain, tier = 0) {
@@ -1570,22 +1536,22 @@ export function createSounds(muted: () => boolean): Sounds {
       play((ctx) => {
         // Fingers close on the stone and it leaves the felt (or the socket's wood): a small dry tick, and air.
         noise(ctx, 0, 0.016, fromBoard ? 0.07 : 0.05, 'bandpass', (fromBoard ? 1500 : 2100) * vary(0.05), fromBoard ? 2400 : 2700, 2.5);
-        thunk(ctx, 0, (fromBoard ? 250 : 320) * vary(0.04), 0.022);
+        strike(ctx, fromBoard ? 'walnut' : 'felt', 0, 1.25 * vary(.04), .093);
         noise(ctx, 0.012, 0.07, 0.012, 'bandpass', 2400, 3800, 1);
       });
     },
     lower() {
       play((ctx) => {
         noise(ctx, 0, 0.012, 0.04, 'bandpass', 1300 * vary(0.05), 1100, 2.5);
-        thunk(ctx, 0, 200 * vary(0.04), 0.024);
+        strike(ctx, 'felt', 0, vary(.04), .085);
       });
     },
     refuse() {
       play((ctx) => {
         // The stone meets the rim of the point, rocks once, and stays in the fingers. Wood only, no bell.
-        thunk(ctx, 0, 150, 0.07);
+        strike(ctx, 'walnut', 0, .82, .135);
         noise(ctx, 0, 0.02, 0.07, 'bandpass', 760, 620, 2);
-        thunk(ctx, 0.075, 118, 0.045);
+        strike(ctx, 'walnut', .075, .67, .088);
         noise(ctx, 0.075, 0.015, 0.04, 'bandpass', 620, 520, 2);
       });
     },
@@ -1704,23 +1670,17 @@ export function createSounds(muted: () => boolean): Sounds {
       });
     },
     win(tier = 0) {
-      play((ctx) => {
-        const tune = [0, 2, 4, 7, 4, 7, 9, 11, 12, 14];
-        tune.forEach((step, i) => tine(ctx, pitch(step), i * 0.1, { gain: 0.06, decay: 1, warble: tier >= 4 ? 20 : 0 }));
-        tine(ctx, pitch(0, -1), 0, { gain: 0.07, decay: 1.8 });
-        tine(ctx, pitch(7, -1), 0.5, { gain: 0.05, decay: 1.6 });
+      play(ctx => {
+        // The counter already announced the crossing. Close the book on two strings.
+        pluckString(ctx, midi(D3 + 7), 0, { gain: .18, bright: .4, t60: 1.2 });
+        pluckString(ctx, midi(D3 + 12), .115, { gain: .24, bright: .45 + tier * .06, t60: 2 });
       });
     },
     lose() {
-      play((ctx) => {
-        // A music box running down: slower, flatter, then nothing.
-        const steps = [7, 5, 4, 2, 1, 0];
-        let t = 0;
-        steps.forEach((step, i) => {
-          tine(ctx, pitch(step) * 2 ** (-i * 12 / 1200), t, { gain: 0.06, decay: 0.9, sag: -30 - i * 10 });
-          t += 0.14 + i * 0.06;
-        });
-        noise(ctx, t, 0.08, 0.06, 'lowpass', 500);
+      play(ctx => {
+        noise(ctx, 0, .24, .047, 'lowpass', 1200, 340);
+        strike(ctx, 'walnut', .18, .62, .19);
+        strike(ctx, 'felt', .25, .78, .11);
       });
     },
     figure(kind) {

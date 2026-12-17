@@ -207,7 +207,7 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('lets the star fall, runs the comb upward and trills a step at the top of a strained mill', async () => {
+  it('keeps the falling star separate from the struck scoring voices', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);
     sound.toy('star');
@@ -217,32 +217,38 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(star[1]).toBeLessThan(star[0]!);
     expect(star[2]).toBeLessThan(star[1]!);
 
-    // Three mills in a row take the phrase's three roots: 0, 2 and 4 steps up.
-    for (let root = 0; root < 3; root++) {
-      ctx.oscillators = [];
-      ctx.finish();
-      sound.mill({ double: false, tier: 4, surge: 2, count: 1 });
-      const struck = tines(ctx);
-      const run = struck.filter((tine) => tine.at < 0.7 && onBeat(tine.at, 0.3, 0.035)).map((tine) => tine.f);
-      const answer = struck.filter((tine) => Math.abs(tine.at - 0.55) < 1e-9 || Math.abs(tine.at - 0.67) < 1e-9).map((tine) => tine.f);
-      const trill = struck.filter((tine) => tine.at > 0.74 && tine.at < 1.12).map((tine) => tine.f);
-      expect(run).toHaveLength(12);
-      for (let i = 1; i < run.length; i++) expect(run[i]).toBeGreaterThan(run[i - 1]!);
-      // The little answer falls.
-      expect(answer).toHaveLength(2);
-      expect(answer[1]).toBeLessThan(answer[0]!);
-      expect(trill).toHaveLength(8);
-      const [low, high] = [Math.min(...trill), Math.max(...trill)];
-      expect(high / low).toBeGreaterThan(1);
-      expect(high / low).toBeLessThan(2 ** (4 / 12));
-    }
-
     ctx.oscillators = [];
+    ctx.sources = [];
     ctx.finish();
+    sound.mill({ double: false, tier: 0, surge: .3, count: 1, color: 'red' });
+    expect(ctx.sources).toHaveLength(1);
+    const red = ctx.sources[0];
+    sound.mill({ double: true, tier: 4, surge: 2, count: 2, color: 'blue', reformed: true });
+    expect(ctx.sources).toHaveLength(5);
+    const [, pickup, first, second] = ctx.sources;
+    expect(pickup.buffer).not.toBe(red.buffer);
+    expect(first.buffer).toBe(red.buffer);
+    expect(first.playbackRate.value).toBeGreaterThan(red.playbackRate.value);
+    expect(second.playbackRate.value).toBeLessThan(first.playbackRate.value);
+    expect(first.started).toBeCloseTo(.055);
+    expect(second.started).toBeCloseTo(.13);
     sound.culminate(6);
-    const climb = tines(ctx).filter((tine) => tine.at >= 0.5).map((tine) => tine.f);
-    expect(climb).toHaveLength(6);
-    for (let i = 1; i < climb.length; i++) expect(climb[i]).toBeGreaterThan(climb[i - 1]!);
+    expect(ctx.oscillators).toHaveLength(0);
+    expect(ctx.sources.at(-1)!.started).toBeCloseTo(.11);
+  });
+
+  it('groups overlapping arrivals and separates a crossing from the ratchet', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.land(2);
+    const ctx = context();
+    sound.land(2);
+    expect(ctx.sources).toHaveLength(1);
+    ctx.currentTime += .06;
+    sound.land(5);
+    expect(ctx.sources).toHaveLength(3);
+    sound.cross('narrow');
+    expect(ctx.sources[3].buffer).not.toBe(ctx.sources[0].buffer);
   });
 });
 
