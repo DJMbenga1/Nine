@@ -1,0 +1,90 @@
+import { roman } from './art/notebook';
+import { bestMark, type DegreeBook } from './degrees';
+import { BOARD_IDS, boardOf } from './game/boards';
+import { DEGREES, sealSize } from './game/degrees';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
+import type { BoardId, InstrumentId } from './game/types';
+
+export interface DegreeDisplay {
+  book: DegreeBook;
+  level: number;
+  lines: number;
+  unlocked?: number;
+  unsaved?: boolean;
+}
+
+export const degreeName = (n: number) => n ? `Degree ${roman(n)}` : 'Ordinary';
+const mark = (n: number) => n < 0 ? '—' : n === 0 ? '✦' : roman(n);
+
+// Nine cut rays, each with a ruled edge and an inked lozenge.
+function sun(level: number) {
+  const rays = Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${40*i})">
+    <path d="M-4 -19L0 -36L4 -19L0 -22Z" fill="${i < level ? 'currentColor' : 'none'}"/>
+    <path d="M0 -22V-34 M-6 -19L-10 -29 M6 -19L10 -29"/>
+    <path d="M0 -37l-1.5 -2 1.5 -2 1.5 2Z" fill="currentColor"/></g>`).join('');
+  return `<svg data-engraved class="degree-sun" aria-hidden="true" viewBox="-42 -42 84 84" stroke="currentColor" fill="none">
+    ${rays}<circle r="19"/><circle r="16.7" stroke-width=".55"/>
+    <text y="5" text-anchor="middle" fill="currentColor" stroke="none" font-size="15">${mark(level)}</text></svg>`;
+}
+
+export function badge(value: number) {
+  return value < 0 ? '' : `<span class="degree-mark" aria-label="Best: ${degreeName(value)}">${mark(value)}</span>`;
+}
+
+export function degreeKey({ level, book }: DegreeDisplay, board: BoardId, device: InstrumentId) {
+  const best = bestMark(book, board, device);
+  const note = best >= 0 ? 'Pair best · ' + degreeName(best) : book.unlocked ? 'Choose Degree' : 'First victory opens I';
+  return `${sun(level)}<span>${level ? degreeName(level) : 'Ordinary'}<small>${note}</small></span><i aria-hidden="true">›</i>`;
+}
+
+export function sealLabel(round: number, level: number, lines: number) {
+  const size = sealSize(round, level);
+  const read = Math.min(lines, size);
+  const progress = read === size ? 'Broken' : '◆'.repeat(read) + '◇'.repeat(size - read);
+  return `${sun(level)}<span>${size ? `Seal ${roman(round / 3)} <small>${progress}</small>` : degreeName(level)}</span>`;
+}
+
+function table(book: DegreeBook) {
+  const headers = INSTRUMENT_IDS.map(i => `<th scope="col"><span>${INSTRUMENT_DEFS[i].name.replace(/^The /, '')}</span></th>`).join('');
+  return `<table class="degree-table"><caption>Highest Degree kept</caption>
+    <thead><tr><th scope="col">Board</th>${headers}<th scope="col">Best</th></tr></thead>
+    <tbody>${BOARD_IDS.map(b => `<tr><th scope="row">${boardOf(b).name.replace(/^The /, '')}</th>
+    ${INSTRUMENT_IDS.map(i => `<td>${mark(bestMark(book, b, i))}</td>`).join('')}
+    <td>${mark(bestMark(book, b))}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th scope="row">Best</th>${INSTRUMENT_IDS.map(i => `<td>${mark(bestMark(book, undefined, i))}</td>`).join('')}<td>${mark(bestMark(book))}</td></tr></tfoot>
+    </table><p>✦ Ordinary victory &nbsp; · &nbsp; — No victory yet</p>`;
+}
+
+export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void, records = false) {
+  const { level, book } = display;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'degree-book';
+  dialog.setAttribute('aria-label', 'The nine Degrees');
+  const rows = DEGREES.map(([name, rule], i) => {
+    const locked = i > book.unlocked;
+    const state = locked ? 'Locked' : i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
+    return `<button type="button" data-degree="${i}" ${locked || !choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
+      <b>${mark(i)}</b><span><strong>${name}</strong> ${rule}</span><small>${state}</small></button>`;
+  }).join('');
+  dialog.innerHTML = `<header>${sun(level)}<h2>The nine Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
+    <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
+    <section data-rules><p>Keep the Ninth at your highest Degree to open the next for every board and device. Each Degree includes all earlier rules.</p>
+    <p>Each new line you score removes an equal share of a Seal’s extra points. A Double can count twice. Repeating a line never counts twice.</p>
+    <div class="degree-rows">${rows}</div></section><section data-marks>${table(book)}</section>`;
+  function page(marks: boolean) {
+    dialog.querySelector<HTMLElement>('[data-rules]')!.hidden = marks;
+    dialog.querySelector<HTMLElement>('[data-marks]')!.hidden = !marks;
+    for (const el of dialog.querySelectorAll<HTMLElement>('[data-page]')) el.setAttribute('aria-pressed', String((el.dataset.page === 'marks') === marks));
+  }
+  page(records);
+  dialog.addEventListener('click', event => {
+    const button = (event.target as Element).closest('button');
+    if (!button) return;
+    if (button.dataset.page) return page(button.dataset.page === 'marks');
+    dialog.close();
+    if (button.dataset.degree) choose?.(Number(button.dataset.degree));
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+}

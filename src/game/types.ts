@@ -966,6 +966,7 @@ export interface MasteryGrant {
 }
 
 export interface GameState {
+  degree?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
   tithes?: Record<string, number>;
   /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */

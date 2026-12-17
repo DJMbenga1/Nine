@@ -120,6 +120,28 @@ The first free restock can also favor a formation that came close during the las
 
 Complete all nine Measures to win. You can then conclude the Attempt or continue Beyond the Ninth. Each subsequent target increases by 50%, rounded to the nearest point. If you miss the target, the Attempt Over screen shows your score, the shortfall and whether you ran out of actions or had no legal moves.
 
+## The nine Degrees
+
+Win an Ordinary Attempt to unlock Degree I. Each victory at your highest unlocked Degree opens the next for every board and device. You can change pairs between wins or revisit any unlocked Degree during preparation. Keeping the Ninth is enough, even if you continue Beyond.
+
+Open the Degrees panel to see the rules and the Mastery ledger. This browser remembers your best win for each board, device and pairing. An existing save with proof of a Ninth victory opens I without assigning that win to a pair.
+
+Each Degree keeps the rules above it.
+
+| Degree | Added challenge |
+| --- | --- |
+| I | Start with $1 less. |
+| II | The chance of three kinds of Affliction rises to 35% in Measure IV and 50% in V. |
+| III | The First Seal doubles the opening target of Measure III. Break it with three distinct lines. |
+| IV | Paid restocks cost $1 more. |
+| V | Choose from two Auspices in Measures V and VII. |
+| VI | The Second Seal doubles the opening target of Measure VI. Break it with four distinct lines. |
+| VII | Spare actions earn at most $2 per Measure. |
+| VIII | Begin Measure VII with one fewer action. |
+| IX | The Third Seal doubles the opening target of Measure IX. Break it with five distinct lines. |
+
+Each distinct line scored in a sealed Measure removes an equal share of the extra target. A Double can remove two shares. Repeating a line removes none. You win as soon as your score meets the current target, even with the Seal intact. The Hollow follows the same rule.
+
 ## Scoring, as it is shown
 
 Every scoring action is played out from the scoring result itself (`src/reckoning.ts`): each mill and the stones in it, formations, resonance hop by hop, aftershocks, the Ninth Bell, the instrument, permanent growth of a stone or a relic (drawn as a pinned tag by the stone or the relic's medallion, never as points), studies, money (as coins), and what happened to the stones (spent, spared, returned). The beats always add up to the exact score, so the counter never jumps; a test checks this over thousands of seeded actions. Points travel from the board to the counter as small gilt beads, and the counter takes them in as they land, a nudge for a little and a knock for a lot, without holding the table: control returns once the beats are done, and the counter finishes its roll on the exact score. A multiplied line in a notable action is worked out where it stands (its subtotal, each factor stamped beside it, the new value), in the scorer's own order, exact. How much each action is celebrated (its pace, sound, notes, jolt and whether the whole apparatus answers) follows one six-step reading of the action itself in `src/intensity.ts`, never the build's strain, so an ordinary mill stays brisk and an extraordinary one is given room. A great action (an impressive combination or more) is staged rather than piled up: each line is worked out on a clear board, its sums and factors stand beside its total while it is read, and only then does the next line begin; a run of resonance follows hop by hop. When an action keeps or loses the Measure, the table holds on it before the record is laid over the board: the figures clear, every line the action scored on stays lit, and the banner says what that action alone brought, for a little over a second at Brisk and longer for a greater action. The slip under the score opens the reckoning sheet, a line-by-line account of the last scoring action.

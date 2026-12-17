@@ -64,6 +64,9 @@ import { dealPrint, dealWares } from './art/engraved/deal';
 import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plates/workshop';
+import { badge, degreeKey, degreeName, sealLabel, showDegrees, type DegreeDisplay } from './degreeView';
+import { bestMark } from './degrees';
+import { openingTarget, sealSize } from './game/degrees';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -91,7 +94,7 @@ import { gather, pointsOf, practiceToward, type Beat, type Reckoned } from './re
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, targetExactForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
@@ -150,6 +153,7 @@ export interface RunStats {
 }
 
 export interface Model {
+  degrees?: DegreeDisplay;
   canContinue: boolean;
   screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
@@ -373,6 +377,7 @@ export interface Hooks {
   newRun(seed?: number): void;
   continueAttempt(): void;
   saveAndQuit(): void;
+  chooseDegree(level: number): void;
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
@@ -793,6 +798,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const act = actEl.dataset.act;
     lastAct = act ?? '';
     if (act === 'sheet') return;
+    if ((act === 'degrees' || act === 'mastery') && model.degrees) {
+      showDegrees(model.degrees, model.screen === 'select' ? hooks.chooseDegree : undefined, act === 'mastery');
+      return;
+    }
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
     else if (act === 'begin-chosen') hooks.beginRun();
@@ -1528,7 +1537,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         panSerial++;
         requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
       } else screen.innerHTML = endMarkup(next);
-      cabinetKey = next.screen === 'select' ? `${next.choice.board}:${next.choice.instrument}` : '';
+      cabinetKey = '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
         screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
@@ -1574,9 +1583,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The cabinet marks a new choice where it stands: its slots and card change, and the page stays where it was scrolled. */
   function updateCabinet(next: Model) {
-    const key = `${next.choice.board}:${next.choice.instrument}`;
+    const key = `${next.choice.board}:${next.choice.instrument}:${next.degrees?.level}`;
     if (key === cabinetKey) return;
     cabinetKey = key;
+    const keyEl = screen.querySelector('.degree-key');
+    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees, next.choice.board, next.choice.instrument);
     geometry = boardOf(next.choice.board);
     screen.querySelectorAll<HTMLElement>('.cabinet .slot').forEach((slot) => {
       const chosen = slot.dataset.board ? slot.dataset.board === next.choice.board : slot.dataset.instrument === next.choice.instrument;
@@ -1664,6 +1675,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const target = root.querySelector('#target') as HTMLElement;
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
+    const degree = root.querySelector<HTMLButtonElement>('.degree-live');
+    if (degree && next.degrees) {
+      const { level, lines } = next.degrees;
+      const size = sealSize(next.round, level);
+      degree.hidden = !level;
+      const stamp = `${level}-${size}-${Math.min(size, lines)}`;
+      if (degree.dataset.stamp !== stamp) {
+        degree.dataset.stamp = stamp;
+        degree.innerHTML = level ? sealLabel(next.round, level, lines) : '';
+      }
+      degree.title = size ? `${degreeName(level)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(openingTarget(next.round, level, lines + 1))}` : degreeName(level) + ' · Review rules';
+      degree.setAttribute('aria-label', degree.title);
+    }
     // The table is still visible as the Workshop fades in. Leave its lighting
     // alone until we have a new Measure or return to the record.
     const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
@@ -1841,6 +1865,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * while a tray, a sheet or the menu is over the stand.
    */
   window.addEventListener('keydown', (event) => {
+    if (document.querySelector('.degree-book[open]')) return;
     if (!atDen || !model?.shop || model.screen !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
     if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     if (model.bagOpen || model.caseOpen || model.ledgerOpen || model.sheetOpen || model.picking || model.curating || model.challenge.inspect || model.menu || model.leaving || model.restocking) return;
@@ -3784,7 +3809,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         introStamp = key;
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
-        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules) : '';
+        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, sealSize(live.round, next.degrees?.level)) : '';
         if (show && ENGRAVED) fitOmenPage(intro);
         if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
       }
@@ -4960,6 +4985,9 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
+      <h4 class="codex-sub">The nine Degrees</h4>
+      <p>Keep the Ninth to open Degree I. A victory on your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
+      <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
       <h4 class="codex-sub">Devices</h4>
       ${noted('devices', `
       <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
@@ -5115,6 +5143,7 @@ function playMarkup(model: Model): string {
           <span class="gauge-label" title="Music and animation intensity. This does not affect scoring.">Intensity</span>
           <b id="composure" class="composure-word">Minimal</b>
         </div>
+        <button type="button" class="degree-live" data-act="degrees" aria-haspopup="dialog" hidden></button>
       </header>
       <div class="works">
         <aside class="flank left">
@@ -5211,14 +5240,14 @@ function cabinetMarkup(model: Model): string {
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
-      <b>${boardOf(id).name}</b>
+      <b>${boardOf(id).name}</b>${model.degrees ? badge(bestMark(model.degrees.book, id)) : ''}
     </button>`;
   }).join('');
   const tools = INSTRUMENT_IDS.map((id, i) => {
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
-      <b>${INSTRUMENT_DEFS[id].name}</b>
+      <b>${INSTRUMENT_DEFS[id].name}</b>${model.degrees ? badge(bestMark(model.degrees.book, undefined, id)) : ''}
     </button>`;
   }).join('');
   // The engraved edition lays the preparation on its plate V, the running head and the title set apart.
@@ -5228,6 +5257,7 @@ function cabinetMarkup(model: Model): string {
   return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
     ${ENGRAVED ? `<div class="prep-leaf" aria-hidden="true">${egPreparationPlate()}</div>` : ''}
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
+    <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates">${plates}</div>
@@ -5459,7 +5489,7 @@ function endMarkup(model: Model): string {
     <div class="cert-border">
       <header class="cert-head">
         ${corners}
-        <p class="cert-eyebrow">A record of the Attempt</p>
+        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === 9 ? ' · All nine kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
         <p class="cert-line">${lines.join(' ')}</p>
@@ -6433,7 +6463,7 @@ function cullOffer(model: Model): { offer: number; price: number; sold: boolean;
 
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 export function restockMarkup(model: Model): string {
-  const cost = restockCost(model.shop, model.relics, model.boardId);
+  const cost = restockCost(model.shop, model.relics, model.boardId, model.degrees?.level);
   const figure = priceWords(cost);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
@@ -6470,7 +6500,7 @@ function tillMarkup(model: Model): string {
 function nextMeasureMarkup(model: Model, open: boolean): string {
   const upcoming = model.challenge.upcoming;
   if (!upcoming) return '';
-  const exact = targetExactForRound(upcoming.round);
+  const exact = openingTarget(upcoming.round, model.degrees?.level);
   return noticeMarkup(upcoming, model.challenge.later, model.challenge.rules, {
     target: formatPoints(exact),
     targetFull: fullPoints(exact),

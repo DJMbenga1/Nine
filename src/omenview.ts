@@ -319,8 +319,8 @@ export function inspectMarkup(measure: MeasureChallenge, geometry: BoardGeometry
 
 /* ───────────── the Omen's page ───────────── */
 
-export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null = null): string {
-  if (ENGRAVED) return engravedOmenPage(measure, target, familiar, ctx);
+export function omenIntroMarkup(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null = null, size = 0): string {
+  if (ENGRAVED) return engravedOmenPage(measure, target, familiar, ctx, size);
   const together = measure.omens.length > 1;
   const tier = tierLabel(measure, together);
   // The Omen's plate faces its page, like a plate tipped into a book; an Omen not yet engraved shows its sign.
@@ -333,7 +333,7 @@ export function omenIntroMarkup(measure: MeasureChallenge, target: string, famil
       ${engraved ? '' : `<div class="omen-figure">${signs(measure.omens)}</div>`}
       ${omenBlocks(measure, ctx)}
       ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
-      <p class="omen-target">Target <b>${target}</b></p>
+      <p class="omen-target">${size ? `Seal · ${size} distinct lines · ` : ''}Target <b>${target}</b></p>
       <button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button>
       ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
     </div>
@@ -364,7 +364,7 @@ function withArticle(label: string): string {
  * Omen set in type on the left page, its plate tipped in on the right. On a window
  * the leaf cannot fill, the plate and the type stand side by side as the painted page sets them.
  */
-function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null): string {
+function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null, size: number): string {
   const together = measure.omens.length > 1;
   const tier = tierLabel(measure, together);
   const engraved = plates(measure.omens);
@@ -384,7 +384,7 @@ function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: b
         <p class="omen-does-head">What it does</p>
         ${rules}
         ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
-        <p class="omen-does-foot"><i class="omen-affects">Affects: ${affects.join(', ')}</i><span class="omen-target">Target <b>${target}</b></span></p>
+        <p class="omen-does-foot"><i class="omen-affects">${size ? `Seal · Each new line lowers the target (up to ${size})` : `Affects: ${affects.join(', ')}`}</i><span class="omen-target">Target <b>${target}</b></span></p>
       </div>
       <p class="omen-go">${spread ? spread.fist : ''}<button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button></p>
       ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}

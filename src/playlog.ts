@@ -28,6 +28,7 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  degree?: number;
   seed: number | null;
   board: BoardId | null;
   instrument: InstrumentId | null;
@@ -57,7 +58,7 @@ function challengeOf(state: GameState): string {
 export function observe(log: Playlog, state: GameState | null): void {
   if (!state) return;
   if (log.seed !== state.seed || state.round < log.round || (state.round === 1 && log.round > 1)) {
-    Object.assign(log, createPlaylog(), { seed: state.seed, board: state.boardId, instrument: state.instrumentId });
+    Object.assign(log, createPlaylog(), { seed: state.seed, degree: state.degree, board: state.boardId, instrument: state.instrumentId });
   }
   if (state.phase === 'playing' && (state.round !== log.round || log.phase !== 'playing')) {
     // A Measure begins (or is begun again from the debug panel).
@@ -138,7 +139,7 @@ export function playlogText(log: Playlog, names: { board: string; instrument: st
   const won = !!last && last.kept && last.round >= 9;
   const result = won ? 'completed the Ninth' : last ? `ended in Measure ${roman(last.round)}` : 'no Measure finished';
   const lines = [
-    `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument} · ${result}`,
+    `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument}${log.degree ? ' · Degree ' + roman(log.degree) : ''} · ${result}`,
     '',
     '| Measure | Challenge | Target | Score | Actions used | Discards | Spent after | Bought |',
     '| --- | --- | ---: | ---: | --- | --- | ---: | --- |',

@@ -783,6 +783,7 @@ function countIn(rng: Rng, [lo, hi]: [number, number]): { rng: Rng; count: numbe
 }
 
 export interface MeasureSource extends ScheduleSource {
+  degree?: number;
   seed: number;
   boardId: BoardId;
 }
@@ -807,7 +808,9 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   let rng = streamOf(source.seed, STREAM.placement, round);
   const tier = omens.length ? tierAt(round) ?? OMEN_DEFS[omens[0]].tier : null;
   const scheduled = force.omens === undefined && force.severity === undefined && !force.kinds;
-  const step = scheduled ? CHALLENGE_CONFIG.afflictions[round] : undefined;
+  const ordinary = scheduled ? CHALLENGE_CONFIG.afflictions[round] : undefined;
+  const step = ordinary && (source.degree ?? 0) >= 2 && (round === 4 || round === 5)
+    ? { ...ordinary, tripleChance: round === 4 ? 0.35 : 0.5 } : ordinary;
   let severity: Severity | null = force.omens !== undefined
     ? null
     : force.severity !== undefined

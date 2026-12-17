@@ -819,9 +819,9 @@ export function actionsForRound(round: number): number {
 }
 
 /** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions (two when unset), that extra at most `cap` ($6, plus $1 for each action left up to $3, in the default balance). */
-export function clearReward(actionsLeft: number): number {
+export function clearReward(actionsLeft: number, degree = 0): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
-  return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
+  return base + Math.min(degree >= 7 ? Math.min(cap, 2) : cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
 }
 
 /** The Inheritance's gift to a stone bought or carved: half the highest base value held, rounded down. */

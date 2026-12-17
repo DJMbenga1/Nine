@@ -1,3 +1,4 @@
+import { validDegree } from './game/degrees';
 import { BOARD_IDS, boardOf } from './game/board';
 import { balanceId, targetExactForRound, targetForRound } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
@@ -62,6 +63,7 @@ export function loadAttempt(): Attempt | null {
     else if (data?.version !== 2) return null;
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
+    if (game.degree !== undefined && !validDegree(game.degree)) return null;
     if (!resumable(game) || !BOARD_IDS.includes(game.boardId) || !INSTRUMENT_IDS.includes(game.instrumentId)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)

@@ -25,6 +25,7 @@ export const AUSPICE_CONFIG = {
 } as const;
 
 export interface AuspiceInput {
+  degree?: number;
   seed: number;
   round: number;
   geometry: BoardGeometry;
@@ -75,7 +76,8 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   const quiet = (pos: number) => !affected.has(pos) && !closed.has(pos) && !occupied.has(pos);
   const plain = (pos: number) => (input.engravings[pos]?.length ?? 0) === 0;
 
-  const count = round > 9 ? AUSPICE_CONFIG.endless : AUSPICE_CONFIG.counts[Math.max(0, round - 1)] ?? 2;
+  const count = (input.degree ?? 0) >= 5 && (round === 5 || round === 7) ? 2
+    : round > 9 ? AUSPICE_CONFIG.endless : AUSPICE_CONFIG.counts[Math.max(0, round - 1)] ?? 2;
   // The kinds: two at most in a Measure. The first Measure always shows a Lamp, to teach the idea.
   const kinds: AuspiceKind[] = [];
   if (round === 1) kinds.push('lamp');

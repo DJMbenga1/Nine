@@ -126,6 +126,9 @@ import { cascadeOf, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
+import './degree.css';
+import { loadDegrees, keepNinth, saveDegrees } from './degrees';
+import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
@@ -345,6 +348,11 @@ const session: Session = {
 
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
+const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
+let selectedDegree = degreeBook.unlocked;
+let recordedNinth = false;
+let newDegree: number | undefined;
+let unsavedDegree = false;
 const askedRoom = askedTheme(location.search);
 /** A room earned since he last greeted the practitioner: he says so at the next visit. */
 let freshRoom: WorkshopTheme | null = null;
@@ -408,6 +416,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     if (!session.game || session.animating || !resumable(session.game)) return;
     if (storeRun(session.game)) toStudy();
     else window.alert('Could not save this Attempt. Check your browser storage and try again.');
+  },
+  chooseDegree(n) {
+    if (session.screen !== 'select' || !validDegree(n) || n > degreeBook.unlocked) return;
+    selectedDegree = n;
+    sound.page();
+    paint();
   },
   chooseBoard(id) {
     if (session.choice.board !== id) sound.board(BOARD_IDS.indexOf(id));
@@ -1162,6 +1176,7 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
+  if (document.querySelector('.degree-book[open]')) return;
   // A key is a touch as well: the sounds may begin.
   if (!session.muted && !event.repeat) rouse();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
@@ -1250,7 +1265,9 @@ window.addEventListener('keydown', (event) => {
 
 // In the engraved edition the keys that read a page down, where the game had no use for them, read down the
 // frame a long text is set in on the sheet (src/view.ts, readOn).
-if (ENGRAVED) window.addEventListener('keydown', (event) => view.readOn(event));
+if (ENGRAVED) window.addEventListener('keydown', (event) => {
+  if (!document.querySelector('.degree-book[open]')) view.readOn(event);
+});
 
 /** Escape with nothing open over the table: an action playing out resolves at once, and the menu comes up. */
 function openMenu(): void {
@@ -1281,6 +1298,9 @@ function later(task: () => void, ms: number) {
 }
 
 function endAttempt() {
+  recordedNinth = false;
+  newDegree = undefined;
+  unsavedDegree = false;
   attempt++;
   for (const wake of [...sleepers]) wake();
   clearRevealTimers();
@@ -1443,7 +1463,7 @@ function startRun() {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  session.game = createRun(seed, session.choice);
+  session.game = createRun(seed, { ...session.choice, degree: selectedDegree });
   playlog = createPlaylog();
   playlogCopied = 'ready';
   session.remarked = new Set();
@@ -1494,6 +1514,13 @@ function geometry(): BoardGeometry {
 
 /** Keep any room the Attempt has just earned. */
 function noteEarned(game: GameState) {
+  if (game.phase === 'victory' && !recordedNinth) {
+    recordedNinth = true;
+    if (keepNinth(degreeBook, game.boardId, game.instrumentId, game.degree ?? 0)) {
+      newDegree = selectedDegree = degreeBook.unlocked;
+    }
+    unsavedDegree = !saveDegrees(degreeBook);
+  }
   const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
   if (!fresh.length) return;
   for (const id of fresh) earnedRooms.add(id);
@@ -3125,6 +3152,10 @@ function present(): Model {
   const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
+    degrees: {
+      book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
+      lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree,
+    },
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,
@@ -3718,7 +3749,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   }
   return {
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep) : null,
+    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep, played?.state.targetExact) : null,
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
     echo,
@@ -3736,10 +3767,11 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
  * (tests/audit-beats.test.ts). It describes this one action: it never ranks it against the other moves
  * on the board.
  */
-function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep): NonNullable<Model['forecast']> {
-  const target = toBig(game.targetExact || game.target);
+function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep, projected?: string): NonNullable<Model['forecast']> {
+  const target = toBig(projected || game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
   const names = forecastLabel(score, game, step).split('\n').filter(Boolean);
+  if (projected && target < toBig(game.targetExact)) names.push(`Seal · Target falls to ${formatPoints(projected)}`);
   // A notable action names itself first, drawn as a heading, instead of in the list below it; the
   // mastery, bonus and breakthrough it is played at stay in the list.
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
@@ -3747,7 +3779,7 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
   const mults = level >= 4 ? forecastMultipliers(score.mills) : [];
   const now = toBig(game.scoreExact || game.score);
-  const completes = target > 0n && now < target && now + toBig(score.exact || score.points) >= target;
+  const completes = target > 0n && now < toBig(game.targetExact || game.target) && now + toBig(score.exact || score.points) >= target;
   if (level >= 5 && performance.now() - session.sparkledAt > 1200) {
     session.sparkledAt = performance.now();
     sound.sparkle();

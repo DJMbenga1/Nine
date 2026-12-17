@@ -90,9 +90,12 @@ import type {
   TransmuteOffer,
 } from './types';
 
+import { openingTarget, sealSize, validDegree } from './degrees';
+
 const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 export interface RunOptions {
+  degree?: number;
   board?: BoardId;
   instrument?: InstrumentId;
   /** Grant a keepsake when the bag is opened. On unless a fixture turns it off. */
@@ -102,6 +105,7 @@ export interface RunOptions {
 }
 
 export function createRun(seed: number, options: RunOptions = {}): GameState {
+  const degree = validDegree(options.degree) ? options.degree : 0;
   const normalized = seed >>> 0;
   const boardId = options.board ?? 'classic';
   const instrumentId = options.instrument ?? 'astrolabe';
@@ -120,6 +124,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     extraRelics: 0,
   };
   const state: GameState = {
+    degree,
     seed: normalized,
     rng: opened.rng,
     round: 1,
@@ -132,7 +137,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     targetExact: targetExactForRound(1),
     openingActions: 0,
     actions: allowance(instrumentId, [], 1),
-    money: BALANCE.startingMoney + (boardId === 'ascetic' ? 2 : 0),
+    money: Math.max(0, BALANCE.startingMoney - Number(degree >= 1)) + (boardId === 'ascetic' ? 2 : 0),
     millUpgrade: 0,
     boardId,
     instrumentId,
@@ -292,6 +297,7 @@ export function closedNow(state: GameState): Set<number> {
 
 function challengeSource(state: GameState) {
   return {
+    degree: state.degree,
     seed: state.seed,
     boardId: state.boardId,
     enabled: state.challenge.enabled,
@@ -1442,7 +1448,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
  */
 export function restockShop(state: GameState): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
-  const cost = restockCost(state.shop, state.relics, state.boardId);
+  const cost = restockCost(state.shop, state.relics, state.boardId, state.degree);
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
   const rolled = rollBays(paid, paid.rng, state.shop);
@@ -1888,9 +1894,10 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     + (relics.includes('borrowed-time') ? (state.round % 2 ? 4 : -2) : 0);
   const counts = COLORS.map(color => ({ color, n: everything.filter(stone => stone.color === color).length }));
   const wildColor = relics.includes('colorblind') ? counts.filter(row => row.n).sort((a,b) => a.n - b.n)[0]?.color : undefined;
-  const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) + (rules.relics ? 0 : dividend) + rules.actions);
-  const targetExact = targetExactForRound(state.round);
+  const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) + (rules.relics ? 0 : dividend) + rules.actions);
+  const targetExact = openingTarget(state.round, state.degree);
   const auspices = drawAuspices({
+    degree: state.degree,
     seed: state.seed,
     round: state.round,
     geometry,
@@ -3498,6 +3505,8 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   }
   const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
   const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
+  const lowered = lines.size > state.scoredLines.length && sealSize(state.round, state.degree)
+    ? openingTarget(state.round, state.degree, lines.size) : null;
   return {
     ...next,
     memory: remembered,
@@ -3507,6 +3516,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     runExact: run.exact,
     money: state.money + gained,
     scoredLines: [...lines].sort((a, b) => a - b),
+    ...(lowered && { targetExact: lowered, target: Number(lowered) }),
     firstMillScored: true,
     spectrumAwarded,
     reflectionAwarded,
@@ -3547,7 +3557,7 @@ function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose
 }
 
 function payRound(state: GameState): { state: GameState; outcome: 'win' } {
-  const reward = clearReward(state.actions);
+  const reward = clearReward(state.actions, state.degree);
   const interest = hasRelic(activeRelics(state), 'merchants-coin') ? Math.min(INTEREST.cap, Math.floor(Math.max(0, state.money) / INTEREST.per)) : 0;
   const chalice = hasRelic(activeRelics(state), 'the-overflowing-chalice') ? overflow(state) : 0;
   const living = activeRelics(state).includes('the-living-board') ? livingOptions(state) : null;

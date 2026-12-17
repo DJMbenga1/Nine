@@ -99,12 +99,12 @@ export const WORKSHOP_CONFIG = {
   repeat: 0.25,
 };
 
-export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId']): number {
+export function restockCost(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0): number {
   const visit = visitOf(shop);
   if (!visit.restocks || (relics.includes('shopkeepers-favor') && !visit.favorUsed)) return 0;
   const paid = visit.restocks - 1 - Number(!!visit.favorUsed);
   const discount = board === 'fractured' && paid === 0 ? 1 : 0;
-  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * paid - discount);
+  return Math.max(0, WORKSHOP_CONFIG.restock.base + WORKSHOP_CONFIG.restock.step * paid - discount + Number(degree >= 4));
 }
 
 export function freshVisit(): ShopVisit {
@@ -690,7 +690,7 @@ export function inventoryReport(state: GameState): InventoryReport {
     })),
     bonus: (shop?.bonus ?? []).map((offer) => ({ ...offer })),
     visit,
-    nextRestock: restockCost(shop, state.relics, state.boardId),
+    nextRestock: restockCost(shop, state.relics, state.boardId, state.degree),
     pools,
     rejected,
   };
