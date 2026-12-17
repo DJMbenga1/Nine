@@ -12,6 +12,7 @@ import {
   settleMeasure,
   streamOf,
   suppressionFor,
+  tierAt,
   vanishingSeals,
   type MeasureForce,
 } from './challenge';
@@ -1789,7 +1790,18 @@ function layoutFor(id: FormationId, geometry: BoardGeometry): Layout | null {
  */
 export function forceChallenge(state: GameState, force: MeasureForce): GameState {
   const forced = prepareMeasure({ ...challengeSource(state), enabled: true }, state.round, force);
-  return restartRound({ ...state, challenge: { ...state.challenge, upcoming: forced } });
+  const challenge = { ...state.challenge, upcoming: forced };
+  // A prepared Measure skips the usual draw. Record its sign before the
+  // restart reveals it, even when a debug scene skipped the Workshop.
+  if (force.omens?.length && tierAt(state.round)) {
+    if (state.round <= 9) {
+      challenge.schedule = [...challenge.schedule];
+      challenge.schedule[state.round / 3 - 1] = force.omens[0];
+    } else {
+      challenge.endlessSchedule = { ...challenge.endlessSchedule, [state.round]: [...force.omens] };
+    }
+  }
+  return restartRound({ ...state, challenge });
 }
 
 /** Debug: change the current Measure's overlay directly, for testing one point or one connection. */

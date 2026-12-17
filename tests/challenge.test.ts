@@ -1026,6 +1026,29 @@ describe('rewards, reveals and the Attempt', () => {
     expect(reach(enabled, 9).challenge.measure).toEqual(final);
   });
 
+  it('records the forced Omen on the disc when the press scene skips straight to IX', () => {
+    const run = createRun(57, { board: 'labyrinth', instrument: 'reckoner' });
+    const forced = forceChallenge({ ...run, round: 9 }, { omens: ['black-sun'] });
+    expect(forced.challenge.revealed).toEqual([9]);
+    expect(omensAt(forced.challenge, run.seed, 9)).toEqual(['black-sun']);
+    expect(forced.challenge.schedule).toEqual([null, null, 'black-sun']);
+    expect(run.challenge.schedule).toEqual([null, null, null]);
+
+    const changed = forceChallenge(forced, { omens: ['hollow'] });
+    expect(omensAt(changed.challenge, run.seed, 9)).toEqual(['hollow']);
+    expect(omensAt(forced.challenge, run.seed, 9)).toEqual(['black-sun']);
+  });
+
+  it('records both forced Omens Beyond the Ninth without creating a slot on ordinary Measures', () => {
+    const run = plainRun(11);
+    const first = forceChallenge(run, { omens: ['fading'] });
+    expect(first.challenge.schedule).toEqual(run.challenge.schedule);
+    const pair = [...COMBINED_OMENS[0]];
+    const forced = forceChallenge({ ...run, endless: true, round: 12 }, { omens: pair });
+    expect(omensAt(forced.challenge, run.seed, 12)).toEqual(pair);
+    expect(forced.challenge.schedule).toEqual(run.challenge.schedule);
+  });
+
   it('keeps the started Omen on restart when the debug schedule changes', () => {
     const state = reach(setSchedule(plainRun(11), ['stillness', 'division', 'hollow']), 3);
     const updated = setSchedule(state, ['fading', 'fixed-form', 'unchanging']);

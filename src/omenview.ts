@@ -418,8 +418,9 @@ export function socketAt(round: number): { x: number; y: number } {
 export function discSigns(sockets: readonly OmenSocket[], beyond: boolean): string {
   return sockets.map((socket) => {
     const at = beyond ? { x: 50, y: 13 } : socketAt(socket.round);
-    const art = socket.omens ? omenSign(socket.omens[0], 'omen-sign') : unknownSign('omen-sign unknown');
-    const cls = `disc-sign tier-${socket.tier}${socket.omens ? ' revealed' : ''}${socket.kept ? ' kept' : ''}${socket.now ? ' now' : ''}`;
+    const omen = socket.omens?.[0];
+    const art = omen ? omenSign(omen, 'omen-sign') : unknownSign('omen-sign unknown');
+    const cls = `disc-sign tier-${socket.tier}${omen ? ' revealed' : ''}${socket.kept ? ' kept' : ''}${socket.now ? ' now' : ''}`;
     return `<button type="button" class="${cls}" data-act="inspect" data-round="${socket.round}" data-tip="omen" style="left:${at.x.toFixed(1)}%;top:${at.y.toFixed(1)}%" aria-label="Omen of Measure ${socket.round}">${art}</button>`;
   }).join('');
 }
@@ -454,7 +455,7 @@ export function plateKey(measure: MeasureChallenge | null): string {
 /** A socket's tip. The Pale Stone's nature is the Attempt's own, so its socket names it in every Measure once revealed. */
 export function socketTip(socket: OmenSocket, pale: IntrinsicId | null, ctx: RuleContext | null = null): string {
   const tier = TIER_NAMES[socket.tier];
-  if (!socket.omens) {
+  if (!socket.omens?.length) {
     const after = socket.round > 9 ? `after Measure ${roman(socket.round - 3)}` : socket.round === 3 ? 'after Measure II' : socket.round === 6 ? 'after Measure IV' : 'after Measure VI';
     return `<b>${socket.round === 9 ? 'The Final Omen' : tier}</b><div class="meta">Measure ${roman(socket.round)} · not yet revealed</div><p>Its sign will be revealed ${after}.</p>`;
   }

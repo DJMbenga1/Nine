@@ -268,6 +268,13 @@ describe('the Measure\'s marks on the table', () => {
     expect(disc).toMatch(/disc-sign tier-lesser revealed kept/);
   });
 
+  it('shows the unknown sign and tip if a revealed slot has no scheduled Omen', () => {
+    const empty = { round: 9, tier: 'final' as const, omens: [], kept: false, now: true };
+    const hidden = { ...empty, omens: null };
+    expect(discSigns([empty], false)).toBe(discSigns([hidden], false));
+    expect(socketTip(empty, null)).toBe(socketTip(hidden, null));
+  });
+
   it('announces the Greater Omen after IV and shows it beside Measure V', () => {
     const tip = socketTip({ round: 6, tier: 'greater', omens: null, kept: false, now: false }, null);
     expect(tip).toContain('after Measure IV.');
