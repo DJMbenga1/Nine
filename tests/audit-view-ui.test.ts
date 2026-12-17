@@ -237,6 +237,10 @@ describe('K125: tips for the keys', () => {
     const record = recordMarkup(model, stats);
     expect(record).toContain('data-act="reckoning"');
     expect(record).toContain('Inspect best action, 300 points');
+    const stack = { ...best, type: 'onyx' as const, enhancements: Array(12).fill('unstable') };
+    const stacked = recordMarkup(model, { ...stats, bestStone: stack });
+    expect(stacked).toContain('Stone · 13 inscriptions');
+    expect(stacked).toContain('aria-label="Most valuable stone, Stone · Onyx · Unstable ×12, blue, base 40"');
     const hosts = [...elements(parse(record))].filter((el) => el.attrs['data-tip'] != null);
     expect(hosts.map((el) => el.attrs['data-tip']).sort()).toEqual(['relic', 'relic', 'stone']);
     for (const host of hosts) expect(reachable(host), host.classes.join('.')).toBe(true);

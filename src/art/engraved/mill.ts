@@ -66,7 +66,8 @@ export function millSeal(layer: Element, title: string, still: boolean) {
       const start = performance.now();
       const roll = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / duration));
-        const delta = (next - from) * BigInt(Math.round((1 - (1 - t) ** 3) * 1000)) / 1000n;
+        const progress = small ? 1 - (1 - t) ** 3 : t * t;
+        const delta = (next - from) * BigInt(Math.round(progress * 1000)) / 1000n;
         value.textContent = formatPoints((from + delta).toString());
         if (t < 1) frame = requestAnimationFrame(roll);
       };
@@ -74,7 +75,7 @@ export function millSeal(layer: Element, title: string, still: boolean) {
       angle += small ? 10 : 40;
       wheel.style.rotate = `${angle}deg`;
       const kick = final ? 1.22 : small ? 1.06 : 1.14;
-      value.animate([{ scale: '.83' }, { scale: String(kick), offset: .55 }, { scale: '1' }], { duration: duration * 1.55 });
+      value.animate([{ scale: '.83' }, { scale: String(kick), offset: small ? .55 : .65 }, { scale: '1' }], { duration: duration * 1.55 });
       burst.animate([{ scale: '.72' }, { scale: String(kick), offset: .36 }, { scale: '1' }], { duration: duration * 2 });
     },
     remove() {

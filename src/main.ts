@@ -129,7 +129,7 @@ import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarn
 import { heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
-import { cascadeOf, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
@@ -198,6 +198,7 @@ interface Session {
   /** Under the banner: the formation's mastery, its bonus and its breakthrough, as the line scored. */
   bannerNote: string | null;
   celebrating: boolean;
+  receipt?: Model['receipt'];
   /** The Ledger's key glows until then: the action just played taught something. */
   ledgerGlowUntil: number;
   lit: number[];
@@ -1675,6 +1676,7 @@ async function playAction(result: ActionResult) {
   // The first frame autosaves the resolved game, even if the player quits during playback.
   let marked = false;
   const beats = reckon(result);
+  const receipt = result.outcome === 'win' && score?.mills.length ? winReceipt(beats) : null;
   const settled = toBig(result.state.scoreExact || result.state.score);
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
     ? prior.scoreExact || String(prior.score)
@@ -1738,7 +1740,7 @@ async function playAction(result: ActionResult) {
 
   const at: Playback = {
     board: geometry(), tier, level, target, result, cursor: toBig(before),
-    summary: { names: [], points: 0n }, beat: 0, last: null, touch: 0, heard: new Set(),
+    summary: { names: [], points: 0n }, beat: 0, last: null, touch: 0, stoneFactors: 0, heard: new Set(),
   };
   counterStart(at.cursor);
   // The moment the counter passes the target: narrow, clear, or overwhelming.
@@ -1775,6 +1777,11 @@ async function playAction(result: ActionResult) {
   // What the action taught is said once it has resolved, after the counter (below).
   for (const beat of beats) {
     if (beat.kind === 'mastery') continue;
+    if (receipt?.folded.has(beat)) {
+      await lightRelics(beat, at);
+      if (beat.kind === 'money') sound.coins(Math.min(6, beat.gains.length));
+      continue;
+    }
     await playBeat(beat, at);
     if (ENGRAVED) await readHeading();
   }
@@ -1793,18 +1800,10 @@ async function playAction(result: ActionResult) {
     paint();
   }
 
-  if (score && score.mills.length > 0) {
-    // The very largest actions: the whole apparatus answers once, then settles.
-    if (level >= 5) {
-      if (!brief() && level === 5) view.jolt(.42, true);
-      view.culminate(level);
-      sound.culminate(level);
-    }
-    if (score.double && !brief()) {
-      session.glow = score.mills.map((mill) => ({ id: mill.millId, color: mill.color }));
-      paint();
-      await pace(220);
-    }
+  if (score?.double && !brief() && !receipt) {
+    session.glow = score.mills.map((mill) => ({ id: mill.millId, color: mill.color }));
+    paint();
+    await pace(220);
   }
   // The counter has been taking the points in as they arrived; it is let finish, or, played briefly or
   // hurried, rolled once from wherever it stood. Either way it ends on the exact score. A Measure that
@@ -1817,9 +1816,12 @@ async function playAction(result: ActionResult) {
   if (ENGRAVED && session.quip && !brief() && !result.outcome) await readScore(session.quip);
   if (taught) {
     await lightRelics(taught, at);
-    await playMastery(taught);
+    if (receipt?.folded.has(taught)) {
+      session.ledgerGlowUntil = performance.now() + 1400;
+      later(() => paint(), 1450);
+    } else await playMastery(taught);
   }
-  if (marked && !brief()) {
+  if (marked && !brief() && !receipt) {
     await readScore('“That one goes in the book.”', 'Shopkeeper · New mark in the ledger', 1450);
   }
   if (ENGRAVED && result.replayed) {
@@ -1827,10 +1829,23 @@ async function playAction(result: ActionResult) {
     await readScore(RELIC_DEFS['last-rites'].name, 'Measure replayed with 5 extra actions', 1800);
   }
 
+  // The finishing chord and the verdict land together on the settled figure.
+  if (score?.mills.length && level >= 5) {
+    if (!brief() && level === 5) view.jolt(.42, true);
+    view.culminate(level);
+    sound.culminate(level);
+  }
   if (result.outcome === 'win') {
     sound.win(strain.tier);
-    session.celebrating = ENGRAVED;
-    verdict('Target reached', score);
+    session.celebrating = true;
+    const award = score ? toBig(score.exact || score.points) : 0n;
+    const multiple = target > 0n ? award * 100n / target : 0n;
+    const fraction = String(multiple % 100n).padStart(2, '0').replace(/0+$/, '');
+    const headline = multiple >= 200n
+      ? `${pts(multiple / 100n)}${fraction && multiple < 100000n ? '.' + fraction : ''}× target`
+      : 'Target reached';
+    if (receipt && (marked || receipt.details)) session.receipt = { marked, details: receipt.details };
+    verdict(headline, score);
     paint();
     await holdVerdict(level);
   } else if (result.outcome === 'lose') {
@@ -1954,6 +1969,7 @@ interface Playback {
   last: Beat['kind'] | null;
   /** Activations counted so far, for the ascending voicing of the stones. */
   touch: number;
+  stoneFactors: number;
   /** Relics already heard this action: each is struck once. */
   heard: Set<RelicId>;
 }
@@ -2187,10 +2203,20 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         if (session.hurry) return;
         session.hot = touch.stoneId;
         paint();
-        subtotal += touch.amount;
+        const scales = stoneSteps(touch, (fast ? 4 : 7) - at.stoneFactors);
+        // Only the current stone grows. The seal keeps the running line total.
+        const base = scales[0]?.before ?? touch.amount;
+        const mark = scales.length || (touch.count === 1 && touch.scales) ? 'Stone' : touch.mark ?? '';
         sound.stoneNote(touch.color, at.touch++, at.board.points[touch.position].x, touch.quiet);
-        seal.strike(subtotal, `${touch.mark ?? ''} +${pts(touch.amount)}`.trim(), 'stone');
-        await hold(290 * quicken(i, .75));
+        seal.strike(subtotal + base, `${mark} +${pts(base)}`.trim(), 'stone');
+        await hold((scales.length ? 440 : 290) * quicken(i, .75));
+        for (const step of scales) {
+          if (session.hurry) return;
+          sound.multiply(Number(step.factor), at.stoneFactors, at.level);
+          seal.strike(subtotal + step.value, `${step.label} · +${pts(step.value)}`, 'factor');
+          await hold(560 * quicken(at.stoneFactors++, .52));
+        }
+        subtotal += touch.amount;
       }
       session.hot = null;
       paint();
@@ -2312,19 +2338,28 @@ async function playBeat(beat: Beat, at: Playback) {
       if (!quick) {
         // A long run of retriggers is gathered to one float per stone; the total is unchanged. A great
         // action's activations click upward in pitch and quicken as they go.
-        const touches = gather(beat.touches, session.settings.tempo === 'brisk' ? 6 : 9);
+        const fast = session.settings.tempo === 'brisk';
+        const touches = gather(beat.touches, fast ? 6 : 9);
         let i = 0;
         for (const touch of touches) {
           if (session.hurry) break;
           session.hot = touch.stoneId;
           const point = board.points[touch.position];
-          const amount = `+${pts(touch.amount)}`;
+          const scales = stoneSteps(touch, (fast ? 4 : 7) - at.stoneFactors);
+          const amount = `+${pts(scales[0]?.before ?? touch.amount)}`;
           const tone = touch.quiet ? 'quiet' : touch.royal ? 'royal' : touch.color;
-          const label = touch.mark ? `${touch.mark} ${amount}` : amount;
+          const label = (touch.count > 1 || !touch.scales) && touch.mark ? `${touch.mark} ${amount}` : amount;
           sound.stoneNote(touch.color, at.touch++, point.x, touch.quiet);
           view.floatAt(point.x, point.y, label, `${tone} touch`);
           paint();
-          await pace(80 * scale * quicken(i++));
+          await pace((scales.length ? 340 : 80) * scale * quicken(i++));
+          for (const step of scales) {
+            if (session.hurry) break;
+            view.fade('.touch');
+            sound.multiply(Number(step.factor), at.stoneFactors, at.level);
+            view.floatAt(point.x, point.y, `${step.label} · +${pts(step.value)}`, `${tone} touch`);
+            await pace(560 * quicken(at.stoneFactors++, .52));
+          }
         }
         session.hot = null;
       }
@@ -3390,6 +3425,7 @@ function present(): Model {
     banner: session.banner,
     bannerNote: session.bannerNote,
     celebrating: session.celebrating,
+    receipt: session.receipt,
     ledgerGlow: performance.now() < session.ledgerGlowUntil,
     progress: progressOf(game ?? { mastery: emptyFormationLevels(1) }),
     shake: session.shake,
@@ -4372,6 +4408,7 @@ function clearFx() {
   session.hot = null;
   session.pop = null;
   session.banner = null;
+  session.receipt = undefined;
   session.celebrating = false;
   session.bannerNote = null;
   session.lit = [];

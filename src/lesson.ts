@@ -6,10 +6,11 @@ import type { GameState, RelicId } from './game/types';
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
 // Use the real draw and scoring rules so every action, including a detour, remains legal.
 export function firstLesson(): GameState {
-  return { ...setSchedule(createRun(210), ['empty-hand']), lesson: {} };
+  const game = grantRelic(createRun(210, { keepsakes: false }), 'first-principles');
+  return { ...setSchedule(game, ['empty-hand']), startingRelic: 'first-principles', lesson: {} };
 }
 
-const gifts: RelicId[] = ['ouroboros', 'opening-move', 'master-mason', 'traveler', 'the-hermit', 'the-unremarkable'];
+const gifts: RelicId[] = ['twin-crown', 'opening-move', 'master-mason', 'ancient-foundation', 'mortar', 'the-unremarkable'];
 export function lessonOffers(game: GameState): RelicId[] {
   if (!game.lesson || game.lesson.gift || game.round !== 1 || game.phase !== 'shop') return [];
   return gifts.filter(id => !game.relics.includes(id)).slice(0, 3);
@@ -22,24 +23,28 @@ export function acceptGift(game: GameState, id: RelicId): GameState {
 
 export function lessonHint(g: GameState): { text: string; points?: number[] } | null {
   if (!g.lesson || g.phase !== 'playing' || g.round > 3) return null;
-  if (g.round === 3) return { text: g.roundMills
-    ? 'Watch the action pegs. A line you’ve scored before can still earn its keep.'
-    : 'The Empty Hand takes one place in your hand. Build a pair, then slide the third stone home.' };
+  if (g.round === 3) {
+    if (g.roundMills || !g.bag.length || g.memory.discards?.length) return null;
+    return { text: 'The Empty Hand leaves three slots. To draw a replacement, select a stone and press Discard. It costs one action.' };
+  }
   if (g.round === 2) {
-    const gift = g.lesson.gift && RELIC_DEFS[g.lesson.gift];
-    if (gift && !g.roundMills && !g.board.some(Boolean)) return { text: gift.name + ' · ' + gift.effect };
+    if (g.roundMills) return null;
     // The upper right corner completes two lines. Withdraw this suggestion if the player
     // starts another pattern, changes the bag or cannot put a blue stone there.
     const arms = [0, 1, 3, 4];
     const missing = arms.filter(p => !g.board[p]);
     const points = missing.length ? missing : [2];
     const blue = g.hand.findIndex(s => s.color === 'blue');
-    if (!g.roundMills && !g.board[2] && blue >= 0 &&
+    if (!g.board[2] && blue >= 0 &&
+        [...g.hand, ...g.bag].filter(s => s.color === 'blue').length >= missing.length + 1 &&
         arms.every(p => !g.board[p] || g.board[p]?.color === 'blue') &&
-        arms.some(p => g.board[p]) && points.every(p => placementTargets(g, blue).includes(p))) {
-      return { points, text: missing.length
-        ? 'A trick for you. Set blue stones on the marked points. Leave the corner bare.'
-        : 'One blue stone in the corner closes both lines. Watch the score.' };
+        points.every(p => placementTargets(g, blue).includes(p))) {
+      if (missing.length) return { points, text: 'Set blue stones on the marked points. Leave the corner open for a Double Mill.' };
+      const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
+        : g.lesson.gift === 'opening-move' ? 'The First Ember triples both lines.'
+        : g.lesson.gift === 'master-mason' ? 'The Mason’s Mark raises both middle stones by 5.'
+        : 'One stone closes both lines.';
+      return { points, text: 'Fill the corner with blue. ' + effect };
     }
     return { text: 'Try a Double Mill. Leave two lines one stone short at the same point, then fill it.' };
   }
@@ -55,7 +60,7 @@ export function lessonHint(g: GameState): { text: string; points?: number[] } | 
   if (g.roundMills > 1 && ends && g.board[1]?.color === 'blue')
     return { text: 'A Restoration. Try it once more, or find another line to reach the target.' };
   if (ends && g.board[1]?.color === 'blue' && !g.board[9] && moveTargets(g, 1).includes(9))
-    return { text: 'Break the mill. Slide its middle stone one point inward. You keep the points.', points: [1, 9] };
+    return { text: 'Slide the middle stone inward. Breaking a mill costs no points.', points: [1, 9] };
   if (ends && !g.board[1] && g.board[9]?.color === 'blue' && moveTargets(g, 9).includes(1))
     return { text: 'Slide it back. A mill made again scores again. We call that a Restoration.', points: [9, 1] };
   return { text: 'Slide a stone out of a mill and back for a Restoration. Keep scoring until you reach the target.' };

@@ -166,7 +166,7 @@
       border: 0;
       background: none;
       box-shadow: none;
-      font: 500 calc(15 * var(--pu)) / 0 var(--f-bod);
+      font: 500 calc(60 * var(--pu) / var(--digits, 4)) / 0 var(--f-bod);
       letter-spacing: 0;
       white-space: nowrap;
       color: var(--print);

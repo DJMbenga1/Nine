@@ -92,7 +92,7 @@ import { OMEN_POOLS } from './game/omens';
 import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
-import { cascadeOf, gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
+import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -261,6 +261,7 @@ export interface Model {
   /** Beneath the banner: the formation's mastery, bonus and breakthrough as the line scored. */
   bannerNote: string | null;
   celebrating: boolean;
+  receipt?: { marked: boolean; details: string };
   /** The Ledger's key glows: the action just played taught something. */
   ledgerGlow: boolean;
   quip: string | null;
@@ -1133,16 +1134,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     press = null;
   });
 
-  root.addEventListener('pointerover', (event) => {
-    if (event.pointerType === 'touch') return;
-    // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
-    if (performance.now() < panUntil || pointerDrag?.active) return;
+  // Closing a sheet can fire pointerover on a stone or plate behind it.
+  // Let the pointer move before showing a new tip under a stationary cursor.
+  let awaitTipMotion = false;
+  function pointerTip(event: PointerEvent) {
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
     if (host && (!!host.closest('.den') === atDen || !!host.closest('#overlay'))) {
       showTip(host, event.clientX, event.clientY);
       tipBy = 'pointer';
     }
+  }
+
+  root.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
+    if (performance.now() < panUntil || pointerDrag?.active) return;
+    if (!awaitTipMotion) pointerTip(event);
     if (atDen) {
       noticeWare(event.target as HTMLElement);
       if (ENGRAVED && !event.buttons) {
@@ -1172,6 +1180,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointermove', (event) => {
+    if (awaitTipMotion && event.pointerType !== 'touch') {
+      awaitTipMotion = false;
+      if (!pointerDrag?.active && performance.now() >= panUntil) pointerTip(event);
+    }
     if (!tip.hidden && tipBy === 'pointer') placeTip(event.clientX, event.clientY);
   });
 
@@ -1453,6 +1465,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function paint(next: Model) {
+    if (next.animating && !model?.animating) hideTip();
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
@@ -1686,13 +1699,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(hint, !next.hurryHint);
   }
 
+  // Fit the fixed window in plate II without forcing layout during the count.
+  function setScoreFigure(score: HTMLElement, text: string) {
+    if (score.textContent === text) return;
+    score.textContent = text;
+    if (ENGRAVED) score.style.setProperty('--digits', String(Math.max(4, text.length)));
+  }
+
   function updatePlay(next: Model) {
     const score = root.querySelector('#score') as HTMLElement;
     const liveScore = liveFigure(next);
     const targetExact = next.targetExact || String(next.target);
     const shown = formatPoints(liveScore);
     const pulse = next.scorePulse && score.textContent !== shown;
-    if (score.textContent !== shown) score.textContent = shown;
+    setScoreFigure(score, shown);
     score.title = fullPoints(liveScore);
     if (pulse) restart(score, 'bump');
     const target = root.querySelector('#target') as HTMLElement;
@@ -1754,6 +1774,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const bannerNote = banner.querySelector('.banner-note') as HTMLElement;
     setHidden(bannerNote, !next.bannerNote);
     if (bannerNote.textContent !== (next.bannerNote ?? '')) bannerNote.textContent = next.bannerNote ?? '';
+    const receipt = banner.querySelector('.score-receipt') as HTMLElement;
+    setHidden(receipt, !next.receipt);
+    if (next.receipt) {
+      setHidden(receipt.querySelector('i')!, !next.receipt.marked);
+      const details = receipt.querySelector('span')!;
+      if (details.textContent !== next.receipt.details) details.textContent = next.receipt.details;
+    }
     root.querySelector('.book-key')?.classList.toggle('taught', next.ledgerGlow);
     const quip = root.querySelector('.quip') as HTMLElement;
     setHidden(quip, !next.quip || !next.banner);
@@ -3351,6 +3378,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
     // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
     if (reopen) {
+      awaitTipMotion = true;
       const from = opener;
       reopen = false;
       opener = null;
@@ -3904,6 +3932,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function showTip(host: HTMLElement, x: number, y: number) {
+    // Placing a stone creates a fresh pointer target right under the cursor.
+    if (model?.animating && !host.closest('#overlay')) return;
     tip.innerHTML = tipHtml(host, model);
     tip.hidden = false;
     // Measure once per new tip; following the pointer afterwards only moves it.
@@ -4251,7 +4281,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const score = root.querySelector('#score') as HTMLElement | null;
     if (!score) return;
     const text = formatPoints(shown);
-    if (score.textContent !== text) score.textContent = text;
+    setScoreFigure(score, text);
     const title = fullPoints(shown);
     if (score.title !== title) score.title = title;
     const ratio = needleRatio(shown, model.targetExact || model.target);
@@ -4430,6 +4460,9 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
   const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
   const color = host.dataset.color as Color;
+  if (extras.length && host.closest('.record-stone')) {
+    return `<b>Most valuable stone</b><div class="meta">${colorName(color)} · base ${Number(host.dataset.base)}</div><p>${stoneLabel(stone)}</p>`;
+  }
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
   return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
@@ -5244,7 +5277,7 @@ function playMarkup(model: Model): string {
               <div class="preview-stone" hidden></div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
-              <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span></div>
+              <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>
               <p class="quip" hidden></p>
             </div>
             <div class="measure-record" id="measure-record" hidden></div>
@@ -5496,9 +5529,14 @@ export function recordMarkup(model: Model, stats: RunStats): string {
     ['Engravings cut', String(stats.engravings)],
   ];
   if (stats.victory) ledger.push(['The Final Omen', stats.finalOmen ? 'Overcome' : '—']);
+  const best = stats.bestStone;
+  const cuts = best ? enhancementsOf(best).length : 0;
+  // Keep the full stone available on inspection. A single stack can have dozens of cuts.
+  const name = !best ? '' : cuts < 2 ? stoneLabel(best)
+    : `${INTRINSIC_DEFS[intrinsicOf(best)].name} · ${cuts} inscriptions`;
   const notes = [
     `<p class="record-note cert-resonance"><span>Longest crescendo</span> <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b> <i>${chainTitle(stats.chain)}</i></p>`,
-    stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(stats.bestStone)} tabindex="0">${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b> <i>base ${stats.bestStone.baseValue}</i></p></div>` : '',
+    best && best.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(best)} tabindex="0" aria-label="Most valuable stone, ${pickName(best)}">${stoneSvg(best)}<p><span>Most valuable stone</span><b>${name}</b> <i>base ${best.baseValue}</i></p></div>` : '',
     omenRecord(model, stats),
   ].filter(Boolean).join('');
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
@@ -5676,6 +5714,14 @@ export function caseMarkup(model: Model): string {
   </div>`;
 }
 
+function explainTouch(touch: ScoreTouch): string {
+  const notes = touch.notes.join(' · ');
+  const steps = stoneSteps(touch);
+  if (!steps.length) return notes;
+  const sums = steps.map(step => `×${step.factor} = ${figure(step.value, '')}`).join(' → ');
+  return `${notes}<br><strong>${figure(steps[0].before, '')} ${sums}</strong>`;
+}
+
 export function reckoningMarkup(record: Reckoned): string {
   const stoneAt = (pos: number | null) => (pos != null ? record.board[pos] : null);
   const stoneById = (id: string) => record.board.find((stone) => stone?.id === id) ?? null;
@@ -5698,9 +5744,9 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'mill': {
         const stones = gather(beat.touches, 14).map(touch => {
           const sum = `<td class="sum">${figure(touch.amount)}</td>`;
-          if (touch.count === 1) return `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}</td><td class="how">${touch.notes.join(' · ')}</td>${sum}</tr>`;
+          if (touch.count === 1) return `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}</td><td class="how">${explainTouch(touch)}</td>${sum}</tr>`;
           const plays = beat.touches.filter(play => play.stoneId === touch.stoneId)
-            .map(play => `<li><span>${play.notes.join(' · ')}</span>${figure(play.amount)}</li>`).join('');
+            .map(play => `<li><span>${explainTouch(play)}</span>${figure(play.amount)}</li>`).join('');
           return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
         }).join('');
         const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.exact ?? flat.amount)}</td></tr>`).join('');

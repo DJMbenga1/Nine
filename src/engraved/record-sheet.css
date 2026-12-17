@@ -219,7 +219,7 @@
       flex-wrap: nowrap;
       justify-content: center;
       align-items: center;
-      gap: 0 calc(12 * var(--pu));
+      gap: 0 calc(7 * var(--pu));
       margin: 0;
     }
     :root.edition-engraved .end-screen .record-note {
@@ -227,10 +227,13 @@
       align-items: center;
       gap: calc(2.4 * var(--pu));
       margin: 0;
-      white-space: nowrap;
+      min-width: 0;
+      white-space: normal;
       color: var(--print);
     }
-    :root.edition-engraved .end-screen .record-note p { display: block; margin: 0; white-space: nowrap; }
+    :root.edition-engraved .end-screen .record-note p { display: block; margin: 0; white-space: normal; }
+    :root.edition-engraved .end-screen .record-note:not(.cert-resonance) span { display: block; }
+    :root.edition-engraved .end-screen .record-note.cert-resonance { flex: none; }
     :root.edition-engraved .end-screen .record-note span {
       display: inline;
       margin-right: calc(1.6 * var(--pu));

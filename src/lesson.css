@@ -25,7 +25,7 @@
     box-shadow: 0 0 0 1px #ffedc3;
     pointer-events: none;
   }
-  @media(max-width:760px) {
+  @media(max-width:760px), (max-height: 500px) {
     #lesson-note { position:relative; left:auto; transform:none; top:auto; margin: 0 auto; width: min(90vw,350px); font-size:14px; padding:4px 8px; }
   }
   .instrument .reckon-slip.best-strike b {

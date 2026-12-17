@@ -2041,6 +2041,7 @@ function contribute(
     notes.push(times > 1 ? `${note} (×${times})` : note);
   };
   // Whether the multiplier applied: under The Long Shadow it counts as ×1, and a relic it came from has done nothing.
+  let scales: StonePart['scales'];
   const scale = (factor: number, note: string, times = 1): boolean => {
     if (factor === 1) return false;
     if (rules.eclipse) {
@@ -2048,8 +2049,11 @@ function contribute(
       notes.push(`${note.replace(/×\d+/, '×1')} (${OMEN_DEFS.eclipse.name})`);
       return false;
     }
-    exact *= BigInt(factor) ** BigInt(times);
-    notes.push(times > 1 ? note.replace(/×\d+/, '×' + BigInt(factor) ** BigInt(times)) : note);
+    const multiple = BigInt(factor) ** BigInt(times);
+    exact *= multiple;
+    const label = times > 1 ? note.replace(/×\d+/, '×' + multiple) : note;
+    notes.push(label);
+    (scales ??= []).push({ label, factor: multiple.toString() });
     return true;
   };
 
@@ -2222,6 +2226,7 @@ function contribute(
       color: stone.color,
       amount: gained.n,
       exact: gained.exact,
+      ...(scales ? { scales } : {}),
       notes,
     },
     money: purse,

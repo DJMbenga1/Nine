@@ -33,6 +33,7 @@ import type {
   RelicId,
   SealPoint,
   Stone,
+  StonePart,
 } from './game/types';
 
 /** A product applies to each line independently, even when two relics share a factor. */
@@ -58,6 +59,7 @@ export interface Touch {
   /** The stone completed the line but gave nothing of its own, or an Omen silenced its nature. */
   quiet: boolean;
   notes: string[];
+  scales?: StonePart['scales'];
 }
 
 export interface MillBeat {
@@ -257,7 +259,7 @@ export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): 
   return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.circlet || !!result.phoenix);
 }
 
-function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
+function touchOf(part: StonePart): Touch {
   const mark = part.notes.find((note) => (
     note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Scores again' || note === 'Echo'
   )) ?? null;
@@ -271,7 +273,65 @@ function touchOf(part: { stoneId: string; position: number; color: Color; amount
     color: part.color,
     quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature inactive')),
     notes: part.notes.slice(),
+    ...(part.scales ? { scales: part.scales } : {}),
   };
+}
+
+/** Unwind only factors the scorer applied to this activation. Repeats, suppressed
+ * effects and additive notes can also contain a ×, so never parse the prose. */
+export function stoneSteps(touch: Touch, limit = Infinity) {
+  const steps: { label: string; factor: bigint; before: bigint; value: bigint }[] = [];
+  if (!touch.scales || touch.count !== 1 || !touch.amount) return steps;
+  let value = touch.amount;
+  for (const scale of [...touch.scales].reverse()) {
+    const factor = BigInt(scale.factor);
+    if (factor < 2n || value % factor) return [];
+    const before = value / factor;
+    steps.push({ label: scale.label, factor, before, value });
+    value = before;
+  }
+  // Bound pauses across long actions. Earlier effects are included in the
+  // opening figure. The sheet always requests every step.
+  return steps.slice(0, Math.max(0, limit)).reverse();
+}
+
+/** A winning line ends the Measure. Fold routine side effects into its receipt,
+ * keeping every original beat for the detailed reckoning and any rank-up on stage. */
+export function winReceipt(beats: readonly Beat[]) {
+  const folded = new Set<Beat>();
+  const details: string[] = [];
+  for (const beat of beats) {
+    switch (beat.kind) {
+      case 'auspice':
+        // A Seed is already included in growth. Keep scoring and action boons distinct.
+        if (!beat.boons.every(b => b.growth > 0 && b.factor === 1 && !b.actions && !b.money)
+          || !beats.some(b => b.kind === 'growth' && b.stones.length)) continue;
+        break;
+      case 'growth':
+        if (beat.investmentPaid) continue;
+        if (beat.stones.length) details.push(beat.stones.length === 1 ? '1 stone grew' : `${beat.stones.length} stones grew`);
+        if (beat.relicGains?.length) details.push(beat.relicGains.length === 1 ? '1 relic grew' : `${beat.relicGains.length} relics grew`);
+        break;
+      case 'money':
+        details.push(`+$${beat.total}`);
+        break;
+      case 'fate':
+        for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
+          if (beat[fate].length) details.push(`${beat[fate].length} ${fate}`);
+        }
+        break;
+      case 'vanished':
+        details.push(beat.positions.length === 1 ? '1 point vanished' : `${beat.positions.length} points vanished`);
+        break;
+      case 'mastery':
+        if (beat.granted.length || beat.practice.some(gain => gain.to > gain.from)) continue;
+        details.push(`+${beat.practice.reduce((sum, gain) => sum + gain.earned, 0)} practice`);
+        break;
+      default: continue;
+    }
+    folded.add(beat);
+  }
+  return { folded, details: details.join(' · ') };
 }
 
 /**

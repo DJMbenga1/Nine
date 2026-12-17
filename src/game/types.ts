@@ -1138,6 +1138,8 @@ export interface MeasureRecord {
 }
 
 export interface StonePart {
+  /** Applied after additions, in scoring order. Decimal strings preserve repeated cuts. */
+  scales?: { label: string; factor: string }[];
   /** This stone actually scored with the Malachite ability. */
   malachite?: boolean;
   stoneId: string;
