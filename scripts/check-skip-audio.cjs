@@ -1,9 +1,9 @@
 // Run against the Vite server with Chromium. Count scheduled sounds upstream of the silent test volume.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { open, begin, debug, idle } = require('./press/screens.cjs');
+const { open, begin, debug, idle, click } = require('./press/screens.cjs');
 
-async function check(browser) {
+async function table(browser) {
   const page = await open(browser, { tempo: 'measured' });
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
@@ -17,6 +17,11 @@ async function check(browser) {
       };
     }
   });
+  return page;
+}
+
+async function checkSkip(browser) {
+  const page = await table(browser);
   for (const input of ['pointer', 'Space', 'Enter']) {
     const audible = await page.evaluate(() => {
       const api = window.__ninefold;
@@ -58,7 +63,39 @@ async function check(browser) {
   await page.close();
 }
 
+async function checkWorkshop(browser) {
+  const page = await table(browser);
+  // The passage itself is music only. Count every source through the card
+  // animations, a pointer crossing the stand, and the new hand at the table.
+  await page.evaluate(() => { document.querySelector('#dbg-target').value = '0'; });
+  await click(page, 'debug-target');
+  await page.waitForFunction(() => window.__ninefold.game().phase === 'shop');
+  await page.waitForSelector('.den:not([inert]) .ware');
+  await page.waitForFunction(() => !document.querySelector('.den .ware.dealing'));
+  await page.locator('.den .ware').first().hover();
+  await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(() => window.starts), 0, 'entering or hovering in the Workshop scheduled effects');
+
+  await click(page, 'restock');
+  assert.ok(await page.evaluate(() => window.starts > 0), 'restocking should still sound');
+  await page.waitForFunction(() => window.__ninefold.game().shop.visit.restocks === 1);
+  // Reset at the click itself so a restock sound before the click is allowed.
+  await page.evaluate(() => {
+    window.starts = 0;
+    document.querySelector('[data-act="leave"]').click();
+  });
+  await page.waitForFunction(() => window.__ninefold.game().phase === 'playing');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.starts), 0, 'returning to the table scheduled effects');
+  console.log('Quiet Workshop entry, hover and exit with audible restock');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await check(browser); } finally { await browser.close(); }
+  try {
+    await checkSkip(browser);
+    await checkWorkshop(browser);
+  } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

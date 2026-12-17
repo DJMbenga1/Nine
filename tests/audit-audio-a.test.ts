@@ -442,7 +442,8 @@ describe('sound off hushes what is already sounding (K158)', () => {
     sound.resolve(12, 6);
     const ctx = context();
     const bus = ctx.bus().gain;
-    expect(bus.value).toBeCloseTo(0.9, 9);
+    const level = bus.value;
+    expect(level).toBeCloseTo(0.62, 9);
 
     ctx.currentTime = 0.25;
     muted = true;
@@ -457,9 +458,9 @@ describe('sound off hushes what is already sounding (K158)', () => {
     ctx.currentTime = 3;
     muted = false;
     setEffectsMuted(false);
-    expect(bus.events.at(-1)).toEqual({ kind: 'set', value: 0.9 * 0.7, at: 3 });
+    expect(bus.events.at(-1)).toEqual({ kind: 'set', value: level * 0.7, at: 3 });
     setEffectsVolume(0.5);
-    expect(bus.events.at(-1)).toMatchObject({ kind: 'target', value: 0.9 * 0.5 });
+    expect(bus.events.at(-1)).toMatchObject({ kind: 'target', value: level * 0.5 });
   });
 
   it('makes the bus silent if sound is off when it is first made', async () => {
@@ -549,8 +550,6 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       board: [2],
       device: [3],
       lastAction: [],
-      stair: [true],
-      depart: [],
       restock: [],
       beyond: [],
       flick: [],

@@ -465,9 +465,8 @@ export interface Hooks {
   fiddle(thing: Touch): void;
   wareArrival(rank: Rarity, index: number, voice: WareVoice, id: MotionId): void;
   inspectWare(voice: WareVoice, id: MotionId): void;
-  brushWare(voice: WareVoice, id: MotionId): void;
-  /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
-  cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
+  /** A page turned or a rare item revealed on a deliberate restock. */
+  cue(kind: 'page' | 'rare-ware' | 'legendary-ware'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
@@ -1466,10 +1465,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const ware = target.closest?.(ENGRAVED ? '.den .ware,.den .cull-tool.ware-tool' : '.den .ware') as HTMLElement | null;
     if (!ware || ware === lastWare) return;
     lastWare = ware;
-    if (ENGRAVED && !ware.matches('.sold,.dealing') && performance.now() >= nextBrush) {
-      const voice = wareVoice(ware);
-      if (ware.matches('.cull-tool') && !prefersStill()) handleWare(ware, voice);
-      hooks.brushWare(voice, ware.dataset.motionId as MotionId);
+    if (ENGRAVED && ware.matches('.cull-tool:not(.sold,.dealing)') && !prefersStill() && performance.now() >= nextBrush) {
+      handleWare(ware, wareVoice(ware));
       nextBrush = performance.now() + 210;
     }
     const kind = ware.dataset.kind as WareKind | undefined;
@@ -1938,7 +1935,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           // softening the engraving during the first beats of the inspection.
           handleWare(card, voice);
         }
-        // Hover already played the lighter brush sound.
+        // Moving the pointer over the stand should be quiet.
         if (source !== 'hover') hooks.inspectWare(voice, card.dataset.motionId as MotionId);
       }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
@@ -2015,12 +2012,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }, true);
 
-  /** Deal once per fresh stand. Painted and still mode keep the single highest-rank cue. */
-  function revealStand(stand: HTMLElement, after: number) {
+  /** Let the music carry the change of room. Only a requested restock sounds the new wares. */
+  function revealStand(stand: HTMLElement, after: number, restocked: boolean) {
+    const audible = () => restocked && atDen && !model?.leaving && !model?.restocking;
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
     if (ENGRAVED && !prefersStill()) {
       dealWares(cards, after, (rank, index, voice, card) => {
-        hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
+        // A rare ware can take almost a second to land. Check the room at
+        // contact so a quick exit can't leave a note queued over the table.
+        if (restocked) {
+          const contact = rank === 'legendary' ? 950 : rank === 'rare' ? 290 : 150;
+          window.setTimeout(() => {
+            if (audible() && card.isConnected) hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
+          }, contact);
+        }
         glanceAt(card, rank === 'legendary' ? 1550 : 385);
         if (rank === 'legendary') react(root, card.dataset.motionId as MotionId);
       });
@@ -2037,8 +2042,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!rarest) return;
     const index = Number(rarest.style.getPropertyValue('--i')) || 0;
     window.setTimeout(() => {
-      if (!stand.isConnected) return;
-      hooks.cue(rank(rarest) === 2 ? 'legendary-ware' : 'rare-ware');
+      if (!rarest.isConnected) return;
+      if (audible()) hooks.cue(rank(rarest) === 2 ? 'legendary-ware' : 'rare-ware');
       if (!still) restart(rarest, 'glint');
     }, still ? 0 : after + 70 * index + 180);
   }
@@ -2093,11 +2098,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           }
           if (!ENGRAVED && !prefersStill()) wares.classList.add('presenting');
         }
-        // A fresh stand, on a new visit or a restock, is laid out card by card in quick order, and the
-        // sound follows the reveal. A purchase redraws without it.
         if (wares && (restocked || visit !== denVisit)) {
           const delay = ENGRAVED ? (restocked ? 45 : DIM_MS + DARK_MS + 220) : (restocked ? 260 : DIM_MS + DARK_MS + 60);
-          revealStand(host, delay * passageScale(next));
+          revealStand(host, delay * passageScale(next), restocked);
         }
         denVisit = visit;
         denRestocks = restocks;
@@ -2129,7 +2132,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       lastWare = null;
       ambience(inDen);
-      hooks.cue(inDen ? 'climb' : 'descend');
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
       const still = prefersStill();
@@ -2190,8 +2192,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           });
         }).catch(() => { /* a cancelled passage was overtaken by another */ });
       }
-      // The bell over the door rings as the room comes into view.
-      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, (DIM_MS + DARK_MS) * scale);
     }
   }
 
@@ -3826,12 +3826,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const turned = !!disc.dataset.key && disc.dataset.round !== String(next.round);
     disc.dataset.key = key;
     disc.dataset.round = String(next.round);
-    if (turned) {
-      // The dial turns as the table comes back into view.
-      window.setTimeout(() => {
-        if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
-      }, (DIM_MS + DARK_MS + 120) * passageScale(next));
-    }
     const numeral = roman(next.round);
     (disc.querySelector('#round') as HTMLElement).textContent = numeral;
     const beyond = next.round > 9;

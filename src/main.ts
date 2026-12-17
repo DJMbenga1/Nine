@@ -31,7 +31,7 @@ import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
 import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
-import { workshopSound, createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
+import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
@@ -381,8 +381,6 @@ if (LOOK_NEW) document.documentElement.classList.add('look-new');
 // The engraved edition (src/edition.ts) prints every surface, rule and drawing as an engraving.
 if (ENGRAVED) installEngraving();
 
-let roomTimer = 0;
-let roomCue = 0;
 // A skip resolves the remaining beats in a burst. Let existing notes ring out without starting more.
 const sound = createSounds(() => session.muted || session.hurry);
 const music = createMusic(() => session.muted, Math.random,
@@ -987,14 +985,9 @@ const view = createView(app, {
     if (rank === 'legendary') music.reveal();
     sound.wareArrival(rank, index, voice, id);
   },
-  brushWare: (voice, id) => sound.inspectWare(voice, true, id),
-  inspectWare: (voice, id) => sound.inspectWare(voice, false, id),
+  inspectWare: (voice, id) => sound.inspectWare(voice, id),
   cue(kind) {
-    if (kind === 'arrive') sound.bell();
-    else if (kind === 'measure') sound.ratchet();
-    else if (kind === 'climb') sound.stair(true);
-    else if (kind === 'descend') sound.stair(false);
-    else if (kind === 'rare-ware') sound.acquire('rare');
+    if (kind === 'rare-ware') sound.acquire('rare');
     else if (kind === 'legendary-ware') sound.acquire('legendary');
     else sound.page();
   },
@@ -1027,7 +1020,6 @@ const view = createView(app, {
     }
     session.leaving = true;
     session.backLine = null;
-    sound.depart();
     paint();
     speak(voice.line(departureOccasion(visitOf(game))), 1600, true);
     later(() => {
@@ -1057,9 +1049,6 @@ const view = createView(app, {
       session.bagOpen = false;
       session.ledgerOpen = false;
       paint();
-      // The new Measure's hand, drawn as the table comes back into view (after the dial has turned).
-      const hand = session.game?.hand.length ?? 0;
-      if (hand) later(() => sound.deal(hand), motionStill() ? 0 : session.settings.quickAttempts ? 200 : 860);
     }, motionStill() ? 0 : session.settings.quickAttempts ? 120 : 520);
   },
   copyPlaylog() {
@@ -3215,22 +3204,7 @@ function paint() {
  * none. The table's drums follow how tense the Measure is.
  */
 function followMusic() {
-  const scene = musicScene();
-  music.scene(scene);
-  if (ENGRAVED && scene === 'workshop' && !session.muted && session.settings.effects) {
-    if (!roomTimer) {
-      const outside = () => {
-        if (!document.hidden && !session.restocking && !session.picking && quiet(2300)) {
-          workshopSound((['floor', 'pages', 'bell'] as const)[roomCue++ % 3]);
-        }
-        roomTimer = window.setTimeout(outside, 13000 + Math.random() * 7500);
-      };
-      roomTimer = window.setTimeout(outside, 8100 + Math.random() * 3800);
-    }
-  } else if (roomTimer) {
-    window.clearTimeout(roomTimer);
-    roomTimer = 0;
-  }
+  music.scene(musicScene());
   music.intensity(tension());
 }
 
