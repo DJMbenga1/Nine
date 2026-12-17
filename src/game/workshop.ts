@@ -28,7 +28,8 @@
  * where behaviour and build are the ware's relevance (0 to 1) to the practitioner's record and to
  * the build in hand (`src/game/affinity.ts`). Rarity is never weighed, an unrelated ware keeps its
  * base weight, and nothing is ever guaranteed. On the first reroll a focused color has a minimum
- * multiplier even on an ordinary draw. After two missed visits a matching relic or engraving
+ * multiplier even on an ordinary draw, as can an unfinished board formation.
+ * After two missed visits a matching relic or engraving
  * gets a bounded lift within its pool. All draws use the Attempt's seeded stream.
  */
 import { behaviour, buildSignals, colorShares, collection, relevance } from './affinity';
@@ -39,6 +40,7 @@ import { SHOP_PRISMATIC_PERCENT, SHOP_RARITY_WEIGHTS, TYPE_WEIGHTS } from './int
 import { nextInt, nextRng } from './rng';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
+  BoardAchievementId,
   Color,
   EngravingId,
   FormationId,
@@ -88,6 +90,8 @@ export const WORKSHOP_CONFIG = {
   cap: 3.5,
   /** Minimum weight for a committed color's accessible wares on the first free reroll. */
   colorRestock: 2.25,
+  /** First free reroll only, within the rolled relic rarity or study tier. */
+  formationRestock: 2.25,
   /** A modest increase in relative weight, never a guaranteed slot or a change to rarity. */
   afterMisses: 2,
   missedWeight: 1.5,
@@ -140,6 +144,7 @@ interface Candidate {
 interface Readings {
   waiting: SynergyTag[];
   focus?: OrdinaryColor;
+  formation?: BoardAchievementId;
   behaviour: TagWeights;
   build: TagWeights;
   /** Either reading says anything at all. */
@@ -202,14 +207,30 @@ export function completedVisit(state: GameState): GameState['workshopMisses'] {
     [tag, Math.min(WORKSHOP_CONFIG.afterMisses, n + 1)]));
 }
 
+function supportsFormation(tag: BoardAchievementId, kind: ShopWareKind, id: string): boolean {
+  return (kind === 'mastery' && id === tag) || (kind === 'relic' && matches(tag, kind, id));
+}
+
+function formationFocus(state: GameState, opening: Shop): BoardAchievementId | undefined {
+  const pending = state.memory.workshopHints?.filter(id => !state.roundFormationCounts[id]);
+  if (pending?.length !== 1) return;
+  const [tag] = pending;
+  // A skipped or purchased offer counts, including the extra relics beside the case.
+  const offered = (offer: ShopRelicOffer) => supportsFormation(tag, 'relic', offer.id);
+  if (opening.relics.some(offered) || opening.bonus?.some(offered) || opening.mastery.some(m => m.id === tag)) return;
+  return tag;
+}
+
 function readingsOf(state: GameState, previous: Shop | null): Readings {
   const record = behaviour(state.affinity);
   const build = buildSignals(state);
-  const focus = previous && visitOf(previous).restocks === 0 ? colorFocus(state) : undefined;
+  const firstReroll = previous && visitOf(previous).restocks === 0;
+  const focus = firstReroll ? colorFocus(state) : undefined;
+  const formation = firstReroll ? formationFocus(state, previous) : undefined;
   const misses = state.workshopMisses ?? {};
   const waiting = (Object.keys(misses) as SynergyTag[])
     .filter(tag => (misses[tag] ?? 0) >= WORKSHOP_CONFIG.afterMisses);
-  return { waiting, focus, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
+  return { waiting, focus, formation, behaviour: record, build, any: Object.keys(record).length > 0 || Object.keys(build).length > 0 };
 }
 
 function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId): boolean {
@@ -333,7 +354,9 @@ function colorFloor(kind: ShopWareKind, row: Candidate, focus?: OrdinaryColor): 
 
 function offerMultiplier(kind: ShopWareKind, row: Candidate, readings: Readings, adaptive: boolean): number {
   const affinity = adaptive ? affinityMultiplier(kind, relevance(row.tags, readings.behaviour), relevance(row.tags, readings.build)) : 1;
-  const base = Math.max(affinity, colorFloor(kind, row, readings.focus));
+  const formation = readings.formation && supportsFormation(readings.formation, kind, row.id)
+    ? WORKSHOP_CONFIG.formationRestock : 1;
+  const base = Math.max(affinity, colorFloor(kind, row, readings.focus), formation);
   if (!readings.waiting.some(tag => matches(tag, kind, row.id))) return base;
   return Math.min(WORKSHOP_CONFIG.cap, base * WORKSHOP_CONFIG.missedWeight);
 }
@@ -540,6 +563,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     cursor = drawn.rng;
     // A hit in an earlier bay already satisfies that strategy on this display.
     readings.waiting = readings.waiting.filter(tag => !matches(tag, kind, drawn.id));
+    if (readings.formation && supportsFormation(readings.formation, kind, drawn.id)) readings.formation = undefined;
     taken.add(`${kind}:${drawn.id}`);
     let offer: number;
     if (kind === 'stock') offer = lists.stock.push({ stone: drawn.stone!.stone, price: drawn.stone!.price, sold: false }) - 1;

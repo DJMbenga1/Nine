@@ -51,7 +51,7 @@ import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } f
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
-import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, applyEquilibrium, type ScoreQuery } from './scoring';
+import { amberGrowth, developingFormations, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, applyEquilibrium, type ScoreQuery } from './scoring';
 import { completedVisit, inTimeForRelic, openInventory, recordOffers, restockCost, rollBays, studyPrice, visitOf, wareTags, workshopCommitments } from './workshop';
 import type {
   ActionResult,
@@ -2895,6 +2895,13 @@ function commit(
   if ((placed || motion.kind === 'altar') && memory.brushed?.includes(motion.stoneId)) {
     memory = { ...memory, brushed: memory.brushed.filter((id) => id !== motion.stoneId) };
   }
+  // Remember setups before stones leave the board. Only formations still unfinished
+  // at the end of the Measure will be eligible for a Workshop hint.
+  const completedMills = standing(state, board);
+  const hints = developingFormations(query, completedMills);
+  if (hints.some(id => !memory.workshopHints?.includes(id))) {
+    memory = { ...memory, workshopHints: [...new Set([...(memory.workshopHints ?? []), ...hints])] };
+  }
   let next: GameState = {
     ...state,
     rng: settled.rng,
@@ -2906,7 +2913,7 @@ function commit(
     actions,
     instrument: settled.instrument,
     memory,
-    completedMills: standing(state, board),
+    completedMills,
     // The lines that woke each Auspice are kept only for The Second Sun, which reads them.
     auspices: score.boons.length
       ? spend(state.auspices, relics.includes('the-second-sun') ? score.boons : score.boons.map((boon) => boon.pos))

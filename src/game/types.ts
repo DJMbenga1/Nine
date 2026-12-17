@@ -566,6 +566,8 @@ export interface ChallengeState {
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
 export interface RoundMemory {
+  /** Partial board formations seen during this Measure, for the next Workshop's free reroll only. */
+  workshopHints?: BoardAchievementId[];
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
   invested?: string[];
   spring?: number[];

@@ -1,6 +1,6 @@
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
-import { stainedWilds, tintBoard } from './color';
+import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
@@ -1572,6 +1572,62 @@ function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): 
   const stones = line.map((position) => query.board[position]);
   if (stones.some((stone) => stone == null)) return seatColor(query, line);
   return winningColor(stones, lineWilds(query, line), hasRelic(query.relics, 'trinity'), false);
+}
+
+/**
+ * Read a committed position before stones leave the board. Keep these observations out of
+ * scoring, practice and affinity. Empty Seat lines and colorless Trinities provide no anchor.
+ */
+export function developingFormations(raw: ScoreQuery, standing: readonly number[]): BoardAchievementId[] {
+  if (!standing.length) return [];
+  const query = effectiveQuery(raw);
+  const geometry = geo(query);
+  const lines = new Map<number, OrdinaryColor>();
+  for (const id of standing) {
+    if (!geometry.mills[id].every(pos => query.board[pos])) continue;
+    const color = lineColor(query, id, geometry);
+    if (isOrdinaryColor(color)) lines.set(id, color);
+  }
+  if (!lines.size) return [];
+
+  // At least one stone must fix the intended color. Use the same glass, wilds and
+  // dormant inscriptions that the mill will use when the empty point is filled.
+  const compatible = (positions: number[], color: OrdinaryColor) => {
+    const wilds = lineWilds(query, positions);
+    return positions.some((pos, i) => !wilds[i] && query.board[pos]?.color === color)
+      && positions.every((pos, i) => wilds[i] || query.board[pos]?.color === color);
+  };
+  const pair = (id: number, color: OrdinaryColor) => {
+    if (standing.includes(id)) return false; // The Empty Seat already completes this line.
+    const filled = geometry.mills[id].filter(pos => query.board[pos]);
+    return filled.length === 2 && compatible(filled, color);
+  };
+
+  const hints: BoardAchievementId[] = [];
+  for (const [id, color] of lines) {
+    const opposite = oppositeMill(geometry, id);
+    if (opposite != null && pair(opposite, color)) {
+      hints.push('reflection');
+      break;
+    }
+  }
+  if (lines.size < 2) return hints;
+  const colors = new Set(lines.values());
+  const missing = ORDINARY_COLORS.find(color => !colors.has(color));
+  if (colors.size === 2 && missing && geometry.mills.some((_, id) => pair(id, missing))) hints.push('spectrum');
+
+  for (const sides of geometry.rings) {
+    const full = sides.filter(id => lines.has(id));
+    if (full.length < 2) continue;
+    const filled = [...new Set(sides.flatMap(id => geometry.mills[id]))].filter(pos => query.board[pos]);
+    // Two opposite sides alone are a Reflection. Six stones need adjacent sides.
+    const adjacent = sides.some((id, i) => lines.has(id) && lines.has(sides[(i + 1) % sides.length]));
+    if ((filled.length === 7 || (filled.length === 6 && adjacent)) && compatible(filled, lines.get(full[0])!)) {
+      hints.push('perfect-ring');
+      break;
+    }
+  }
+  return hints;
 }
 
 function highlightLines(
