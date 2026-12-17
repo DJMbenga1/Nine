@@ -12,6 +12,22 @@ On the opening page, choose **The First Lesson** for a guided Attempt or **Skip 
 
 The lesson uses the Classic board and Astrolabe. Make a blue mill along the top edge and slide its middle stone inward and back. When you leave the first Workshop, choose one free relic. Try closing two lines with a single stone in II, then face The Empty Hand in III. The same Attempt continues through IV and beyond, with your purchases, gift and scores intact. The marked moves are suggestions.
 
+## Keyboard controls and repeat attempts
+
+In Settings, **Quick attempts** skips the opening film on return visits, goes straight from preparation to Measure I on repeat attempts and shortens Workshop transitions. The First Lesson still opens the bag. Scoring tempo and reduced motion are separate settings.
+
+| Key | At the table |
+| --- | --- |
+| 1–9 | Select a stone by its position in the hand and focus a destination. |
+| Arrow keys | Move through the hand or across the board. Up from the top row of the hand returns to the board. |
+| Enter or Space | Select or place a stone. During scoring, finish the current action. |
+| I | Show or hide details for the focused stone or board point. |
+| H | Return focus to the hand. |
+| D | Discard the selected hand stone. |
+| Escape | Cancel a selection, back out of an open page or pause. |
+
+In the Workshop, use 1–9 to examine an offer, Left and Right to browse, and B to buy the selected offer. Down moves to the Buy button and Up returns to the offer.
+
 ## Play locally
 
 ```bash

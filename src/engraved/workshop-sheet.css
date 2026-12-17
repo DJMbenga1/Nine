@@ -62,7 +62,7 @@
     :root.edition-engraved .den .till .restock-key { gap: 6px; }
   }
 
-  @media (max-width: 879px) {
+  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px) {
     :root.edition-engraved .den .den-back {
       padding: 4px 8px;
       background: var(--leaf);
@@ -71,7 +71,7 @@
     :root.edition-engraved .den .till-keys { flex-wrap: wrap; }
   }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved {
       --pu: calc(min(100vw, 160vh) / 480);
       --f-fell: 'IM Fell English', serif;

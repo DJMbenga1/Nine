@@ -21,6 +21,8 @@ export interface Settings {
   effects: number;
   /** Still the room's ornamental motion, whatever the system asks. */
   still: boolean;
+  /** Skip familiar opening ceremonies and shorten the passage to and from the Workshop. */
+  quickAttempts: boolean;
   tempo: Tempo;
   /** The room the Workshop is set out in, once earned (themes.ts). */
   workshop: WorkshopTheme;
@@ -29,7 +31,7 @@ export interface Settings {
 const KEY = 'ninefold-settings';
 
 /** A practitioner who has never chosen a tempo plays Brisk. A saved choice is always kept. */
-export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, tempo: 'brisk', workshop: 'lab' };
+export const DEFAULT_SETTINGS: Settings = { music: 0.6, effects: 0.8, still: false, quickAttempts: false, tempo: 'brisk', workshop: 'lab' };
 
 /**
  * Tempo was once a single on/off flag for Brisk; an old choice carries over, off as well as on. With
@@ -52,6 +54,7 @@ export function loadSettings(): Settings {
       music: unit(raw.music, DEFAULT_SETTINGS.music),
       effects: unit(raw.effects, DEFAULT_SETTINGS.effects),
       still: raw.still === true,
+      quickAttempts: raw.quickAttempts === true,
       tempo: TEMPOS.includes(raw.tempo as Tempo) ? (raw.tempo as Tempo) : oldTempo(),
       workshop: WORKSHOP_THEMES.includes(raw.workshop as WorkshopTheme) ? (raw.workshop as WorkshopTheme) : DEFAULT_SETTINGS.workshop,
     };

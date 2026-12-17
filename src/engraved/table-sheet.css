@@ -18,13 +18,20 @@
   /* Off the sheet the leaf is not shown: ./table.css lays the table out on its own. */
   :root.edition-engraved .table-leaf { display: none; }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved {
       --pu: calc(min(100vw, 160vh) / 480);
       --f-fell: 'IM Fell English', serif;
       --f-sc: 'IM Fell English SC', serif;
       --f-bod: 'Bodoni Moda', serif;
       --f-hand: 'Caveat', cursive;
+    }
+
+    /* The lesson can use the empty space below the plate when no relic or Omen needs it. */
+    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note {
+      top: auto;
+      bottom: 18px;
+      width: min(65vw, 620px);
     }
 
     /* The plate carries its own plate mark and number. */

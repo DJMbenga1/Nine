@@ -204,7 +204,8 @@
     :root.edition-engraved .page.single.settings .setting:not(:has(input, button, a)) { left: calc((var(--ox) + 49) * var(--pu)); top: calc(var(--oy) * var(--pu)); height: calc(40 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has(#set-effects) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 48) * var(--pu)); height: calc(35 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 84) * var(--pu)); height: calc(24 * var(--pu)); }
-    :root.edition-engraved .page.single.settings .setting:has(.tempo-choice) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 116) * var(--pu)); height: calc(54 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has(.tempo-choice) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 116) * var(--pu)); height: calc(31 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-quick"]) { left: calc((var(--ox) + 49) * var(--pu)); top: calc((var(--oy) + 147) * var(--pu)); height: calc(23 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) { left: calc((var(--ox) + 263) * var(--pu)); top: calc(var(--oy) * var(--pu)); height: calc(38 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting.workshop-setting { left: calc((var(--ox) + 263) * var(--pu)); top: calc((var(--oy) + 46) * var(--pu)); height: calc(124 * var(--pu)); }
 
@@ -237,6 +238,7 @@
     :root.edition-engraved .page.single.settings .setting:not(:has(input, button, a)) > .setting-note { top: calc(14.22 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has([data-act="set-mute"]) > .setting-note { top: calc(14.22 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has(.tempo-choice) > .setting-note { top: calc(26.72 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-quick"]) > .setting-note { top: calc(15 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) > .setting-note { top: calc(17.72 * var(--pu)); }
     :root.edition-engraved .page.single.settings .setting.workshop-setting > .setting-note { top: calc(109.22 * var(--pu)); }
 

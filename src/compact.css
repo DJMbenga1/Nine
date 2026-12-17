@@ -1,0 +1,326 @@
+/* Short landscape windows keep the board beside the controls. The Workshop uses
+ * the same compact lots in portrait, with the price and purchase key together. */
+@supports (--engraved: 1) {
+  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+    body { --board-side: min(100dvh - 18px, 100vw - 360px); }
+    body #lesson-note {
+      position: absolute;
+      width: calc(100vw - var(--board-side) - 26px);
+      top: 6px;
+      right: 7px;
+      left: auto;
+      transform: none;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.12;
+      padding: 4px;
+    }
+    #app #world .track > .table { padding: 6px; min-height: 100dvh; }
+    #app #world .table .instrument {
+      --face: calc(var(--board-side) - 44px);
+      width: 100%;
+      padding: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: var(--board-side) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 5px 12px;
+      align-items: start;
+    }
+    #world .instrument .works { display: contents; }
+    #world .instrument .stage { grid-area: 1 / 1 / 4 / 2; margin: 0; min-width: 0; align-self: center; }
+    #world .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; grid-template-columns: minmax(0, 1.2fr) 1fr; gap: 0; min-height: 54px; }
+    body:has(#lesson-note:not([hidden])) #world .instrument .pediment { margin-top: 48px; }
+    #world .instrument .pediment .crest, #world .instrument .well::before, #world .instrument .well::after { display: none; }
+    #world .instrument .pediment .odometer { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 5px; min-width: 0; }
+    #world .instrument .odometer #score { font-size: 21px; line-height: 1.1; padding: 0 5px; min-height: 0; height: 30px; }
+    #world .instrument .gauge { margin: 0; display: flex; gap: 4px; align-items: center; }
+    #world .instrument .tally-dial, #world .instrument .composure-dial { width: 40px; }
+    #world .instrument .composure-word { font-size: 16px; }
+    #world .instrument .gauge-label { font-size: 11px; }
+    #world .instrument .flank.left {
+      grid-area: 2/2;
+      padding: 0;
+      display: grid;
+      grid-template-columns: 52px 1fr 88px;
+      gap: 3px;
+      align-items: center;
+    }
+    #world .instrument .flank .well { display: contents; }
+    #world .instrument .measure-disc { width: 48px; }
+    #world .instrument .flank .challenge-plate { margin: 0; padding: 4px; width: 100%; min-width: 0; }
+    #world .instrument .flank .purse { grid-area: 1/3; display: flex; flex-direction: row; gap: 4px; padding: 2px; }
+    #world .instrument .purse .label { font-size: 11px; }
+    #world .instrument #money { font-size: 18px; }
+    #world .instrument .flank .bag-key {
+      grid-area: 2/3;
+      padding: 0 3px;
+      min-width: 0;
+      gap: 4px;
+      width: 100%;
+      min-height: 32px;
+      height: 32px;
+      justify-content: center;
+    }
+    #world .instrument .bag-key span { font-size: 11px; white-space: nowrap; letter-spacing: 0; }
+    #world .instrument #bag-count { font-size: 16px; }
+    #world .instrument .pegboard { grid-area: 2/1/3/2; }
+    #world .instrument .pegs, #world .instrument .coin-pile { display: none; }
+    #world .instrument .pegboard .label { font-size: 10px; display: grid; line-height: 1.1; text-align: center; }
+    #world .instrument .flank #fitting {
+      grid-area: 2/2;
+      justify-content: center;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      min-height: 0;
+      gap: 3px;
+    }
+    #world .instrument .flank .fitting { width: 30px; height: 28px; }
+    #world .instrument .flank .fitting-card {
+      width: auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      line-height: 1.1;
+    }
+    #world .instrument .flank .fitting-card b { font-size: 12px; }
+    #world .instrument .flank .fitting-status { font-size: 15px; }
+    #world .instrument .flank.right {
+      grid-area: 3/2;
+      min-width: 0;
+      display: grid;
+      grid-auto-flow: row;
+      grid-template-columns: 1fr;
+      gap: clamp(3px, 100dvh - 374px, 10px);
+      padding: 0;
+    }
+    #world .instrument .flank .drawer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 84px;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+    }
+    #world .instrument .drawer > .label { display: none; }
+    #world .instrument .flank .drawer .trough { grid-area: 1/1/3/2; padding: 3px 0; border-width: 3px; min-width: 0; }
+    #world .instrument .drawer #hand {
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 1px;
+      min-height: 56px;
+    }
+    #world .instrument #hand .card { min-width: 0; max-width: 65px; padding: 2px; flex: 1; }
+    #world .instrument #hand .card .stone-art { width: min(100%, 46px); height: 42px; }
+    #world .instrument #hand .card .name {
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #world .instrument .drawer #discard { grid-column: 2; width: 100%; }
+    #world .instrument .drawer .pile-key { grid-column: 2; margin: 0; font-size: 12px; line-height: 1.05; }
+    #world .instrument .relic-rack {
+      display: flex;
+      justify-self: center;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      justify-content: center;
+    }
+    #world .instrument .rack-head { width: auto; min-height: 32px; padding: 4px 9px; border: 1px solid; gap: 4px; }
+    #world .instrument #relics { gap: 4px; margin: 0; width: auto; }
+    #world .instrument #relics .empty, #world .instrument #rack-starter { display: none; }
+    #world .instrument .flank .key { font-size: 14px; padding: 4px 9px; min-width: 0; min-height: 32px; white-space: nowrap; }
+    #world .instrument .flank-keys { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; justify-content: center; }
+    #world .instrument .stage .relic-tray { max-width: var(--board-side); }
+    #world .instrument .relic-rack #relics .medal:not(.empty) { width: 32px; height: 32px; min-height: 0; min-width: 0; }
+    #world .instrument .relic-rack #relics .medal svg { width: 100%; height: 100%; }
+    #world .instrument #fitting .fitting-status { width: auto; max-width: none; overflow: visible; white-space: normal; }
+    #world .instrument .gauge :is(.composure-word, .gauge-label) { position: static; align-self: center; }
+    #world .instrument .gauge.tally .gauge-label { order: -1; }
+    #world .instrument #reckon-slip {
+      grid-column: 1 / -1;
+      justify-self: center;
+      position: static;
+      margin: 0;
+      padding: 1px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 14px;
+      line-height: 1.1;
+    }
+    #world .instrument #reckon-slip :is(b, i) { font-size: inherit; line-height: inherit; }
+    #world .instrument .kept-keys .key { padding-block: 4px; font-size: 15px; }
+    #world .instrument .relic-rack #relics {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: calc(100% - 100px);
+      padding: 1px 4px;
+      align-items: center;
+      border: 0;
+      box-shadow: none;
+      min-height: 0;
+    }
+    #world .instrument .relic-rack #relics .medal { flex: none; }
+    #world .instrument #fitting .fitting-card { max-width: none; overflow: visible; clip-path: none; transform: none; }
+    #world .instrument .flank-keys .key { padding-block: 1px; line-height: 1; height: 32px; letter-spacing: .02em; }
+    #world .instrument .flank .book-key svg { height: 24px; }
+    #world .instrument .bag-key .pouch { display: none; }
+    #world .instrument .gauge.tally { min-width: 0; }
+  }
+
+  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+    #world .den { --trader-h: 100px; --room: 122px; --floor: 0px; gap: 6px; padding: 0; min-height: 100dvh; }
+    #world .den .den-bar { gap: 7px; margin: 6px; align-items: center; flex-wrap: wrap; }
+    #world .den .den-tools { gap: 6px; flex-wrap: nowrap; }
+    #world .den .den-bar :is(.tool, .den-back, .counsel) { font-size: 14px; padding: 4px 9px; min-height: 32px; min-width: 0; gap: 4px; }
+    #world .den .stand { margin: 0 8px; gap: 7px; padding: 0 3px; flex: 1 0 auto; }
+    #world .den .stand .notice-line { padding: 3px 8px; min-height: 0; row-gap: 3px; }
+    #world .den .notice-line b { font-size: 17px; line-height: 1.05; }
+    #world .den .notice-head i { font-size: 13px; }
+    #world .den .notice-summary { min-height: 0; }
+    #world .den .wares { --art: clamp(50px, 9dvh, 84px); gap: 9px; }
+    #world .den .wares .ware { min-height: 0; padding: 0; }
+    #world .den .wares .ware-pick { flex-direction: row; align-items: stretch; padding: 2px; gap: 3px; }
+    #world .den .wares .ware-mount { width: calc(var(--art) + 6px); min-height: calc(var(--art) + 10px); height: auto; }
+    #world .den .wares .ware-mount .object { width: var(--art); height: var(--art); }
+    #world .den .ware-label { min-width: 0; gap: 3px; padding: 4px; justify-content: center; }
+    #world .den .ware .ware-name { font-size: 15px; line-height: 1.05; margin: 0; overflow-wrap: anywhere; }
+    #world .den .wares .ware :is(.ware-kind, .ware-lot), #world .den .detail-quick { display: none; }
+    #world .den .ware .ware-price { font-size: 17px; margin: 0; line-height: 1.1; }
+    #world .den .ware-detail {
+      gap: 6px;
+      min-height: 0;
+      padding: 6px 10px;
+      grid-template-columns: minmax(0, 1fr) 184px;
+      align-items: center;
+    }
+    #world .den .detail-words { max-height: max(88px, 100dvh - 300px); overflow: auto; }
+    #world .den .detail-words .detail-kind { font-size: 12px; letter-spacing: .03em; }
+    #world .den .detail-words .detail-name { font-size: 18px; margin: 1px 0; }
+    #world .den .detail-words .detail-rule { font-size: 15px; line-height: 1.16; margin: 2px 0; }
+    #world .den .detail-buy { padding: 0 0 0 6px; min-width: 0; gap: 4px; border-top: 0; }
+    #world .den .detail-buy .ware-buy {
+      font-size: 16px;
+      padding: 4px 12px;
+      min-height: 38px;
+      min-width: 0;
+      gap: 6px;
+      letter-spacing: .02em;
+      white-space: normal;
+    }
+    #world .den .detail-after { font-size: 14px; line-height: 1.1; }
+    #world .den .detail-after :is(b, em) { font-size: 16px; }
+    #world .den .till { padding: 6px 12px; margin: 0; min-height: 0; gap: 5px; }
+    #world .den .till .key { padding: 4px 12px; min-height: 36px; font-size: 15px; min-width: 0; }
+    #world .den .den-purse p b { font-size: 23px; }
+    #world .den .stand-foot { gap: 6px; }
+    #world .den .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr) 190px; }
+    #world .den .den-bonus { max-height: 110px; overflow: auto; gap: 4px; }
+    #world .den .den-bonus .bonus-wares { grid-template-columns: 1fr; }
+    #world .den::after { content: none; }
+    #world .den .ware-buy b { font-size: 18px; }
+  }
+
+  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+    #world .den { --room: 90px; }
+    #world .den .den-bar { margin: 4px 4px 0 100px; }
+    #world .den .trader { position: absolute; left: 12px; top: 3px; --trader-h: 94px; width: 80px; margin: 0; }
+    #world .den .speech:not([hidden]) {
+      right: auto;
+      margin: 0 auto;
+      width: fit-content;
+      font-size: 17px;
+      line-height: 1;
+      position: absolute;
+      top: 42px;
+      left: 100px;
+      max-height: 42px;
+      overflow: auto;
+      pointer-events: auto;
+      max-width: calc(100% - 120px);
+      padding: 4px 16px;
+    }
+    #world .den .stand { margin-top: 43px; gap: 4px; }
+    #world .den .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #world .den .till { padding: 3px 8px; }
+    #world .den .till .den-purse { min-height: 0; height: 36px; }
+    #world .den .till .den-purse svg { height: 34px; }
+  }
+
+  @media (max-width: 659px) {
+    #world .den .trader { --trader-h: 110px; width: 92px; margin: 0 0 0 6vw; }
+    #world .den .speech { max-width: 60%; width: auto; font-size: 18px; padding: 6px; }
+    #world .den .den-tools .tool { padding: 3px 6px; font-size: 13px; }
+    #world .den .notice-line { flex-wrap: wrap; justify-content: center; }
+    #world .den .notice-summary { flex-basis: 100%; justify-content: center; }
+    #world .den .stand-foot.with-bonus, #world .den .stand-foot .ware-detail { grid-template-columns: 1fr; }
+    #world .den .detail-words { max-height: 140px; }
+    #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; }
+    #world .den .ware-buy { flex: 1; }
+    #world .den .till { flex-wrap: nowrap; }
+    #world .den .den-purse { flex: 0 1 auto; }
+    #world .den .den-purse svg, #world .den .den-purse p span { display: none; }
+    #world .den .till .till-keys { flex: 1; flex-wrap: nowrap; gap: 6px; }
+    #world .den .till .key { font-size: 14px; padding: 6px; }
+    #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* The four themed counters move off their full sheets at 1060px.
+     Their decorative headings must not occupy an extra merchandise slot. */
+  @media (max-width: 1060px) {
+    #world .den[data-theme="grimoire"] .wares::before,
+    #world .den[data-theme="grimoire"] .wares::after { content: none; }
+    #world .den[data-theme="grimoire"] .wares { padding: 4px; box-shadow: inset 0 0 0 1px; }
+    #world .den[data-theme="grimoire"] .ware-label { display: flex; flex-direction: column; align-items: center; }
+    #world .den[data-theme="grimoire"] .wares .ware.picked::before { left: 0; width: 4px; top: 0; bottom: 0; }
+    #world .den[data-theme="grimoire"] .ware-mount { align-self: center; }
+    #world .den.staged .till .key.lever { flex: 1 1 auto; }
+    #world .den.staged .till .till-keys { display: flex; }
+    #world .den.staged .till .restock-key { gap: 3px; flex: none; }
+  }
+  @media (min-width: 660px) and (max-width: 1060px) {
+    #world .den.staged .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 880px) and (max-width: 1060px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+    #world .den.staged { --trader-h: clamp(90px, 100dvh - 550px, 175px); --floor: 0px; }
+    #world .den.staged::after { content: none; }
+    #world .den.staged .den-bar { margin-top: 6px; }
+    #world .den.staged .trader { margin-top: 2px; }
+    #world .den.staged .speech { top: 60px; width: 44vw; padding: 6px 12px; font-size: 20px; }
+    #world .den.staged .stand { gap: 8px; margin: 0 10px; flex: 1 0 auto; padding: 5px 12px; }
+    #world .den.staged .trader { height: var(--trader-h); width: auto; aspect-ratio: 320 / 380; }
+    #world .den.staged .stand-dress { display: none; }
+    #world .den.staged .notice-line { min-height: 0; padding: 4px 8px; }
+    #world .den.staged .wares { --art: clamp(48px, 12dvh, 104px); }
+    #world .den.staged .ware { min-height: 0; padding: 4px; }
+    #world .den.staged .ware-mount { min-height: 0; height: calc(var(--art) + 10px); }
+    #world .den.staged .ware-label { padding: 5px; }
+    #world .den.staged .ware-name { font-size: 17px; }
+    #world .den.staged .ware-detail { min-height: 0; padding: 8px 14px; }
+    #world .den.staged .detail-rule { font-size: 17px; }
+    #world .den.staged .till { margin: 0; padding: 6px 12px; }
+    #world .den.staged[data-theme="grimoire"] .ware-pick { flex-direction: column; gap: 6px; }
+    @media (max-height: 720px) {
+      #world .den.staged .wares { --art: 58px; }
+      #world .den.staged .wares .ware-pick { flex-direction: row; gap: 5px; align-items: center; }
+      #world .den.staged .ware-mount { width: 66px; flex: none; }
+      #world .den.staged .ware-label { min-width: 0; }
+      #world .den.staged .ware-name { font-size: 15px; }
+      #world .den.staged .ware :is(.ware-kind, .ware-lot), #world .den.staged .detail-quick { display: none; }
+      #world .den.staged .detail-words { max-height: 106px; overflow: auto; }
+    }
+  }
+  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 380px) {
+    #world .den .stand { margin-top: 35px; }
+    #world .den .speech:not([hidden]) { max-height: 35px; font-size: 15px; top: 39px; padding-block: 2px; }
+    #world .den .ware-detail { padding-block: 2px; }
+    #world .den .detail-words { max-height: 76px; }
+  }
+}

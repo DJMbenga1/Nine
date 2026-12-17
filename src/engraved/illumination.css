@@ -64,7 +64,7 @@
     pointer-events: none;
     overflow: visible;
   }
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .den[data-theme="lab"] .wares .shelf-bookmark {
       top: 0;
       left: 5%;
@@ -189,7 +189,7 @@
 
   /* Keep the board next to the hand on a scrolling leaf. The landscape plate
      takes over at 880px when the aspect ratio is wide enough. */
-  @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
     :root.edition-engraved body:has(#world)::before,
     :root.edition-engraved #app:has(#world)::after { content: none; }
     :root.edition-engraved .track > .table { padding: 12px 6px 18px; }
@@ -606,7 +606,7 @@
 
 /* Let the hand sit beside the board when a narrow window has room for two columns.
    Keep the record and the relic keys in the board's own column. */
-@media (min-width: 660px) and (max-width: 879px) {
+@media (min-width: 660px) and ((max-width: 879px) or ((max-width: 1060px) and (max-height: 560px))) {
   /* The torch margins leave less room on Omen boards. Size the columns
      from the space between them and stack when the hand won't fit. */
   :root.edition-engraved .track > .table { container: board-table / inline-size; }

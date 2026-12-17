@@ -1,0 +1,30 @@
+@supports (--engraved: 1) {
+  #app .kept-keys .kept-onward[aria-disabled="true"] {
+    cursor: wait;
+    opacity: .55;
+    filter: grayscale(1);
+    transform: none;
+  }
+  #app .kept-onward[aria-disabled="true"] span {
+    text-decoration: underline dotted;
+    text-underline-offset: .16em;
+  }
+  #hand .slot-number { display: none; }
+  #app.using-keys #hand .slot-number {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    min-width: 1.3em;
+    border: 1px solid;
+    color: var(--print, #251a0e);
+    background: var(--leaf, #f1e4c8);
+    font: 600 13px/1.2 'EB Garamond',serif;
+  }
+  #app.using-keys :is(#hand .card,.face .piece,.face .seat):focus {
+    outline: 3px solid #922d1e;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #fff1cb;
+  }
+}

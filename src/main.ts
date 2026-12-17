@@ -1,3 +1,5 @@
+import { tableCommand, tableControls } from './tableKeys';
+import './controls.css';
 import { storage } from './storage';
 import './keeper.css';
 import './ledgerPage.css';
@@ -5,6 +7,7 @@ import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGre
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
+import './compact.css';
 import { bargainReady } from './game/game';
 import { copies, repeatMark, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
@@ -165,8 +168,6 @@ interface Session {
   settings: Settings;
   /** The practitioner asked the table to get on with the action being played out. */
   hurry: boolean;
-  /** When a hurried sequence ended: the press that hurried it must not also act on the table. */
-  hurriedAt: number;
   /** A long sequence is playing: say, quietly, that it can be hurried. */
   hurryHint: boolean;
   /** The last action that scored, read back line by line on the reckoning sheet. */
@@ -206,7 +207,6 @@ interface Session {
   /** The Ledger's key glows until then: the action just played taught something. */
   ledgerGlowUntil: number;
   lit: number[];
-  dragEndedAt: number;
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
   quip: string | null;
@@ -269,9 +269,9 @@ interface Session {
   simulated: string;
   /**
    * The record of the Measure just kept, over its board: folded to a slip or open, whether it was brought
-   * back from the Workshop, and when it appeared (a key pressed in the same instant does not skip it).
+   * back from the Workshop, and whether its onward button is still waiting for the opening press to pass.
    */
-  record: { folded: boolean; from: 'table' | 'workshop'; at: number } | null;
+  record: { folded: boolean; from: 'table' | 'workshop'; waiting: boolean } | null;
   /** His line for coming back up from the record, said once the Workshop is in view again. */
   backLine: string | null;
   /** What the board waits for after a relic key was pressed: a stone to take back, a lead, a mark to lift. */
@@ -290,7 +290,6 @@ const session: Session = {
   muted: readFlag('ninefold-mute'),
   settings: loadSettings(),
   hurry: false,
-  hurriedAt: 0,
   hurryHint: false,
   reckoning: null,
   bestReckoning: null,
@@ -319,7 +318,6 @@ const session: Session = {
   celebrating: false,
   ledgerGlowUntil: 0,
   lit: [],
-  dragEndedAt: 0,
   shake: false,
   snap: null,
   quip: null,
@@ -398,6 +396,8 @@ function rouse() {
 }
 /** The opening film is showing: it has its own sound, and the music waits for it. */
 let preludeShowing = false;
+// A first deal is always shown, even if the player visits Settings before starting.
+let returning = readFlag('ninefold-opened');
 // Find out, once and quietly, whether the music is in this copy.
 window.setTimeout(() => {
   void music.probe().then((found) => {
@@ -405,7 +405,17 @@ window.setTimeout(() => {
     if (found && session.screen === 'settings') paint();
   });
 }, 1200);
-const view = createView(document.querySelector('#app') as HTMLElement, {
+const app = document.querySelector<HTMLElement>('#app')!;
+const controls = tableControls(app, () => {
+  clearSelection();
+  sound.lower();
+  paint();
+}, pos => {
+  if (session.hover === pos || !playing()) return;
+  session.hover = pos;
+  paint();
+});
+const view = createView(app, {
   newRun,
   continueAttempt() {
     const saved = loadAttempt();
@@ -416,6 +426,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
     session.bestBeforeMeasure = saved.bestActions?.find(record => record.total === game.bestExactAtRoundStart) ?? null;
     session.choice = { board: game.boardId, instrument: game.instrumentId };
+    returning = true;
     session.screen = 'play';
     session.shownScore = game.scoreExact;
     session.remarked = new Set();
@@ -459,7 +470,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       session.pendingSeed = game.seed;
       selectedDegree = game.degree ?? 0;
       startRun(lesson ? firstLesson() : undefined);
-      revealOpenedAt = performance.now();
       window.scrollTo(0, 0);
     } } : undefined);
   },
@@ -479,14 +489,11 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     session.choice = { board: 'classic', instrument: 'astrolabe' };
     session.pendingSeed = undefined;
     startRun(firstLesson());
-    revealOpenedAt = performance.now();
     window.scrollTo(0, 0);
   },
   beginRun() {
     if (loadAttempt() && !window.confirm('Replace your saved Attempt with a new one?')) return;
     startRun();
-    // Taken once the bag is drawn open, so a slow first paint does not use up the time the guard allows.
-    revealOpenedAt = performance.now();
   },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
   settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
@@ -505,6 +512,12 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       rouse();
       sound.clack(Math.round(level * 10));
     }
+  },
+  toggleQuickAttempts() {
+    session.settings = { ...session.settings, quickAttempts: !session.settings.quickAttempts };
+    saveSettings(session.settings);
+    sound.flick();
+    paint();
   },
   toggleStill() {
     session.settings = { ...session.settings, still: !session.settings.still };
@@ -585,7 +598,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   selectHand(index) {
-    if (!playing() || swallowed()) return;
+    if (!playing()) return;
     session.selectedPos = null;
     session.selectedHand = session.selectedHand === index ? null : index;
     if (session.selectedHand == null) sound.lower();
@@ -596,7 +609,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   piece(pos) {
-    if (!playing() || swallowed()) return;
+    if (!playing()) return;
     const game = session.game;
     if (!game || game.board[pos]?.spectral) return;
     if (relicPiece(game, pos)) return;
@@ -616,7 +629,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   seat(pos) {
-    if (swallowed()) return;
     const game = session.game;
     if (!playing() || !game) return;
     if (relicSeat(game, pos)) return;
@@ -711,7 +723,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
   },
   relic(relic, arg) {
     const game = session.game;
-    if (!game || session.animating || swallowed()) return;
+    if (!game || session.animating) return;
     if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
@@ -914,7 +926,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     noteRefusal(game, pos);
   },
   dragEnd() {
-    session.dragEndedAt = performance.now();
     if (!session.animating) {
       // Released short of a point that will take it: the stone goes back where it was.
       sound.lower();
@@ -946,7 +957,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
       const first = (result.state.shop?.visit?.restocks ?? 0) === 1;
       later(() => speak(voice.line('restock'), 2400, first), 160);
-    }, motionStill() ? 0 : 320);
+    }, motionStill() ? 0 : session.settings.quickAttempts ? 100 : 320);
   },
   examine() {
     // Now and then, not every time a ware is looked at.
@@ -1051,8 +1062,8 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       paint();
       // The new Measure's hand, drawn as the table comes back into view (after the dial has turned).
       const hand = session.game?.hand.length ?? 0;
-      if (hand) later(() => sound.deal(hand), motionStill() ? 0 : 860);
-    }, 520);
+      if (hand) later(() => sound.deal(hand), motionStill() ? 0 : session.settings.quickAttempts ? 200 : 860);
+    }, motionStill() ? 0 : session.settings.quickAttempts ? 120 : 520);
   },
   copyPlaylog() {
     const game = session.game;
@@ -1131,8 +1142,6 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     paint();
   },
   advanceReveal() {
-    // The bag opens under the press that opened it: the rest of a double or triple click is not a press on it.
-    if (performance.now() - revealOpenedAt < 400) return;
     advanceReveal();
   },
   dismissOmen() {
@@ -1164,7 +1173,7 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
       // The same test the record uses to show itself, or it could be opened with nothing shown and bar the way out.
       if (!game || game.phase !== 'shop' || game.lastMeasure?.round !== game.round || game.lastMeasure.endless !== game.endless) return;
       if (session.record || session.leaving || session.restocking || session.picking || session.animating) return;
-      session.record = { folded: false, from: 'workshop', at: performance.now() };
+      session.record = { folded: false, from: 'workshop', waiting: false };
       closeSheets();
       sound.page();
       paint();
@@ -1173,13 +1182,13 @@ const view = createView(document.querySelector('#app') as HTMLElement, {
     const record = session.record;
     if (!record || !recordShowing()) return;
     if (step === 'fold' || step === 'unfold') {
-      session.record = { ...record, folded: step === 'fold' };
+      record.folded = step === 'fold';
       sound.page();
       paint();
       return;
     }
     // On: up to the Workshop, back up to it, or after the Ninth to the closing record.
-    if (performance.now() - record.at < RECORD_GRACE_MS || swallowed()) return;
+    if (record.waiting) return;
     session.record = null;
     closeSheets();
     if (game?.phase === 'victory') {
@@ -1212,7 +1221,12 @@ function recordShowing(): MeasureRecord | null {
 function openRecord(from: 'table' | 'workshop') {
   const game = session.game;
   if (!game || (game.phase !== 'shop' && game.phase !== 'victory') || game.lastMeasure?.round !== game.round) return;
-  session.record = { folded: false, from, at: performance.now() };
+  const record = session.record = { folded: false, from, waiting: true };
+  later(() => {
+    if (session.record !== record) return;
+    session.record.waiting = false;
+    paint();
+  }, RECORD_GRACE_MS);
   sound.page();
   // The purse lines are counted in one after another (the record's own stagger); the coins follow them.
   const kept = game.lastMeasure;
@@ -1235,11 +1249,12 @@ function closeSheets() {
 }
 
 window.addEventListener('keydown', (event) => {
-  if (document.querySelector('.degree-book[open], .keeper-page[open]')) return;
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
   // A key is a touch as well: the sounds may begin.
   if (!session.muted && !event.repeat) rouse();
   // Keys typed into a text field are the field's: a backtick is a character, and Escape clears the box
   // first. A slider, a box to tick or a list is not typed into, and Escape still leaves the page.
+  if ((event.target as HTMLElement | null)?.closest?.('select, [contenteditable]')) return;
   const field = (event.target as HTMLElement | null)?.closest?.('textarea, input') as HTMLInputElement | null;
   const typing = !!field && (field.tagName === 'TEXTAREA' || ['text', 'search', 'number', 'email', 'url', 'tel', 'password'].includes(field.type));
   if (typing && !(event.key === 'Escape' && !field!.value)) return;
@@ -1256,8 +1271,9 @@ window.addEventListener('keydown', (event) => {
     paint();
     return;
   }
+  if (event.key === 'Escape' && event.repeat) { event.preventDefault(); return; }
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
-  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'settings' || session.screen === 'intro')) {
+  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
     session.screen = 'title';
     paint();
     window.scrollTo(0, 0);
@@ -1281,6 +1297,13 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (!event.repeat) hurry();
     return;
+  }
+  if (!field && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && playing()) {
+    const command = tableCommand(event.key);
+    if (command && (event.repeat && (typeof command === 'object' || command === 'discard') || controls.command(command))) {
+      event.preventDefault();
+      return;
+    }
   }
   // The Curator's tray: arrows move between its two stones; Escape keeps the hand.
   if (session.curating && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
@@ -1325,7 +1348,7 @@ window.addEventListener('keydown', (event) => {
 // In the engraved edition the keys that read a page down, where the game had no use for them, read down the
 // frame a long text is set in on the sheet (src/view.ts, readOn).
 if (ENGRAVED) window.addEventListener('keydown', (event) => {
-  if (!document.querySelector('.degree-book[open], .keeper-page[open]')) view.readOn(event);
+  if (!document.querySelector('dialog[open]')) view.readOn(event);
 });
 
 /** Escape with nothing open over the table: an action playing out resolves at once, and the menu comes up. */
@@ -1389,7 +1412,6 @@ function endAttempt() {
   session.recentShares = [];
   counterStop();
   session.simulated = '';
-  session.hurriedAt = session.dragEndedAt = -Infinity;
   clearSelection();
   clearFx();
 }
@@ -1404,8 +1426,6 @@ function toStudy(): void {
 window.addEventListener('pointerdown', (event) => {
   // Muted, the sounds are not made ready at all; unmuting makes them ready then.
   if (!session.muted) rouse();
-  // A press anywhere on the table while an action plays out hurries it; it does not also act.
-  if (session.animating && session.screen === 'play' && (event.target as HTMLElement | null)?.closest?.('.table')) hurry();
 });
 // A finger counts as a touch of the page only as it is lifted: a browser lets the sounds begin then, not as it
 // comes down. So they are woken again there, and the music with them (older iPhones know only the touch's end).
@@ -1463,7 +1483,7 @@ if (LOOK_NEW) {
 // So do the pictures in the books, each filled in where its place was kept.
 if (LOOK_NEW) void fetchCodexArt();
 // The Shopkeeper's short film plays over the study as the game opens.
-if (wantsPrelude(motionStill(), location.search)) {
+if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;
   playPrelude({
     app: document.querySelector('#app') as HTMLElement,
@@ -1477,8 +1497,6 @@ if (wantsPrelude(motionStill(), location.search)) {
 }
 
 let revealSerial = 0;
-/** When the bag was last opened, so the clicks that follow the one that opened it are not taken for presses on it. */
-let revealOpenedAt = -Infinity;
 const revealTimers: number[] = [];
 
 function clearRevealTimers(): void {
@@ -1549,10 +1567,17 @@ function startRun(lesson?: GameState) {
   session.inspect = null;
   session.inspected.clear();
   session.omenRead = '';
-  session.reveal = { id: ++revealSerial, settled: false };
+  const quick = returning && session.settings.quickAttempts && !lesson;
+  returning = true;
+  session.reveal = quick ? null : { id: ++revealSerial, settled: false };
   clearSelection();
   clearFx();
   paint();
+  window.scrollTo(0, 0);
+  if (quick) {
+    sound.deal(session.game.hand.length);
+    return;
+  }
   sound.cloth();
   if (motionStill()) {
     settleReveal();
@@ -1877,7 +1902,6 @@ async function playAction(result: ActionResult) {
 /** `before` is how many actions the Measure had before this one: the last-action sound plays on the step down to one. */
 function settleAction(result: ActionResult, before?: number) {
   checkpoint = null; // The chain and its personal best settle after the rules state.
-  if (session.hurry) session.hurriedAt = performance.now();
   session.animating = false;
   paceLevel = 2;
   music.duck(1);
@@ -1954,7 +1978,7 @@ function verdict(word: string, score: ActionResult['score']) {
 
 /** The table holds on the verdict for as long as the tempo and the action ask. A press hurries it. */
 function holdVerdict(level: Level): Promise<void> {
-  return sleep(Math.round(verdictOf(session.settings.tempo, level) * (session.hurry ? 0.25 : 1)));
+  return session.hurry ? Promise.resolve() : sleep(verdictOf(session.settings.tempo, level));
 }
 
 interface Playback {
@@ -2065,7 +2089,7 @@ function scheduleLanding(goal: bigint, travel: number, level: Level) {
 function rollCounter(goal: bigint, ms: number) {
   if (goal > counter.goal) counter.goal = goal;
   // Under stilled motion the counter does not roll: it is set to the figure the points have reached.
-  if (motionStill()) {
+  if (motionStill() || session.hurry) {
     if (counter.frame) cancelAnimationFrame(counter.frame);
     counter.frame = 0;
     session.shownScore = counter.goal.toString();
@@ -3055,15 +3079,15 @@ async function crescendoDemo() {
 
 /**
  * The odometer rolls to an exact figure. Its length follows the tempo; under stilled motion, or
- * once hurried, it is simply set. With `last`, it is the final roll of an Immediate or hurried
+ * once hurried, it is simply set. With `last`, it is the final roll of an Immediate
  * action: one short count from wherever the figures stood.
  */
 function animateScore(target: bigint, last = false): Promise<void> {
   const from = toBig(session.shownScore);
   if (from === target) return Promise.resolve();
   const tempo = session.settings.tempo;
-  const duration = motionStill() ? 0 : last ? (session.hurry ? 140 : 220) : tempo === 'measured' ? 280 : tempo === 'brisk' ? 150 : 0;
-  if (duration === 0 || (!last && session.hurry)) {
+  const duration = motionStill() || session.hurry ? 0 : last ? 220 : tempo === 'measured' ? 280 : tempo === 'brisk' ? 150 : 0;
+  if (duration === 0) {
     session.shownScore = target.toString();
     session.scorePulse = true;
     paint();
@@ -3075,7 +3099,7 @@ function animateScore(target: bigint, last = false): Promise<void> {
   return new Promise((resolve, reject) => {
     const step = (now: number) => {
       if (owner !== attempt) return reject(cancelled);
-      const t = session.hurry && !last ? 1 : (now - start) / duration;
+      const t = session.hurry ? 1 : (now - start) / duration;
       session.shownScore = rolled(from, target, t).toString();
       session.scorePulse = false;
       if (t < 1) {
@@ -3132,6 +3156,7 @@ function paint() {
   }
   view.paint(next);
   paintLesson();
+  controls.sync(next, playing());
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
   // again (the shelf waits a little between asks); when they come they take the medallions' places.
   if (LOOK_NEW && relicBookFailed()) void fetchRelicArt();
@@ -3393,6 +3418,7 @@ function present(): Model {
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,
+    quickStart: returning && session.settings.quickAttempts,
     workshop: themeShown(session.settings.workshop, earnedRooms, askedRoom),
     workshops: WORKSHOP_THEMES.map((id) => ({ id, earned: earnedRooms.has(id) || askedRoom === id })),
     musicSupplied: session.musicSupplied,
@@ -3511,6 +3537,7 @@ function present(): Model {
     record: kept && session.record ? {
       measure: kept,
       folded: session.record.folded,
+      waiting: session.record.waiting,
       onward: game?.phase === 'victory' ? 'victory' : session.record.from === 'workshop' ? 'return' : 'workshop',
       purse: game?.money ?? 0,
       attemptBest: !!game && attemptBest(kept, game),
@@ -4480,11 +4507,6 @@ function clearFx() {
   session.awake = false;
 }
 
-function swallowed(): boolean {
-  const now = performance.now();
-  return now - session.dragEndedAt < 350 || now - session.hurriedAt < 300;
-}
-
 /** Pauses of a sequence being played out. Hurrying wakes every one of them at once. */
 const sleepers = new Set<() => void>();
 
@@ -4535,14 +4557,14 @@ function pace(ms: number): Promise<void> {
   return sleep(tempo === 'brisk' ? Math.max(16, Math.round(ms * tempoScale(tempo, paceLevel))) : ms);
 }
 
-/** A hold that is not a beat: the stone settling, the Measure's last word. Shortened, never removed. */
+/** A hold that is not a beat: the stone settling, the Measure's last word. A deliberate press removes it. */
 function hold(ms: number): Promise<void> {
   return sleep(Math.round(ms * holdScale()));
 }
 
-/** How much of a hold the tempo keeps: all of it Measured, less Brisk, least Immediate or hurried. */
+/** How much of a hold the tempo keeps: all of it Measured, less Brisk, least Immediate, none hurried. */
 function holdScale(): number {
-  return session.hurry ? 0.25 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
+  return session.hurry ? 0 : session.settings.tempo === 'measured' ? 1 : session.settings.tempo === 'brisk' ? 0.6 : 0.35;
 }
 
 /**
@@ -4570,11 +4592,11 @@ function hurry() {
   if (!session.animating || session.hurry || session.screen !== 'play') return;
   session.hurry = true;
   session.hurryHint = false;
-  // A count still taking in the last points after the beats is not dropped: it rolls once to where the
+  // A count still taking in the last points after the beats is not dropped: it jumps to where the
   // action ends, and a target it passes on the way is still marked.
   const tail = counterBusy() ? counter.final : null;
   counterStop();
-  if (tail != null) rollCounter(tail, 140);
+  if (tail != null) rollCounter(tail, 0);
   for (const wake of [...sleepers]) wake();
   paint();
 }
