@@ -21,7 +21,7 @@ function sprig(count: number) {
     }) + `<g transform="translate(${tip - 2} 0) rotate(34) scale(.7)">${leaf}</g>`;
 }
 
-export function cartouche() {
+export function cartouche(sprigY = 82) {
   // A watchful eye in a glory, with a spray of bay on either side.
   const scroll = cut('M8 0C15 -6 23 6 33 0S47 3 43 4Q40 5 40 2', .65)
     + cut('M9 1Q15 -2 20 2T34 1M42 2q1 1 1 0')
@@ -35,7 +35,7 @@ export function cartouche() {
     + pair(240, 36, repeat(10, i => `<g transform="rotate(${i * 18})">${cut(`M0 -4.5v-${i % 2 ? 1 : 2.6}`, .46)}</g>`))
     + shape('M233 36Q240 29 247 36Q240 43 233 36Z', LEAF, .65)
     + '<circle cx="240" cy="36" r="2.65" fill="' + PRINT + '"/><circle cx="239" cy="35" r=".8" fill="' + LEAF + '"/>'
-    + pair(240, 82, '<g transform="translate(52 0) scale(.68)">' + sprig(6) + '</g>');
+    + pair(240, sprigY, '<g transform="translate(52 0) scale(.68)">' + sprig(6) + '</g>');
 }
 
 /** Raised panels, their routed edges dark on top and bright along the foot. */
@@ -162,7 +162,7 @@ export function manuscript() {
     + paragraph(103, 219, 3, 42) + paragraph(106, 251, 3, 47) + '</g>';
 }
 
-export function feather() {
+export function featherParts() {
   const r = seeded('quill');
   let barbs = '';
   for (let i = 0; i < 38; i++) {
@@ -175,12 +175,18 @@ export function feather() {
       barbs += `M${n2(x)} ${n2(y)}q${n2(side * length * .86)} -2 ${n2(side * length - t * 2)} ${n2(-length - 1)}`;
     }
   }
-  return shape('M158 197l-1 -6l5 -4v-3h8v3l5 4l-1 6q-9 3 -16 0Z', PRINT)
-    + cut('M160 192v4m1 -5v5m2 -5v3M163 186h6M163 188h6M159 197q6 2 14 0', .5, LEAF)
-    + '<g class="plume" style="transform-origin:166px 186px"><g transform="translate(166 186) rotate(-25)">'
+  const well = shape('M158 197l-1 -6l5 -4v-3h8v3l5 4l-1 6q-9 3 -16 0Z', PRINT)
+    + cut('M160 192v4m1 -5v5m2 -5v3M163 186h6M163 188h6M159 197q6 2 14 0', .5, LEAF);
+  const plume = '<g class="plume" style="transform-origin:166px 186px"><g transform="translate(166 186) rotate(-25)">'
     + shape('M-1 -10C-10 -13 -3 -20 -9 -24L-6 -23Q-13 -30 -10 -53Q-2 -48 0 -39L-2 -40Q6 -32 4 -24L2 -26Q8 -18 -1 -10Z', LEAF)
     + cut(barbs, .42) + cut('M0 0Q-1 -28 -10 -52', 1) + cut('M.5 0Q-.5 -28 -9.5 -52', .42, LEAF)
-    + cut('M0 0Q-1 -28 -10 -52', 12, 'transparent') + '</g></g>'
+    + cut('M0 0Q-1 -28 -10 -52', 12, 'transparent') + '</g></g>';
+  return { well, plume };
+}
+
+export function feather() {
+  const { well, plume } = featherParts();
+  return well + plume
     + '<g class="answer">' + cut('M56 191q7 -14 9 -7t-6 6q15 -6 12 -2t7 -2q-2 4 8 1t-12 5t17 -1', .8, RUBRIC) + '</g>';
 }
 

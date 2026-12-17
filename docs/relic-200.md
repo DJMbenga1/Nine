@@ -12,16 +12,18 @@ The Ledger rewards bringing more of the collection into play. Timing matters bec
 
 ## Illustration and collection
 
-An ancient dark green leather ledger with tarnished brass corners, nine colored silk bookmarks, a feather quill and an elaborate golden clasp bearing the Shopkeeper’s eye. The illustration changes as entries accumulate. The relic collection bears a permanent **No. CC** engraving beneath the illustration.
+An ancient green leather ledger with nine silk bookmarks. The binding bears the Shopkeeper’s crooked hat, monocle and scarlet feather. The illustration changes as entries accumulate. The relic collection bears a permanent **No. CC** engraving beneath the illustration.
+
+<img src="screens/art/ledger-cover.png" width="240" alt="The Ledger in the Workshop, with a monocle clasp and a key on its chain"> <img src="screens/art/ledger-page.png" width="405" alt="The Shopkeeper peers at the moth by the crossed-out tenth entry as a total of 240 pays 2,160 points">
 
 ## The ninth entry
 
-The Ledger opens across the board. Nine handwritten entries appear in sequence, each accompanied by its stone’s own musical note. The Shopkeeper dips his pen into ink, draws a line beneath the total and stamps a large crimson **×9** onto the page. The score surges and the page turns.
+The Ledger opens across the board. Nine handwritten entries appear in sequence, each accompanied by its stone’s own musical note. The Shopkeeper peers over the binding. He dips his pen, underlines the total and stamps a crimson **×9** on the page. The moth from the study lands beside a crossed-out tenth entry. The score surges and the page turns.
 
 Only on the first activation, the Shopkeeper says
 
-> “Ah. You’ve found your name.”
+> “Nine. The moth doesn’t count.”
 
 ## Lore
 
-*The Shopkeeper has recorded every practitioner who has ever sat at this table. Curiously, the dates continue well beyond the present year.*
+*The Shopkeeper counts the stones twice, once with each eye. A moth has been trying to get itself entered as the tenth since the book was bound.*

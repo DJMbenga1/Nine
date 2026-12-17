@@ -2521,7 +2521,7 @@ async function playBeat(beat: Beat, at: Playback) {
             }
           }
           deliver(50, 70);
-          await pace(first ? 1550 : 800);
+          await pace(first ? 2100 : 800);
           page.turn();
           if (!brief() && !motionStill()) {
             sound.page();

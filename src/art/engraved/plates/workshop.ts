@@ -437,3 +437,14 @@ export function egKeeper(): string {
 
 /** Where his figure lies on the plate, for the sheet: its viewBox (0 -20 320 380) in plate units. */
 export const KEEPER_BOX = { x: (0 - FX) / K, y: (-20 - FY) / K, w: 320 / K, h: 380 / K } as const;
+
+/** At his accounts, looking down at the suspect tenth entry. The hand and the
+ * two pupils are independent of the interactive portrait behind the counter. */
+export function keeperAtAccounts(): string {
+  const k = draw().keeper;
+  return k.body + k.chain + k.ears + k.head + k.eyeL + k.eyeR
+    + `<g class="ledger-gaze" transform="translate(-1.8 2)">${k.pupilL + k.pupilR}</g>`
+    + k.monocle + k.monocleCord + k.browL
+    + `<g transform="translate(0 -2)">${k.browR}</g>`
+    + k.grin + k.nose + k.hat + k.hand;
+}

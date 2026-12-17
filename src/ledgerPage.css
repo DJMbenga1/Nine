@@ -7,36 +7,34 @@
 .case-medal .ledger-number { margin: .3em -1em 0; }
 .ninth-entry {
   position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-  container-type: inline-size; z-index: 20; font: 400 20px "IM FELL English",serif; text-align: center;
+  z-index: 20;
 }
-.ninth-entry svg { width: 100%; display: block; overflow: visible; text-anchor: middle; }
-.ninth-entry .ledger-hand { font: bold 26px Caveat,cursive; }
-.ninth-entry q {
-  position: absolute; top: 81%; background: #17120d; color: #ecd08a; border: 1px solid #b38a3e;
-  padding: .28em .75em; font: italic clamp(14px, 4cqi, 24px) "EB Garamond",serif; quotes: none;
-}
-.ninth-entry :is(.entry-ink,.ledger-sum,.ledger-stamp,.ledger-leaf,.ledger-pen,q) { visibility: hidden; }
-.ninth-entry .written, .ninth-entry.totalled .ledger-sum, .ninth-entry.signed .ledger-stamp, .ninth-entry.signed q { visibility: visible; }
-.ninth-entry .ledger-inkwell { visibility: hidden; }
-.ninth-entry.totalled:not(.still) .ledger-inkwell { visibility: visible; }
+.ninth-entry > svg { width: 100%; display: block; overflow: visible; }
+.ninth-entry :is(.entry-ink,.ledger-sum,.ledger-stamp,.ledger-leaf,.ledger-moth,.ledger-quip) { visibility: hidden; }
+.ninth-entry .written, .ninth-entry.totalled :is(.ledger-sum,.ledger-moth),
+.ninth-entry.signed :is(.ledger-stamp,.ledger-quip) { visibility: visible; }
+.ninth-entry .ledger-pen { transform: translate(480px,377px); }
+.ninth-entry.totalled:not(.still) .ledger-moth { animation: ledger-alight .4s ease-out; }
+.ninth-entry.totalled:not(.still) .ledger-gaze { transform: translate(-3px,2px); }
 .ninth-entry:not(.still) { animation: ledger-open .24s ease-out both; }
 .ninth-entry:not(.still) .written { animation: ledger-write .14s ease-out; }
 .ninth-entry:not(.still).totalled .ledger-pen { visibility: visible; animation: ledger-dip .5s both; }
 .ninth-entry:not(.still).totalled .ledger-rule { animation: ledger-underline .5s both; }
-.ninth-entry:not(.still).signed .ledger-stamp { transform-origin: 437px 242px; animation: ledger-imprint .23s ease-out both; }
+.ninth-entry:not(.still).signed .ledger-stamp { transform-origin: 432px 282px; animation: ledger-imprint .23s ease-out both; }
 .ninth-entry:not(.still).turning .ledger-leaf { visibility: visible; transform-origin: 260px center; animation: ledger-flip .35s ease-in-out both; }
 .ninth-entry:not(.still).turning { animation: ledger-close .36s ease-in both; }
 .ninth-entry.brisk:not(.still), .ninth-entry.brisk:not(.still) * { animation-duration: .1s !important; }
 @keyframes ledger-open { from { opacity: 0; transform: perspective(550px) rotateX(48deg) scale(.65); } }
 @keyframes ledger-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes ledger-dip {
-  0% { transform: translate(458px,268px) rotate(-25deg); opacity: 0; }
-  20% { transform: translate(458px,285px); opacity: 1; }
-  44% { transform: translate(293px,252px); }
-  87% { transform: translate(403px,252px) rotate(-10deg); opacity: 1; }
-  100% { transform: translate(410px,220px); opacity: 0; }
+  0% { transform: translate(480px,377px); opacity: 1; }
+  20% { transform: translate(480px,384px); opacity: 1; }
+  44% { transform: translate(294px,303px); }
+  87% { transform: translate(397px,302px) rotate(-10deg); opacity: 1; }
+  100% { transform: translate(480px,377px); opacity: 1; }
 }
 @keyframes ledger-underline { 0%,44% { stroke-dasharray: 0 130; } 87%,100% { stroke-dasharray: 130 0; } }
 @keyframes ledger-imprint { 0% { opacity: 0; transform: scale(2); } 62% { transform: scale(.9); } }
 @keyframes ledger-flip { from { transform: perspective(540px) rotateY(180deg); } to { transform: perspective(540px) rotateY(0); } }
 @keyframes ledger-close { 0%,62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ledger-alight { from { transform: translate(30px,-40px); opacity: 0; } }
