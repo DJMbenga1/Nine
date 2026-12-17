@@ -527,11 +527,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones and where.
   const moonSpent = new Set<string>();
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
-  const shattering: { stoneId: string; position: number }[] = [];
+  const shattering = new Map<string, number>();
   let ashen = query.ashen ?? false;
   // An entire Double is already in bloom when either line pays.
   const greenLines = new Set(query.greenLines);
   for (const id of eligible) if (lineColor(query, id, geometry) === 'green') greenLines.add(id);
+  const scoredThisAction = new Set<number>();
   // A replay shares the action's spent effects and stone aftermath, but it is
   // neither another placement nor a newly formed line.
   const scoreMill = (millId: number, query: ScoreQuery, replay = false): MillBreakdown => {
@@ -548,7 +549,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const { formation, linked, joins, leaves } = classifyMill(millId, simultaneous, reformed, shape);
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
-    const activated = activateMill(query, millId, line, stones, color, formation, simultaneous, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
+    // A Living Board line can stand without having scored. Sapphire and
+    // Discovery answer its first scoring, never a second play in this action.
+    // Other lines still count against the original snapshot.
+    const activationQuery = scoredThisAction.has(millId) && !already.has(millId)
+      ? { ...query, scoredLines: [...query.scoredLines, millId] }
+      : query;
+    scoredThisAction.add(millId);
+    const activated = activateMill(activationQuery, millId, line, stones, color, formation, simultaneous, reformed, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
       wed, sandal: sandalSpent,
       ...(!replay ? { notched, entries } : {}),
       shared: simultaneous && hasRelic(query.relics, 'crossroads')
@@ -563,7 +571,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (millId === eligible[0] && query.censer && hasRelic(query.relics, 'the-censer')) {
       flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
     }
-    if (color === 'green') for (const position of line) {
+    if (!replay && color === 'green') for (const position of line) {
       if (!activeMarksAt(query, position).includes('orchard')) continue;
       money.push({ source: ENGRAVING_DEFS.orchard.name, amount: greenLines.size * copies(activeMarksAt(query, position), 'orchard'), position });
       hits.push({ position, id: 'orchard' });
@@ -616,7 +624,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       });
       if (ids.length) absorbing.push({ eclipseId, ids });
     }
-    for (const entry of activated.unstable) if (!shattering.some((known) => known.stoneId === entry.stoneId)) shattering.push(entry);
+    for (const entry of activated.unstable) shattering.set(entry.stoneId, entry.position);
     if (color === 'red' && query.pyres?.includes(millId)) {
       for (const position of line) {
         const count = copies(activeMarksAt(query, position), 'pyre');
@@ -876,7 +884,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
   let returning: StonePart | null = null;
   for (let i = 0; i < relicCount(query, 'the-returning-note'); i++) {
-    returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed);
+    returning = returningNote(query, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
   }
   // The receipt belongs to the bought stone, even under a borrowed face.
   // A Double, retriggers and replays can all score that stone in one action.
@@ -923,16 +931,16 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   // An Unstable stone shatters once its lines have scored: spare its partners on every newly scored line.
   const shattered: string[] = [];
-  for (const entry of shattering) {
-    const near = (geometry.neighbors[entry.position] ?? []).flatMap((pos) => {
+  for (const [stoneId, position] of shattering) {
+    const near = (geometry.neighbors[position] ?? []).flatMap((pos) => {
       if (mills.some(({ millId }) => {
         const line = geometry.mills[millId];
-        return line.includes(entry.position) && line.includes(pos);
+        return line.includes(position) && line.includes(pos);
       })) return [];
       const stone = query.board[pos];
       return stone && !stone.spectral ? [stone.id] : [];
     });
-    for (const id of [entry.stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
+    for (const id of [stoneId, ...near]) if (!shattered.includes(id)) shattered.push(id);
   }
   // Only an Ember that would burn out may be rekindled: one taken in or shattered is simply gone.
   const burnt = new Set(removed);
@@ -2976,6 +2984,7 @@ function returningNote(
   innateMap: Map<string, number>,
   sparks: Spark[],
   removed: string[],
+  shattering: Map<string, number>,
 ): StonePart | null {
   if (!hasRelic(query.relics, 'the-returning-note') || resonance.length === 0 || sup(query).retriggers) return null;
   const host = resonance[0];
@@ -2996,6 +3005,9 @@ function returningNote(
   const next = readable(index + 1);
   const resolved = abilityOf(query, chosen.stone, previous, next, hasRelic(query.relics, 'hall-of-mirrors'));
   const scorer = intrinsicOf(chosen.stone) === 'mirror' ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
+  // A Note can be the only scoring of this stone. Share the pending shatter
+  // with direct mills and other replays, including cuts lent by Hall of Mirrors.
+  if (cut(query, scorer, 'unstable')) shattering.set(scorer.id, chosen.position);
   const lent = scorer.baseValue !== chosen.stone.baseValue;
   const color = host.color;
   // The line the note returns to has scored this Measure or not, as it would in a mill of its own.

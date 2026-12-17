@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, MILLS } from '../src/game/board';
+import { emptyBoard, emptyEngravings, MILLS } from '../src/game/board';
 import { createRun, grantEngraving, placeStone, previewPlace, setTarget } from '../src/game/game';
 import { suppressionOf } from '../src/game/omens';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
@@ -63,6 +63,50 @@ describe('Paracelsus’s Three Principles', () => {
     expect(score.principles?.[2].total).toBe(50);
     expect(score.aftermath.moonSpent).toEqual(['p16']);
     expect(score.removed).toEqual(['p18']);
+  });
+
+  it('replays a new line without paying for its discovery again', () => {
+    const game = setTarget(asOrdinary(createRun(31, { challenges: false, keepsakes: false })), 999999);
+    game.auspices = [];
+    game.relics = ['three-principles', 'three-principles', 'compound-interest'];
+    game.board = spectrum().board.slice();
+    game.board[18] = null;
+    game.hand[0] = stone({ id: 'p18', color: 'green', type: 'sapphire', enhancements: ['sapphire'], intrinsic: 'gold' });
+    game.engravings[18] = ['discovery', 'discovery'];
+    game.firstMillScored = true;
+    game.completedMills = game.scoredLines = [0, 4];
+
+    const preview = previewPlace(game, 0, 18);
+    const result = placeStone(game, 0, 18);
+    const score = result.score!;
+    expect(score).toEqual(preview);
+    // Three lines at +15 twice. Only the original mill also earns two +25s.
+    const host = (mill: typeof score.mills[number]) => mill.parts.find(p => p.position === 18)?.amount;
+    expect(host(score.mills[0])).toBe(150);
+    expect(score.principles?.filter(m => m.color === 'green').map(host)).toEqual([100, 100]);
+    expect(score.money.filter(g => g.source === 'Discovery').map(g => g.amount)).toEqual([4]);
+    expect(score.money.filter(g => g.source === 'Gold').map(g => g.amount)).toEqual([3, 1, 1]);
+    expect(result.state.money - game.money).toBe(9);
+    expect(result.state.relicGrowth?.['compound-interest']).toBeUndefined();
+    expect(result.state.scoredLines).toEqual([0, 4, 8]);
+    expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
+  });
+
+  it('pays The Orchard on the direct green mill while Coffer pays on every replay', () => {
+    const marks = emptyEngravings();
+    marks[17] = ['orchard', 'orchard', 'gilded'];
+    const score = evaluateTransition({ ...spectrum(), engravings: marks, relics: ['three-principles', 'three-principles'] });
+    expect(score.money.filter(g => g.source === 'Coffer').map(g => g.amount)).toEqual([2, 2, 2]);
+    expect(score.money.filter(g => g.source === 'The Orchard').map(g => g.amount)).toEqual([2]);
+  });
+
+  it('does not retroactively pay Discovery on the first scoring action', () => {
+    const q = spectrum();
+    const marks = emptyEngravings();
+    marks[18].push('discovery');
+    const score = evaluateTransition({ ...q, firstMillScored: false, engravings: marks });
+    expect(score.principles).toHaveLength(3);
+    expect(score.money.filter(g => g.source === 'Discovery')).toEqual([]);
   });
 
   it('uses mill colors, including wilds, and excludes a multicolored Trinity', () => {

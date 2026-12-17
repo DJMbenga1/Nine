@@ -1,13 +1,22 @@
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
-import { createRun, debugLayout, endRound, leaveShop, placeStone } from '../src/game/game';
+import { createRun, debugLayout, discardStone, endRound, leaveShop, placeStone } from '../src/game/game';
 import { reckon, totalOf } from '../src/reckoning';
 import { createPlaylog } from '../src/playlog';
 
 function attempt(): Attempt {
   const game = placeStone(createRun(42), 0, 0).state;
   return { game, playlog: createPlaylog(), chain: 1, chainHeld: true, bestChain: 2, actionCount: 1, purchases: 0 };
+}
+
+function simpleMill() {
+  const result = placeStone(debugLayout(createRun(42, { challenges: false }), 'simple'), 0, 2);
+  const record = {
+    beats: reckon(result), board: result.snapshot!.board, before: '0', after: result.state.scoreExact,
+    total: result.score!.exact, round: 1, action: 1, motion: result.motion!, mastery: result.state.mastery,
+  };
+  return { result, record };
 }
 
 describe('saved Attempt', () => {
@@ -91,17 +100,53 @@ describe('saved Attempt', () => {
 
   it('preserves exact scoring beats across a save and reload', () => {
     const run = attempt();
-    const game = debugLayout(createRun(42, { challenges: false }), 'simple');
-    const result = placeStone(game, 0, 2);
-    const record = {
-      beats: reckon(result), board: result.snapshot!.board, before: '0', after: result.state.scoreExact,
-      total: result.score!.exact, round: 1, action: 1, motion: result.motion!, mastery: result.state.mastery,
-    };
+    const { result, record } = simpleMill();
     expect(totalOf(record.beats)).toBeGreaterThan(0n);
     expect(saveAttempt({ ...run, game: result.state, bestActions: [record] })).toBe(true);
     const restored = loadAttempt()!.bestActions![0];
     expect(restored).toEqual(record);
     expect(totalOf(restored.beats)).toBe(BigInt(record.total));
+  });
+
+  it('shares the last and best receipt on reload without duplicating its beats', () => {
+    const { result, record } = simpleMill();
+    saveAttempt({ ...attempt(), game: result.state, lastAction: record, bestActions: [record] });
+    expect(JSON.parse([...storage.values()][0]).attempt.lastAction).toBe('best');
+    const saved = loadAttempt()!;
+    expect(saved.lastAction).toEqual(record);
+    expect(saved.lastAction).toBe(saved.bestActions![0]);
+  });
+
+  it('preserves a zero-point discard and drops a stale or damaged receipt without losing the game', () => {
+    const run = attempt();
+    const result = discardStone({ ...run.game, relics: ['the-pelican'] }, 0);
+    const record = {
+      beats: reckon(result), board: result.snapshot!.board, before: run.game.scoreExact, after: result.state.scoreExact,
+      total: '0', round: 1, action: 2, motion: result.motion!, mastery: result.state.mastery,
+    };
+    const game = { ...run, game: result.state, actionCount: 2 };
+    expect(record.beats.length).toBeGreaterThan(0);
+    saveAttempt({ ...game, lastAction: record });
+    expect(loadAttempt()?.lastAction).toEqual(record);
+    for (const patch of [{ total: '1' }, { round: 2 }, { after: '1' }, { action: 3 }]) {
+      saveAttempt({ ...game, lastAction: { ...record, ...patch } });
+      expect(loadAttempt()).toEqual(game);
+    }
+  });
+
+  it('saves the run if only the extra receipt exceeds the storage limit', () => {
+    const run = attempt();
+    const { result, record: lastAction } = simpleMill();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (JSON.parse(value).attempt.lastAction) throw new Error('Quota exceeded');
+        storage.set(key, value);
+      },
+    });
+    const game = { ...run, game: result.state };
+    expect(saveAttempt({ ...game, lastAction })).toBe(true);
+    expect(loadAttempt()).toEqual(game);
   });
 
   it('keeps Workshop offers and the next Measure', () => {
@@ -136,11 +181,7 @@ describe('saved Attempt', () => {
 
   it('recovers the run and intact records when an optional score receipt is damaged', () => {
     const run = attempt();
-    const result = placeStone(debugLayout(createRun(42, { challenges: false }), 'simple'), 0, 2);
-    const record = {
-      beats: reckon(result), board: result.snapshot!.board, before: '0', after: result.state.scoreExact,
-      total: result.score!.exact, round: 1, action: 1, motion: result.motion!, mastery: result.state.mastery,
-    };
+    const { record } = simpleMill();
     saveAttempt({ ...run, bestActions: [record, record] });
     const [key, raw] = [...storage.entries()][0];
     const data = JSON.parse(raw);

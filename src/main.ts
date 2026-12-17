@@ -425,6 +425,7 @@ const view = createView(app, {
     endAttempt();
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
+    session.reckoning = saved.lastAction ?? null;
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
     session.bestBeforeMeasure = saved.bestActions?.find(record => record.total === game.bestExactAtRoundStart) ?? null;
     session.choice = { board: game.boardId, instrument: game.instrumentId };
@@ -3158,7 +3159,7 @@ function storeRun(game: GameState): boolean {
   const bestChain = Math.max(session.bestChain, chain);
   const bestActions = session.bestReckoning ? [session.bestReckoning] : [];
   if (session.bestBeforeMeasure && session.bestBeforeMeasure !== session.bestReckoning) bestActions.push(session.bestBeforeMeasure);
-  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions });
+  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions, lastAction: session.reckoning ?? undefined });
 }
 
 function paintLesson() {

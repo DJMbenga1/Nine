@@ -134,6 +134,16 @@ describe('The Opposition', () => {
     expect(s.relics).not.toContain('ouroboros');
   });
 
+  it('gives an unscored standing line its first Sapphire bonus once across copies', () => {
+    // A Living Board line can stand before it has scored this Measure.
+    const q = pair();
+    q.previousCompleted = [0];
+    q.board[0]!.type = 'sapphire';
+    const s = evaluateTransition({ ...q, relics: ['the-opposition', 'the-opposition'] });
+    expect(s.opposition?.map(m => m.total)).toEqual([55, 30]);
+    expect(q.scoredLines).toEqual([]);
+  });
+
   it('never loops on a simultaneous pair or a forced replay, and respects Omens', () => {
     const q = pair();
     expect(evaluateTransition(q).opposition).toBeUndefined();

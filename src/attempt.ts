@@ -23,6 +23,8 @@ export interface Attempt {
   purchases: number;
   /** The high score and, while Last Rites can undo it, the previous Measure's best. */
   bestActions?: Reckoned[];
+  /** The last reckoning still on the table, including a zero-point discard. */
+  lastAction?: Reckoned;
 }
 
 // Both editions share a slot. Keep experimental balance presets separate.
@@ -38,7 +40,10 @@ export function saveAttempt(attempt: Attempt | null): boolean {
   try {
     if (attempt && resumable(attempt.game)) {
       // Reckoning beats contain exact bigint amounts. Keep ordinary numbers and strings unchanged.
-      const data = JSON.stringify({ version: 2, attempt }, (_, value) =>
+      // A new high score is also the last action. Store its board and beats only once.
+      const saved = attempt.lastAction && attempt.lastAction === attempt.bestActions?.[0]
+        ? { ...attempt, lastAction: 'best' } : attempt;
+      const data = JSON.stringify({ version: 2, attempt: saved }, (_, value) =>
         typeof value === 'bigint' ? { $points: value.toString() } : value);
       storage().setItem(key(), data);
     } else {
@@ -46,6 +51,10 @@ export function saveAttempt(attempt: Attempt | null): boolean {
     }
     return true;
   } catch {
+    // If an extra receipt exceeds the storage quota, keep the playable save.
+    if (attempt?.lastAction && attempt.lastAction !== attempt.bestActions?.[0]) {
+      return saveAttempt({ ...attempt, lastAction: undefined });
+    }
     return false;
   }
 }
@@ -143,6 +152,14 @@ export function loadAttempt(): Attempt | null {
     if (!stones.every(validStone)) return null;
     const ids = stones.filter(stone => !stone.spectral).map(stone => stone.id);
     if (new Set(ids).size !== ids.length) return null;
+    // Resolve the reference before filtering so a damaged best receipt
+    // cannot turn the previous Measure's best into the latest action.
+    if (data.attempt.lastAction === 'best') saved.lastAction = saved.bestActions?.[0];
+    const last = saved.lastAction;
+    if (!last || !validRecord(last, game.board.length) || last.round !== game.round ||
+        last.after !== game.scoreExact || !Number.isInteger(last.action) || last.action > saved.actionCount) {
+      delete saved.lastAction;
+    }
     if (Array.isArray(saved.bestActions)) {
       saved.bestActions = saved.bestActions.filter(record => validRecord(record, game.board.length));
     } else delete saved.bestActions;
