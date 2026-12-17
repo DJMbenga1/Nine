@@ -1,3 +1,4 @@
+import { degreePlate } from './art/degreePlates';
 import { roman } from './art/notebook';
 import { bestMark, type DegreeBook } from './degrees';
 import { BOARD_IDS, boardOf } from './game/boards';
@@ -64,13 +65,13 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
     const locked = i > book.unlocked;
     const state = locked ? 'Locked' : i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
     return `<button type="button" data-degree="${i}" ${locked || !choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
-      <b>${mark(i)}</b><span><strong>${name}</strong> ${rule}</span><small>${state}</small></button>`;
+      <b>${mark(i)}</b>${i ? degreePlate(i) : ''}<span><strong>${name}</strong> ${rule}</span><small>${state}</small></button>`;
   }).join('');
   dialog.innerHTML = `<header>${sun(level)}<h2>The nine Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
-    <section data-rules><p>Keep the Ninth at your highest Degree to open the next for every board and device. Each Degree includes all earlier rules.</p>
-    <p>Each new line you score removes an equal share of a Seal’s extra points. A Double can count twice. Repeating a line never counts twice.</p>
-    <div class="degree-rows">${rows}</div></section><section data-marks>${table(book)}</section>`;
+    <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
+    <div class="degree-rows">${rows}</div>
+    <p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p></section><section data-marks>${table(book)}</section>`;
   function page(marks: boolean) {
     dialog.querySelector<HTMLElement>('[data-rules]')!.hidden = marks;
     dialog.querySelector<HTMLElement>('[data-marks]')!.hidden = !marks;
