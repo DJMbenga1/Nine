@@ -1,3 +1,4 @@
+import { relicMedallion } from './art/sigils';
 import { createRun, grantRelic, moveTargets, placementTargets, setSchedule } from './game/game';
 import { RELIC_DEFS } from './game/defs';
 import type { GameState, RelicId } from './game/types';
@@ -64,16 +65,29 @@ export function giftDialog(game: GameState, choose: (id: RelicId) => void) {
   const dialog = document.createElement('dialog');
   dialog.className = 'lesson-gift';
   dialog.setAttribute('aria-labelledby', 'gift-title');
-  dialog.innerHTML = '<small>The First Lesson · II</small><h2 id="gift-title">A gift from the Shopkeeper</h2><p>“Take one. I’ll wager you can put it to use.”</p>';
-  for (const id of lessonOffers(game)) {
+  dialog.setAttribute('aria-describedby', 'gift-invitation');
+  dialog.innerHTML = `
+    <div class="gift-head"><span>The First Lesson</span><i>Before Measure II</i></div>
+    <h2 id="gift-title">The Shopkeeper’s Gift</h2>
+    <p id="gift-invitation">“Take one. I’ll wager you can put it to use.”</p>
+    <div class="gift-wares"></div>`;
+  const wares = dialog.querySelector('.gift-wares')!;
+  for (const [index, id] of lessonOffers(game).entries()) {
     const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gift-ware';
     const relic = RELIC_DEFS[id];
-    button.innerHTML = '<strong>' + relic.name + '</strong>' + relic.effect;
+    button.innerHTML = `
+      <span class="gift-art" aria-hidden="true">${relicMedallion(id, index + 1)}</span>
+      <span class="gift-caption"><strong>${relic.name}</strong>${relic.effect}</span>
+      <span class="gift-take">Take relic</span>`;
     button.onclick = () => { dialog.close(); choose(id); };
-    dialog.append(button);
+    wares.append(button);
   }
   const back = document.createElement('button');
-  back.textContent = 'Back to the Workshop';
+  back.type = 'button';
+  back.className = 'key gift-back';
+  back.innerHTML = '<span>Back to the Workshop</span>';
   back.onclick = () => dialog.close();
   dialog.append(back);
   dialog.onkeydown = e => e.stopPropagation();
