@@ -1,91 +1,100 @@
-import { rand } from './rough';
+import { rand, roughCircle, roughLine } from './rough';
 
-// Printed in two passes. The central figures are cut out of the black ground,
-// then the narrow red lines cross both the ground and the exposed paper.
-const ink = '#201a16', leaf = '#f4e9cf', blood = '#a02313';
-const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('');
-const path = (d: string, stroke = ink, width = 1, fill = 'none') =>
-  `<path d="${d}" stroke="${stroke}" fill="${fill}" stroke-width="${width}"/>`;
-const ring = (x: number, y: number, r: number, stroke = ink, width = 1, fill = 'none') =>
-  `<circle cx="${x}" cy="${y}" r="${r}" stroke="${stroke}" fill="${fill}" stroke-width="${width}"/>`;
-const turn = (angle: number, drawing: string) => `<g transform="rotate(${angle})">${drawing}</g>`;
-const mirror = (drawing: string) => drawing + `<g transform="scale(-1 1)">${drawing}</g>`;
-
-function eye() {
-  return path('M-32 0Q0 -23 32 0Q0 21 -32 0Z',ink,1.5,leaf)
-    + repeat(6,i => path(`M-31 ${-2-i}Q0 ${-26-i*2} 31 ${-2-i}`,leaf,.65))
-    + ring(0,-1,10,ink,1,ink)
-    + repeat(32,i => turn(i*11.25,path('M0 5L0 9',leaf,.55)))
-    + ring(0,0,4,blood,2) + ring(2,-2,1,leaf,1,leaf);
-}
-
-function figure(n: number) {
-  switch (n) {
-    case 1: // A pierced lunula
-      return path('M-29 -21Q0 18 29 -21Q25 12 0 19Q-25 12 -29 -21Z',leaf,1,leaf)
-        + repeat(9,i => path(`M-28 -19Q0 ${24+i*2} 28 -19`,ink,.65))
-        + path('M-15 -23H15M-5 -29H5M0 -34V35M-4 24L0 35L4 24',blood,2)
-        + ring(0,-13,5,leaf,1.4);
-    case 2: // Three bodies in conjunction
-      return repeat(3,i => turn(120*i,ring(0,-12,19,leaf,1.15)
-        + repeat(5,k => path(`M-17 -20Q0 ${-40+k*2} 17 -20`,leaf,.6))))
-        + path('M0 -26L23 14H-23Z',blood,1.8) + ring(0,0,7,leaf,1.5,ink);
-    case 3:
-      return path('M0 -34L32 20H-32Z',leaf,1.6) + path('M0 33L31 -19H-31Z',blood,2) + eye();
-    case 4: // The two suspended weights
-      return mirror(path('M0 -35L4 -20L0 33M0 -14L29 -22L21 -15M19 -19L11 9H27L19 -19',leaf,1.2)
-        + repeat(6,i => path(`M10 ${9+i}Q19 ${25+i*.5} 28 ${9+i}`,leaf,.7))
-        + ring(19,3,3,blood,1.6,blood)) + path('M-9 23H9M-5 28H5M0 -25V35',blood,1.8);
-    case 5: // Extinction
-      return repeat(12,i => path(`M0 21C${-36+i*2} 8 ${-2+i} -8 -9 -30Q${34-i*2} 1 0 21`,leaf,.85))
-        + path('M-21 19H21M-13 24H13M-4 29H4',leaf,1.3)
-        + path('M0 -11L5 6L0 31L-5 6Z',blood,1,blood);
-    case 6: // A sealed passage
-      return repeat(8,i => {
-        const x=24-i*2;
-        return path(`M-${x} 22V-4Q-${x} ${-22+i*2} 0 ${-33+i*2}Q${x} ${-22+i*2} ${x} -4V22`,leaf,.85);
-      }) + path('M-27 22H27M-22 26H22M-15 30H15',leaf,1)
-        + ring(0,-3,6,blood,1.5,blood) + path('M0 0L4 22H-4Z',blood,1,blood);
-    case 7: // Seven waning bodies
-      return repeat(7,i => turn(i*360/7,ring(0,-23,7,leaf,.8,leaf)+ring(2,-25,6,ink,1,ink)
-        + path('M0 -15L5 8L0 0L-5 8Z',leaf,.85)))
-        + path('M-23 28L23 -28M-17 28L27 -25',blood,1.7);
-    case 8: // The constriction
-      return repeat(10,i => path(`M${-24+i*2} -23L${24-i*2} 23M${24-i*2} -23L${-24+i*2} 23`,leaf,.76))
-        + path('M-24 -24H24M-24 24H24M-17 -28H17M-17 28H17',leaf,1.1)
-        + path('M-11 20L0 9L11 20Z',blood,1,blood) + ring(0,0,3,blood,1,blood);
-    default: // The ninth star
-      return repeat(9,i => turn(40*i,path('M0 -35L12 24L0 12L-12 24Z',leaf,.95)))
-        + ring(0,0,20,blood,2,ink) + '<g transform="scale(.6)">' + eye() + '</g>'
-        + path('M0 12V34M-5 26H5',blood,2);
-  }
-}
+// Each entry is a sequence of pen lifts, a finer second attempt, and a
+// correction in red. All coordinates are absolute so a trace can drift.
+const copies = [
+  { // The empty vessel
+    ink: 'M19 18C26 77 71 87 86 21M21 25Q49 74 82 27M55 4C54 37 43 70 48 96M29 78L67 73',
+    fine: 'M18 12Q24 66 52 66C65 66 79 53 83 38M35 46Q67 71 88 16M51 20L44 89M30 80L58 74M39 85L55 82',
+    red: 'M36 24L68 16M42 10L63 31M56 27L52 45',
+    hatch: [33,51,3,1,7,10,8],
+  },
+  { // Three bodies, imperfectly superimposed
+    ink: 'M61 12C27 -5 12 58 51 54C80 50 79 9 53 12M35 35C-5 38 14 100 48 74C65 60 48 34 29 36M69 30C36 35 37 88 72 80C103 73 87 24 64 31',
+    fine: 'M26 38Q30 2 58 8M17 46C1 71 35 95 52 67M57 40C29 80 83 103 89 54M48 61L49 94M37 87L55 84',
+    red: 'M15 68L54 4M51 8L81 77M89 74L10 65',
+    hatch: [34,34,3,0,8,16,7],
+  },
+  { // The witness
+    ink: 'M9 72L46 8M43 5Q65 40 91 74M96 69L5 75M18 50Q46 21 80 48Q49 66 22 49M42 37C27 63 67 61 56 38',
+    fine: 'M10 78L42 19M64 34L95 76M13 77L77 71M17 47Q39 23 67 38M23 55Q50 70 75 49M53 42Q51 54 46 46Q47 39 51 40M42 68L44 93M53 71L54 86',
+    red: 'M48 27L50 65M39 86L51 94L62 82',
+    hatch: [39,42,2,0,3,10,9],
+  },
+  { // The debt
+    ink: 'M54 6Q52 45 46 90M9 44Q36 30 88 24M21 36L25 59M76 23L72 49M10 55Q21 83 38 53M60 45Q71 67 88 43M33 77L62 71',
+    fine: 'M18 38L86 26M57 4L46 76M11 62Q23 77 37 60M67 54Q84 59 90 40M40 84L56 80M18 29L22 49M70 15L79 32',
+    red: 'M40 19C51 36 67 11 53 9Q42 9 42 22M52 31L47 62M39 89L55 85',
+    hatch: [14,54,3,0,4,10,6],
+  },
+  { // The extinguished wick
+    ink: 'M55 5C65 32 18 42 40 64Q46 71 50 72C86 46 54 40 65 20M49 85Q58 62 49 47M22 72L74 70M30 79L65 77',
+    fine: 'M40 68Q17 50 47 26L56 10M56 66Q76 47 59 32M42 42Q33 62 52 69M19 74L52 72M46 75L45 95M30 24L39 32M17 46L26 48M73 11L67 22M78 43L88 38',
+    red: 'M49 64Q41 55 56 35Q54 49 59 54L49 67M49 70L51 92',
+    hatch: [37,49,2,1,6,13,6],
+  },
+  { // A door written inside a door
+    ink: 'M20 85L23 43Q23 25 54 6Q86 31 79 51L77 84M32 79L34 44Q35 33 53 22Q70 36 68 49L65 79M7 85L94 80M52 56C74 40 37 35 45 54L50 55L45 83',
+    fine: 'M16 75C22 61 7 39 49 8M60 14Q90 34 79 65M28 68Q26 29 51 17M55 29L62 44L61 74M20 90L77 86M38 94L70 91',
+    red: 'M14 54L50 93L87 51M48 46L55 53M54 43L47 56M52 52L54 77',
+    hatch: [21,42,0,4,10,-9,9],
+  },
+  { // A tally struck through
+    ink: 'M16 24L28 73M29 17L36 68M44 23L44 76M56 14L52 74M67 24L61 70M80 21L70 78M89 30L76 73M9 62Q58 42 94 32',
+    fine: 'M18 22L24 60M29 31L33 77M48 29L43 61M58 21L55 67M83 18L72 62M8 65L76 40M32 81Q59 67 71 84M35 78Q42 99 68 81',
+    red: 'M13 38L88 66M21 43L73 59M51 68L50 92',
+    hatch: [37,46,4,1,6,-9,7],
+  },
+  { // The hour pinched shut
+    ink: 'M16 18L85 12M25 15Q36 41 74 82M78 12C68 31 51 44 20 85M13 86L86 81M36 28Q48 36 67 25M33 80L48 66L66 80',
+    fine: 'M24 12L66 10M82 8L28 80M31 25L82 87M26 90L68 86M51 6L48 29M49 60L46 94M35 19Q15 52 32 70M67 18Q89 51 71 73',
+    red: 'M28 48L74 50M42 43L58 56M54 41L45 55',
+    hatch: [36,22,4,0,5,9,7],
+  },
+  { // The last hand kept going over the star
+    ink: 'M48 5L75 86L6 35L96 32L25 91L45 4M15 76L84 72L21 16L47 96L78 12L15 76M42 10C-14 27 8 104 63 87C110 74 95 1 43 11',
+    fine: 'M50 9L71 81L10 31M8 40L90 30L29 86M14 72L80 74L21 12M30 40L49 93L75 16M29 17Q77 -9 94 45M10 34Q-3 91 59 91M65 88Q80 80 89 65',
+    red: 'M52 4L48 97M30 51Q48 33 69 49Q47 66 31 50M45 46Q40 59 54 54L53 44',
+    hatch: [43,46,2,0,3,10,6],
+  },
+];
 
 const prints = new Map<number, string>();
+
 export function degreePlate(n: number) {
   const cached = prints.get(n);
   if (cached) return cached;
-  const random = rand(2048+n);
-  const seal = n % 3 === 0;
-  const outside = 'var(--plate-ink, #201a16)';
-  const accent = 'var(--plate-red, #a02313)';
-  const rays = repeat(144,i => {
-    const length = 42 + random()*9 + (i%12===0 ? 6 : 0);
-    return turn(i*2.5,path(`M-.45 37L0 ${length.toFixed(1)}L.45 37`,outside,.3,outside));
-  });
-  const wings = mirror(path('M39 0H104M47 -3H86M47 3H86M57 -9V9M62 -6V6',outside,.85)
-    + path('M69 0L78 -4L90 0L78 4Z',outside,1,outside)
-    + ring(57,0,4,blood,1.3,leaf) + ring(101,0,1.5,outside,1,outside));
-  const perimeter = seal
-    ? path('M0 -54L47 27H-47Z',accent,1.65)
-      + repeat(3, i => turn(i*120,ring(0,-53,2.5,outside,1,accent)))
-    : ring(0,0,44,outside,.7);
-  const plate = `<svg class="degree-plate" aria-hidden="true" data-engraved preserveAspectRatio="xMidYMid slice" viewBox="-106 -57 212 114">
-    ${rays}${perimeter}${wings}
-    ${ring(0,0,39,ink,1.5,leaf)}${ring(0,0,36,ink,1,ink)}
-    ${repeat(60,i => turn(i*6,path('M0 32V36',leaf,.6)))}
-    ${figure(n)}
+  const random = rand(2048 + n);
+  const drift = (size: number) => (random() - .5) * size;
+  const ink = 'var(--plate-ink, #211810)';
+  const red = 'var(--plate-red, #972818)';
+  const { ink: original, fine, red: correction, hatch } = copies[n - 1];
+  const [x,y,dx,dy,slant,length,count] = hatch;
+  const marks: string[] = [];
+  function trace(lines: string, color: string, width: number, variation: number, opacity = 1) {
+    for (const line of lines.split('M').slice(1)) {
+      const d = line.replace(/-?\d+/g, value => (Number(value) + drift(variation)).toFixed(1));
+      marks.push(`<path d="M${d}" stroke="${color}" stroke-width="${(width * (.8 + random() * .4)).toFixed(2)}" opacity="${opacity}"/>`);
+    }
+  }
+
+  // Dry trial strokes underneath the bolder copy, fixed between renders.
+  trace(original, ink, .9, 9, .42);
+  trace(original, ink, 2.65, 1.6);
+  trace(fine, ink, 1.15, 2.5);
+  for (let i = 0; i < count; i++) {
+    const a = x + dx*i, b = y + dy*i;
+    marks.push(`<path d="${roughLine(a,b+drift(4),a+slant,b+length+drift(5),random,.65)}" stroke="${ink}" stroke-width="1.15"/>`);
+  }
+  trace(correction, red, 2.2, 2);
+  trace(correction, red, .85, 5, .7);
+  for (let i = 0; i < 9; i++) {
+    const a = (i%2 ? 86 : 14) + drift(18);
+    marks.push(`<path d="${roughCircle(a,50+drift(68),.4+random(),random,.3,6)}" fill="${ink}" opacity=".7"/>`);
+  }
+  const plate = `<svg class="degree-plate" aria-hidden="true" data-engraved preserveAspectRatio="xMidYMid slice" viewBox="-48 -3 196 106" fill="none">
+    <g transform="rotate(${drift(10).toFixed(1)} 50 50)">${marks.join('')}</g>
   </svg>`;
-  prints.set(n,plate);
+  prints.set(n, plate);
   return plate;
 }
