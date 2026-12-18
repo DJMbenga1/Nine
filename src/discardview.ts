@@ -147,8 +147,10 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     else if (stone?.color === 'prismatic') lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: a prismatic stone mourns no color`, tone: 'ash', relic: 'the-chromatic-funeral' });
   }
   if (stone && held(state, 'the-censer')) {
-    const bank = (state.memory.censer ?? 0) * copies(state.relics, 'the-censer');
-    lines.push({ text: `The Censer · +${bank} → +${bank + stone.baseValue * copies(state.relics, 'the-censer')} on the next direct mill`, tone: 'pile', relic: 'the-censer' });
+    const count = copies(state.relics, 'the-censer');
+    const bank = (state.memory.censer ?? 0) * count;
+    const next = (result.state.memory.censer ?? 0) * count;
+    lines.push({ text: `The Censer · +${bank} → +${next} on the next direct mill`, tone: 'pile', relic: 'the-censer' });
   }
   if (held(state, 'the-undertaker')) {
     const per = DISCARD_VALUES.undertaker * copies(state.relics, 'the-undertaker');

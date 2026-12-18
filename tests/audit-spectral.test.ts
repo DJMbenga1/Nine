@@ -270,7 +270,7 @@ describe('three-stone and individual bonuses on spectral lines', () => {
   it('pays stacked Census and Temple Step bonuses only to the stones around a ghost', () => {
     const game = haunt(lay({ board: { 1: 'red' }, hand: ['red'],
       relics: ['the-grand-census', 'the-grand-census', 'ancient-foundation', 'ancient-foundation'] }), 1, 2);
-    const census = 2 * (allStones(game).length - 1);
+    const census = 4 * (allStones(game).length - 1);
     const mill = only(place(game, 0));
     expect(mill.parts.map(p => p.amount)).toEqual([10 + census, 10, 10 + census + 12]);
   });

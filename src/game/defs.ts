@@ -97,7 +97,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Gains +10 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
+    ability: 'Gains +15 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
     special: true,
   },
   topaz: {

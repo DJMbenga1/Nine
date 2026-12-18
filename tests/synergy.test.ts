@@ -413,7 +413,7 @@ describe('acquired enhancements', () => {
       [2, piece('c')],
     ], { tenure: [5] });
     expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 2, label: 'Amber' }]);
-    expect(amber.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 10, label: 'Jasper', key: 'b:simple' }]);
+    expect(amber.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 15, label: 'Jasper', key: 'b:simple' }]);
     expect(amber.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
     const again = play([
       [0, piece('a', { type: 'amber' })],
@@ -422,6 +422,14 @@ describe('acquired enhancements', () => {
     ], { jasper: ['b:simple'] });
     expect(again.aftermath.amber).toEqual(amber.aftermath.amber);
     expect(again.aftermath.jasper).toHaveLength(0);
+  });
+
+  it('banks 15 per Jasper copy for a new formation after scoring the line', () => {
+    const result = play([
+      [0, piece('a')], [1, piece('b', { type: 'jasper', enhancements: ['jasper'] })], [2, piece('c')],
+    ], { jasper: ['b:linked'] });
+    expect(result.mills[0].parts.find(part => part.stoneId === 'b')?.amount).toBe(10);
+    expect(result.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 30, label: 'Jasper', key: 'b:simple' }]);
   });
 
   it('pays Topaz once when a mill receives resonance and does not retrigger Gold', () => {
@@ -670,14 +678,14 @@ describe('economy, color, and movement', () => {
         piece('g', { intrinsic: 'gold' }),
         piece('b', { intrinsic: 'ruby' }),
         piece('c'),
-        ...Array.from({ length: 14 }, (_, index) => piece(`x${index}`)),
+        ...Array.from({ length: 12 }, (_, index) => piece(`x${index}`)),
       ],
     });
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'crownless-fortune')?.amount).toBe(20);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(54);
-    // 3 for each of the 17 stones in the collection.
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
-    // Seventeen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
+    // 5 for each of the 15 stones in the collection.
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(75);
+    // Fifteen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
     expect(scored.mills[0]?.flats.some((flat) => flat.relic === 'monochrome')).toBe(false);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Monochrome', factor: 2, relic: 'monochrome' }]);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
@@ -712,12 +720,12 @@ describe('economy, color, and movement', () => {
     expect(flat(small({ relics: ['crownless-fortune'], money: 95 }), 'crownless-fortune')).toBe(75);
     const rich = heavy({ relics: ['crownless-fortune'], money: 15 });
     expect([flat(rich, 'crownless-fortune'), doubled(rich, 'crownless-fortune'), rich.exact]).toEqual([undefined, true, '600']);
-    // The Hoarder: 3 a stone up to 18.
-    expect(flat(small({ relics: ['the-hoarder'], collection: collection(17) }), 'the-hoarder')).toBe(51);
-    expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(54);
-    const hoard = heavy({ relics: ['the-hoarder'], collection: collection(18) });
+    // The Hoarder: 5 a stone up to 16.
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(15) }), 'the-hoarder')).toBe(75);
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(80);
+    const hoard = heavy({ relics: ['the-hoarder'], collection: collection(16) });
     expect([flat(hoard, 'the-hoarder'), hoard.factor]).toEqual([undefined, 2]);
-    expect(heavy({ relics: ['the-hoarder'], collection: collection(17) }).factor).toBe(1);
+    expect(heavy({ relics: ['the-hoarder'], collection: collection(15) }).factor).toBe(1);
     // Monochrome counts only the mill's own color: eight red stones add 40, nine double a heavy mill.
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(8, 'red'), ...collection(6)] }), 'monochrome')).toBe(40);
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] }), 'monochrome')).toBe(45);

@@ -64,35 +64,45 @@ it('supports every color at the same rarities', () => {
 });
 
 describe('The Censer', () => {
-  it('stores each discard at its original value and pays only the first direct mill before multipliers', () => {
+  it('stores each discard at its original value plus 60 and pays only the first direct mill before multipliers', () => {
     const s = line('red', ['the-censer', 'opening-move'], double);
     s.hand[1].color = 'blue';
     s.hand[1].baseValue = 17;
     s.hand[2].baseValue = 41;
     const a = discardStone(s, 1).state;
     const b = discardStone(a, 2).state;
-    expect(relicMarks(b)['the-censer']?.figure).toBe('+58');
+    expect(relicMarks(b)['the-censer']?.figure).toBe('+178');
     const before = placeStone({ ...b, relics: ['opening-move'] }, 0, 1);
     const first = placeStone(b, 0, 1);
     expect(first.score).toEqual(previewPlace(b, 0, 1));
     expect(first.score!.mills[1].total).toBe(before.score!.mills[1].total);
-    expect(first.score!.mills[0].flats).toContainEqual({ label: 'The Censer', amount: 58, relic: 'the-censer' });
-    expect(first.score!.points - before.score!.points).toBe(58 * first.score!.mills[0].factor);
+    expect(first.score!.mills[0].flats).toContainEqual({ label: 'The Censer', amount: 178, relic: 'the-censer' });
+    expect(first.score!.points - before.score!.points).toBe(178 * first.score!.mills[0].factor);
     expect(first.state.memory.censer).toBe(0);
     const away = moveStone(first.state, 2, 3).state;
     expect(moveStone(away, 3, 2).score?.relics).not.toContain('the-censer');
     expect(leaveShop(setTarget(b, 0)).memory.censer).toBeUndefined();
   });
 
+  it('adds 60 per new discard and applies each copy once to the bank shown in the forecast', () => {
+    const s = line('red', ['the-censer', 'the-censer']);
+    s.memory.censer = 17;
+    expect(discardSlip(s, 1)?.lines.find(l => l.relic === 'the-censer')?.text).toContain('+34 → +174');
+    const banked = discardStone(s, 1).state;
+    expect(banked.memory.censer).toBe(87);
+    expect(relicMarks(banked)['the-censer']?.figure).toBe('+174');
+    expect(placeStone(banked, 0, 1).score?.points).toBe(30 + 174);
+  });
+
   it('shows the bank in forecasts and spends a Closed Eye activation only on payout', () => {
     const s = editMeasure(line('red', ['the-censer']), m => ({ ...m, omens: ['closed-eye'] }));
     const a = discardStone(s, 1).state;
-    expect(discardSlip(a, 2)?.lines.find(l => l.relic === 'the-censer')?.text).toContain('+10 → +20');
+    expect(discardSlip(a, 2)?.lines.find(l => l.relic === 'the-censer')?.text).toContain('+70 → +140');
     const b = discardStone(a, 2).state;
-    expect(b.memory.censer).toBe(20);
+    expect(b.memory.censer).toBe(140);
     expect(b.memory.relicsSpent ?? []).not.toContain('the-censer');
     const c = placeStone(b, 0, 1);
-    expect(c.score?.points).toBe(50);
+    expect(c.score?.points).toBe(170);
     expect(c.state.memory.relicsSpent).toContain('the-censer');
     expect(discardStone(c.state, 0).state.memory.censer).toBe(0);
   });
@@ -105,8 +115,8 @@ describe('The Censer', () => {
     expect(a.discard).toEqual([]);
     const b = placeStone(a, 1, 20).state;
     expect(previewPlace(b, 0, 1)?.relics).toContain('the-censer');
-    expect(b.memory.censer).toBe(47);
-    expect(placeStone(b, 0, 1).score?.points).toBe(77);
+    expect(b.memory.censer).toBe(107);
+    expect(placeStone(b, 0, 1).score?.points).toBe(137);
   });
 });
 

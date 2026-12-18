@@ -6394,8 +6394,7 @@ function cutRule(id: StoneType, n: number): string {
     case 'quartz': return ability.replace('+15', '+' + 15*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'opal': return stackedPoints(ability, n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
-    case 'emerald': case 'mercury': case 'sapphire': return stackedPoints(ability, n);
-    case 'jasper': return ability.replace('+10', '+' + 10*n);
+    case 'emerald': case 'mercury': case 'sapphire': case 'jasper': return stackedPoints(ability, n);
     case 'golden': return `Earn $${n} whenever this stone scores, or $${2*n} when placed to form the mill.`;
     default: return `Each of ${n} copies applies. ${ability}`;
   }
@@ -6430,10 +6429,9 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
-    else if (id === 'the-grand-census') effect = effect.replace('+1 point', '+' + n + ' points');
+    else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
-    else if (id === 'the-turnstile') effect = effect.replace('1 action', n + ' actions');
-    else if (id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
+    else if (id === 'the-turnstile' || id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
     else if (id === 'the-memory-glass') effect = effect.replace('+40', '+' + 40*n);
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
     else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {

@@ -63,7 +63,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | Thing | What it does now |
 | --- | --- |
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
-| The Turnstile | The first Exchange each Measure returns one action per copy. |
+| The Turnstile | The first Exchange each Measure returns two actions per copy. |
 | The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
 | The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |

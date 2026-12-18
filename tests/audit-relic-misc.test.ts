@@ -96,25 +96,25 @@ describe('The Worn Sandal adds its points to the mill, not to the stone', () => 
   it('is not doubled by a Royal point under the stone that carried it', () => {
     let state = grantEngraving(lay(run('the-worn-sandal'), { 0: 'red', 1: 'red', 4: 'red' }), 2, 'royal');
     state = moveStone(state, 4, 3).state; // quiet
-    expect(state.memory.sandal?.b4).toBe(40);
+    expect(state.memory.sandal?.b4).toBe(80);
     const scored = moveStone(state, 3, 2);
     const mill = scored.score!.mills[0];
     const part = mill.parts.find((entry) => entry.stoneId === 'b4')!;
     // Base 10, Royal ×2: the stone's own points.
     expect(part.amount).toBe(20);
     expect(part.notes.join(' ')).not.toMatch(/Sandal/);
-    expect(mill.flats).toContainEqual({ label: RELIC_DEFS['the-worn-sandal'].name, amount: 40, relic: 'the-worn-sandal' });
-    expect(mill.total).toBe(10 + 10 + 20 + 40);
+    expect(mill.flats).toContainEqual({ label: RELIC_DEFS['the-worn-sandal'].name, amount: 80, relic: 'the-worn-sandal' });
+    expect(mill.total).toBe(10 + 10 + 20 + 80);
     expect(scored.score?.relics).toContain('the-worn-sandal');
     expect(scored.state.memory.sandal?.b4).toBeUndefined();
   });
 
-  it('adds a full +120 once', () => {
+  it('adds a full +240 once', () => {
     let state = grantEngraving(lay(run('the-worn-sandal'), { 0: 'red', 1: 'red', 4: 'red' }), 2, 'royal');
     for (const [from, to] of [[4, 3], [3, 4], [4, 3]]) state = moveStone(state, from, to).state;
-    expect(state.memory.sandal?.b4).toBe(120);
+    expect(state.memory.sandal?.b4).toBe(240);
     const scored = moveStone(state, 3, 2);
-    expect(scored.score?.points).toBe(10 + 10 + 20 + 120);
+    expect(scored.score?.points).toBe(10 + 10 + 20 + 240);
   });
 
   it('is spent once by an Ember, never by its scores again', () => {
@@ -123,9 +123,9 @@ describe('The Worn Sandal adds its points to the mill, not to the stone', () => 
     const scored = moveStone(state, 3, 2);
     const mill = scored.score!.mills[0];
     expect(mill.parts.every((entry) => !entry.notes.join(' ').includes('Sandal'))).toBe(true);
-    expect(mill.flats.filter((flat) => flat.relic === 'the-worn-sandal')).toEqual([{ label: RELIC_DEFS['the-worn-sandal'].name, amount: 40, relic: 'the-worn-sandal' }]);
-    // The Ember's three scores, the other two stones, and +40 once.
-    expect(mill.total).toBe(3 * 10 + 10 + 10 + 40);
+    expect(mill.flats.filter((flat) => flat.relic === 'the-worn-sandal')).toEqual([{ label: RELIC_DEFS['the-worn-sandal'].name, amount: 80, relic: 'the-worn-sandal' }]);
+    // The Ember's three scores, the other two stones, and +80 once.
+    expect(mill.total).toBe(3 * 10 + 10 + 10 + 80);
   });
 });
 

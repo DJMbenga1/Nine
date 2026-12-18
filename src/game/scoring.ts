@@ -1139,7 +1139,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(testament?.fires ? { testament: true } : {}),
     ...(held.length ? { held } : {}),
     ...(taken.length ? { absorbed: taken } : {}),
-    ...(urnStone ? { urnBanked: remainingBase(urnStone) } : {}),
+    ...(urnStone ? { urnBanked: Math.max(120, 2 * remainingBase(urnStone)) } : {}),
     ...(shattered.length ? { shattered } : {}),
     ...(burntOut.length ? { burnt: burntOut } : {}),
   };
@@ -2347,7 +2347,7 @@ export const GAMBLER_ODDS = 3;
  * the collection for The Hoarder, stones of the mill's color for Monochrome, other completed mills
  * sharing a point for The Meeting Stone. The first three stop adding more past their thresholds.
  */
-export const THRESHOLDS = { crownless: 15, hoarder: 18, monochrome: 9, junction: 2 } as const;
+export const THRESHOLDS = { crownless: 15, hoarder: 16, monochrome: 9, junction: 2 } as const;
 
 const THRESHOLD_RELICS: readonly RelicId[] = ['crownless-fortune', 'the-hoarder', 'monochrome', 'the-junction'];
 
@@ -2542,7 +2542,7 @@ function flatBonuses(
     flats.push({ label: RELIC_DEFS['crownless-fortune'].name, amount: 5 * Math.min(query.money ?? 0, THRESHOLDS.crownless), relic: 'crownless-fortune' });
   }
   if (hasRelic(query.relics, 'the-hoarder') && collection.length > 0) {
-    flats.push({ label: RELIC_DEFS['the-hoarder'].name, amount: 3 * Math.min(collection.length, THRESHOLDS.hoarder), relic: 'the-hoarder' });
+    flats.push({ label: RELIC_DEFS['the-hoarder'].name, amount: 5 * Math.min(collection.length, THRESHOLDS.hoarder), relic: 'the-hoarder' });
   }
   if (hasRelic(query.relics, 'monochrome') && isOrdinaryColor(color)) {
     const matched = collection.filter((stone) => stone.color === color).length;
@@ -2769,7 +2769,7 @@ function sourcePulse(source: MillBreakdown, echo: number, crown: number): bigint
 }
 
 export function wireRetention(standing: number, count: number): number {
-  return Math.min(20, 5 * Math.max(0, standing - 1)) * count;
+  return Math.min(30, 15 * Math.max(0, standing - 1)) * count;
 }
 
 function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
@@ -3142,7 +3142,7 @@ function noteJasper(
       const key = `${stone.id}:${formation}`;
       if (!jasperUsed.has(key)) {
         jasperUsed.add(key);
-        jasperGains.push({ stoneId: stone.id, amount: 10 * copies(enhancementsOf(stone), 'jasper'), label: 'Jasper', key });
+        jasperGains.push({ stoneId: stone.id, amount: 15 * copies(enhancementsOf(stone), 'jasper'), label: 'Jasper', key });
       }
     }
   }

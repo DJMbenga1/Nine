@@ -26,7 +26,7 @@ it('retains Foundling as a common and prices all three rare effects at $10', () 
 });
 
 describe('The Pelican', () => {
-  it('returns the original once while Foundling grows the draw and The Censer banks the original base', () => {
+  it('returns the original once while Foundling grows the draw and The Censer banks the original base plus 60', () => {
     const s = run('the-pelican', 'foundling', 'the-censer', 'the-inkwell');
     const original = s.hand[1] = stone({ id: 'gem', baseValue: 38, intrinsic: 'malachite', type: 'golden' });
     const ids = allStones(s).map(x => x.id).sort();
@@ -35,7 +35,7 @@ describe('The Pelican', () => {
     const after = result.state;
     expect(after.hand[1]).toEqual({ ...s.bag[0], baseValue: s.bag[0].baseValue + 17 });
     expect(after.hand[s.hand.length]).toEqual({ ...original, baseValue: 76 });
-    expect(after.memory.censer).toBe(38);
+    expect(after.memory.censer).toBe(98);
     expect(after.discard).toHaveLength(0);
     expect(allStones(after).map(x => x.id).sort()).toEqual(ids);
     expect(reckon(result).some(beat => beat.kind === 'growth' && beat.stones.some(x => x.after === 76))).toBe(true);
@@ -44,7 +44,7 @@ describe('The Pelican', () => {
     expect(played.hand).toHaveLength(s.hand.length);
     const twice = discardStone(after, s.hand.length).state;
     expect(twice.discard[0]).toMatchObject({ id: 'gem', baseValue: 76 });
-    expect(twice.memory.censer).toBe(114);
+    expect(twice.memory.censer).toBe(234);
     const history = historyMarkup(twice.memory.discards!, twice.discard, {});
     expect(history).toContain('returned to your hand by The Pelican');
     expect(history.match(/class="in-pile"/g)).toHaveLength(1);
