@@ -55,8 +55,8 @@ describe('the Degrees', () => {
     expect(clearReward(4, 7)).toBe(8);
     expect(at(5, 4).auspices).toHaveLength(3);
     expect(at(5, 5).auspices).toHaveLength(2);
-    expect(at(7, 7).actions).toBe(11);
-    expect(at(7, 8).actions).toBe(10);
+    expect(at(7, 7).actions).toBe(13);
+    expect(at(7, 8).actions).toBe(12);
     expect(at(7, 9).auspices).toHaveLength(2);
     expect(at(9, 9).auspices).toHaveLength(3);
     for (const board of ['classic', 'fractured'] as const) {

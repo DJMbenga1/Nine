@@ -404,7 +404,8 @@ BALANCE_PRESETS['playtest-10'] = {
   ...BALANCE_PRESETS['playtest-9'],
   label: 'Playtest 10',
   duplication: 'relics',
-  note: 'Four duplication relics and higher targets in all nine Measures.',
+  note: 'Four duplication relics, higher targets and one more base action at Measures IV and VII.',
+  actions: [11, 11, 11, 12, 12, 12, 13, 13, 13],
   targets: [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500],
 };
 export const DEFAULT_BALANCE = 'playtest-10';

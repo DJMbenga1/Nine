@@ -40,9 +40,9 @@ import { arrange, colorsBySize } from './helpers';
  * playtest can choose, and the cap on what the Reckoner carries between Measures.
  */
 
-// Playtest 10 raises the targets for all nine Measures without changing base actions.
+// Playtest 10 adds one base action after Measure III and another after VI.
 const TARGETS = [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500];
-const ACTIONS = [11, 11, 11, 11, 11, 11, 11, 10, 10];
+const ACTIONS = [11, 11, 11, 12, 12, 12, 13, 13, 13];
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
 const TENTH = Math.round(TARGETS[8] * 1.5);
 
@@ -84,8 +84,8 @@ describe('the playtest targets and base actions', () => {
       expect(actionsForRound(round)).toBe(ACTIONS[round - 1]);
     }
     // Beyond the Ninth: the last base, and half again the standard Ninth each Measure.
-    expect(actionsForRound(10)).toBe(10);
-    expect(actionsForRound(30)).toBe(10);
+    expect(actionsForRound(10)).toBe(13);
+    expect(actionsForRound(30)).toBe(13);
     expect(targetForRound(10)).toBe(TENTH);
   });
 
@@ -209,6 +209,11 @@ describe('The Hollow on the Ninth', () => {
 });
 
 describe('balance presets', () => {
+  it.each(['playtest-8', 'playtest-9'])('keeps the earlier action curve in %s', preset => {
+    useBalance(preset);
+    expect(BALANCE.actions).toEqual([11, 11, 11, 11, 11, 11, 11, 10, 10]);
+  });
+
   it('keeps Playtest 1 and the original numbers to compare against', () => {
     expect(BALANCE_PRESETS['playtest-1'].targets).toEqual([70, 100, 125, 150, 210, 275, 375, 450, 660]);
     expect(BALANCE_PRESETS.original.targets).toEqual([60, 90, 120, 150, 200, 260, 340, 440, 600]);

@@ -34,6 +34,7 @@ async function check(browser) {
   const game = () => page.evaluate(() => window.__ninefold.game());
   assert.equal((await game()).degree, degree);
   let records = 0;
+  const openingActions = [];
   async function record(round) {
     const sheet = page.locator('.kept-sheet');
     await sheet.waitFor();
@@ -85,6 +86,11 @@ async function check(browser) {
           assert.ok(await page.locator('#board-omen').isHidden());
         }
       }
+      if (openingActions.length < before.round) {
+        openingActions.push(before.actions);
+        assert.equal(await page.locator('#actions').textContent(), String(before.actions));
+        assert.equal(await page.locator('#pegs .peg').count(), before.actions);
+      }
       if (kind === 'move') await click('.piece[data-pos="' + a + '"]');
       else await press(String(a + 1));
       if (kind === 'discard') await press('d');
@@ -110,6 +116,7 @@ async function check(browser) {
       }), 'Board shifted in Measure ' + before.round);
       const after = await game();
       if (after.phase !== 'playing') {
+        assert.equal(after.lastMeasure.spare, Math.min(after.actions, degree >= 7 ? 2 : 3));
         assert.equal(after.targetExact, win.report.measures[before.round - 1].target);
         assert.equal(after.scoreExact, win.report.measures[before.round - 1].score);
         await record(before.round);
@@ -146,6 +153,8 @@ async function check(browser) {
     }
   }
   assert.equal(records, 9);
+  // Seed 1 has no opening action modifiers on this route.
+  if (!degree) assert.deepEqual(openingActions, [11, 11, 11, 12, 12, 12, 13, 13, 13]);
   await page.locator('.end-screen').waitFor();
   await act('reckoning');
   const review = page.locator('.reckon-sheet');
