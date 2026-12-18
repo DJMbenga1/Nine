@@ -1,0 +1,117 @@
+import { BOARD_IDS } from '../../../src/game/board';
+import { INSTRUMENT_IDS } from '../../../src/game/instruments';
+import { nextRng } from '../../../src/game/rng';
+import { Path, play } from './play';
+import { replay, start, type Route, type Setup } from './replay';
+import { shop } from './shop';
+export { replay, describeStep } from './replay';
+
+export const fixed: Setup = { board: 'labyrinth', instrument: 'reckoner' };
+export const standard: Setup = { board: 'classic', instrument: 'astrolabe' };
+export const setups: Setup[] = [fixed, { board: 'labyrinth', instrument: 'prism' }, standard];
+for (const board of ['labyrinth', ...BOARD_IDS] as const)
+  for (const instrument of INSTRUMENT_IDS) {
+    if (!setups.some((x) => x.board === board && x.instrument === instrument)) setups.push({ board, instrument });
+  }
+
+interface Prefix {
+  path: Path;
+  quality: number;
+}
+
+/** A search stream independent of the game's own RNG. A larger budget extends the same search. */
+function stream(seed: number, trial: number) {
+  let r = { state: (seed + Math.imul(trial, 0x9e3779b9)) >>> 0 };
+  return () => {
+    const draw = nextRng(r);
+    r = draw.rng;
+    return draw.value;
+  };
+}
+
+/** Search a full Attempt. Branches may revisit an earlier Workshop, never during a replay. */
+class Tree {
+  readonly root: Path;
+  readonly archive: Prefix[] = [];
+  attempts = 0;
+  constructor(
+    readonly seed: number,
+    readonly setup: Setup,
+  ) {
+    this.root = new Path(start({ seed, ...setup }));
+  }
+
+  tryRoute() {
+    const branch = ++this.attempts % 5 === 0;
+    const trial = branch ? -this.attempts : this.attempts - 1 - Math.floor(this.attempts / 5);
+    const rand = stream(this.seed, trial);
+    const noise = trial === 0 ? 0 : 0.95;
+    const parent =
+      branch && this.archive.length ? this.archive[Math.floor(rand() ** 2 * this.archive.length)].path : this.root;
+    const path = new Path(parent.state);
+    path.append(parent);
+    const checkpoints: Path[] = [];
+    while (path.state.phase === 'playing' || path.state.phase === 'shop') {
+      if (path.state.phase === 'shop') {
+        const saved = new Path(path.state);
+        saved.append(path);
+        checkpoints.push(saved);
+        path.append(shop(path.state, rand, noise));
+      }
+      path.append(play(path.state, rand, noise));
+      if (path.state.phase !== 'shop') break;
+    }
+    const end = path.state;
+    if (end.phase !== 'victory' && checkpoints.length) {
+      // Credit earlier purchases that got close. Vary the last few visits, not only the final move.
+      const back = Math.min(checkpoints.length, 1 + Math.floor(rand() * 3));
+      const prefix = checkpoints[checkpoints.length - back];
+      const quality = end.round + Math.min(0.99, end.score / end.target);
+      this.archive.push({ path: prefix, quality });
+      this.archive.sort((a, b) => b.quality - a.quality);
+      if (this.archive.length > 12) this.archive.pop();
+    }
+    return path;
+  }
+}
+
+// Start with a common baseline. Then spend half the budget on that pair, a quarter on
+// the Prism and a quarter cycling through all setups. Each pair has its own search tree.
+function preparation(i: number) {
+  if (i < 12) return fixed;
+  if (i % 4 === 0) return setups[1];
+  if (i % 4 === 1) return setups[Math.floor((i - 12) / 4) % setups.length];
+  return fixed;
+}
+
+/** The reward is binary. A single replayable victory attains its exact upper bound. */
+export function solve(seed: number, budget: number, setup?: Setup | null) {
+  if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('Expected a positive search budget');
+  const trees = new Map<Setup, Tree>();
+  let furthest = 0;
+  let closest = 0;
+  let firstStop = 0;
+  for (let i = 0; i < budget; i++) {
+    const choice = setup ?? preparation(i);
+    let tree = trees.get(choice);
+    if (!tree) {
+      tree = new Tree(seed, choice);
+      trees.set(choice, tree);
+    }
+    const path = tree.tryRoute();
+    const s = path.state;
+    if (s.phase === 'victory') {
+      const route: Route = { seed, ...choice, steps: path.steps };
+      const report = replay(route);
+      if (report.score !== s.runExact) throw new Error('Replay diverged for seed ' + seed);
+      return { seed, status: 'win' as const, attempts: i + 1, firstStop, route, report };
+    }
+    if (!i) firstStop = s.round;
+    if (s.round > furthest) {
+      furthest = s.round;
+      closest = 0;
+    }
+    if (s.round === furthest) closest = Math.max(closest, s.score);
+  }
+  return { seed, status: 'unresolved' as const, attempts: budget, firstStop, furthest, closest };
+}

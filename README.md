@@ -46,6 +46,7 @@ npm test          # board geometry, scoring, Measures, seeded Attempts, the Shop
 node scripts/check-placements.cjs   # check placement cues in Chromium with Playwright and the dev server running
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
+npm run solve     # find and verify a winning route from a seed (npm run solve -- --help)
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
@@ -78,6 +79,8 @@ In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item ca
 [Playtest 10](https://djmbenga1.github.io/Nine/) adds four relics. The two rare ones, Multiplication and The Master Engraver, add one more repeatable cut per copy on each inscription or engraving purchase respectively. The Lapidary still rewards each purchase. The two legendaries work immediately. Della Porta’s Treasury copies the entire previous rack, including repeats and accrued bonuses, without replaying acquisition effects. Huygens’s Iceland Spar adds an independent copy of every owned stone to the bag. Both take a snapshot before adding anything. The latest balance pass raises the targets for all nine Measures. Across all presets, Pearls gain +10 base value per score and paid restocks rise in $2 steps.
 
 ## Balance playtest build
+
+The [seed solver and Playtest 10 results](docs/seed-solver.md) include verified winning routes for 1,100 seeds. Run `npm run solve -- --start 47 --trace 47` to see an Attempt move by move.
 
 The [playability audit](docs/checkpoint-audit.md) covers all nine Measures, the six boards and devices, and [233 purchase comparisons](docs/checkpoint-purchases.csv).
 
