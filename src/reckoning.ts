@@ -381,6 +381,11 @@ function formationName(formation: DirectFormation, count: number): { name: strin
   return { name: FORMATION_DEFS[formation].name, shout: FORMATION_DEFS[formation].shout };
 }
 
+/** A single action can close a new line and restore another. Label each line on the sheet. */
+export function millHeading(beat: MillBeat): string {
+  return beat.formation === 'double' && beat.reformed ? `${beat.name} · Restored` : beat.name;
+}
+
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
  * Spectrum, Reflection and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses

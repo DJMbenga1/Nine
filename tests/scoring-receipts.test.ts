@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
-import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, setTarget } from '../src/game/game';
+import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, retortStone, setTarget } from '../src/game/game';
 import type { ActionResult } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf } from '../src/reckoning';
 import { discardSlip } from '../src/discardview';
@@ -27,6 +27,35 @@ function sheet(result: ActionResult) {
 }
 
 describe('scoring previews and receipts', () => {
+  it('marks both lines restored when a Crown returns from The Retort to make the same Double Mill', () => {
+    const game = line();
+    game.relics = ['the-retort'];
+    game.hand[0].intrinsic = 'crown';
+    for (const pos of [0, 9, 17]) game.board[pos] = stone({ id: 'p' + pos, color: 'green' });
+    const first = placeStone(game, 0, 1);
+    expect(sheet(first)).not.toContain('· Restored');
+    const back = retortStone(first.state, 1).state;
+    const again = placeStone(back, back.hand.length - 1, 1);
+    expect(again.score!.mills.map(m => m.formation)).toEqual(['double', 'double']);
+    const receipt = sheet(again);
+    expect(receipt).toContain(`Double Mill · Restored ${again.score!.exact}`);
+    expect(receipt.match(/Double Mill · Restored a green line/g)).toHaveLength(2);
+    expect(receipt).not.toContain('formed again');
+  });
+
+  it('marks only the previously scored line and leaves a single Restoration unchanged', () => {
+    const game = line();
+    game.scoredLines = [0];
+    expect(sheet(placeStone(game, 0, 1))).toContain('Restoration a green line, formed again');
+    for (const pos of [9, 17]) game.board[pos] = stone({ id: 'p' + pos, color: 'green' });
+    const result = placeStone(game, 0, 1);
+    const receipt = sheet(result);
+    const [restored, fresh] = result.score!.mills;
+    expect(receipt).toContain(`Double Mill · Restored ${restored.total} + Double Mill ${fresh.total}`);
+    expect(receipt).toContain('Double Mill · Restored a green line');
+    expect(receipt).toContain('Double Mill a green line');
+  });
+
   it('lists The Circlet draw with the stones, outside permanent growth', () => {
     const game = line();
     game.relics = ['the-circlet'];
