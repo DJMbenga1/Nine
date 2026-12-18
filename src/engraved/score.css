@@ -1,6 +1,6 @@
 /* Plate II. Keep the breakdown beside the board while the seal strikes at its center. */
 @supports (--engraved: 1) {
-  :root.edition-engraved :is(.score-live, .score-preview, .score-pins, .reckon-slip > span) { display: none; }
+  :root.edition-engraved :is(.score-live, .score-preview, .score-pins) { display: none; }
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .instrument:has(.score-preview:not([hidden])) .forecast { display: none; }
     :root.edition-engraved .score-card:not([hidden]) {

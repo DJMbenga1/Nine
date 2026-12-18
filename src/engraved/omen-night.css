@@ -117,7 +117,7 @@
   :root.edition-engraved .table[data-omen] #actions { color: var(--pigment-gold); }
 
   @media (width < 880px), (aspect-ratio < 5/4) {
-    :root.edition-engraved .table[data-omen] :is(.crest, .reckon-slip, .fitting-card, .gauge > svg) {
+    :root.edition-engraved .table[data-omen] :is(.crest, .fitting-card, .gauge > svg) {
       --print: #1d1610;
       --hand-ink: #5a3d26;
       --leaf: #efe5ca;

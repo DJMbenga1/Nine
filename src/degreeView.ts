@@ -38,7 +38,7 @@ export function degreeKey({ level }: DegreeDisplay) {
 export function sealLabel(round: number, level: number, lines: number) {
   const size = sealSize(round, level);
   const read = Math.min(lines, size);
-  const progress = read === size ? 'Broken' : '◆'.repeat(read) + '◇'.repeat(size - read);
+  const progress = read === size ? 'Broken' : `${read}/${size} lines`;
   return `${sun(level)}<span>${size ? `Seal ${roman(round / 3)} <small>${progress}</small>` : degreeName(level)}</span>`;
 }
 

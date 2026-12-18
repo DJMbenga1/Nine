@@ -234,6 +234,16 @@
     :root.edition-engraved .pediment .composure-dial { width: min(12vw, 60px); height: auto; }
     :root.edition-engraved .pediment .tally-dial { width: min(16vw, 94px); }
     :root.edition-engraved .pediment .odometer { min-width: 0; }
+    :root.edition-engraved .pediment .reckon-slip {
+      padding: 2px 5px;
+      border: 1px solid var(--hand-ink);
+      background: var(--leaf);
+      box-shadow: none;
+      transform: none;
+      clip-path: none;
+    }
+    :root.edition-engraved .pediment .reckon-slip b { color: var(--rubric); text-decoration: none; }
+    :root.edition-engraved .pediment .reckon-slip:is(:hover, :focus-visible) { outline: 1px solid var(--rubric); }
     :root.edition-engraved .odometer #score { font-size: clamp(20px, 6vw, 30px); padding: 2px 5px; }
     :root.edition-engraved .odometer :is(i, span span) { font-size: 16px; }
     :root.edition-engraved .instrument :is(.frame,.gauge.tally)::before,

@@ -74,8 +74,33 @@ async function check(browser) {
   assert.ok(await page.evaluate(() => window.__ninefold.game().score > 0));
   assert.equal(await page.locator('.score-live').count(), 0);
   assert.ok(await page.locator('.score-preview').isHidden());
-  assert.match(await page.locator('#reckon-slip').innerText(), /Show score/i);
-  await page.locator('#reckon-slip').click();
+  const slip = page.locator('#reckon-slip');
+  const points = await page.evaluate(() => window.__ninefold.game().scoreExact);
+  assert.equal((await slip.innerText()).replace(/\s+/g, ' '), 'Last score +' + points);
+  assert.ok(await page.locator('.degree-live').isHidden());
+
+  // Higher Degrees used to sit directly on top of the last score. Both
+  // controls must be independently readable and clickable around the title.
+  await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, degree: 8 })));
+  const degree = page.locator('.degree-live');
+  assert.match(await degree.innerText(), /Degree VIII/);
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 600], [880, 561]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const left = box('#reckon-slip'), right = box('.degree-live');
+      const plate = box('.instrument');
+      const u = plate.width / 480;
+      return box('#score').right < left.left && left.right < plate.left + 190 * u &&
+        right.left > plate.left + 290 * u && right.right < box('.composure-dial').left;
+    }), 'Score and Degree must flank the title at ' + width);
+  }
+  await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, degree: 9, round: 9 })));
+  assert.equal(await degree.locator('small').innerText(), '1/5 lines');
+  assert.equal(await slip.locator('b').innerText(), '+' + points);
+  await degree.click();
+  await page.locator('.degree-book [data-close]').click();
+  await slip.click();
   assert.ok(await page.locator('.reckon-lines .r-mill').isVisible());
   await press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });

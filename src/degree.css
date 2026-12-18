@@ -181,7 +181,7 @@
   .degree-book { font-size: clamp(16px, 2.1vh, 19px); padding: 16px 22px; }
 
 }
-/* A companion to the score dial. The phone table has no central title. */
+/* Compact tables keep the Degree on its own row. */
 .instrument .pediment .degree-live:not([hidden]) {
   display: flex;
   grid-column: 1 / -1;
@@ -199,20 +199,6 @@
 .degree-live small { letter-spacing: .06em; }
 .degree-live .degree-sun { color: inherit; height: 1.7em; width: 1.7em; }
 :root.edition-engraved .instrument .pediment .degree-live:not([hidden]) { color: var(--rubric); }
-@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
-  :root.edition-engraved .instrument .pediment .degree-live:not([hidden]) {
-    position: absolute;
-    left: calc(119 * var(--pu));
-    top: calc(19 * var(--pu));
-    height: calc(32 * var(--pu));
-    width: calc(64 * var(--pu));
-    font-size: calc(6.5 * var(--pu));
-    padding: 0;
-    pointer-events: auto;
-  }
-  .edition-engraved .degree-live .degree-sun { width: 3.5em; height: 3.5em; }
-  .edition-engraved .degree-live small { display: block; }
-}
 @media (min-width: 660px) {
   .instrument .pediment:has(.degree-live:not([hidden])) { height: auto; row-gap: 0; }
 }

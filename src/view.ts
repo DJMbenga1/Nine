@@ -1671,7 +1671,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           ? mills[0].name : mills.length > 1 ? mills.length + ' mills' : mills[0]?.reformed ? 'Restoration'
           : mills[0]?.name ?? 'last action';
         slip.classList.toggle('best-strike', !!next.personalBest);
-        const text = `<i>${label}</i> <b>+${formatPoints(last.total)}</b>${ENGRAVED ? '<span>Show score</span>' : ''}`;
+        const scored = last.total !== '0';
+        const heading = scored ? 'Last score' : last.motion.kind === 'discard' ? 'Discard' : 'Last action';
+        const amount = ENGRAVED && !scored ? 'Details' : '+' + formatPoints(last.total);
+        const text = `<i>${ENGRAVED ? heading : label}</i> <b>${amount}</b>`;
         if (slip.dataset.action !== String(last.action) || slip.innerHTML !== text) {
           slip.dataset.action = String(last.action);
           slip.innerHTML = text;
@@ -1680,7 +1683,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
             { opacity: 1, translate: '0 0' },
           ], { duration: 270, easing: 'ease-out' });
         }
-        slip.title = (next.personalBest ? 'Best action this Attempt. ' : '') + `How the last scoring action reached +${fullPoints(last.total)}. Opens the reckoning.`;
+        const detail = scored ? `${label} · +${fullPoints(last.total)}` : heading + ' · No points';
+        slip.title = (next.personalBest ? 'Best action this Attempt. ' : '') + detail + ' · View breakdown';
+        slip.setAttribute('aria-label', (scored ? 'Last score, ' : '') + slip.title);
         slip.setAttribute('aria-expanded', String(next.sheetOpen));
       }
     }
@@ -1717,7 +1722,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         degree.dataset.stamp = stamp;
         degree.innerHTML = level ? sealLabel(next.round, level, lines) : '';
       }
-      degree.title = size ? `${degreeName(level)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(openingTarget(next.round, level, lines + 1))}` : degreeName(level) + ' · Review rules';
+      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(openingTarget(next.round, level, lines + 1))}` : degreeName(level) + ' · Review rules';
       degree.setAttribute('aria-label', degree.title);
     }
     // The table is still visible as the Workshop fades in. Leave its lighting
@@ -5545,7 +5550,7 @@ function playMarkup(model: Model): string {
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
-          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" hidden></button></div>
+          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" aria-haspopup="dialog" hidden></button></div>
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
