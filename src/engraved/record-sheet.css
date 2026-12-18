@@ -277,6 +277,9 @@
       justify-content: flex-start;
       gap: calc(2.2 * var(--pu));
     }
+    :root.edition-engraved .end-screen .relic-row:not(:has(.medal:nth-child(11))) {
+      --medal: calc(17 * var(--pu));
+    }
     :root.edition-engraved .end-screen .relic-row:has(.medal:nth-child(31)) { --medal: calc(8.4 * var(--pu)); gap: calc(1.6 * var(--pu)); }
     :root.edition-engraved .end-screen .record-relics .fine { font: italic 400 calc(5.4 * var(--pu)) / 1 var(--f-fell); color: var(--print); }
 

@@ -122,6 +122,102 @@
       background: var(--mark);
     }
 
+    :root.edition-engraved .instrument .stage.record-open .frame { z-index: 20; }
+    /* Keep the score beside the settlement. Both columns turn together if
+       a long list of formations or rewards exceeds the available height. */
+    :root.edition-engraved .frame .measure-record:not(.folded) {
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      color: var(--print);
+    }
+    :root.edition-engraved .frame .measure-record:not(.folded)::before {
+      inset: 0;
+      background: #21190f66;
+      box-shadow: 0 0 0 100vmax #21190f66;
+    }
+    :root.edition-engraved .frame .kept-sheet {
+      --receipt: clamp(15px, calc(7 * var(--pu)), 21px);
+      width: min(88vw, 46 * var(--receipt));
+      max-width: none;
+      max-height: 80vh;
+      padding: 1.25em 1.65em 1.4em;
+      font-size: var(--receipt);
+      background: var(--leaf);
+      border: 1.5px solid var(--print);
+      outline: 1px solid var(--print);
+      outline-offset: -6px;
+      box-shadow: 4px 5px 0 #24190f59;
+      transform: none;
+    }
+    :root.edition-engraved .frame .kept-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 0 1.15em;
+      scrollbar-width: thin;
+    }
+    :root.edition-engraved .kept-body > :is(.hand-eyebrow, .hand-title, .kept-challenge) {
+      grid-column: 1 / -1;
+    }
+    :root.edition-engraved .kept-body .hand-eyebrow {
+      font: .85em var(--f-sc);
+      letter-spacing: .08em;
+      color: var(--rubric);
+      margin: 0 0 .45em;
+      padding-bottom: .35em;
+      border-bottom: 3px double var(--print);
+    }
+    :root.edition-engraved .kept-body .hand-title {
+      font: 2em/1.15 var(--f-fell);
+      margin-bottom: .22em;
+    }
+    :root.edition-engraved .kept-body .hand-title .underline { display: none; }
+    :root.edition-engraved .kept-challenge { font-size: 1em; margin-bottom: .85em; }
+    :root.edition-engraved .kept-result { min-width: 0; }
+    :root.edition-engraved .kept-score > b { font-size: 2.2em; }
+    :root.edition-engraved .kept-score > span { font-size: 1.3em; }
+    :root.edition-engraved .kept-score .kept-reading { max-width: 4em; }
+    :root.edition-engraved .kept-margin { font-size: 1.2em; }
+    :root.edition-engraved .kept-figures dt { font-size: .77em; letter-spacing: .02em; }
+    :root.edition-engraved .kept-figures dd { font-size: 1.23em; }
+    :root.edition-engraved .kept-forms { gap: .65em; }
+    :root.edition-engraved .kept-forms :is(ul,p) { font-size: 1em; }
+    :root.edition-engraved .kept-sheet h4 { font-size: .87em; letter-spacing: .06em; }
+    :root.edition-engraved .kept-payment {
+      border-left: 1px solid var(--plate-edge);
+      padding: 0 .2em 0 1.15em;
+    }
+    :root.edition-engraved .kept-payment .kept-purse-head { margin: 0 0 .5em; }
+    :root.edition-engraved .kept-purse-head b { font-size: 1.4em; color: var(--rubric); }
+    :root.edition-engraved .kept-purse { font: 1em/1.42 var(--f-fell); }
+    :root.edition-engraved .kept-purse b { font-size: 1em; }
+    :root.edition-engraved .kept-purse .kept-reward { font: 1.06em/1.12 var(--f-hand); margin-block: .35em; }
+    :root.edition-engraved .kept-purse .now {
+      margin-top: .45em;
+      padding-top: .3em;
+      border-top: 3px double var(--print);
+      font: 1.14em var(--f-sc);
+    }
+    :root.edition-engraved .kept-keys {
+      border-top: 1px solid var(--plate-edge);
+      margin-top: 1em;
+      padding-top: .85em;
+    }
+    :root.edition-engraved .kept-keys .key {
+      min-height: 40px;
+      padding-inline: 1.6em;
+      font-size: .94em;
+    }
+    :root.edition-engraved .frame .measure-record.folded {
+      inset: 100% auto auto 50%;
+      width: max-content;
+      translate: -50% 0;
+    }
+    :root.edition-engraved .frame .kept-slip {
+      margin-top: calc(5 * var(--pu));
+      transform: none;
+    }
+
     /* The case's rooms are only places now: what is in them is laid on the leaf. */
     :root.edition-engraved .instrument .pediment,
     :root.edition-engraved .instrument .works,
@@ -614,6 +710,10 @@
       position: absolute;
       left: calc(38 * var(--pu));
       top: calc(12.78 * var(--pu));
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
       width: calc(67 * var(--pu));
       margin: 0;
       font: 400 calc(6.6 * var(--pu)) / calc(6 * var(--pu)) var(--f-hand);

@@ -853,7 +853,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'set-workshop') hooks.setWorkshop((actEl.dataset.workshop ?? 'lab') as WorkshopTheme);
     else if (act === 'reckoning') hooks.openReckoning();
     else if (act === 'close-reckoning') hooks.closeReckoning();
-    else if (act === 'case') hooks.openCase();
+    else if (act === 'case') {
+      hooks.openCase();
+      const id = actEl.dataset.relic;
+      if (id) {
+        const entry = root.querySelector<HTMLElement>(`.case-entry[data-specimen="${id}"]`);
+        entry?.classList.add('indicated');
+        entry?.scrollIntoView({ block: 'nearest' });
+      }
+    }
     else if (act === 'close-case') hooks.closeCase();
     else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
@@ -1621,7 +1629,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('awake', next.awake);
     const note = instrumentNote(next.challenge.measure);
     host.classList.toggle('inactive', !!note && note.startsWith('Inactive'));
-    const text = note ? `${instrumentStatus(next)} · ${note.split('.')[0]}` : instrumentStatus(next);
+    const statusText = instrumentStatus(next, ENGRAVED);
+    const warning = note?.split('.')[0];
+    const text = !warning ? statusText : ENGRAVED ? `${warning} · ${statusText}` : `${statusText} · ${warning}`;
     const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
     const key = `${next.instrumentId}:${text}:${chimes}`;
     if (key === instrumentKey) return;
@@ -2949,8 +2959,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const opening = next.startingRelic;
       starter.hidden = !opening;
       starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
+      const tag = ENGRAVED ? 'button' : 'span';
+      const attrs = ENGRAVED ? 'type="button" data-act="case" aria-haspopup="dialog"' : 'tabindex="0" role="img"';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</${tag}>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -4800,7 +4812,7 @@ function pairPath(a: { x: number; y: number } | undefined, b: { x: number; y: nu
 }
 
 /** What the device on the case is counting, in a few words. */
-export function instrumentStatus(model: Model): string {
+export function instrumentStatus(model: Model, compact = false): string {
   const state = model.instrument ?? emptyInstrument();
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
   if (model.instrumentId === 'carillon') {
@@ -4830,6 +4842,11 @@ export function instrumentStatus(model: Model): string {
   const known = state.known.length ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ') : 'nothing yet';
   // Only part of what it knows may carry into the next Measure.
   const carried = carriedKnowledge(state.knowledge);
+  if (compact) {
+    const carry = carried < state.knowledge ? ` · +${carried} next Measure` : '';
+    const found = state.known.length > 1 ? `${state.known.length} formations` : known;
+    return `+${state.knowledge}${carry} · ${found}`;
+  }
   const keeps = carried < state.knowledge ? ` (+${carried} carries into the next Measure)` : '';
   return `+${state.knowledge}${keeps} · found ${known}`;
 }
@@ -5947,9 +5964,16 @@ export function caseMarkup(model: Model): string {
     .join(' · ');
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
-    return `<li class="case-entry${quiet ? ' quiet' : ''}">
+    const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
+    return `<li class="case-entry${quiet ? ' quiet' : ''}" data-specimen="${id}">
       <span class="case-medal">${collectionMedal(id)}</span>
-      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${quiet ? def.effect : relicRule(id, model)}</p>${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}${flavor(RELIC_FLAVOR[id])}</div>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}
+        <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
+        <p>${quiet ? def.effect : relicRule(id, model)}</p>
+        ${progress ? `<p class="case-progress">${progress}</p>` : ''}
+        ${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}
+        ${flavor(RELIC_FLAVOR[id])}
+      </div>
     </li>`;
   }).join('');
   const count = model.relics.length;
@@ -6208,24 +6232,28 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       <p class="hand-eyebrow">${boardName} · the record</p>
       <h2 class="hand-title" id="kept-title">Measure ${n}, complete${underline(kept.round + 3)}</h2>
       ${recordChallengeMarkup(kept.measure)}
-      <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
-      <p class="kept-margin ${crossing}">${margin}</p>
-      <dl class="kept-figures">
-        <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
-        <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Best action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
-        <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
-      </dl>
-      <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
-      <h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
-      <ul class="kept-purse">
-        <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
-        ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
-        ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
-        ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
-        ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
-        ${kept.omenRelics > 0 ? `<li class="kept-reward omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
-        <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
-      </ul>
+      <div class="kept-result">
+        <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
+        <p class="kept-margin ${crossing}">${margin}</p>
+        <dl class="kept-figures">
+          <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
+          <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Best action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
+          <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
+        </dl>
+        <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
+      </div>
+      <div class="kept-payment">
+        <h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
+        <ul class="kept-purse">
+          <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
+          ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
+          ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
+          ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
+          ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
+          ${kept.omenRelics > 0 ? `<li class="kept-reward omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
+          <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
+        </ul>
+      </div>
     </div>
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
   </div>`;
@@ -6424,6 +6452,8 @@ interface WareFacts {
   badge?: string;
   /** A study's change, large on its card: the bonus from and to, or the breakthrough's multiplier. */
   gain?: { head: string; figure: string };
+  /** Copies of this relic already in the case. */
+  held?: number;
   /** His catalogue number for it, unique on the stand. */
   lot?: number;
 }
@@ -6566,6 +6596,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: def.name, rarity: def.rarity,
       motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
+      held: copies(model.relics, item.id),
       rule: relicRule(item.id, model, !item.sold),
       price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
     };
@@ -6739,13 +6770,17 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const change = ENGRAVED && facts.gain ? `, ${facts.gain.figure}` : '';
   const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
+  // When comparing offers, the shortfall or copy count takes the catalogue number's place.
+  const note = ENGRAVED && !facts.sold && !small
+    ? facts.why?.startsWith('short') ? facts.why : facts.held ? `${facts.held} in case` : ''
+    : '';
   const reveal = ENGRAVED ? facts.reveal ?? facts.rarity : facts.rarity;
   const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
   return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${reveal ? ` data-rarity="${reveal}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
         <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
         <span class="ware-label">
-          <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
+          <span class="ware-lot${note ? ' annotated' : ''}" aria-hidden="true">${note || `No. ${facts.lot ?? lotNumber(facts)}`}</span>
           <span class="ware-name">${facts.name}</span>
           <span class="ware-kind"><span>${plate.title}</span>${rarity}<span class="ware-where">${plate.sub}</span></span>
           ${gain}
@@ -6793,8 +6828,8 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
       <div class="detail-buy">
         ${key}
         ${after}
-        ${facts.sold ? '' : ENGRAVED
-          ? '<p class="detail-quick">Double-click a ware or press <kbd>B</kbd> to buy</p>'
+        ${facts.sold || (ENGRAVED && facts.why) ? '' : ENGRAVED
+          ? '<p class="detail-quick">Double-click or press <kbd>B</kbd> to buy</p>'
           : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
       </div>
     </section>`;

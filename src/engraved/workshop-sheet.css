@@ -331,7 +331,7 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-measure span { left: calc(5.6 * var(--pu)); top: calc(5.52 * var(--pu)); font: 400 calc(4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-measure b { left: calc(5.6 * var(--pu)); top: calc(13.6 * var(--pu)); font: 400 calc(7.4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-target span { left: calc(59.6 * var(--pu)); top: calc(5.52 * var(--pu)); font: 400 calc(4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(59.6 * var(--pu)); top: calc(12.82 * var(--pu)); font: 500 calc(9.4 * var(--pu)) / 0 var(--f-bod); }
+    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(59.6 * var(--pu)); top: calc(12.82 * var(--pu)); font: 500 calc(8.3 * var(--pu)) / 0 var(--f-bod); }
     /* The rules between: a fine one after the Measure, a vermilion one before what it holds against you. */
     :root.edition-engraved .den[data-theme="lab"] .notice-target::before,
     :root.edition-engraved .den[data-theme="lab"] .notice-summary::before {
@@ -345,8 +345,8 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-summary::before { left: calc(84.85 * var(--pu)); border-left: calc(1.1 * var(--pu)) solid var(--pigment-red); }
     :root.edition-engraved .den[data-theme="lab"] .notice-icons { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line .notice-head { position: static; display: block; }
-    :root.edition-engraved .den[data-theme="lab"] .notice-head b { left: calc(91.6 * var(--pu)); top: calc(7.2 * var(--pu)); font: 400 calc(6.8 * var(--pu)) / 0 var(--f-goth); letter-spacing: 0; }
-    :root.edition-engraved .den[data-theme="lab"] .notice-head i { left: calc(91.6 * var(--pu)); top: calc(14.12 * var(--pu)); font: 400 calc(4.8 * var(--pu)) / 0 var(--f-gar); letter-spacing: 0; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-head b { top: calc(7.2 * var(--pu)); font: 400 calc(6.8 * var(--pu)) / 0 var(--f-goth); letter-spacing: 0; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-head i { top: calc(14.12 * var(--pu)); font: 400 calc(4.8 * var(--pu)) / 0 var(--f-gar); letter-spacing: 0; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line > .notice-more {
       position: absolute;
       left: calc(219.2 * var(--pu));
@@ -360,14 +360,36 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-more > i { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .notice-more span { position: static; }
 
-    /* Keep the revealed Omen on the same line as the next Measure while comparing wares. */
-    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head :is(b, i) {
-      max-width: calc(54 * var(--pu));
+    /* The Omen belongs beside its name. Reserve the first two fields for
+       the Measure and its target, including the five-digit Ninth. */
+    :root.edition-engraved .den[data-theme="lab"] .notice-line .notice-sign {
+      left: calc(91 * var(--pu));
+      top: calc(2.2 * var(--pu));
+      display: flex;
+      gap: 0;
+      max-width: calc(30 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-sign .omen-sign {
+      width: calc(14 * var(--pu));
+      min-width: 0;
+      height: calc(14 * var(--pu));
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-head :is(b, i) {
+      left: calc(var(--head-start, 91.6) * var(--pu));
+      max-width: calc((var(--head-end, 216) - var(--head-start, 91.6)) * var(--pu));
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.1;
+      line-height: 1.2;
       translate: 0 -50%;
     }
+    :root.edition-engraved .den[data-theme="lab"] .notice-sign + .notice-head { --head-start: 124; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-sign:has(> :only-child) + .notice-head { --head-start: 108; }
+
+    /* Keep the revealed Omen on the same line as the next Measure while comparing wares. */
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) { --head-end: 146; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line > .notice-later {
       position: absolute;
       inset: calc(1 * var(--pu)) calc(56 * var(--pu)) calc(1 * var(--pu)) calc(148 * var(--pu));
@@ -542,6 +564,10 @@
       color: var(--print);
     }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-lot { top: calc(88.46 * var(--pu)); font: 400 calc(4.4 * var(--pu)) / 0 var(--f-fell); letter-spacing: calc(0.3 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware-lot.annotated {
+      font: 400 calc(5.3 * var(--pu)) / 0 var(--f-sc);
+      color: var(--rubric);
+    }
     :root.edition-engraved .den[data-theme="lab"] .wares .ware-label .ware-name {
       top: calc(91 * var(--pu));
       height: calc(14 * var(--pu));
@@ -737,7 +763,7 @@
       top: calc(28 * var(--pu));
       width: calc(70 * var(--pu));
       margin: 0;
-      font: 400 calc(5.5 * var(--pu)) / 1.1 var(--f-gar);
+      font: 400 calc(6.6 * var(--pu)) / 1.1 var(--f-gar);
       text-align: center;
       white-space: nowrap;
       color: var(--print);
@@ -749,12 +775,32 @@
       top: calc(40 * var(--pu));
       width: calc(70 * var(--pu));
       margin: 0;
-      font: italic 400 calc(3.8 * var(--pu)) / calc(4.6 * var(--pu)) var(--f-fell);
+      font: italic 400 calc(4.8 * var(--pu)) / 1.05 var(--f-fell);
       text-align: center;
       color: var(--print);
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-quick kbd { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
     :root.edition-engraved .den[data-theme="lab"] .ware-detail.empty .detail-after { position: absolute; left: calc(7.2 * var(--pu)); top: calc(26 * var(--pu)); width: auto; font: italic 400 calc(7 * var(--pu)) / 0 var(--f-fell); }
+
+    /* Compare a study and its cost without scrolling past the last line. */
+    :root.edition-engraved .den[data-theme="lab"] .detail-rule .study-card {
+      grid-template-columns: auto 1fr;
+      align-items: baseline;
+      column-gap: calc(5 * var(--pu));
+      row-gap: 0;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .study-card .study-head {
+      font: 400 calc(5.6 * var(--pu)) / 1.2 var(--f-sc);
+      letter-spacing: .02em;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .study-card .study-gain {
+      font: 600 calc(7.2 * var(--pu)) / 1.25 var(--f-bod);
+    }
+    :root.edition-engraved .den[data-theme="lab"] .study-card .study-line { grid-column: 1 / -1; }
+    :root.edition-engraved .den[data-theme="lab"] .detail-rule:has(.study-card) { line-height: 1.14; }
+    :root.edition-engraved .den[data-theme="lab"] .detail-words:has(.study-card) .detail-name {
+      font-size: calc(8 * var(--pu));
+    }
 
     /* The study leaf and the eclipsed sun carry their own figures. */
     :root.edition-engraved .den[data-theme="lab"] .wares .mastery-ware .ware-gain { display: none; }

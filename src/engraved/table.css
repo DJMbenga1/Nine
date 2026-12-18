@@ -474,6 +474,11 @@
 
   /* ───────────── the relics: a case of ruled cells ───────────── */
 
+  :root.edition-engraved button.medal { padding: 0; background: none; border: 0; }
+  :root.edition-engraved button.medal:is(:hover, :focus-visible) {
+    outline: 2px solid var(--rubric);
+    outline-offset: 1px;
+  }
   :root.edition-engraved .medal::before {
     inset: -3px;
     border-radius: 2px;

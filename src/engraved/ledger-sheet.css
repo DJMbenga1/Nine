@@ -495,19 +495,19 @@
     :root.edition-engraved .overlay .case-sheet .case-starter {
       display: block;
       margin: 0 0 calc(0.6 * var(--pu));
-      font: 400 calc(4.4 * var(--pu)) / 1 var(--f-sc);
+      font: 400 max(12px, 5.2 * var(--pu)) / 1 var(--f-sc);
       letter-spacing: calc(0.4 * var(--pu));
       text-transform: none;
       color: var(--rubric);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry h3 {
       margin: 0 0 calc(0.8 * var(--pu));
-      font: 400 calc(6.6 * var(--pu)) / calc(7.4 * var(--pu)) var(--f-fell);
+      font: 400 max(18px, 8 * var(--pu)) / 1.12 var(--f-fell);
       color: var(--print);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry h3 .rarity {
       margin-left: calc(1.4 * var(--pu));
-      font: 400 calc(4.2 * var(--pu)) / 1 var(--f-sc);
+      font: 400 max(12px, 5.1 * var(--pu)) / 1 var(--f-sc);
       white-space: nowrap;
       letter-spacing: calc(0.4 * var(--pu));
       color: var(--print);
@@ -515,13 +515,34 @@
     :root.edition-engraved .overlay .case-sheet .case-entry h3 .rarity.legendary { color: var(--rubric); }
     :root.edition-engraved .overlay .case-sheet .case-entry p {
       margin: 0;
-      font: 400 calc(4.7 * var(--pu)) / calc(5.6 * var(--pu)) var(--f-gar);
+      font: 400 max(15px, 6.5 * var(--pu)) / 1.22 var(--f-gar);
       color: var(--print);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry .flavor {
       margin-top: calc(1 * var(--pu));
-      font: italic 400 calc(4.5 * var(--pu)) / calc(5.4 * var(--pu)) var(--f-gar);
+      font: italic 400 max(14px, 5.7 * var(--pu)) / 1.2 var(--f-gar);
       color: var(--print);
+    }
+
+    /* Give early finds room for their full inscription. Denser collections
+       still turn inside the frame, with the close key fixed above it. */
+    :root.edition-engraved .overlay .case-sheet .case-list:not(:has(> :nth-child(7))) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    :root.edition-engraved .overlay .case-sheet .case-list:has(> :only-child) {
+      grid-template-columns: min(100%, calc(270 * var(--pu)));
+      justify-content: center;
+      align-content: safe center;
+    }
+    :root.edition-engraved .overlay .case-sheet .case-entry.indicated {
+      background: var(--leaf);
+      box-shadow: inset 0 0 0 2px var(--rubric);
+      padding-inline: calc(4 * var(--pu));
+    }
+    :root.edition-engraved .overlay .case-sheet .case-entry.indicated::before { left: calc(4 * var(--pu)); }
+    :root.edition-engraved .overlay .case-sheet .case-entry :is(.case-progress, .omen-note) {
+      color: var(--rubric);
+      font-weight: 600;
     }
 
     /* The case empty: a line in the hand in the middle of the frame. */
