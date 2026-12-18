@@ -392,6 +392,59 @@ describe('restocking', () => {
   });
 });
 
+describe('duplicate offer weights', () => {
+  function stacked(n: number) {
+    const s = createRun(1, { keepsakes: false });
+    s.relics = Array(n).fill('opening-move');
+    s.bag[0].type = n ? 'crown' : 'ordinary';
+    s.bag[0].enhancements = Array(Math.max(0, n - 1)).fill('crown');
+    s.engravings[0] = Array(n).fill('royal');
+    s.challenge.extraRelics = 1;
+    return s;
+  }
+
+  it.each([[0, 100], [1, 75], [2, 40], [3, 25], [4, 15], [8, 15]])('weights %i copies at %i', (index, weight) => {
+    const { pools } = inventoryReport(stacked(index));
+    expect(pools.relic.find(r => r.id === 'opening-move')?.weight).toBe(weight);
+    expect(pools.stone.find(r => r.id === 'crown')?.weight).toBe(weight);
+    expect(pools.engraving.find(r => r.id === 'royal')?.weight).toBe(weight);
+  });
+
+  it('counts the largest stack on one real stone or point, including the primary inscription', () => {
+    const s = stacked(1);
+    s.hand[0].type = 'crown';
+    s.board[0] = { ...s.bag[0], spectral: true, enhancements: ['crown', 'crown'] };
+    s.engravings[1] = ['royal'];
+    const weights = () => {
+      const { stone, engraving } = inventoryReport(s).pools;
+      return [stone.find(r => r.id === 'crown')?.weight, engraving.find(r => r.id === 'royal')?.weight];
+    };
+    expect(weights()).toEqual([75, 75]);
+    s.hand[0].enhancements = ['crown'];
+    s.engravings[1].push('royal', 'royal');
+    expect(weights()).toEqual([40, 25]);
+  });
+
+  it('reduces actual draws on the shelf and in bonus offers without excluding repeats', () => {
+    function tally(state: GameState) {
+      const hits = [0, 0, 0, 0];
+      for (let i = 1; i <= 1500; i++) {
+        const { shop } = openInventory({ ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } });
+        if (shop.relics[0].id === 'opening-move') hits[0]++;
+        if (shop.bonus?.[0].id === 'opening-move') hits[1]++;
+        if (shop.stones[0]?.type === 'crown') hits[2]++;
+        if (shop.engravings[0]?.id === 'royal') hits[3]++;
+      }
+      return hits;
+    }
+    const fresh = tally(stacked(0));
+    tally(stacked(2)).forEach((count, i) => {
+      expect(count).toBeGreaterThan(0);
+      expect(count).toBeLessThan(fresh[i] * 0.75);
+    });
+  });
+});
+
 describe('the practitioner’s leanings', () => {
   it('starts every Attempt neutral, and reads nothing from thin evidence', () => {
     expect(createRun(1).affinity).toEqual(emptyAffinity());

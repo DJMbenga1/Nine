@@ -29,7 +29,7 @@ describe('shared search without Double Mills', () => {
   });
 
   it('keeps late-pass purchases and tactical openings under the same ban', () => {
-    const win = retry(2, 1, 5);
+    const win = retry(33, 1, 5);
     if (win.status !== 'win') throw new Error('Expected a sixth-pass win');
     expect(replay(win.route, undefined, true)).toEqual(win.report);
     expect(win.report.measures.every((m) => m.doubles === 0)).toBe(true);

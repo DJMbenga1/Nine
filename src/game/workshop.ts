@@ -1,7 +1,7 @@
-import { pairedEngraving, canOwn, copies, repeatCut, repeatMark } from './defs';
+import { pairedEngraving, canOwn, copies, enhancementsOf, repeatCut, repeatMark } from './defs';
 /*
- * Every display uses the same seeded draws. The Measure sets rarity, then each eligible
- * ware within the chosen category and tier has equal odds. Play history never steers a draw.
+ * Every display uses the same seeded draws. The Measure sets rarity. Owned stacks reduce
+ * the relative weight of repeat offers within the chosen category and tier.
  *
  * The case has four ordinary bays, each drawn from fixed categories (`WORKSHOP_CONFIG.bays`):
  *
@@ -99,6 +99,8 @@ interface Candidate {
   /** The ware's id within its kind: a relic id, an inscription type, an innate type… */
   id: string;
   rarity?: Rarity;
+  /** Relative weight within the tier for relics, inscriptions and engravings. */
+  weight?: number;
   /** A study's kind. */
   study?: StudyKind;
 }
@@ -225,21 +227,41 @@ function rollRarity(
   return { rng: drawn.rng, rarity: drawn.item.rarity };
 }
 
+const COPY_WEIGHTS = [100, 75, 40, 25, 15] as const;
+
+/** Count the largest stack on any one stone or point. All owned relics share one stack. */
+function weightedOffers<Id extends string>(
+  state: GameState,
+  kind: 'relic' | 'stone' | 'engraving',
+  rows: readonly { id: Id; rarity?: Rarity }[],
+) {
+  const stacks = kind === 'relic' ? [state.relics]
+    : kind === 'stone' ? collection(state).map(enhancementsOf)
+    : state.engravings;
+  return rows.map(row => {
+    let largest = 0;
+    for (const stack of stacks) {
+      if (stack.length > largest) largest = Math.max(largest, copies<string>(stack, row.id));
+    }
+    return { id: row.id, rarity: row.rarity, weight: COPY_WEIGHTS[Math.min(largest, COPY_WEIGHTS.length - 1)] };
+  });
+}
+
 function drawWare(
   rng: Rng,
   kind: ShopWareKind,
   rows: Candidate[],
-  round: number,
+  state: GameState,
   stoneId: string,
 ): { rng: Rng; id: string; study?: StudyKind; stone?: { stone: Stone; price: number } } {
   if (kind === 'stock') {
-    const stock = rollStockStone(rng, stoneId, round);
+    const stock = rollStockStone(rng, stoneId, state.round);
     return { rng: stock.rng, id: stock.stone.intrinsic!, stone: stock };
   }
   let cursor = rng;
   let candidates = rows;
   if (kind === 'relic') {
-    const rolled = rollRarity(cursor, relicOfferWeights(round), new Set(rows.map(row => row.rarity!)));
+    const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(rows.map(row => row.rarity!)));
     cursor = rolled.rng;
     candidates = rows.filter(row => row.rarity === rolled.rarity);
   } else if (kind === 'mastery') {
@@ -248,7 +270,12 @@ function drawWare(
     candidates = rows.filter(row => row.study === rolled.kind);
   }
   // Keep the retired affinity draw's place in the seed, as rollStockStone does.
-  const chosen = nextInt(nextRng(cursor).rng, candidates.length);
+  cursor = nextRng(cursor).rng;
+  if (kind === 'relic' || kind === 'stone' || kind === 'engraving') {
+    const chosen = pick(cursor, weightedOffers(state, kind, candidates));
+    return { rng: chosen.rng, id: chosen.item.id };
+  }
+  const chosen = nextInt(cursor, candidates.length);
   return { rng: chosen.rng, ...candidates[chosen.value] };
 }
 
@@ -339,7 +366,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
       standIn = true;
     }
     const rows = pool(state, kind, visit, taken, bonusIds);
-    const drawn = drawWare(cursor, kind, rows, state.round, `offer-${index}`);
+    const drawn = drawWare(cursor, kind, rows, state, `offer-${index}`);
     cursor = drawn.rng;
     taken.add(`${kind}:${drawn.id}`);
     let offer: number;
@@ -355,8 +382,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
 }
 
 /**
- * Relics an Omen earned (and The Appraiser's), drawn once when the visit opens, plainly and by the
- * game's own rarity weights for this Measure, excluding unique relics already held and everything in the case.
+ * Omen and Appraiser relics use the same rarity and copy weights as ordinary offers.
+ * Draw them once when the visit opens, excluding relics already in the case.
  */
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
   let cursor = rng;
@@ -365,9 +392,9 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
     const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
-    const chosen = nextInt(rolled.rng, within.length);
+    const chosen = pick(rolled.rng, weightedOffers(state, 'relic', within.map(id => ({ id }))));
     cursor = chosen.rng;
-    const id = within[chosen.value];
+    const id = chosen.item.id;
     bonus.push({ id, sold: false });
     eligible = eligible.filter((entry) => entry !== id);
   }
@@ -414,8 +441,10 @@ export function inventoryReport(state: GameState): InventoryReport {
   const pools = {} as Record<ShopWareKind, Candidate[]>;
   const kinds: ShopWareKind[] = ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'];
   for (const kind of kinds) {
-    pools[kind] = pool(state, kind, visit, new Set(), bonusIds).map(row =>
-      row.study ? { ...row, id: row.study + ' ' + row.id } : row);
+    const rows = pool(state, kind, visit, new Set(), bonusIds);
+    pools[kind] = kind === 'relic' || kind === 'stone' || kind === 'engraving'
+      ? weightedOffers(state, kind, rows)
+      : rows.map(row => row.study ? { ...row, id: row.study + ' ' + row.id } : row);
   }
   const stones = collection(state);
   const rejected: string[] = [];

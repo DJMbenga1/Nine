@@ -13,17 +13,17 @@ function displays(state: GameState) {
 }
 
 describe('the same Workshop draw on every display', () => {
-  it('ignores the build, scoring history and old saved hints on opening, bonus, free and paid draws', () => {
+  it('ignores colors, natures, scoring history and old saved hints on opening, bonus, free and paid draws', () => {
     const base = asOrdinary(createRun(52, { keepsakes: false }));
     const plain: GameState = {
       ...base, round: 6, money: 50, relics: ['the-collector'],
       challenge: { ...base.challenge, extraRelics: 1 },
       mastery: { ...base.mastery, double: 4, restoration: 4 },
     };
-    // Match the legal pools, including both available breakthroughs.
+    // Match current stacks and both available breakthroughs while varying acquisition history.
     const focused = {
       ...structuredClone(plain),
-      relics: ['crossroads'] as GameState['relics'],
+      relicsAcquired: ['crossroads', 'the-collector'] as GameState['relicsAcquired'],
       formationCounts: { ...plain.formationCounts, double: 80 },
       affinity: { banked: { double: 80, red: 50, shared: 30 }, pending: { double: 10 } },
       memory: { ...base.memory, workshopHints: ['reflection'], colorsScored: { red: 8 } },
@@ -44,6 +44,9 @@ describe('the same Workshop draw on every display', () => {
 
   it('uses the same odds for the first display and every restock given the same random numbers', () => {
     const base = createRun(7, { keepsakes: false });
+    base.relics = ['opening-move', 'opening-move'];
+    base.hand[0].type = 'crown';
+    base.engravings[0] = ['royal', 'royal'];
     const state = { ...base, round: 7, mastery: { ...base.mastery, double: 5 },
       affinity: { banked: { double: 100 }, pending: {} } };
     // A distinct previous case with no purchases, bonus reservations or identical-case redraws.
