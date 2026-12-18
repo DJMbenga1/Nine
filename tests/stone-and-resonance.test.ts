@@ -164,6 +164,17 @@ describe('Chalcedony', () => {
     expect(leaveShop(setTarget(again.state, 0)).memory.chalcedonySeen).toBeUndefined();
   });
 
+  it('scores a placed stone under The Fixed Stars without offering a return to hand', () => {
+    const s = editMeasure(line(), m => ({ ...m, omens: ['fixed-form'] }));
+    s.hand[0].type = 'chalcedony';
+    const play = placeStone(s, 0, 1);
+    expect(play.score!.mills).toHaveLength(1);
+    expect(play.state.phase).toBe('playing');
+    expect(chalcedonyTargets(play.state)).toEqual([]);
+    expect(relicTray(play.state, null, null)).toBeNull();
+    expect(chalcedonyStone(play.state, 1).ok).toBe(false);
+  });
+
   it('respects The Unread Marks, including the Sanctuary exception', () => {
     const s = editMeasure(line(), m => ({ ...m, omens: ['erasure'] }));
     s.board[0]!.type = 'chalcedony';
