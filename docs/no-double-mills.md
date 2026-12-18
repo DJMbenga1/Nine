@@ -1,5 +1,7 @@
 # Which strategies can win without Double Mills?
 
+The [Reflection and Bridge follow-up](reflection-bridge.md) adds two dedicated bots to this eight-bot comparison and tests both again after the item changes.
+
 ## After the formation changes
 
 **The bots found wins on 651 of 1,100 seeds (59.2%), up from 633 (57.5%).** Linked Mill gained the most. It now finishes 25 wins behind the leader, compared with 93 before. The leader is still the relic specialist.
@@ -29,7 +31,7 @@ These counts refer to winning routes, so one seed may appear under several bots.
 - **Linked Mill** averaged 8.6 Linked Mills per win, up from 8.2. Lapis multiplied a stone in 184 of its 277 wins (66.4%). It found 42 wins that no other bot found, up from 21.
 - **Exchange** averaged 7.6 Exchanges per win, up from 7.3. The Turnstile returned an action in 22 of its 266 wins. The Exchange bot held the relic in 25 wins.
 - **Bridge** appeared in 20 of 1,876 wins, compared with 22 of 1,855 before. Of 20 winning routes holding The Abutments, only one earned its action bonus. The bonus rewards the setup, even if the player never completes the Bridge.
-- **Reflection** appeared in three wins, up from zero before. The Memory Glass appeared in 15 winning inventories and never gained its bonus. No specialist explicitly plans for opposite mills.
+- **Reflection** appeared in three wins, up from zero before. The Memory Glass appeared in 15 winning inventories and never gained its bonus. None of these eight specialists explicitly planned for opposite mills.
 
 I replayed those three routes again with only the Reflection base changed back to 225. All three still won, each with 75 fewer points. This checks the margin on these moves. The search could make different choices at another point value.
 
@@ -39,18 +41,18 @@ I replayed those three routes again with only the Reflection base changed back t
 | Restoration | 620106688 | VI | 3,800 | 4,111 | 4,186 |
 | Exchange | 3191362311 | VI | 3,800 | 3,935 | 4,010 |
 
-Linked Mill is now close to the leaders. I would keep the new values and test Bridge and Reflection with bots that deliberately build separate and opposite lines before adjusting them further.
+On these same rules, [the dedicated bots](reflection-bridge.md) won 375 seeds with Bridge and 181 with Reflection. Together they found wins for 145 of the 449 seeds the first eight bots missed.
 
 ### Replay this comparison
 
 [Results by seed](solver/formation-support.csv) · [Winning routes](solver/formation-support.json.gz) · [Previous results](solver/specialists.csv) · [Specialist priorities](../scripts/balance/solver/specialists.ts)
 
-After `npm ci`, the first command verifies all wins. The second shows the Exchange bot using The Turnstile. The third repeats the search. The CSV lists the first successful attempt per bot, with blanks for unresolved seeds. The final column compares with the original solver **with** Double Mills. Match the two specialist CSVs by seed for the before and after comparison above.
+Use the [solver at the matching game revision](https://github.com/DJMbenga1/Nine/tree/019c051ddd4b5a0ea7034739f184e6c6208da6b4) and run `npm ci`. The first command verifies all wins. The second shows the Exchange bot using The Turnstile. The third repeats the search. The CSV lists the first successful attempt per bot, with blanks for unresolved seeds. The final column compares with the original solver **with** Double Mills. Match the two specialist CSVs by seed for the before and after comparison above.
 
 ```sh
 npm run specialists -- --verify docs/solver/formation-support.json.gz
 npm run specialists -- --verify docs/solver/formation-support.json.gz --trace 88 --role exchange
-npm run specialists -- --count 1100 --budget 8 --out .balance/formation-support.json.gz --csv .balance/formation-support.csv
+npm run specialists -- --roles general,restoration,linked,exchange,small,relics,monochrome,fallback --count 1100 --budget 8 --out .balance/formation-support.json.gz --csv .balance/formation-support.csv
 ```
 
 ## Earlier rules and extended search

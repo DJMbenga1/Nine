@@ -47,7 +47,8 @@ node scripts/check-placements.cjs   # check placement cues in Chromium with Play
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
 npm run solve     # find and verify a winning route from a seed (npm run solve -- --help)
-npm run specialists -- --count 10  # compare eight bots on the same seeds with Double Mills banned
+npm run specialists -- --count 10  # compare ten bots on the same seeds with Double Mills banned
+npm run specialists -- --roles reflection,bridge --count 10  # run just the two new specialists
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
@@ -89,7 +90,9 @@ For archived routes, use the [original solver rules](https://github.com/DJMbenga
 
 The [seed solver and Playtest 10 results](docs/seed-solver.md) include verified winning routes for 1,100 seeds. Run `npm run solve -- --start 47 --trace 47` to see an Attempt move by move.
 
-The [specialist comparison](docs/no-double-mills.md) uses the same seeds with Double Mills banned for all eight bots. With the new formation support, the bots won 651 of 1,100 seeds at eight tries each, up from 633. The [earlier extended search](docs/no-double-mills.md#the-remaining-455-seeds) used the previous rules and a larger budget. To play a single seed under the ban, run `npm run solve -- --specialist exchange --board labyrinth --device reckoner --start 1 --trace 1`.
+The [Reflection and Bridge specialists](docs/reflection-bridge.md) plan pairs of standing mills on the actual board. All ten specialists play with Double Mills banned. To see one seed move by move, run `npm run solve -- --specialist reflection --board labyrinth --device reckoner --start 137 --budget 8 --trace 137`.
+
+On the [formation support rules](docs/no-double-mills.md), the original eight bots won 651 of 1,100 seeds at eight tries each. Adding the two new bots at the same per-bot budget brought that to 796. The [earlier extended search](docs/no-double-mills.md#the-remaining-455-seeds) used a previous version of the rules and a larger budget.
 
 The [playability audit](docs/checkpoint-audit.md) covers all nine Measures, the six boards and devices, and [233 purchase comparisons](docs/checkpoint-purchases.csv).
 
