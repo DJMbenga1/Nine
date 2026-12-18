@@ -1,3 +1,4 @@
+import { isWildStone } from '../../../src/game/color';
 import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, RelicId, EngravingId, StoneType } from '../../../src/game/types';
 import { colors, home, Path, worth, type Random } from './play';
@@ -40,7 +41,10 @@ const cuts: Partial<Record<StoneType,number>> = {
 };
 
 // Every specialist uses the same Double Mill ban, including during simulated purchases.
-export type SpecialistPriorities = (state: GameState, move: Move, base: number) => number;
+export interface SpecialistPriorities {
+  (state: GameState, move: Move, base: number): number;
+  balanceColors?: boolean;
+}
 function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities) {
   const shop = s.shop!;
   const bag = s.bag;
@@ -52,10 +56,16 @@ function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriori
   const affinity = (x: Stone) => worth(x) + (enhancementsOf(x).includes('prism') ? 24 : 0);
   const rating = (color: string) =>
     bag.filter((x) => x.color === color).reduce((a, x) => a + 65 + Math.min(300, affinity(x)), 0);
-  const color = colors.slice().sort((a, b) => rating(b) - rating(a))[0];
+  // Spectrum needs three ordinary anchors. Offer dyes and wild cuts on a
+  // surplus color, never the last stone that can give a line its color.
+  const count = (c: string) => bag.filter((x) => x.color === c && !isWildStone(x)).length;
+  const byCount = rate?.balanceColors ? colors.slice().sort((a, b) => count(a) - count(b)) : undefined;
+  const color = byCount?.[0] ?? colors.slice().sort((a, b) => rating(b) - rating(a))[0];
   const match = (x: Stone) => x.color === color || x.color === 'prismatic' || enhancementsOf(x).includes('prism');
   const suited = bag.filter(match).sort((a, b) => affinity(b) - affinity(a));
-  const excess = bag.filter((x) => !match(x)).sort((a, b) => affinity(a) - affinity(b));
+  const excess = bag
+    .filter((x) => (byCount ? x.color === byCount[2] && !isWildStone(x) && count(x.color) > 1 : !match(x)))
+    .sort((a, b) => affinity(a) - affinity(b));
   const star = suited[0] ?? bag[0];
   const late = s.round === 8;
   const omen = s.challenge.upcoming?.omens[0];
@@ -107,17 +117,30 @@ function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriori
       trickster: 3,
       eclipse: 0,
     }[stone.intrinsic ?? 'stone'];
-    if (match(stone)) add(['stock', i], u + (suited.length < 5 ? 17 : 0));
+    if (byCount) {
+      if (isWildStone(stone)) add(['stock', i], 135);
+      else if (count(stone.color) < 3) add(['stock', i], u + 70 * (3 - count(stone.color)));
+      else if (u >= 64) add(['stock', i], u * 0.5);
+    } else if (match(stone)) add(['stock', i], u + (suited.length < 5 ? 17 : 0));
     else if (u >= 64) add(['stock', i], u * 0.32);
   });
   shop.stones.forEach(({ sold, type }, i) => {
     if (sold || (late && omen === 'alchemists-folly')) return;
+    if (byCount && type === 'prism' && !excess.length) return;
     const target = type === 'prism' && excess.length ? excess.at(-1)! : star;
     add(['cut', i, target.id], type === 'unstable' && late ? 120 : (cuts[type] ?? 0));
   });
   shop.services.forEach(({ sold, id }, i) => {
     if (sold) return;
     const x = excess[0];
+    if (byCount) {
+      if (id === 'dye' && x && count(x.color) > count(color) + 1)
+        add(['service', i, x.id, color], count(color) === 0 ? 220 : 110);
+      if (id === 'replicate' && suited.length && count(color) < 3) add(['service', i, star.id, null], 90);
+      if (id === 'cull' && x && count(x.color) > 3 && bag.length > 10) add(['service', i, x.id, null], 43);
+      if (id === 'polish') add(['service', i, star.id, null], late ? 42 : 17);
+      return;
+    }
     if (id === 'cull' && x)
       add(
         ['service', i, x.id, null],

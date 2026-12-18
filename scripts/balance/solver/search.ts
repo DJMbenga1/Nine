@@ -99,7 +99,7 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
   const banned = isolate ? otherFormation(role) : undefined;
   if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('Expected a positive search budget');
   const trees = new Map<Setup, Tree>();
-  // For the two setup-heavy strategies, retain one representative miss for
+  // For the setup-heavy strategies, retain one representative miss for
   // diagnosis. Prefer the furthest Measure and then the highest score there.
   let nearMiss: Route | undefined;
   let furthest = 0;
@@ -122,7 +122,7 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
     }
     if (!i) firstStop = s.round;
     if (
-      (role === 'reflection' || role === 'bridge') &&
+      (role === 'reflection' || role === 'bridge' || role === 'spectrum') &&
       (s.round > furthest || (s.round === furthest && s.score > closest))
     ) {
       nearMiss = { seed, ...choice, steps: path.steps, ...(banned && { banned }) };

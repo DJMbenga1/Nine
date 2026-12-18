@@ -27,7 +27,7 @@ npm run solve -- --verify routes.json.gz [--trace 1]
 
 Ordinary difficulty, current default rules. Omit both setup flags for free preparation.
 Use --specialist to ban Double Mills and choose general, restoration, linked, exchange,
-reflection, bridge, small, relics, monochrome or fallback. Without this option the original solver applies.
+reflection, bridge, spectrum, small, relics, monochrome or fallback. Without this option the original solver applies.
 Budget counts candidate routes per seed. A search miss is unresolved. Board points and
 hand slots in a trace start at 1. Seed arithmetic wraps at 2^32. Use an odd stride.
 An output ending in .gz is compressed. Other paths get plain JSON.`);

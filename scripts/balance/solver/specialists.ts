@@ -5,6 +5,7 @@ import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, RelicId } from '../../../src/game/types';
 import { Path, colors, finishMeasure, worth, play, type Random } from './play';
 import type { SpecialistPriorities } from './shop';
+import { spectrumOpening, spectrumPriority } from './spectrum';
 import { pairedOpening, pairedRoles, type PairedRole } from './paired';
 
 export const originalRoles = [
@@ -17,7 +18,7 @@ export const originalRoles = [
   'monochrome',
   'fallback',
 ] as const;
-export const roles = [...originalRoles, ...pairedRoles] as const;
+export const roles = [...originalRoles, ...pairedRoles, 'spectrum'] as const;
 export type Role = (typeof roles)[number];
 
 const multipliers: Partial<Record<RelicId, number>> = {
@@ -57,6 +58,7 @@ const multipliers: Partial<Record<RelicId, number>> = {
 // Keep the old Double Mill player's shop preferences for the control. All
 // specialists can use supporting purchases and formations outside their focus.
 export function priorities(role: Role): SpecialistPriorities {
+  if (role === 'spectrum') return spectrumPriority;
   const paired = role === 'reflection' || role === 'bridge';
   return (s, m, base) => {
     const shop = s.shop!;
@@ -319,6 +321,10 @@ export function playSpecialist(
   banned?: PairedRole,
 ) {
   if (role === 'fallback') return play(s, rand, noise, true);
+  if (role === 'spectrum') {
+    const start = spectrumOpening(s, rand, noise);
+    if (start) return finishMeasure(start, rand, noise, undefined, role);
+  }
   if (role === 'reflection' || role === 'bridge') {
     const start = pairedOpening(s, role, rand, noise, banned);
     if (start) return finishMeasure(start, rand, noise, undefined, role);
@@ -327,7 +333,12 @@ export function playSpecialist(
   const plan = opening(s, role, rand, noise, tactical, protect);
   if (plan && !s.board.some(Boolean)) buildLine(path, plan);
   const prefer =
-    role === 'linked' || role === 'exchange' || role === 'restoration' || role === 'reflection' || role === 'bridge'
+    role === 'linked' ||
+    role === 'exchange' ||
+    role === 'restoration' ||
+    role === 'reflection' ||
+    role === 'bridge' ||
+    role === 'spectrum'
       ? role
       : undefined;
   return finishMeasure(path, rand, noise, undefined, prefer);

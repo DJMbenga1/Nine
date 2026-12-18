@@ -72,7 +72,7 @@ function observe(profile, s, step, next) {
     profile.color += most;
   }
   if (next.phase === 'victory') {
-    for (const id of ['restoration', 'linked', 'exchange', 'reflection', 'bridge'])
+    for (const id of ['restoration', 'linked', 'exchange', 'reflection', 'bridge', 'spectrum'])
       profile[id] += next.formationCounts[id];
     assert.equal(next.totalDoubles, 0);
   }
@@ -84,7 +84,7 @@ function isPaired(role) {
 
 // Each seed contributes one route per specialist. Count the first scoring
 // action of each Measure once, even when another Bridge follows it.
-function diagnostics(role, x) {
+function diagnostics(role, x, includeSpectrum) {
   let end;
   const hits = new Map();
   const triggers = new Set();
@@ -111,6 +111,12 @@ function diagnostics(role, x) {
         target: end.targetExact,
         reflection: end.formationCounts.reflection,
         bridge: end.formationCounts.bridge,
+        ...(includeSpectrum && {
+          spectrum: end.formationCounts.spectrum,
+          threefold_pact: Number(end.relics.includes('threefold-pact')),
+          three_principles: Number(end.relics.includes('three-principles')),
+          rainbow: Number(end.relics.includes('rainbow')),
+        }),
         focus_measures: hits.size,
         actions_left_sum: totalLeft,
         last_focus_count: end.roundFormationCounts[role],
@@ -139,12 +145,12 @@ async function main() {
   if (args.help) {
     console.log(`npm run specialists -- [--isolate] [--roles reflection,bridge] [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
 npm run specialists -- --verify routes.json.gz [--csv results.csv] [--trace 1 --role exchange]
-  [--details focus.csv]  Replay totals for Reflection and Bridge, including their best misses.
+  [--details focus.csv]  Replay totals for Reflection, Bridge and Spectrum, including their best misses.
 npm run specialists -- --retry [--passes 64,160,384,1024,2048,4096] [--count 455] [--out more.json.gz]
 npm run specialists -- --retry --verify more.json.gz [--csv results.csv] [--trace 5]
 
 Ordinary, Labyrinth + Reckoner. All bots must avoid Double Mills.
-Use --roles with comma-separated bot names, or omit it for all ten.
+Use --roles with comma-separated bot names, or omit it for all eleven.
 --isolate runs Bridge without Reflection and Reflection without Bridge. Use --roles to select just one.
 Count takes the first N seeds from the pilot followed by the 1,000 spread seeds.
 The budget is per bot per seed. Retry shares earlier moves among the bots, runs
@@ -212,7 +218,8 @@ A miss is unresolved. Trace indices start at 1.`);
   }
   assert.equal(file.results.length, count);
   const details = [];
-  if (args.details) assert(roles.some(isPaired), 'Include reflection or bridge for --details');
+  const tracked = (role) => isPaired(role) || role === 'spectrum';
+  if (args.details) assert(roles.some(tracked), 'Include reflection, bridge or spectrum for --details');
   const wins = Object.fromEntries(roles.map((role) => [role, 0]));
   const first = { ...wins };
   const unique = { ...wins };
@@ -225,6 +232,7 @@ A miss is unresolved. Trace indices start at 1.`);
         exchange: 0,
         reflection: 0,
         bridge: 0,
+        spectrum: 0,
         bag: 0,
         color: 0,
         purchases: 0,
@@ -247,7 +255,7 @@ A miss is unresolved. Trace indices start at 1.`);
       positive(x.attempts, budget);
       const win = x.status === 'win';
       const route = win ? x.route : x.nearMiss;
-      if (win || isPaired(role)) {
+      if (win || tracked(role)) {
         assert.equal(route.banned, isolate ? engine.otherFormation(role) : undefined);
         assert.equal(route.seed, seed);
         assert.equal(route.board, fixed.board);
@@ -258,7 +266,7 @@ A miss is unresolved. Trace indices start at 1.`);
           console.log('Seed ' + seed + ' · ' + role + ' · ' + x.status);
         }
         if (args.verify || trace) {
-          const focus = args.details && isPaired(role) ? diagnostics(role, x) : null;
+          const focus = args.details && tracked(role) ? diagnostics(role, x, roles.includes('spectrum')) : null;
           const log = (s, step, next, result) => {
             if (win) observe(profiles[role], s, step, next);
             focus?.record(s, next, result);
@@ -321,7 +329,7 @@ A miss is unresolved. Trace indices start at 1.`);
   console.log('The archived bot won on ' + previous + ' seeds with doubles allowed at the same per-bot cap.');
   if (args.verify) {
     if (args.details)
-      console.log('Replayed ' + details.length + ' winning and unresolved routes for the paired specialists.');
+      console.log('Replayed ' + details.length + ' winning and unresolved routes for the selected specialists.');
     console.log('Averages per verified win. Bag size and largest color count are measured before IX.');
     console.table(
       roles

@@ -10,7 +10,7 @@ import {
   temporaryWilds,
 } from '../../../src/game/game';
 import type { GameState, OrdinaryColor } from '../../../src/game/types';
-import { colors, Path, worth, type Random } from './play';
+import { assemble, colors, Path, worth, type Random } from './play';
 
 export const pairedRoles = ['reflection', 'bridge'] as const;
 export type PairedRole = (typeof pairedRoles)[number];
@@ -192,29 +192,6 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number, bann
     }
   }
   return results.sort((a, b) => b.value - a.value);
-}
-
-// Draw order is known, but discards still cost an action. A move must be
-// accepted by the real engine and by the Double Mill guard before it is kept.
-function assemble(s: GameState, plan: Plan, banned?: PairedRole) {
-  const path = new Path(s, true, banned);
-  const pending = plan.pieces.slice();
-  while (pending.length && path.state.phase === 'playing') {
-    const hand = path.state.hand;
-    const played = pending.findIndex(({ id, point }) => {
-      if (point === plan.last && pending.length !== 1) return false;
-      const h = hand.findIndex((x) => x.id === id);
-      return h >= 0 && path.take(['place', h, point]);
-    });
-    if (played >= 0) {
-      pending.splice(played, 1);
-      continue;
-    }
-    const discard = hand.findIndex((x) => !pending.some((item) => item.id === x.id));
-    if (discard < 0 || !path.take(['discard', discard])) break;
-  }
-  if (!pending.length && plan.chalk != null && path.state.phase === 'playing') path.take(['chalk', plan.chalk]);
-  return path;
 }
 
 export function pairedOpening(s: GameState, role: PairedRole, rand: Random, noise: number, banned?: PairedRole) {

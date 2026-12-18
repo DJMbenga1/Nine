@@ -16,6 +16,7 @@ describe('matched specialists', () => {
     fallback: 27,
     reflection: 137,
     bridge: 11,
+    spectrum: 5,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {
@@ -28,7 +29,8 @@ describe('matched specialists', () => {
       (before, step, after) => {
         if (after.phase !== 'victory') return;
         expect(after.totalDoubles).toBe(0);
-        if (role === 'reflection' || role === 'bridge') expect(after.formationCounts[role]).toBeGreaterThanOrEqual(6);
+        if (role === 'reflection' || role === 'bridge' || role === 'spectrum')
+          expect(after.formationCounts[role]).toBeGreaterThanOrEqual(6);
         if (role === 'restoration' || role === 'linked' || role === 'exchange') {
           expect(after.formationCounts[role]).toBeGreaterThan(0);
         }
